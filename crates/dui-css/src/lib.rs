@@ -13,6 +13,8 @@ pub mod evaluation;
 pub mod fill;
 pub mod fonts;
 pub mod grammar;
+pub mod math;
+pub mod paint;
 pub mod properties;
 pub mod property_effects;
 pub mod property_values;
@@ -26,15 +28,18 @@ pub mod value;
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{
     CascadeTable, INVALID_CSS_DECLARATION_CODE, IndependentStylesheet, container_name_idents,
-    css_property, expand_declaration, invalid_css_declaration_diagnostic, parse_concatenated_file,
-    parse_file, parse_independent_files, parse_selector, rule_targets_pseudo_element,
+    container_shorthand_parts, css_property, expand_declaration,
+    invalid_css_declaration_diagnostic, parse_concatenated_file, parse_file,
+    parse_independent_files, parse_selector, rule_targets_pseudo_element,
     selector_subject_is_pseudo_element, split_declarations, split_selector_list, typed_value,
 };
 pub use combine::{
     BuiltCssSegment, CombinedCssSource, StylesheetSource, combine_sources,
     finish_concatenated_cascade, line_starts, remap_location, segment_for,
 };
-pub use declaration::{declaration, grid_preview};
+pub use declaration::{
+    FONT_SHAPING_PENDING_REASON, declaration, font_shaping_inline_properties, grid_preview,
+};
 pub use source::{
     OffsetStylesheetFile, Stylesheet, StylesheetFile, children, parse_stylesheet, parser_input,
 };

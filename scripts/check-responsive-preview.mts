@@ -15,9 +15,10 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
-import { withChromiumPage } from "./chromium-page.mts";
+import { inflateSync } from "node:zlib";
+import { findChrome, withChromiumPage } from "./chromium-page.mts";
 
-const binary = resolve("target/debug/dui");
+const binary = resolve(process.env.DUI_BIN ?? "target/debug/dui");
 const root = mkdtempSync(join(tmpdir(), "dui-responsive-"));
 const project = join(root, "project");
 const env = { ...process.env, HOME: root };
@@ -283,39 +284,47 @@ async function check(media: number, container: number) {
     } finally {
       await api({ ...addr, op: "close" });
     }
-    await withChromiumPage(async ({ call }) => {
-      for (const [width, height] of [
-        [390, 844],
-        [1440, 920],
-      ] as const) {
-        await call("Emulation.setDeviceMetricsOverride", {
-          width,
-          height,
-          deviceScaleFactor: 1,
-          mobile: false,
-        });
-        await call("Page.navigate", {
-          url: url + "/?" + new URLSearchParams({ run: run.key, screen: "route:/", uiLang: "en" }),
-        });
-        const { exceptionDetails } = await call("Runtime.evaluate", {
-          expression: `(${checkDialog.toString()})()`,
-          awaitPromise: true,
-          returnByValue: true,
-        });
-        assert.ok(!exceptionDetails, JSON.stringify(exceptionDetails));
-        await call("Page.navigate", {
-          url: url + "/?" + new URLSearchParams({ run: run.key, screen: "route:/", uiLang: "en" }),
-        });
-        const widths = [media - 20, media + 20];
-        const preview = (await call("Runtime.evaluate", {
-          expression: `(${checkWidthPreview.toString()})(${JSON.stringify(widths)})`,
-          awaitPromise: true,
-          returnByValue: true,
-        })) as { result: { value: number[] }; exceptionDetails?: unknown };
-        assert.ok(!preview.exceptionDetails, JSON.stringify(preview.exceptionDetails));
-        assert.deepEqual(preview.result.value, widths);
-      }
-    });
+    if ((await servedViewer(url)) === "gpui") {
+      await verifyGpuiResponsiveViewer(
+        url + "/?" + new URLSearchParams({ run: run.key, screen: "route:/", uiLang: "en" }),
+      );
+    } else {
+      await withChromiumPage(async ({ call }) => {
+        for (const [width, height] of [
+          [390, 844],
+          [1440, 920],
+        ] as const) {
+          await call("Emulation.setDeviceMetricsOverride", {
+            width,
+            height,
+            deviceScaleFactor: 1,
+            mobile: false,
+          });
+          await call("Page.navigate", {
+            url:
+              url + "/?" + new URLSearchParams({ run: run.key, screen: "route:/", uiLang: "en" }),
+          });
+          const { exceptionDetails } = await call("Runtime.evaluate", {
+            expression: `(${checkDialog.toString()})()`,
+            awaitPromise: true,
+            returnByValue: true,
+          });
+          assert.ok(!exceptionDetails, JSON.stringify(exceptionDetails));
+          await call("Page.navigate", {
+            url:
+              url + "/?" + new URLSearchParams({ run: run.key, screen: "route:/", uiLang: "en" }),
+          });
+          const widths = [media - 20, media + 20];
+          const preview = (await call("Runtime.evaluate", {
+            expression: `(${checkWidthPreview.toString()})(${JSON.stringify(widths)})`,
+            awaitPromise: true,
+            returnByValue: true,
+          })) as { result: { value: number[] }; exceptionDetails?: unknown };
+          assert.ok(!preview.exceptionDetails, JSON.stringify(preview.exceptionDetails));
+          assert.deepEqual(preview.result.value, widths);
+        }
+      });
+    }
     assert.deepEqual(readFileSync(archive), original);
   } finally {
     lines.close();
@@ -346,62 +355,545 @@ async function checkLiveCards() {
     const [url] = (await once(lines, "line", { signal: AbortSignal.timeout(15000) })) as [string];
     const [run] = (await (await fetch(url + "/archive/runs.json")).json()) as { key: string }[];
     const results: Record<string, unknown> = {};
-    await withChromiumPage(async ({ call }) => {
-      for (const [vw, vh, selector] of [
-        [1440, 920, ".capture-frame[data-showing=live] img"],
-        [390, 844, ".mobile-deck-frame[data-showing=live] img"],
-      ] as const) {
-        await call("Emulation.setDeviceMetricsOverride", {
-          width: vw,
-          height: vh,
-          deviceScaleFactor: 1,
-          mobile: vw < 600,
-        });
-        await call("Page.navigate", {
-          url: url + "/?" + new URLSearchParams({ run: run!.key, uiLang: "en" }),
-        });
-        const { result, exceptionDetails } = (await call("Runtime.evaluate", {
-          expression: `(async () => {
-            const until = async (read) => {
-              const end = performance.now() + 30000;
+    if ((await servedViewer(url)) === "gpui") {
+      const gpui = await verifyGpuiResponsiveViewer(
+        url + "/?" + new URLSearchParams({ run: run!.key, uiLang: "en" }),
+      );
+      console.log({ liveCards: { viewer: "gpui", viewports: gpui } });
+    } else {
+      await withChromiumPage(async ({ call }) => {
+        for (const [vw, vh, selector] of [
+          [1440, 920, ".capture-frame[data-showing=live] img"],
+          [390, 844, ".mobile-deck-frame[data-showing=live] img"],
+        ] as const) {
+          await call("Emulation.setDeviceMetricsOverride", {
+            width: vw,
+            height: vh,
+            deviceScaleFactor: 1,
+            mobile: vw < 600,
+          });
+          await call("Page.navigate", {
+            url: url + "/?" + new URLSearchParams({ run: run!.key, uiLang: "en" }),
+          });
+          const { result, exceptionDetails } = (await call("Runtime.evaluate", {
+            expression: `(async () => {
+              const until = async (read) => {
+                const end = performance.now() + 30000;
+                while (performance.now() < end) {
+                  const value = read();
+                  if (value) return value;
+                  await new Promise((r) => setTimeout(r, 100));
+                }
+                throw Error("timed out: " + document.body.innerText.slice(0, 300));
+              };
+              const button = await until(() => document.querySelector("[data-live-render]"));
+              // Nothing rendered before the request.
+              if (document.querySelector(${JSON.stringify(selector)})) throw Error("rendered unasked");
+              button.click();
+              const end = performance.now() + 60000;
               while (performance.now() < end) {
-                const value = read();
-                if (value) return value;
+                const img = document.querySelector(${JSON.stringify(selector)});
+                if (img?.naturalWidth) return { width: img.naturalWidth, overflow: document.documentElement.scrollWidth - innerWidth };
                 await new Promise((r) => setTimeout(r, 100));
               }
-              throw Error("timed out: " + document.body.innerText.slice(0, 300));
-            };
-            const button = await until(() => document.querySelector("[data-live-render]"));
-            // Nothing rendered before the request.
-            if (document.querySelector(${JSON.stringify(selector)})) throw Error("rendered unasked");
-            button.click();
-            const end = performance.now() + 60000;
-            while (performance.now() < end) {
-              const img = document.querySelector(${JSON.stringify(selector)});
-              if (img?.naturalWidth) return { width: img.naturalWidth, overflow: document.documentElement.scrollWidth - innerWidth };
-              await new Promise((r) => setTimeout(r, 100));
-            }
-            throw Error("no live card: " + document.body.innerText.slice(0, 300));
-          })()`,
-          awaitPromise: true,
-          returnByValue: true,
-        })) as {
-          result: { value: { width: number; overflow: number } };
-          exceptionDetails?: unknown;
-        };
-        assert.ok(!exceptionDetails, JSON.stringify(exceptionDetails));
-        assert.equal(result.value.width, width, "the live frame has the card's width");
-        assert.equal(result.value.overflow, 0);
-        results[vw] = result.value;
-      }
-    });
-    console.log({ liveCards: results });
+              throw Error("no live card: " + document.body.innerText.slice(0, 300));
+            })()`,
+            awaitPromise: true,
+            returnByValue: true,
+          })) as {
+            result: { value: { width: number; overflow: number } };
+            exceptionDetails?: unknown;
+          };
+          assert.ok(!exceptionDetails, JSON.stringify(exceptionDetails));
+          assert.equal(result.value.width, width, "the live frame has the card's width");
+          assert.equal(result.value.overflow, 0);
+          results[vw] = result.value;
+        }
+      });
+      console.log({ liveCards: results });
+    }
   } finally {
     lines.close();
     const stopped = once(viewer, "exit");
     viewer.kill();
     await stopped;
   }
+}
+
+type ServedViewer = "gpui" | "canvas";
+
+type GpuiState = {
+  ready?: boolean;
+  error?: string | null;
+  renderer?: string;
+  cards?: number;
+  visible?: number;
+  viewport?: [number, number];
+};
+
+type CdpParams = {
+  type?: string;
+  canceled?: boolean;
+  errorText?: string;
+  requestId?: string;
+  request?: { url?: string };
+  response?: { url?: string; status?: number };
+  args?: { value?: unknown; description?: string }[];
+  entry?: { level?: string; text?: string };
+  exceptionDetails?: { text?: string; exception?: { description?: string } };
+};
+
+type GpuiPage = {
+  call: (method: string, params?: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  evaluate: <T>(expression: string) => Promise<T>;
+  errors: string[];
+};
+
+const legacyResponsiveDom =
+  ".react-flow__node, .mobile-deck-card, .responsive-frame, [data-width-preview-open], [data-live-render], .capture-frame, .mobile-deck-frame";
+
+async function servedViewer(url: string): Promise<ServedViewer> {
+  const response = await fetch(url);
+  assert.equal(response.status, 200, "GET /");
+  assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
+  const html = await response.text();
+  const gpui =
+    html.includes("dui-render-gpui-web") ||
+    html.includes('id="tools"') ||
+    html.includes("id='tools'");
+  const canvas = html.includes('<div id="root"></div>') || html.includes("<div id='root'></div>");
+  if (gpui) {
+    assert.equal(canvas, false, 'GPUI WebAssembly document also contains <div id="root"></div>');
+    return "gpui";
+  }
+  assert.equal(canvas, true, 'legacy viewer document does not contain <div id="root"></div>');
+  return "canvas";
+}
+
+function roundedPair(value: unknown): [number, number] {
+  assert(Array.isArray(value) && value.length === 2, `viewport ${JSON.stringify(value)}`);
+  return [Math.round(Number(value[0])), Math.round(Number(value[1]))];
+}
+
+function toggledViewport(current: [number, number]): [number, number] {
+  return current[0] === 390 ? [1440, 920] : [390, 844];
+}
+
+function dataByte(colorType: number): number {
+  if (colorType === 0) return 1;
+  if (colorType === 2) return 3;
+  if (colorType === 4) return 2;
+  if (colorType === 6) return 4;
+  return 0;
+}
+
+function reconstruct(filter: number, left: number, up: number, upLeft: number): number {
+  if (filter === 1) return left;
+  if (filter === 2) return up;
+  if (filter === 3) return Math.floor((left + up) / 2);
+  if (filter === 4) {
+    const estimate = left + up - upLeft;
+    const dl = Math.abs(estimate - left);
+    const du = Math.abs(estimate - up);
+    const dul = Math.abs(estimate - upLeft);
+    if (dl <= du && dl <= dul) return left;
+    if (du <= dul) return up;
+    return upLeft;
+  }
+  return 0;
+}
+
+function pngHasInk(png: Buffer): boolean {
+  if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") return false;
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = 0;
+  let interlace = 0;
+  const idat: Buffer[] = [];
+  while (offset + 12 <= png.length) {
+    const length = png.readUInt32BE(offset);
+    const type = png.subarray(offset + 4, offset + 8).toString("ascii");
+    const data = png.subarray(offset + 8, offset + 8 + length);
+    if (type === "IHDR") {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9] ?? 0;
+      interlace = data[12] ?? 0;
+    } else if (type === "IDAT") {
+      idat.push(data);
+    } else if (type === "IEND") {
+      break;
+    }
+    offset += 12 + length;
+  }
+  if (width < 2 || height < 2 || interlace !== 0 || dataByte(colorType) === 0) return false;
+  const bpp = dataByte(colorType);
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  let prev = Buffer.alloc(stride);
+  let rowStart = 0;
+  let first: string | undefined;
+  const stepX = Math.max(1, Math.floor(width / 24));
+  const stepY = Math.max(1, Math.floor(height / 24));
+  for (let y = 0; y < height; y++) {
+    const filter = raw[rowStart] ?? 0;
+    const row = Buffer.from(raw.subarray(rowStart + 1, rowStart + 1 + stride));
+    for (let i = 0; i < stride; i++) {
+      const left = i >= bpp ? (row[i - bpp] ?? 0) : 0;
+      const up = prev[i] ?? 0;
+      const upLeft = i >= bpp ? (prev[i - bpp] ?? 0) : 0;
+      const value = row[i] ?? 0;
+      row[i] = (value + reconstruct(filter, left, up, upLeft)) & 255;
+    }
+    if (y % stepY === 0) {
+      for (let x = 0; x < width; x += stepX) {
+        const i = x * bpp;
+        const key = `${row[i] ?? 0},${row[i + 1] ?? 0},${row[i + 2] ?? 0}`;
+        if (first === undefined) first = key;
+        else if (key !== first) return true;
+      }
+    }
+    prev = row;
+    rowStart += stride + 1;
+  }
+  return false;
+}
+
+async function withGpuiPage<T>(
+  viewport: { width: number; height: number; mobile: boolean },
+  verify: (page: GpuiPage) => Promise<T>,
+): Promise<T> {
+  const userDataDir = mkdtempSync(join(tmpdir(), "dui-gpui-responsive-"));
+  const chrome = spawn(
+    findChrome(),
+    [
+      "--headless",
+      ...(process.platform === "linux"
+        ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        : []),
+      "--no-sandbox",
+      "--no-first-run",
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--no-startup-window",
+      "--disable-dev-shm-usage",
+      "--remote-debugging-port=0",
+      `--window-size=${viewport.width},${viewport.height}`,
+      "--force-device-scale-factor=1",
+      "--hide-scrollbars",
+      `--user-data-dir=${userDataDir}`,
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  let ws: WebSocket | undefined;
+  try {
+    const stderr = chrome.stderr;
+    if (!stderr) throw Error("Chrome stderr is unavailable");
+    const endpoint = await new Promise<URL>((resolveUrl, rejectUrl) => {
+      let stderrText = "";
+      const timer = setTimeout(() => {
+        rejectUrl(Error(`timed out starting DevTools\n${stderrText}`));
+      }, 30_000);
+      const fail = (error: Error) => {
+        clearTimeout(timer);
+        rejectUrl(error);
+      };
+      chrome.once("error", fail);
+      chrome.once("close", (code, signal) => fail(Error(`Chrome exited (${signal ?? code})`)));
+      createInterface({ input: stderr }).on("line", (line) => {
+        stderrText = (stderrText + line + "\n").slice(-4096);
+        const match = line.match(/^DevTools listening on (ws:\/\/\S+)/);
+        if (!match?.[1]) return;
+        clearTimeout(timer);
+        chrome.removeAllListeners("close");
+        resolveUrl(new URL(match[1]));
+      });
+    });
+    const created = await fetch(`http://${endpoint.host}/json/new?about:blank`, {
+      method: "PUT",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!created.ok) throw Error(`Could not create Chrome page: ${created.status}`);
+    const { webSocketDebuggerUrl } = (await created.json()) as { webSocketDebuggerUrl: string };
+    ws = new WebSocket(webSocketDebuggerUrl);
+    const socket = ws;
+    await new Promise<void>((resolveWs, rejectWs) => {
+      const timer = setTimeout(() => rejectWs(Error("Chrome page WebSocket timed out")), 10_000);
+      socket.addEventListener(
+        "open",
+        () => {
+          clearTimeout(timer);
+          resolveWs();
+        },
+        { once: true },
+      );
+      socket.addEventListener(
+        "error",
+        () => {
+          clearTimeout(timer);
+          rejectWs(Error("Chrome page WebSocket failed"));
+        },
+        { once: true },
+      );
+    });
+    let msgId = 1;
+    const call = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<Record<string, unknown>>((resolveCall, rejectCall) => {
+        const cur = msgId++;
+        const onMsg = (ev: MessageEvent) => {
+          const msg = JSON.parse(String(ev.data)) as {
+            id?: number;
+            result?: Record<string, unknown>;
+            error?: { message?: string };
+          };
+          if (msg.id !== cur) return;
+          socket.removeEventListener("message", onMsg);
+          if (msg.error) rejectCall(Error(msg.error.message || method));
+          else resolveCall(msg.result ?? {});
+        };
+        socket.addEventListener("message", onMsg);
+        socket.send(JSON.stringify({ id: cur, method, params }));
+      });
+    const errors: string[] = [];
+    const requestUrls = new Map<string, string>();
+    socket.addEventListener("message", (event) => {
+      const msg = JSON.parse(String(event.data)) as { method?: string; params?: CdpParams };
+      const { method, params } = msg;
+      if (!method || !params) return;
+      if (method === "Network.requestWillBeSent" && params.requestId && params.request?.url) {
+        requestUrls.set(params.requestId, params.request.url);
+      }
+      if (method === "Network.responseReceived" && params.response) {
+        const reqUrl = params.response.url ?? "";
+        const status = params.response.status ?? 0;
+        if (status >= 400 && !reqUrl.includes("favicon.ico")) {
+          errors.push(`HTTP ${status} ${reqUrl}`);
+        }
+      }
+      if (method === "Network.loadingFailed" && !params.canceled) {
+        const reqUrl = (params.requestId && requestUrls.get(params.requestId)) || "";
+        const reason = params.errorText ?? "network loading failed";
+        if (reason !== "net::ERR_ABORTED" && !reqUrl.includes("favicon.ico")) {
+          errors.push(`network failed ${reason} ${reqUrl}`.trim());
+        }
+      }
+      if (method === "Runtime.consoleAPICalled" && params.type === "error") {
+        const text = (params.args ?? []).map((arg) => arg.value ?? arg.description ?? "").join(" ");
+        if (!text.includes("favicon.ico")) errors.push(`console ${text}`);
+      }
+      if (method === "Log.entryAdded" && params.entry?.level === "error") {
+        const text = params.entry.text ?? "";
+        if (!text.includes("favicon.ico")) errors.push(`log ${text}`);
+      }
+      if (method === "Runtime.exceptionThrown") {
+        const details = params.exceptionDetails;
+        errors.push(`page ${details?.exception?.description ?? details?.text ?? "exception"}`);
+      }
+    });
+    await call("Page.enable");
+    await call("Network.enable");
+    await call("Network.setCacheDisabled", { cacheDisabled: true });
+    await call("Runtime.enable");
+    await call("Log.enable");
+    await call("Emulation.setDeviceMetricsOverride", {
+      width: viewport.width,
+      height: viewport.height,
+      mobile: viewport.mobile,
+      deviceScaleFactor: 1,
+    });
+    const evaluate = async <V,>(expression: string): Promise<V> => {
+      try {
+        const reply = (await call("Runtime.evaluate", {
+          expression,
+          returnByValue: true,
+          awaitPromise: true,
+          timeout: 15_000,
+        })) as { result?: { value?: V }; exceptionDetails?: unknown };
+        if (reply.exceptionDetails) throw Error(JSON.stringify(reply.exceptionDetails));
+        return reply.result?.value as V;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (/context|destroyed|navigat/i.test(message)) return undefined as V;
+        throw error;
+      }
+    };
+    return await verify({ call, evaluate, errors });
+  } finally {
+    ws?.close();
+    chrome.kill("SIGTERM");
+    chrome.stderr?.destroy();
+    await new Promise((r) => setTimeout(r, 250));
+    rmSync(userDataDir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
+async function assertCanvasNotBlank(page: GpuiPage) {
+  const box = await page.evaluate<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    pixelWidth: number;
+    pixelHeight: number;
+  } | null>(`(() => {
+    const canvas = document.querySelector("canvas");
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: rect.x,
+      y: rect.y,
+      width: rect.width,
+      height: rect.height,
+      pixelWidth: canvas.width,
+      pixelHeight: canvas.height,
+    };
+  })()`);
+  assert.ok(
+    box && box.width >= 2 && box.height >= 2 && box.pixelWidth > 0 && box.pixelHeight > 0,
+    `GPUI canvas is blank: ${JSON.stringify(box)}`,
+  );
+  await new Promise((r) => setTimeout(r, 300));
+  const shot = (await page.call("Page.captureScreenshot", {
+    format: "png",
+    captureBeyondViewport: false,
+    clip: {
+      x: Math.max(0, Math.floor(box.x)),
+      y: Math.max(0, Math.floor(box.y)),
+      width: Math.max(1, Math.floor(box.width)),
+      height: Math.max(1, Math.floor(box.height)),
+      scale: 1,
+    },
+  })) as { data?: string };
+  assert.ok(shot.data, "GPUI canvas screenshot was empty");
+  assert.ok(
+    pngHasInk(Buffer.from(shot.data, "base64")),
+    "GPUI canvas screenshot is a single color",
+  );
+}
+
+async function verifyGpuiResponsiveViewer(pageUrl: string) {
+  const viewports = [
+    { width: 1440, height: 920, mobile: false },
+    { width: 390, height: 844, mobile: true },
+  ] as const;
+  const summaries = [];
+  for (const viewport of viewports) {
+    const label = `${viewport.width}x${viewport.height}${viewport.mobile ? " mobile" : " desktop"}`;
+    summaries.push(
+      await withGpuiPage(viewport, async (page) => {
+        async function waitForState(
+          step: string,
+          predicate: (state: GpuiState) => boolean,
+          timeoutMs: number,
+        ): Promise<GpuiState> {
+          const deadline = Date.now() + timeoutMs;
+          let state: GpuiState = {};
+          while (Date.now() < deadline) {
+            assert.deepEqual(page.errors, [], `${label} ${step}`);
+            state =
+              (await page.evaluate<GpuiState>(
+                'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
+              )) ?? {};
+            assert(!state.error, `${label} ${step}: ${state.error}`);
+            if (state.ready === true && predicate(state)) return state;
+            await new Promise((r) => setTimeout(r, 80));
+          }
+          throw Error(`${label} ${step} timeout: ${JSON.stringify(state)}`);
+        }
+
+        await page.call("Page.navigate", { url: pageUrl });
+        const initial = await waitForState(
+          "ready",
+          (state) =>
+            state.renderer === "gpui" && (state.cards ?? 0) >= 1 && (state.visible ?? 0) >= 1,
+          90_000,
+        );
+        const cards = initial.cards ?? 0;
+
+        const toolsDeadline = Date.now() + 20_000;
+        let toolsVisible = false;
+        while (Date.now() < toolsDeadline) {
+          assert.deepEqual(page.errors, [], `${label} #tools`);
+          toolsVisible =
+            (await page.evaluate<boolean>(
+              `(() => {
+                const tools = document.querySelector("#tools");
+                if (!tools || tools.hidden) return false;
+                const box = tools.getBoundingClientRect();
+                return box.width > 0 && box.height > 0;
+              })()`,
+            )) === true;
+          if (toolsVisible) break;
+          await new Promise((r) => setTimeout(r, 80));
+        }
+        assert.equal(toolsVisible, true, `${label}: #tools stayed hidden`);
+
+        assert.equal(
+          await page.evaluate<number>(
+            `document.querySelectorAll(${JSON.stringify(legacyResponsiveDom)}).length`,
+          ),
+          0,
+          `${label}: GPUI WebAssembly viewer must not expose legacy React/Canvas DOM`,
+        );
+        assert.equal(
+          await page.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"),
+          true,
+          `${label}: horizontal overflow`,
+        );
+        await assertCanvasNotBlank(page);
+
+        const viewportFrom = roundedPair(initial.viewport);
+        const viewportTo = toggledViewport(viewportFrom);
+        await page.evaluate(`document.querySelector("#viewport").click()`);
+        const resized = await waitForState(
+          "viewport switch",
+          (state) => {
+            if (!Array.isArray(state.viewport)) return false;
+            const next = roundedPair(state.viewport);
+            return (
+              next[0] === viewportTo[0] &&
+              next[1] === viewportTo[1] &&
+              state.cards === cards &&
+              (state.visible ?? 0) >= 1
+            );
+          },
+          20_000,
+        );
+        assert.equal(
+          await page.evaluate<string>(`document.querySelector("#viewport")?.textContent ?? ""`),
+          `${viewportTo[0]}×${viewportTo[1]}`,
+          `${label}: #viewport label after switch`,
+        );
+        assert.equal(
+          await page.evaluate<boolean>("document.documentElement.scrollWidth <= innerWidth"),
+          true,
+          `${label}: horizontal overflow after viewport switch`,
+        );
+        await page.evaluate(`document.querySelector("#viewport").click()`);
+        await waitForState(
+          "viewport restore",
+          (state) => {
+            if (!Array.isArray(state.viewport)) return false;
+            const next = roundedPair(state.viewport);
+            return next[0] === viewportFrom[0] && next[1] === viewportFrom[1];
+          },
+          20_000,
+        );
+        assert.deepEqual(roundedPair(resized.viewport), viewportTo);
+        assert.deepEqual(page.errors, [], `${label}: GPUI viewer console/page/HTTP errors`);
+        return {
+          width: viewport.width,
+          height: viewport.height,
+          ready: true,
+          cards,
+          visible: initial.visible,
+          viewport: { from: viewportFrom, to: viewportTo, restored: viewportFrom },
+        };
+      }),
+    );
+  }
+  return summaries;
 }
 try {
   cpSync("fixtures/replay", project, {

@@ -69,7 +69,7 @@
           "total": 21
         }
       },
-      "viewerCssProperty": "display"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -136,7 +136,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "float"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -203,7 +203,7 @@
           "total": 9
         }
       },
-      "viewerCssProperty": "clear"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -218,7 +218,8 @@
         "grid-template-columns"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -230,16 +231,16 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid-template"
         },
         {
@@ -355,7 +356,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "order"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -440,7 +441,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "overflow-x"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -516,7 +517,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "flex-direction"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -592,7 +593,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "align-items"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -668,7 +669,7 @@
           "total": 10
         }
       },
-      "viewerCssProperty": "justify-content"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -744,7 +745,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "flex-wrap"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -820,7 +821,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "flex-grow"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -896,7 +897,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "flex-shrink"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -972,7 +973,7 @@
           "total": 38
         }
       },
-      "viewerCssProperty": "flex-basis"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -1066,7 +1067,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "row-gap"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -1160,7 +1161,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "column-gap"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -1607,7 +1608,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "gap"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -1711,7 +1712,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "padding-top"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -1815,7 +1816,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "padding-bottom"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -1919,7 +1920,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "padding-inline-start"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2023,7 +2024,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "padding-inline-end"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2127,7 +2128,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "margin-top"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2231,7 +2232,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "margin-bottom"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2335,7 +2336,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "margin-inline-start"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2439,7 +2440,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "margin-inline-end"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2524,7 +2525,7 @@
           "total": 38
         }
       },
-      "viewerCssProperty": "width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2609,7 +2610,7 @@
           "total": 38
         }
       },
-      "viewerCssProperty": "height"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2694,7 +2695,7 @@
           "total": 38
         }
       },
-      "viewerCssProperty": "min-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2779,7 +2780,7 @@
           "total": 39
         }
       },
-      "viewerCssProperty": "max-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2864,7 +2865,7 @@
           "total": 38
         }
       },
-      "viewerCssProperty": "min-height"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -2949,7 +2950,7 @@
           "total": 39
         }
       },
-      "viewerCssProperty": "max-height"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3016,7 +3017,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "aspect-ratio"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -3084,7 +3085,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -3111,10 +3112,10 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
@@ -3162,7 +3163,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "background-color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -3419,7 +3420,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "border-color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -3487,7 +3488,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "opacity"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3563,7 +3564,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "font-family"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3639,7 +3640,7 @@
           "total": 43
         }
       },
-      "viewerCssProperty": "font-size"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3715,7 +3716,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "font-weight"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3791,7 +3792,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "font-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3867,7 +3868,7 @@
           "total": 35
         }
       },
-      "viewerCssProperty": "line-height"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -3934,7 +3935,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "letter-spacing"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4001,7 +4002,7 @@
           "total": 9
         }
       },
-      "viewerCssProperty": "text-align"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -4078,7 +4079,7 @@
           "total": 7
         }
       },
-      "viewerCssProperty": "text-decoration-line"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4145,7 +4146,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "border-collapse"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4212,7 +4213,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "caption-side"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4279,7 +4280,7 @@
           "total": 41
         }
       },
-      "viewerCssProperty": "vertical-align"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4346,7 +4347,7 @@
           "total": 7
         }
       },
-      "viewerCssProperty": "text-transform"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4413,7 +4414,7 @@
           "total": 9
         }
       },
-      "viewerCssProperty": "white-space"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4480,7 +4481,7 @@
           "total": 6
         }
       },
-      "viewerCssProperty": "word-break"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4558,7 +4559,7 @@
           "total": 6
         }
       },
-      "viewerCssProperty": "overflow-wrap"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -4693,7 +4694,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "position"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4706,6 +4707,7 @@
         "top"
       ],
       "directChromeCssInputNames": [
+        "inset-block-start",
         "top"
       ],
       "effectClasses": [
@@ -4787,7 +4789,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "top"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4800,6 +4802,7 @@
         "right"
       ],
       "directChromeCssInputNames": [
+        "inset-inline-end",
         "right"
       ],
       "effectClasses": [
@@ -4881,7 +4884,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "right"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4894,7 +4897,8 @@
         "inset-block-end"
       ],
       "directChromeCssInputNames": [
-        "bottom"
+        "bottom",
+        "inset-block-end"
       ],
       "effectClasses": [
         "conservative"
@@ -4975,7 +4979,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "bottom"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -4988,6 +4992,7 @@
         "left"
       ],
       "directChromeCssInputNames": [
+        "inset-inline-start",
         "left"
       ],
       "effectClasses": [
@@ -5069,7 +5074,7 @@
           "total": 34
         }
       },
-      "viewerCssProperty": "left"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -5136,7 +5141,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "z-index"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -5151,7 +5156,8 @@
         "background-image"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5162,17 +5168,17 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-image"
         }
       ],
@@ -5228,7 +5234,8 @@
         "background-image"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5239,17 +5246,17 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-image"
         }
       ],
@@ -5305,7 +5312,8 @@
         "background-size"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5316,17 +5324,17 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-size"
         }
       ],
@@ -5382,7 +5390,8 @@
         "background-size"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -5393,17 +5402,17 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-size"
         }
       ],
@@ -5852,7 +5861,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "box-shadow"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -5937,7 +5946,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-top-left-radius"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -6022,7 +6031,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-top-right-radius"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -6107,7 +6116,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-bottom-right-radius"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -6192,7 +6201,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-bottom-left-radius"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -6340,7 +6349,7 @@
           "total": 13
         }
       },
-      "viewerCssProperty": "border-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -6470,7 +6479,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-top-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -6601,7 +6610,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "border-top-color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -6731,7 +6740,7 @@
           "total": 13
         }
       },
-      "viewerCssProperty": "border-top-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -6861,7 +6870,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-right-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -6992,7 +7001,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "border-right-color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -7122,7 +7131,7 @@
           "total": 13
         }
       },
-      "viewerCssProperty": "border-right-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -7252,7 +7261,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-bottom-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -7383,7 +7392,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "border-bottom-color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -7513,7 +7522,7 @@
           "total": 13
         }
       },
-      "viewerCssProperty": "border-bottom-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -7643,7 +7652,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-left-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -7774,7 +7783,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "border-left-color"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -7904,7 +7913,7 @@
           "total": 13
         }
       },
-      "viewerCssProperty": "border-left-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -8043,7 +8052,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-radius"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -8309,7 +8318,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "border-width"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -8394,7 +8403,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "overflow-y"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -8452,7 +8461,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "direction"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -8519,7 +8528,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "box-sizing"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -8534,7 +8543,8 @@
         "grid-template-columns"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8546,16 +8556,16 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid-template"
         },
         {
@@ -8619,7 +8629,8 @@
         "grid-template-rows"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8631,16 +8642,16 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid-template"
         },
         {
@@ -8693,17 +8704,19 @@
     },
     {
       "affectsGeometry": true,
-      "canonicalCssProperty": "grid-auto-flow",
+      "canonicalCssProperty": "grid-template-areas",
       "cssInputNames": [
         "all",
         "grid",
-        "grid-auto-flow"
+        "grid-template",
+        "grid-template-areas"
       ],
       "directChromeCssInputNames": [
-        "grid-auto-flow"
+        "grid-template-areas"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8715,9 +8728,94 @@
         },
         {
           "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
+          "cssProperty": "grid"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
+          "cssProperty": "grid-template"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
+          "cssProperty": "grid-template-areas"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "grid",
+        "grid-template",
+        "grid-template-areas"
+      ],
+      "inherited": false,
+      "property": "gridTemplateAreas",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "grid-auto-flow",
+      "cssInputNames": [
+        "all",
+        "grid",
+        "grid-auto-flow"
+      ],
+      "directChromeCssInputNames": [
+        "grid-auto-flow"
+      ],
+      "effectClasses": [
+        "conservative",
+        "grid"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
           "affectsPaint": true,
           "category": "conservative",
           "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
@@ -8779,7 +8877,8 @@
         "grid-auto-columns"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8791,9 +8890,9 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
@@ -8855,7 +8954,8 @@
         "grid-auto-rows"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "grid"
       ],
       "effectDetails": [
         {
@@ -8867,9 +8967,9 @@
         },
         {
           "affectsLayout": true,
-          "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "affectsPaint": false,
+          "category": "grid",
+          "classified": true,
           "cssProperty": "grid"
         },
         {
@@ -8998,11 +9098,11 @@
           "total": 5
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
-      "viewerCssProperty": "grid-column-start"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -9083,11 +9183,11 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
-      "viewerCssProperty": "grid-column-end"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -9222,11 +9322,11 @@
           "total": 5
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
-      "viewerCssProperty": "grid-row-start"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -9307,11 +9407,11 @@
           "total": 0
         },
         "web": {
-          "supported": 4,
-          "total": 5
+          "supported": 5,
+          "total": 6
         }
       },
-      "viewerCssProperty": "grid-row-end"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -9611,14 +9711,14 @@
         "isolation"
       ],
       "effectClasses": [
-        "conservative"
+        "paint"
       ],
       "effectDetails": [
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "isolation"
         }
       ],
@@ -9657,7 +9757,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "isolation"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -9860,7 +9960,7 @@
           "total": 8
         },
         "gpui": {
-          "supported": 0,
+          "supported": 4,
           "total": 8
         },
         "gtk": {
@@ -9884,7 +9984,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "justify-items"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -9936,7 +10036,7 @@
           "total": 9
         },
         "gpui": {
-          "supported": 0,
+          "supported": 5,
           "total": 9
         },
         "gtk": {
@@ -9960,7 +10060,7 @@
           "total": 9
         }
       },
-      "viewerCssProperty": "justify-self"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10036,7 +10136,7 @@
           "total": 9
         }
       },
-      "viewerCssProperty": "align-self"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10112,7 +10212,7 @@
           "total": 11
         }
       },
-      "viewerCssProperty": "align-content"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -10134,7 +10234,8 @@
         "background-size"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -10145,52 +10246,52 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-clip"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-image"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-origin"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-position"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-repeat"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-size"
         }
       ],
@@ -10251,7 +10352,8 @@
         "background-clip"
       ],
       "effectClasses": [
-        "conservative"
+        "conservative",
+        "paint"
       ],
       "effectDetails": [
         {
@@ -10262,17 +10364,17 @@
           "cssProperty": "all"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background"
         },
         {
-          "affectsLayout": true,
+          "affectsLayout": false,
           "affectsPaint": true,
-          "category": "conservative",
-          "classified": false,
+          "category": "paint",
+          "classified": true,
           "cssProperty": "background-clip"
         }
       ],
@@ -10389,7 +10491,7 @@
           "total": 8
         }
       },
-      "viewerCssProperty": "appearance"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -10456,7 +10558,7 @@
           "total": 6
         }
       },
-      "viewerCssProperty": "visibility"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10523,7 +10625,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "tab-size"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10600,7 +10702,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "list-style-type"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10750,7 +10852,7 @@
           "total": 0
         },
         "web": {
-          "supported": 0,
+          "supported": 4,
           "total": 5
         }
       },
@@ -10830,7 +10932,7 @@
           "total": 6
         }
       },
-      "viewerCssProperty": "container-type"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -10982,7 +11084,7 @@
           "total": 33
         }
       },
-      "viewerCssProperty": "text-indent"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -11058,7 +11160,7 @@
           "total": 6
         }
       },
-      "viewerCssProperty": "text-wrap-style"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -11125,7 +11227,7 @@
           "total": 5
         }
       },
-      "viewerCssProperty": "field-sizing"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": true,
@@ -11192,7 +11294,7 @@
           "total": 4
         }
       },
-      "viewerCssProperty": "zoom"
+      "viewerCssProperty": null
     },
     {
       "affectsGeometry": false,
@@ -11271,9 +11373,2212 @@
         }
       },
       "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "scrollbar-width",
+      "cssInputNames": [
+        "all",
+        "scrollbar-width"
+      ],
+      "directChromeCssInputNames": [
+        "scrollbar-width"
+      ],
+      "effectClasses": [
+        "conservative",
+        "scrollbar"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "scrollbar",
+          "classified": true,
+          "cssProperty": "scrollbar-width"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "scrollbar-width"
+      ],
+      "inherited": false,
+      "property": "scrollbarWidth",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 6
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 6
+        },
+        "ios": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 6
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "scrollbar-color",
+      "cssInputNames": [
+        "all",
+        "scrollbar-color"
+      ],
+      "directChromeCssInputNames": [
+        "scrollbar-color"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "scrollbar-color"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "scrollbar-color"
+      ],
+      "inherited": true,
+      "property": "scrollbarColor",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 5
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 5
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 5
+        },
+        "ios": {
+          "supported": 0,
+          "total": 5
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 5
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 5
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "scrollbar-gutter",
+      "cssInputNames": [
+        "all",
+        "scrollbar-gutter"
+      ],
+      "directChromeCssInputNames": [
+        "scrollbar-gutter"
+      ],
+      "effectClasses": [
+        "conservative",
+        "scrollbar"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "scrollbar",
+          "classified": true,
+          "cssProperty": "scrollbar-gutter"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "scrollbar-gutter"
+      ],
+      "inherited": false,
+      "property": "scrollbarGutter",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 6
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 6
+        },
+        "ios": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 6
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "font-feature-settings",
+      "cssInputNames": [
+        "font",
+        "font-feature-settings",
+        "font-kerning",
+        "font-variant",
+        "font-variant-alternates",
+        "font-variant-caps",
+        "font-variant-east-asian",
+        "font-variant-emoji",
+        "font-variant-ligatures",
+        "font-variant-numeric",
+        "font-variant-position"
+      ],
+      "directChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative",
+        "font-shaping"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-feature-settings"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-kerning"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-alternates"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-caps"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-east-asian"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-emoji"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-variant-ligatures"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-variant-numeric"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-variant-position"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "font",
+        "font-feature-settings",
+        "font-kerning",
+        "font-variant",
+        "font-variant-alternates",
+        "font-variant-caps",
+        "font-variant-east-asian",
+        "font-variant-emoji",
+        "font-variant-ligatures",
+        "font-variant-numeric",
+        "font-variant-position"
+      ],
+      "inherited": true,
+      "property": "fontFeatures",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "font-variation-settings",
+      "cssInputNames": [
+        "font",
+        "font-optical-sizing",
+        "font-stretch",
+        "font-variation-settings"
+      ],
+      "directChromeCssInputNames": [],
+      "effectClasses": [
+        "conservative",
+        "font-shaping"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-optical-sizing"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "font-stretch"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "font-shaping",
+          "classified": true,
+          "cssProperty": "font-variation-settings"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "font",
+        "font-optical-sizing",
+        "font-stretch",
+        "font-variation-settings"
+      ],
+      "inherited": true,
+      "property": "fontVariationAxes",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-color",
+      "cssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-color"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-color"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-color"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-color"
+      ],
+      "inherited": false,
+      "property": "textDecorationColor",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 4
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 4
+        },
+        "ios": {
+          "supported": 0,
+          "total": 4
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 4
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 4
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-style",
+      "cssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-style"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-style"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-style"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-style"
+      ],
+      "inherited": false,
+      "property": "textDecorationStyle",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 8
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 8
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 8
+        },
+        "ios": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 8
+        },
+        "web": {
+          "supported": 7,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-thickness",
+      "cssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-thickness"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-thickness"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-thickness"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration",
+        "text-decoration-thickness"
+      ],
+      "inherited": false,
+      "property": "textDecorationThickness",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 33
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 33
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 33
+        },
+        "ios": {
+          "supported": 0,
+          "total": 33
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 33
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 33
+        },
+        "web": {
+          "supported": 32,
+          "total": 35
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-underline-offset",
+      "cssInputNames": [
+        "all",
+        "text-underline-offset"
+      ],
+      "directChromeCssInputNames": [
+        "text-underline-offset"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-underline-offset"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-underline-offset"
+      ],
+      "inherited": true,
+      "property": "textUnderlineOffset",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 34
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 34
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 34
+        },
+        "ios": {
+          "supported": 0,
+          "total": 34
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 34
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 34
+        },
+        "web": {
+          "supported": 33,
+          "total": 34
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-underline-position",
+      "cssInputNames": [
+        "all",
+        "text-underline-position"
+      ],
+      "directChromeCssInputNames": [
+        "text-underline-position"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-underline-position"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-underline-position"
+      ],
+      "inherited": true,
+      "property": "textUnderlinePosition",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 8
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 8
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 8
+        },
+        "ios": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 8
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 8
+        },
+        "web": {
+          "supported": 7,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-decoration-skip-ink",
+      "cssInputNames": [
+        "all",
+        "text-decoration-skip-ink"
+      ],
+      "directChromeCssInputNames": [
+        "text-decoration-skip-ink"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-decoration-skip-ink"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "text-decoration-skip-ink"
+      ],
+      "inherited": true,
+      "property": "textDecorationSkipInk",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 6
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 6
+        },
+        "ios": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 6
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 6
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "table-layout",
+      "cssInputNames": [
+        "all",
+        "table-layout"
+      ],
+      "directChromeCssInputNames": [
+        "table-layout"
+      ],
+      "effectClasses": [
+        "conservative",
+        "table"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "table",
+          "classified": true,
+          "cssProperty": "table-layout"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "table-layout"
+      ],
+      "inherited": false,
+      "property": "tableLayout",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": true,
+      "canonicalCssProperty": "border-spacing",
+      "cssInputNames": [
+        "all",
+        "border-spacing"
+      ],
+      "directChromeCssInputNames": [
+        "border-spacing"
+      ],
+      "effectClasses": [
+        "conservative",
+        "table"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": true,
+          "affectsPaint": false,
+          "category": "table",
+          "classified": true,
+          "cssProperty": "border-spacing"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "border-spacing"
+      ],
+      "inherited": true,
+      "property": "borderSpacing",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 0
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "object-fit",
+      "cssInputNames": [
+        "all",
+        "object-fit"
+      ],
+      "directChromeCssInputNames": [
+        "object-fit"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "object-fit"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "object-fit"
+      ],
+      "inherited": false,
+      "property": "replacedContentFit",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 8
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 7,
+          "total": 8
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "object-position",
+      "cssInputNames": [
+        "all",
+        "object-position"
+      ],
+      "directChromeCssInputNames": [
+        "object-position"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "object-position"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "object-position"
+      ],
+      "inherited": false,
+      "property": "replacedContentPosition",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 7
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 6,
+          "total": 7
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "text-overflow",
+      "cssInputNames": [
+        "text-overflow"
+      ],
+      "directChromeCssInputNames": [
+        "text-overflow"
+      ],
+      "effectClasses": [
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "text-overflow"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "text-overflow"
+      ],
+      "inherited": false,
+      "property": "inlineTruncation",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 5
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 5
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 5
+        },
+        "ios": {
+          "supported": 0,
+          "total": 5
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 5
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 5
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "fill",
+      "cssInputNames": [
+        "all",
+        "fill"
+      ],
+      "directChromeCssInputNames": [
+        "fill"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "fill"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "fill"
+      ],
+      "inherited": true,
+      "property": "fillPaint",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "fill-opacity",
+      "cssInputNames": [
+        "all",
+        "fill-opacity"
+      ],
+      "directChromeCssInputNames": [
+        "fill-opacity"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "fill-opacity"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "fill-opacity"
+      ],
+      "inherited": true,
+      "property": "fillOpacity",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke",
+      "cssInputNames": [
+        "all",
+        "stroke"
+      ],
+      "directChromeCssInputNames": [
+        "stroke"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke"
+      ],
+      "inherited": true,
+      "property": "strokePaint",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-width",
+      "cssInputNames": [
+        "all",
+        "stroke-width"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-width"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-width"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-width"
+      ],
+      "inherited": true,
+      "property": "strokeWidth",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 33
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 32,
+          "total": 33
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-linecap",
+      "cssInputNames": [
+        "all",
+        "stroke-linecap"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-linecap"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-linecap"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-linecap"
+      ],
+      "inherited": true,
+      "property": "strokeLineCap",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-linejoin",
+      "cssInputNames": [
+        "all",
+        "stroke-linejoin"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-linejoin"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-linejoin"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-linejoin"
+      ],
+      "inherited": true,
+      "property": "strokeLineJoin",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 6
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 5,
+          "total": 6
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-miterlimit",
+      "cssInputNames": [
+        "all",
+        "stroke-miterlimit"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-miterlimit"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-miterlimit"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-miterlimit"
+      ],
+      "inherited": true,
+      "property": "strokeMiterlimit",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-dasharray",
+      "cssInputNames": [
+        "all",
+        "stroke-dasharray"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-dasharray"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-dasharray"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-dasharray"
+      ],
+      "inherited": true,
+      "property": "strokeDashArray",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 5
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 4,
+          "total": 5
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-dashoffset",
+      "cssInputNames": [
+        "all",
+        "stroke-dashoffset"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-dashoffset"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-dashoffset"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-dashoffset"
+      ],
+      "inherited": true,
+      "property": "strokeDashOffset",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 33
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 32,
+          "total": 33
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "stroke-opacity",
+      "cssInputNames": [
+        "all",
+        "stroke-opacity"
+      ],
+      "directChromeCssInputNames": [
+        "stroke-opacity"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "stroke-opacity"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "stroke-opacity"
+      ],
+      "inherited": true,
+      "property": "strokeOpacity",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 0
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 0
+        },
+        "ios": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 0
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 0
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "outline-color",
+      "cssInputNames": [
+        "all",
+        "outline",
+        "outline-color"
+      ],
+      "directChromeCssInputNames": [
+        "outline-color"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline-color"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "outline",
+        "outline-color"
+      ],
+      "inherited": false,
+      "property": "outlineColor",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 4
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 4
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 4
+        },
+        "ios": {
+          "supported": 0,
+          "total": 4
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 4
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 4
+        },
+        "web": {
+          "supported": 3,
+          "total": 4
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "outline-style",
+      "cssInputNames": [
+        "all",
+        "outline",
+        "outline-style"
+      ],
+      "directChromeCssInputNames": [
+        "outline-style"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline-style"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "outline",
+        "outline-style"
+      ],
+      "inherited": false,
+      "property": "outlineStyle",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 12
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 12
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 12
+        },
+        "ios": {
+          "supported": 0,
+          "total": 12
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 12
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 12
+        },
+        "web": {
+          "supported": 11,
+          "total": 12
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "outline-width",
+      "cssInputNames": [
+        "all",
+        "outline",
+        "outline-width"
+      ],
+      "directChromeCssInputNames": [
+        "outline-width"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline-width"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "outline",
+        "outline-width"
+      ],
+      "inherited": false,
+      "property": "outlineWidth",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 32
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 32
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 32
+        },
+        "ios": {
+          "supported": 0,
+          "total": 32
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 32
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 32
+        },
+        "web": {
+          "supported": 31,
+          "total": 32
+        }
+      },
+      "viewerCssProperty": null
+    },
+    {
+      "affectsGeometry": false,
+      "canonicalCssProperty": "outline-offset",
+      "cssInputNames": [
+        "all",
+        "outline-offset"
+      ],
+      "directChromeCssInputNames": [
+        "outline-offset"
+      ],
+      "effectClasses": [
+        "conservative",
+        "paint"
+      ],
+      "effectDetails": [
+        {
+          "affectsLayout": true,
+          "affectsPaint": true,
+          "category": "conservative",
+          "classified": false,
+          "cssProperty": "all"
+        },
+        {
+          "affectsLayout": false,
+          "affectsPaint": true,
+          "category": "paint",
+          "classified": true,
+          "cssProperty": "outline-offset"
+        }
+      ],
+      "effectiveChromeCssInputNames": [
+        "all",
+        "outline-offset"
+      ],
+      "inherited": false,
+      "property": "outlineOffset",
+      "renderers": {
+        "android": {
+          "supported": 0,
+          "total": 32
+        },
+        "gpui": {
+          "supported": 0,
+          "total": 32
+        },
+        "gtk": {
+          "supported": 0,
+          "total": 32
+        },
+        "ios": {
+          "supported": 0,
+          "total": 32
+        },
+        "macos-appkit": {
+          "supported": 0,
+          "total": 32
+        },
+        "macos-swiftui": {
+          "supported": 0,
+          "total": 32
+        },
+        "web": {
+          "supported": 32,
+          "total": 33
+        }
+      },
+      "viewerCssProperty": null
     }
   ],
   "nonStyleCells": [
+    {
+      "cell": "input.text-decoration=full",
+      "renderers": {
+        "web": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "cell": "input.text-decoration=line-only",
+      "renderers": {
+        "web": {
+          "status": "supported"
+        }
+      }
+    },
+    {
+      "cell": "input.text-decoration=none",
+      "renderers": {
+        "web": {
+          "status": "supported"
+        }
+      }
+    },
     {
       "cell": "motion.easing.cubicBezier",
       "renderers": {
@@ -13274,10 +15579,10 @@
       "cssProperty": "backface-visibility"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "background-attachment"
     },
     {
@@ -13288,17 +15593,17 @@
       "cssProperty": "background-blend-mode"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "background-position-x"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "background-position-y"
     },
     {
@@ -13356,13 +15661,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "border-shape"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": false,
-      "category": "table",
-      "classified": true,
-      "cssProperty": "border-spacing"
     },
     {
       "affectsLayout": true,
@@ -13603,10 +15901,10 @@
       "cssProperty": "contain-intrinsic-width"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "affectsLayout": false,
+      "affectsPaint": false,
+      "category": "container-query",
+      "classified": true,
       "cssProperty": "container-name"
     },
     {
@@ -13817,20 +16115,6 @@
       "affectsPaint": true,
       "category": "paint",
       "classified": true,
-      "cssProperty": "fill"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "fill-opacity"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
       "cssProperty": "fill-rule"
     },
     {
@@ -13866,28 +16150,7 @@
       "affectsPaint": true,
       "category": "font-shaping",
       "classified": true,
-      "cssProperty": "font-feature-settings"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-kerning"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
       "cssProperty": "font-language-override"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-optical-sizing"
     },
     {
       "affectsLayout": true,
@@ -13902,13 +16165,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "font-size-adjust"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-stretch"
     },
     {
       "affectsLayout": true,
@@ -13939,69 +16195,6 @@
       "cssProperty": "font-synthesis-weight"
     },
     {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-alternates"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-caps"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-east-asian"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-emoji"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-variant-ligatures"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-variant-numeric"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "font-variant-position"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "font-shaping",
-      "classified": true,
-      "cssProperty": "font-variation-settings"
-    },
-    {
       "affectsLayout": false,
       "affectsPaint": true,
       "category": "paint",
@@ -14014,13 +16207,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "frame-sizing"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "grid-template-areas"
     },
     {
       "affectsLayout": true,
@@ -14240,25 +16426,11 @@
       "cssProperty": "math-style"
     },
     {
-      "affectsLayout": true,
+      "affectsLayout": false,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "paint",
+      "classified": true,
       "cssProperty": "mix-blend-mode"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "object-fit"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "object-position"
     },
     {
       "affectsLayout": true,
@@ -14315,41 +16487,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "orphans"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "outline"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "outline-color"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "outline-offset"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "outline-style"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "outline-width"
     },
     {
       "affectsLayout": false,
@@ -14522,8 +16659,8 @@
     {
       "affectsLayout": true,
       "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
+      "category": "generated-content",
+      "classified": true,
       "cssProperty": "quotes"
     },
     {
@@ -15010,27 +17147,6 @@
       "cssProperty": "scroll-timeline-name"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "scrollbar-color"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": false,
-      "category": "scrollbar",
-      "classified": true,
-      "cssProperty": "scrollbar-gutter"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "scrollbar",
-      "classified": true,
-      "cssProperty": "scrollbar-width"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
@@ -15087,69 +17203,6 @@
       "cssProperty": "stop-opacity"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "stroke"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "stroke-dasharray"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "stroke-dashoffset"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "stroke-linecap"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "stroke-linejoin"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "stroke-miterlimit"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "stroke-opacity"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "stroke-width"
-    },
-    {
-      "affectsLayout": true,
-      "affectsPaint": true,
-      "category": "conservative",
-      "classified": false,
-      "cssProperty": "table-layout"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
@@ -15199,39 +17252,11 @@
       "cssProperty": "text-combine-upright"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-color"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
       "classified": false,
       "cssProperty": "text-decoration-inset"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-skip-ink"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-style"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-decoration-thickness"
     },
     {
       "affectsLayout": true,
@@ -15283,13 +17308,6 @@
       "cssProperty": "text-orientation"
     },
     {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-overflow"
-    },
-    {
       "affectsLayout": true,
       "affectsPaint": true,
       "category": "conservative",
@@ -15316,20 +17334,6 @@
       "category": "conservative",
       "classified": false,
       "cssProperty": "text-spacing-trim"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-underline-offset"
-    },
-    {
-      "affectsLayout": false,
-      "affectsPaint": true,
-      "category": "paint",
-      "classified": true,
-      "cssProperty": "text-underline-position"
     },
     {
       "affectsLayout": true,
@@ -15615,38 +17619,38 @@
   "summary": {
     "chromePropertiesMeasured": 716,
     "inputConverterRegistryEntries": 0,
-    "modelProperties": 132,
-    "modelPropertiesWithoutRendererSupport": 3,
+    "modelProperties": 163,
+    "modelPropertiesWithoutRendererSupport": 2,
     "renderers": {
       "android": {
         "supported": 211,
-        "total": 1428
+        "total": 1623
       },
       "gpui": {
-        "supported": 368,
-        "total": 1942
+        "supported": 377,
+        "total": 2259
       },
       "gtk": {
         "supported": 448,
-        "total": 1411
+        "total": 1606
       },
       "ios": {
         "supported": 3,
-        "total": 1357
+        "total": 1552
       },
       "macos-appkit": {
         "supported": 549,
-        "total": 1357
+        "total": 1552
       },
       "macos-swiftui": {
         "supported": 549,
-        "total": 1357
+        "total": 1552
       },
       "web": {
-        "supported": 2158,
-        "total": 2317
+        "supported": 2475,
+        "total": 2663
       }
     },
-    "unmappedChromeProperties": 504
+    "unmappedChromeProperties": 461
   }
 }

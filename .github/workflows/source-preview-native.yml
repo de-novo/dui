@@ -14,6 +14,12 @@ permissions:
   contents: read
 env:
   DUI_CAPTURE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
+  # get their own group (the run id), so they are never cancelled or queued behind another run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ios:
     runs-on: macos-26
@@ -38,6 +44,8 @@ jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    env:
+      DUI_SKIP_CANVAS: "1"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -48,7 +56,6 @@ jobs:
       - name: Build dui and the Compose host APK
         run: |
           npm ci
-          npm ci --prefix apps/canvas
           cargo build --locked
           JAVA_HOME="$JAVA_HOME_21_X64" gradle --no-daemon -p fixtures/source-preview-native/android assembleDebug
       - name: Capture Settings.kt on an Android emulator

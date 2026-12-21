@@ -279,62 +279,20 @@
                       "shape": {
                         "inset": {
                           "top": {
-                            "value": 12,
+                            "value": 50,
                             "unit": "percent"
                           },
                           "right": {
-                            "value": 16,
+                            "value": 50,
                             "unit": "percent"
                           },
                           "bottom": {
-                            "value": 12,
+                            "value": 50,
                             "unit": "percent"
                           },
                           "left": {
-                            "value": 16,
+                            "value": 50,
                             "unit": "percent"
-                          },
-                          "round": {
-                            "topLeft": {
-                              "x": {
-                                "value": 6,
-                                "unit": "px"
-                              },
-                              "y": {
-                                "value": 6,
-                                "unit": "px"
-                              }
-                            },
-                            "topRight": {
-                              "x": {
-                                "value": 6,
-                                "unit": "px"
-                              },
-                              "y": {
-                                "value": 6,
-                                "unit": "px"
-                              }
-                            },
-                            "bottomRight": {
-                              "x": {
-                                "value": 6,
-                                "unit": "px"
-                              },
-                              "y": {
-                                "value": 6,
-                                "unit": "px"
-                              }
-                            },
-                            "bottomLeft": {
-                              "x": {
-                                "value": 6,
-                                "unit": "px"
-                              },
-                              "y": {
-                                "value": 6,
-                                "unit": "px"
-                              }
-                            }
                           }
                         }
                       }

@@ -1,7 +1,7 @@
 // The host loads the target project's compiler. The extractor only consumes
 // this common view of TS6 nodes and TS7 nodes resolved from native handles.
-import type { Node } from "typescript/unstable/ast";
-import type { Type } from "typescript/unstable/sync";
+import type { Node } from "typescript/ast";
+import type { Type } from "typescript/sync";
 
 export type Syntax = Node & {
   text: string;

@@ -1,29 +1,17 @@
-/**
- * Self-dogfooding pre-deploy verification gate for `site/` and `site/demo/`.
- *
- * Verifies every exported showcase project and tests both mobile (390x844) and
- * desktop (1440x920) viewports in real headless Chromium before GitHub Pages
- * publishes the artifact:
- * - Zero blank white captures (every project must have >= 2 cells with >= 10 renderTree nodes)
- * - Every referenced PNG exists and is non-empty
- * - Zero horizontal overflow (`scrollWidth <= innerWidth`) on `site/` and `site/demo/`
- *   at both mobile (390px) and desktop (1440px)
- * - Mobile `site/demo/` renders the MobileScreenDeck cards (`.mobile-deck-card`)
- */
+// Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
 import assert from "node:assert/strict";
 import { projects } from "./prepare-showcase.mts";
 import { checkCanvas } from "./showcase-canvas.mts";
-import { checkPack, measure, sizes } from "./showcase-pack.mts";
-import type { Comparison } from "../apps/canvas/src/data/comparison.ts";
+import { checkPack, measure } from "./showcase-pack.mts";
+import type { Comparison } from "./lib/comparison.ts";
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 
+import { launchChrome } from "../adapters/render-gpui/scripts/chromium.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
-import { verifyMapControls } from "./verify-map-controls.mts";
-import { verifyViewerThemes, viewerViewports } from "./verify-viewer-themes.mts";
 
 const root = process.cwd();
 const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
@@ -90,7 +78,21 @@ function verifyArchives(): Summary[] {
         status?: string;
       }>;
     };
-    const cells = graph.cells ?? [];
+    const cells: NonNullable<typeof graph.cells> =
+      run.key === "dui-site" || run.key === "dui-site-baseline"
+        ? JSON.parse(fs.readFileSync(path.join(dir, "capture.json"), "utf8")).cells
+        : (graph.cells ?? []);
+    if (["workspace", "dispatch", "dui-site", "dui-site-baseline"].includes(run.key)) {
+      for (const name of ["source-model.json", "expanded-model.json"]) {
+        const model = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+        assert(model.screens.length > 0 && model.components.length > 0, run.key + "/" + name);
+      }
+      if (run.key === "workspace" || run.key === "dispatch") {
+        assert.equal(cells.length, 0);
+        summary.push({ key: run.key, cells: 0, populated: 0, readyPreviews: 0 });
+        continue;
+      }
+    }
     if (run.key === "locale-products") {
       const products = [
         { path: "/en/products/tea", locale: "en", title: "Green tea" },
@@ -172,6 +174,7 @@ function verifyArchives(): Summary[] {
 }
 
 function mimeType(filePath: string): string {
+  if (filePath.endsWith(".wasm")) return "application/wasm";
   if (filePath.endsWith(".html")) return "text/html; charset=utf-8";
   if (filePath.endsWith(".css")) return "text/css; charset=utf-8";
   if (filePath.endsWith(".js") || filePath.endsWith(".mjs"))
@@ -373,453 +376,290 @@ async function contentWidths(page: ChromiumPage, url: string) {
   return [...widths].sort((a, b) => a - b);
 }
 
-async function verifyRenderedPages(port: number, archives: Summary[] = []) {
-  const firstRunKey = archives.find((a) => a.populated >= 2)?.key;
-  const hasDuiDiff =
-    archives.some((a) => a.key === "dui-site") &&
-    archives.some((a) => a.key === "dui-site-baseline");
-  const hasSourcePreview = archives.some((a) => a.key === "native-source-preview");
+async function evaluate<T>(page: ChromiumPage, expression: string): Promise<T> {
+  const reply = await page.call("Runtime.evaluate", {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (reply.exceptionDetails) throw Error(JSON.stringify(reply.exceptionDetails));
+  return (reply.result as { value: T }).value;
+}
+
+async function navigate(page: ChromiumPage, url: string, width: number, height: number) {
+  await page.call("Emulation.setDeviceMetricsOverride", {
+    width,
+    height,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await page.call("Page.navigate", { url });
+  await evaluate(
+    page,
+    'document.readyState === "complete" || new Promise(resolve => addEventListener("load", () => resolve(true), {once:true}))',
+  );
+}
+
+async function verifyContent(port: number, layoutOnly: boolean) {
   return withChromiumPage(async (page) => {
-    const { call } = page;
-    const widths = await contentWidths(page, `http://127.0.0.1:${port}/index.html`);
-    const checks: Array<{
-      name: string;
-      url: string;
-      width: number;
-      height: number;
-      mobile: boolean;
-      requireSelector: string;
-      verifyThemes?: boolean;
-    }> = [
-      ...fs
-        .readdirSync(siteDir)
-        .filter((file) => file.endsWith(".html"))
-        .flatMap((file) =>
-          widths.map((width) => ({
-            name: file + "-" + width,
-            width,
-            height: width < 768 ? 844 : 920,
-            mobile: width <= 390,
-            url: `http://127.0.0.1:${port}/${file}`,
-            requireSelector:
-              file === "index.html" ? (width < 768 ? "[data-copy]" : ".oss-card") : ".hero h1",
-          })),
-        ),
-      ...(firstRunKey
-        ? viewerViewports.map((viewport) => ({
-            ...viewport,
-            verifyThemes: true,
-            name: viewport.mobile ? "demo-mobile-deck" : "demo-desktop-canvas",
-            url: `http://127.0.0.1:${port}/demo/?run=${encodeURIComponent(firstRunKey)}`,
-          }))
-        : []),
-      ...(archives.some((entry) => entry.key === "locale-products") &&
-      firstRunKey !== "locale-products"
-        ? viewerViewports.map((viewport) => ({
-            ...viewport,
-            verifyThemes: true,
-            name: "locale-products-" + viewport.width,
-            url: `http://127.0.0.1:${port}/demo/?run=locale-products`,
-          }))
-        : []),
-    ];
-
-    async function verifyNodeHover() {
-      const evaluate = async (expression: string) => {
-        const response = await call("Runtime.evaluate", { expression, returnByValue: true });
-        if (response.exceptionDetails) throw new Error(JSON.stringify(response.exceptionDetails));
-        return (response.result as { value: unknown }).value;
-      };
-      const point = (await evaluate(`(() => {
-        const nodes = Array.from(document.querySelectorAll(".react-flow__node"));
-        // The canvas map hit-tests and hovers on its own stage <canvas>; HTML card layers are
-        // pointer-transparent. A node is hoverable when its visible centre hits the node itself
-        // or the interactive canvas of the map stage that owns it (never controls or the minimap).
-        const hoverable = (node, hit) => {
-          if (!hit) return false;
-          if (node.contains(hit)) return true;
-          const stage = node.closest(".denovo-map-stage");
-          return !!stage && hit.tagName === "CANVAS" && hit.parentElement === stage &&
-            !hit.classList.contains("denovo-canvas-minimap");
-        };
-        const point = nodes.map(node => {
-          const rect = node.getBoundingClientRect();
-          const x = rect.left + rect.width / 2;
-          const y = rect.top + rect.height / 2;
-          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return null;
-          return hoverable(node, document.elementFromPoint(x, y)) ? { x, y } : null;
-        }).find(Boolean);
-        if (!point) throw Error("No screen node available for hover");
-        const edges = Array.from(document.querySelectorAll(".react-flow__edge-path"));
-        let hidden = false;
-        const observer = new MutationObserver(records => {
-          if (records.some(r => r.oldValue?.includes("visibility: hidden") || r.target.style.visibility === "hidden")) hidden = true;
-        });
-        for (const node of nodes) observer.observe(node, { attributes: true, attributeFilter: ["style"], attributeOldValue: true });
-        window.checkHover = () => {
-          observer.disconnect();
-          return !hidden && [...nodes, ...edges].every(el => el.isConnected);
-        };
-        return point;
-      })()`)) as { x: number; y: number };
-      for (const position of [point, { x: 1, y: 1 }]) {
-        await call("Input.dispatchMouseEvent", { type: "mouseMoved", ...position });
-        await new Promise((r) => setTimeout(r, 200));
-      }
-      if (!(await evaluate("window.checkHover()"))) {
-        throw new Error("Hovering the map hid measured screen nodes or replaced connected edges");
-      }
-    }
-
-    async function verifyMapClearance() {
-      const result = await call("Runtime.evaluate", {
-        expression: `(async () => {
-          function checkBounds() {
-            const cards = Array.from(document.querySelectorAll('.react-flow__node .screen-card')).map(card => ({
-              rect: card.getBoundingClientRect(), id: card.closest('.react-flow__node').dataset.id
-            }));
-            for (const [i, a] of cards.entries()) {
-              for (const b of cards.slice(i + 1)) {
-                if (a.rect.left < b.rect.right && b.rect.left < a.rect.right &&
-                    a.rect.top < b.rect.bottom && b.rect.top < a.rect.bottom) {
-                  throw Error('Overlapping screen cards: ' + a.id + ' and ' + b.id);
-                }
-              }
-            }
-            for (const edge of document.querySelectorAll('.react-flow__edge-path')) {
-              const ends = [edge.dataset.source, edge.dataset.target];
-              if (!ends[0] || !ends[1]) throw Error('Connection without source/target: ' + edge.outerHTML.slice(0, 120));
-              const obstacles = cards.filter(card => !ends.includes(card.id));
-              const length = edge.getTotalLength();
-              const matrix = edge.getScreenCTM();
-              for (let distance = 0; distance < length; distance += 12) {
-                const point = edge.getPointAtLength(distance).matrixTransform(matrix);
-                const crossed = obstacles.find(({rect}) => point.x > rect.left && point.x < rect.right &&
-                  point.y > rect.top && point.y < rect.bottom);
-                if (crossed) throw Error('Connection ' + ends.join(' -> ') + ' crosses ' + crossed.id);
-              }
-            }
-          }
-          checkBounds();
-          const style = document.createElement("style");
-          style.textContent = ".screen-card .card-caption { min-height: 200vh }";
-          document.head.append(style);
-          try {
-            for (let frame = 0; frame < 6; frame++) await new Promise(requestAnimationFrame);
-            checkBounds();
-          } finally {
-            style.remove();
-          }
-        })()`,
-        awaitPromise: true,
-      });
-      if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
-    }
-
-    const results: Array<Record<string, unknown>> = [];
-    for (const c of checks) {
-      await call("Emulation.setDeviceMetricsOverride", {
-        width: c.width,
-        height: c.height,
-        deviceScaleFactor: c.mobile ? 2 : 1,
-        mobile: c.mobile,
-      });
-      const themes = c.verifyThemes
-        ? await verifyViewerThemes(page, c.url, c.requireSelector)
-        : undefined;
-      await call("Page.navigate", { url: c.url });
-      await new Promise((r) => setTimeout(r, 1500));
-      if (!c.verifyThemes) {
-        const layout = await call("Runtime.evaluate", {
-          expression: `(${checkContentPage.toString()})()`,
-          awaitPromise: true,
-        });
-        if (layout.exceptionDetails) throw Error(JSON.stringify(layout.exceptionDetails));
-      }
-      const evalRes = (await call("Runtime.evaluate", {
-        expression: `(() => {
-          const el = document.querySelector(${JSON.stringify(c.requireSelector)});
-          const rect = el ? el.getBoundingClientRect() : null;
-          const brokenImgs = Array.from(document.querySelectorAll('img')).filter(i => i.complete && i.naturalWidth === 0).length;
-          return {
-            innerWidth: window.innerWidth,
-            scrollWidth: document.documentElement.scrollWidth,
-            found: Boolean(el),
-            inViewportX: rect ? (rect.left >= 0 && rect.right <= window.innerWidth + 1) : false,
-            brokenImgs,
-          };
-        })()`,
-        returnByValue: true,
-      })) as { result?: { value?: Record<string, unknown> }; exceptionDetails?: unknown };
-      if (evalRes.exceptionDetails) throw Error(JSON.stringify(evalRes.exceptionDetails));
-      const val = evalRes.result?.value ?? {};
-      if (new URL(c.url).searchParams.get("run") === "locale-products") {
-        const titles = await call("Runtime.evaluate", {
-          expression: `Array.from(document.querySelectorAll(
-              "${c.mobile ? ".mobile-deck-route strong" : ".screen-card .card-caption strong"}"
-            ), el => el.textContent).sort()`,
-          returnByValue: true,
-        });
-        assert.deepEqual((titles.result as { value: string[] }).value, [
-          "/en/products/tea",
-          "/ko/products/rice",
-        ]);
-      }
-      if (c.name === "demo-desktop-canvas") {
-        await verifyNodeHover();
-        val.stableNodeHover = true;
-        await verifyMapClearance();
-        val.clearanceAfterResize = true;
-      }
-      results.push({ name: c.name, ...val, themes });
-      if (!val.found) {
-        throw new Error(`Self-dogfood gate failed (${c.name}): missing ${c.requireSelector}`);
-      }
-      if (Number(val.scrollWidth) > Number(val.innerWidth) + 1) {
-        throw new Error(
-          `Self-dogfood gate failed (${c.name}): horizontal overflow scrollWidth=${val.scrollWidth} > innerWidth=${val.innerWidth}`,
-        );
-      }
-      if (!val.inViewportX) {
-        throw new Error(
-          `Self-dogfood gate failed (${c.name}): ${c.requireSelector} clipped outside viewport`,
-        );
-      }
-      if (Number(val.brokenImgs) > 0) {
-        throw new Error(`Self-dogfood gate failed (${c.name}): ${val.brokenImgs} broken images`);
-      }
-    }
-    const demo = checks.find((check) => check.verifyThemes);
-    if (demo) results.push({ mapControls: await verifyMapControls(page, demo.url) });
-
-    if (hasDuiDiff) {
-      await call("Emulation.setDeviceMetricsOverride", {
-        width: 1440,
-        height: 920,
-        deviceScaleFactor: 1,
-        mobile: false,
-      });
-      // 1. Inline diff: top bar clearance, unique project labels, no truncated compare labels.
-      await call("Page.navigate", {
-        url: `http://127.0.0.1:${port}/demo/?run=dui-site&compare=dui-site-baseline`,
-      });
-      await new Promise((r) => setTimeout(r, 1500));
-      const inlineDiffCheck = await call("Runtime.evaluate", {
-        expression: `(async () => {
-          for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
-          const projectSelect = document.querySelector(".showcase-project-bar select");
-          const projectLabels = projectSelect ? Array.from(projectSelect.options).map(o => o.text) : [];
-          if (new Set(projectLabels).size !== projectLabels.length) {
-            throw Error("Duplicate labels in showcase project switcher: " + projectLabels.join(", "));
-          }
-          const compareSelect = document.querySelector('.canvas-diff-bar:not(.showcase-project-bar) select');
-          const compareLabels = compareSelect ? Array.from(compareSelect.options).map(o => o.text) : [];
-          if (compareLabels.some(label => /\\bapture\\b/.test(label))) {
-            throw Error("Truncated compare label found: " + compareLabels.join(", "));
-          }
-          const topBar = document.querySelector(".map-top-bar")?.getBoundingClientRect();
-          const cards = Array.from(document.querySelectorAll(".react-flow__node .screen-card")).map(c => c.getBoundingClientRect());
-          if (topBar && cards.some(card => card.left < topBar.right && topBar.left < card.right && card.top < topBar.bottom && topBar.top < card.bottom)) {
-            throw Error("Floating map-top-bar overlaps a fitted screen card in inline diff mode");
-          }
-          return { projectLabels: projectLabels.length, compareLabels };
-        })()`,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-      if (inlineDiffCheck.exceptionDetails) {
-        throw new Error(JSON.stringify(inlineDiffCheck.exceptionDetails));
-      }
-      results.push({ inlineDiff: (inlineDiffCheck.result as { value: unknown }).value });
-
-      // 2. Full CaptureDiffView: zero broken before/after/overlay images.
-      await call("Page.navigate", {
-        url: `http://127.0.0.1:${port}/demo/?run=dui-site&view=diff&before=dui-site-baseline&after=dui-site`,
-      });
-      await new Promise((r) => setTimeout(r, 1500));
-      const fullDiffCheck = await call("Runtime.evaluate", {
-        expression: `(async () => {
-          const imgs = Array.from(document.querySelectorAll(".diff-workspace img"));
-          if (imgs.length < 3) throw Error("Expected before, after, and overlay images in CaptureDiffView");
-          for (const img of imgs) {
-            img.loading = "eager";
-            await img.decode();
-            if (img.naturalWidth === 0) throw Error("Broken CaptureDiffView image: " + img.src);
-          }
-          return { diffImages: imgs.length };
-        })()`,
-        awaitPromise: true,
-        returnByValue: true,
-      });
-      if (fullDiffCheck.exceptionDetails) {
-        throw new Error(JSON.stringify(fullDiffCheck.exceptionDetails));
-      }
-      results.push({ fullDiff: (fullDiffCheck.result as { value: unknown }).value });
-    }
-
-    if (hasSourcePreview) {
-      for (const vp of viewerViewports) {
-        await call("Emulation.setDeviceMetricsOverride", {
-          width: vp.width,
-          height: vp.height,
-          deviceScaleFactor: vp.mobile ? 2 : 1,
-          mobile: vp.mobile,
-        });
-        await call("Page.navigate", {
-          url: `http://127.0.0.1:${port}/demo/?run=native-source-preview`,
-        });
-        await new Promise((r) => setTimeout(r, 1500));
-        const previewCheck = await call("Runtime.evaluate", {
-          expression: `(async () => {
-            const cards = Array.from(document.querySelectorAll(${JSON.stringify(vp.mobile ? ".mobile-deck-card" : ".react-flow__node")}));
-            if (cards.length < 2) throw Error("Expected SwiftUI & Compose source preview cards");
-            if (cards.some((card) => card.querySelector(".preview-switch"))) {
-              throw Error("A map card drew a portable preview as if it were a screen");
-            }
-            // Each card shows its attached native simulator or emulator capture.
-            for (const card of cards) {
-              const img = card.querySelector("img");
-              if (!img) throw Error("Source card is missing its native capture");
-              img.loading = "eager";
-              await img.decode();
-              if (img.naturalWidth === 0) throw Error("Native capture did not decode");
-            }
-            const hit = ${vp.mobile} ? cards[0].querySelector("button") : cards[0];
-            hit.click();
-            const deadline = performance.now() + 8000;
-            let sw = null;
-            while (performance.now() < deadline) {
-              sw = document.querySelector('.source-preview-panel [role="switch"]');
-              if (sw) break;
-              await new Promise(requestAnimationFrame);
-            }
-            if (!sw) throw Error("Source preview switches did not appear");
-            if (!document.querySelector(".source-preview-panel .source-preview-note")?.textContent) {
-              throw Error("Source preview is missing its not-native disclaimer");
-            }
-            const before = sw.checked;
-            sw.click();
-            await new Promise(requestAnimationFrame);
-            if (sw.checked === before) throw Error("Source preview switch did not toggle");
-            if (document.documentElement.scrollWidth > window.innerWidth + 1) {
-              throw Error("Horizontal overflow on native source preview");
-            }
-            return { cards: cards.length, toggled: true };
-          })()`,
-          awaitPromise: true,
-          returnByValue: true,
-        });
-        if (previewCheck.exceptionDetails) {
-          throw new Error(JSON.stringify(previewCheck.exceptionDetails));
-        }
-        results.push({
-          name: vp.mobile ? "source-preview-mobile" : "source-preview-desktop",
-          ...(previewCheck.result as { value?: Record<string, unknown> }).value,
-        });
-      }
-    }
-
-    for (const entry of archives.filter((item) => item.comparison)) {
-      const spec = projects.find((p) => p.key === entry.key)!;
-      const dir = path.join(archiveDir, entry.key);
-      const comparison = checkPack(spec, dir);
-      for (const [width, height] of sizes) {
-        const frame = comparison.frames.find((f) => f.width === width)!;
-        const images = [
-          frame.original,
-          ...(frame.reconstruction ? [frame.reconstruction.image] : []),
-        ];
-        const changed = await measure(
+    const base = "http://127.0.0.1:" + port;
+    const widths = await contentWidths(page, base + "/index.html");
+    for (const file of [
+      "index.html",
+      "ko.html",
+      "zh-CN.html",
+      "architecture.html",
+      "cli.html",
+      "examples.html",
+    ]) {
+      for (const width of widths) {
+        await navigate(page, base + "/" + file, width, width < 768 ? 844 : 920);
+        await evaluate(page, "(" + checkContentPage.toString() + ")()");
+        if (width !== 390 && width !== 1440) continue;
+        const links = await evaluate<string[]>(
           page,
-          images.map((file) => fs.readFileSync(path.join(dir, file))),
-        );
-        assert.equal(
-          changed,
-          frame.reconstruction?.changedPixels ?? 0,
-          entry.key + " pixel count mismatch",
-        );
-        await call("Emulation.setDeviceMetricsOverride", {
-          width,
-          height,
-          mobile: width === 390,
-          deviceScaleFactor: 1,
-        });
-        const url = "http://127.0.0.1:" + port + "/demo/?run=" + entry.key + "&view=compare";
-        await call("Page.navigate", { url });
-        await new Promise((resolve) => setTimeout(resolve, 150));
-        async function verifyPair(key: string, files: string[], size: number) {
-          for (let i = 0; i < 150; i++) {
-            const root = document.querySelector(".comparison");
-            const selected = root?.querySelector<HTMLSelectElement>("select");
-            const imgs = Array.from(
-              document.querySelectorAll<HTMLImageElement>(".comparison-pair img"),
-            );
-            if (
-              selected?.value === key &&
-              imgs.length === files.length &&
-              imgs.every((img, j) => img.src.endsWith("/" + key + "/" + files[j]))
-            ) {
-              await Promise.all(imgs.map((img) => img.decode()));
-              if (
-                document.documentElement.scrollWidth > innerWidth ||
-                root!.scrollWidth > root!.clientWidth + 1
-              )
-                throw Error("Horizontal overflow");
-              for (const el of document.querySelectorAll(
-                ".comparison a,.comparison button,.comparison select,.comparison img",
-              )) {
-                const box = el.getBoundingClientRect();
-                if (box.width < 1 || box.left < -1 || box.right > innerWidth + 1)
-                  throw Error("Clipped control or image " + el.outerHTML.slice(0, 160));
-              }
-              if (
-                !root?.querySelector('[aria-pressed="true"]')?.textContent?.includes(String(size))
-              )
-                throw Error("Wrong capture size");
-              return true;
-            }
-            await new Promise((resolve) => setTimeout(resolve, 50));
-          }
-          throw Error("Comparison did not load " + key + " " + size);
-        }
-        for (const target of [frame, ...comparison.frames.filter((other) => other !== frame)]) {
-          const files = [
-            target.original,
-            ...(target.reconstruction ? [target.reconstruction.image] : []),
-          ];
-          const click =
-            target === frame
-              ? ""
-              : `document.querySelector('.comparison-widths button[aria-pressed="false"]').click();`;
-          const reply = await call("Runtime.evaluate", {
-            expression:
-              click +
-              "(" +
-              verifyPair.toString() +
-              ")(" +
-              JSON.stringify(entry.key) +
-              "," +
-              JSON.stringify(files) +
-              "," +
-              target.width +
-              ")",
-            awaitPromise: true,
-            returnByValue: true,
+          `(async () => {
+          if (document.documentElement.scrollWidth > innerWidth) throw Error("Horizontal overflow");
+          for (const image of document.images) { image.loading = "eager"; await image.decode(); }
+          return [...document.links].map(a => {
+            const url = new URL(a.href);
+            if (url.origin === location.origin && url.pathname === location.pathname && url.hash && !document.getElementById(url.hash.slice(1))) throw Error("Missing " + a.href);
+            return url.href;
           });
-          if (reply.exceptionDetails)
-            throw Error(entry.key + " " + width + " " + JSON.stringify(reply.exceptionDetails));
+        })()`,
+        );
+        if (["index.html", "ko.html", "zh-CN.html"].includes(file))
+          assert(links.includes(base + "/demo/"), file);
+        for (const href of links) {
+          const url = new URL(href);
+          if (url.origin !== base || (layoutOnly && url.pathname.startsWith("/demo/"))) continue;
+          const local = path.join(
+            siteDir,
+            decodeURIComponent(url.pathname),
+            url.pathname.endsWith("/") ? "index.html" : "",
+          );
+          assert(fs.statSync(local).isFile(), href);
         }
-        results.push({ name: entry.key + "-comparison-" + width, changed });
       }
     }
-    return results;
+    // Recompute the pinned evidence independently of the GPUI application.
+    if (!layoutOnly) {
+      const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
+      for (const run of runs) {
+        for (const frame of run.comparison?.frames ?? []) {
+          const files = [
+            frame.original,
+            ...(frame.reconstruction ? [frame.reconstruction.image] : []),
+          ];
+          const changed = await measure(
+            page,
+            files.map((file) => fs.readFileSync(path.join(archiveDir, run.key, file))),
+          );
+          assert.equal(
+            changed,
+            frame.reconstruction?.changedPixels ?? 0,
+            run.key + " pixel count mismatch",
+          );
+        }
+      }
+    }
+    return widths;
   });
 }
 
-/**
- * Self-dogfood: map every published demo page and the site with dui itself, then run the
- * project-owned viewer design audit (apps/canvas/audit) on that capture.
- */
+type State = {
+  ready: boolean;
+  renderer: string;
+  error?: string;
+  activeProject: string;
+  cards: number;
+  painted: number;
+  visible: number;
+  filter: string;
+  tab: string;
+  projects: { key: string }[];
+  selection?: { route: string; error?: string };
+  theme: string;
+  hasDiff: boolean;
+  commentCount: number;
+};
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+async function verifyDemo(port: number, width: number, height: number) {
+  const page = await launchChrome(width, height);
+  try {
+    const errors = page.errors;
+    const requests = new Set<string>();
+    page.ws.addEventListener("message", (event) => {
+      const { method, params } = JSON.parse(String(event.data));
+      if (method === "Network.requestWillBeSent") {
+        const file = new URL(params.request.url).pathname;
+        requests.add(file);
+        if (/\.png$/i.test(file)) errors.push(file);
+      }
+      if (method === "Network.loadingFailed" && !params.canceled) errors.push(params.errorText);
+      if (
+        (method === "Runtime.consoleAPICalled" && params.type === "error") ||
+        (method === "Log.entryAdded" && params.entry.level === "error")
+      )
+        errors.push(JSON.stringify(params));
+    });
+    await page.call("Log.enable");
+    await page.call("Page.addScriptToEvaluateOnNewDocument", {
+      source: `
+      addEventListener("TrunkApplicationStarted", e => {
+        window.memories = Object.values(e.detail.wasm).filter(v => v instanceof WebAssembly.Memory);
+      }, {once:true});
+    `,
+    });
+    await navigate(page, "http://127.0.0.1:" + port + "/demo/", width, height);
+    async function waitFor(check: (s: State) => boolean) {
+      const end = Date.now() + 60000;
+      let state;
+      do {
+        assert.deepEqual(errors, []);
+        state = await evaluate<State>(
+          page,
+          'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
+        );
+        if (state.error) throw Error(state.error);
+        if (state.ready && check(state)) return state;
+        await pause(80);
+      } while (Date.now() < end);
+      throw Error("GPUI state timeout: " + check.toString() + " " + JSON.stringify(state));
+    }
+    async function key(key: string, code: string) {
+      await page.call("Input.dispatchKeyEvent", {
+        type: "keyDown",
+        key,
+        code,
+        text: key.length === 1 ? key : "",
+      });
+      await page.call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+    }
+    const initial = await waitFor((s) => s.painted > 0);
+    assert.equal(initial.renderer, "gpui");
+    assert.equal(initial.activeProject, "workspace");
+    assert.equal(initial.cards, 4);
+    assert.equal(initial.painted, initial.cards);
+    const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
+    assert.deepEqual(
+      initial.projects.map((p) => p.key),
+      runs.filter((r) => !r.comparisonOnly).map((r) => r.key),
+    );
+    for (const run of runs.filter((r) => r.comparisonOnly)) {
+      assert(!requests.has("/demo/archive/" + run.key + "/graph.json"));
+    }
+    assert(initial.hasDiff && initial.commentCount > 0);
+    assert(requests.has("/demo/archive/runs.json"));
+    for (const project of ["workspace", "dispatch", "dui-site"]) {
+      assert(initial.projects.some((p) => p.key === project));
+      assert(requests.has("/demo/archive/" + project + "/expanded-model.json"), project);
+      assert(!requests.has("/demo/archive/" + project + "/source-model.json"), project);
+    }
+    const metrics = await evaluate(
+      page,
+      `(() => {
+      const canvas = document.querySelector("canvas");
+      if (!canvas?.width || !canvas.height || !window.memories?.length) throw Error("Missing WASM canvas or memory");
+      for (const el of document.querySelectorAll("#tools > *")) {
+        const box = el.getBoundingClientRect();
+        if (!box.width || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight) throw Error("Clipped " + el.id);
+      }
+      return {crossOriginIsolated,sharedMemories: memories.filter(m => !(m.buffer instanceof ArrayBuffer)).length,
+        overflow:document.documentElement.scrollWidth-innerWidth, width:innerWidth,height:innerHeight};
+    })()`,
+    );
+    assert.deepEqual(metrics, {
+      crossOriginIsolated: false,
+      sharedMemories: 0,
+      overflow: 0,
+      width,
+      height,
+    });
+    const evidence = process.env.DUI_DEMO_FRAMES;
+    async function capture(name: string) {
+      if (!evidence && name !== "map") return;
+      await pause(320);
+      const { data } = await page.call("Page.captureScreenshot", {
+        format: "png",
+        captureBeyondViewport: false,
+      });
+      if (name === "map") {
+        // Sample the composited map below the toolbar. A cleared GPU back buffer
+        // cannot be reliably read through canvas.toDataURL().
+        const colors = await evaluate<number>(
+          page,
+          `(async () => {
+          const bytes = Uint8Array.from(atob("${data}"), c => c.charCodeAt(0));
+          const image = await createImageBitmap(new Blob([bytes], {type:"image/png"}));
+          const ctx = new OffscreenCanvas(200,200).getContext("2d");
+          ctx.drawImage(image,0,110,image.width,image.height-185,0,0,200,200);
+          return new Set(new Uint32Array(ctx.getImageData(0,0,200,200).data.buffer)).size;
+        })()`,
+        );
+        assert(colors > 40, "Blank GPUI map: " + colors + " colors");
+      }
+      if (evidence)
+        fs.writeFileSync(
+          path.join(evidence, width + "-" + name + ".png"),
+          Buffer.from(String(data), "base64"),
+        );
+    }
+    await capture("map");
+    await evaluate(page, 'document.querySelector("#find").focus()');
+    await page.call("Input.insertText", { text: "overview" });
+    await waitFor((s) => s.filter === "overview" && s.visible === 1);
+    await capture("search");
+    await key("Escape", "Escape");
+    await waitFor((s) => !s.filter && s.visible === initial.cards);
+    await key("ArrowRight", "ArrowRight");
+    await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    await capture("inspect");
+    for (const [code, tab] of [
+      ["2", "diff"],
+      ["3", "comments"],
+      ["1", "inspect"],
+    ] as const) {
+      await key(code, "Digit" + code);
+      await waitFor((s) => s.tab === tab);
+      if (tab !== "inspect") await capture(tab);
+    }
+    await key("p", "KeyP");
+    await waitFor((s) => s.activeProject === "dispatch" && s.cards === 3 && s.painted === s.cards);
+    await capture("dispatch");
+    await evaluate(page, 'window.__duiGpuiDispatch("project","dui-site")');
+    await waitFor((s) => s.activeProject === "dui-site" && s.cards >= 7 && s.painted === s.cards);
+    await capture("site");
+    await evaluate(page, 'document.querySelector("#theme").click()');
+    await waitFor((s) => s.theme !== initial.theme);
+    const captureOnly = projects.find((p) => p.canvasSha256 && runs.some((r) => r.key === p.key));
+    if (captureOnly) {
+      await evaluate(
+        page,
+        `window.__duiGpuiDispatch("project", ${JSON.stringify(captureOnly.key)})`,
+      );
+      await waitFor((s) => s.activeProject === captureOnly.key && s.cards > 0 && s.painted === 0);
+      await key("ArrowRight", "ArrowRight");
+      await waitFor((s) => !!s.selection?.error?.includes("unverified · not-rendered"));
+    }
+    assert.deepEqual(errors, []);
+    return {
+      width,
+      height,
+      metrics,
+      projects: initial.projects.length,
+      painted: initial.painted,
+      errors,
+    };
+  } finally {
+    page.ws.close();
+    page.chrome.kill("SIGTERM");
+    page.chrome.stderr.destroy();
+    fs.rmSync(page.userDataDir, { recursive: true, force: true, maxRetries: 4 });
+  }
+}
+
 // Run dui without blocking this process: its own static server must keep answering dui's browser.
 function dui(binary: string, args: string[], env: NodeJS.ProcessEnv) {
   return new Promise<{ status: number; stdout: string; stderr: string }>((resolve, reject) => {
@@ -836,7 +676,7 @@ function dui(binary: string, args: string[], env: NodeJS.ProcessEnv) {
   });
 }
 
-async function dogfoodAudit(port: number, archives: Summary[]) {
+async function dogfoodAudit(port: number) {
   const binary = [process.env.DUI_BIN, "target/release/dui", "target/debug/dui"]
     .filter((candidate): candidate is string => Boolean(candidate))
     .map((candidate) => path.resolve(root, candidate))
@@ -854,21 +694,8 @@ async function dogfoodAudit(port: number, archives: Summary[]) {
       .filter((file) => file.endsWith(".html"))
       .map((file) => "/" + file),
   );
-  for (const { key, comparison, comparisonOnly } of archives) {
-    const run = "/demo/?run=" + encodeURIComponent(key);
-    if (!comparisonOnly) routes.add(run);
-    if (comparison) routes.add(run + "&view=compare");
-  }
-  if (
-    archives.some((a) => a.key === "dui-site") &&
-    archives.some((a) => a.key === "dui-site-baseline")
-  ) {
-    routes.add("/demo/?run=dui-site&compare=dui-site-baseline");
-    routes.add("/demo/?run=dui-site&view=diff&before=dui-site-baseline&after=dui-site");
-  }
+  // The design audit checks HTML. GPUI has its own frame and input probes above.
   try {
-    // Each viewer links home and the gallery links every viewer. Enumerate all
-    // published entries once instead of re-crawling the entire gallery per URL.
     fs.writeFileSync(path.join(project, "dui.json"), JSON.stringify({ maxRoutes: 1 }));
     for (const key of routes) {
       const url = "http://127.0.0.1:" + port + key;
@@ -881,7 +708,7 @@ async function dogfoodAudit(port: number, archives: Summary[]) {
         failures.push(`${key}: ${run.coverage.verified}/${run.coverage.attempted} cells verified`);
       const audit = await dui(
         binary,
-        ["audit", run.output, "--design", path.join(root, "apps/canvas/audit/dui.json")],
+        ["audit", run.output, "--design", path.join(root, "scripts/lib/audit/dui.json")],
         env,
       );
       if (audit.status === 5) {
@@ -910,7 +737,7 @@ async function main() {
   const { server, port } = await startStaticServer();
   try {
     if (process.argv.includes("--layout-only")) {
-      console.log(JSON.stringify(await verifyRenderedPages(port)));
+      console.log(JSON.stringify(await verifyContent(port, true)));
       return;
     }
     const archiveSummary = verifyArchives();
@@ -923,8 +750,9 @@ async function main() {
     ) {
       throw new Error("The published /install must serve scripts/install byte for byte");
     }
-    const rendered = await verifyRenderedPages(port, archiveSummary);
-    const dogfood = await dogfoodAudit(port, archiveSummary);
+    const rendered = [await verifyDemo(port, 1440, 920), await verifyDemo(port, 390, 844)];
+    await verifyContent(port, false);
+    const dogfood = await dogfoodAudit(port);
     console.log(
       JSON.stringify({ status: "ok", archives: archiveSummary, rendered, dogfood }, null, 2),
     );

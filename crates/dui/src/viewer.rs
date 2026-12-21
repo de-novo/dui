@@ -1,4 +1,4 @@
-//! Embedded loopback HTTP server for `apps/canvas` (`dui open`).
+//! Embedded loopback HTTP server for the GPUI viewer (`dui open`).
 
 use crate::{Reply, archive, audit, comments, diff, failure, sqlite_store::SqliteStore};
 use dui_core::storage::{RunFilter, RunRepository};
@@ -21,14 +21,119 @@ mod execution;
 mod hot_reload;
 mod responsive;
 
-mod canvas_assets {
-    include!(concat!(env!("OUT_DIR"), "/canvas_assets.rs"));
+mod gpui_web_assets {
+    include!(concat!(env!("OUT_DIR"), "/gpui_web_assets.rs"));
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Preference {
+    Gpui,
+    Canvas,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ViewerAssets {
+    EmbeddedGpui,
+    Directory(PathBuf),
+}
+
+fn mime_for(path: &str) -> &'static str {
+    const TYPES: &[(&str, &str)] = &include!(concat!(env!("OUT_DIR"), "/viewer_mime.rs"));
+    path.rsplit_once('.')
+        .and_then(|(_, ext)| TYPES.iter().find(|(suffix, _)| *suffix == ext))
+        .map_or("application/octet-stream", |(_, mime)| *mime)
+}
+
+fn web_file(root: &Path, name: &str) -> Option<PathBuf> {
+    if name.contains('\\') || name.split('/').any(|part| matches!(part, "" | "." | "..")) {
+        return None;
+    }
+    let file = root.join(name).canonicalize().ok()?;
+    (file.starts_with(root) && file.is_file()).then_some(file)
+}
+
+impl ViewerAssets {
+    fn discover(preference: Preference) -> Result<Self, String> {
+        let configured = std::env::var_os("DUI_GPUI_WEB_DIR")
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from);
+        let executable = std::env::current_exe().ok();
+        let bin = executable.as_deref().and_then(Path::parent);
+        let adjacent = bin.map(|dir| dir.join("gpui-web"));
+        // Never pick up executable JavaScript from the project being inspected.
+        let dev = bin
+            .and_then(Path::parent)
+            .filter(|target| target.ends_with("target"))
+            .and_then(Path::parent)
+            .filter(|root| root.join(".git").exists())
+            .map(|root| root.join("adapters/render-gpui/target/web"));
+        Self::select(
+            preference,
+            [configured, adjacent, dev].into_iter().flatten(),
+            gpui_web_assets::asset("/index.html").is_some(),
+        )
+    }
+
+    fn select(
+        preference: Preference,
+        directories: impl Iterator<Item = PathBuf>,
+        embedded_gpui: bool,
+    ) -> Result<Self, String> {
+        match preference {
+            Preference::Canvas => {
+                if embedded_gpui {
+                    Err(
+                        "Canvas viewer is not embedded in this build; the React Canvas viewer (apps/canvas) was removed and this binary embeds only the GPUI WebAssembly viewer. Omit --viewer canvas or use --viewer gpui."
+                            .to_owned(),
+                    )
+                } else {
+                    Err(
+                        "Canvas viewer is not embedded in this build; the React Canvas viewer (apps/canvas) was removed. Point DUI_GPUI_WEB_DIR to a built GPUI WebAssembly viewer bundle and use --viewer gpui."
+                            .to_owned(),
+                    )
+                }
+            }
+            Preference::Gpui => {
+                for dir in directories.filter_map(|p| p.canonicalize().ok()) {
+                    if web_file(&dir, "index.html").is_some()
+                        && fs::read_dir(&dir).into_iter().flatten().flatten().any(|e| {
+                            let name = e.file_name();
+                            let name = name.to_string_lossy();
+                            name.ends_with(".wasm") && web_file(&dir, &name).is_some()
+                        })
+                    {
+                        return Ok(Self::Directory(dir));
+                    }
+                }
+                if embedded_gpui {
+                    Ok(Self::EmbeddedGpui)
+                } else {
+                    Err(
+                        "No viewer assets are available in this build. Point DUI_GPUI_WEB_DIR to a built GPUI WebAssembly bundle, or rebuild with DUI_EMBED_GPUI_WASM=1."
+                            .to_owned(),
+                    )
+                }
+            }
+        }
+    }
+
+    fn asset(&self, path: &str) -> Option<(Cow<'static, [u8]>, &'static str)> {
+        let path = if path == "/" { "/index.html" } else { path };
+        let bytes = match self {
+            Self::EmbeddedGpui => Cow::Borrowed(gpui_web_assets::asset(path)?),
+            Self::Directory(root) => {
+                Cow::Owned(fs::read(web_file(root, path.strip_prefix('/')?)?).ok()?)
+            }
+        };
+        Some((bytes, mime_for(path)))
+    }
 }
 
 #[derive(Clone)]
 struct ArchiveEntry {
     root: PathBuf,
     run: Value,
+    report_time: Option<u64>,
 }
 
 struct ViewerState {
@@ -218,8 +323,9 @@ fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
                 .unwrap_or("")
                 .to_owned();
 
-            let run = json!({
+            let mut run = json!({
                 "key": key,
+                "archive": format!("{key}/graph.json"),
                 "projectId": project_id,
                 "project": project_name,
                 "branch": branch,
@@ -227,9 +333,93 @@ fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
                 "liveAvailable": project_path.is_some(),
                 "responsiveAvailable": responsive::available(state, project_path.as_deref(), &root),
             });
-            ArchiveEntry { root, run }
+            let mut report_time = None;
+            if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
+                run["comments"] = json!(format!("{key}/comments.json"));
+                // Static Pages manifests never carry this flag, so the GPUI viewer
+                // only offers comment writes and live polling on this server.
+                run["writableComments"] = json!(true);
+                if root.join("report.json").is_file() {
+                    report_time = meta["timestampMs"].as_u64();
+                }
+            }
+            ArchiveEntry {
+                root,
+                run,
+                report_time,
+            }
         })
         .collect()
+}
+
+// Keep the requested order, using the preceding saved report in each
+// project for the GPUI inspector's default comparison.
+fn run_manifest(mut archives: Vec<ArchiveEntry>) -> Vec<Value> {
+    let mut reports = BTreeMap::new();
+    let mut names = BTreeMap::new();
+    for (i, archive) in archives.iter().enumerate() {
+        if let Some(name) = archive.run["project"].as_str() {
+            names
+                .entry(name.to_owned())
+                .or_insert_with(Vec::new)
+                .push(i);
+        }
+        if let Some(time) = archive.report_time
+            && let Some(project) = archive.run["projectId"].as_str()
+        {
+            reports
+                .entry(project.to_owned())
+                .or_insert_with(Vec::new)
+                .push((time, i));
+        }
+    }
+    // The narrow project bar displays only the text before the separator.
+    for (name, indices) in names {
+        if indices.len() > 1 {
+            for i in indices {
+                archives[i].run["name"] = json!(format!("Run {} · {name}", i + 1));
+            }
+        }
+    }
+    for group in reports.values_mut() {
+        group.sort();
+        for [(_, before), (_, after)] in group.array_windows() {
+            archives[*after].run["diffWith"] = json!([archives[*before].run["key"]]);
+        }
+    }
+    archives.into_iter().map(|archive| archive.run).collect()
+}
+
+// GPUI loads review evidence for every listed run. Reuse the manifest's
+// root index instead of rescanning all saved projects for each request.
+fn review_root(state: &ViewerState, key: &str) -> Option<PathBuf> {
+    state.run_roots.get(key).cloned().or_else(|| {
+        list_archives(state)
+            .into_iter()
+            .find(|a| a.run["key"].as_str() == Some(key))
+            .map(|a| a.root)
+    })
+}
+
+fn is_run_key(key: &str) -> bool {
+    key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+// Keep the manifest parser's relative-only URL policy. Redirect only fixed
+// archive shapes containing server-generated hex keys to the read APIs.
+fn review_api(member: &str) -> Option<String> {
+    if let Some(key) = member
+        .strip_suffix("/comments.json")
+        .filter(|key| is_run_key(key))
+    {
+        return Some(format!("/api/comments?run={key}"));
+    }
+    let (before, after) = member
+        .strip_prefix("diffs/")?
+        .strip_suffix(".json")?
+        .split_once("__")?;
+    (is_run_key(before) && is_run_key(after))
+        .then(|| format!("/api/diff?before={before}&after={after}&pixels=0"))
 }
 
 fn read_png_dimensions(path: &Path) -> Option<(u32, u32)> {
@@ -418,6 +608,13 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if root.join("source-model.json").is_file() {
             obj.insert("sourceModel".into(), json!("source-model.json"));
             images.insert("source-model.json".into());
+            if root.join(crate::expanded_archive::ARCHIVE_FILE).is_file() {
+                obj.insert(
+                    "expandedModel".into(),
+                    json!(crate::expanded_archive::ARCHIVE_FILE),
+                );
+                images.insert(crate::expanded_archive::ARCHIVE_FILE.into());
+            }
             // Fonts and other local media share the same flat, content-addressed
             // manifest. No model tree is needed to discover these files.
             for entry in fs::read_dir(root).into_iter().flatten().flatten() {
@@ -584,6 +781,7 @@ fn send_response_with(
 ) {
     let reason = match status {
         200 => "OK",
+        307 => "Temporary Redirect",
         400 => "Bad Request",
         403 => "Forbidden",
         404 => "Not Found",
@@ -635,12 +833,18 @@ impl HotSessions {
 }
 
 fn start_hot_session(root: &Path) -> SessionResult {
-    let archive_model = {
+    let mut archive_model = {
         let text = fs::read_to_string(root.join("source-model.json"))
             .map_err(|_| (404, "source-model-unavailable"))?;
         dui_core::source_model::SourceModel::from_json(&text)
             .map_err(|_| (500, "invalid-archived-source-model"))?
     };
+    let archive_inputs = read_optional_json(&root.join(crate::source_inputs::ARCHIVE_FILE));
+    crate::document_ancestry::verify_archived_proofs(
+        &mut archive_model,
+        root,
+        archive_inputs.as_ref(),
+    );
     let mut graph = read_optional_json(&root.join("graph.json")).unwrap_or_else(|| json!({}));
     let report = read_optional_json(&root.join("report.json")).unwrap_or_else(|| json!({}));
     let meta = read_optional_json(&root.join("snapshot.json"));
@@ -710,7 +914,7 @@ fn start_hot_session(root: &Path) -> SessionResult {
     ))
 }
 
-fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
+fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, assets: ViewerAssets) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
 
@@ -1010,11 +1214,26 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
     }
 
     if let Some(mut archive_name) = path.strip_prefix("/archive/") {
-        // `/archive/r/<run>/<name>`: the run in the path, so a snapshot's relative asset names
-        // resolve within its run.
+        // Pages-style members and legacy /archive/r/<run>/<name> snapshots.
+        if method == "GET"
+            && let Some(api) = review_api(archive_name)
+        {
+            send_response_with(
+                &mut stream,
+                307,
+                "text/plain",
+                "no-store",
+                &format!("Location: {api}\r\n"),
+                b"",
+            );
+            return;
+        }
         let mut path_key = None;
-        if let Some(rest) = archive_name.strip_prefix("r/")
-            && let Some((key, name)) = rest.split_once('/')
+        if let Some((key, name)) = archive_name
+            .strip_prefix("r/")
+            .unwrap_or(archive_name)
+            .split_once('/')
+            && is_run_key(key)
         {
             path_key = Some(key);
             archive_name = name;
@@ -1043,7 +1262,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                     return;
                 }
             };
-            let runs: Vec<Value> = archives.into_iter().map(|a| a.run).collect();
+            let runs = run_manifest(archives);
             send_json(&mut stream, 200, &Value::Array(runs));
             return;
         }
@@ -1150,6 +1369,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             return;
         }
         if (archive_name == "source-model.json"
+            || archive_name == crate::expanded_archive::ARCHIVE_FILE
             || archive_name == crate::source_inputs::ARCHIVE_FILE)
             && images.contains(archive_name)
             && let Ok(bytes) = fs::read(root.join(archive_name))
@@ -1336,13 +1556,20 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
             if let Some(pid) = query.get("projectId").filter(|s| !s.is_empty()) {
                 args.insert("projectId".into(), json!(pid));
             }
-            if let Some(run_key) = query.get("run").filter(|s| !s.is_empty())
-                && let Ok(guard) = state.lock()
-                && let Some(entry) = list_archives(&guard)
-                    .into_iter()
-                    .find(|a| a.run["key"].as_str() == Some(run_key.as_str()))
-            {
-                args.insert("run".into(), json!(entry.root.display().to_string()));
+            if let Some(run_key) = query.get("run").filter(|s| !s.is_empty()) {
+                let Some(root) = state
+                    .lock()
+                    .ok()
+                    .and_then(|guard| review_root(&guard, run_key))
+                else {
+                    send_json(
+                        &mut stream,
+                        404,
+                        &json!({"status":"error","reason":"run-not-found"}),
+                    );
+                    return;
+                };
+                args.insert("run".into(), json!(root));
             }
             if let Some(status) = query.get("status").filter(|s| !s.is_empty()) {
                 args.insert("status".into(), json!(status));
@@ -1511,15 +1738,8 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
                 send_json(&mut stream, 500, &json!({"status":"error"}));
                 return;
             };
-            let archives = list_archives(&guard);
-            let before = archives
-                .iter()
-                .find(|a| a.run["key"].as_str() == Some(before_key.as_str()))
-                .map(|a| a.root.clone());
-            let after = archives
-                .iter()
-                .find(|a| a.run["key"].as_str() == Some(after_key.as_str()))
-                .map(|a| a.root.clone());
+            let before = review_root(&guard, before_key);
+            let after = review_root(&guard, after_key);
             let (Some(b), Some(a)) = (before, after) else {
                 send_json(
                     &mut stream,
@@ -1570,20 +1790,8 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
         return;
     }
 
-    if let Some((bytes, mime)) = canvas_assets::asset(&path) {
-        let cache = if path.starts_with("/assets/") {
-            "public, max-age=31536000, immutable"
-        } else {
-            "no-store"
-        };
-        send_response(&mut stream, 200, mime, cache, bytes);
-        return;
-    }
-
-    if !path.contains('.')
-        && let Some((bytes, mime)) = canvas_assets::asset("/")
-    {
-        send_response(&mut stream, 200, mime, "no-store", bytes);
+    if let Some((bytes, mime)) = assets.asset(&path) {
+        send_response(&mut stream, 200, mime, "no-store", &bytes);
         return;
     }
 
@@ -1592,10 +1800,12 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>) {
 
 pub fn serve(
     run_dirs: Vec<PathBuf>,
+    preference: Preference,
     port: u16,
     open_browser: bool,
     execution_enabled: bool,
 ) -> Reply {
+    let assets = ViewerAssets::discover(preference).map_err(|reason| failure(2, &reason))?;
     let execution_assets = tempfile::tempdir()
         .map_err(|e| failure(3, &format!("failed to create execution asset cache: {e}")))?;
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port))
@@ -1618,7 +1828,29 @@ pub fn serve(
         let _ = Command::new(opener).arg(&url).spawn();
     }
 
-    let state = Arc::new(Mutex::new(ViewerState {
+    let state = Arc::new(Mutex::new(new_state(
+        run_dirs,
+        execution_enabled,
+        execution_assets,
+    )));
+    for incoming in listener.incoming() {
+        let Ok(stream) = incoming else {
+            continue;
+        };
+        let state = Arc::clone(&state);
+        let assets = assets.clone();
+        thread::spawn(move || handle_connection(stream, state, assets));
+    }
+
+    Ok(json!({ "url": url }))
+}
+
+fn new_state(
+    run_dirs: Vec<PathBuf>,
+    execution_enabled: bool,
+    execution_assets: tempfile::TempDir,
+) -> ViewerState {
+    ViewerState {
         responsive_sessions: BTreeSet::new(),
         live_project: std::env::current_dir()
             .ok()
@@ -1634,22 +1866,178 @@ pub fn serve(
         hot_sessions: HotSessions::default(),
         execution_enabled,
         execution_assets,
-    }));
-
-    for incoming in listener.incoming() {
-        let Ok(stream) = incoming else {
-            continue;
-        };
-        let state = Arc::clone(&state);
-        thread::spawn(move || handle_connection(stream, state));
     }
-
-    Ok(json!({ "url": url }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn get(state: &Arc<Mutex<ViewerState>>, assets: &ViewerAssets, path: &str) -> String {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("listen");
+        let mut client = TcpStream::connect(listener.local_addr().expect("addr")).expect("connect");
+        write!(client, "GET {path} HTTP/1.1\r\nHost: localhost\r\n\r\n").expect("request");
+        let (server, _) = listener.accept().expect("accept");
+        handle_connection(server, state.clone(), assets.clone());
+        let mut response = String::new();
+        client.read_to_string(&mut response).expect("response");
+        response
+    }
+
+    fn state(paths: Vec<PathBuf>) -> Arc<Mutex<ViewerState>> {
+        Arc::new(Mutex::new(new_state(
+            paths,
+            false,
+            tempfile::tempdir().expect("cache"),
+        )))
+    }
+
+    #[test]
+    fn gpui_web_dir_serves_wasm_and_rejects_escapes() {
+        let dir = tempfile::tempdir().expect("dir");
+        let web = dir.path().join("web");
+        fs::create_dir_all(web.join("snippets")).expect("web");
+        fs::write(web.join("index.html"), "GPUI").expect("index");
+        fs::write(web.join("app.wasm"), "module").expect("wasm");
+        fs::write(web.join("snippets/bridge.js"), "bridge").expect("script");
+        let outside = dir.path().join("private.js");
+        fs::write(&outside, "private").expect("outside");
+        std::os::unix::fs::symlink(&outside, web.join("link.js")).expect("link");
+        let assets = ViewerAssets::select(Preference::Gpui, std::iter::once(web), false)
+            .expect("select gpui dir");
+        let state = state(vec![]);
+        let index = get(&state, &assets, "/");
+        assert!(index.contains("Cache-Control: no-store") && index.ends_with("GPUI"));
+        let wasm = get(&state, &assets, "/app.wasm");
+        assert!(wasm.contains("Content-Type: application/wasm\r\n") && wasm.ends_with("module"));
+        assert!(get(&state, &assets, "/snippets/bridge.js").contains("application/javascript"));
+        assert_eq!(mime_for("app.css"), "text/css; charset=utf-8");
+        for path in [
+            "/../private.js",
+            "/%2e%2e%2fprivate.js",
+            "/link.js",
+            "//private.js",
+            "/..%5cprivate.js",
+        ] {
+            assert!(
+                get(&state, &assets, path).starts_with("HTTP/1.1 404"),
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn gpui_selection_and_canvas_rejection() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = || std::iter::once(dir.path().to_owned());
+        fs::write(dir.path().join("index.html"), "incomplete").expect("index");
+        assert_eq!(
+            ViewerAssets::select(Preference::Gpui, paths(), true),
+            Ok(ViewerAssets::EmbeddedGpui)
+        );
+        let missing_gpui = ViewerAssets::select(Preference::Gpui, paths(), false)
+            .expect_err("missing all viewer assets must error");
+        assert!(
+            missing_gpui.contains("DUI_GPUI_WEB_DIR")
+                && missing_gpui.contains("DUI_EMBED_GPUI_WASM=1"),
+            "{missing_gpui}"
+        );
+        let missing_all = ViewerAssets::select(Preference::Gpui, std::iter::empty(), false)
+            .expect_err("empty viewer assets must error");
+        assert!(
+            missing_all.contains("DUI_GPUI_WEB_DIR")
+                && missing_all.contains("DUI_EMBED_GPUI_WASM=1"),
+            "{missing_all}"
+        );
+
+        fs::write(dir.path().join("app.wasm"), "module").expect("wasm");
+        assert!(ViewerAssets::discover(Preference::Canvas).is_err());
+
+        let gpui_only_canvas = ViewerAssets::select(Preference::Canvas, paths(), true)
+            .expect_err("canvas request on gpui-only build must error");
+        assert!(
+            gpui_only_canvas.contains("GPUI WebAssembly viewer")
+                && gpui_only_canvas.contains("Canvas viewer is not embedded")
+                && !gpui_only_canvas.contains("DUI_EMBED_CANVAS"),
+            "{gpui_only_canvas}"
+        );
+        let no_assets_canvas =
+            ViewerAssets::select(Preference::Canvas, std::iter::empty(), false)
+                .expect_err("canvas request without embedded canvas must error");
+        assert!(
+            no_assets_canvas.contains("Canvas viewer is not embedded")
+                && no_assets_canvas.contains("GPUI WebAssembly viewer")
+                && !no_assets_canvas.contains("DUI_EMBED_CANVAS"),
+            "{no_assets_canvas}"
+        );
+        assert_eq!(
+            ViewerAssets::select(Preference::Gpui, paths(), false),
+            Ok(ViewerAssets::Directory(
+                dir.path().canonicalize().expect("canonical web dir")
+            ))
+        );
+    }
+
+    #[test]
+    fn gpui_runs_manifest_resolves_graph_models_and_review_members() {
+        let dir = tempfile::tempdir().expect("dir");
+        let paths = [("latest", "p", 3), ("other", "q", 2), ("first", "p", 1)].map(
+            |(name, project, time)| {
+                let run = dir.path().join(name);
+                fs::create_dir(&run).expect("run");
+                fs::write(
+                    run.join("snapshot.json"),
+                    json!({"projectId":project,"projectName":project,"timestampMs":time})
+                        .to_string(),
+                )
+                .expect("snapshot");
+                for file in [
+                    "report.json",
+                    "graph.json",
+                    "source-model.json",
+                    "expanded-model.json",
+                ] {
+                    fs::write(run.join(file), "{}").expect("member");
+                }
+                run
+            },
+        );
+        let state = state(paths.into());
+        let fetch = |path: &str| get(&state, &ViewerAssets::EmbeddedGpui, path);
+        let json = |path: &str| -> Value {
+            let response = fetch(path);
+            assert!(response.starts_with("HTTP/1.1 200"), "{path}");
+            serde_json::from_str(response.split_once("\r\n\r\n").expect("body").1).expect("json")
+        };
+        let runs = json("/archive/runs.json");
+        assert_eq!(runs.as_array().expect("runs").len(), 3);
+        let after = runs[0]["key"].as_str().expect("key");
+        let before = runs[2]["key"].as_str().expect("baseline");
+        assert_eq!(runs[0]["archive"], format!("{after}/graph.json"));
+        assert_ne!(runs[0]["name"], runs[2]["name"]);
+        assert_eq!(runs[0]["comments"], format!("{after}/comments.json"));
+        assert_eq!(runs[0]["writableComments"], true);
+        assert_eq!(runs[0]["diffWith"], json!([before]));
+        assert!(runs[1]["diffWith"].is_null() && runs[2]["diffWith"].is_null());
+        let graph = json(&format!("/archive/{after}/graph.json"));
+        for (field, file) in [
+            ("sourceModel", "source-model.json"),
+            ("expandedModel", "expanded-model.json"),
+        ] {
+            assert_eq!(graph[field], file);
+            assert_eq!(json(&format!("/archive/{after}/{file}")), json!({}));
+        }
+        assert!(
+            fetch(&format!("/archive/{after}/comments.json"))
+                .contains(&format!("Location: /api/comments?run={after}\r\n"))
+        );
+        assert!(
+            fetch(&format!("/archive/diffs/{before}__{after}.json")).contains(&format!(
+                "Location: /api/diff?before={before}&after={after}&pixels=0\r\n"
+            ))
+        );
+        assert!(review_api("bad\r\nheader/comments.json").is_none());
+    }
 
     #[test]
     fn overlapping_session_requests_share_one_attempt_and_late_errors_cannot_evict_retries() {
@@ -1713,9 +2101,35 @@ mod tests {
         let (graph, assets) = open_archive(root).expect("open");
         let graph: Value = serde_json::from_slice(&graph.response().expect("body")).expect("json");
         assert_eq!(graph["sourceModel"], "source-model.json");
+        assert!(graph.get("expandedModel").is_none());
         assert_eq!(
             assets,
-            BTreeSet::from([font, image, "source-model.json".into()])
+            BTreeSet::from([font.clone(), image.clone(), "source-model.json".into()])
+        );
+
+        fs::write(
+            root.join(crate::expanded_archive::ARCHIVE_FILE),
+            model.to_string(),
+        )
+        .expect("expanded model");
+        let (graph_with_expanded, assets_with_expanded) =
+            open_archive(root).expect("open with expanded model");
+        let graph_with_expanded: Value =
+            serde_json::from_slice(&graph_with_expanded.response().expect("expanded body"))
+                .expect("expanded json");
+        assert_eq!(graph_with_expanded["sourceModel"], "source-model.json");
+        assert_eq!(
+            graph_with_expanded["expandedModel"],
+            crate::expanded_archive::ARCHIVE_FILE
+        );
+        assert_eq!(
+            assets_with_expanded,
+            BTreeSet::from([
+                font,
+                image,
+                "source-model.json".into(),
+                crate::expanded_archive::ARCHIVE_FILE.into(),
+            ])
         );
     }
 

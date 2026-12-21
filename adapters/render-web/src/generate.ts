@@ -31,6 +31,7 @@ import {
   number,
   overflowScene,
   positionScene,
+  svgPaintScene,
   prepareScene,
   sceneArtifacts,
   tableScene,
@@ -131,12 +132,375 @@ function clipShapeCellValue(shape: string): Json {
   }
 }
 
+const DECORATION_LENGTH_PROPERTIES = new Set(["textDecorationThickness", "textUnderlineOffset"]);
+
+function decorationLengthExample(unit: string): number {
+  if (unit === "percent") return 10;
+  if (unit === "rem" || unit === "em") return 0.125;
+  if (unit === "pt") return 1.5;
+  if (unit === "sp") return 1.5;
+  if (["ch", "ex", "cap", "ic", "lh", "rlh"].includes(unit)) return 0.2;
+  if (
+    [
+      "vw",
+      "vh",
+      "svw",
+      "svh",
+      "lvw",
+      "lvh",
+      "dvw",
+      "dvh",
+      "vmin",
+      "vmax",
+      "cqw",
+      "cqh",
+      "cqi",
+      "cqb",
+      "cqmin",
+      "cqmax",
+    ].includes(unit)
+  ) {
+    return 0.5;
+  }
+  return 2;
+}
+
+const REPLACED_BOX_WIDTH = 56;
+const REPLACED_BOX_HEIGHT = 40;
+// The image quadrant boundaries are deliberately off-center. Centered boundaries make
+// fill and cover indistinguishable when the object is centered, because both scale the
+// same proportional features onto the box center.
+const REPLACED_SPLIT_X = 1 / 4;
+const REPLACED_SPLIT_Y = 1 / 4;
+
+function quadrantImage(width: number, height: number): string {
+  const splitX = width * REPLACED_SPLIT_X;
+  const splitY = height * REPLACED_SPLIT_Y;
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}' preserveAspectRatio='none'>` +
+    `<rect width='${splitX}' height='${splitY}' fill='#ff0000'/>` +
+    `<rect x='${splitX}' width='${width - splitX}' height='${splitY}' fill='#ffff00'/>` +
+    `<rect y='${splitY}' width='${splitX}' height='${height - splitY}' fill='#0000ff'/>` +
+    `<rect x='${splitX}' y='${splitY}' width='${width - splitX}' height='${height - splitY}' fill='#008000'/>` +
+    `</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+function replacedImageNode(
+  id: string,
+  x: number,
+  naturalWidth: number,
+  naturalHeight: number,
+  target: boolean,
+  fit?: string,
+): SceneNode {
+  const src = quadrantImage(naturalWidth, naturalHeight);
+  return {
+    id,
+    tag: "img",
+    target,
+    cellTarget: !target,
+    props: {
+      src,
+      assetSrc: src,
+      alt: "",
+      intrinsicWidth: naturalWidth,
+      intrinsicHeight: naturalHeight,
+    },
+    style: [
+      decl("position", keyword("absolute")),
+      decl("left", length(x)),
+      decl("top", length(8)),
+      decl("width", length(REPLACED_BOX_WIDTH)),
+      decl("height", length(REPLACED_BOX_HEIGHT)),
+      decl("background", color("#dddddd")),
+      ...(fit ? [decl("replacedContentFit", keyword(fit))] : []),
+    ],
+  };
+}
+
+// One cell exercises the same value on a landscape source (48x24) and a portrait
+// source (24x48). The boxes are deliberately 56x40 so fill, contain, cover, none and
+// scale-down produce visibly different concrete object rectangles on both ratios.
+function replacedContentScene(fit?: string): SceneNode {
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("background", color("#ffffff")),
+      decl("position", keyword("relative")),
+    ],
+    children: [
+      replacedImageNode("target", 8, 48, 24, true, fit),
+      replacedImageNode("target-portrait", 88, 24, 48, false, fit),
+    ],
+  };
+}
+
+function positionCellValue(form: string): Json {
+  switch (form) {
+    case "keyword":
+      // bottom right in the source grammar; the model stores the axis meaning.
+      return { kind: "position", x: { alignment: 1 }, y: { alignment: 1 } };
+    case "percentage":
+      return { kind: "position", x: { alignment: 0.25 }, y: { alignment: 0.75 } };
+    case "length":
+      return {
+        kind: "position",
+        x: { alignment: 0, offset: bareLength(10) },
+        y: { alignment: 0, offset: bareLength(20) },
+      };
+    case "edge-offset":
+      return {
+        kind: "position",
+        x: { alignment: 1, offset: bareLength(-10) },
+        y: { alignment: 1, offset: bareLength(-20) },
+      };
+    default:
+      throw new Error(`unknown position cell ${form}`);
+  }
+}
+
+type ReplacedImageGeometry = {
+  name: "landscape" | "portrait";
+  naturalWidth: number;
+  naturalHeight: number;
+  contentBox: { x: number; y: number; width: number; height: number };
+  objectRect: { x: number; y: number; width: number; height: number };
+};
+
+function roundedGeometryValue(value: number): number {
+  const integer = Math.round(value);
+  if (Math.abs(value - integer) < 1e-9) return integer;
+  return Number(value.toFixed(6));
+}
+
+function concreteObjectSize(
+  fit: string,
+  naturalWidth: number,
+  naturalHeight: number,
+): { width: number; height: number } {
+  if (fit === "fill") return { width: REPLACED_BOX_WIDTH, height: REPLACED_BOX_HEIGHT };
+  if (fit === "none") return { width: naturalWidth, height: naturalHeight };
+  const containScale = Math.min(
+    REPLACED_BOX_WIDTH / naturalWidth,
+    REPLACED_BOX_HEIGHT / naturalHeight,
+  );
+  const scale =
+    fit === "contain"
+      ? containScale
+      : fit === "cover"
+        ? Math.max(REPLACED_BOX_WIDTH / naturalWidth, REPLACED_BOX_HEIGHT / naturalHeight)
+        : fit === "scale-down"
+          ? Math.min(1, containScale)
+          : 1;
+  return { width: naturalWidth * scale, height: naturalHeight * scale };
+}
+
+function positionedAxisOffset(axis: Json | undefined, freeSpace: number): number {
+  let offset = Number(axis?.alignment ?? 0.5) * freeSpace;
+  const lengthOffset = axis?.offset;
+  if (!lengthOffset) return offset;
+  const amount = Number(lengthOffset.value ?? 0);
+  switch (lengthOffset.unit) {
+    case "px":
+    case "dp":
+      return offset + amount;
+    case "sp":
+      return offset + amount * 1.5;
+    case "percent":
+      return offset + (amount / 100) * freeSpace;
+    default:
+      throw new Error(`replaced-content fixture cannot resolve offset unit ${lengthOffset.unit}`);
+  }
+}
+
+function replacedImageGeometry(
+  name: "landscape" | "portrait",
+  x: number,
+  naturalWidth: number,
+  naturalHeight: number,
+  fit: string,
+  position: Json,
+): ReplacedImageGeometry {
+  const size = concreteObjectSize(fit, naturalWidth, naturalHeight);
+  const objectX = positionedAxisOffset(position.x, REPLACED_BOX_WIDTH - size.width);
+  const objectY = positionedAxisOffset(position.y, REPLACED_BOX_HEIGHT - size.height);
+  return {
+    name,
+    naturalWidth,
+    naturalHeight,
+    contentBox: { x, y: 8, width: REPLACED_BOX_WIDTH, height: REPLACED_BOX_HEIGHT },
+    objectRect: {
+      x: x + objectX,
+      y: 8 + objectY,
+      width: size.width,
+      height: size.height,
+    },
+  };
+}
+
+function replacedContentGeometry(
+  property: string,
+  cell: Cell,
+): ReplacedImageGeometry[] | undefined {
+  let fit: string | undefined;
+  let position: Json | undefined;
+  if (property === "replacedContentFit" && cell.value?.kind === "keyword") {
+    fit = cell.value.keyword;
+    if (!["fill", "contain", "cover", "none", "scale-down"].includes(fit)) return undefined;
+    position = { kind: "position", x: { alignment: 0.5 }, y: { alignment: 0.5 } };
+  }
+  if (property === "replacedContentPosition" && cell.value?.kind === "position") {
+    fit = "contain";
+    position = positionCellValue(cell.value.form);
+  }
+  if (!fit || !position) return undefined;
+  return [
+    replacedImageGeometry("landscape", 8, 48, 24, fit, position),
+    replacedImageGeometry("portrait", 88, 24, 48, fit, position),
+  ];
+}
+
+function roundedRect(rect: { x: number; y: number; width: number; height: number }): Json {
+  return {
+    x: roundedGeometryValue(rect.x),
+    y: roundedGeometryValue(rect.y),
+    width: roundedGeometryValue(rect.width),
+    height: roundedGeometryValue(rect.height),
+  };
+}
+
+function replacedReferenceGeometry(property: string, cell: Cell): Json | undefined {
+  const images = replacedContentGeometry(property, cell)?.map((image) => ({
+    name: image.name,
+    naturalWidth: image.naturalWidth,
+    naturalHeight: image.naturalHeight,
+    contentBox: roundedRect(image.contentBox),
+    concreteObject: roundedRect(image.objectRect),
+  }));
+  return images ? { coordinateSpace: "targetStage", images } : undefined;
+}
+
+function expectedReplacedColor(x: number, y: number, image: ReplacedImageGeometry): string {
+  const rect = image.objectRect;
+  if (x < rect.x || x >= rect.x + rect.width || y < rect.y || y >= rect.y + rect.height) {
+    return "#dddddd";
+  }
+  const horizontal = (x - rect.x) / rect.width;
+  const vertical = (y - rect.y) / rect.height;
+  if (vertical < REPLACED_SPLIT_Y) return horizontal < REPLACED_SPLIT_X ? "#ff0000" : "#ffff00";
+  return horizontal < REPLACED_SPLIT_X ? "#0000ff" : "#008000";
+}
+
+type ReplacedCandidate = { x: number; y: number; color: string; margin: number };
+
+function replacedCandidates(image: ReplacedImageGeometry): ReplacedCandidate[] {
+  const candidates: ReplacedCandidate[] = [];
+  const box = image.contentBox;
+  const rect = image.objectRect;
+  const splitX = rect.x + rect.width * REPLACED_SPLIT_X;
+  const splitY = rect.y + rect.height * REPLACED_SPLIT_Y;
+  for (let y = box.y; y < box.y + box.height; y += 1) {
+    for (let x = box.x; x < box.x + box.width; x += 1) {
+      const centerX = x + 0.5;
+      const centerY = y + 0.5;
+      const margin = Math.min(
+        Math.abs(centerX - splitX),
+        Math.abs(centerY - splitY),
+        Math.abs(centerX - rect.x),
+        Math.abs(centerX - (rect.x + rect.width)),
+        Math.abs(centerY - rect.y),
+        Math.abs(centerY - (rect.y + rect.height)),
+        Math.abs(centerX - box.x),
+        Math.abs(centerX - (box.x + box.width)),
+        Math.abs(centerY - box.y),
+        Math.abs(centerY - (box.y + box.height)),
+      );
+      if (margin < 1.75) continue;
+      candidates.push({
+        x,
+        y,
+        color: expectedReplacedColor(centerX, centerY, image),
+        margin,
+      });
+    }
+  }
+  return candidates;
+}
+
+function chooseReplacedSamples(image: ReplacedImageGeometry): ReplacedCandidate[] {
+  const candidates = replacedCandidates(image);
+  const box = image.contentBox;
+  const chosen = new Map<string, ReplacedCandidate>();
+  const add = (candidate: ReplacedCandidate | undefined) => {
+    if (candidate) chosen.set(`${candidate.x},${candidate.y}`, candidate);
+  };
+  for (let row = 0; row < 4; row += 1) {
+    for (let column = 0; column < 4; column += 1) {
+      const x0 = box.x + Math.floor((column * box.width) / 4);
+      const x1 = box.x + Math.floor(((column + 1) * box.width) / 4);
+      const y0 = box.y + Math.floor((row * box.height) / 4);
+      const y1 = box.y + Math.floor(((row + 1) * box.height) / 4);
+      const centerX = (x0 + x1) / 2;
+      const centerY = (y0 + y1) / 2;
+      const inBin = candidates.filter(
+        (candidate) =>
+          candidate.x >= x0 && candidate.x < x1 && candidate.y >= y0 && candidate.y < y1,
+      );
+      inBin.sort(
+        (a, b) =>
+          (a.x + 0.5 - centerX) ** 2 +
+          (a.y + 0.5 - centerY) ** 2 -
+          ((b.x + 0.5 - centerX) ** 2 + (b.y + 0.5 - centerY) ** 2),
+      );
+      add(inBin[0]);
+    }
+  }
+  const bestByColor = new Map<string, ReplacedCandidate>();
+  for (const candidate of candidates) {
+    const current = bestByColor.get(candidate.color);
+    if (!current || candidate.margin > current.margin) bestByColor.set(candidate.color, candidate);
+  }
+  for (const candidate of bestByColor.values()) add(candidate);
+  return [...chosen.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+function replacedPixelAssertions(property: string, cell: Cell): Json[] {
+  return (replacedContentGeometry(property, cell) ?? []).flatMap((image) =>
+    chooseReplacedSamples(image).map((candidate) => ({
+      type: "pixel",
+      x: candidate.x,
+      y: candidate.y,
+      color: candidate.color,
+      tolerance: 2,
+    })),
+  );
+}
+
 function valueForCell(cell: Cell): Json {
   const value = cell.value;
   if (!value) throw new Error(`not a style cell: ${cell.id}`);
   if (value.kind === "keyword") return keyword(value.keyword);
-  if (value.kind === "length") return length(LENGTH_EXAMPLES[value.unit] ?? 24, value.unit);
+  if (value.kind === "length") {
+    const decoration = DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "");
+    return length(
+      value.value ??
+        (decoration ? decorationLengthExample(value.unit) : (LENGTH_EXAMPLES[value.unit] ?? 24)),
+      value.unit,
+    );
+  }
   if (value.kind === "clamp") {
+    if (DECORATION_LENGTH_PROPERTIES.has(cell.property ?? "")) {
+      return {
+        kind: "clamp",
+        min: bareLength(1),
+        preferred: bareLength(2),
+        max: bareLength(4),
+      };
+    }
     return {
       kind: "clamp",
       min: bareLength(12),
@@ -150,6 +514,9 @@ function valueForCell(cell: Cell): Json {
       grow: 1,
       shrink: 1,
       opacity: 0.5,
+      fillOpacity: 0.5,
+      strokeOpacity: 0.5,
+      strokeMiterlimit: 6,
       fontWeight: 700,
       lineHeight: 1.4,
       zIndex: 2,
@@ -165,6 +532,18 @@ function valueForCell(cell: Cell): Json {
   if (value.kind === "color") return color("#0080ff");
   if (value.kind === "tracks") {
     return { kind: "tracks", tracks: [bareLength(28), { fr: 1 }, "auto"] };
+  }
+  if (value.kind === "gridAreas") {
+    return {
+      kind: "gridAreas",
+      rows: [
+        [null, "rail"],
+        ["foot", null],
+      ],
+    };
+  }
+  if (value.kind === "gridLine") {
+    return { kind: "gridLine", name: "rail" };
   }
   if (value.kind === "track") {
     const tracks: Record<string, unknown[]> = {
@@ -210,6 +589,48 @@ function valueForCell(cell: Cell): Json {
     };
   }
   if (value.kind === "clipShape") return clipShapeCellValue(value.shape);
+  if (value.kind === "scrollbarColor") {
+    return {
+      kind: "scrollbarColor",
+      thumb: "#cc3300",
+      track: "#2244cc",
+    };
+  }
+  if (value.kind === "fontFeatures") {
+    return {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 0 },
+        { tag: "tnum", value: 1 },
+      ],
+    };
+  }
+  if (value.kind === "fontVariationAxes") {
+    return {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 14, origin: "optical-sizing" },
+        { tag: "wght", value: 650, origin: "font-matching" },
+      ],
+    };
+  }
+  if (value.kind === "dashPattern") {
+    return {
+      kind: "dashPattern",
+      dashes: [
+        { value: 12, unit: "px" },
+        { value: 6, unit: "px" },
+      ],
+    };
+  }
+  if (value.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    };
+  }
+  if (value.kind === "position") return positionCellValue(value.form);
   if (value.kind === "text") {
     if (cell.property === "fontFamily") return keyword("DuiMissingFixtureFont, serif");
     if (cell.property === "listStyleType") return keyword("square");
@@ -288,7 +709,19 @@ function representativeValue(property: string): Json {
     letterSpacing: length(2),
     textAlign: keyword("end"),
     textDecorationLine: keyword("underline"),
+    textDecorationColor: color("#cc0000"),
+    textDecorationStyle: keyword("double"),
+    textDecorationThickness: length(2),
+    textUnderlineOffset: length(3),
+    textUnderlinePosition: keyword("under"),
+    textDecorationSkipInk: keyword("none"),
     borderCollapse: keyword("collapse"),
+    tableLayout: keyword("fixed"),
+    borderSpacing: {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 8, unit: "px" },
+      vertical: { kind: "dimension", value: 4, unit: "px" },
+    },
     captionSide: keyword("bottom"),
     verticalAlign: keyword("top"),
     textTransform: keyword("uppercase"),
@@ -331,11 +764,22 @@ function representativeValue(property: string): Json {
     borderLeftStyle: keyword("groove"),
     borderRadius: length(8),
     borderWidth: length(4),
+    outlineWidth: length(4),
+    outlineStyle: keyword("dashed"),
+    outlineColor: color("#ff0000"),
+    outlineOffset: length(3),
     overflowY: keyword("hidden"),
     writingDirection: keyword("rtl"),
     boxSizing: keyword("border-box"),
     gridTemplateColumns: { kind: "tracks", tracks: [bareLength(30), { fr: 1 }] },
     gridTemplateRows: { kind: "tracks", tracks: [bareLength(22), { fr: 1 }] },
+    gridTemplateAreas: {
+      kind: "gridAreas",
+      rows: [
+        [null, "rail"],
+        ["foot", null],
+      ],
+    },
     gridAutoFlow: keyword("column"),
     gridAutoColumns: { kind: "tracks", tracks: [bareLength(32), bareLength(40)] },
     gridAutoRows: { kind: "tracks", tracks: [bareLength(24), bareLength(18)] },
@@ -350,10 +794,40 @@ function representativeValue(property: string): Json {
       operations: [{ translate: { x: bareLength(8), y: bareLength(5) } }],
     },
     clipShape: clipShapeCellValue("insetRound"),
+    fillPaint: color("#112233"),
+    fillOpacity: number(0.5),
+    strokePaint: color("#112233"),
+    strokeWidth: length(4),
+    strokeLineCap: keyword("round"),
+    strokeLineJoin: keyword("round"),
+    strokeMiterlimit: number(8),
+    strokeDashArray: {
+      kind: "dashPattern",
+      dashes: [
+        { value: 10, unit: "px" },
+        { value: 5, unit: "px" },
+      ],
+    },
+    strokeDashOffset: length(3),
+    strokeOpacity: number(0.5),
     transformOriginX: length(20, "percent"),
     transformOriginY: length(30, "percent"),
     isolation: keyword("isolate"),
     fontOpticalSize: length(22),
+    fontFeatures: {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 0 },
+        { tag: "tnum", value: 1 },
+      ],
+    },
+    fontVariationAxes: {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 14, origin: "optical-sizing" },
+        { tag: "wght", value: 650, origin: "font-matching" },
+      ],
+    },
     lineSpacing: length(4),
     aspectRatio: number(1.5),
     appearance: keyword("none"),
@@ -362,15 +836,22 @@ function representativeValue(property: string): Json {
     visibility: keyword("hidden"),
     tabSize: number(4),
     listStyleType: keyword("square"),
+    listStylePosition: keyword("inside"),
+    inlineTruncation: keyword("ellipsis"),
     maxLines: number(2),
     blockEllipsis: keyword("ellipsis"),
     textIndent: length(12),
     lineBreakStrategy: keyword("balance"),
     fieldSizing: keyword("content"),
+    replacedContentFit: keyword("cover"),
+    replacedContentPosition: positionCellValue("keyword"),
     fillLayers: {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#3366cc" } }],
     },
+    scrollbarWidth: keyword("thin"),
+    scrollbarGutter: keyword("stable"),
+    scrollbarColor: { kind: "scrollbarColor", thumb: "#cc3300", track: "#2244cc" },
   };
   const value = values[property];
   if (!value) throw new Error(`missing representative value for ${property}`);
@@ -382,21 +863,42 @@ function differentValue(
   test: Json,
   accepted: PropertyAcceptance | undefined,
 ): Json {
-  if (IMPLICIT_GRID.has(property) && test.kind === "token")
+  if (
+    (IMPLICIT_GRID.has(property) ||
+      property === "scrollbarWidth" ||
+      property === "scrollbarColor" ||
+      property === "scrollbarGutter") &&
+    test.kind === "token"
+  )
     return differentValue(property, test.resolved, accepted);
   if (property === "backgroundClip")
     return keyword(test.value === "content-box" ? "border-box" : "content-box");
   if (property === "overflowWrap" && test.kind === "token") return keyword("normal");
+  if (property === "replacedContentFit" && test.kind === "token")
+    return differentValue(property, test.resolved, accepted);
+  if (
+    property === "replacedContentPosition" &&
+    (test.kind === "token" || (test.kind === "keyword" && test.value === "inherit"))
+  )
+    return positionCellValue("percentage");
   if (property === "display")
     return keyword(test.kind === "keyword" && test.value === "none" ? "flex" : "none");
   if (property === "listStyleType")
     return keyword(test.kind === "keyword" && test.value === "none" ? "square" : "none");
   if (property === "wordBreak" && test.kind === "token") return keyword("normal");
+  // A token cell renders its resolved value, so the control must contrast with that
+  // resolution instead of vacuously repeating the representative value.
+  if (test.kind === "token") return differentValue(property, test.resolved, accepted);
   if (property === "gridColumnMinimum")
     return test.kind === "keyword" ? length(70) : keyword("single");
   if (test.kind === "length") return length(Number(test.value) + 13, test.unit);
   if (test.kind === "clamp") {
     return { kind: "clamp", min: bareLength(4), preferred: bareLength(9), max: bareLength(15) };
+  }
+  if (test.kind === "number" && (property === "fillOpacity" || property === "strokeOpacity")) {
+    // Opacities clamp to [0, 1], so the contrast cannot simply add: it must stay inside
+    // the range and still change the painted alpha.
+    return number(Number(test.value) > 0.5 ? 0.25 : 1);
   }
   if (test.kind === "number") {
     const integer = new Set([
@@ -414,7 +916,44 @@ function differentValue(
     return number(Number(test.value) + (integer ? 2 : 1.25));
   }
   if (test.kind === "color") return color("#ff00aa");
+  if (test.kind === "fontFeatures") {
+    return {
+      kind: "fontFeatures",
+      settings: [
+        { tag: "kern", value: 1 },
+        { tag: "liga", value: 0 },
+      ],
+    };
+  }
+  if (test.kind === "fontVariationAxes") {
+    return {
+      kind: "fontVariationAxes",
+      axes: [
+        { tag: "opsz", value: 30, origin: "optical-sizing" },
+        { tag: "wght", value: 300, origin: "font-matching" },
+      ],
+    };
+  }
   if (test.kind === "tracks") return { kind: "tracks", tracks: [bareLength(18), bareLength(22)] };
+  if (test.kind === "gridAreas") {
+    return {
+      kind: "gridAreas",
+      rows: [
+        ["rail", null],
+        [null, "foot"],
+      ],
+    };
+  }
+  if (test.kind === "gridLine") return { kind: "gridLine", name: "foot" };
+  if (property === "gridTemplateAreas") {
+    return {
+      kind: "gridAreas",
+      rows: [
+        [null, "rail"],
+        ["foot", null],
+      ],
+    };
+  }
   if (test.kind === "transforms") {
     return { kind: "transforms", operations: [{ rotate: { degrees: -10 } }] };
   }
@@ -438,11 +977,33 @@ function differentValue(
     }
     return hidden;
   }
+  if (test.kind === "borderSpacing") {
+    return {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 14, unit: "px" },
+      vertical: { kind: "dimension", value: 10, unit: "px" },
+    };
+  }
   if (test.kind === "fillLayers") {
     return {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#ff00aa" } }],
     };
+  }
+  if (test.kind === "scrollbarColor") {
+    return {
+      kind: "scrollbarColor",
+      thumb: "#ff00aa",
+      track: "#00aa66",
+    };
+  }
+  if (test.kind === "position") {
+    const percentageContrast =
+      Number(test.x?.alignment) === 0.25 &&
+      Number(test.y?.alignment) === 0.75 &&
+      !test.x?.offset &&
+      !test.y?.offset;
+    return positionCellValue(percentageContrast ? "keyword" : "percentage");
   }
   if (test.kind === "keyword") {
     const other = accepted?.keywords.find((entry) => entry !== test.value && entry !== "inherit");
@@ -485,7 +1046,12 @@ const FLEX_CONTAINER = new Set([
 ]);
 const FLEX_CHILD = new Set(["order", "grow", "shrink", "flexBasis", "alignSelf"]);
 const IMPLICIT_GRID = new Set(["gridAutoFlow", "gridAutoColumns", "gridAutoRows"]);
-const GRID_CONTAINER = new Set(["gridColumnMinimum", "gridTemplateColumns", "gridTemplateRows"]);
+const GRID_CONTAINER = new Set([
+  "gridColumnMinimum",
+  "gridTemplateColumns",
+  "gridTemplateRows",
+  "gridTemplateAreas",
+]);
 const GRID_CHILD = new Set([
   "gridColumnStart",
   "gridColumnEnd",
@@ -497,6 +1063,15 @@ const GRID_CHILD = new Set([
 ]);
 const OVERFLOW = new Set(["overflowX", "overflowY"]);
 const POSITION = new Set(["position", "top", "right", "bottom", "left", "zIndex"]);
+const DECORATION_DETAIL_PROPERTIES = new Set([
+  "textDecorationColor",
+  "textDecorationStyle",
+  "textDecorationThickness",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
+]);
+
 const TEXT = new Set([
   "fontFamily",
   "fontSize",
@@ -506,12 +1081,20 @@ const TEXT = new Set([
   "letterSpacing",
   "textAlign",
   "textDecorationLine",
+  "textDecorationColor",
+  "textDecorationStyle",
+  "textDecorationThickness",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
   "textTransform",
   "whiteSpace",
   "fontOpticalSize",
+  "fontFeatures",
+  "fontVariationAxes",
   "lineSpacing",
 ]);
-const TABLE = new Set(["borderCollapse"]);
+const TABLE = new Set(["borderCollapse", "tableLayout", "borderSpacing"]);
 const TABLE_CELL = new Set(["verticalAlign"]);
 const MULTICOL_CONTAINER = new Set(["columnCount", "columnWidth", "columnFill"]);
 const MULTICOL_CHILD = new Set(["columnSpan", "breakInside"]);
@@ -527,8 +1110,98 @@ function sceneFor(property: string): SceneNode {
   if (GRID_CONTAINER.has(property)) return gridScene();
   if (GRID_CHILD.has(property)) return gridScene([], true);
   if (OVERFLOW.has(property)) return overflowScene();
+  if (property === "scrollbarWidth" || property === "scrollbarColor") {
+    // An overflowing scroll container: thickness and color changes move or recolor the
+    // painted scroll indicators and resize the visible content box.
+    return {
+      id: "root",
+      tag: "div",
+      style: [
+        decl("width", length(160)),
+        decl("height", length(100)),
+        decl("background", color("#ffffff")),
+      ],
+      children: [
+        {
+          id: "target",
+          tag: "div",
+          target: true,
+          style: [
+            decl("width", length(70)),
+            decl("height", length(60)),
+            decl("background", color("#dddddd")),
+            decl("overflowX", keyword("scroll")),
+            decl("overflowY", keyword("scroll")),
+          ],
+          children: [
+            {
+              id: "wide",
+              tag: "div",
+              style: [
+                decl("width", length(130)),
+                decl("height", length(110)),
+                decl("background", color("#0080ff")),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+  }
+  if (property === "scrollbarGutter") {
+    // A scroll container whose content never overflows: only a stable gutter reserves
+    // inline space, and the bright child's width and offset show it.
+    return {
+      id: "root",
+      tag: "div",
+      style: [
+        decl("width", length(160)),
+        decl("height", length(100)),
+        decl("background", color("#ffffff")),
+      ],
+      children: [
+        {
+          id: "target",
+          tag: "div",
+          target: true,
+          style: [
+            decl("width", length(80)),
+            decl("height", length(60)),
+            decl("background", color("#dddddd")),
+            decl("overflowX", keyword("auto")),
+            decl("overflowY", keyword("auto")),
+          ],
+          children: [
+            {
+              id: "fill",
+              tag: "div",
+              style: [
+                decl("width", length(100, "percent")),
+                decl("height", length(20)),
+                decl("background", color("#0080ff")),
+              ],
+            },
+          ],
+        },
+      ],
+    };
+  }
   if (POSITION.has(property)) return positionScene();
+  if (DECORATION_DETAIL_PROPERTIES.has(property)) {
+    return textScene([decl("textDecorationLine", keyword("underline"))]);
+  }
   if (TEXT.has(property)) return textScene();
+  if (property === "tableLayout") {
+    const scene = tableScene();
+    const table = scene.children?.[0];
+    table?.style?.push(decl("width", length(120)));
+    const other = table?.children?.[0]?.children?.[1];
+    if (other) {
+      other.text = "LongUnbrokenAutomaticContent";
+      other.style = (other.style ?? []).filter((entry) => entry.property !== "width");
+    }
+    return scene;
+  }
   if (TABLE.has(property)) return tableScene();
   if (TABLE_CELL.has(property)) return tableScene([], true);
   if (property === "columnFill") return multicolScene(false, [decl("columnCount", number(2))]);
@@ -545,6 +1218,14 @@ function sceneFor(property: string): SceneNode {
         decl("paddingStart", length(8)),
       ],
     });
+  if (property === "fillPaint" || property === "fillOpacity") return svgPaintScene("fill");
+  if (property === "strokePaint" || property === "strokeWidth" || property === "strokeOpacity")
+    return svgPaintScene("stroke");
+  if (property === "strokeLineCap") return svgPaintScene("cap");
+  if (property === "strokeLineJoin" || property === "strokeMiterlimit")
+    return svgPaintScene("join");
+  if (property === "strokeDashArray" || property === "strokeDashOffset")
+    return svgPaintScene("dash");
   if (property === "display") return boxScene({ child: true });
   if (property.startsWith("margin")) {
     return boxScene({ parentStyle: [decl("overflowY", keyword("hidden"))], child: true });
@@ -555,7 +1236,17 @@ function sceneFor(property: string): SceneNode {
     return textScene([decl("whiteSpace", keyword("pre"))], "A\tB\nCC\tD");
   }
   if (property === "wordBreak") return textScene([], "LongUnbrokenLabel");
-  if (property === "listStyleType") return listScene();
+  if (property === "inlineTruncation") {
+    return textScene(
+      [
+        decl("width", length(72)),
+        decl("overflowX", keyword("hidden")),
+        decl("whiteSpace", keyword("nowrap")),
+      ],
+      "Inline truncation fixture text",
+    );
+  }
+  if (property === "listStyleType" || property === "listStylePosition") return listScene();
   // Line clamping needs a block container, clipped block-axis overflow and enough text
   // to wrap past the clamp point at 120px. The container is a clamp-ready block too
   // (`blockEllipsis` is inherited from it), so an `inherit` cell's parent value lands on a
@@ -595,6 +1286,26 @@ function sceneFor(property: string): SceneNode {
   ) {
     return boxScene({ child: true });
   }
+  // Outlines draw outside the border edge (CSS Basic User Interface 4 §3.1), so the
+  // target needs slack on every side inside the clipped stage. Width, color and offset
+  // cells are invisible without a line style, which the scene therefore carries; style
+  // cells rely on the initial medium thickness both renderers share.
+  if (property === "outlineWidth" || property === "outlineColor" || property === "outlineOffset") {
+    return boxScene({
+      parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
+      targetStyle: [decl("outlineStyle", keyword("solid"))],
+    });
+  }
+  if (property === "outlineStyle") {
+    return boxScene({
+      parentStyle: [decl("paddingTop", length(28)), decl("paddingStart", length(28))],
+    });
+  }
+  if (property === "replacedContentFit") return replacedContentScene();
+  // Positions are only visible when the concrete object differs from the content box.
+  // `contain` leaves vertical free space for the landscape source and horizontal free
+  // space for the portrait source, so the pair covers both axes.
+  if (property === "replacedContentPosition") return replacedContentScene("contain");
   return boxScene({ child: true });
 }
 
@@ -630,6 +1341,10 @@ function mappingFor(property: string): string {
     shadowColor:
       "adapter composes the five neutral shadow fields into one CSS box-shadow layer when boxShadow is absent",
     writingDirection: "adapter maps the neutral writing direction to the CSS direction property",
+    listStyleType:
+      "adapter draws the expanded marker content and counter identity as a ::marker; cyclic symbolic identities use the browser's UA-chosen symbolic geometry rather than the source declaration",
+    listStylePosition:
+      "adapter positions the expanded ::marker inside or outside from marker evidence rather than passing through the source declaration",
     columnCount:
       "adapter manually places proven whole block children in multi-column containers and leaves fragmentation unresolved",
     columnWidth:
@@ -644,12 +1359,23 @@ function mappingFor(property: string): string {
       "adapter draws maxLines with the legacy vertical -webkit-box clamp (CSS Overflow 4 §webkit-line-clamp) and clips block-axis overflow",
     blockEllipsis:
       "adapter relies on the legacy clamp's ellipsis; no-ellipsis clamps are reported unresolved",
+    inlineTruncation: "adapter maps the neutral inline truncation mode to CSS text-overflow",
     lineSpacing:
       "adapter implements extra line spacing in addition to lineHeight when CSS has no separate property",
     transform:
       "adapter emits transform operations in reverse CSS order so the model order is the visible operation order",
     clipShape:
       "adapter serializes the neutral clip shape back to the CSS clip-path basic shape it means; a multi-shape intersection is reported unsupported instead of drawn unclipped",
+    fillPaint:
+      "adapter writes the model fill paint as the CSS fill property; markup presentation attributes never reach the reconstructed element",
+    strokePaint:
+      "adapter writes the model stroke paint as the CSS stroke property; markup presentation attributes never reach the reconstructed element",
+    strokeDashArray:
+      "adapter serializes the neutral dash pattern as the space-separated CSS stroke-dasharray list it means",
+    replacedContentFit:
+      "adapter serializes the neutral replaced-content fit to object-fit only when the natural dimensions needed by the fit are proven; otherwise the fit is unresolved",
+    replacedContentPosition:
+      "adapter serializes the neutral two-axis replaced-content position to object-position after the fit is proven",
   };
   return (
     custom[property] ??
@@ -657,13 +1383,25 @@ function mappingFor(property: string): string {
   );
 }
 
-function assertions(property: string): Json[] {
+function assertions(property: string, cell: Cell): Json[] {
   const checks: Json[] = [
     { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
   ];
-  if (property === "backgroundClip" || property === "overflowWrap" || IMPLICIT_GRID.has(property)) {
+  if (
+    property === "backgroundClip" ||
+    property === "overflowWrap" ||
+    property === "scrollbarWidth" ||
+    property === "scrollbarColor" ||
+    property === "scrollbarGutter" ||
+    property === "tableLayout" ||
+    property === "borderSpacing" ||
+    property === "replacedContentFit" ||
+    property === "replacedContentPosition" ||
+    IMPLICIT_GRID.has(property)
+  ) {
     checks.push({ type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE });
   }
+  checks.push(...replacedPixelAssertions(property, cell));
   return checks;
 }
 
@@ -695,15 +1433,61 @@ function buildStyleCell(
       target.style = [...(target.style ?? []), decl("borderRadius", length(10))];
     }
   }
+  if (property === "gridTemplateAreas") {
+    target.style = [
+      ...(target.style ?? []),
+      decl("gridTemplateColumns", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(32)] }),
+      decl("gridTemplateRows", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(24)] }),
+    ];
+    const firstChild = target.children?.[0];
+    if (firstChild) {
+      const rail = { kind: "gridLine", name: "rail" };
+      firstChild.style = [
+        ...(firstChild.style ?? []),
+        decl("gridRowStart", rail),
+        decl("gridRowEnd", rail),
+        decl("gridColumnStart", rail),
+        decl("gridColumnEnd", rail),
+      ];
+    }
+  }
+  if (GRID_CHILD.has(property) && cell.value.kind === "gridLine") {
+    const grid = scene.children?.[0];
+    if (grid) {
+      grid.style = [
+        ...(grid.style ?? []),
+        decl("gridTemplateColumns", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(36)] }),
+        decl("gridTemplateRows", { kind: "tracks", tracks: [{ fr: 1 }, bareLength(24)] }),
+        decl("gridTemplateAreas", {
+          kind: "gridAreas",
+          rows: [
+            [null, "rail"],
+            ["foot", null],
+          ],
+        }),
+      ];
+    }
+  }
   const contrast = differentValue(property, test, acceptance.get(property));
   target.style = [...(target.style ?? []), decl(property, contrast)];
+  const copyContrast = (node: SceneNode): void => {
+    for (const child of node.children ?? []) {
+      if (child.cellTarget) child.style = [...(child.style ?? []), decl(property, contrast)];
+      copyContrast(child);
+    }
+  };
+  copyContrast(scene);
   if (cell.value.kind === "inherit") {
     const parent = findParentOfTarget(scene);
     if (!parent) throw new Error(`no inherit parent for ${cell.id}`);
     parent.style = [...(parent.style ?? []), decl(property, representativeValue(property))];
   }
   const tokens = cell.value.kind === "token" ? tokenFor(representativeValue(property)) : [];
-  const prepared = prepareScene(scene, decl(property, test), tokens);
+  const input =
+    property === "replacedContentFit" || property === "replacedContentPosition"
+      ? { assetBaseUrl: "https://fixture.invalid/" }
+      : {};
+  const prepared = prepareScene(scene, decl(property, test), tokens, input);
   const views = VIEWS.map((view) => {
     const artifacts = sceneArtifacts(prepared, view);
     return {
@@ -716,7 +1500,14 @@ function buildStyleCell(
       referenceHtml: artifacts.referenceHtml,
       baselineHtml: artifacts.baselineHtml,
       actions: [],
-      assertions: assertions(property),
+      assertions: assertions(property, cell).filter(
+        (assertion) =>
+          !(
+            property === "borderSpacing" &&
+            cell.value?.kind === "inherit" &&
+            assertion.type === "regionsDiffer"
+          ),
+      ),
     };
   });
   // The control must visibly differ, even when both renderers ignore the same property.
@@ -730,12 +1521,23 @@ function buildStyleCell(
     }
   }
   const first = sceneArtifacts(prepared, VIEWS[0]);
+  // Scroll-indicator effects are invisible in the default capture browser: it hides
+  // scrollbars, which also zeroes every classic gutter. These cells capture in a browser
+  // launched with classic scrollbars instead, where the modeled values paint and reserve
+  // gutter space exactly as the reference CSS does.
+  const classicScrollbars =
+    property === "scrollbarWidth" ||
+    property === "scrollbarColor" ||
+    property === "scrollbarGutter";
+  const referenceGeometry = replacedReferenceGeometry(property, cell);
   return {
     model: first.model,
     spec: {
       cell: cell.id,
       input: prepared.input,
+      ...(referenceGeometry ? { referenceGeometry } : {}),
       views,
+      ...(classicScrollbars ? { capture: { scrollbarType: "classic" } } : {}),
     },
   };
 }
@@ -793,9 +1595,9 @@ function main(): void {
   let generated = 0;
   const isInvalidInherit = (cell: Cell): boolean =>
     cell.value?.kind === "inherit" && !derived.acceptance.get(cell.property ?? "")?.inherit;
-  // The web adapter does not emit list-style-image or list-style-position yet, so
-  // their cells report not-implemented instead of drawing fixtures the renderer ignores.
-  const unimplementedProperties = new Set(["colorScheme", "listStyleImage", "listStylePosition"]);
+  // The web adapter does not emit list-style-image yet, so its cells report
+  // not-implemented instead of drawing fixtures the renderer ignores.
+  const unimplementedProperties = new Set(["colorScheme", "listStyleImage"]);
   const isUnimplementedStyle = (cell: Cell): boolean =>
     cell.group === "style" &&
     cell.value?.kind !== "unresolved" &&

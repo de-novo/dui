@@ -109,14 +109,25 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
             }
             let Some(next) = links.get(current) else {
                 break tokens.get(current).and_then(|t| match &t.value {
-                    v @ (V::Color { .. } | V::Length { .. } | V::Clamp { .. }) => Some(v.clone()),
+                    v @ (V::Color { .. }
+                    | V::Length { .. }
+                    | V::Clamp { .. }
+                    | V::LengthExpression { .. }) => Some(v.clone()),
                     V::Number { .. }
                     | V::Keyword { .. }
                     | V::Tracks { .. }
+                    | V::GridAreas { .. }
+                    | V::GridLine { .. }
                     | V::Transforms { .. }
                     | V::FillLayers { .. }
                     | V::Image { .. }
                     | V::ClipShape { .. }
+                    | V::ScrollbarColor { .. }
+                    | V::FontFeatures { .. }
+                    | V::FontVariationAxes { .. }
+                    | V::DashPattern { .. }
+                    | V::BorderSpacing { .. }
+                    | V::Position { .. }
                     | V::Token { .. }
                     | V::Unresolved { .. } => None,
                 });
@@ -255,6 +266,27 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
                 refinement: None,
             });
         return Some((vec![P::LineHeight], value));
+    }
+    // The model stores one canonical `boxShadow` list. `typed_value` is the same
+    // grammar as built CSS: `[inset ]Xpx Ypx [blur [spread]] #hex`, layers joined
+    // by `", "`. A missing color, `currentcolor`, or a font- or viewport-relative
+    // length stays unresolved instead of dropping a layer or keeping `rgb()`.
+    if css_name == "box-shadow" {
+        let raw = value_text?;
+        return Some((
+            vec![P::BoxShadow],
+            dui_css::cascade::typed_value("box-shadow", raw),
+        ));
+    }
+    if let Some(properties) = dui_css::font_shaping_inline_properties(&css_name) {
+        return Some((
+            properties,
+            V::Unresolved {
+                text: value_text.unwrap_or_else(|| f.text(raw)).into(),
+                reason: dui_css::FONT_SHAPING_PENDING_REASON.into(),
+                refinement: None,
+            },
+        ));
     }
     let val = literal?;
     let props = match name {

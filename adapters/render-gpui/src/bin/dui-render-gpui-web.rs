@@ -1,55 +1,21 @@
 #![cfg_attr(target_family = "wasm", no_main)]
 
 #[cfg(target_family = "wasm")]
-use dui_render_gpui::{
-    RenderEnv, SharedLayout, analyze_model, canvas_background, layout_shared, render_env_for_model,
-    render_shared_tree, resolve_document_color_scheme, shared_paint_context,
+use dui_render_gpui::viewer::{
+    Archive, CommentList, DiffReport, LaunchOptions, ProjectBundle, ProjectManifest, SourceInputs,
+    Viewer, builtin_showcase, demo, validate_relative_path,
 };
 #[cfg(target_family = "wasm")]
-use gpui::prelude::*;
-#[cfg(target_family = "wasm")]
-use gpui::{Bounds, Context, Window, WindowBounds, WindowOptions, div, px, size};
+use gpui::{Bounds, WindowBounds, WindowOptions, prelude::*, px, size};
 #[cfg(target_family = "wasm")]
 use serde_json::{Value, json};
 #[cfg(target_family = "wasm")]
-use std::{borrow::Cow, cell::RefCell, rc::Rc};
+use std::borrow::Cow;
 
 #[cfg(not(target_family = "wasm"))]
 fn main() {
     eprintln!("dui-render-gpui-web is a wasm-only binary; build it for wasm32-unknown-unknown");
     std::process::exit(2);
-}
-
-#[cfg(target_family = "wasm")]
-const MODEL_JSON: &str = include_str!("../../fixtures/basic.json");
-
-#[cfg(target_family = "wasm")]
-struct SharedState {
-    layout: SharedLayout,
-    context: dui_render_gpui::SharedPaintContext,
-    background: u32,
-}
-
-#[cfg(target_family = "wasm")]
-struct ModelView {
-    env: RenderEnv,
-    shared: Option<SharedState>,
-}
-
-#[cfg(target_family = "wasm")]
-impl Render for ModelView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl gpui::IntoElement {
-        if let Some(shared) = &self.shared {
-            return div().size_full().child(render_shared_tree(
-                &shared.layout.tree,
-                &shared.context,
-                &self.env,
-                shared.layout.coverage.clone(),
-                shared.background,
-            ));
-        }
-        div().size_full()
-    }
 }
 
 #[cfg(target_family = "wasm")]
@@ -82,152 +48,348 @@ fn write_state(state: Value) {
 }
 
 #[cfg(target_family = "wasm")]
-fn load_fonts(cx: &gpui::App) -> Result<(), String> {
+fn load_fonts(cx: &gpui::App, fallback: Vec<u8>) -> Result<(), String> {
     cx.text_system()
         .add_fonts(vec![
             Cow::Borrowed(damascene_fonts_roboto::ROBOTO_REGULAR),
             Cow::Borrowed(damascene_fonts_roboto::ROBOTO_MEDIUM),
             Cow::Borrowed(damascene_fonts_roboto::ROBOTO_BOLD),
             Cow::Borrowed(damascene_fonts_roboto::ROBOTO_ITALIC),
+            Cow::Owned(fallback),
         ])
-        .map_err(|error| format!("failed to load embedded Roboto fonts: {error:#}"))
+        .map_err(|error| format!("failed to load viewer fonts: {error:#}"))
 }
 
 #[cfg(target_family = "wasm")]
-fn run() {
-    let model: Value = match serde_json::from_str(MODEL_JSON) {
-        Ok(model) => model,
-        Err(error) => {
-            write_state(json!({
-                "ready": false,
-                "renderer": "gpui",
-                "error": format!("embedded fixture JSON is invalid: {error}"),
-            }));
-            return;
+async fn fetch(url: &str) -> Result<web_sys::Response, String> {
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen_futures::JsFuture;
+    let window = web_sys::window().ok_or("Missing window")?;
+    let response = JsFuture::from(window.fetch_with_str(url))
+        .await
+        .map_err(|_| "Fetch failed")?
+        .dyn_into::<web_sys::Response>()
+        .map_err(|_| "Invalid response")?;
+    if !response.ok() {
+        return Err(format!("HTTP {}", response.status()));
+    }
+    Ok(response)
+}
+
+#[cfg(target_family = "wasm")]
+async fn download(url: &str) -> Result<String, String> {
+    wasm_bindgen_futures::JsFuture::from(
+        fetch(url)
+            .await?
+            .text()
+            .map_err(|_| "Cannot read response")?,
+    )
+    .await
+    .map_err(|_| "Archive download failed")?
+    .as_string()
+    .ok_or_else(|| "Expected JSON text".into())
+}
+
+#[cfg(target_family = "wasm")]
+async fn fallback_font() -> Result<Vec<u8>, String> {
+    let buffer = fetch("fonts/DroidSansFallback.ttf")
+        .await?
+        .array_buffer()
+        .map_err(|_| "Cannot read fallback font")?;
+    let bytes = wasm_bindgen_futures::JsFuture::from(buffer)
+        .await
+        .map_err(|_| "Font download failed")?;
+    Ok(web_sys::js_sys::Uint8Array::new(&bytes).to_vec())
+}
+
+#[cfg(target_family = "wasm")]
+fn resolve_member_url(base: &web_sys::Url, file: &str) -> Result<web_sys::Url, String> {
+    // Only follow relative archive members. Never follow a URL or parent traversal
+    // supplied by a manifest or graph, even when the index itself was explicitly selected.
+    validate_relative_path(file)?;
+    let member =
+        web_sys::Url::new_with_base(file, &base.href()).map_err(|_| "Invalid member URL")?;
+    if member.origin() != base.origin() {
+        return Err("Invalid member origin".into());
+    }
+    Ok(member)
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_archive_url(
+    url: &web_sys::Url,
+    extra_inputs: Option<&web_sys::Url>,
+    extra_diff: Option<&web_sys::Url>,
+    extra_comments: Option<&web_sys::Url>,
+) -> Result<Archive, String> {
+    let pathname = url.pathname();
+    let file = pathname
+        .rsplit('/')
+        .next()
+        .ok_or("Missing archive filename")?;
+    let mut archive = Archive::load(file, async |name| {
+        if name == file {
+            download(&url.href()).await
+        } else {
+            download(&resolve_member_url(url, name)?.href()).await
         }
-    };
-    let (width, height) = viewport_size();
-    let (color_scheme, color_scheme_unproven) = resolve_document_color_scheme(&model, None);
-    let env = RenderEnv {
-        width,
-        height,
-        font_scale: 1.0,
-        root_font_size: 16.0,
-        color_scheme,
-        color_scheme_unproven,
-        unresolved_labels: true,
-        asset_dir: None,
-    };
-    let report = analyze_model(&model, &env);
-    let unresolved_count = report.unresolved.len();
-    let unrenderable_count = report.unrenderable.len();
-    gpui_platform::single_threaded_web().run(move |cx| {
-        if let Err(error) = load_fonts(cx) {
-            write_state(json!({
-                "ready": false,
-                "renderer": "gpui",
-                "error": error,
-            }));
-            return;
-        }
-        struct Outcome {
-            error: Option<String>,
-            missing: usize,
-            total: usize,
-            probe_missing: usize,
-        }
-        let outcome = Rc::new(RefCell::new(Outcome {
-            error: None,
-            missing: 0,
-            total: 0,
-            probe_missing: 0,
-        }));
-        let outcome_write = outcome.clone();
-        let opening = cx.open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(Bounds {
-                    origin: gpui::point(px(0.0), px(0.0)),
-                    size: size(px(width), px(height)),
-                })),
-                titlebar: None,
-                focus: false,
-                show: true,
-                ..Default::default()
-            },
-            move |window, cx| {
-                let effective_env = render_env_for_model(&model, &env);
-                let mut shared = None;
-                match layout_shared(&model, &effective_env, None, window.text_system().clone()) {
-                    Ok(layout) => {
-                        outcome_write.borrow_mut().missing = layout.coverage.missing.get();
-                        outcome_write.borrow_mut().total = layout.coverage.total.get();
-                        outcome_write.borrow_mut().probe_missing = layout.probe_missing;
-                        match shared_paint_context(&model, &effective_env) {
-                            Some(context) => {
-                                let background = canvas_background(&model, &effective_env);
-                                shared = Some(SharedState {
-                                    layout,
-                                    context,
-                                    background,
-                                });
-                            }
-                            None => {
-                                outcome_write.borrow_mut().error =
-                                    Some("shared paint context is unavailable".to_owned());
-                            }
-                        }
-                    }
-                    Err(error) => {
-                        outcome_write.borrow_mut().error = Some(error);
-                    }
-                }
-                cx.new(|_| ModelView {
-                    env: effective_env,
-                    shared,
-                })
-            },
-        );
-        cx.spawn(async move |_cx| match opening.await {
-            Ok(_) => {
-                let outcome = outcome.borrow();
-                if let Some(error) = &outcome.error {
-                    write_state(json!({
-                        "ready": false,
-                        "renderer": "gpui",
-                        "error": error,
-                    }));
-                } else {
-                    write_state(json!({
-                        "ready": true,
-                        "renderer": "gpui",
-                        "layoutMode": "shared",
-                        "width": width,
-                        "height": height,
-                        "unresolved": unresolved_count,
-                        "unrenderable": unrenderable_count,
-                        "glyphCoverage": {
-                            "missing": outcome.missing,
-                            "total": outcome.total,
-                            "probeMissing": outcome.probe_missing,
-                        },
-                    }));
-                }
-            }
-            Err(error) => {
-                write_state(json!({
-                    "ready": false,
-                    "renderer": "gpui",
-                    "error": format!("failed to open GPUI web window: {error}"),
-                }));
-            }
+    })
+    .await?;
+
+    if let Some(inputs_url) = extra_inputs
+        && let Ok(raw) = download(&inputs_url.href()).await
+        && let Ok(inputs) = SourceInputs::parse(&raw)
+    {
+        archive.attach_source_inputs(&inputs);
+    }
+    if let Some(diff_url) = extra_diff
+        && let Ok(raw) = download(&diff_url.href()).await
+        && let Ok(diff) = DiffReport::parse(&raw)
+    {
+        archive.attach_diff(diff);
+    }
+    if let Some(comments_url) = extra_comments
+        && let Ok(raw) = download(&comments_url.href()).await
+        && let Ok(comments) = CommentList::parse(&raw)
+    {
+        archive.attach_comments(comments);
+    }
+    Ok(archive)
+}
+
+#[cfg(target_family = "wasm")]
+enum LaunchInput {
+    Single(Result<Archive, String>),
+    Workspace(Vec<ProjectBundle>, usize),
+}
+
+#[cfg(target_family = "wasm")]
+fn launch_options() -> LaunchOptions {
+    web_sys::window()
+        .and_then(|window| window.location().href().ok())
+        .and_then(|page| web_sys::Url::new(&page).ok())
+        .map(|url| {
+            let query = url.search_params();
+            LaunchOptions::from_params(|key| query.get(key))
         })
-        .detach();
-    });
+        .unwrap_or_default()
+}
+
+/// On a `dui open` server, fetch the live comparison named by `?compare=` for the
+/// active run. Only runs the manifest marks writable come from `dui open`, so a
+/// static host never sends this request and keeps its own `diff.json`.
+#[cfg(target_family = "wasm")]
+async fn attach_live_diff(
+    bundles: &mut [ProjectBundle],
+    active: usize,
+    options: &LaunchOptions,
+    page: &str,
+) {
+    let Some(bundle) = bundles.get_mut(active) else {
+        return;
+    };
+    let Some(before) = options.compare.as_deref() else {
+        return;
+    };
+    if !bundle.entry.writable_comments
+        || bundle.entry.diff.as_deref()
+            == Some(&format!("diffs/{before}__{}.json", bundle.entry.key))
+    {
+        return;
+    }
+    let Some(path) = options.live_diff_path(&bundle.entry.key) else {
+        return;
+    };
+    let Ok(url) = web_sys::Url::new_with_base(&path, page) else {
+        return;
+    };
+    if let Ok(archive) = bundle.archive.as_mut()
+        && let Ok(raw) = download(&url.href()).await
+        && let Ok(mut diff) = DiffReport::parse(&raw)
+    {
+        diff.before_run = before.to_owned();
+        diff.after_run = bundle.entry.key.clone();
+        archive.attach_diff(diff);
+    }
+}
+
+#[cfg(target_family = "wasm")]
+async fn load_launch(options: &LaunchOptions) -> LaunchInput {
+    let Some(window) = web_sys::window() else {
+        return LaunchInput::Single(Err("Missing window".into()));
+    };
+    let Ok(page) = window.location().href() else {
+        return LaunchInput::Single(Err("Missing page URL".into()));
+    };
+    let Ok(parsed_page) = web_sys::Url::new(&page) else {
+        return LaunchInput::Single(Err("Invalid URL".into()));
+    };
+    let query = parsed_page.search_params();
+
+    let implicit = !query.has("manifest") && !query.has("archive");
+    let project = options.project.clone();
+    if let Some(manifest_path) = query
+        .get("manifest")
+        .or_else(|| implicit.then(|| "./archive/runs.json".into()))
+    {
+        if manifest_path.is_empty() {
+            return LaunchInput::Single(Err("Missing manifest URL".into()));
+        }
+        let manifest_url = match web_sys::Url::new_with_base(&manifest_path, &page) {
+            Ok(u) => u,
+            Err(_) => return LaunchInput::Single(Err("Invalid manifest URL".into())),
+        };
+        let manifest_text = match download(&manifest_url.href()).await {
+            Ok(t) => t,
+            Err(_) if implicit => return workspace(builtin_showcase(), project),
+            Err(e) => return LaunchInput::Single(Err(e)),
+        };
+        let manifest = match ProjectManifest::parse(&manifest_text) {
+            Ok(m) => m,
+            Err(e) => return LaunchInput::Single(Err(e)),
+        };
+        let mut bundles = Vec::with_capacity(manifest.projects.len());
+        for entry in manifest.projects {
+            let archive = if entry.archive == "builtin:demo" {
+                Archive::read(&demo())
+            } else {
+                match resolve_member_url(&manifest_url, &entry.archive) {
+                    Ok(archive_url) => {
+                        if !archive_url.pathname().ends_with(".json")
+                            && matches!(archive_url.protocol().as_str(), "http:" | "https:")
+                        {
+                            archive_url.set_pathname(&format!(
+                                "{}/graph.json",
+                                archive_url.pathname().trim_end_matches('/')
+                            ));
+                        }
+                        let inputs_url = entry
+                            .source_inputs
+                            .as_deref()
+                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
+                        let diff_url = entry
+                            .diff
+                            .as_deref()
+                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
+                        let comments_url = entry
+                            .comments
+                            .as_deref()
+                            .and_then(|p| resolve_member_url(&manifest_url, p).ok());
+                        load_archive_url(
+                            &archive_url,
+                            inputs_url.as_ref(),
+                            diff_url.as_ref(),
+                            comments_url.as_ref(),
+                        )
+                        .await
+                    }
+                    Err(e) => Err(e),
+                }
+            };
+            bundles.push(ProjectBundle { entry, archive });
+        }
+        let launch = workspace(bundles, project);
+        return match launch {
+            LaunchInput::Workspace(mut bundles, active) => {
+                attach_live_diff(&mut bundles, active, options, &page).await;
+                LaunchInput::Workspace(bundles, active)
+            }
+            single @ LaunchInput::Single(_) => single,
+        };
+    }
+
+    if let Some(path) = query.get("archive") {
+        if path.is_empty() {
+            return LaunchInput::Single(Err("Missing archive URL".into()));
+        }
+        let url = match web_sys::Url::new_with_base(&path, &page) {
+            Ok(u) => u,
+            Err(_) => return LaunchInput::Single(Err("Invalid archive URL".into())),
+        };
+        if !url.pathname().ends_with(".json")
+            && matches!(url.protocol().as_str(), "http:" | "https:")
+        {
+            url.set_pathname(&format!(
+                "{}/graph.json",
+                url.pathname().trim_end_matches('/')
+            ));
+        }
+        return LaunchInput::Single(load_archive_url(&url, None, None, None).await);
+    }
+
+    LaunchInput::Single(Err("Missing archive".into()))
+}
+
+#[cfg(target_family = "wasm")]
+fn workspace(bundles: Vec<ProjectBundle>, project: Option<String>) -> LaunchInput {
+    let initial = project
+        .and_then(|key| bundles.iter().position(|b| b.entry.key == key))
+        .unwrap_or(0);
+    LaunchInput::Workspace(bundles, initial)
+}
+
+#[cfg(target_family = "wasm")]
+#[wasm_bindgen::prelude::wasm_bindgen(module = "/bridge.js")]
+extern "C" {
+    fn connect(dispatch: wasm_bindgen::JsValue);
 }
 
 #[cfg(target_family = "wasm")]
 #[wasm_bindgen::prelude::wasm_bindgen(start)]
-pub fn start() {
+pub async fn start() {
     gpui_platform::web_init();
-    run();
+    write_state(json!({"ready":false,"loading":true}));
+    let fallback = fallback_font().await;
+    let options = launch_options();
+    let launch = load_launch(&options).await;
+    let (width, height) = viewport_size();
+    gpui_platform::single_threaded_web().run(move |cx| {
+        if let Err(error) = fallback.and_then(|bytes| load_fonts(cx, bytes)) {
+            write_state(json!({"ready":false,"error":error}));
+            return;
+        }
+        let opening = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds {
+                    origin: gpui::point(px(0.), px(0.)),
+                    size: size(px(width), px(height)),
+                })),
+                titlebar: None,
+                focus: true,
+                show: true,
+                ..Default::default()
+            },
+            move |window, cx| {
+                cx.new(|cx| {
+                    let mut viewer = match launch {
+                        LaunchInput::Single(input) => Viewer::new(input, write_state, window, cx),
+                        LaunchInput::Workspace(bundles, active) => {
+                            Viewer::new_workspace(bundles, active, write_state, window, cx)
+                        }
+                    };
+                    viewer.apply_launch(&options, window, cx);
+                    viewer
+                })
+            },
+        );
+        cx.spawn(async move |cx| match opening.await {
+            Ok(handle) => {
+                let mut app = cx.clone();
+                let dispatch = wasm_bindgen::closure::Closure::<dyn FnMut(String, String)>::new(
+                    move |command: String, value: String| {
+                        let _ = handle.update(&mut app, |viewer, window, cx| {
+                            viewer.web_input(&command, value, window, cx)
+                        });
+                    },
+                );
+                connect(dispatch.into_js_value());
+            }
+            Err(error) => {
+                write_state(
+                    json!({"ready":false,"error":format!("Failed to open GPUI window: {error}")}),
+                );
+            }
+        })
+        .detach();
+    });
 }

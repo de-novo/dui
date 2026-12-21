@@ -2,11 +2,116 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: dui 0.4 G3 실험 구현. 1943개 셀 중 368개에 공식 렌더러 증명이 있고 1575개는 아직 unsupported입니다.
+> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(2285개 셀 중 377개에 공식 렌더러 증명이 있고 1908개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 >
-> 목표 역할(2026-12-18 결정): 이 어댑터는 데스크톱과 웹의 GPUI viewer가 사용하는 단일 GPUI renderer의 출발점입니다. GPUI 0.3 업그레이드와 웹 빌드는 [#1494](https://github.com/de-novo/dui/issues/1494)에서 추적합니다.
+> 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
+>
+> 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): 이 렌더러는 모든 상호작용 화면(`dui open`, `dui desktop`, `dui.sh/demo/`)에서 `apps/canvas`의 기존 HTML 근사 렌더러와 기본 캡처 PNG 카드를 대체하며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 HTML로 남는다. `--capture` PNG는 선택적 픽셀 검증 증거로 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
 
-GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 증명 경로는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
+GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui/)의 독립 Rust 크레이트입니다. 스키마 v1 소스 모델을 읽고 Zed의 공식 UI 프레임워크인 GPUI로 그립니다. 이 크레이트의 단일 스레드 WebAssembly 빌드는 `dui.sh/demo/`와 `dui open`에서 사용하는 출시된 브라우저 뷰어입니다. 별도로 셀 증명 하네스는 macOS에서 실제 화면에 표시되는 GPUI 창을 열고, 해당 프로세스의 창을 직접 식별하고, macOS `screencapture`로 그 창을 캡처한 뒤 PNG를 sRGB로 변환하고 캡처 배율 기준 픽셀 assertion을 검사합니다. 그 macOS 창 캡처 하네스는 GPUI 페인팅을 재구현한 것이 아니며 기본 `dui` 렌더 경로에도 포함되지 않습니다.
+
+<a id="pages-and-local-archives"></a>
+## Pages와 로컬 아카이브
+
+[네이티브와 웹 로더](../../adapters/render-gpui/src/viewer/load.rs)는 모델 선택 로직을 공유합니다. 실행 디렉터리, `graph.json`, `overview.json`, `report.json` 또는 모델을 `--map`에 전달합니다. 웹에서는 단일 아카이브에 `?archive=`, 프로젝트 목록에 `?manifest=`를 사용합니다. 디렉터리 URL은 `graph.json`으로 해석됩니다. 둘 다 지정하지 않으면 뷰어는 `./archive/runs.json`을 조회하고 매니페스트를 사용할 수 없으면 번들 쇼케이스로 폴백합니다.
+
+화면은 자체 모델을 지정할 수 있습니다. 로더는 선언된 `expandedModel`, `source-model.json` 옆의 `expanded-model.json`, 원래 소스 모델 순으로 시도합니다. 실행 그래프는 화면의 `sourceModel`에 확장 모델 파일명을 기록할 수도 있습니다. 확장이 없거나 유효하지 않으면 실행의 원래 모델이 폴백으로 남습니다. 뷰어는 사용하기 전에 모델을 검증하고 프래그먼트 루트를 포함한 완전한 화면 컴포넌트를 `dui-layout`에 전달합니다. 데스크톱에서는 `dui desktop`(`apps/desktop`)이 같은 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링합니다. 비교 이미지는 이 선택에 관여하지 않습니다.
+
+Node 26, 저장소 의존성, 빌드된 dui CLI, Chromium, Trunk 0.22.2가 설치된 상태에서 저장소 루트에서 다음 명령을 실행합니다. 전체 카탈로그를 빌드하려면 `SHOWCASE_PROJECTS`를 생략합니다.
+
+```sh
+rustup target add wasm32-unknown-unknown
+SHOWCASE_PROJECTS=dui-site npm run build:pages-demo
+npm run verify:pages-demo
+cargo run --manifest-path adapters/render-gpui/Cargo.toml --locked --bin dui-render-gpui -- --map site/demo/archive/workspace
+```
+
+Trunk는 상대 에셋 URL을 사용해 git 무시 대상인 `site/demo/` 디렉터리에 단일 스레드 앱을 출력합니다. 정적 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 연결됩니다. 내보낸 근거와 조작 규칙은 [Pages 계약](web-viewer.md#github-pages-demo)을 참고하세요.
+
+<a id="serve-a-saved-run"></a>
+### 저장된 실행 열기
+
+릴리스 빌드(`scripts/package-release.mts`, `DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장합니다. `apps/canvas`는 삭제되었으므로 `DUI_EMBED_GPUI_WASM=1` 없는 일반 로컬 `cargo build -p dui`는 뷰어를 내장하지 않고 Trunk도 호출하지 않으며, 이때 `dui open`은 `DUI_GPUI_WEB_DIR`이나 체크아웃의 `adapters/render-gpui/target/web`에서 찾은 번들을 제공합니다. 로컬 체크아웃에서 GPUI 뷰어를 제공하려면 단일 스레드 번들을 한 번 빌드합니다. CLI 의존성이 설치된 저장소 루트에서 다음 명령을 실행합니다.
+
+```sh
+rustup target add wasm32-unknown-unknown
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo build -p dui --locked
+target/debug/dui map adapters/render-gpui/fixtures/workspace --entry App.tsx
+DUI_GPUI_WEB_DIR=adapters/render-gpui/target/web target/debug/dui open --no-browser RUN_DIR
+```
+
+`RUN_DIR`은 `map` 결과의 `output` 디렉터리로 바꿉니다. 비교하려면 같은 프로젝트의 실행 두 개를 최신 순으로 전달합니다. 출력된 URL을 열거나 Chromium이 있는 환경에서 `node adapters/render-gpui/scripts/verify-dui-open.mjs URL`을 실행합니다. 필요하면 `DUI_CHROMIUM`에 실행 파일 경로를 지정합니다. 이 검사는 두 뷰포트, 확장 모델, 화면 선택, 인스펙터 탭, 리뷰 요청, 비공유 WebAssembly 메모리를 검증합니다. 프레임을 저장하려면 기존 디렉터리를 `DUI_OPEN_FRAMES`에 지정합니다.
+
+미리 빌드한 디렉터리를 바이너리에 패키징하려면 `DUI_EMBED_GPUI_WASM=1 cargo build -p dui --locked`를 실행합니다. 빌드는 기본적으로 `adapters/render-gpui/target/web`을 읽으며, `DUI_GPUI_WEB_DIR`로 덮어쓸 수 있습니다. 빌드 시 상대 경로는 저장소 루트에서, 런타임 경로는 작업 디렉터리에서 시작합니다. [로컬 뷰어 선택과 아카이브 URL](web-viewer.md#local-viewer)을 참고하세요.
+
+<a id="deep-links-and-live-comments"></a>
+### 딥 링크와 실시간 코멘트
+
+웹 뷰어는 `?manifest=`와 `?archive=` 외에 다음 쿼리 매개변수를 읽습니다.
+
+| 매개변수 | 동작 |
+|---|---|
+| `?run=<key>` 또는 `?project=<key>` | 해당 프로젝트나 실행을 엽니다. 둘 다 있으면 `project`가 우선합니다. |
+| `?view=compare` | 첫 번째 화면을 선택하고 `Diff` 탭을 엽니다. |
+| `?compare=<beforeKey>` | `view=compare`와 같습니다. `dui open`에서는 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0`도 가져와 해당 diff를 연결합니다. |
+
+키는 영문자, 숫자, `-`, `_`, `.`로만 이루어지며 최대 128자입니다. 그 외 값은 무시합니다. 정적 호스트에는 `/api/diff` 요청이 가지 않으며 매니페스트의 `diff.json`을 유지합니다.
+
+`dui open`은 코멘트가 있는 저장된 각 실행에 `/archive/runs.json`에서 `"writableComments": true`를 표시합니다. 정적 매니페스트는 이 플래그를 설정하지 않습니다. 쓰기 가능한 실행에서는 `Comments` 탭에 네이티브 코멘트 입력란이 표시되며, 화면에 코멘트가 있으면 해결·재개 컨트롤이 나타납니다. 코멘트 입력란은 한국어 IME 입력을 지원합니다. 조합 중 Enter는 조합을 확정할 뿐 아무것도 전송하지 않으며, 다음 Enter 또는 `Add`가 `{"op":"add","target":{"kind":"screen","path":<route>}}` 본문으로 `POST /api/comments`를 보냅니다. 해결과 재개는 `{"op":"resolve"|"reopen","id":…}`를 보냅니다. 각 쓰기 이후 뷰어는 `/api/comments?run=<key>`를 다시 읽어 인스펙터의 개수와 목록을 갱신합니다. 탭이 보이는 동안 4초마다 `/archive/runs.json`과 활성 실행의 코멘트를 폴링합니다. 실행 목록이 바뀌면 `Archive updated · Reload` 버튼이 나타나고 상태 영역이 이를 알립니다. 정적 호스트는 `/api` 요청, 코멘트 쓰기, 폴링을 보내지 않습니다.
+
+<a id="viewer-switch-gates"></a>
+### 뷰어 전환 게이트
+
+번들과 CLI를 빌드한 뒤 저장소 루트에서 게이트 검사를 실행합니다. Chromium이 필요하며 기본 경로 밖에 있으면 `DUI_CHROMIUM`을 설정합니다.
+
+```sh
+(cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+cargo build -p dui --locked
+node adapters/render-gpui/scripts/verify-gates.mjs
+```
+
+[스크립트](../../adapters/render-gpui/scripts/verify-gates.mjs)는 임시 `HOME`에서 실행됩니다. [Workspace 픽스처](../../adapters/render-gpui/fixtures/workspace/App.tsx)를 세 번 매핑하고 `dui open --no-browser`를 시작합니다. 또한 Pages와 같은 형태로 내보낸 실행 하나와 함께 번들을 정적으로 제공합니다. 그다음 1440×920과 390×844에서 헤드리스 Chromium을 구동합니다. 400 이상 HTTP 상태, 콘솔 오류, 미처리 예외가 발생하면 실행이 실패합니다. [`gates.json`](../../adapters/render-gpui/evidence/gates.json), [1440×920](../../adapters/render-gpui/evidence/gpui-gates-1440x920.png) 및 [390×844](../../adapters/render-gpui/evidence/gpui-gates-390x844.png) 스크린샷, [동영상](../../adapters/render-gpui/evidence/gpui-gates.mp4)을 기록합니다.
+
+2026-12-20 arm64 macOS 26.5.2, Chrome for Testing 161.0.8219.4(device scale 1), Node 26.15.0, Trunk 0.22.2에서 기록한 결과입니다. 아래 모든 검사가 두 뷰포트에서 통과했습니다.
+
+| 검사 | 결과 |
+|---|---|
+| 키보드와 포커스 | `/`가 검색에 포커스합니다. `Escape`가 필터를 지우고 포커스를 지도로 돌립니다. `ArrowRight`와 `ArrowLeft`가 선택을 이동합니다. `1`, `3`, `2`가 Inspect, Comments, Diff로 전환합니다. `Tab`이 검색, 뷰포트, 테마, 필드, 값, 복사에 닿습니다. |
+| 검색의 한국어 IME | CDP 조합 `ㅅ`, `서`, `서우`, `서울`이 조합 중에 40개 카드 City Guide를 5개 카드로 필터링합니다. 입력란은 포커스와 `서울`을 유지하며 확정 전에 `compositionend`가 발생하지 않습니다. 확정 후에도 5개 카드가 유지됩니다. |
+| 코멘트의 한국어 IME | `주문 확인`을 조합하고 확정합니다. 조합 중 `POST`가 전송되지 않습니다. Enter 한 번으로 정확히 한 번의 `POST /api/comments`를 보냅니다. |
+| 텍스트 선택과 복사 | 선택 필드에 소스 위치 `App.tsx:66:5`가 표시됩니다. 복사는 값 전체를 선택하고 상태 영역에 `Copied`를 보고합니다. |
+| 접근성 | `#status`에 `role=status`와 `aria-live=polite`가 있습니다. 이름이 없는 보이는 컨트롤은 없습니다. 캔버스와 지도 텍스트 영역에 레이블이 있습니다. |
+| 테마 | 라이트 → 다크 → 라이트. 루트 요소의 `data-theme`이 각 변경을 따릅니다. |
+| 딥 링크 | 정적 호스트에서 `?run=workspace&view=compare`가 `/orders`를 Diff 탭으로 엽니다. `dui open`에서는 `?compare=<oldest run>`이 실시간 `/api/diff` 요청을 보내고 Diff로 엽니다. |
+| 실시간 코멘트 | `/orders`에 코멘트를 추가하고 해결한 뒤 페이지를 새로고침해도 해결 상태가 유지됩니다. 코멘트 수는 1440×920에서 1 → 2, 390×844에서 2 → 3으로 증가합니다. |
+| 실시간 갱신 신호 | 새 `dui map` 실행 후 한 폴링 주기 안에 `Archive updated · Reload`가 표시되고 상태 영역이 이를 알립니다. |
+| 정적 호스트 | 요청 17건, `/api` 요청 0건, 404 없음. |
+| 레이아웃 | 가로 넘침 0. 캔버스 1개. 보이는 모든 네이티브 컨트롤이 뷰포트 안에 있습니다. |
+
+| 4단계 측정(이 빌드) | 1440×920 | 390×844 |
+|---|---:|---:|
+| 첫 프레임, 40개 카드 City Guide | 316 ms | 278 ms |
+| 페인트 후 사용된 JS 힙 | 1,843,184 | 2,174,128 |
+| WASM 선형 메모리(바이트) | 34,471,936 | 31,064,064 |
+| WASM 메모리 수 / 공유 수 | 1 / 0 | 1 / 0 |
+| `crossOriginIsolated` | false | false |
+
+첫 프레임은 탐색 시작부터 40개 카드가 모두 페인트 완료를 보고한 뒤 두 번째 애니메이션 프레임까지입니다. 각 값은 새 프로필의 단일 실행 결과입니다.
+
+| 초기 리소스(이 빌드) | 원본 바이트 | gzip 레벨 9 바이트 |
+|---|---:|---:|
+| WASM(`release-wasm`) | 13,550,970 | 5,457,305 |
+| 생성된 JavaScript | 163,879 | 23,864 |
+| DOM 브리지 | 10,825 | 3,342 |
+| HTML | 5,316 | 2,018 |
+| 로컬 폴백 폰트 | 3,727,996 | 1,797,276 |
+| 합계 | 17,458,986 | 7,283,805 |
+| React 뷰어 `apps/canvas`, 빌드된 JS·CSS·HTML 17개 파일 전체 | 1,191,967 | 352,727 |
+
+WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`. React 행은 크기 비교 전용입니다. 같은 40개 카드 지도에서 React 첫 프레임 시간과 메모리는 측정하지 않았습니다.
+
+풀 리퀘스트와 `main` 푸시에서는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)이 GPUI WebAssembly 번들과 `dui` CLI를 빌드하고 `DUI_VIEWER=gpui`, `DUI_GPUI_WEB_DIR`로 11개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `scripts/check-project-hot-reload.mts`, `check:source-inputs`, `check:html-cards`)를 실행합니다. 헤드리스 GPUI PNG 출력([#1494](https://github.com/de-novo/dui/issues/1494)의 6단계)은 별도 후속 과제로 계속 추적합니다.
 
 ## 렌더러 환경
 
@@ -24,24 +129,28 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 
 ## 현재 셀 결과
 
-생성된 전체 인벤토리는 **1943개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 368개**, **unsupported 1575개**를 기록합니다.
+[`rules/render/gpui.json`](../../rules/render/gpui.json)의 현재 전체 인벤토리는 **2285개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 377개**, **unsupported 1908개**를 기록합니다.
 
 | unsupported 이유 | 개수 |
 |---|---:|
 | `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1534 |
-| **unsupported 합계** | **1575** |
+| `not-implemented` | 1867 |
+| **unsupported 합계** | **1908** |
 
 390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 같은 fixture 실행이 내보낸 shared `dui-layout` box tree에서 구체화되는 probe recipe이며, fixture는 node 식별자, 색상, text, non-layout paint input 같은 선언된 fact만 제공합니다. assertion된 모든 직선 edge는 기록된 backing scale factor 2에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다. 곡선 radius assertion은 elliptical border-edge equation을 풀고, antialiased transition 밖에 있는 normal-offset inside/outside sample을 exact color로 비교합니다.
 
-현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, 단순 flex container alignment/distribution/wrapping/growth, solid uniform border, percentage radius를 포함한 border radius, opacity, line-height 기반 text layout, sRGB background-color fixture 하나의 length와 clamp 해석을 다룹니다. border-width와 border-color fixture는 absent-style 동작이 아니라 width나 color를 검사하는 셀이므로 `borderStyle: solid`를 선언합니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
+현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, 단순 flex container alignment/distribution/wrapping/growth, 미리 계산된 `dui-layout` 기하 위치에 그리는 inline 축 `justifyItems`(`start`/`center`/`end`/`stretch`) 및 `justifySelf`(`auto`/`start`/`center`/`end`/`stretch` — inline 축 `baseline`은 명시적 unsupported로 유지되며, GPUI 공개 `Style` API가 `justify_items`/`justify_self`를 노출하지 않으므로 `--layout-mode legacy`에서는 폴백 마커를 보고합니다), solid uniform border, percentage radius를 포함한 border radius, opacity, line-height 기반 text layout, sRGB background-color fixture 하나의 length와 clamp 해석을 다룹니다. border-width와 border-color fixture는 absent-style 동작이 아니라 width나 color를 검사하는 셀이므로 `borderStyle: solid`를 선언합니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
 
 ## 구조
 
 | 경로 | 목적 |
 |---|---|
 | [`adapters/render-gpui/Cargo.toml`](../../adapters/render-gpui/Cargo.toml) | 독립 crate manifest. 자체 빈 `[workspace]` table과 lockfile이 있습니다. |
-| [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | 실험용 GPUI model viewer. 실제 창을 열고 구현된 부분집합을 그리며 unsupported node와 unresolved style은 보이는 placeholder가 됩니다. |
+| [`adapters/render-gpui/src/main.rs`](../../adapters/render-gpui/src/main.rs) | 실험용 GPUI model viewer(`--input` 단일 프레임 캡처 모드와 `--map` 대화형 다중 프로젝트 화면 지도). |
+| [`adapters/render-gpui/src/bin/dui-render-gpui-web.rs`](../../adapters/render-gpui/src/bin/dui-render-gpui-web.rs) | `?manifest=`(`projects.json` / `runs.json`), `?archive=`(`graph.json` / `overview.json` / `source-model.json`), [딥 링크](#deep-links-and-live-comments)(`?run=`, `?project=`, `?view=compare`, `?compare=`) 및 내장 다중 프로젝트 쇼케이스를 지원하는 단일 스레드 GPUI WebAssembly 뷰어 진입점입니다. |
+| [`adapters/render-gpui/src/viewer/`](../../adapters/render-gpui/src/viewer/) | 공유 GPUI 대화형 뷰어(데스크톱 + WASM): 다중 프로젝트 전환기, 선언된 상태·슬롯·오버레이 전환, 인스펙터 탭(`Inspect` / `Diff` / `Comments`), 카메라·필터·검색, `dui-layout` 기반 캔버스 페인팅. |
+| [`adapters/render-gpui/scripts/verify-gates.mjs`](../../adapters/render-gpui/scripts/verify-gates.mjs) | 명시적 [뷰어 전환 게이트](#viewer-switch-gates) 검사: 정적 및 `dui open` 호스트, 두 뷰포트, 키보드, 한국어 IME, 선택, 접근성, 테마, 딥 링크, 실시간 코멘트 및 갱신 신호. |
+| [`adapters/render-gpui/evidence/map-viewer.md`](../../adapters/render-gpui/evidence/map-viewer.md) | WebAssembly + 네이티브 대화형 지도 뷰어 검증, 쇼케이스 근거 및 측정값(1440×920 및 390×844에서 WebGPU 및 WebGL2). |
 | [`adapters/render-gpui/src/bin/validate-fixture.rs`](../../adapters/render-gpui/src/bin/validate-fixture.rs) | `dui-core` parsing과 validation을 사용하는 canonical fixture validator입니다. |
 | [`adapters/render-gpui/fixtures/basic.json`](../../adapters/render-gpui/fixtures/basic.json) | capture harness가 사용하는 schema v1 smoke fixture입니다. |
 | [`adapters/render-gpui/fixtures/cells/`](../../adapters/render-gpui/fixtures/cells/) | 생성된 per-cell source-model fixture와 capture assertion입니다. |

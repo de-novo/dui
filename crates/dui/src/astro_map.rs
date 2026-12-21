@@ -21,18 +21,31 @@ fn package_has_astro(project: &Path) -> bool {
         return false;
     };
     serde_json::from_slice::<Value>(&bytes).is_ok_and(|pkg| {
-        ["dependencies", "devDependencies", "peerDependencies"]
-            .iter()
-            .any(|key| pkg[*key].get("astro").is_some())
+        crate::stacks::by_adapter("astro")
+            .any(|stack| crate::stacks::package_declares_any(&pkg, &stack.packages, false))
     })
 }
 
 pub(crate) fn is_astro_project(project: &Path) -> bool {
-    (package_has_astro(project)
-        || ["ts", "mts", "js", "mjs"]
-            .iter()
-            .any(|ext| project.join(format!("astro.config.{ext}")).is_file()))
-        && project.join("src/pages").is_dir()
+    let has_config = crate::stacks::by_adapter("astro").any(|stack| {
+        stack.detection.as_ref().is_some_and(|detection| {
+            detection.config_prefixes.iter().any(|prefix| {
+                detection
+                    .config_extensions
+                    .iter()
+                    .any(|ext| project.join(format!("{prefix}.{ext}")).is_file())
+            })
+        })
+    });
+    let has_route_dir = crate::stacks::by_adapter("astro").any(|stack| {
+        stack.detection.as_ref().is_some_and(|detection| {
+            detection
+                .route_dirs
+                .iter()
+                .any(|dir| project.join(dir).is_dir())
+        })
+    });
+    (package_has_astro(project) || has_config) && has_route_dir
 }
 
 pub(crate) struct AstroExtraction {
@@ -244,10 +257,8 @@ fn static_html_entries(model: &SourceModel) -> Vec<PathBuf> {
     let mut entries: Vec<String> = model
         .files
         .iter()
-        .filter_map(|file| {
-            (file.path.ends_with(".html") && file.path.starts_with("dist/"))
-                .then(|| file.path.trim_start_matches("dist/").to_owned())
-        })
+        .filter(|file| file.path.ends_with(".html") && file.path.starts_with("dist/"))
+        .map(|file| file.path.trim_start_matches("dist/").to_owned())
         .collect();
     entries.sort();
     entries.dedup();
@@ -683,13 +694,13 @@ fn manifest(extraction: &AstroExtraction, capture: bool) -> Value {
             ]
         }
     });
-    spec.as_object_mut().map(|fields| {
-        if let Some(first) = screen(entry_path).as_object() {
-            for (key, value) in first {
-                fields.insert(key.clone(), value.clone());
-            }
+    if let Some(fields) = spec.as_object_mut()
+        && let Some(first) = screen(entry_path).as_object()
+    {
+        for (key, value) in first {
+            fields.insert(key.clone(), value.clone());
         }
-    });
+    }
     spec
 }
 
@@ -785,8 +796,6 @@ fn attach_model(
     if let Some(edges) = graph["edges"].as_array_mut() {
         edges.extend(additions);
     }
-    analysis::store(&graph_path, &graph)?;
-
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntry"] = json!("dist/index.html");
     report["screenDiscovery"]["mode"] = json!("astro-static");
@@ -803,6 +812,8 @@ fn attach_model(
         "routes": extraction.routes.len(),
         "contentModel": true,
     });
+    crate::expanded_archive::attach_to_archive(out, &extraction.model, None, &mut graph, report)?;
+    analysis::store(&graph_path, &graph)?;
     analysis::store(&out.join("report.json"), report)?;
     Ok(())
 }

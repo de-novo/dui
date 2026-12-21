@@ -476,6 +476,87 @@ function justifyContentCases() {
   );
 }
 
+function justifyItemsCases() {
+  const child = [rect("node:child", 0, 0, 40, 20, "#123456")];
+  const base = [
+    decl("display", keyword("grid")),
+    decl("width", length(240, "px")),
+    decl("height", length(100, "px")),
+    decl("background", color("#ffffff")),
+  ];
+  const cases = ["start", "center", "end"].map((name) =>
+    layoutCase(
+      `style.justifyItems=${name}`,
+      `shared dui-layout applies justifyItems:${name} and the renderer paints the resulting precomputed inline-axis positions`,
+      [...base, decl("justifyItems", keyword(name))],
+      child,
+    ),
+  );
+  cases.push({
+    cell: "style.justifyItems=stretch",
+    mapping:
+      "shared dui-layout applies justifyItems:stretch and the renderer paints the resulting stretched inline-axis geometry",
+    model: () =>
+      modelFor(
+        layoutProbeRoot([
+          element(
+            "node:target",
+            [...base, decl("justifyItems", keyword("stretch"))],
+            [element("node:child", [decl("height", length(20, "px")), decl("background", color("#123456"))])],
+          ),
+        ]),
+      ),
+    assertions: oracleAssertions([rectEdgesProbe("node:child", "#123456")]),
+  });
+  return cases;
+}
+
+function justifySelfCases() {
+  const base = [
+    decl("display", keyword("grid")),
+    decl("width", length(240, "px")),
+    decl("height", length(100, "px")),
+    decl("background", color("#ffffff")),
+  ];
+  const specs = [
+    ["auto", "end"],
+    ["start", "end"],
+    ["center", "start"],
+    ["end", "start"],
+  ];
+  const cases = specs.map(([name, containerAlign]) =>
+    layoutCase(
+      `style.justifySelf=${name}`,
+      `shared dui-layout applies justifySelf:${name} and the renderer paints the resulting precomputed inline-axis box`,
+      [...base, decl("justifyItems", keyword(containerAlign))],
+      [rect("node:child", 0, 0, 40, 20, "#123456", [decl("justifySelf", keyword(name))])],
+    ),
+  );
+  cases.push({
+    cell: "style.justifySelf=stretch",
+    mapping:
+      "shared dui-layout applies justifySelf:stretch and the renderer paints the resulting stretched inline-axis box",
+    model: () =>
+      modelFor(
+        layoutProbeRoot([
+          element(
+            "node:target",
+            [...base, decl("justifyItems", keyword("start"))],
+            [
+              element("node:child", [
+                decl("height", length(20, "px")),
+                decl("background", color("#123456")),
+                decl("justifySelf", keyword("stretch")),
+              ]),
+            ],
+          ),
+        ]),
+      ),
+    assertions: oracleAssertions([rectEdgesProbe("node:child", "#123456")]),
+  });
+  return cases;
+}
+
 function wrapGrowShrinkCases() {
   const children = [
     rect("node:first", 0, 0, 60, 30, "#123456"),
@@ -698,6 +779,8 @@ export function cellCases() {
     ...displayFlexCases(),
     ...alignItemsCases(),
     ...justifyContentCases(),
+    ...justifyItemsCases(),
+    ...justifySelfCases(),
     ...wrapGrowShrinkCases(),
     ...borderAndOpacityCases(),
     ...borderRadiusCases(),

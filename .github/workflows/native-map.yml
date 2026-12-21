@@ -13,7 +13,7 @@ on:
       - "crates/dui/src/universal_web.rs"
       - "crates/dui-core/src/model/capture.rs"
       - "crates/dui-storage/src/lib.rs"
-      - "apps/canvas/src/**"
+      - "adapters/render-gpui/**"
       - "scripts/check-native-map*.mts"
       - "scripts/check-map-url.mts"
       - "scripts/chromium-page.mts"
@@ -21,15 +21,31 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
+  # get their own group (the run id), so they are never cancelled or queued behind another run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   map:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
+    env:
+      DUI_EMBED_GPUI_WASM: "1"
+      DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 26
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          workspaces: |
+            . -> target
+            adapters/render-gpui -> target
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1
         with:
           sdk: 3.14.1
@@ -62,9 +78,18 @@ jobs:
           dart pub get --enforce-lockfile
           dart analyze
           dart run test/discover_test.dart ../../../.samples/compass_app/app
+      - name: Install GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
+            cargo install trunk --version '=0.22.2' --locked
+          fi
+      - name: Build GPUI WebAssembly bundle
+        working-directory: adapters/render-gpui
+        run: |
+          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
       - name: Build and check the archives on desktop and mobile
         run: |
-          npm ci --prefix apps/canvas
           npm ci --prefix fixtures/toggle
           cargo build --locked
           npm install --prefix "$RUNNER_TEMP/t3-syntax" --no-audit --no-fund --ignore-scripts typescript@6.0.3

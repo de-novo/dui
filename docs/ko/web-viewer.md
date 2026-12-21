@@ -1,4 +1,6 @@
 # 웹 뷰어 아키텍처
+> 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
+> 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 추가된 규칙: 그린 출력이 없는 recorded Canvas 2D frame은 투명한 증거이며, 뷰어 미리보기는 빈 command list를 포함해 투명한 캔버스 비트맵으로 재생해 아래 레이어를 유지한다. frame을 사용할 수 없는 캔버스는 레이블 플레이스홀더와 `data-dui-canvas-frame-unavailable` 기계 판독 이유를 유지한다(#1571). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판의 `sitePrefix` 정적 라우트 바인딩 규칙이 갱신되었다——원래 element/text node 객체 identity, 원래 문서 순서, 텍스트와 hidden 표시를 비교하고 생성 노드는 이 비교에서 제외하되 정적 문서 mutation proof를 독립적으로 만족해야 한다. 생성 wrapper는 원래 마크업을 감쌀 수 있지만 원래 노드의 재배치나 교체는 여전히 바인딩을 무효로 한다(#1551). 이 번역은 아직 반영하지 않았다.
@@ -25,11 +27,31 @@
 
 ## 1. 범위와 진입점
 
-이 문서는 v0.0.2의 구현 기준이다. 현재는 `crates/dui`가 독립 HTML 갤러리를 쓰고 `dui open`이 기록 파일을 연다. 새 뷰어는 `apps/canvas`에 둔다. TypeScript 7, React 19, TanStack Start SPA 모드, shadcn/ui, Tailwind CSS, `@de-novo/canvas`를 사용한다. 이 의존성은 뷰어에만 둔다. 캡처 대상 프로젝트는 자체 스택을 사용한다.
+**출시된 런타임(2026-12-18 결정; 2026-12-20 출시, [#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).** 뷰어는 하나의 GPUI 앱으로, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어를 실행하며, 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시한다. `dui open`은 GPUI WebAssembly를 제공하며, 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. 기존 React 뷰어 `apps/canvas`는 2026-12-21에 저장소에서 삭제되었고 어떤 빌드도 이를 내장하지 않는다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다.
 
-dui 빌드에서 클라이언트를 빌드하고 진입 페이지와 해시가 붙은 리소스를 Rust 바이너리에 내장한다. 소스 설치와 릴리스 빌드는 같은 리소스 빌드 경로를 사용한다. 저장된 기록은 dui와 브라우저만으로 열 수 있게 한다. 기존 독립 HTML 갤러리도 계속 열 수 있게 한다. 라이브 세션에는 대상 앱의 툴체인과 렌더러가 필요하다. [코어 아키텍처](architecture.md) · [마일스톤](roadmap.md#v002)
+**앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 기능은 모두 하나의 GPUI 앱에서 돌며, 데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly이고, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드(공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json` 렌더링), 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 기본 캡처 PNG 카드(`CaptureCard.tsx`, 기존 `dui desktop`의 PNG `RenderImage` 카드)는 교체되었고, `apps/canvas`는 삭제되었다. `--capture` PNG는 선택적 픽셀 검증 증거로만 남는다. [로드맵](roadmap.md#gpui-app-boundary)을 본다.
 
-**유료 배포.** 화면 지도는 Apache-2.0 라이선스의 `@de-novo/canvas`를 사용한다. 뷰어를 내장한 바이너리를 배포할 때 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉하고, 잠금 파일을 갱신할 때 번들 의존성을 확인한다. 지도 기능은 공개 API로 구현하고, 부족한 canvas 기능은 로컬에서 고치지 않고 canvas 프로젝트 제안으로 기록한다.
+<a id="github-pages-demo"></a>
+### GitHub Pages 데모
+
+정적 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 [GPUI 데모](https://dui.sh/demo/)에 연결된다. 데모는 단일 스레드 GPUI WebAssembly 뷰어(`adapters/render-gpui`)를 실행하고 `./archive/runs.json`을 읽어 Workspace로 시작한다. `?project=dispatch` 또는 기존 `?run=dispatch` 링크로 프로젝트 키를 선택한다. `?view=compare`(예: `?run=workspace&view=compare`)를 붙이면 첫 화면을 Diff 탭으로 연다. 데모는 읽기 전용이다. `/api` 요청을 보내지 않으며 폴링도 하지 않는다([딥 링크](render-gpui.md#deep-links-and-live-comments)). 프로젝트 목록이 길면 프로젝트 막대가 Previous와 Next로 전환된다. `P`로 프로젝트를 순환하고, `/`로 검색하며, 방향키로 화면을 선택하고, `1`, `2`, `3`으로 화면·diff·코멘트를 검사한다.
+
+[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch와 사이트 소스를 매핑한다. 두 모델 파일과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 사이트 캡처와 기준선은 독립된 캡처 ID를 가지므로 브라우저 근거는 `capture.json`에, 모델 그래프는 `graph.json`에 남는다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩은 프로젝트 목록에서 건너뛴다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
+
+<a id="local-viewer"></a>
+### 로컬 뷰어
+
+`dui open [RUN_DIR...]`은 저장된 실행을 루프백 HTTP로 제공한다. 경로를 생략하면 로컬 아카이브 목록을 표시한다. 브라우저를 열지 않고 URL만 출력하려면 `--no-browser`(또는 `--no-open`)나 `dui serve`를 사용한다. 서버는 렌더러를 시작하지 않는다. 뷰어는 URL을 연 브라우저 안에서 실행된다.
+
+`--viewer gpui`(기본값) 또는 `--viewer canvas`를 사용한다. 이 플래그는 `DUI_VIEWER`보다 우선한다. GPUI 선택은 `DUI_GPUI_WEB_DIR`, 실행 파일 옆의 `gpui-web`, 체크아웃의 `target/<profile>` 아래 바이너리의 경우 `adapters/render-gpui/target/web`, 마지막으로 내장 GPUI 번들 순으로 확인한다. 런타임 번들에는 `index.html`과 최상위 `.wasm` 파일이 필요하다. 스크립트가 로컬 뷰어 API에 접근하므로 신뢰할 수 있는 빌드 디렉터리를 사용해야 한다. 서버는 해당 디렉터리 밖으로 벗어나는 경로 탐색과 심볼릭 링크를 거부한다. HTML은 `Cache-Control: no-store`로, WebAssembly는 `application/wasm`으로 제공한다. 릴리스 빌드(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장한다. `apps/canvas`는 삭제되었으므로 어떤 빌드도 Canvas 뷰어를 내장하지 않는다. `--viewer canvas`는 오류를 반환하고, 내장되거나 발견된 GPUI 번들이 없는 빌드는 `DUI_GPUI_WEB_DIR`이 빌드된 번들을 가리킬 때까지 사용할 수 있는 뷰어 자산이 없다고 알린다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
+
+데스크톱에서는 `dui desktop`(`apps/desktop`)이 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하며, 확장 모델이 없으면 `source-model.json`으로 폴백한다. 캡처 PNG는 선택적 검증 증거로만 남는다.
+
+GPUI 클라이언트는 `/archive/runs.json` 배열을 읽는다. 각 항목은 안정적인 실행 키, 프로젝트, 버전, 상대 `archive` 경로(`<key>/graph.json`)를 갖는다. 그래프의 `expandedModel`, `sourceModel`, 선택적 `sourceInputs`는 `/archive/<key>/` 아래에서 해석된다. 기존 `?run=<key>`와 `/archive/r/<key>/` 아카이브 경로도 계속 사용할 수 있다.
+
+저장된 프로젝트에서는 매니페스트의 `comments` 필드가 `<key>/comments.json`으로 해석된다. 타임스탬프 보고서가 같은 프로젝트를 공유하면 `diffWith`가 직전 보고서의 키를 가리킨다. 서버는 이 상대 리뷰 멤버를 `/api/comments?run=<key>`와 `/api/diff?before=<before>&after=<key>&pixels=0`으로 리디렉션한다. 인스펙터는 둘 다 선택적 근거로 읽는다. 정적 Pages는 내보낸 파일을 읽으며 루프백 API가 필요 없다. 같은 항목에는 `"writableComments": true`가 붙는다. 해당 실행에 한해 GPUI Comments 탭은 `POST /api/comments`를 통한 네이티브 코멘트 입력란과 해결·재개 컨트롤을 추가한다. 뷰어는 탭이 보이는 동안 `/archive/runs.json`과 활성 실행의 코멘트를 폴링하며, 실행 목록이 바뀌면 `Archive updated · Reload`를 표시한다. `?compare=<beforeKey>`는 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0`을 가져와 Diff 탭을 연다([계약](render-gpui.md#deep-links-and-live-comments)).
+
+**유료 배포.** 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어만 내장한다. `apps/canvas`와 그 `@de-novo/canvas` 의존성은 삭제되었으므로 어떤 dui 빌드도 `@de-novo/canvas`를 포함하지 않는다. Canvas 뷰어를 아직 내장하는 이전 태그에서 빌드한 바이너리는 실제 사용한 패키지 버전의 저작권 고지와 Apache-2.0 라이선스를 동봉해야 한다. [Apache-2.0](https://github.com/de-novo/canvas/blob/main/LICENSE)
 
 ### 공통 화면 지도
 
@@ -350,14 +372,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 ### Canvas 검증
 
-개발용 뷰어는 저장이 끝난 실행에서 진입 화면 캡처와 발견된 링크를 읽는다. 저장소 루트에서 Node 26으로 아래 명령을 실행하고 출력된 로컬 주소를 연다. 마지막 경로는 캡처 결과의 출력 디렉터리로 바꾼다.
-
-```sh
-npm ci --prefix apps/canvas
-npm --prefix apps/canvas run preview:archive -- /path/to/run
-```
-
-뷰어는 [Vite](../../dependency-catalog.json)과 공식 Tailwind Vite 플러그인으로 빌드한다. `npm --prefix apps/canvas run build`는 브라우저 자산을 `apps/canvas/dist`에 저장한다. CSS 빌드 도구에는 [라이선스 예외](../en/architecture.md#62-automated-checks-ci-fails-on-any-violation)를 적용한다.
+`apps/canvas`는 개발용 미리보기(`preview:archive`), Vite 빌드와 함께 2026-12-21에 삭제되었다([#1611](https://github.com/de-novo/dui/issues/1611)). 뷰어는 [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)의 GPUI WebAssembly 검증 스위트로 확인한다. [GPUI 빌드 안내](render-gpui.md#serve-a-saved-run)를 본다.
 
 npmgraph 기록에서 화면 노드 2개, 출처와 선택자 근거가 붙은 발견 링크 1개(재생 미검증 표시), 375px·1280px 캡처 총 4장을 확인했다. Chrome에서 상태와 폭 펼치기, 선택한 화면에서 라이브 세션 열기, 두 개 조작 요소 픽스처의 `boolean`·`enum` 값 편집 및 검증된 버전 저장, 선택한 화면을 유지한 채 전체 지도로 복귀, 키보드 포커스 복귀, 새로고침, 뒤로 가기를 검증했다. 설치된 CLI는 기존 독립 갤러리를 연다.
 
@@ -373,7 +388,7 @@ npmgraph 기록에서 화면 노드 2개, 출처와 선택자 근거가 붙은 �
 
 **화면 찾기** 또는 `Cmd+K` / `Ctrl+K`로 캡처된 경로를 검색한다. 방향키로 결과를 이동하고 Enter로 선택한 화면을 연다. 네이티브 데스크톱 지도에서도 경로와 표시 이름으로 검색할 수 있다. Esc를 누르면 화면 찾기 버튼으로 키보드 포커스가 돌아간다. 데스크톱 지도에서는 미니맵을 켜고 끌 수 있다. `/`에서 정상 응답을 받은 문서가 마운트 중 동일 출처의 다른 경로로 이동하면 상세 패널에 요청 경로와 관측된 목적지가 표시된다.
 
-새 Chromium 캡처는 CLI·MCP의 `inspect`와 웹·데스크톱 검사기에 `screenEvidence`를 제공합니다. 캡처 상태는 캡처 검사의 결과입니다. 화면 검증에는 성공한 문서 응답, 요청 경로 도달(또는 허용된 시작 경로 리디렉션), 페이지 안정화, 프로젝트의 `readySelector`와 일치하는 보이는 요소가 필요합니다. 기본 준비 조건만 사용하면 화면은 미검증으로 남습니다. 같은 출처의 canonical 링크가 하나이면 선언한 주소와 실제 도착 경로를 자동 비교합니다. 검사기에서 실제 페이지 제목을 확인할 수 있습니다. 기존 아카이브는 당시 기록한 근거를 유지합니다.
+새 Chromium 캡처는 CLI·MCP의 `inspect`와 웹·데스크톱 검사기에 `screenEvidence`를 제공합니다. 캡처 상태는 캡처 검사의 결과입니다. 화면 검증에는 성공한 문서 응답, 요청 경로 도달(또는 허용된 시작 경로 리디렉션), 페이지 안정화, 프로젝트의 `readySelector`와 일치하는 보이는 요소가 필요합니다. 기본 준비 조건만 사용하면 화면은 미검증으로 남습니다. 같은 출처의 canonical 링크가 하나이면 선언한 주소와 실제 도착 경로를 자동 비교합니다. 검사기에서 실제 페이지 제목을 확인할 수 있습니다. `mock`, `hybrid`, `live` 모드에서 추적된 런타임 API 호출은 `observation.apiResponses`에 `status`, `provenance`와 함께 응답 본문을 관측할 수 있을 때만 선택적 `sha256`(정확한 응답 본문 바이트의 소문자 16진수 SHA-256)과 `bytes`(바이트 길이)를 기록합니다. 본문을 얻을 수 없으면 `sha256`과 `bytes`를 생략하며 원문 본문은 절대 저장하지 않습니다. 기존 아카이브는 당시 기록한 근거를 유지합니다.
 
 웹 뷰어의 **요소 인스펙터**에서 **요소 프레임**을 켜면 캡처에 기록된 요소의 경계가 보입니다. **정렬 가이드**를 켜면 선택한 요소의 가장자리나 두 컨트롤 사이의 정렬 차이를 볼 수 있습니다. 두 기능은 각각 켜고 끌 수 있으며 기본값은 꺼짐입니다. 뷰어는 같은 화면·시나리오·상태·언어에서 식별할 수 있는 형제 컨트롤을 가장 가까운 좁은 폭과 넓은 폭의 캡처와 비교합니다. 양쪽에서 가장자리나 중심선이 1 CSS 픽셀 이내로 맞았는데 선택한 폭에서 그 정렬이 모두 깨지면 해당 컨트롤 쌍, 차이, 비교한 폭을 표시합니다. 의도한 반응형 배치 변화도 표시될 수 있습니다. 비교 근거가 부족해도 기록된 요소 경계는 직접 확인할 수 있습니다. Chromium에서 긴 페이지를 촬영할 때는 세로 스크롤바가 차지하던 공간을 유지합니다. 이전 아카이브에는 브라우저가 촬영 시 배치를 바꾸기 전에 측정한 좌표가 있을 수 있습니다. PNG와 프레임이 일치하지 않으면 해당 페이지를 다시 캡처하세요.
 
@@ -383,7 +398,7 @@ npmgraph 기록에서 화면 노드 2개, 출처와 선택자 근거가 붙은 �
 
 PR 검토 시 두 브랜치를 캡처하고 `dui diff --base main --regressions-only --markdown`을 실행합니다. 각 브랜치에서 해당 앱의 최신 캡처를 사용하며, 선택적 재검증과 라이브 편집 기록은 건너뜁니다. 비교할 실행을 직접 지정하려면 `dui diff BEFORE AFTER --regressions-only`를 사용합니다. 경로·시나리오·상태·너비·로캘이 같은 항목의 캡처 검증과 화면 검증을 각각 비교합니다. 기준 브랜치에서 통과한 검사가 변경 브랜치에서 실패한 것으로 기록됐을 때만 회귀로 판정합니다. JSON의 `verification.regressions`에서 해당 항목을 확인할 수 있으며, 비교한 검사 수와 짝을 찾지 못한 항목 수도 함께 제공합니다. 근거가 없는 검사는 미상으로 남습니다. 비교가 완료되면 회귀가 있을 때 CLI 종료 코드는 `5`, 없을 때는 `0`입니다. 비교할 검사가 하나도 없으면 판정은 `inconclusive`이며 회귀 전용 CLI의 종료 코드는 `2`입니다. MCP `diff`에 `regressionsOnly: true`를 전달하면 같은 판정을 데이터로 받습니다.
 
-GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신되면 실행됩니다. 이벤트에 기록된 두 커밋 SHA를 체크아웃하고 기준 커밋에서 빌드한 dui 하나로 양쪽에 있는 각 웹 프로젝트를 새 아카이브에 캡처합니다. Git이 추적하는 `index.html` 또는 `package.json` 옆의 `dui.json`에서 프로젝트를 찾습니다. 중첩된 정적 페이지는 상위 프로젝트에 포함되며 npm 앱은 잠금 파일로 의존성을 설치합니다. 선택한 프로필이 URL 없이 로컬 명령을 지정하고 npm 빌드 스크립트가 있으면 각 체크아웃에서 경로 탐색 전에 빌드합니다. 빌드가 실패하면 비교 결과는 판단 불가입니다. 실행 가능한 캡처 호스트가 기본 소스 맵 탐색과 다르면 선택적 `dui.capture.json`을 둘 수 있습니다. 프로젝트의 캡처 호스트를 시작할 수 없으면 비교 결과는 판단 불가가 되며, 검사는 다른 호스트로 대체하지 않습니다. 경로·상태 입력값·너비·로캘·준비 조건은 각 커밋의 프로젝트 설정과 dui의 자동 탐색에서 가져옵니다. 작업 요약에는 두 SHA, 한쪽에서만 발견된 프로젝트나 짝을 찾지 못한 항목, 새 실패의 관측 근거가 표시됩니다. 회귀가 있거나 판정할 수 없으면 검사가 실패합니다. 수정 커밋을 푸시하면 다시 캡처합니다.
+GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신되면 실행됩니다. 이벤트에 기록된 두 커밋 SHA를 체크아웃하고 기준 커밋에서 빌드한 dui 하나로 양쪽에 있는 각 웹 프로젝트를 새 아카이브에 캡처합니다. Git이 추적하는 `index.html` 또는 `package.json` 옆의 `dui.json`에서 프로젝트를 찾습니다. 중첩된 정적 페이지는 상위 프로젝트에 포함되며 npm 앱은 잠금 파일로 의존성을 설치합니다. 선택한 프로필이 URL 없이 로컬 명령을 지정하고 npm 빌드 스크립트가 있으면 각 체크아웃에서 경로 탐색 전에 빌드합니다. 빌드가 실패하면 비교 결과는 판단 불가입니다. 실행 가능한 캡처 호스트가 기본 소스 맵 탐색과 다르면 선택적 `dui.capture.json`을 둘 수 있습니다. 프로젝트의 캡처 호스트를 시작할 수 없으면 비교 결과는 판단 불가가 되며, 검사는 다른 호스트로 대체하지 않습니다. 경로·상태 입력값·너비·로캘·준비 조건은 각 커밋의 프로젝트 설정과 dui의 자동 탐색에서 가져옵니다. 작업 요약에는 두 SHA, 한쪽에서만 발견된 프로젝트나 짝을 찾지 못한 항목, 새 실패의 관측 근거가 표시됩니다. 회귀가 있거나 판정할 수 없으면 검사가 실패합니다. 수정 커밋을 푸시하면 다시 캡처합니다. PR 편집(기준 브랜치 변경 포함)도 이 검사를 다시 실행합니다. 불필요한 재시작을 줄이는 안전한 편집 절차는 [작업 흐름 §7](workflow.md#7-pr)을 참고하세요.
 
 지도는 먼저 캡처 정보로 프레임 크기를 추정한다. 렌더링 후에는 캡션을 포함한 카드의 실측 높이로 행 위치와 연결선 여백을 계산한다. 이미지가 로드되거나 카드 크기가 바뀌면 배치를 갱신한다.
 
@@ -411,7 +426,7 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 
 뷰어는 첫 화면을 그리기 전에 저장된 테마를 적용한다. 시스템 설정을 선택하면 아카이브를 불러오는 동안에도 기기의 테마 변경을 반영한다.
 
-[tokens.css](../../apps/canvas/src/styles/tokens.css) · [Button](../../apps/canvas/src/components/ui/button.tsx) · [Dialog](../../apps/canvas/src/components/ui/dialog.tsx) · [CaptureCard](../../apps/canvas/src/features/map/CaptureCard.tsx)
+[tokens.rs](../../apps/desktop/src/tokens.rs)가 팔레트를 담는다. 이 절이 처음 설명한 React 소스(`apps/canvas`의 `tokens.css`, `Button`, `Dialog`, `CaptureCard`)는 [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제되었다.
 
 - **색과 재질** — 두 테마 모두 캔버스 배경은 흑백 단색으로 한다. 오렌지 `--primary`(#EF803F)는 dui 마크와 주요 동작에 쓴다. 레일과 상태·상세 패널은 지도 위에 띄운 반투명 글래스 표면(라이트 모드는 반투명 흰색, 다크 모드는 반투명 차콜)으로 두고, 캡처 카드와 함께 `--blur`(16 px)를 적용한다.
 - **글꼴과 간격** — 조작 요소는 시스템 산세리프, 경로는 시스템 고정폭 글꼴로 한다. 기본 글자 크기에서 메타 정보·본문·패널 제목은 12 / 14 / 20 px, 간격은 4 / 8 / 12 / 16 / 24 px를 쓴다. 모서리 반경은 컨트롤 6 px, 패널 12 px로 한다.
@@ -442,6 +457,8 @@ GitHub의 **Compare base and head captures** 검사는 PR이 열리거나 갱신
 카드의 식별자는 프로젝트, 소스 파일, 정규화된 진입점 이름으로 결정된다. 파일 누락 또는 미지원 호출은 해당 카드에 원인이 표시된다. 해당 로컬 프로젝트에서 보관된 지도를 열면 현재 선언과 소스 해시도 확인한다. 변경 후에는 `dui map .`을 다시 실행한다. 소스 미리보기의 네이티브 캡처 시도와 검증 횟수는 모두 0이다. 네이티브 캡처는 정확한 스냅샷 ID와 화면 ID를 지정해 `dui map attach`로 연결한다. 선택한 폭에 캡처가 없는 네이티브 소스 카드는 녹화 자체의 폭으로 녹화를 보여 준다. 저장소 픽스처가 그 예다. **Source preview native captures** 워크플로는 `fixtures/source-preview/Settings.swift`를 SwiftUI로, `Settings.kt`를 Jetpack Compose로 수정 없이 빌드한다. 이를 iPhone 시뮬레이터와 Android 에뮬레이터에서 캡처한다. 각 이미지는 소스·호스트·이미지 SHA-256, 기기, OS, 워크플로 실행과 함께 `fixtures/source-preview-native/recordings/`에 저장된다. Pages 데모는 이를 연결하며, 캡처 이후 소스가 바뀌면 실패한다.
 
 ## 2. 모듈과 의존 방향
+
+아래 트리는 삭제된 React 뷰어(`apps/canvas`, [#1611](https://github.com/de-novo/dui/issues/1611)에서 삭제)를 기록한다. GPUI 뷰어는 `adapters/render-gpui`(WebAssembly)와 `apps/desktop`(네이티브)에 있다.
 
 ```text
 apps/canvas/src/
@@ -584,7 +601,8 @@ CLI와 MCP 라이브 세션에서도 같은 값을 측정할 수 있다. 열린 
 | 다국어 캡처와 뷰어 i18n ([#12](https://github.com/de-novo/dui/issues/12)) | 매니페스트 `locales` 또는 자동 감지된 메시지 파일(`locales/*.json` / `messages/*.json`)에서 `screen × state × width × locale`을 캡처한다. 로케일별 요약(`report.locales`), 번역 키 누락, 텍스트 넘침 선택자, RTL 불일치를 보고한다. 워크스페이스 레일에서 뷰어 UI 언어를 `en`, `zh-CN`, `ko`로 전환하고 아카이브 칸을 로케일별로 필터링한다(`npm run check:i18n`). |
 | 캡처 비교와 픽셀 차이 오버레이 ([#11](https://github.com/de-novo/dui/issues/11)) | `dui diff BEFORE AFTER [--overlay-dir DIR]`, MCP `diff`, 뷰어의 `?view=diff` 화면(`/api/diff`)으로 두 캡처를 비교한다. 콘텐츠 해시가 같은 미변경 칸은 숨기고 추가·삭제·변경된 칸만 화면·상태·폭 순으로 묶어 칸별 변경 소스 파일을 표시한다. 검증된 칸은 이전·이후·픽셀 차이 오버레이를 제공하고, 미검증·렌더 불가 칸은 픽셀 차이 대신 상태 변경만 보고한다(`npm run check:diff`). |
 | 지도 리렌더링 | `npm run check:viewer-renders`는 다이얼로그가 있는 24페이지 사이트를 매핑해 개발용 뷰어로 열고, 상호작용마다 실제로 실행된 React 컴포넌트를 센다. 가만히 있는 지도는 아무것도 다시 그리지 않는다. 카드 위를 지나가면 들어가고 나온 카드의 엣지만, 카드를 선택하면 선택·관련 상태가 바뀐 카드만 다시 그린다. 관련 없는 엣지와 카드를 흐리게 하는 것은 지도의 CSS(`data-edge-focus`, `data-node-focus`)라서 그것들을 다시 그리지 않는다. |
-| 뷰어와 사이트의 셀프 도그푸딩 | `npm run verify:pages-demo`는 게시된 모든 데모 페이지와 사이트를 `dui map --url`로 매핑하고 `dui audit --design apps/canvas/audit/dui.json`을 실행한다. 사용자에게 보이는 머신·빌드 경로, 24 × 24 CSS px보다 작은 휴대폰용 단독 터치 영역(WCAG 2.2 SC 2.5.8), 포커스 표시가 없는 Tab 정지 위치(SC 2.4.7), Tab으로 닿지 않는 조작 요소(SC 2.1.1), Escape로 닫히지 않거나 포커스를 잃는 오버레이(SC 2.4.3), 미검증 칸이 있으면 실패한다. |
+| 뷰어와 사이트의 셀프 도그푸딩 | `npm run verify:pages-demo`는 정적 HTML 페이지를 매핑·감사하고 로컬 링크, 이미지 디코딩, 반응형 레이아웃을 검사한다. 1440×920과 390×844에서 Chromium으로 GPUI 데모를 구동해 툴바 아래 렌더링된 지도를 샘플링하고, 교차 출처 격리 없는 비공유 WASM 메모리를 확인하며 검색·선택·인스펙터 탭·테마·프로젝트 전환을 검증한다. 브라우저 오류, 누락된 모델, PNG 요청, 가로 넘침이 있으면 검증이 실패한다. 풀 리퀘스트는 배포 없이 스테이징된 사이트를 빌드하고 검증한다. |
+| GPUI WebAssembly 뷰어 CI 스위트 | [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)은 GPUI WebAssembly 번들과 `dui`를 빌드한 뒤, 풀 리퀘스트와 `main` 푸시에서 `DUI_VIEWER=gpui` 및 `DUI_GPUI_WEB_DIR`로 11개 검증 스크립트 스위트(`check:viewer`, `check:viewer-renders`, `check:diff`, `check:i18n`, `check:comments`, `check:audit`, `check:transitions`, `check:hot-reload`, `scripts/check-project-hot-reload.mts`, `check:source-inputs`, `check:html-cards`)를 실행한다. |
 
 구현 순서는 기록·스키마 픽스처 → 라우터와 키보드 탐색 목록 → 지도 → 라이브 조회·편집 → 패키징·측정으로 한다. 실제 npmgraph 화면 두 개와 재배포 가능한 독립 조작 요소 두 개짜리 픽스처를 사용한다. 준비된 세션에서 30번 편집하며 호스트 재빌드와 브라우저 재시작이 모두 0회인지 확인한다. 최초 시작 시간과 편집의 p50·p95를 따로 보고한다. [shadcn/ui](../../.agents/skills/shadcn/SKILL.md)
 

@@ -41,6 +41,18 @@ fn resolve_app_root(project: &Path, profile: &Value) -> Option<std::path::PathBu
     (canonical.starts_with(&canonical_project) && canonical.is_dir()).then_some(canonical)
 }
 
+fn matches_surface_stacks(app_root: &Path, pkg: &Value, surface: &str) -> bool {
+    crate::stacks::surface_stacks(surface).any(|stack| {
+        stack.packages.iter().any(|name| package_has_dep(pkg, name))
+            || stack.detection.as_ref().is_some_and(|detection| {
+                detection
+                    .config_prefixes
+                    .iter()
+                    .any(|prefix| has_config_prefix(app_root, prefix))
+            })
+    })
+}
+
 pub(crate) fn probe_project_surface_signals(
     project: &Path,
     profile: &Value,
@@ -55,10 +67,9 @@ pub(crate) fn probe_project_surface_signals(
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or(Value::Null);
     let has_vite = package_has_dep(&pkg, "vite")
-        || package_has_dep(&pkg, "astro")
         || has_config_prefix(&app_root, "vite.config")
-        || has_config_prefix(&app_root, "astro.config");
-    let has_next = package_has_dep(&pkg, "next") || has_config_prefix(&app_root, "next.config");
+        || matches_surface_stacks(&app_root, &pkg, "vite");
+    let has_next = matches_surface_stacks(&app_root, &pkg, "next");
     let has_static_html =
         app_root.join("index.html").is_file() || app_root.join("public/index.html").is_file();
     let has_cargo_toml = app_root.join("Cargo.toml").is_file();

@@ -1,11 +1,6 @@
 /**
- * Builds the static interactive multi-project `dui` 2D canvas demo under `site/demo/`
- * so GitHub Pages (`https://de-novo.github.io/dui/demo/`) serves the exact `apps/canvas`
- * viewer with pinned open-source comparisons, multi-route archives and `dui.sh`.
- *
- * Usage:
- *   npm run build:pages-demo
- *   OSS_CACHE_DIR=/tmp/oss-showcase npm run build:pages-demo
+ * Build the GPUI WebAssembly viewer and publish a relative archive beside it.
+ * SHOWCASE_PROJECTS=dui-site selects the local demo without upstream builds.
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -22,7 +17,7 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
-import { decodeOverview } from "../apps/canvas/src/data/overview.ts";
+import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");
@@ -95,6 +90,8 @@ function enrichGraph(runDir: string): Record<string, unknown> {
   delete graph.sourceInputs;
   if (fs.existsSync(path.join(runDir, "source-model.json")))
     graph.sourceModel = "source-model.json";
+  if (fs.existsSync(path.join(runDir, "expanded-model.json")))
+    graph.expandedModel = "expanded-model.json";
   if (report.screenDiscovery) graph.screenDiscovery = report.screenDiscovery;
   if (report.locales) graph.locales = report.locales;
   return graph;
@@ -197,6 +194,12 @@ function exportRunToArchive(
 
   if (fs.existsSync(path.join(runDir, "source-model.json"))) {
     fs.copyFileSync(path.join(runDir, "source-model.json"), path.join(dest, "source-model.json"));
+  }
+  if (fs.existsSync(path.join(runDir, "expanded-model.json"))) {
+    fs.copyFileSync(
+      path.join(runDir, "expanded-model.json"),
+      path.join(dest, "expanded-model.json"),
+    );
   }
 
   for (const entry of fs.readdirSync(runDir)) {
@@ -376,70 +379,57 @@ async function captureOssProject(
   }
 }
 
-/**
- * The installed static demo serves its archive from `./archive` (the meta tag injected in
- * `main`), so its first-visit facts are known only here, not in the source checkout:
- * the viewer runs in static-archive mode and opens the first run's decoded overview.
- * They are written as project-declared states of the installed copy's `dui.json`.
- */
-function declareInstalledDemoState(demoDir: string, runs: Array<Record<string, unknown>>) {
-  const defaultRun = runs[0]?.key;
-  if (typeof defaultRun !== "string" || runs[0]?.comparisonOnly) return;
-  const manifestPath = path.join(demoDir, "dui.json");
-  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-  const states = ((manifest.sourceInputs ??= {}).states ??= {});
-  const slots = ((states.default ??= {}).slots ??= {});
-  slots["src/preview.tsx#Viewer.archive"] = { $file: `archive/${defaultRun}/overview.json` };
-  for (const slot of [
-    "src/preview.tsx#Viewer.staticDemo",
-    "src/preview.tsx#MapView.staticDemo",
-    "src/features/inspector/CommentPanel.tsx#CommentPanel.staticDemo",
-    "src/features/workspace/WorkspaceRail.tsx#WorkspaceRail.staticDemo",
-    "src/features/diff/CaptureDiffView.tsx#CaptureDiffView.staticMode",
-  ]) {
-    slots[slot] = true;
-  }
-  // `main` passes `sourceModel` / `sourceInputs` only when the decoded overview names them.
-  // JSON has no `undefined`; in static-archive mode the viewer reads both props only by
-  // truthiness, so `null` states the same absence.
-  const overview = JSON.parse(
-    fs.readFileSync(path.join(demoDir, "archive", defaultRun, "overview.json"), "utf8"),
+// Capture runs can contain only browser evidence. Map the same sources separately
+// so the GPUI graph always names real model screens and their relationships.
+function exportModel(key: string, args: string[], archiveDir: string, home: string) {
+  const adapter = path.join(root, "adapters/render-gpui");
+  const report = JSON.parse(
+    execFileSync(binary, ["map", ...args], {
+      env: { ...process.env, HOME: home },
+      encoding: "utf8",
+    }),
   );
-  for (const prop of ["sourceModel", "sourceInputs"]) {
-    if (overview[prop] === undefined) slots[`src/preview.tsx#Viewer.${prop}`] = null;
+  const dest = path.join(archiveDir, key);
+  fs.mkdirSync(dest, { recursive: true });
+  const graph = JSON.parse(fs.readFileSync(path.join(report.output, "graph.json"), "utf8"));
+  for (const file of ["source-model.json", "expanded-model.json", "source-inputs.json"]) {
+    const source = path.join(report.output, file);
+    if (fs.existsSync(source)) fs.copyFileSync(source, path.join(dest, file));
   }
-  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  if (key === "workspace" || key === "dispatch") {
+    for (const field of ["diff", "comments"]) {
+      const file = field + ".json";
+      fs.copyFileSync(path.join(adapter, "fixtures/showcase", key, file), path.join(dest, file));
+      graph[field] = file;
+    }
+  } else {
+    // Browser captures have their own IDs and can include runtime-only screens.
+    fs.renameSync(path.join(dest, "graph.json"), path.join(dest, "capture.json"));
+  }
+  fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
+  fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
 }
 
 async function main() {
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
-  fs.rmSync(demoDir, { recursive: true, force: true });
-  fs.mkdirSync(archiveDir, { recursive: true });
-
-  // 1. Build apps/canvas with relative base (`./`) into site/demo/
-  execFileSync("npm", ["run", "build", "--prefix", path.join(root, "apps", "canvas")], {
-    stdio: "inherit",
-    env: { ...process.env, DUI_CANVAS_BASE: "./" },
-  });
-  fs.cpSync(path.join(root, "apps", "canvas", "dist"), demoDir, { recursive: true });
-  fs.copyFileSync(path.join(root, "apps", "canvas", "dui.json"), path.join(demoDir, "dui.json"));
-
-  // Restore standard `/` canvas dist so local `cargo build` embeds normal `/` paths.
-  execFileSync("npm", ["run", "build", "--prefix", path.join(root, "apps", "canvas")], {
-    stdio: "inherit",
-    env: { ...process.env, DUI_CANVAS_BASE: "/" },
-  });
-
-  // Inject static archive meta tag into site/demo/index.html
-  const demoHtmlPath = path.join(demoDir, "index.html");
-  let demoHtml = fs.readFileSync(demoHtmlPath, "utf8");
-  demoHtml = demoHtml.replace(
-    "</head>",
-    '  <meta name="dui-static-archive" content="./archive" />\n  </head>',
+  execFileSync(
+    "trunk",
+    [
+      "build",
+      "--release",
+      "--locked",
+      "--cargo-profile",
+      "release-wasm",
+      "--public-url",
+      "./",
+      "--dist",
+      demoDir,
+    ],
+    { cwd: path.join(root, "adapters/render-gpui"), stdio: "inherit" },
   );
-  fs.writeFileSync(demoHtmlPath, demoHtml);
+  fs.mkdirSync(archiveDir, { recursive: true });
 
   const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), "dui-pages-demo-"));
   const ossCacheRoot = process.env.OSS_CACHE_DIR || path.join(tmpHome, "oss-repos");
@@ -448,6 +438,26 @@ async function main() {
   const runs: Array<Record<string, unknown>> = [];
 
   try {
+    exportModel(
+      "workspace",
+      ["adapters/render-gpui/fixtures/workspace", "--entry", "App.tsx"],
+      archiveDir,
+      tmpHome,
+    );
+    exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
+    runs.push(
+      { key: "workspace", project: "Workspace · TSX" },
+      { key: "dispatch", project: "Dispatch · HTML + CSS" },
+    );
+    // All landing page notices must resolve even in a filtered build.
+    for (const spec of projects) {
+      const dest = path.join(archiveDir, spec.key);
+      fs.mkdirSync(dest, { recursive: true });
+      fs.copyFileSync(
+        path.join(root, "fixtures/showcase", spec.key, "LICENSE"),
+        path.join(dest, "LICENSE"),
+      );
+    }
     const selected = showcaseProjects.filter((spec) => !filterSet || filterSet.has(spec.key));
     const prepared = selected.map((spec, idx) => {
       console.log(`[pages-demo] preparing ${spec.project} (${spec.license})...`);
@@ -543,9 +553,8 @@ async function main() {
       });
     }
 
-    // Also include dui.sh itself (self-dogfooded) PLUS a baseline run + precomputed
-    // Render-Tree & Pixel Diff so visitors can test 2D Canvas Inline Diff right on GitHub Pages.
-    if (!filterSet || filterSet.has("dui-site")) {
+    // Map the site and its baseline and keep an independent capture diff for the inspector.
+    {
       console.log("[pages-demo] capturing dui.sh official site (current + baseline diff)...");
       const currentSiteDir = path.join(tmpHome, "site-current");
       fs.cpSync(path.join(root, "site"), currentSiteDir, {
@@ -583,6 +592,8 @@ async function main() {
         siteHome,
         root,
       );
+      fs.rmSync(path.join(currentSiteDir, "dui.json"));
+      exportModel("dui-site", [currentSiteDir], archiveDir, siteHome);
       if (stats.verified !== stats.cells || stats.cells < 2 * (1 + scenarios.length))
         throw new Error("Incomplete site capture " + JSON.stringify(stats));
       console.log(
@@ -623,6 +634,8 @@ async function main() {
           baseHome,
           root,
         );
+        fs.rmSync(path.join(baselineSiteDir, "dui.json"));
+        exportModel("dui-site-baseline", [baselineSiteDir], archiveDir, baseHome);
         if (baseStats.verified !== baseStats.cells || baseStats.cells < 2 * (1 + scenarios.length))
           throw new Error("Incomplete baseline capture " + JSON.stringify(baseStats));
         console.log(
@@ -638,6 +651,10 @@ async function main() {
         );
         if (diffRes.stdout.trim()) {
           const diffJson = JSON.parse(diffRes.stdout) as Record<string, unknown>;
+          // The run snapshots contain private build paths. Only the public keys
+          // and the diff itself belong in the static archive.
+          delete diffJson.before;
+          delete diffJson.after;
           diffJson.beforeRunKey = "dui-site-baseline";
           diffJson.afterRunKey = "dui-site";
           const normalizeOverlay = (entry: unknown) => {
@@ -670,16 +687,16 @@ async function main() {
         runs.push({
           key: "dui-site",
           projectId: "oss-dui-site",
-          project: "de-novo/dui (dui.sh)",
+          project: "dui.sh",
           branch: "Apache-2.0 · Zero-dep HTML",
           version: "Current capture",
-          diffWith: ["dui-site-baseline"],
+          diffWith: diffRes.stdout.trim() ? ["dui-site-baseline"] : [],
           liveAvailable: false,
         });
         runs.push({
           key: "dui-site-baseline",
           projectId: "oss-dui-site",
-          project: "de-novo/dui (dui.sh)",
+          project: "dui.sh baseline",
           branch: "Apache-2.0 · Zero-dep HTML",
           version: "Baseline capture",
           diffWith: [],
@@ -689,7 +706,7 @@ async function main() {
         runs.push({
           key: "dui-site",
           projectId: "oss-dui-site",
-          project: "de-novo/dui (dui.sh)",
+          project: "dui.sh",
           branch: "Apache-2.0 · Zero-dep HTML",
           version: "Self-dogfooded · 1 modal",
           liveAvailable: false,
@@ -793,7 +810,7 @@ async function main() {
     }
 
     fs.writeFileSync(path.join(archiveDir, "runs.json"), JSON.stringify(runs, null, 2));
-    declareInstalledDemoState(demoDir, runs);
+
     console.log(
       JSON.stringify({
         status: "ok",

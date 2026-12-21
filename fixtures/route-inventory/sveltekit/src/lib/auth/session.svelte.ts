@@ -23,7 +23,9 @@ function isSessionUser(value: unknown): value is SessionUser {
 }
 
 export function readSession() {
-  const parsed = JSON.parse(localStorage.getItem(SESSION_KEY));
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (!raw) return null;
+  const parsed: unknown = JSON.parse(raw);
   if (!isSessionUser(parsed)) {
     localStorage.removeItem(SESSION_KEY);
     return null;

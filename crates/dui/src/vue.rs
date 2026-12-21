@@ -6,9 +6,8 @@ use serde_json::{Value, json};
 use std::{fs, path::Path, process::Command};
 
 fn package_has_vue(package: &Value) -> bool {
-    ["dependencies", "devDependencies", "peerDependencies"]
-        .iter()
-        .any(|key| package[key].get("vue").is_some())
+    crate::stacks::by_adapter("vue")
+        .any(|stack| crate::stacks::package_declares_any(package, &stack.packages, false))
 }
 
 fn app_root(project: &Path) -> std::path::PathBuf {
@@ -30,17 +29,30 @@ pub(crate) fn is_vue_project(project: &Path) -> bool {
     if package_has_vue(&package) {
         return true;
     }
-    app.join("src/pages").is_dir()
-        && fs::read_dir(app.join("src/pages"))
-            .map(|entries| {
-                entries.flatten().any(|entry| {
-                    entry
-                        .path()
-                        .extension()
-                        .is_some_and(|extension| extension == "vue")
-                })
+    crate::stacks::by_adapter("vue").any(|stack| {
+        stack.detection.as_ref().is_some_and(|detection| {
+            detection.route_dirs.iter().any(|dir| {
+                let pages = app.join(dir);
+                pages.is_dir()
+                    && fs::read_dir(pages)
+                        .map(|entries| {
+                            entries.flatten().any(|entry| {
+                                entry
+                                    .path()
+                                    .extension()
+                                    .and_then(|extension| extension.to_str())
+                                    .is_some_and(|ext| {
+                                        detection
+                                            .route_file_extensions
+                                            .iter()
+                                            .any(|allowed| allowed == ext)
+                                    })
+                            })
+                        })
+                        .unwrap_or(false)
             })
-            .unwrap_or(false)
+        })
+    })
 }
 
 pub(crate) fn write_routes_module(work: &Path) -> Result<(), (u8, Value)> {
@@ -174,13 +186,19 @@ pub(crate) fn integrate_source_model(project: &Path, out: &Path, report: &mut Va
     if source_inputs.is_some() {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
-    analysis::store(&graph_path, &graph)?;
-
     report["sourceModel"] = json!("source-model.json");
     report["sourceEntries"] = json!(source_entries);
     if source_inputs.is_some() {
         report["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+    crate::expanded_archive::attach_to_archive(
+        out,
+        &model,
+        source_inputs.as_ref(),
+        &mut graph,
+        report,
+    )?;
+    analysis::store(&graph_path, &graph)?;
     report["vueSourceModel"] = json!({
         "extractor": model.extractor.name,
         "extractorVersion": model.extractor.version,

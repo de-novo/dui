@@ -4,6 +4,7 @@ export type SceneDecl = {
   property: string;
   value: Json;
   when?: Json;
+  source?: string;
 };
 
 export type SceneNode = {
@@ -15,6 +16,7 @@ export type SceneNode = {
   style?: SceneDecl[];
   children?: SceneNode[];
   target?: boolean;
+  cellTarget?: boolean;
 };
 
 export type View = { width: number; height: number };
@@ -98,9 +100,63 @@ export function lengthCss(value: Json, _view: View): string {
   }
 }
 
+export function lengthExpressionCss(expression: Json | undefined, view: View): string | undefined {
+  if (!expression) return undefined;
+  switch (expression.kind) {
+    case "dimension":
+      return lengthCss(expression, view);
+    case "number":
+      return String(expression.value);
+    case "sum": {
+      const terms = (expression.terms ?? [])
+        .map((term: Json) => lengthExpressionCss(term, view))
+        .filter(Boolean);
+      return terms.length ? `calc(${terms.join(" + ")})` : undefined;
+    }
+    case "negate": {
+      const inner = lengthExpressionCss(expression.value, view);
+      return inner === undefined ? undefined : `calc(-1 * ${inner})`;
+    }
+    case "product": {
+      const factors = (expression.factors ?? [])
+        .map((factor: Json) => lengthExpressionCss(factor, view))
+        .filter(Boolean);
+      return factors.length ? `calc(${factors.join(" * ")})` : undefined;
+    }
+    case "invert": {
+      const inner = lengthExpressionCss(expression.value, view);
+      return inner === undefined ? undefined : `calc(1 / ${inner})`;
+    }
+    case "min":
+    case "max": {
+      const values = (expression.values ?? [])
+        .map((value: Json) => lengthExpressionCss(value, view))
+        .filter(Boolean);
+      return values.length ? `${expression.kind}(${values.join(", ")})` : undefined;
+    }
+    case "clamp": {
+      const min = lengthExpressionCss(expression.min, view);
+      const preferred = lengthExpressionCss(expression.preferred, view);
+      const max = lengthExpressionCss(expression.max, view);
+      return min && preferred && max ? `clamp(${min}, ${preferred}, ${max})` : undefined;
+    }
+    default:
+      return undefined;
+  }
+}
+
+export function borderSpacingCss(value: Json | undefined, view: View): string | undefined {
+  if (!value || value.kind !== "borderSpacing") return undefined;
+  const horizontal = lengthExpressionCss(value.horizontal, view);
+  const vertical = lengthExpressionCss(value.vertical, view);
+  if (!horizontal || !vertical) return undefined;
+  return horizontal === vertical ? horizontal : `${horizontal} ${vertical}`;
+}
+
 export function scalarCss(value: Json | undefined, view: View): string | undefined {
   if (!value) return undefined;
   if (value.kind === "length") return lengthCss(value, view);
+  if (value.kind === "lengthExpression") return lengthExpressionCss(value.expression, view);
   if (value.kind === "clamp") {
     return `clamp(${lengthCss(value.min, view)}, ${lengthCss(value.preferred, view)}, ${lengthCss(value.max, view)})`;
   }
@@ -114,12 +170,51 @@ function keywordOf(value: Json | undefined): string | undefined {
   return value?.kind === "keyword" ? String(value.value) : undefined;
 }
 
+function paintCss(value: Json | undefined, view: View): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "color") return String(value.css ?? value.value);
+  if (value.kind === "keyword") return String(value.value);
+  return scalarCss(value, view);
+}
+
+function dashArrayCss(value: Json | undefined, view: View): string | undefined {
+  if (!value) return undefined;
+  if (value.kind === "keyword") return String(value.value);
+  if (value.kind !== "dashPattern") return undefined;
+  const dashes = (value.dashes ?? []) as Json[];
+  if (!dashes.length) return undefined;
+  const parts = dashes.map((dash) => lengthCss(dash, view));
+  return parts.join(" ");
+}
+
 function sizeCss(value: Json | undefined, view: View): string | undefined {
   const keywordValue = keywordOf(value);
   if (keywordValue === "auto") return "auto";
   if (keywordValue === "fill") return "100%";
   if (keywordValue === "fit") return "fit-content";
   return scalarCss(value, view);
+}
+
+function gridAreasCss(value: Json | undefined): string | null {
+  if (!value) return null;
+  if (value.kind === "keyword" && value.value === "none") return "none";
+  if (value.kind !== "gridAreas" || !Array.isArray(value.rows) || !value.rows.length) return null;
+  return (value.rows as (string | null)[][])
+    .map((row) => `"${row.map((cell) => cell ?? ".").join(" ")}"`)
+    .join(" ");
+}
+
+function gridLineCss(value: Json | undefined): string | null {
+  if (!value) return null;
+  if (value.kind === "number") return String(value.value);
+  if (value.kind !== "gridLine" || typeof value.name !== "string") return null;
+  const index = typeof value.index === "number" ? value.index : undefined;
+  if (value.span) return index !== undefined ? `span ${index} ${value.name}` : `span ${value.name}`;
+  return index !== undefined ? `${index} ${value.name}` : value.name;
+}
+
+function isDefiniteGridLine(value: Json | undefined): boolean {
+  return value?.kind === "number" || (value?.kind === "gridLine" && !value.span);
 }
 
 function trackCss(track: Json | string, view: View): string {
@@ -401,6 +496,36 @@ export function referenceCssFor(
   const scalar = scalarCss(value, view);
   const keywordValue = keywordOf(value);
   switch (property) {
+    case "fillPaint":
+      push(css, "fill", paintCss(value, view));
+      break;
+    case "strokePaint":
+      push(css, "stroke", paintCss(value, view));
+      break;
+    case "fillOpacity":
+      push(css, "fill-opacity", scalar);
+      break;
+    case "strokeOpacity":
+      push(css, "stroke-opacity", scalar);
+      break;
+    case "strokeWidth":
+      push(css, "stroke-width", scalar);
+      break;
+    case "strokeLineCap":
+      push(css, "stroke-linecap", scalar);
+      break;
+    case "strokeLineJoin":
+      push(css, "stroke-linejoin", scalar);
+      break;
+    case "strokeMiterlimit":
+      push(css, "stroke-miterlimit", scalar);
+      break;
+    case "strokeDashArray":
+      push(css, "stroke-dasharray", dashArrayCss(value, view));
+      break;
+    case "strokeDashOffset":
+      push(css, "stroke-dashoffset", scalar);
+      break;
     case "display":
     case "overflowX":
       push(css, property === "overflowX" ? "overflow-x" : property, scalar);
@@ -414,6 +539,24 @@ export function referenceCssFor(
     case "overflowY":
       push(css, "overflow-y", scalar);
       break;
+    case "scrollbarWidth":
+      pushKeyword(css, "scrollbar-width", value);
+      break;
+    case "scrollbarGutter":
+      pushKeyword(css, "scrollbar-gutter", value);
+      break;
+    case "scrollbarColor": {
+      if (value?.kind === "scrollbarColor") {
+        push(
+          css,
+          "scrollbar-color",
+          `${String(value.thumbCss ?? value.thumb)} ${String(value.trackCss ?? value.track)}`,
+        );
+      } else {
+        pushKeyword(css, "scrollbar-color", value);
+      }
+      break;
+    }
     case "direction":
       if (
         keywordValue === "row" ||
@@ -598,11 +741,38 @@ export function referenceCssFor(
     case "textAlign":
       pushKeyword(css, "text-align", value);
       break;
+    case "textDecoration":
+      pushKeyword(css, "text-decoration", value);
+      break;
     case "textDecorationLine":
       pushKeyword(css, "text-decoration-line", value);
       break;
+    case "textDecorationColor":
+      pushColor(css, "text-decoration-color", value);
+      break;
+    case "textDecorationStyle":
+      pushKeyword(css, "text-decoration-style", value);
+      break;
+    case "textDecorationThickness":
+      pushLength(css, "text-decoration-thickness", property, value, view);
+      break;
+    case "textUnderlineOffset":
+      pushLength(css, "text-underline-offset", property, value, view);
+      break;
+    case "textUnderlinePosition":
+      pushKeyword(css, "text-underline-position", value);
+      break;
+    case "textDecorationSkipInk":
+      pushKeyword(css, "text-decoration-skip-ink", value);
+      break;
     case "borderCollapse":
       pushKeyword(css, "border-collapse", value);
+      break;
+    case "tableLayout":
+      pushKeyword(css, "table-layout", value);
+      break;
+    case "borderSpacing":
+      push(css, "border-spacing", borderSpacingCss(value, view));
       break;
     case "verticalAlign":
       pushKeyword(css, "vertical-align", value);
@@ -619,6 +789,37 @@ export function referenceCssFor(
     case "wordBreak":
       pushKeyword(css, "word-break", value);
       break;
+    case "fontFeatures": {
+      if (value.kind !== "fontFeatures" || !Array.isArray(value.settings)) break;
+      const list = value.settings
+        .filter(
+          (setting: Json) =>
+            typeof setting?.tag === "string" &&
+            setting.tag.length === 4 &&
+            typeof setting?.value === "number",
+        )
+        .map((setting: Json) => `"${setting.tag}" ${setting.value}`);
+      if (list.length) css.push(`font-feature-settings: ${list.join(", ")}`);
+      break;
+    }
+    case "fontVariationAxes": {
+      if (value.kind !== "fontVariationAxes" || !Array.isArray(value.axes)) break;
+      const axes = value.axes.filter(
+        (axis: Json) =>
+          typeof axis?.tag === "string" && axis.tag.length === 4 && typeof axis?.value === "number",
+      );
+      if (axes.length) {
+        css.push(
+          `font-variation-settings: ${axes.map((axis: Json) => `"${axis.tag}" ${axis.value}`).join(", ")}`,
+        );
+      }
+      if (!axes.some((axis: Json) => axis.tag === "opsz")) {
+        // Without an opsz entry the model proves optical sizing off; the browser
+        // default would otherwise instantiate opsz at the font size on its own.
+        css.push("font-optical-sizing: none");
+      }
+      break;
+    }
     case "fontOpticalSize":
       if (keywordValue === "auto") push(css, "font-optical-sizing", "auto");
       else if (value.kind === "length" && value.unit === "px") {
@@ -678,6 +879,18 @@ export function referenceCssFor(
       pushColor(css, name, value);
       break;
     }
+    case "outlineWidth":
+      pushLength(css, "outline-width", property, value, view);
+      break;
+    case "outlineOffset":
+      pushLength(css, "outline-offset", property, value, view);
+      break;
+    case "outlineStyle":
+      pushKeyword(css, "outline-style", value);
+      break;
+    case "outlineColor":
+      pushColor(css, "outline-color", value);
+      break;
     case "dotRadius":
     case "dotColor":
     case "tileWidth":
@@ -735,17 +948,24 @@ export function referenceCssFor(
       }
       break;
     }
+    case "gridTemplateAreas": {
+      const areas = gridAreasCss(value);
+      if (areas) push(css, "grid-template-areas", areas);
+      break;
+    }
     case "gridColumnStart":
     case "gridRowStart": {
       const name = property === "gridColumnStart" ? "grid-column-start" : "grid-row-start";
-      if (value.kind === "number") push(css, name, String(value.value));
+      const line = gridLineCss(value);
+      if (line) push(css, name, line);
       else pushKeyword(css, name, value);
       break;
     }
     case "gridColumnEnd":
     case "gridRowEnd": {
       const name = property === "gridColumnEnd" ? "grid-column-end" : "grid-row-end";
-      if (value.kind === "number") push(css, name, String(value.value));
+      const line = gridLineCss(value);
+      if (line) push(css, name, line);
       else pushKeyword(css, name, value);
       break;
     }
@@ -755,9 +975,9 @@ export function referenceCssFor(
       const start = column ? allValues.gridColumnStart : allValues.gridRowStart;
       const end = column ? allValues.gridColumnEnd : allValues.gridRowEnd;
       if (value.kind === "number") {
-        if (end?.kind === "number" && start?.kind !== "number" && start === undefined) {
+        if (isDefiniteGridLine(end) && !isDefiniteGridLine(start) && start === undefined) {
           push(css, column ? "grid-column-start" : "grid-row-start", `span ${value.value}`);
-        } else if (end?.kind !== "number" && end === undefined) {
+        } else if (!isDefiniteGridLine(end) && end === undefined) {
           push(css, column ? "grid-column-end" : "grid-row-end", `span ${value.value}`);
         }
       }
@@ -780,6 +1000,12 @@ export function referenceCssFor(
     case "clipShape":
       push(css, "clip-path", clipShapeCss(value, view));
       break;
+    case "replacedContentFit":
+      pushKeyword(css, "object-fit", value);
+      break;
+    case "replacedContentPosition":
+      if (value.kind === "position") push(css, "object-position", fillPositionCss(value, view));
+      break;
     case "isolation":
       pushKeyword(css, "isolation", value);
       break;
@@ -794,6 +1020,12 @@ export function referenceCssFor(
       break;
     case "listStyleType":
       pushKeyword(css, "list-style-type", value);
+      break;
+    case "listStylePosition":
+      pushKeyword(css, "list-style-position", value);
+      break;
+    case "inlineTruncation":
+      pushKeyword(css, "text-overflow", value);
       break;
     case "textIndent":
       push(css, "text-indent", scalar);
@@ -839,6 +1071,8 @@ export function referenceCssFor(
 const INHERITED_PROPERTIES = new Set([
   "borderCollapse",
   "color",
+  "fontFeatures",
+  "fontVariationAxes",
   "fontFamily",
   "fontSize",
   "fontStyle",
@@ -846,17 +1080,32 @@ const INHERITED_PROPERTIES = new Set([
   "letterSpacing",
   "lineHeight",
   "listStyleType",
+  "listStylePosition",
   "blockEllipsis",
   "overflowWrap",
   "textAlign",
   "textTransform",
   "tabSize",
   "textIndent",
+  "textUnderlineOffset",
+  "textUnderlinePosition",
+  "textDecorationSkipInk",
   "lineBreakStrategy",
   "visibility",
   "whiteSpace",
   "wordBreak",
   "writingDirection",
+  // SVG 2 section 13 property tables: the vector paint family inherits.
+  "fillPaint",
+  "fillOpacity",
+  "strokePaint",
+  "strokeWidth",
+  "strokeLineCap",
+  "strokeLineJoin",
+  "strokeMiterlimit",
+  "strokeDashArray",
+  "strokeDashOffset",
+  "strokeOpacity",
 ]);
 
 const LOCATION: Json = {
@@ -877,15 +1126,6 @@ function literalExpr(value: unknown): Json {
 
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
-}
-
-function findTarget(node: SceneNode): SceneNode | undefined {
-  if (node.target) return node;
-  for (const child of node.children ?? []) {
-    const found = findTarget(child);
-    if (found) return found;
-  }
-  return undefined;
 }
 
 function modelNode(node: SceneNode): Json {
@@ -914,7 +1154,7 @@ function modelNode(node: SceneNode): Json {
       property: entry.property,
       value: entry.value,
       ...(entry.when ? { when: entry.when } : {}),
-      from: styleSource(`${entry.property}: fixture`),
+      from: styleSource(entry.source ?? `${entry.property}: fixture`),
     }));
   }
   if (children.length) out.children = children;
@@ -953,6 +1193,7 @@ export function baseModel(root: SceneNode, tokens: Json[] = []): Json {
     ],
   };
   if (tokens.length) model.tokens = tokenDefinitions(tokens);
+  annotateSceneListMarkers(model, root, new Map(tokens.map((token) => [token.id, token] as const)));
   return model;
 }
 
@@ -1006,7 +1247,14 @@ function referenceTag(node: SceneNode): string {
 function referenceAttributes(node: SceneNode): string {
   const attributes: string[] = [];
   for (const [name, value] of Object.entries(node.props ?? {})) {
-    if (name.startsWith("on") || name === "assetSrc" || value === undefined || value === null)
+    if (
+      name.startsWith("on") ||
+      name === "assetSrc" ||
+      name === "intrinsicWidth" ||
+      name === "intrinsicHeight" ||
+      value === undefined ||
+      value === null
+    )
       continue;
     if (typeof value === "boolean") {
       if (value) attributes.push(name);
@@ -1070,11 +1318,195 @@ export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string 
   );
 }
 
+function collectModelElements(node: Json, out: Map<string, Json>): void {
+  if (node?.kind === "element" && typeof node.id === "string") out.set(node.id, node);
+  for (const child of node?.children ?? []) collectModelElements(child, out);
+  if (node?.kind === "element" && node.generatedText) {
+    for (const child of node.generatedText.before?.children ?? []) collectModelElements(child, out);
+    for (const child of node.generatedText.after?.children ?? []) collectModelElements(child, out);
+  }
+}
+
+function alphabeticMarker(value: number): string | undefined {
+  if (value <= 0) return undefined;
+  let remaining = value;
+  let out = "";
+  while (remaining > 0) {
+    remaining -= 1;
+    out = String.fromCharCode(97 + (remaining % 26)) + out;
+    remaining = Math.floor(remaining / 26);
+  }
+  return out;
+}
+
+function predefinedMarkerText(style: string, ordinal: number): string | undefined {
+  if (style === "disc") return "\u2022 ";
+  if (style === "circle") return "\u25e6 ";
+  if (style === "square") return "\u25aa ";
+  if (style === "decimal") return `${ordinal}. `;
+  if (style === "lower-alpha" || style === "lower-latin") {
+    const alpha = alphabeticMarker(ordinal);
+    return alpha ? `${alpha}. ` : `${ordinal}. `;
+  }
+  return undefined;
+}
+
+function markerKeyword(value: Json | undefined): string | undefined {
+  return value?.kind === "keyword" && typeof value.value === "string" ? value.value : undefined;
+}
+
+function markerFont(values: Record<string, Json>): Json {
+  const family = values.fontFamily;
+  const size = values.fontSize;
+  if (!family || !size) {
+    return { kind: "unresolved", reason: "marker font evidence is missing" };
+  }
+  return {
+    kind: "resolved",
+    family,
+    size,
+    weight: values.fontWeight ?? keyword("normal"),
+    style: values.fontStyle ?? keyword("normal"),
+    letterSpacing: values.letterSpacing ?? keyword("normal"),
+    lineHeight: values.lineHeight ?? keyword("normal"),
+    whiteSpace: keyword("pre"),
+    textTransform: keyword("none"),
+    variantNumeric: keyword("tabular-nums"),
+  };
+}
+
+type MarkerInputState = { value?: Json; unresolved?: string };
+type MarkerInputStates = {
+  listStyleType: MarkerInputState;
+  listStylePosition: MarkerInputState;
+  listStyleImage: MarkerInputState;
+};
+
+function copyMarkerInputStates(states: MarkerInputStates): MarkerInputStates {
+  return {
+    listStyleType: { ...states.listStyleType },
+    listStylePosition: { ...states.listStylePosition },
+    listStyleImage: { ...states.listStyleImage },
+  };
+}
+
+function markerInputState(
+  value: Json,
+  property: keyof MarkerInputStates,
+  inherited: MarkerInputState,
+  tokens: Map<string, Json>,
+): MarkerInputState {
+  if (value.kind === "unresolved") {
+    return { unresolved: String(value.reason ?? `${property} is unresolved`) };
+  }
+  if (value.kind === "token") {
+    const resolved = value.resolved ?? tokens.get(String(value.token))?.value;
+    return resolved
+      ? markerInputState(resolved, property, inherited, tokens)
+      : { unresolved: `${property} token is not proven` };
+  }
+  if (value.kind === "keyword" && value.value === "inherit") return { ...inherited };
+  return { value };
+}
+
+function markerInputStates(
+  node: SceneNode,
+  parent: MarkerInputStates,
+  tokens: Map<string, Json>,
+): MarkerInputStates {
+  const states = copyMarkerInputStates(parent);
+  for (const declaration of node.style ?? []) {
+    const property = declaration.property as keyof MarkerInputStates;
+    if (!(property in states)) continue;
+    states[property] = markerInputState(declaration.value, property, parent[property], tokens);
+  }
+  return states;
+}
+
+function markerInputValue(
+  state: MarkerInputState,
+  fallback: string,
+): { value?: Json; unresolved?: string } {
+  if (state.unresolved) return { unresolved: state.unresolved };
+  return { value: state.value ?? keyword(fallback) };
+}
+
+function markerContent(
+  typeState: MarkerInputState,
+  imageState: MarkerInputState,
+  ordinal: number,
+): Json {
+  const image = markerInputValue(imageState, "none");
+  if (image.unresolved) return { kind: "unresolved", reason: image.unresolved };
+  if (image.value && markerKeyword(image.value) !== "none") {
+    return image.value.kind === "image"
+      ? { kind: "image", image: image.value }
+      : { kind: "unresolved", reason: "list marker image is not a proven image" };
+  }
+  const type = markerInputValue(typeState, "disc");
+  if (type.unresolved) return { kind: "unresolved", reason: type.unresolved };
+  const style = markerKeyword(type.value);
+  if (style === "none") return { kind: "none" };
+  const text = style ? predefinedMarkerText(style, ordinal) : undefined;
+  return text
+    ? { kind: "text", text, counterStyle: style }
+    : {
+        kind: "unresolved",
+        reason: `list counter style ${style ?? "unknown"} is not a supported predefined counter style`,
+      };
+}
+
+function annotateSceneListMarkers(model: Json, scene: SceneNode, tokens: Map<string, Json>): void {
+  const elements = new Map<string, Json>();
+  for (const component of model.components ?? []) collectModelElements(component.root, elements);
+  const emptyInputs: MarkerInputStates = {
+    listStyleType: {},
+    listStylePosition: {},
+    listStyleImage: {},
+  };
+  const visit = (
+    node: SceneNode,
+    parentValues: Record<string, Json>,
+    parentInputs: MarkerInputStates,
+    ordinal: number,
+  ): void => {
+    const values = nodeValues(node, parentValues, tokens);
+    const inputs = markerInputStates(node, parentInputs, tokens);
+    if (referenceTag(node) === "li") {
+      const element = elements.get(node.id);
+      const positionInput = markerInputValue(inputs.listStylePosition, "outside");
+      const position: Json = positionInput.unresolved
+        ? { kind: "unresolved", reason: positionInput.unresolved }
+        : { kind: markerKeyword(positionInput.value) === "inside" ? "inside" : "outside" };
+      if (element) {
+        element.marker = {
+          position,
+          content: markerContent(inputs.listStyleType, inputs.listStyleImage, ordinal),
+          font: markerFont(values),
+          location: LOCATION,
+        };
+      }
+    }
+    let childOrdinal = 0;
+    for (const child of node.children ?? []) {
+      childOrdinal += referenceTag(child) === "li" ? 1 : 0;
+      visit(child, values, inputs, childOrdinal);
+    }
+  };
+  visit(scene, {}, emptyInputs, 0);
+}
+
 export type PreparedScene = {
   scene: SceneNode;
   tokens: Json[];
   input: Json;
 };
+
+function collectCellTargets(node: SceneNode, out: SceneNode[] = []): SceneNode[] {
+  if (node.target || node.cellTarget) out.push(node);
+  for (const child of node.children ?? []) collectCellTargets(child, out);
+  return out;
+}
 
 export function prepareScene(
   scene: SceneNode,
@@ -1083,9 +1515,11 @@ export function prepareScene(
   input: Json = {},
 ): PreparedScene {
   const copy = clone(scene);
-  const target = findTarget(copy);
-  if (!target) throw new Error("scene has no target node");
-  target.style = [...(target.style ?? []), finalDeclaration];
+  const targets = collectCellTargets(copy);
+  if (!targets.length) throw new Error("scene has no target node");
+  for (const target of targets) {
+    target.style = [...(target.style ?? []), clone(finalDeclaration)];
+  }
   return { scene: copy, tokens, input: { fontScale: FONT_SCALE, ...input } };
 }
 
@@ -1101,8 +1535,7 @@ export function sceneArtifacts(
   const model = baseModel(prepared.scene, prepared.tokens);
   const referenceHtml = referenceHtmlNode(prepared.scene, {}, tokens, view);
   const baselineScene = clone(prepared.scene);
-  const target = findTarget(baselineScene);
-  target?.style?.pop();
+  for (const target of collectCellTargets(baselineScene)) target.style?.pop();
   const baselineHtml = referenceHtmlNode(baselineScene, {}, tokens, view);
   return { model, referenceHtml, baselineHtml };
 }
@@ -1158,6 +1591,91 @@ export function boxScene(
               },
             ]
           : [],
+      },
+    ],
+  };
+}
+
+// A shape scene for SVG 2 section 13 vector paint. The target carries its paint as
+// markup presentation attributes, so every cell also proves the cascade winner painted
+// from the model overrides the attribute instead of leaking it (SVG 2 section 6.6).
+// `openPath` gives line caps visible stroke ends, `corner` gives joins and miter
+// limits a sharp corner, and the default rectangle shows fill and stroke uniformly.
+export function svgPaintScene(
+  kind: "fill" | "stroke" | "cap" | "join" | "dash" = "fill",
+): SceneNode {
+  const base: Record<string, string> = { fill: "#ff0000" };
+  let target: SceneNode;
+  if (kind === "cap") {
+    target = {
+      id: "target",
+      tag: "path",
+      target: true,
+      props: {
+        d: "M 20 60 L 100 60",
+        fill: "none",
+        stroke: "#0000ff",
+        "stroke-width": "16",
+      },
+      style: [],
+    };
+  } else if (kind === "join") {
+    target = {
+      id: "target",
+      tag: "path",
+      target: true,
+      props: {
+        d: "M 30 90 L 60 30 L 90 90",
+        fill: "none",
+        stroke: "#0000ff",
+        "stroke-width": "14",
+        "stroke-linejoin": "miter",
+      },
+      style: [],
+    };
+  } else if (kind === "dash" || kind === "stroke") {
+    target = {
+      id: "target",
+      tag: "rect",
+      target: true,
+      props: {
+        x: "20",
+        y: "20",
+        width: "80",
+        height: "60",
+        fill: "#ff0000",
+        stroke: "#0000ff",
+        "stroke-width": "8",
+      },
+      style: [],
+    };
+  } else {
+    target = {
+      id: "target",
+      tag: "rect",
+      target: true,
+      props: { x: "20", y: "20", width: "80", height: "60", ...base },
+      style: [],
+    };
+  }
+  return {
+    id: "root",
+    tag: "div",
+    style: [
+      decl("width", length(160)),
+      decl("height", length(100)),
+      decl("background", color("#ffffff")),
+      decl("fontSize", length(20)),
+      decl("color", color("#111111")),
+      decl("position", keyword("relative")),
+    ],
+    children: [
+      {
+        id: "icon",
+        tag: "svg",
+        props: { viewBox: "0 0 120 100" },
+        style: [decl("width", length(120)), decl("height", length(100))],
+        children: [target],
       },
     ],
   };
@@ -1561,6 +2079,7 @@ export function listScene(targetStyle: SceneDecl[] = []): SceneNode {
       decl("width", length(160)),
       decl("height", length(100)),
       decl("fontSize", length(20)),
+      decl("fontFamily", keyword("serif")),
       decl("color", color("#111111")),
     ],
     children: [

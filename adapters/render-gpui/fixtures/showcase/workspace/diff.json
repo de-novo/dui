@@ -1,0 +1,86 @@
+{
+  "beforeRunKey": "workspace-baseline-2026-12-18",
+  "afterRunKey": "workspace-current-2026-12-20",
+  "summary": {
+    "totalChanged": 3,
+    "changed": 2,
+    "added": 1,
+    "removed": 0,
+    "unchanged": 1,
+    "screensAffected": 3
+  },
+  "screens": [
+    {
+      "path": "/orders",
+      "cells": [
+        {
+          "kind": "changed",
+          "path": "/orders",
+          "state": "default",
+          "width": 1440,
+          "changedFiles": ["App.tsx"],
+          "pixelDiff": { "diffPixels": 1420, "diffRatio": 0.084 },
+          "renderDiff": {
+            "added": 0,
+            "removed": 0,
+            "textChanged": 1,
+            "layoutMoved": 1,
+            "styleChanged": 0,
+            "visualOnly": false,
+            "changes": [
+              {
+                "kind": "text-changed",
+                "id": "orders-summary",
+                "tag": "p",
+                "beforeText": "10 orders ready for dispatch",
+                "afterText": "12 orders ready for Bay 2 dispatch",
+                "summary": "Queue count and bay label updated"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "path": "/orders/detail",
+      "cells": [
+        {
+          "kind": "added",
+          "path": "/orders/detail",
+          "state": "default",
+          "width": 1440,
+          "changedFiles": ["App.tsx"]
+        }
+      ]
+    },
+    {
+      "path": "/settings",
+      "cells": [
+        {
+          "kind": "changed",
+          "path": "/settings",
+          "state": "compact",
+          "width": 1440,
+          "changedFiles": ["App.tsx"],
+          "pixelDiff": { "diffPixels": 512, "diffRatio": 0.031 },
+          "renderDiff": {
+            "added": 0,
+            "removed": 0,
+            "textChanged": 0,
+            "layoutMoved": 1,
+            "styleChanged": 1,
+            "visualOnly": false,
+            "changes": [
+              {
+                "kind": "style-changed",
+                "id": "density-card",
+                "tag": "section",
+                "summary": "Compact density card padding adjusted"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+{
+  "bundle": {
+    "wasm": {
+      "file": "dui-render-gpui-web-3698463bce01e9a1_bg.wasm",
+      "raw": 13550970,
+      "gzip": 5457305
+    },
+    "js": {
+      "file": "dui-render-gpui-web-a7692e95fe966b14.js",
+      "raw": 163879,
+      "gzip": 23864
+    },
+    "bridge": {
+      "file": "bridge.js",
+      "raw": 10825,
+      "gzip": 3342
+    },
+    "html": {
+      "file": "index.html",
+      "raw": 5316,
+      "gzip": 2018
+    }
+  },
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 920,
+      "cityGuide": {
+        "firstFrameMs": 316,
+        "cards": 40,
+        "painted": 40,
+        "memories": 1,
+        "sharedMemories": 0,
+        "wasmBytes": 34471936,
+        "crossOriginIsolated": false,
+        "jsHeapUsed": 1843184
+      },
+      "ime": {
+        "search": "서울",
+        "midCompositionVisible": 5,
+        "visible": 5,
+        "cards": 40,
+        "events": [
+          "find:compositionstart",
+          "find:compositionupdate",
+          "find:compositionend"
+        ]
+      },
+      "accessibility": {
+        "unnamed": [],
+        "live": "polite",
+        "role": "status",
+        "status": "Orders, 4 of 4 screens, light theme, 390×844, workspace, default, diff",
+        "composerHidden": true
+      },
+      "keyboard": {
+        "tabOrder": [
+          "find",
+          "viewport",
+          "theme",
+          "field",
+          "value",
+          "copy",
+          "TEXTAREA",
+          "TEXTAREA",
+          "TEXTAREA",
+          "TEXTAREA"
+        ],
+        "arrows": [
+          0,
+          1,
+          0
+        ],
+        "tabs": [
+          "inspect",
+          "comments",
+          "diff"
+        ]
+      },
+      "selection": {
+        "field": "source",
+        "value": "App.tsx:66:5",
+        "selected": true,
+        "status": "Copied"
+      },
+      "themes": [
+        "light",
+        "dark",
+        "light"
+      ],
+      "static": {
+        "requests": 17,
+        "apiRequests": 0,
+        "notFound": 0
+      },
+      "liveComments": {
+        "run": "a97d84fa42f33dd443366b918576aa86a15f7d1bcc701d55067038463ecca70b",
+        "route": "/orders",
+        "body": "주문 확인 1440",
+        "imeEvents": [
+          "comment:compositionstart",
+          "comment:compositionupdate",
+          "comment:compositionend"
+        ],
+        "before": 1,
+        "after": 2,
+        "resolved": "resolved",
+        "persistedAfterReload": true
+      },
+      "reloadSignal": {
+        "hidden": false,
+        "status": "Archive updated. Reload to open the new run., Orders, 4 of 4 screens, light theme, 390×844, a97d84fa42f33dd443366b918576aa86a15f7d1bcc701d55067038463ecca70b, default, comments, 2 comments on this screen"
+      },
+      "layout": {
+        "overflow": 0,
+        "canvases": 1,
+        "controls": [
+          "find",
+          "viewport",
+          "theme",
+          "field",
+          "value",
+          "copy",
+          "thread",
+          "resolve",
+          "comment",
+          "send",
+          "reload"
+        ]
+      },
+      "errors": [],
+      "httpErrors": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "cityGuide": {
+        "firstFrameMs": 278,
+        "cards": 40,
+        "painted": 40,
+        "memories": 1,
+        "sharedMemories": 0,
+        "wasmBytes": 31064064,
+        "crossOriginIsolated": false,
+        "jsHeapUsed": 2174128
+      },
+      "ime": {
+        "search": "서울",
+        "midCompositionVisible": 5,
+        "visible": 5,
+        "cards": 40,
+        "events": [
+          "find:compositionstart",
+          "find:compositionupdate",
+          "find:compositionend"
+        ]
+      },
+      "accessibility": {
+        "unnamed": [],
+        "live": "polite",
+        "role": "status",
+        "status": "Orders, 4 of 4 screens, light theme, 390×844, workspace, default, diff",
+        "composerHidden": true
+      },
+      "keyboard": {
+        "tabOrder": [
+          "find",
+          "viewport",
+          "theme",
+          "field",
+          "value",
+          "copy",
+          "TEXTAREA",
+          "TEXTAREA",
+          "TEXTAREA",
+          "TEXTAREA"
+        ],
+        "arrows": [
+          0,
+          1,
+          0
+        ],
+        "tabs": [
+          "inspect",
+          "comments",
+          "diff"
+        ]
+      },
+      "selection": {
+        "field": "source",
+        "value": "App.tsx:66:5",
+        "selected": true,
+        "status": "Copied"
+      },
+      "themes": [
+        "light",
+        "dark",
+        "light"
+      ],
+      "static": {
+        "requests": 17,
+        "apiRequests": 0,
+        "notFound": 0
+      },
+      "liveComments": {
+        "run": "3f92fc604a470aa4bdc0ad685a76b1a57451fa9513e030b9d83265a091463016",
+        "route": "/orders",
+        "body": "주문 확인 390",
+        "imeEvents": [
+          "comment:compositionstart",
+          "comment:compositionupdate",
+          "comment:compositionend"
+        ],
+        "before": 2,
+        "after": 3,
+        "resolved": "resolved",
+        "persistedAfterReload": true
+      },
+      "reloadSignal": {
+        "hidden": false,
+        "status": "Archive updated. Reload to open the new run., Orders, 4 of 4 screens, light theme, 390×844, 3f92fc604a470aa4bdc0ad685a76b1a57451fa9513e030b9d83265a091463016, default, comments, 3 comments on this screen"
+      },
+      "layout": {
+        "overflow": 0,
+        "canvases": 1,
+        "controls": [
+          "find",
+          "viewport",
+          "theme",
+          "field",
+          "value",
+          "copy",
+          "thread",
+          "resolve",
+          "comment",
+          "send",
+          "reload"
+        ]
+      },
+      "errors": [],
+      "httpErrors": 0
+    }
+  ],
+  "frames": [
+    "1440:ime-composing",
+    "1440:static-compare",
+    "1440:theme-dark",
+    "1440:live-compare",
+    "1440:live-comment",
+    "1440:live-reload",
+    "390:ime-composing",
+    "390:static-compare",
+    "390:theme-dark",
+    "390:live-compare",
+    "390:live-comment",
+    "390:live-reload"
+  ],
+  "environment": {
+    "date": "2026-12-20",
+    "platform": "darwin 25.5.0 arm64",
+    "node": "v26.15.0"
+  }
+}

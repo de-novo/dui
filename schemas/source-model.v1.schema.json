@@ -51,6 +51,12 @@
     "documentStyle": {
       "$ref": "#/$defs/documentStyle"
     },
+    "documentAncestry": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/documentAncestryProof"
+      }
+    },
     "itemSchemas": {
       "type": "array",
       "items": {
@@ -128,6 +134,165 @@
     }
   },
   "$defs": {
+    "documentAncestryIdentity": {
+      "enum": [
+        "build-element-mapping"
+      ]
+    },
+    "documentXPath": {
+      "type": "string",
+      "pattern": "^(/[a-z0-9-]+\\[(?:[1-9][0-9]{0,7})\\])+$"
+    },
+    "documentAncestryBuildInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "sha256"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "documentAncestryBuild": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idSha256",
+        "mappingSha256",
+        "inputs"
+      ],
+      "properties": {
+        "idSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "mappingSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentAncestryBuildInput"
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "documentAncestryEndpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "element",
+        "document"
+      ],
+      "properties": {
+        "element": {
+          "$ref": "#/$defs/id"
+        },
+        "document": {
+          "$ref": "#/$defs/documentXPath"
+        }
+      }
+    },
+    "documentAncestryProof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity",
+        "app",
+        "route",
+        "initialState",
+        "output",
+        "documentSha256",
+        "build",
+        "parent",
+        "child",
+        "sourceInstancePath",
+        "documentPath"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/documentAncestryIdentity"
+        },
+        "app": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(\\.|(?!/)(?!.*\\\\)(?!(.*/)?\\.\\.?(/|$))(?!.*//).+)$"
+        },
+        "route": {
+          "$ref": "#/$defs/route"
+        },
+        "initialState": {
+          "$ref": "#/$defs/text"
+        },
+        "output": {
+          "$ref": "#/$defs/path"
+        },
+        "documentSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "build": {
+          "$ref": "#/$defs/documentAncestryBuild"
+        },
+        "parent": {
+          "$ref": "#/$defs/documentAncestryEndpoint"
+        },
+        "child": {
+          "$ref": "#/$defs/documentAncestryEndpoint"
+        },
+        "sourceInstancePath": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "documentPath": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/documentXPath"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "omittedComponentAncestor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "tag",
+        "module",
+        "location"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "tag": {
+          "$ref": "#/$defs/text"
+        },
+        "module": {
+          "$ref": "#/$defs/text"
+        },
+        "package": {
+          "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
     "executedDocument": {
       "type": "object",
       "additionalProperties": false,
@@ -229,6 +394,32 @@
         }
       }
     },
+    "scrollbarEnvironment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "classic",
+            "overlay"
+          ],
+          "description": "Whether the environment uses classic scrollbars that consume gutter space or overlay scrollbars that reserve none."
+        },
+        "autoThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Proven classic-scrollbar thickness for scrollbar-width:auto, in CSS pixels."
+        },
+        "thinThickness": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Proven classic-scrollbar thickness for scrollbar-width:thin, in CSS pixels."
+        }
+      }
+    },
     "expansionEnvironment": {
       "type": "object",
       "additionalProperties": false,
@@ -253,6 +444,9 @@
         },
         "fontMinimums": {
           "$ref": "#/$defs/fontSizeMinimums"
+        },
+        "scrollbar": {
+          "$ref": "#/$defs/scrollbarEnvironment"
         }
       }
     },
@@ -1422,6 +1616,205 @@
         "$ref": "#/$defs/node"
       }
     },
+    "shadowRoot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "mode",
+        "slotAssignment",
+        "projection"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "mode": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "slotAssignment": {
+          "enum": [
+            "named",
+            "manual"
+          ]
+        },
+        "projection": {
+          "enum": [
+            "represented",
+            "default-slot",
+            "empty-live-region",
+            "omitted"
+          ],
+          "description": "represented is complete shadow-tree structure; default-slot and empty-live-region are exact extraction-time visual projections; omitted is explicitly unknown, never empty."
+        },
+        "omittedCause": {
+          "enum": [
+            "closed",
+            "truncated",
+            "unsupported"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "children": {
+          "$ref": "#/$defs/children",
+          "description": "The shadow root's own child list when represented. This is separate from the host element's light-tree children and is not a flattened tree."
+        },
+        "slots": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shadowSlot"
+          }
+        },
+        "styleSheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shadowStyleSheet"
+          },
+          "description": "Final CSS style-sheet order for this root: tree-order style/link sheets first, then adopted sheets in array order (CSSOM 1 section 6.2)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "projection": {
+                "const": "omitted"
+              }
+            },
+            "required": [
+              "projection"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "children"
+                  ]
+                },
+                {
+                  "required": [
+                    "slots"
+                  ]
+                },
+                {
+                  "required": [
+                    "styleSheets"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "required": [
+              "children",
+              "slots",
+              "styleSheets"
+            ]
+          }
+        }
+      ]
+    },
+    "shadowSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "name"
+      ],
+      "properties": {
+        "slot": {
+          "$ref": "#/$defs/id",
+          "description": "Node identifier of the slot element in this shadow tree."
+        },
+        "name": {
+          "type": "string",
+          "description": "The slot's normalized name; the empty string is the default slot."
+        },
+        "assigned": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shadowAssignedNode"
+          },
+          "description": "Direct assigned slottables in order at the observation time. Nested redistribution is derived through nested root records."
+        }
+      }
+    },
+    "shadowAssignedNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "element",
+            "text"
+          ]
+        },
+        "node": {
+          "$ref": "#/$defs/id",
+          "description": "Direct light-child node identifier when the slottable has visible model content. An empty text slottable is recorded without a node because it still suppresses fallback content."
+        }
+      }
+    },
+    "shadowStyleSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "status"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "style",
+            "link",
+            "adopted"
+          ]
+        },
+        "owner": {
+          "$ref": "#/$defs/id",
+          "description": "Node identifier of the style or link element in this shadow tree. Adopted sheets have no owner element."
+        },
+        "href": {
+          "type": "string",
+          "minLength": 1
+        },
+        "media": {
+          "type": "string"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "readable",
+            "failed",
+            "unreadable"
+          ]
+        },
+        "cssText": {
+          "type": "string",
+          "maxLength": 1048576,
+          "description": "Bounded CSSOM serialization at the observation time. This is evidence, not executable input."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      }
+    },
     "node": {
       "type": "object",
       "required": [
@@ -1515,14 +1908,26 @@
                 }
               }
             },
+            "marker": {
+              "$ref": "#/$defs/listMarker"
+            },
             "unmodeledStyle": {
               "type": "array",
               "items": {
                 "$ref": "#/$defs/unmodeledStyle"
               }
             },
+            "omittedComponentAncestors": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/omittedComponentAncestor"
+              }
+            },
             "children": {
               "$ref": "#/$defs/children"
+            },
+            "shadowRoot": {
+              "$ref": "#/$defs/shadowRoot"
             },
             "location": {
               "$ref": "#/$defs/location"
@@ -1984,6 +2389,7 @@
         "boxSizing",
         "gridTemplateColumns",
         "gridTemplateRows",
+        "gridTemplateAreas",
         "gridAutoFlow",
         "gridAutoColumns",
         "gridAutoRows",
@@ -2019,7 +2425,37 @@
         "lineBreakStrategy",
         "fieldSizing",
         "zoom",
-        "clipShape"
+        "clipShape",
+        "scrollbarWidth",
+        "scrollbarColor",
+        "scrollbarGutter",
+        "fontFeatures",
+        "fontVariationAxes",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk",
+        "tableLayout",
+        "borderSpacing",
+        "replacedContentFit",
+        "replacedContentPosition",
+        "inlineTruncation",
+        "fillPaint",
+        "fillOpacity",
+        "strokePaint",
+        "strokeWidth",
+        "strokeLineCap",
+        "strokeLineJoin",
+        "strokeMiterlimit",
+        "strokeDashArray",
+        "strokeDashOffset",
+        "strokeOpacity",
+        "outlineColor",
+        "outlineStyle",
+        "outlineWidth",
+        "outlineOffset"
       ]
     },
     "length": {
@@ -2065,6 +2501,249 @@
             "cqmax",
             "sp"
           ]
+        }
+      }
+    },
+    "lengthExpressionNode": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dimension"
+            },
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "enum": [
+                "px",
+                "rem",
+                "em",
+                "ch",
+                "ex",
+                "cap",
+                "ic",
+                "lh",
+                "rlh",
+                "percent",
+                "pt",
+                "dp",
+                "vw",
+                "vh",
+                "svw",
+                "svh",
+                "lvw",
+                "lvh",
+                "dvw",
+                "dvh",
+                "vmin",
+                "vmax",
+                "cqw",
+                "cqh",
+                "cqi",
+                "cqb",
+                "cqmin",
+                "cqmax",
+                "sp"
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "number"
+            },
+            "value": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "terms"
+          ],
+          "properties": {
+            "kind": {
+              "const": "sum"
+            },
+            "terms": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "negate"
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "factors"
+          ],
+          "properties": {
+            "kind": {
+              "const": "product"
+            },
+            "factors": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "kind": {
+              "const": "invert"
+            },
+            "value": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "min"
+            },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "max"
+            },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/lengthExpressionNode"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "min",
+            "preferred",
+            "max"
+          ],
+          "properties": {
+            "kind": {
+              "const": "clamp"
+            },
+            "min": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "preferred": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            },
+            "max": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        }
+      ]
+    },
+    "lengthExpressionValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "expression"
+      ],
+      "properties": {
+        "kind": {
+          "const": "lengthExpression"
+        },
+        "expression": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        }
+      }
+    },
+    "borderSpacingValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "horizontal",
+        "vertical"
+      ],
+      "properties": {
+        "kind": {
+          "const": "borderSpacing"
+        },
+        "horizontal": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        },
+        "vertical": {
+          "$ref": "#/$defs/lengthExpressionNode"
+        }
+      }
+    },
+    "positionAxis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alignment"
+      ],
+      "properties": {
+        "alignment": {
+          "type": "number"
+        },
+        "offset": {
+          "$ref": "#/$defs/length"
         }
       }
     },
@@ -2257,6 +2936,24 @@
         {
           "additionalProperties": false,
           "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "kind": {
+              "const": "position"
+            },
+            "x": {
+              "$ref": "#/$defs/positionAxis"
+            },
+            "y": {
+              "$ref": "#/$defs/positionAxis"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
             "paint"
           ],
           "properties": {
@@ -2279,6 +2976,45 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        {
+          "$ref": "#/$defs/lengthExpressionValue"
+        },
+        {
+          "$ref": "#/$defs/borderSpacingValue"
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "dashes"
+          ],
+          "properties": {
+            "kind": {
+              "const": "dashPattern"
+            },
+            "dashes": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/length"
+              }
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/fontFeaturesValue"
+        },
+        {
+          "$ref": "#/$defs/fontVariationAxesValue"
+        },
+        {
+          "$ref": "#/$defs/scrollbarColorValue"
+        },
+        {
+          "$ref": "#/$defs/gridAreasValue"
+        },
+        {
+          "$ref": "#/$defs/gridLineValue"
         }
       ]
     },
@@ -2498,6 +3234,27 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        {
+          "$ref": "#/$defs/lengthExpressionValue"
+        },
+        {
+          "$ref": "#/$defs/borderSpacingValue"
+        },
+        {
+          "$ref": "#/$defs/fontFeaturesValue"
+        },
+        {
+          "$ref": "#/$defs/fontVariationAxesValue"
+        },
+        {
+          "$ref": "#/$defs/scrollbarColorValue"
+        },
+        {
+          "$ref": "#/$defs/gridAreasValue"
+        },
+        {
+          "$ref": "#/$defs/gridLineValue"
         }
       ]
     },
@@ -3051,6 +3808,204 @@
         },
         "reason": {
           "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "listMarkerPosition": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "inside"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "outside"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    },
+    "listMarkerContent": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "text"
+          ],
+          "properties": {
+            "kind": {
+              "const": "text"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^[^\u0000]*$",
+              "maxLength": 512
+            },
+            "counterStyle": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "image"
+          ],
+          "properties": {
+            "kind": {
+              "const": "image"
+            },
+            "image": {
+              "$ref": "#/$defs/styleValue"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    },
+    "listMarkerFont": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "size",
+            "weight",
+            "style",
+            "letterSpacing",
+            "lineHeight",
+            "whiteSpace",
+            "textTransform",
+            "variantNumeric"
+          ],
+          "properties": {
+            "kind": {
+              "const": "resolved"
+            },
+            "family": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "size": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "weight": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "style": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "letterSpacing": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "lineHeight": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "whiteSpace": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "textTransform": {
+              "$ref": "#/$defs/styleValue"
+            },
+            "variantNumeric": {
+              "$ref": "#/$defs/styleValue"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "unresolved"
+            },
+            "reason": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        }
+      ]
+    },
+    "listMarker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "content",
+        "font",
+        "location"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/listMarkerPosition"
+        },
+        "content": {
+          "$ref": "#/$defs/listMarkerContent"
+        },
+        "font": {
+          "$ref": "#/$defs/listMarkerFont"
+        },
+        "color": {
+          "$ref": "#/$defs/styleValue"
         },
         "location": {
           "$ref": "#/$defs/location"
@@ -5349,6 +6304,173 @@
               }
             }
           }
+        }
+      }
+    },
+    "gridAreasValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "rows"
+      ],
+      "properties": {
+        "kind": {
+          "const": "gridAreas"
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/text"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "gridLineValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "name"
+      ],
+      "properties": {
+        "kind": {
+          "const": "gridLine"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "index": {
+          "type": "integer"
+        },
+        "span": {
+          "type": "boolean"
+        }
+      }
+    },
+    "scrollbarColorValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "thumb",
+        "track"
+      ],
+      "properties": {
+        "kind": {
+          "const": "scrollbarColor"
+        },
+        "thumb": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "thumbCss": {
+          "type": "string",
+          "minLength": 1
+        },
+        "track": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+        },
+        "trackCss": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "fontFeaturesValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "settings"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fontFeatures"
+        },
+        "settings": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fontFeatureSetting"
+          }
+        }
+      }
+    },
+    "fontFeatureSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "value"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "^[\\x20-\\x7E]{4}$"
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      }
+    },
+    "fontVariationAxesValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "axes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "fontVariationAxes"
+        },
+        "axes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fontVariationAxis"
+          }
+        }
+      }
+    },
+    "fontVariationAxis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tag",
+        "value",
+        "origin"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string",
+          "pattern": "^[\\x20-\\x7E]{4}$"
+        },
+        "value": {
+          "type": "number"
+        },
+        "origin": {
+          "enum": [
+            "font-matching",
+            "optical-sizing",
+            "explicit"
+          ]
         }
       }
     },

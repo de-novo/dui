@@ -682,9 +682,7 @@ fn module_const_object<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
             if found.is_some() {
                 return None;
             }
-            let Some(value) = field(declarator, "value") else {
-                return None;
-            };
+            let value = field(declarator, "value")?;
             let value = unwrap_expr(value);
             if value.kind() != "object" {
                 return None;

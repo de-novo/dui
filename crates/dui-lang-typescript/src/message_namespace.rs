@@ -175,9 +175,7 @@ impl Catalog {
         let mut messages = BTreeMap::new();
         let mut total = 0usize;
         for locale in &locales {
-            let Some(relative) = catalog_file(&project_dir, &pattern, locale) else {
-                return None;
-            };
+            let relative = catalog_file(&project_dir, &pattern, locale)?;
             let Some((path, bytes)) = read_bytes(&root, &relative, 2 << 20) else {
                 continue;
             };

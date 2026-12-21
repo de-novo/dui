@@ -1,0 +1,189 @@
+{
+  "archives": [
+    {
+      "input": "directory",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    },
+    {
+      "input": "/graph.json",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    },
+    {
+      "input": "/overview.json",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    },
+    {
+      "input": "/source-model.json",
+      "painted": 2,
+      "edges": 2,
+      "overflow": 0
+    }
+  ],
+  "manifests": [
+    {
+      "manifest": "showcase/projects.json",
+      "projects": 3,
+      "activeProject": "workspace",
+      "cards": 5,
+      "painted": 4,
+      "overflow": 0
+    },
+    {
+      "manifest": "showcase/runs.json",
+      "projects": 2,
+      "activeProject": "workspace",
+      "cards": 5,
+      "painted": 4,
+      "overflow": 0
+    }
+  ],
+  "output": "map-390x844.png",
+  "errors": [],
+  "heap": {
+    "usedSize": 1829872,
+    "totalSize": 4194304,
+    "embedderHeapUsedSize": 1047640,
+    "backingStorageSize": 172920
+  },
+  "interactions": [
+    "zoom button",
+    "drag",
+    "wheel",
+    "fit",
+    "inspect node",
+    "slot",
+    "arrow",
+    "tab",
+    "close",
+    "theme",
+    "viewport",
+    "filter",
+    "clear filter",
+    "plus",
+    "minus",
+    "reset",
+    "phone viewport",
+    "preedit ㅅ",
+    "preedit 서",
+    "preedit 서울",
+    "Korean search",
+    "Korean selection",
+    "selected text",
+    "copy text",
+    "copy source",
+    "empty diff tab",
+    "empty comments tab",
+    "inspect tab",
+    "switch project workspace",
+    "overview has no invented states",
+    "orders declared states",
+    "state switch empty",
+    "state switch filter-open",
+    "workspace diff tab",
+    "workspace comments tab",
+    "unverified missing-model screen",
+    "switch project dispatch",
+    "dispatch declared overlay",
+    "overlay open",
+    "overlay closed",
+    "switch project back"
+  ],
+  "width": 390,
+  "height": 844,
+  "environment": {
+    "firstMapFrameMs": 260.90000009536743,
+    "wasmBytes": 32505856,
+    "overflow": 0,
+    "innerWidth": 390,
+    "innerHeight": 844,
+    "devicePixelRatio": 1,
+    "crossOriginIsolated": false,
+    "navigatorGpu": true,
+    "canvasCount": 1,
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/161.0.0.0 Safari/537.36"
+  },
+  "state": {
+    "selection": null,
+    "probeMissing": 1,
+    "missingByProbe": {
+      "中文漢字": 0,
+      "한국어": 0,
+      "😀": 1
+    },
+    "ready": true,
+    "error": null,
+    "renderer": "gpui",
+    "layoutMode": "shared",
+    "width": 390,
+    "height": 844,
+    "cards": 40,
+    "painted": 40,
+    "visible": 40,
+    "edges": 32,
+    "unresolved": 40,
+    "unrenderable": 0,
+    "theme": "light",
+    "viewport": [
+      390,
+      844
+    ],
+    "zoom": 0.07109557092189789,
+    "pan": [
+      16.436370849609375,
+      274.7901306152344
+    ],
+    "selected": null,
+    "node": null,
+    "filter": "",
+    "slots": null,
+    "projects": [
+      {
+        "key": "city-guide",
+        "name": "City Guide · 40",
+        "active": true
+      },
+      {
+        "key": "workspace",
+        "name": "Workspace · TSX",
+        "active": false
+      },
+      {
+        "key": "dispatch",
+        "name": "Dispatch · HTML",
+        "active": false
+      }
+    ],
+    "activeProject": "city-guide",
+    "tab": "inspect",
+    "state": null,
+    "states": null,
+    "overlay": null,
+    "overlays": null,
+    "hasDiff": false,
+    "diffSummary": null,
+    "commentCount": 0,
+    "openComments": 0,
+    "screenComments": 0
+  },
+  "backend": "WebGPU",
+  "graphicsMessage": "[INFO] gpui_platform_web::platform: Browser graphics initialized successfully with BrowserWebGpu",
+  "responseHeaders": {
+    "crossOriginOpenerPolicy": null,
+    "crossOriginEmbedderPolicy": null,
+    "server": "SimpleHTTP/0.6 Python/3.14.6"
+  },
+  "consoleMessages": [
+    "[INFO] gpui_renderer_wgpu::wgpu_context: Browser graphics initialized: requested=WebGpu, selected=BrowserWebGpu, adapter=\"\", limits=Limits { max_texture_dimension_1d: 16384, max_texture_dimension_2d: 16384, max_texture_dimension_3d: 2048, max_texture_array_layers: 256, max_bind_groups: 4, max_bind_groups_plus_vertex_buffers: 24, max_bindings_per_bind_group: 1000, max_dynamic_uniform_buffers_per_pipeline_layout: 8, max_dynamic_storage_buffers_per_pipeline_layout: 4, max_sampled_textures_per_shader_stage: 16, max_samplers_per_shader_stage: 16, max_storage_buffers_per_shader_stage: 8, max_storage_buffers_in_vertex_stage: 8, max_storage_buffers_in_fragment_stage: 8, max_storage_textures_per_shader_stage: 4, max_storage_textures_in_vertex_stage: 4, max_storage_textures_in_fragment_stage: 4, max_uniform_buffers_per_shader_stage: 12, max_binding_array_elements_per_shader_stage: 0, max_binding_array_acceleration_structure_elements_per_shader_stage: 0, max_binding_array_sampler_elements_per_shader_stage: 0, max_uniform_buffer_binding_size: 65536, max_storage_buffer_binding_size: 134217728, max_vertex_buffers: 8, max_buffer_size: 268435456, max_vertex_attributes: 16, max_vertex_buffer_array_stride: 2048, max_inter_stage_shader_variables: 16, min_uniform_buffer_offset_alignment: 256, min_storage_buffer_offset_alignment: 256, max_color_attachments: 8, max_color_attachment_bytes_per_sample: 32, max_compute_workgroup_storage_size: 16384, max_compute_invocations_per_workgroup: 256, max_compute_workgroup_size_x: 256, max_compute_workgroup_size_y: 256, max_compute_workgroup_size_z: 64, max_compute_workgroups_per_dimension: 65535, max_immediate_size: 0, max_non_sampler_bindings: 1000000, max_task_workgroup_total_count: 0, max_task_workgroups_per_dimension: 0, max_mesh_workgroup_total_count: 0, max_mesh_workgroups_per_dimension: 0, max_task_invocations_per_workgroup: 0, max_task_invocations_per_dimension: 0, max_mesh_invocations_per_workgroup: 0, max_mesh_invocations_per_dimension: 0, max_task_payload_size: 0, max_mesh_output_vertices: 0, max_mesh_output_primitives: 0, max_mesh_output_layers: 0, max_mesh_multiview_view_count: 0, max_blas_primitive_count: 0, max_blas_geometry_count: 0, max_tlas_instance_count: 0, max_acceleration_structures_per_shader_stage: 0, max_buffers_and_acceleration_structures_per_shader_stage: 28, max_multiview_view_count: 0, max_ray_dispatch_count: 0, max_ray_recursion_depth: 0 }, dual_source_blending=true",
+    "[INFO] gpui_platform_web::platform: Browser graphics initialized successfully with BrowserWebGpu",
+    "[INFO] gpui_renderer_wgpu::wgpu_context: Browser graphics initialized: requested=WebGpu, selected=BrowserWebGpu, adapter=\"\", limits=Limits { max_texture_dimension_1d: 16384, max_texture_dimension_2d: 16384, max_texture_dimension_3d: 2048, max_texture_array_layers: 256, max_bind_groups: 4, max_bind_groups_plus_vertex_buffers: 24, max_bindings_per_bind_group: 1000, max_dynamic_uniform_buffers_per_pipeline_layout: 8, max_dynamic_storage_buffers_per_pipeline_layout: 4, max_sampled_textures_per_shader_stage: 16, max_samplers_per_shader_stage: 16, max_storage_buffers_per_shader_stage: 8, max_storage_buffers_in_vertex_stage: 8, max_storage_buffers_in_fragment_stage: 8, max_storage_textures_per_shader_stage: 4, max_storage_textures_in_vertex_stage: 4, max_storage_textures_in_fragment_stage: 4, max_uniform_buffers_per_shader_stage: 12, max_binding_array_elements_per_shader_stage: 0, max_binding_array_acceleration_structure_elements_per_shader_stage: 0, max_binding_array_sampler_elements_per_shader_stage: 0, max_uniform_buffer_binding_size: 65536, max_storage_buffer_binding_size: 134217728, max_vertex_buffers: 8, max_buffer_size: 268435456, max_vertex_attributes: 16, max_vertex_buffer_array_stride: 2048, max_inter_stage_shader_variables: 16, min_uniform_buffer_offset_alignment: 256, min_storage_buffer_offset_alignment: 256, max_color_attachments: 8, max_color_attachment_bytes_per_sample: 32, max_compute_workgroup_storage_size: 16384, max_compute_invocations_per_workgroup: 256, max_compute_workgroup_size_x: 256, max_compute_workgroup_size_y: 256, max_compute_workgroup_size_z: 64, max_compute_workgroups_per_dimension: 65535, max_immediate_size: 0, max_non_sampler_bindings: 1000000, max_task_workgroup_total_count: 0, max_task_workgroups_per_dimension: 0, max_mesh_workgroup_total_count: 0, max_mesh_workgroups_per_dimension: 0, max_task_invocations_per_workgroup: 0, max_task_invocations_per_dimension: 0, max_mesh_invocations_per_workgroup: 0, max_mesh_invocations_per_dimension: 0, max_task_payload_size: 0, max_mesh_output_vertices: 0, max_mesh_output_primitives: 0, max_mesh_output_layers: 0, max_mesh_multiview_view_count: 0, max_blas_primitive_count: 0, max_blas_geometry_count: 0, max_tlas_instance_count: 0, max_acceleration_structures_per_shader_stage: 0, max_buffers_and_acceleration_structures_per_shader_stage: 28, max_multiview_view_count: 0, max_ray_dispatch_count: 0, max_ray_recursion_depth: 0 }, dual_source_blending=true",
+    "[INFO] gpui_platform_web::platform: Browser graphics initialized successfully with BrowserWebGpu",
+    "[INFO] gpui_renderer_wgpu::wgpu_context: Browser graphics initialized: requested=WebGpu, selected=BrowserWebGpu, adapter=\"\", limits=Limits { max_texture_dimension_1d: 16384, max_texture_dimension_2d: 16384, max_texture_dimension_3d: 2048, max_texture_array_layers: 256, max_bind_groups: 4, max_bind_groups_plus_vertex_buffers: 24, max_bindings_per_bind_group: 1000, max_dynamic_uniform_buffers_per_pipeline_layout: 8, max_dynamic_storage_buffers_per_pipeline_layout: 4, max_sampled_textures_per_shader_stage: 16, max_samplers_per_shader_stage: 16, max_storage_buffers_per_shader_stage: 8, max_storage_buffers_in_vertex_stage: 8, max_storage_buffers_in_fragment_stage: 8, max_storage_textures_per_shader_stage: 4, max_storage_textures_in_vertex_stage: 4, max_storage_textures_in_fragment_stage: 4, max_uniform_buffers_per_shader_stage: 12, max_binding_array_elements_per_shader_stage: 0, max_binding_array_acceleration_structure_elements_per_shader_stage: 0, max_binding_array_sampler_elements_per_shader_stage: 0, max_uniform_buffer_binding_size: 65536, max_storage_buffer_binding_size: 134217728, max_vertex_buffers: 8, max_buffer_size: 268435456, max_vertex_attributes: 16, max_vertex_buffer_array_stride: 2048, max_inter_stage_shader_variables: 16, min_uniform_buffer_offset_alignment: 256, min_storage_buffer_offset_alignment: 256, max_color_attachments: 8, max_color_attachment_bytes_per_sample: 32, max_compute_workgroup_storage_size: 16384, max_compute_invocations_per_workgroup: 256, max_compute_workgroup_size_x: 256, max_compute_workgroup_size_y: 256, max_compute_workgroup_size_z: 64, max_compute_workgroups_per_dimension: 65535, max_immediate_size: 0, max_non_sampler_bindings: 1000000, max_task_workgroup_total_count: 0, max_task_workgroups_per_dimension: 0, max_mesh_workgroup_total_count: 0, max_mesh_workgroups_per_dimension: 0, max_task_invocations_per_workgroup: 0, max_task_invocations_per_dimension: 0, max_mesh_invocations_per_workgroup: 0, max_mesh_invocations_per_dimension: 0, max_task_payload_size: 0, max_mesh_output_vertices: 0, max_mesh_output_primitives: 0, max_mesh_output_layers: 0, max_mesh_multiview_view_count: 0, max_blas_primitive_count: 0, max_blas_geometry_count: 0, max_tlas_instance_count: 0, max_acceleration_structures_per_shader_stage: 0, max_buffers_and_acceleration_structures_per_shader_stage: 28, max_multiview_view_count: 0, max_ray_dispatch_count: 0, max_ray_recursion_depth: 0 }, dual_source_blending=true",
+    "[INFO] gpui_platform_web::platform: Browser graphics initialized successfully with BrowserWebGpu"
+  ]
+}

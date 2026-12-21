@@ -10,10 +10,13 @@ import {
   decl,
   keyword,
   length,
+  listScene,
   overflowScene,
   prepareScene,
   sceneArtifacts,
   sceneHtml,
+  textScene,
+  type SceneDecl,
   type SceneNode,
 } from "./fixturelib.js";
 
@@ -68,12 +71,34 @@ function equalAndPixel(hex: string): Json[] {
 }
 
 function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
+  // For the outline properties the unresolved fixture carries the exact `auto` value
+  // the cascade produces: the platform focus-ring appearance and accent color are
+  // unproven, so `auto` must stay unresolved rather than be guessed (CSS Basic User
+  // Interface 4 §4.3-4.4). Cells that carry their own unresolved value (such as the
+  // decoration thickness keywords) keep it; the outline fallback only applies when the
+  // cell does not name a value of its own.
+  const autoReasons: Record<string, string> = {
+    outlineStyle:
+      "outline-style auto draws the platform-dependent focus ring whose appearance is not proven",
+    outlineColor:
+      "outline-color auto computes to currentColor unless outline-style is auto; the platform accent color is not proven",
+  };
+  const cellValue = cell.value?.kind === "unresolved" ? cell.value : undefined;
+  const autoReason = autoReasons[cell.property ?? ""];
   const value = {
     kind: "unresolved",
-    text: `${cell.property}: unresolved fixture`,
-    reason: "cell fixture",
+    text: cellValue?.text ?? (autoReason ? "auto" : `${cell.property}: unresolved fixture`),
+    reason: cellValue?.reason ?? autoReason ?? "cell fixture",
+    ...(cellValue?.refinement ? { refinement: cellValue.refinement } : {}),
   };
-  const prepared = prepareScene(boxScene(), decl(cell.property ?? "width", value));
+  const scene = ["listStyleType", "listStylePosition", "listStyleImage"].includes(
+    cell.property ?? "",
+  )
+    ? listScene()
+    : cell.property === "textDecorationThickness"
+      ? textScene([decl("textDecorationLine", keyword("underline"))])
+      : boxScene();
+  const prepared = prepareScene(scene, decl(cell.property ?? "width", value));
   const artifacts = sceneArtifacts(prepared, VIEWS[0]);
   return {
     model: artifacts.model,
@@ -88,6 +113,106 @@ function unresolvedCell(cell: Cell): { model: Json; spec: Json } {
           { type: "rectColor", color: "#d97706" },
           { type: "rectColor", color: "#fff7ed" },
         ],
+      ),
+    },
+  };
+}
+
+const TEXT_DECORATION_LONGHANDS = new Set([
+  "textDecorationLine",
+  "textDecorationStyle",
+  "textDecorationColor",
+  "textDecorationThickness",
+]);
+
+function decorationDecl(property: string, value: Json, shorthand: string): SceneDecl {
+  return { property, value, source: `text-decoration:${shorthand};` };
+}
+
+function decorationThickness(keywordValue: string, shorthand: string): SceneDecl {
+  return decorationDecl(
+    "textDecorationThickness",
+    {
+      kind: "unresolved",
+      text: keywordValue,
+      reason:
+        keywordValue === "auto"
+          ? "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness"
+          : "text-decoration-thickness from-font requires first-available-font underline metrics",
+      refinement: { kind: "keyword", value: keywordValue },
+    },
+    shorthand,
+  );
+}
+
+function withoutDecorationLonghands(scene: SceneNode): SceneNode {
+  const target = findTarget(scene);
+  if (target) {
+    target.style = (target.style ?? []).filter(
+      (entry) => !TEXT_DECORATION_LONGHANDS.has(entry.property),
+    );
+  }
+  return scene;
+}
+
+function decorationInputCell(cell: Cell): { model: Json; spec: Json } | undefined {
+  const form = cell.name;
+  const shorthand =
+    form === "full"
+      ? "underline overline wavy #0080ff 0.125em"
+      : form === "line-only"
+        ? "underline"
+        : form === "none"
+          ? "none"
+          : undefined;
+  if (!shorthand) return undefined;
+  const declarations =
+    form === "full"
+      ? [
+          decorationDecl("textDecorationLine", keyword("underline overline"), shorthand),
+          decorationDecl("textDecorationStyle", keyword("wavy"), shorthand),
+          decorationDecl("textDecorationColor", color("#0080ff"), shorthand),
+          decorationDecl("textDecorationThickness", length(0.125, "em"), shorthand),
+        ]
+      : [
+          decorationDecl(
+            "textDecorationLine",
+            keyword(form === "none" ? "none" : "underline"),
+            shorthand,
+          ),
+          decorationDecl("textDecorationStyle", keyword("solid"), shorthand),
+          decorationDecl("textDecorationColor", color("#111111"), shorthand),
+          decorationThickness("auto", shorthand),
+        ];
+  const scene = textScene();
+  const target = findTarget(scene);
+  if (!target) throw new Error("text decoration input scene has no target");
+  target.style = [...(target.style ?? []), ...declarations];
+  const model = baseModel(scene);
+  const referenceScene = withoutDecorationLonghands(clone(scene));
+  const referenceTarget = findTarget(referenceScene);
+  referenceTarget?.style?.push(decl("textDecoration", keyword(shorthand)));
+  const baselineScene = withoutDecorationLonghands(clone(scene));
+  if (form === "none") {
+    findTarget(baselineScene)?.style?.push(decl("textDecorationLine", keyword("underline")));
+  }
+  const baselineHtml = sceneHtml(baselineScene, [], VIEWS[0]);
+  return {
+    model,
+    spec: {
+      cell: cell.id,
+      input: { fontScale: 1.5, unresolvedLabels: false },
+      views: standardViews(
+        model,
+        (view) => sceneHtml(referenceScene, [], view),
+        baselineHtml,
+        () => [
+          { type: "regionEqual", target: TARGET_STAGE, reference: REFERENCE_STAGE, tolerance: 2 },
+          { type: "regionsDiffer", reference: REFERENCE_STAGE, baseline: BASELINE_STAGE },
+        ],
+        [],
+        () => true,
+        { fontScale: 1.5, unresolvedLabels: false },
       ),
     },
   };
@@ -217,6 +342,7 @@ function roleScene(role: string): SceneNode {
         decl("width", length(160)),
         decl("height", length(100)),
         decl("fontSize", length(20)),
+        decl("fontFamily", keyword("serif")),
       ],
       children: [
         {
@@ -476,6 +602,16 @@ export function buildSpecialCell(
       ...unresolvedCell(cell),
       mapping: "adapter draws an explicit labelled unresolved placeholder",
     };
+  }
+  if (cell.group === "input") {
+    const built = decorationInputCell(cell);
+    if (built) {
+      return {
+        ...built,
+        mapping:
+          "CSS input decomposes the text-decoration shorthand into modeled longhands; the adapter paints those longhands and leaves font-dependent thickness unresolved",
+      };
+    }
   }
   if (cell.group === "when")
     return {

@@ -816,10 +816,277 @@ export default function App() {
 }
 
 #[test]
-fn typescript7_file_changes_refresh_the_snapshot_program() {
+fn compiler_tracks_strict_const_flow_and_rejects_non_json_or_reviver_false_positives() {
     let Some(workspace) = node_and_ts7_available() else {
         return;
     };
+    let project = temp_project_in_workspace(&workspace);
+    write_file(
+        project.path(),
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM"],"module":"ESNext","moduleResolution":"Bundler","strict":true},"include":["src/**/*.ts"]}"#,
+    );
+    write_file(
+        project.path(),
+        "src/guards.ts",
+        r#"export interface User { id: string; name: string; nick?: string }
+export interface Admin { role: "admin"; level: number }
+export function isUser(value: unknown): value is User {
+  return typeof value === "object" && value !== null && typeof (value as User).id === "string";
+}
+export function isAdmin(value: unknown): value is Admin {
+  return typeof value === "object" && value !== null && (value as Admin).role === "admin";
+}
+export function assertUser(value: unknown): asserts value is User {
+  if (!isUser(value)) throw new Error("invalid user");
+}
+export function decodeCustom(raw: string): User {
+  return { id: raw, name: raw };
+}
+"#,
+    );
+    write_file(
+        project.path(),
+        "src/session.ts",
+        r#"import { isUser, isAdmin, assertUser, decodeCustom, type User } from "./guards";
+
+export function strictConstGuard(): User | null {
+  const raw = localStorage.getItem("strict-const-guard");
+  if (!raw) return null;
+  const parsed: unknown = JSON.parse(raw);
+  if (!isUser(parsed)) return null;
+  return parsed;
+}
+
+export function strictConstAnnotated() {
+  const raw = localStorage.getItem("strict-const-annotated");
+  if (!raw) return null;
+  const user: User = JSON.parse(raw);
+  return user;
+}
+
+export function conditionalParseGuard() {
+  const raw = localStorage.getItem("cond-parse-guard");
+  const parsed = raw ? JSON.parse(raw) : null;
+  if (isUser(parsed)) return parsed;
+  return null;
+}
+
+export function conditionalAnnotated() {
+  const raw = localStorage.getItem("cond-annotated");
+  const user: User | null = raw ? JSON.parse(raw) : null;
+  return user;
+}
+
+export function asUnknownThenGuard() {
+  const raw = localStorage.getItem("as-unknown-guard");
+  if (!raw) return null;
+  const parsed = JSON.parse(raw) as unknown;
+  if (isUser(parsed)) return parsed;
+  return null;
+}
+
+export function assertsGuard() {
+  const raw = localStorage.getItem("asserts-guard");
+  if (!raw) return null;
+  const parsed: unknown = JSON.parse(raw);
+  assertUser(parsed);
+  return parsed;
+}
+
+export function returnTypeParse(): User | null {
+  const raw = localStorage.getItem("return-type-parse");
+  if (!raw) return null;
+  return JSON.parse(raw);
+}
+
+export function typedRawGuard() {
+  const raw: string | null = localStorage.getItem("typed-raw-guard");
+  if (!raw) return null;
+  const parsed: unknown = JSON.parse(raw);
+  if (isUser(parsed)) return parsed;
+  return null;
+}
+
+export function writerVariants(user: User, maybeUser: User | null, unknownData: unknown) {
+  const payload = JSON.stringify(user);
+  localStorage.setItem("alias-write", payload);
+  let mutablePayload = JSON.stringify(user);
+  localStorage.setItem("mutable-write", mutablePayload);
+  localStorage.setItem("nonnull-write", JSON.stringify(maybeUser!));
+  localStorage.setItem("as-write", JSON.stringify(unknownData as User));
+}
+
+export function falsePositives() {
+  const revivedAnnotated: User = JSON.parse(localStorage.getItem("revived-annotated")!, (_k, v) => v);
+  const revivedAs = JSON.parse(localStorage.getItem("revived-as")!, (_k, v) => v) as User;
+  const decoded: User = decodeCustom(localStorage.getItem("custom-decode")!);
+  const built: User = { id: localStorage.getItem("embedded-field") ?? "", name: "Anon" };
+  const bareRaw: string | null = localStorage.getItem("bare-typed-raw");
+  let mutableRaw = localStorage.getItem("mutable-raw");
+  if (mutableRaw) {
+    const parsed: unknown = JSON.parse(mutableRaw);
+    if (isUser(parsed)) return parsed;
+  }
+  const conflictRaw = localStorage.getItem("conflict-guards");
+  if (conflictRaw) {
+    const parsed: unknown = JSON.parse(conflictRaw);
+    if (isUser(parsed) || isAdmin(parsed)) return parsed;
+  }
+  return [revivedAnnotated, revivedAs, decoded, built, bareRaw];
+}
+
+export function hasSession(): boolean {
+  return localStorage.getItem("presence-check") !== null;
+}
+
+export function shadowedJsonRead() {
+  const JSON = { parse: (_raw: string): User => ({ id: "1", name: "shadow" }) };
+  const user: User = JSON.parse(localStorage.getItem("shadow-json-read")!);
+  return user;
+}
+"#,
+    );
+
+    let mut oracle = start_oracle(project.path());
+    let rows = oracle
+        .inspect_program_files(&[], false)
+        .expect("program inspection");
+    let row = rows
+        .iter()
+        .find(|row| {
+            row.file
+                .as_deref()
+                .is_some_and(|file| file == Path::new("src/session.ts"))
+        })
+        .unwrap_or_else(|| panic!("session row: {rows:?}"));
+
+    let read_for = |key: &str| {
+        row.session_reads
+            .iter()
+            .find(|read| read.key.as_deref() == Some(key))
+            .unwrap_or_else(|| panic!("read fact for {key}: {:?}", row.session_reads))
+    };
+
+    for (key, expected_shape, expected_proof) in [
+        (
+            "strict-const-guard",
+            "object",
+            m::SessionShapeProofKind::TypeGuard,
+        ),
+        (
+            "strict-const-annotated",
+            "object",
+            m::SessionShapeProofKind::AnnotatedBinding,
+        ),
+        (
+            "cond-parse-guard",
+            "object",
+            m::SessionShapeProofKind::TypeGuard,
+        ),
+        (
+            "cond-annotated",
+            "union",
+            m::SessionShapeProofKind::AnnotatedBinding,
+        ),
+        (
+            "as-unknown-guard",
+            "object",
+            m::SessionShapeProofKind::TypeGuard,
+        ),
+        (
+            "asserts-guard",
+            "object",
+            m::SessionShapeProofKind::TypeGuard,
+        ),
+        (
+            "return-type-parse",
+            "union",
+            m::SessionShapeProofKind::ReturnType,
+        ),
+        (
+            "typed-raw-guard",
+            "object",
+            m::SessionShapeProofKind::TypeGuard,
+        ),
+    ] {
+        let read = read_for(key);
+        assert_eq!(
+            read.consumer_shape
+                .as_ref()
+                .and_then(|shape| shape.get("kind"))
+                .and_then(Value::as_str),
+            Some(expected_shape),
+            "{key} shape: {read:?}"
+        );
+        assert_eq!(
+            read.consumer_shape_proof.as_ref().map(|proof| proof.kind),
+            Some(expected_proof),
+            "{key} proof: {read:?}"
+        );
+    }
+
+    for unproven_key in [
+        "revived-annotated",
+        "revived-as",
+        "custom-decode",
+        "embedded-field",
+        "bare-typed-raw",
+        "mutable-raw",
+        "conflict-guards",
+        "presence-check",
+        "shadow-json-read",
+    ] {
+        let read = read_for(unproven_key);
+        assert_eq!(
+            read.consumer_shape
+                .as_ref()
+                .and_then(|shape| shape.get("kind"))
+                .and_then(Value::as_str),
+            Some("string"),
+            "{unproven_key} stays opaque string: {read:?}"
+        );
+        assert!(
+            read.consumer_shape_proof.is_none(),
+            "{unproven_key} must carry no proof: {read:?}"
+        );
+    }
+
+    for proven_write in ["alias-write", "nonnull-write", "as-write"] {
+        let write = row
+            .session_writes
+            .iter()
+            .find(|write| write.key == proven_write)
+            .unwrap_or_else(|| panic!("{proven_write} write fact: {:?}", row.session_writes));
+        assert_eq!(
+            write.value_shape["kind"], "object",
+            "{proven_write} must preserve narrowed User object shape: {write:?}"
+        );
+    }
+    assert!(
+        row.session_writes
+            .iter()
+            .all(|write| write.key != "mutable-write"),
+        "mutable let payload must not produce a writer proof: {:?}",
+        row.session_writes
+    );
+}
+
+#[test]
+fn typescript71_file_notifications_refresh_the_snapshot_program() {
+    let Some(workspace) = node_and_ts7_available() else {
+        return;
+    };
+    let compiler_package: Value = serde_json::from_slice(
+        &fs::read(workspace.join("node_modules/typescript/package.json"))
+            .expect("workspace TypeScript package"),
+    )
+    .expect("workspace TypeScript package json");
+    assert_eq!(
+        compiler_package["version"].as_str(),
+        Some("7.1.2"),
+        "this regression test covers the real TypeScript 7.1.2 stable API install"
+    );
     let project = temp_project_in_workspace(&workspace);
     write_file(
         project.path(),
@@ -858,7 +1125,7 @@ fn typescript7_file_changes_refresh_the_snapshot_program() {
     assert_eq!(
         second["inputTypes"][0]["type"].as_str(),
         Some("number"),
-        "the file change must refresh the installed TypeScript 7 snapshot program: {second:?}"
+        "the file notification must refresh the 7.1 snapshot program: {second:?}"
     );
 }
 

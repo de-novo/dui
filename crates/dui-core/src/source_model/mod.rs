@@ -44,6 +44,11 @@ pub struct SourceModel {
     /// Effective document typography extracted from a bundled stylesheet, when proven.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub document_style: Option<DocumentStyle>,
+    /// Occurrence-specific proof that two intrinsic source elements are direct parent and
+    /// child in one emitted initial document. Expansion may use this only for the exact
+    /// route, build and pre-script state the evidence names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub document_ancestry: Vec<DocumentAncestryProof>,
     /// Shared built-CSS cascade evidence used by expansion-time per-instance proofs.
     /// Rules are stored once here and declarations reference them by id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -221,8 +226,32 @@ pub struct FontSizeMinimums {
     pub logical_px: u32,
 }
 
+/// The kind of scroll indicator the expansion environment uses. Classic scroll
+/// indicators consume layout space in a gutter; overlay scroll indicators paint over
+/// the content and reserve no layout space (CSS Overflow 3 §5.2).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ScrollbarType {
+    Classic,
+    Overlay,
+}
+
+/// Scroll-indicator facts of one expansion environment. `type` alone does not prove a
+/// thickness: each classic thickness is recorded separately because `auto` and `thin`
+/// are UA-defined values. Overlay scrollbars reserve no space regardless of thickness.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ScrollbarEnvironment {
+    #[serde(rename = "type")]
+    pub kind: ScrollbarType,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_thickness: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thin_thickness: Option<f64>,
+}
+
 /// Environment facts recorded in an expanded artifact.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExpansionEnvironment {
     /// The resolved BCP 47 language tag, or JSON null when no usable language exists.
@@ -231,6 +260,11 @@ pub struct ExpansionEnvironment {
     /// Effective reference-engine font-size minimums used by expansion, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font_minimums: Option<FontSizeMinimums>,
+    /// Scroll-indicator type and classic thicknesses, when the environment proves them.
+    /// Absent means the type itself is unknown; a missing classic thickness means that
+    /// width value's thickness is unknown even when the type is classic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scrollbar: Option<ScrollbarEnvironment>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -307,6 +341,79 @@ pub struct Screen {
     pub layout_chain: Vec<String>,
     pub origin: Origin,
     pub location: Location,
+}
+
+/// The identity mechanism behind document-ancestry evidence. Version 1 accepts only an
+/// explicit element mapping emitted with the build; matching ids, text or subtree shape are
+/// not identity evidence.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DocumentAncestryIdentity {
+    BuildElementMapping,
+}
+
+/// One proof-critical build input bound into document-ancestry evidence.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryBuildInput {
+    /// Project-relative path with `/` separators.
+    pub path: String,
+    /// Lowercase hex SHA-256 of the exact bytes the build used or emitted.
+    pub sha256: String,
+}
+
+/// Build inputs and outputs bound into one document-ancestry proof.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryBuild {
+    /// Lowercase hex SHA-256 of the exact build identifier bytes. The shell that stages the
+    /// evidence verifies them before the proof enters the model.
+    pub id_sha256: String,
+    /// Lowercase hex SHA-256 of the archived element-mapping artifact bytes.
+    pub mapping_sha256: String,
+    /// Proof-critical build inputs, sorted by path. A shell may require this set to be the
+    /// complete extraction input set when the proof is first staged.
+    pub inputs: Vec<DocumentAncestryBuildInput>,
+}
+
+/// One endpoint of a proven document edge. `element` is the source element id resolved
+/// from build element mapping; `document` is the element's occurrence-specific XPath in
+/// the emitted initial document.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryEndpoint {
+    pub element: String,
+    pub document: String,
+}
+
+/// Occurrence-specific proof that `parent` is the direct document parent of `child` in a
+/// particular emitted initial document. The evidence is scoped to one application root,
+/// concrete route, build, output digest and pre-script input state. It never licenses the
+/// same projection after hydration or in another state.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DocumentAncestryProof {
+    pub identity: DocumentAncestryIdentity,
+    /// Project-relative application root, or `.` for the project root.
+    pub app: String,
+    /// Concrete route whose emitted document carries the proof.
+    pub route: String,
+    /// Selected pre-script source-input state. The proof is not reusable for any other state.
+    pub initial_state: String,
+    /// Project-relative emitted HTML output the mapping describes.
+    pub output: String,
+    /// Lowercase hex SHA-256 of the emitted HTML bytes.
+    pub document_sha256: String,
+    pub build: DocumentAncestryBuild,
+    pub parent: DocumentAncestryEndpoint,
+    pub child: DocumentAncestryEndpoint,
+    /// Static element instance path from the component root through the child endpoint.
+    /// Version 1 is intentionally narrow: every step must be a statically present element
+    /// in one component definition, and expansion must still find exactly one occurrence.
+    pub source_instance_path: Vec<String>,
+    /// Complete document element path for the proven edge, outermost first. For a direct
+    /// edge this is exactly the parent endpoint followed by the child endpoint.
+    pub document_path: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -838,6 +945,108 @@ pub struct GeneratedText {
     pub after: Option<GeneratedString>,
 }
 
+/// Where a list item's marker box participates in inline layout (CSS Lists 3 §3.5).
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum ListMarkerPosition {
+    Inside,
+    Outside,
+    Unresolved { reason: String },
+}
+
+/// The contents of a list item's marker box (CSS Lists 3 §3.2). The text is the
+/// counter-style representation including its prefix and suffix. An image reuses the
+/// model's image style value, including whatever intrinsic-resource evidence expansion
+/// proved; missing dimensions are absent, never zeroes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum ListMarkerContent {
+    None,
+    Text {
+        text: String,
+        /// Predefined Counter Styles 3 style that generated this text. Absent for
+        /// literal `content` strings, even when their text happens to be the same.
+        /// Symbolic counter identity is layout evidence because the UA may render those
+        /// styles with a UA-chosen image or font rather than the element's font.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        counter_style: Option<String>,
+    },
+    Image {
+        image: Box<StyleValue>,
+    },
+    Unresolved {
+        reason: String,
+    },
+}
+
+/// The text style of a list marker. Values are the marker pseudo-element's computed
+/// values after the user-agent `::marker` rules and applicable author `::marker` rules;
+/// they are not raw declarations for a renderer to cascade again.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum ListMarkerFont {
+    Resolved(Box<ListMarkerFontResolved>),
+    Unresolved { reason: String },
+}
+
+/// The resolved computed font values of a list marker pseudo-element. Boxing the
+/// values in `ListMarkerFont::Resolved` keeps the marker enum compact while the wire
+/// representation remains the same flat object.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ListMarkerFontResolved {
+    pub family: StyleValue,
+    pub size: StyleValue,
+    pub weight: StyleValue,
+    pub style: StyleValue,
+    pub letter_spacing: StyleValue,
+    pub line_height: StyleValue,
+    pub white_space: StyleValue,
+    pub text_transform: StyleValue,
+    pub variant_numeric: StyleValue,
+}
+
+/// A list item's generated marker box. This is element-level generated content, never
+/// a DOM child: inserting it into `children` would change sibling paths, `:empty`, and
+/// the source text inventory. All three facets are explicit so a renderer never falls
+/// back to raw list-style CSS. Old models simply lack this optional field.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ListMarker {
+    pub position: ListMarkerPosition,
+    pub content: ListMarkerContent,
+    pub font: ListMarkerFont,
+    /// The marker text color when expansion proved it; absent means the marker uses the
+    /// originating element's color. An unresolved color never becomes a guessed paint.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<StyleValue>,
+    pub location: Location,
+}
+
+/// Identity of an external component boundary omitted from a proven box-free document
+/// projection. The element is evidence about the source boundary, not a layout child.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OmittedComponentAncestor {
+    pub id: String,
+    pub tag: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub module: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    pub location: Location,
+}
+
 /// A platform element or a component the model does not describe.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -877,9 +1086,209 @@ pub struct Element {
     /// Expansion-only literal text from compiled ::before and ::after rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated_text: Option<Box<GeneratedText>>,
+    /// Expansion-only marker box evidence for a list item (CSS Lists 3). Absent in
+    /// models written before marker modeling and on elements that are not list items.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub marker: Option<Box<ListMarker>>,
+    /// External component boundaries between this element and its proven document parent
+    /// that expansion omitted because occurrence-specific document-ancestry evidence proved
+    /// they produce no element in that initial document. Source extraction never writes it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub omitted_component_ancestors: Vec<OmittedComponentAncestor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
+    /// Shadow-root evidence attached to this element at the documented observation time.
+    /// `children` remains the host's light-tree child list. It is not the flattened tree:
+    /// a reader that supports this additive feature must use the root's slot assignment
+    /// and scoped-tree evidence instead of treating light children as rendered content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow_root: Option<Box<ShadowRoot>>,
     pub location: Location,
+}
+
+/// Whether a shadow root exposes its tree to outside DOM access. A closed root is still
+/// rendering evidence; its omitted content is unknown, never empty.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowRootMode {
+    Open,
+    Closed,
+}
+
+/// The shadow root's slot assignment mode at the observation time (WHATWG DOM).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowSlotAssignment {
+    Named,
+    Manual,
+}
+
+/// How much of the shadow tree this evidence represents. The two projection variants are
+/// exact visual facts proved at extraction time; `represented` is complete structure whose
+/// scoped rendering may still be unsupported by a reader, and `omitted` is explicitly
+/// unknown rather than empty.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowRootProjection {
+    Represented,
+    DefaultSlot,
+    EmptyLiveRegion,
+    Omitted,
+}
+
+/// Why shadow-tree content is omitted.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowRootOmission {
+    Closed,
+    Truncated,
+    Unsupported,
+}
+
+/// Versioned shadow-root evidence attached to a host element.
+///
+/// `children` is the shadow root's own child list when fully represented. It is not part
+/// of the host element's light-tree `children`. `slots` records direct assignment in
+/// shadow-tree order; fallback content remains the slot element's ordinary children.
+/// `styleSheets` is ordered as the root's final CSS style sheets: tree-order style/link
+/// sheets first, then adopted sheets in array order (CSSOM 1 §6.2). No sheet in this list
+/// applies outside its root without implementing the shadow cascade contract.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowRoot {
+    pub version: u32,
+    pub mode: ShadowRootMode,
+    pub slot_assignment: ShadowSlotAssignment,
+    pub projection: ShadowRootProjection,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub omitted_cause: Option<ShadowRootOmission>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub children: Option<Vec<Node>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slots: Option<Vec<ShadowSlot>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_sheets: Option<Vec<ShadowStyleSheet>>,
+}
+
+/// Direct slottable assignment for one slot at the observation time. Nested slot
+/// redistribution is derived by consumers through the nested root's own slot records.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowSlot {
+    /// Node identifier of the `slot` element in this root's represented tree.
+    pub slot: String,
+    /// The slot's normalized name. The empty string is the default slot.
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assigned: Vec<ShadowAssignedNode>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowAssignedNodeKind {
+    Element,
+    Text,
+}
+
+/// One assigned slottable. `node` is the identifier of the direct light child when that
+/// child has visible model content. An empty text slottable has no box but still suppresses
+/// fallback content, so it is recorded as kind `text` without a node reference.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowAssignedNode {
+    pub kind: ShadowAssignedNodeKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowStyleSheetKind {
+    Style,
+    Link,
+    Adopted,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ShadowStyleSheetStatus {
+    Readable,
+    Failed,
+    Unreadable,
+}
+
+/// One CSS style sheet in a shadow root's final style-sheet order. `cssText` is the CSSOM
+/// serialization at the observation time, bounded by the producing extractor; it is
+/// evidence, not executable input. `owner` identifies the style or link element in this
+/// root's represented tree. Constructed/adopted sheets have no owner element.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ShadowStyleSheet {
+    pub kind: ShadowStyleSheetKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub href: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disabled: bool,
+    pub status: ShadowStyleSheetStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub css_text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+impl Element {
+    /// The conservative visual child view available to consumers that do not implement
+    /// the WHATWG flat tree. Only the exact `default-slot` proof preserves light children
+    /// through a shadow host. An explicitly empty represented tree and the narrow
+    /// empty-live-region proof render no light children, while every other shadow host is
+    /// an unresolved unknown whose light children must not supply layout or rendering
+    /// evidence. This is not a general flat-tree traversal.
+    pub fn visual_children(&self) -> &[Node] {
+        if self.light_children_are_rendered() {
+            &self.children
+        } else {
+            &[]
+        }
+    }
+
+    /// Whether the exact default-slot proof makes the light children the
+    /// rendered flat-tree children in unchanged order.
+    pub fn light_children_are_rendered(&self) -> bool {
+        self.shadow_root
+            .as_ref()
+            .is_none_or(|root| root.projection == ShadowRootProjection::DefaultSlot)
+    }
+
+    /// Whether the shadow evidence proves that the host paints no shadow or
+    /// light-child content. This covers only an explicitly empty represented
+    /// tree without scoped sheets and the narrow visually empty live-region proof.
+    pub fn shadow_tree_is_visually_empty(&self) -> bool {
+        self.shadow_root
+            .as_ref()
+            .is_some_and(|root| match root.projection {
+                ShadowRootProjection::EmptyLiveRegion => true,
+                ShadowRootProjection::Represented => {
+                    root.children.as_ref().is_some_and(Vec::is_empty)
+                        && root.style_sheets.as_ref().is_some_and(Vec::is_empty)
+                }
+                _ => false,
+            })
+    }
+
+    /// Whether a shadow root exists but its rendered content is not proven by
+    /// the narrow consumer contract. Such a host is never a visually empty
+    /// leaf.
+    pub fn shadow_tree_is_unresolved(&self) -> bool {
+        self.shadow_root.is_some()
+            && !self.light_children_are_rendered()
+            && !self.shadow_tree_is_visually_empty()
+    }
 }
 
 /// A platform-neutral element kind, independent of the source tag spelling.
@@ -2379,6 +2788,8 @@ pub enum StyleProperty {
     BoxSizing,
     GridTemplateColumns,
     GridTemplateRows,
+    /// CSS Grid 1 §7.3 grid-template-areas: `none` or a rectangular named area matrix.
+    GridTemplateAreas,
     GridAutoFlow,
     GridAutoColumns,
     GridAutoRows,
@@ -2447,6 +2858,112 @@ pub enum StyleProperty {
     /// concept covers native clipping inputs (rounded-rect bounds clipping, layer masks,
     /// clip shapes). Clipping never changes layout; hit testing is clipped with paint.
     ClipShape,
+    /// CSS Scrollbars Styling 1 scrollbar-width: the thickness of the scroll
+    /// indicators on a scroll container (`auto`, `thin` or `none`). The same
+    /// on-screen concept covers native scroll-indicator visibility and thickness.
+    ScrollbarWidth,
+    /// CSS Scrollbars Styling 1 scrollbar-color: `auto` or the thumb and track
+    /// colors of the scroll indicators on a scroll container. The colors inherit.
+    ScrollbarColor,
+    /// CSS Overflow 3 scrollbar-gutter: whether space is reserved for the
+    /// inline-axis scroll indicator (`auto`, `stable` or `stable both-edges`).
+    ScrollbarGutter,
+    /// Resolved glyph-shaping feature settings as a sorted, de-duplicated map. Web
+    /// `font-variant-*` and `font-feature-settings` inputs both resolve into this single
+    /// concept (CSS Fonts 4 §6–7); platform shaping-feature controls express the same
+    /// on-screen meaning.
+    FontFeatures,
+    /// Resolved font variation axis settings as a sorted, de-duplicated map. Low-level
+    /// axis settings and the variation effects of font selection properties resolve into
+    /// this single concept (CSS Fonts 4 §7–8).
+    FontVariationAxes,
+    /// CSS Text Decoration text-decoration-color: the color of underline, overline and
+    /// line-through ink originating from this element. Decoration ink is paint-only.
+    TextDecorationColor,
+    /// CSS Text Decoration text-decoration-style: solid, double, dotted, dashed or wavy
+    /// decoration ink. The same on-screen concept covers native underline stroke patterns.
+    TextDecorationStyle,
+    /// CSS Text Decoration text-decoration-thickness: the stroke thickness of decoration
+    /// ink. Font-dependent automatic values stay unresolved until font metrics prove them.
+    TextDecorationThickness,
+    /// CSS Text Decoration text-underline-offset: the outward or inward offset of underline
+    /// ink from its zero position. Decoration ink is paint-only.
+    TextUnderlineOffset,
+    /// CSS Text Decoration text-underline-position: the zero position and horizontal side
+    /// selection for underline ink. Decoration ink is paint-only.
+    TextUnderlinePosition,
+    /// CSS Text Decoration text-decoration-skip-ink: whether underline and overline ink is
+    /// interrupted where it would cross glyph ink. Decoration ink is paint-only.
+    TextDecorationSkipInk,
+    /// SVG 2 §13.4.1 fill: the paint inside the outline of a vector shape or text glyph.
+    /// The same on-screen concept as a native vector drawable fill color, a shape-layer
+    /// fill or a path fill paint. `none` paints nothing; a solid color paints uniformly;
+    /// paint servers (`url()` references) and `context-fill`/`context-stroke` stay
+    /// unresolved with a precise reason because the model does not represent the
+    /// referenced paint server. Painting never changes the element's CSS boxes.
+    FillPaint,
+    /// SVG 2 §13.4.3 fill-opacity: the alpha multiplier of the interior paint, clamped
+    /// to [0, 1] at computed-value time. The same concept as a native fill alpha.
+    FillOpacity,
+    /// SVG 2 §13.5.1 stroke: the paint along the outline of a vector shape or text
+    /// glyph, with the same value space and unresolved bounds as [`StyleProperty::FillPaint`].
+    StrokePaint,
+    /// SVG 2 §13.5.3 stroke-width: the thickness of the painted outline as a length.
+    /// Unitless numbers convert to absolute user-unit lengths (SVG 2 §13.5.3 computed
+    /// value); percentages stay symbolic against the normalized diagonal of the current SVG viewport.
+    StrokeWidth,
+    /// SVG 2 §13.5.4 stroke-linecap: the shape painted at open stroke ends.
+    StrokeLineCap,
+    /// SVG 2 §13.5.5 stroke-linejoin: the shape painted at stroke corners.
+    StrokeLineJoin,
+    /// SVG 2 §13.5.5 stroke-miterlimit: the miter extent limit as a multiple of the
+    /// stroke width; beyond it a miter join falls back to bevel.
+    StrokeMiterlimit,
+    /// SVG 2 §13.5.6 stroke-dasharray: the alternating on/off dash pattern along the
+    /// outline, or `none` for a continuous stroke. Entries are lengths; unitless numbers
+    /// convert to absolute user-unit lengths like the stroke width.
+    StrokeDashArray,
+    /// SVG 2 §13.5.6 stroke-dashoffset: the distance into the dash pattern where the
+    /// stroke starts.
+    StrokeDashOffset,
+    /// SVG 2 §13.5.2 stroke-opacity: the alpha multiplier of the outline paint, clamped
+    /// to [0, 1] at computed-value time.
+    StrokeOpacity,
+    /// CSS 2.1 §17.5.2 table-layout: whether a table uses the automatic or fixed
+    /// table width algorithm.
+    TableLayout,
+    /// CSS 2.1 §17.6.1 border-spacing: horizontal and vertical spacing between
+    /// adjoining cell borders in the separated borders model.
+    BorderSpacing,
+    /// Replaced-content fitting inside the element's content box: stretch to fill,
+    /// scale by aspect ratio to fit inside or cover, keep the natural size, or scale
+    /// down only when needed (CSS Images 3 §4.5). The same on-screen concept appears
+    /// in native image scale types, content modes and box-fit values. Fitting never
+    /// changes the element's layout box.
+    ReplacedContentFit,
+    /// Replaced-content alignment inside the element's content box after fitting
+    /// (CSS Images 3 §4.6). Percentages resolve against the free space on each axis,
+    /// so the same value covers native fit alignment and content-mode positions.
+    /// Positioning never changes the element's layout box.
+    ReplacedContentPosition,
+    /// Inline overflow truncation at the end line-box edge of a block container. `clip`
+    /// clips the overflowing inline content; `ellipsis` hides end-edge grapheme clusters
+    /// and atomic inline-level boxes as needed and places the shared overflow ellipsis
+    /// beside the remaining content (CSS Overflow 3 §text-overflow). A custom string is
+    /// part of the same concept but remains unresolved unless font glyph coverage proves it.
+    InlineTruncation,
+    /// CSS Basic User Interface 4 outline-color: the color of the outline painted around
+    /// the element outside its border box. Platform- or inversion-dependent forms stay
+    /// unresolved until their appearance is proven.
+    OutlineColor,
+    /// CSS Basic User Interface 4 outline-style: whether and in which pattern the outline
+    /// ring is painted. Outlines never affect layout.
+    OutlineStyle,
+    /// CSS Basic User Interface 4 outline-width: the thickness of the outline ring.
+    OutlineWidth,
+    /// CSS Basic User Interface 4 outline-offset: the signed distance from the border-box
+    /// edge at which the outline ring is drawn.
+    OutlineOffset,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -2467,6 +2984,19 @@ pub enum StyleValue {
         preferred: Length,
         max: Length,
     },
+    /// A typed CSS math-function expression whose result is a length or a
+    /// length-resolving percentage. Subtraction and division are represented
+    /// with the specification's Negate and Invert operator nodes.
+    LengthExpression {
+        expression: LengthExpressionNode,
+    },
+    /// Horizontal and vertical border spacing in the separated table borders model
+    /// (CSS 2.1 §17.6.1). Literal lengths are dimension leaves so calculations keep
+    /// the same typed tree as other length math.
+    BorderSpacing {
+        horizontal: LengthExpressionNode,
+        vertical: LengthExpressionNode,
+    },
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
     /// computed-value serialization when a color was computed in a non-sRGB
     /// interpolation space; it is evidence for CSS renderers, while `value`
@@ -2486,6 +3016,22 @@ pub enum StyleValue {
     /// Ordered grid track definitions.
     Tracks {
         tracks: Vec<GridTrack>,
+    },
+    /// Rectangular matrix of named grid areas and unnamed null cells (`None`) per
+    /// CSS Grid 1 §7.3. Every named area covers a single filled rectangle.
+    GridAreas {
+        rows: Vec<Vec<Option<String>>>,
+    },
+    /// Named grid-line or named-area placement per CSS Grid 1 §8.3:
+    /// `<custom-ident>` (`index: None, span: false`),
+    /// `<integer> <custom-ident>` (`index: Some(n), span: false`), or
+    /// `span <integer>? <custom-ident>` (`span: true`).
+    GridLine {
+        name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        index: Option<i32>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        span: bool,
     },
     /// Ordered paint-time transform operations. They do not move the layout box.
     Transforms {
@@ -2527,6 +3073,43 @@ pub enum StyleValue {
     ClipShape {
         clips: Vec<ClipShapeClip>,
     },
+    /// Scroll-indicator thumb and track colors. Both colors use the same sRGB
+    /// representation as [`StyleValue::Color`]; the optional CSS strings retain exact
+    /// computed-value serializations for CSS renderers.
+    ScrollbarColor {
+        thumb: String,
+        #[serde(default, rename = "thumbCss", skip_serializing_if = "Option::is_none")]
+        thumb_css: Option<String>,
+        track: String,
+        #[serde(default, rename = "trackCss", skip_serializing_if = "Option::is_none")]
+        track_css: Option<String>,
+    },
+    /// Sorted, de-duplicated glyph-shaping feature settings. Tags and values follow
+    /// OpenType feature semantics; the list order is canonical and does not itself
+    /// encode precedence.
+    FontFeatures {
+        settings: Vec<FontFeatureSetting>,
+    },
+    /// Sorted, de-duplicated font variation axis settings. Values are requests before
+    /// font-specific clamping; shaping proves support and clamps against the selected font.
+    FontVariationAxes {
+        axes: Vec<FontVariationAxis>,
+    },
+    /// The alternating on/off lengths of a stroked outline's dash pattern (SVG 2
+    /// §13.5.6). Odd-count lists are the written pattern; the doubling that makes the
+    /// pattern even is a painting-time repetition of this same list, not model data.
+    /// Entries are nonnegative lengths; percentages stay symbolic against the normalized
+    /// diagonal of the current SVG viewport.
+    DashPattern {
+        dashes: Vec<Length>,
+    },
+    /// A two-axis alignment point. `alignment` is the fraction of the positioning
+    /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
+    /// offset. This is the `<position>` value reduced to axes.
+    Position {
+        x: FillAxisPosition,
+        y: FillAxisPosition,
+    },
     /// A design token, with its value when the adapter resolved it.
     Token {
         token: String,
@@ -2541,6 +3124,43 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// One glyph-shaping feature setting. `tag` is exactly four printable ASCII bytes.
+/// A zero value disables the feature; positive values enable it, with values above
+/// one selecting among non-boolean feature alternatives where the font defines them.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontFeatureSetting {
+    pub tag: String,
+    pub value: u32,
+}
+
+/// Why a variation axis participates in the resolved axis map. The distinction is
+/// resolution evidence, not a separate visual concept: explicit axis settings are
+/// strict shaping requests, while font-matching and optical-size values are applied
+/// only when the selected font proves the corresponding axis.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FontVariationAxisOrigin {
+    /// The axis value is implied by font selection properties such as weight, width or style.
+    FontMatching,
+    /// The axis value is implied by the optical-sizing control.
+    OpticalSizing,
+    /// The axis value is an explicit low-level or platform-native axis setting.
+    Explicit,
+}
+
+/// One font variation axis setting. `tag` is exactly four printable ASCII bytes.
+/// The value is finite and may be fractional or negative. Entries are sorted by tag
+/// and a tag appears at most once in one axis map.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontVariationAxis {
+    pub tag: String,
+    #[serde(serialize_with = "number")]
+    pub value: f64,
+    pub origin: FontVariationAxisOrigin,
 }
 
 /// One grid track in a `tracks` value.
@@ -3072,6 +3692,91 @@ pub struct Length {
     pub unit: LengthUnit,
 }
 
+/// One node in a typed length calculation tree (CSS Values and Units 4 §10.10).
+/// Leaf dimensions keep their source unit so layout can resolve viewport,
+/// font-relative, container-query and percentage bases with element-specific
+/// evidence. `Number` leaves are the unitless operands required by products
+/// and inversions.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum LengthExpressionNode {
+    Dimension {
+        #[serde(serialize_with = "number")]
+        value: f64,
+        unit: LengthUnit,
+    },
+    Number {
+        #[serde(serialize_with = "number")]
+        value: f64,
+    },
+    Sum {
+        terms: Vec<LengthExpressionNode>,
+    },
+    Negate {
+        value: Box<LengthExpressionNode>,
+    },
+    Product {
+        factors: Vec<LengthExpressionNode>,
+    },
+    Invert {
+        value: Box<LengthExpressionNode>,
+    },
+    Min {
+        values: Vec<LengthExpressionNode>,
+    },
+    Max {
+        values: Vec<LengthExpressionNode>,
+    },
+    Clamp {
+        min: Box<LengthExpressionNode>,
+        preferred: Box<LengthExpressionNode>,
+        max: Box<LengthExpressionNode>,
+    },
+}
+
+impl LengthExpressionNode {
+    /// Calls `visit` with the value and unit of every dimension leaf in depth-first order.
+    pub fn dimensions(&self, visit: &mut impl FnMut(f64, LengthUnit)) {
+        match self {
+            Self::Dimension { value, unit } => visit(*value, *unit),
+            Self::Number { .. } => {}
+            Self::Sum { terms } => {
+                for term in terms {
+                    term.dimensions(visit);
+                }
+            }
+            Self::Negate { value } | Self::Invert { value } => value.dimensions(visit),
+            Self::Product { factors } => {
+                for factor in factors {
+                    factor.dimensions(visit);
+                }
+            }
+            Self::Min { values } | Self::Max { values } => {
+                for value in values {
+                    value.dimensions(visit);
+                }
+            }
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                min.dimensions(visit);
+                preferred.dimensions(visit);
+                max.dimensions(visit);
+            }
+        }
+    }
+
+    pub fn contains_percentage(&self) -> bool {
+        let mut found = false;
+        self.dimensions(&mut |_, unit| {
+            found |= unit == LengthUnit::Percent;
+        });
+        found
+    }
+}
+
 /// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
 /// none of these features; existing strict readers reject documents that carry them.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -3081,6 +3786,8 @@ pub enum ReaderFeature {
     FontRelativeLength,
     ContainerQueryLength,
     TracksValue,
+    GridAreasValue,
+    GridLineValue,
     TransformsValue,
     LayerNode,
     ElementRole,
@@ -3096,6 +3803,10 @@ pub enum ReaderFeature {
     FontSizeEvidence,
     RedirectEdge,
     JustifyContentStretch,
+    LengthExpressionValue,
+    ListMarker,
+    ShadowRoot,
+    DocumentAncestry,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -3118,6 +3829,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::WritingDirection),
             ReaderFeature::StyleProperty(StyleProperty::BoxSizing),
             ReaderFeature::StyleProperty(StyleProperty::GridTemplateColumns),
+            ReaderFeature::StyleProperty(StyleProperty::GridTemplateAreas),
             ReaderFeature::StyleProperty(StyleProperty::GridAutoFlow),
             ReaderFeature::StyleProperty(StyleProperty::GridAutoColumns),
             ReaderFeature::StyleProperty(StyleProperty::GridAutoRows),
@@ -3161,10 +3873,41 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),
             ReaderFeature::StyleProperty(StyleProperty::ClipShape),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarWidth),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarColor),
+            ReaderFeature::StyleProperty(StyleProperty::ScrollbarGutter),
+            ReaderFeature::StyleProperty(StyleProperty::FontFeatures),
+            ReaderFeature::StyleProperty(StyleProperty::FontVariationAxes),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationColor),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationStyle),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationThickness),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlineOffset),
+            ReaderFeature::StyleProperty(StyleProperty::TextUnderlinePosition),
+            ReaderFeature::StyleProperty(StyleProperty::TextDecorationSkipInk),
+            ReaderFeature::StyleProperty(StyleProperty::FillPaint),
+            ReaderFeature::StyleProperty(StyleProperty::FillOpacity),
+            ReaderFeature::StyleProperty(StyleProperty::StrokePaint),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeWidth),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeLineCap),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeLineJoin),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeMiterlimit),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeDashArray),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeDashOffset),
+            ReaderFeature::StyleProperty(StyleProperty::StrokeOpacity),
+            ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+            ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineColor),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineStyle),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
+            ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
             ReaderFeature::TracksValue,
+            ReaderFeature::GridAreasValue,
+            ReaderFeature::GridLineValue,
             ReaderFeature::TransformsValue,
             ReaderFeature::LayerNode,
             ReaderFeature::ElementRole,
@@ -3180,6 +3923,10 @@ impl ReaderCapabilities {
             ReaderFeature::FontSizeEvidence,
             ReaderFeature::RedirectEdge,
             ReaderFeature::JustifyContentStretch,
+            ReaderFeature::LengthExpressionValue,
+            ReaderFeature::ListMarker,
+            ReaderFeature::ShadowRoot,
+            ReaderFeature::DocumentAncestry,
         ] {
             capabilities.features.insert(feature);
         }
@@ -3569,6 +4316,7 @@ impl SourceModel {
             screens: self.screens.clone(),
             components: vec![component],
             document_style: self.document_style.clone(),
+            document_ancestry: self.document_ancestry.clone(),
             built_css_cascade: self.built_css_cascade.clone(),
             motion: self.motion.clone(),
             item_schemas: self.item_schemas.clone(),
@@ -3755,4 +4503,114 @@ impl Node {
             Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
         }
     }
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+/// 1-based CSS Grid line bounds for one named area derived from `grid-template-areas`
+/// (CSS Grid 1 §7.3).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct GridAreaBounds {
+    pub row_start: u16,
+    pub row_end: u16,
+    pub column_start: u16,
+    pub column_end: u16,
+}
+
+/// Whether `name` is a CSS Grid 1 §7.3 named cell token (a non-empty sequence of
+/// CSS ident code points).
+pub fn is_valid_grid_area_cell_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-') || !c.is_ascii())
+}
+
+/// Whether `name` is a valid unescaped CSS Grid 1 §8.3 `<custom-ident>` for named
+/// grid line / area placement (excluding `auto`, `span`, `default`, and CSS-wide keywords).
+pub fn is_valid_grid_line_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let Some(first) = chars.next() else {
+        return false;
+    };
+    let is_ident_start = |c: char| c.is_ascii_alphabetic() || c == '_' || !c.is_ascii();
+    let is_ident_char =
+        |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-') || !c.is_ascii();
+    if first == '-' {
+        let Some(second) = chars.next() else {
+            return false;
+        };
+        if second != '-' && !is_ident_start(second) {
+            return false;
+        }
+    } else if !is_ident_start(first) {
+        return false;
+    }
+    if !chars.all(is_ident_char) {
+        return false;
+    }
+    !matches!(
+        name.to_ascii_lowercase().as_str(),
+        "auto" | "span" | "default" | "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    )
+}
+
+/// Validate a `grid-template-areas` cell matrix per CSS Grid 1 §7.3 and compute the
+/// 1-based line bounds of each named area. Every row must be non-empty and have the
+/// same column count, every named cell token must consist of ident code points, and
+/// every named area must form a single filled rectangle.
+pub fn grid_template_area_rects(
+    rows: &[Vec<Option<String>>],
+) -> Result<BTreeMap<String, GridAreaBounds>, &'static str> {
+    if rows.is_empty() {
+        return Err("grid-template-areas requires at least one row");
+    }
+    let cols = rows[0].len();
+    if cols == 0 {
+        return Err("Empty row string in grid-template-areas");
+    }
+    if rows.len() >= usize::from(u16::MAX) || cols >= usize::from(u16::MAX) {
+        return Err("grid-template-areas exceeds line index range");
+    }
+    let mut spans: BTreeMap<&str, (usize, usize, usize, usize, usize)> = BTreeMap::new();
+    for (row_index, row) in rows.iter().enumerate() {
+        if row.len() != cols {
+            return Err("Mismatched column count in grid-template-areas");
+        }
+        for (col_index, cell) in row.iter().enumerate() {
+            let Some(name) = cell.as_deref() else {
+                continue;
+            };
+            if !is_valid_grid_area_cell_name(name) {
+                return Err("Invalid named cell token in grid-template-areas");
+            }
+            let entry = spans
+                .entry(name)
+                .or_insert((row_index, row_index, col_index, col_index, 0));
+            entry.0 = entry.0.min(row_index);
+            entry.1 = entry.1.max(row_index);
+            entry.2 = entry.2.min(col_index);
+            entry.3 = entry.3.max(col_index);
+            entry.4 += 1;
+        }
+    }
+    let mut out = BTreeMap::new();
+    for (name, (min_r, max_r, min_c, max_c, count)) in spans {
+        let expected = (max_r - min_r + 1).checked_mul(max_c - min_c + 1);
+        if expected != Some(count) {
+            return Err("Non-rectangular named grid area in grid-template-areas");
+        }
+        out.insert(
+            name.to_owned(),
+            GridAreaBounds {
+                row_start: (min_r + 1) as u16,
+                row_end: (max_r + 2) as u16,
+                column_start: (min_c + 1) as u16,
+                column_end: (max_c + 2) as u16,
+            },
+        );
+    }
+    Ok(out)
 }

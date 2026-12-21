@@ -27,9 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.Measurable
-import androidx.compose.ui.layout.ParentDataModifier
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -41,7 +39,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -67,6 +64,7 @@ private data class RenderedNode(
 private data class PlacementContext(
     val suppressMargins: Boolean = false,
     val suppressPositionOffsets: Boolean = false,
+    val suppressBlockFillWidth: Boolean = false,
     val stretchHorizontal: Boolean = false,
     val stretchVertical: Boolean = false,
     val fillWidthProposal: Boolean = false,
@@ -75,12 +73,6 @@ private data class PlacementContext(
     val containerHeight: Float? = null,
     val flexMainHorizontal: Boolean? = null,
 )
-
-private class FlexChildData(val style: ResolvedStyle) : ParentDataModifier {
-    override fun Density.modifyParentData(parentData: Any?): Any = this@FlexChildData
-}
-
-private fun Modifier.flexChildData(style: ResolvedStyle) = then(FlexChildData(style))
 
 private fun Modifier.outOfFlow(): Modifier = layout { measurable, _ ->
     val placeable = measurable.measure(Constraints())
@@ -347,7 +339,9 @@ private class NativeRenderer(
         val complex = childStyles.any { child ->
             child.number("shrink", 1f) != 1f || ((child.values["flexBasis"] as? StyleValue.LengthVal)?.value?.value ?: 0f) != 0f
         }
-        return complex || (wrap && childStyles.any { it.number("grow", 0f) != 0f })
+        val hasAlignContent = style.optionalKeyword("alignContent") in SUPPORTED_ALIGN_CONTENT
+        val hasWrappedAlignSelf = wrap && childStyles.any { it.optionalKeyword("alignSelf") in SUPPORTED_JUSTIFY_ITEMS }
+        return complex || hasAlignContent || hasWrappedAlignSelf || (wrap && childStyles.any { it.number("grow", 0f) != 0f })
     }
 
     private fun elementView(
@@ -381,19 +375,49 @@ private class NativeRenderer(
         val custom = usesCustomFlexLayout(style, normalPairs.map { it.second }, direction)
         val hasExplicitGridTracks = (style.values["gridTemplateColumns"] as? StyleValue.TracksVal)?.tracks?.isNotEmpty() == true &&
             (style.values["gridTemplateRows"] as? StyleValue.TracksVal)?.tracks?.isNotEmpty() == true
-        val explicitGridStretch = hasExplicitGridTracks && style.keyword("alignItems", "stretch") == "stretch"
         val definiteWidth = scalar(style, "width", LengthAxis.Horizontal, fontSize) != null || style.keyword("width", "") == "fill" || placement.fillWidthProposal || placement.stretchHorizontal
         val definiteHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) != null || style.keyword("height", "") == "fill" || placement.fillHeightProposal || placement.stretchVertical
-        val stretchHorizontal = (explicitGridStretch || (direction != "row" && style.keyword("alignItems", "stretch") == "stretch")) && definiteWidth
-        val stretchVertical = (explicitGridStretch || (direction == "row" && style.keyword("alignItems", "stretch") == "stretch")) && definiteHeight
         val inlineFlow = direction == "block" && normalPairs.isNotEmpty() && normalPairs.all { isInlinePresentation(it.first, it.second) }
         val ownWidth = scalar(style, "width", LengthAxis.Horizontal, fontSize) ?: placement.containerWidth
         val ownHeight = scalar(style, "height", LengthAxis.Vertical, fontSize) ?: placement.containerHeight
-        val normalChildren = normalPairs.mapNotNull { (child, _) ->
+        val normalChildren = normalPairs.mapNotNull { (child, childStyle) ->
+            val childInlineAlign = when (direction) {
+                "grid", "block" -> effectiveJustifySelf(childStyle, style)
+                else -> effectiveAlignSelf(childStyle, style)
+            }
+            val childBlockAlign = effectiveAlignSelf(childStyle, style)
+            val blockUsesJustify = direction == "block" && (style.has("justifyItems") || childStyle.has("justifySelf"))
+            val childStretchHorizontal = if (inlineFlow) {
+                false
+            } else {
+                when (direction) {
+                    "grid" -> (hasExplicitGridTracks || definiteWidth) && childInlineAlign == "stretch"
+                    "row" -> false
+                    "column" -> definiteWidth && childBlockAlign == "stretch"
+                    "block" -> definiteWidth && (if (blockUsesJustify) childInlineAlign == "stretch" else childBlockAlign == "stretch")
+                    else -> false
+                }
+            }
+            val childStretchVertical = if (inlineFlow) {
+                false
+            } else {
+                when (direction) {
+                    "grid" -> hasExplicitGridTracks && childBlockAlign == "stretch"
+                    "row" -> definiteHeight && childBlockAlign == "stretch"
+                    else -> false
+                }
+            }
+            val suppressBlockFill = when (direction) {
+                "grid" -> childInlineAlign != "stretch"
+                "column" -> childBlockAlign != "stretch"
+                "block" -> blockUsesJustify && childInlineAlign != "stretch"
+                else -> false
+            }
             NodeView(child, childParent, PlacementContext(
                 suppressMargins = custom,
-                stretchHorizontal = if (inlineFlow) false else stretchHorizontal,
-                stretchVertical = if (inlineFlow) false else stretchVertical,
+                suppressBlockFillWidth = suppressBlockFill,
+                stretchHorizontal = childStretchHorizontal,
+                stretchVertical = childStretchVertical,
                 fillWidthProposal = direction == "row" && childHasPureGrow(child, childParent),
                 fillHeightProposal = direction == "column" && childHasPureGrow(child, childParent),
                 containerWidth = ownWidth,
@@ -541,7 +565,12 @@ private class NativeRenderer(
         val display = effectiveDisplay(style, tag)
         val widthKeyword = style.keyword("width", "")
         val heightKeyword = style.keyword("height", "")
-        val fillWidth = widthKeyword != "fit" && (placement.fillWidthProposal || widthPercentIsFill || widthKeyword == "fill" || (width == null && display in setOf("block", "flex", "grid")))
+        val fillWidth = widthKeyword != "fit" && (
+            placement.fillWidthProposal ||
+                widthPercentIsFill ||
+                widthKeyword == "fill" ||
+                (!placement.suppressBlockFillWidth && width == null && display in setOf("block", "flex", "grid"))
+            )
         val fillHeight = placement.fillHeightProposal || heightKeyword == "fill"
         if (minWidth != null && maxWidth != null) modifier = modifier.widthIn(min = minWidth.dp, max = maxWidth.dp)
         else if (minWidth != null) modifier = modifier.widthIn(min = minWidth.dp)
@@ -621,9 +650,7 @@ private class NativeRenderer(
         val rowGap = percentGap("rowGap", LengthAxis.Vertical, heightBasis) ?: scalar(style, "rowGap", LengthAxis.Vertical, fontSize) ?: scalar(style, "gap", LengthAxis.Vertical, fontSize) ?: 0f
         val columnGap = percentGap("columnGap", LengthAxis.Horizontal, widthBasis) ?: scalar(style, "columnGap", LengthAxis.Horizontal, fontSize) ?: scalar(style, "gap", LengthAxis.Horizontal, fontSize) ?: 0f
         if (custom && (direction == "row" || direction == "column")) {
-            DuiFlexLayout(direction == "row", style.keyword("wrap", "nowrap") == "wrap", style, resolver, fontSize) {
-                ordered.forEach { child -> Box(modifier = Modifier.flexChildData(child.style)) { child.content() } }
-            }
+            DuiFlexLayout(direction == "row", style.keyword("wrap", "nowrap") == "wrap", style, ordered, resolver, fontSize, containerModifier)
             return
         }
         if (inlineFlow) {
@@ -659,7 +686,11 @@ private class NativeRenderer(
                             ordered.forEach { child ->
                                 val grow = child.style.number("grow", 0f)
                                 val pureGrow = pureGrowStyle(child.style)
-                                if (pureGrow) Box(modifier = Modifier.weight(grow)) { child.content() } else child.content()
+                                val childAlign = rowChildAlignment(child.style, style)
+                                var childModifier: Modifier = Modifier
+                                if (childAlign != null) childModifier = childModifier.align(childAlign)
+                                if (pureGrow) childModifier = childModifier.weight(grow)
+                                if (childModifier != Modifier) Box(modifier = childModifier) { child.content() } else child.content()
                             }
                         }
                     }
@@ -667,29 +698,89 @@ private class NativeRenderer(
                     ordered.forEach { child ->
                         val grow = child.style.number("grow", 0f)
                         val pureGrow = pureGrowStyle(child.style)
-                        if (pureGrow) Box(modifier = Modifier.weight(grow)) { child.content() } else child.content()
+                        val childAlign = rowChildAlignment(child.style, style)
+                        var childModifier: Modifier = Modifier
+                        if (childAlign != null) childModifier = childModifier.align(childAlign)
+                        if (pureGrow) childModifier = childModifier.weight(grow)
+                        if (childModifier != Modifier) Box(modifier = childModifier) { child.content() } else child.content()
                     }
                 }
             }
             "overlay" -> Box {
                 ordered.forEach { child -> Box(modifier = Modifier.zIndex(child.style.number("zIndex", 0f))) { child.content() } }
             }
-            "grid" -> GridContent(style, ordered, rowGap, columnGap, fontSize)
+            "grid" -> GridContent(style, ordered, rowGap, columnGap, fontSize, containerModifier)
             else -> {
                 val arrangement = verticalArrangement(style, rowGap)
-                val alignment = when (style.keyword("alignItems", "stretch")) {
-                    "center" -> Alignment.CenterHorizontally
-                    "end" -> Alignment.End
-                    else -> Alignment.Start
+                val blockUsesJustify = direction == "block" && (style.has("justifyItems") || ordered.any { it.style.has("justifySelf") })
+                val containerAlignKey = if (blockUsesJustify) {
+                    style.optionalKeyword("justifyItems") ?: "stretch"
+                } else {
+                    style.keyword("alignItems", "stretch")
                 }
+                val alignment = horizontalAlignmentFor(containerAlignKey)
                 Column(modifier = containerModifier, verticalArrangement = arrangement, horizontalAlignment = alignment) {
                     ordered.forEach { child ->
                         val grow = child.style.number("grow", 0f)
                         val pureGrow = pureGrowStyle(child.style)
-                        if (pureGrow) Box(modifier = Modifier.weight(grow)) { child.content() } else child.content()
+                        val childAlign = columnChildAlignment(child.style, style, useJustify = blockUsesJustify)
+                        var childModifier: Modifier = Modifier
+                        if (childAlign != null) childModifier = childModifier.align(childAlign)
+                        if (pureGrow) childModifier = childModifier.weight(grow)
+                        if (childModifier != Modifier) Box(modifier = childModifier) { child.content() } else child.content()
                     }
                 }
             }
+        }
+    }
+
+    private fun verticalAlignmentFor(keyword: String): Alignment.Vertical = when (keyword) {
+        "center" -> Alignment.CenterVertically
+        "end" -> Alignment.Bottom
+        else -> Alignment.Top
+    }
+
+    private fun horizontalAlignmentFor(keyword: String): Alignment.Horizontal = when (keyword) {
+        "center" -> Alignment.CenterHorizontally
+        "end" -> Alignment.End
+        else -> Alignment.Start
+    }
+
+    private fun rowChildAlignment(childStyle: ResolvedStyle, containerStyle: ResolvedStyle): Alignment.Vertical? {
+        if (childStyle.optionalKeyword("alignSelf") == null) return null
+        return verticalAlignmentFor(effectiveAlignSelf(childStyle, containerStyle))
+    }
+
+    private fun columnChildAlignment(childStyle: ResolvedStyle, containerStyle: ResolvedStyle, useJustify: Boolean): Alignment.Horizontal? {
+        if (useJustify) {
+            if (childStyle.optionalKeyword("justifySelf") == null && containerStyle.optionalKeyword("justifyItems") == null) return null
+            return horizontalAlignmentFor(effectiveJustifySelf(childStyle, containerStyle))
+        }
+        if (childStyle.optionalKeyword("alignSelf") == null) return null
+        return horizontalAlignmentFor(effectiveAlignSelf(childStyle, containerStyle))
+    }
+
+    private fun gridCellAlignment(inlineAlign: String, blockAlign: String): Alignment {
+        val horizontal = when (inlineAlign) {
+            "center" -> 1
+            "end" -> 2
+            else -> 0
+        }
+        val vertical = when (blockAlign) {
+            "center" -> 1
+            "end" -> 2
+            else -> 0
+        }
+        return when (vertical * 3 + horizontal) {
+            0 -> Alignment.TopStart
+            1 -> Alignment.TopCenter
+            2 -> Alignment.TopEnd
+            3 -> Alignment.CenterStart
+            4 -> Alignment.Center
+            5 -> Alignment.CenterEnd
+            6 -> Alignment.BottomStart
+            7 -> Alignment.BottomCenter
+            else -> Alignment.BottomEnd
         }
     }
 
@@ -712,12 +803,24 @@ private class NativeRenderer(
     }
 
     @Composable
-    private fun GridContent(style: ResolvedStyle, children: List<RenderedNode>, rowGap: Float, columnGap: Float, fontSize: Float) {
+    private fun GridContent(style: ResolvedStyle, children: List<RenderedNode>, rowGap: Float, columnGap: Float, fontSize: Float, containerModifier: Modifier) {
         val columnTracks = (style.values["gridTemplateColumns"] as? StyleValue.TracksVal)?.tracks.orEmpty()
         val rowTracks = (style.values["gridTemplateRows"] as? StyleValue.TracksVal)?.tracks.orEmpty()
         if (columnTracks.isEmpty() || rowTracks.isEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(rowGap.dp), horizontalAlignment = Alignment.Start) {
-                children.forEach { it.content() }
+            Column(
+                modifier = containerModifier,
+                verticalArrangement = Arrangement.spacedBy(rowGap.dp),
+                horizontalAlignment = horizontalAlignmentFor(style.optionalKeyword("justifyItems") ?: "stretch"),
+            ) {
+                children.forEach { child ->
+                    val inlineAlign = effectiveJustifySelf(child.style, style)
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = gridCellAlignment(inlineAlign, "start"),
+                    ) {
+                        child.content()
+                    }
+                }
             }
             return
         }
@@ -725,14 +828,21 @@ private class NativeRenderer(
         val height = scalar(style, "height", LengthAxis.Vertical, fontSize) ?: viewportHeight
         val columns = gridTrackSizes(columnTracks, width, LengthAxis.Horizontal, fontSize)
         val rows = gridTrackSizes(rowTracks, height, LengthAxis.Vertical, fontSize)
-        Box {
+        Box(modifier = containerModifier) {
             children.forEachIndexed { index, child ->
                 val column = index % columns.size
                 val row = index / columns.size
                 if (row < rows.size) {
                     val x = columns.take(column).sum() + column * columnGap
                     val y = rows.take(row).sum() + row * rowGap
-                    Box(modifier = Modifier.offset(x = x.dp, y = y.dp).width(columns[column].dp).height(rows[row].dp)) { child.content() }
+                    val inlineAlign = effectiveJustifySelf(child.style, style)
+                    val blockAlign = effectiveAlignSelf(child.style, style)
+                    Box(
+                        modifier = Modifier.offset(x = x.dp, y = y.dp).width(columns[column].dp).height(rows[row].dp),
+                        contentAlignment = gridCellAlignment(inlineAlign, blockAlign),
+                    ) {
+                        child.content()
+                    }
                 }
             }
         }
@@ -833,6 +943,8 @@ private class NativeRenderer(
     }
 
     private fun annotateUnrenderable(input: ResolvedStyle, tag: String): ResolvedStyle {
+        annotateDecorationDetailsUnsupported(input)
+        annotateSecondaryAlignmentUnsupported(input, sharedLayout = false, containerDirection = layoutDirection(input, tag))
         fun add(property: String, text: String, reason: String) {
             if (input.issues.none { it.property == property && it.text == text && it.unrenderable }) input.issues.add(RenderIssue(property, text, reason, true))
         }
@@ -886,54 +998,79 @@ private class NativeRenderer(
 }
 
 @Composable
-private fun DuiFlexLayout(horizontal: Boolean, wrapping: Boolean, style: ResolvedStyle, resolver: StyleResolver, fontSize: Float, content: @Composable () -> Unit) {
-    Layout(content = content) { measurables, constraints ->
-        val availableWidth = if (constraints.maxWidth == Constraints.Infinity) resolver.environment.viewportWidth else constraints.maxWidth.toFloat()
-        val availableHeight = if (constraints.maxHeight == Constraints.Infinity) resolver.environment.viewportHeight else constraints.maxHeight.toFloat()
+private fun DuiFlexLayout(
+    horizontal: Boolean,
+    wrapping: Boolean,
+    style: ResolvedStyle,
+    children: List<RenderedNode>,
+    resolver: StyleResolver,
+    fontSize: Float,
+    modifier: Modifier = Modifier,
+) {
+    SubcomposeLayout(modifier = modifier) { constraints ->
+        val availableWidth = if (constraints.maxWidth == Constraints.Infinity) resolver.environment.viewportWidth.dp.toPx() else constraints.maxWidth.toFloat()
+        val availableHeight = if (constraints.maxHeight == Constraints.Infinity) resolver.environment.viewportHeight.dp.toPx() else constraints.maxHeight.toFloat()
         val availableMain = if (horizontal) availableWidth else availableHeight
         val availableCross = if (horizontal) availableHeight else availableWidth
         fun scalar(values: Map<String, StyleValue>, property: String, axis: LengthAxis): Float? =
-            resolver.scalar(values[property], axis, fontSize, availableWidth, availableHeight)
-        val gap = (if (horizontal) scalar(style.values, "columnGap", LengthAxis.Horizontal) else scalar(style.values, "rowGap", LengthAxis.Vertical))
+            resolver.scalar(values[property], axis, fontSize, availableWidth / density, availableHeight / density)
+        val gapDp = (if (horizontal) scalar(style.values, "columnGap", LengthAxis.Horizontal) else scalar(style.values, "rowGap", LengthAxis.Vertical))
             ?: scalar(style.values, "gap", if (horizontal) LengthAxis.Horizontal else LengthAxis.Vertical) ?: 0f
-        val crossGap = (if (horizontal) scalar(style.values, "rowGap", LengthAxis.Vertical) else scalar(style.values, "columnGap", LengthAxis.Horizontal))
+        val crossGapDp = (if (horizontal) scalar(style.values, "rowGap", LengthAxis.Vertical) else scalar(style.values, "columnGap", LengthAxis.Horizontal))
             ?: scalar(style.values, "gap", if (horizontal) LengthAxis.Vertical else LengthAxis.Horizontal) ?: 0f
-        data class Item(val index: Int, val measurable: Measurable, val placeable: androidx.compose.ui.layout.Placeable, val style: ResolvedStyle, val order: Int, val grow: Float, val shrink: Float)
-        val items = measurables.mapIndexedNotNull { index, measurable ->
-            val childStyle = (measurable.parentData as? FlexChildData)?.style ?: ResolvedStyle()
+        val gap = gapDp.dp.toPx()
+        val crossGap = crossGapDp.dp.toPx()
+        data class Item(val index: Int, val node: RenderedNode, var placeable: androidx.compose.ui.layout.Placeable, val style: ResolvedStyle, val order: Int, val grow: Float, val shrink: Float)
+        val items = children.mapIndexedNotNull { index, node ->
+            val childStyle = node.style
             if (childStyle.keyword("display", "") == "none") return@mapIndexedNotNull null
             val basis = scalar(childStyle.values, "flexBasis", if (horizontal) LengthAxis.Horizontal else LengthAxis.Vertical)
+            val basisPx = basis?.dp?.toPx()?.toInt()?.coerceAtLeast(0)
             val childConstraints = if (horizontal) {
-                Constraints(maxWidth = basis?.toInt()?.coerceAtLeast(0) ?: Constraints.Infinity, maxHeight = constraints.maxHeight)
+                Constraints(maxWidth = basisPx ?: Constraints.Infinity, maxHeight = Constraints.Infinity)
             } else {
-                Constraints(maxWidth = constraints.maxWidth, maxHeight = basis?.toInt()?.coerceAtLeast(0) ?: Constraints.Infinity)
+                Constraints(maxWidth = Constraints.Infinity, maxHeight = basisPx ?: Constraints.Infinity)
             }
+            val measurable = subcompose("measure-${node.id}-$index") { node.content() }.firstOrNull()
+                ?: return@mapIndexedNotNull null
             val placeable = measurable.measure(childConstraints)
-            Item(index, measurable, placeable, childStyle, childStyle.number("order", 0f).toInt(), childStyle.number("grow", 0f), childStyle.number("shrink", 1f))
+            Item(index, node, placeable, childStyle, childStyle.number("order", 0f).toInt(), childStyle.number("grow", 0f), childStyle.number("shrink", 1f))
         }.sortedWith(compareBy<Item> { it.order }.thenBy { it.index })
-        data class Line(val items: MutableList<Item>, var main: Float, var cross: Float)
+        data class Line(val items: MutableList<Item>, var itemsMain: Float, var cross: Float)
         val lines = mutableListOf<Line>()
         for (item in items) {
             val main = (if (horizontal) item.placeable.width else item.placeable.height).toFloat()
             val cross = (if (horizontal) item.placeable.height else item.placeable.width).toFloat()
             val line = lines.lastOrNull()
-            val needed = if (line == null || line.items.isEmpty()) main else line.main + gap + main
+            val needed = if (line == null || line.items.isEmpty()) main else line.itemsMain + gap * line.items.size + main
             if (!wrapping || line == null || line.items.isEmpty() || needed <= availableMain + 0.5f) {
                 if (line == null) lines.add(Line(mutableListOf(item), main, cross))
                 else {
                     line.items.add(item)
-                    line.main = needed
+                    line.itemsMain += main
                     line.cross = max(line.cross, cross)
                 }
             } else lines.add(Line(mutableListOf(item), main, cross))
         }
         val justify = style.keyword("justifyContent", "start")
-        val align = style.keyword("alignItems", "stretch")
+        val alignContent = effectiveAlignContent(style)
+        val hasBoundedCross = if (horizontal) constraints.hasBoundedHeight else constraints.hasBoundedWidth
+        val distribution = distributeFlexLines(
+            lineCrossSizes = lines.map { it.cross },
+            availableCross = if (hasBoundedCross) availableCross else lines.sumOf { it.cross.toDouble() }.toFloat() + crossGap * (lines.size - 1).coerceAtLeast(0),
+            crossGap = crossGap,
+            alignContent = alignContent,
+        )
         val positions = mutableListOf<Triple<Item, Float, Float>>()
-        var crossCursor = 0f
         var farthestMain = 0f
-        for (line in lines) {
-            val free = (availableMain - line.main - gap * (line.items.size - 1).coerceAtLeast(0)).coerceAtLeast(0f)
+        for ((lineIndex, line) in lines.withIndex()) {
+            val lineCross = if (!wrapping && lines.size == 1 && hasBoundedCross && alignContent == "start") {
+                max(distribution.lineCrossSizes[lineIndex], availableCross)
+            } else {
+                distribution.lineCrossSizes[lineIndex]
+            }
+            val lineOffset = distribution.lineOffsets[lineIndex]
+            val free = (availableMain - line.itemsMain - gap * (line.items.size - 1).coerceAtLeast(0)).coerceAtLeast(0f)
             var itemGap = gap
             var cursor = when (justify) {
                 "center" -> free / 2f
@@ -947,22 +1084,45 @@ private fun DuiFlexLayout(horizontal: Boolean, wrapping: Boolean, style: Resolve
                 cursor = itemGap / 2f
             }
             for (item in line.items) {
+                val itemAlign = effectiveAlignSelf(item.style, style)
+                val crossProp = if (horizontal) "height" else "width"
+                val hasExplicitCross = scalar(item.style.values, crossProp, if (horizontal) LengthAxis.Vertical else LengthAxis.Horizontal) != null ||
+                    item.style.keyword(crossProp, "") == "fit"
+                val currentCross = (if (horizontal) item.placeable.height else item.placeable.width).toFloat()
+                if (itemAlign == "stretch" && !hasExplicitCross && lineCross > currentCross + 0.5f) {
+                    val fixedCross = lineCross.toInt().coerceAtLeast(0)
+                    val stretchConstraints = if (horizontal) {
+                        Constraints(
+                            minWidth = item.placeable.width,
+                            maxWidth = item.placeable.width,
+                            minHeight = fixedCross,
+                            maxHeight = fixedCross,
+                        )
+                    } else {
+                        Constraints(
+                            minWidth = fixedCross,
+                            maxWidth = fixedCross,
+                            minHeight = item.placeable.height,
+                            maxHeight = item.placeable.height,
+                        )
+                    }
+                    val stretched = subcompose("stretch-${item.node.id}-${item.index}") { item.node.content() }.firstOrNull()
+                    if (stretched != null) {
+                        item.placeable = stretched.measure(stretchConstraints)
+                    }
+                }
                 val main = (if (horizontal) item.placeable.width else item.placeable.height).toFloat()
                 val cross = (if (horizontal) item.placeable.height else item.placeable.width).toFloat()
-                val crossPosition = when (align) {
-                    "center" -> crossCursor + (line.cross - cross) / 2f
-                    "end" -> crossCursor + line.cross - cross
-                    else -> crossCursor
-                }
+                val crossPosition = lineOffset + alignedOffset(lineCross, cross, itemAlign)
                 positions.add(Triple(item, cursor, crossPosition))
                 farthestMain = max(farthestMain, cursor + main)
                 cursor += main + itemGap
             }
-            crossCursor += line.cross + crossGap
         }
-        val contentCross = if (lines.isEmpty()) 0f else crossCursor - crossGap
-        val width = if (horizontal) availableMain else (if (align == "stretch") availableCross else contentCross)
-        val height = if (horizontal) (if (align == "stretch") availableCross else contentCross) else availableMain
+        val useAvailableCross = hasBoundedCross && (style.has("alignContent") || style.keyword("alignItems", "stretch") == "stretch")
+        val finalCross = if (useAvailableCross) max(availableCross, distribution.contentCross) else distribution.contentCross
+        val width = if (horizontal) availableMain else finalCross
+        val height = if (horizontal) finalCross else availableMain
         layout(width.toInt().coerceAtLeast(0), height.toInt().coerceAtLeast(0)) {
             positions.sortedBy { it.first.index }.forEach { (item, mainPos, crossPos) ->
                 val x = if (horizontal) mainPos else crossPos

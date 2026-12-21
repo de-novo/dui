@@ -12,6 +12,26 @@ fixture = "fixtures/ui-sdk-primitives"
 check = "check:ui-sdk-primitives"
 
 [[stack]]
+id = "sveltekit-route-inventory"
+status = "experimental"
+language = "svelte"
+adapter = "route-inventory"
+packages = ["@sveltejs/kit"]
+baseline = "3.4.0"
+fixture = "fixtures/route-inventory/sveltekit"
+check = "cargo test --locked -p dui --test framework_route_inventory"
+
+[stack.route_inventory]
+strategy = "sveltekit"
+server_manifest = ".svelte-kit/output/server/manifest.js"
+full_manifest = ".svelte-kit/output/server/manifest-full.js"
+client_root = ".svelte-kit/generated/build/client"
+client_entry = "app.js"
+node_dirs = [".svelte-kit/generated/build/client/nodes", ".svelte-kit/generated/dev/client/nodes"]
+fallback_page_path = "src/routes/+page.svelte"
+server_contract_key = "sveltekit"
+
+[[stack]]
 id = "angular-route-inventory"
 status = "experimental"
 language = "typescript"
@@ -20,6 +40,13 @@ packages = ["@angular/router"]
 baseline = "22.0.0"
 fixture = "fixtures/route-inventory/angular"
 check = "cargo test --locked -p dui --test framework_route_inventory"
+
+[stack.route_inventory]
+strategy = "angular"
+source_glob = "src/**/*.ts"
+provider_calls = ["provideRouter"]
+entry_candidates = ["src/app/app.routes.ts", "src/app/app-routing.module.ts", "src/app/routes.ts"]
+bundler_packages = ["@angular/build", "@angular-devkit/build-angular"]
 
 [stack.route_records]
 # Which field of an executed route record declares a redirect, with its provenance.
@@ -53,3 +80,144 @@ source_locale_path = "sourceLocale"
 source_locale_code_path = "code"
 locales_path = "locales"
 localize_path = "localize"
+
+[[stack]]
+id = "react-router"
+status = "supported"
+language = "typescript"
+adapter = "executed-routes"
+packages = ["react-router", "react-router-dom"]
+baseline = "8.5.3"
+fixture = "fixtures/react-router-object"
+check = "cargo test --locked -p dui --bin dui executed_routes"
+
+[stack.route_execution]
+primary_package = "react-router"
+dom_subpath = "react-router/dom"
+runtime_package = "react"
+dom_client_package = "react-dom/client"
+factories = ["createBrowserRouter", "createHashRouter", "createMemoryRouter"]
+path_factories = ["createBrowserRouter", "createMemoryRouter"]
+hash_factories = ["createHashRouter"]
+declarative_markers = ["<Route", "<Routes", "useRoutes"]
+routes_component = "Routes"
+routes_hook = "useRoutes"
+path_router_components = ["BrowserRouter", "MemoryRouter"]
+hash_router_components = ["HashRouter"]
+route_component = "Route"
+redirect_component = "Navigate"
+
+[[stack]]
+id = "astro"
+status = "experimental"
+language = "astro"
+adapter = "astro"
+packages = ["astro"]
+baseline = "5.0.0"
+fixture = "fixtures/web-frameworks/astro"
+check = "check:astro-hot-reload"
+
+[stack.detection]
+surface = "vite"
+config_prefixes = ["astro.config"]
+config_extensions = ["ts", "mts", "js", "mjs"]
+route_dirs = ["src/pages"]
+
+[[stack]]
+id = "nextjs"
+status = "supported"
+language = "typescript"
+adapter = "nextjs"
+packages = ["next"]
+baseline = "16.0.0"
+check = "check:radix-nextjs"
+
+[stack.detection]
+surface = "next"
+config_prefixes = ["next.config"]
+
+[[stack]]
+id = "vue"
+status = "experimental"
+language = "vue"
+adapter = "vue"
+packages = ["vue"]
+baseline = "3.5.46"
+fixture = "fixtures/web-frameworks/vue"
+check = "check:browserless-map"
+
+[stack.detection]
+route_dirs = ["src/pages"]
+route_file_extensions = ["vue"]
+
+[[stack]]
+id = "react-native"
+status = "experimental"
+language = "typescript"
+adapter = "native-map-js"
+packages = ["react-native", "expo-router"]
+baseline = "0.79.0"
+fixture = "fixtures/source-preview-native"
+check = "check:native-map"
+
+[stack.detection]
+package_prefixes = ["@react-navigation/"]
+main_entries = ["expo-router/entry"]
+
+[[stack]]
+id = "react-dom"
+status = "supported"
+language = "typescript"
+adapter = "typescript"
+packages = ["react-dom"]
+baseline = "19.2.8"
+fixture = "fixtures/declared-entry"
+check = "cargo test --locked -p dui --bin dui tsx_map"
+
+[stack.bootstrap]
+module = "react-dom"
+mount_methods_min2 = ["render", "hydrate"]
+ambient_globals = ["ReactDOM"]
+
+[[stack]]
+id = "react-dom-client"
+status = "supported"
+language = "typescript"
+adapter = "typescript"
+packages = ["react-dom"]
+baseline = "19.2.8"
+fixture = "fixtures/declared-entry"
+check = "cargo test --locked -p dui --bin dui tsx_map"
+
+[stack.bootstrap]
+module = "react-dom/client"
+mount_methods_min1 = ["createRoot"]
+mount_methods_min2 = ["hydrateRoot"]
+
+[[stack]]
+id = "preact"
+status = "experimental"
+language = "typescript"
+adapter = "typescript"
+packages = ["preact"]
+baseline = "11.2.0"
+fixture = "fixtures/web-frameworks/preact"
+check = "cargo test --locked -p dui --bin dui tsx_map"
+
+[stack.bootstrap]
+module = "preact"
+mount_methods_min2 = ["render", "hydrate"]
+
+[[stack]]
+id = "solid-web"
+status = "experimental"
+language = "typescript"
+adapter = "typescript"
+packages = ["solid-js"]
+baseline = "1.9.0"
+fixture = "fixtures/declared-entry"
+check = "cargo test --locked -p dui --bin dui tsx_map"
+
+[stack.bootstrap]
+module = "solid-js/web"
+mount_methods_min2 = ["render", "hydrate"]

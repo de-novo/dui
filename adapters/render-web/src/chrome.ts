@@ -50,9 +50,10 @@ export class ChromeCdp {
     this.profile = profile;
   }
 
-  static async launch(): Promise<ChromeCdp> {
+  static async launch(options: { scrollbars?: "hidden" | "classic" } = {}): Promise<ChromeCdp> {
     const executable = chromeExecutable();
     const profile = mkdtempSync(join(tmpdir(), "dui-render-web-chrome-"));
+    const scrollbars = options.scrollbars ?? "hidden";
     const args = [
       "--headless",
       ...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []),
@@ -67,7 +68,12 @@ export class ChromeCdp {
       "--disable-sync",
       "--disable-translate",
       "--force-device-scale-factor=1",
-      "--hide-scrollbars",
+      // Hidden scrollbars keep ordinary captures free of overlay indicators, but they
+      // also zero classic gutter space. Classic scrollbars are the only configuration
+      // where gutter reservation and indicator paint are both visible in a capture.
+      ...(scrollbars === "classic"
+        ? ["--disable-features=OverlayScrollbar"]
+        : ["--hide-scrollbars"]),
       "--mute-audio",
       "--allow-file-access-from-files",
       "about:blank",

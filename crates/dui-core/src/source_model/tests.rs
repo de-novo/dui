@@ -43,6 +43,130 @@ fn rust_errors(document: &Value) -> Vec<String> {
     }
 }
 
+fn document_ancestry_model() -> Value {
+    let zero = "0".repeat(64);
+    let location = || json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1});
+    let element = |id: &str, tag: &str, module: Option<&str>, children: Vec<Value>| {
+        let mut node = json!({
+            "kind":"element","id":id,"tag":tag,"props":{},"style":[],
+            "children":children,"location":location(),
+        });
+        if let Some(module) = module {
+            node["module"] = json!(module);
+        }
+        node
+    };
+    let main = element(
+        "main",
+        "main",
+        None,
+        vec![json!({
+            "kind":"text","id":"text","parts":[{"kind":"literal","value":"Details"}],
+            "location":location(),
+        })],
+    );
+    let div = element("div", "div", None, vec![main]);
+    let gamma = element("gamma", "Gamma", Some("boundary-package"), vec![div]);
+    let beta = element("beta", "Beta", Some("boundary-package"), vec![gamma]);
+    let alpha = element("alpha", "Alpha", Some("boundary-package"), vec![beta]);
+    let body = element("body", "body", None, vec![alpha]);
+    let html = element("html", "html", None, vec![body]);
+    json!({
+        "schemaVersion":1,"extractor":{"name":"test","version":"0"},
+        "files":[{"path":"src/test.tsx","language":"typescript","sha256":zero}],
+        "screens":[{
+            "id":"route:/","name":"root","route":"/","component":"root",
+            "origin":"syntax","location":location(),
+        }],
+        "components":[{
+            "id":"root","name":"root","location":location(),"root":html,
+        }],
+        "documentAncestry":[{
+            "identity":"build-element-mapping",
+            "app":".",
+            "route":"/",
+            "initialState":"default",
+            "output":"dist/index.html",
+            "documentSha256":zero,
+            "build":{
+                "idSha256":zero,
+                "mappingSha256":zero,
+                "inputs":[{"path":"src/test.tsx","sha256":zero}],
+            },
+            "parent":{"element":"body","document":"/html[1]/body[1]"},
+            "child":{"element":"div","document":"/html[1]/body[1]/div[1]"},
+            "sourceInstancePath":["html","body","alpha","beta","gamma","div"],
+            "documentPath":["/html[1]/body[1]","/html[1]/body[1]/div[1]"],
+        }],
+    })
+}
+
+#[test]
+fn document_ancestry_requires_exact_static_path_inert_boundaries_and_reader_support() {
+    let document = document_ancestry_model();
+    let text = document.to_string();
+    let model = SourceModel::from_json(&text).expect("document ancestry evidence validates");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::DocumentAncestry)
+    );
+    let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
+        .expect_err("base reader must reject document ancestry evidence");
+    assert!(
+        errors
+            .iter()
+            .any(|error| error.message.contains("DocumentAncestry"))
+    );
+
+    for (name, mutate) in [
+        (
+            "wrong static path",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["sourceInstancePath"] =
+                    json!(["html", "body", "beta", "gamma", "div"]);
+            }) as Mutation,
+        ),
+        (
+            "external endpoint",
+            Box::new(|document: &mut Value| {
+                document["components"][0]["root"]["children"][0]["module"] =
+                    json!("boundary-package");
+            }) as Mutation,
+        ),
+        (
+            "effectful intermediate",
+            Box::new(|document: &mut Value| {
+                document["components"][0]["root"]["children"][0]["children"][0]["props"]["data-effect"] =
+                    json!({"kind":"literal","value":"effect"});
+            }) as Mutation,
+        ),
+        (
+            "indirect document edge",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["child"]["document"] =
+                    json!("/html[1]/body[1]/aside[1]/div[1]");
+                document["documentAncestry"][0]["documentPath"][1] =
+                    json!("/html[1]/body[1]/aside[1]/div[1]");
+            }) as Mutation,
+        ),
+        (
+            "template route scope",
+            Box::new(|document: &mut Value| {
+                document["documentAncestry"][0]["route"] = json!("/posts/:id");
+            }) as Mutation,
+        ),
+    ] {
+        let mut invalid = document.clone();
+        mutate(&mut invalid);
+        let errors = rust_errors(&invalid);
+        assert!(
+            !errors.is_empty(),
+            "{name} must reject document ancestry evidence"
+        );
+    }
+}
+
 #[test]
 fn remote_resource_request_origin_must_be_an_http_origin() {
     let entry = |origin: Option<&str>| {
@@ -203,6 +327,14 @@ fn additive_v1_document() -> Value {
         ),
         declaration("lineSpacing", length(1.5, "sp")),
         declaration("maxWidth", length(2.0, "ch")),
+        declaration("tableLayout", json!({"kind": "keyword", "value": "fixed"})),
+        declaration(
+            "borderSpacing",
+            json!({"kind": "borderSpacing",
+                "horizontal": {"kind": "dimension", "value": 2, "unit": "px"},
+                "vertical": {"kind": "dimension", "value": 4, "unit": "px"}
+            }),
+        ),
         declaration(
             "justifyItems",
             json!({"kind": "keyword", "value": "center"}),
@@ -296,6 +428,8 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
         ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignContent),
+        ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+        ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
         ReaderFeature::SpLength,
         ReaderFeature::FontRelativeLength,
         ReaderFeature::TracksValue,
@@ -311,6 +445,28 @@ fn additive_v1_properties_layer_role_sp_motion_and_capabilities_round_trip() {
     assert!(serialized.contains(r#""unit": "sp""#));
     let reparsed = SourceModel::from_json(&serialized).expect("round trip");
     assert_eq!(reparsed, model);
+}
+
+#[test]
+fn border_spacing_rejects_percentage_axes() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .push(json!({
+            "property": "borderSpacing",
+            "value": {"kind": "borderSpacing",
+                "horizontal": {"kind": "dimension", "value": 10, "unit": "percent"},
+                "vertical": {"kind": "dimension", "value": 4, "unit": "px"}
+            },
+            "from": {"syntax": "modifier", "text": "border-spacing: 10% 4px", "location": location}
+        }));
+    let errors = rust_errors(&document);
+    assert!(
+        errors.iter().any(|error| error.contains("percentages")),
+        "{errors:?}"
+    );
 }
 
 #[test]
@@ -386,13 +542,13 @@ fn schema_lists_every_serialized_style_property_and_evidence_field() {
 }
 
 #[test]
-fn background_clip_and_substituted_spacing_require_aware_readers() {
+fn background_clip_and_substituted_unmodeled_values_require_aware_readers() {
     let mut doc = reference();
     let root = &mut doc["components"][0]["root"];
     root["style"][0]["property"] = json!("backgroundClip");
     root["style"][0]["value"] = json!({"kind":"keyword","value":"padding-box"});
     root["unmodeledStyle"] = json!([{
-        "cssProperty":"border-spacing","text":"border-spacing:var(--gap)",
+        "cssProperty":"outline-width","text":"outline-width:var(--gap)",
         "syntax":"stylesheet","affectsPaint":true,"affectsLayout":true,
         "location":root["location"]
     }]);
@@ -500,6 +656,101 @@ fn word_break_requires_an_aware_reader_and_its_own_keywords() {
 }
 
 #[test]
+fn outline_properties_are_additive_reader_features() {
+    let mut doc = reference();
+    let style = doc["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("root style");
+    for (property, value) in [
+        ("outlineColor", json!({"kind":"color","value":"#112233"})),
+        ("outlineStyle", json!({"kind":"keyword","value":"solid"})),
+        (
+            "outlineWidth",
+            json!({"kind":"length","value":3,"unit":"px"}),
+        ),
+        (
+            "outlineOffset",
+            json!({"kind":"length","value":-2,"unit":"px"}),
+        ),
+    ] {
+        style.push(json!({
+            "property": property,
+            "value": value,
+            "from": {
+                "syntax": "inline",
+                "text": format!("{property}: fixture"),
+                "location": {"file":"src/App.tsx","line":1,"column":1,"start":0,"end":1}
+            }
+        }));
+    }
+    let serialized = doc.to_string();
+    let model = SourceModel::from_json(&serialized).expect("current reader accepts outlines");
+    for property in [
+        StyleProperty::OutlineColor,
+        StyleProperty::OutlineStyle,
+        StyleProperty::OutlineWidth,
+        StyleProperty::OutlineOffset,
+    ] {
+        assert!(
+            model
+                .required_features()
+                .contains(&ReaderFeature::StyleProperty(property)),
+            "{property:?} must be negotiated as additive"
+        );
+    }
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("strict base reader rejects additive outlines");
+    for property in [
+        "OutlineColor",
+        "OutlineStyle",
+        "OutlineWidth",
+        "OutlineOffset",
+    ] {
+        assert!(
+            errors.iter().any(|error| error.message.contains(property)),
+            "base reader must name {property}: {errors:?}"
+        );
+    }
+}
+
+#[test]
+fn replaced_content_properties_require_aware_readers() {
+    let mut doc = reference();
+    for (property, value, feature) in [
+        (
+            "replacedContentFit",
+            json!({"kind":"keyword", "value":"cover"}),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentFit),
+        ),
+        (
+            "replacedContentPosition",
+            json!({
+                "kind":"position",
+                "x":{"alignment":1.0,"offset":{"value":-10.0,"unit":"px"}},
+                "y":{"alignment":0.5}
+            }),
+            ReaderFeature::StyleProperty(StyleProperty::ReplacedContentPosition),
+        ),
+    ] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!(property);
+        style["value"] = value;
+        let serialized = doc.to_string();
+        let model = SourceModel::from_json(&serialized).expect("current reader");
+        assert!(model.required_features().contains(&feature));
+        let errors =
+            SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+                .expect_err("strict base reader");
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.message.contains("ReplacedContent")),
+            "missing replaced-content feature error: {errors:?}"
+        );
+    }
+}
+
+#[test]
 fn strict_base_reader_rejects_additive_features_cleanly() {
     let text = additive_v1_document().to_string();
     let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
@@ -541,6 +792,8 @@ fn strict_base_reader_rejects_additive_features_cleanly() {
         ReaderFeature::StyleProperty(StyleProperty::JustifySelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
         ReaderFeature::StyleProperty(StyleProperty::AlignContent),
+        ReaderFeature::StyleProperty(StyleProperty::TableLayout),
+        ReaderFeature::StyleProperty(StyleProperty::BorderSpacing),
         ReaderFeature::SpLength,
         ReaderFeature::FontRelativeLength,
         ReaderFeature::TracksValue,
@@ -722,6 +975,43 @@ fn reader_accepts_additive_document_context_and_length_refinement() {
         panic!("document style was not read");
     };
     assert_eq!(document_style.root.expect("root").style.len(), 1);
+}
+
+#[test]
+fn font_dependent_decoration_thickness_is_a_refinement_not_a_concrete_keyword() {
+    for keyword in ["auto", "from-font"] {
+        assert!(!accepts_style_value(
+            StyleProperty::TextDecorationThickness,
+            &StyleValue::Keyword {
+                value: keyword.into()
+            }
+        ));
+
+        let mut document = reference();
+        let location = document["components"][0]["root"]["location"].clone();
+        document["components"][0]["root"]["style"] = json!([{
+            "property": "textDecorationThickness",
+            "value": {
+                "kind": "unresolved",
+                "text": keyword,
+                "reason": "font metrics are not proven",
+                "refinement": {"kind": "keyword", "value": keyword}
+            },
+            "from": {"syntax": "stylesheet", "text": format!("text-decoration-thickness: {keyword}"), "location": location}
+        }]);
+        let errors = rust_errors(&document);
+        assert!(errors.is_empty(), "{keyword} refinement: {errors:?}");
+
+        document["components"][0]["root"]["style"][0]["value"] = json!({
+            "kind": "keyword",
+            "value": keyword
+        });
+        let errors = rust_errors(&document);
+        assert!(
+            errors.iter().any(|error| error.contains("not a value for")),
+            "concrete {keyword} must stay outside the model value vocabulary: {errors:?}"
+        );
+    }
 }
 
 #[test]
@@ -1241,6 +1531,103 @@ fn multicol_properties_accept_spec_keywords_and_reject_invalid_counts() {
 }
 
 #[test]
+fn scrollbar_properties_validate_roundtrip_and_negotiate() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    let style = document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style");
+    for declaration in [
+        json!({
+            "property":"scrollbarWidth",
+            "value":{"kind":"keyword","value":"thin"},
+            "from":{"syntax":"stylesheet","text":"scrollbar-width:thin","location":location}
+        }),
+        json!({
+            "property":"scrollbarGutter",
+            "value":{"kind":"keyword","value":"stable both-edges"},
+            "from":{"syntax":"stylesheet","text":"scrollbar-gutter:stable both-edges","location":location}
+        }),
+        json!({
+            "property":"scrollbarColor",
+            "value":{
+                "kind":"scrollbarColor",
+                "thumb":"#112233",
+                "thumbCss":"oklab(0.4 0.1 0.2)",
+                "track":"#44556677"
+            },
+            "from":{"syntax":"stylesheet","text":"scrollbar-color:oklab(0.4 0.1 0.2) #44556677","location":location}
+        }),
+    ] {
+        style.push(declaration);
+    }
+    let text = document.to_string();
+    let model = SourceModel::from_json(&text).expect("scrollbar model is valid");
+    let required = model.required_features();
+    for property in [
+        StyleProperty::ScrollbarWidth,
+        StyleProperty::ScrollbarColor,
+        StyleProperty::ScrollbarGutter,
+    ] {
+        assert!(
+            required.contains(&ReaderFeature::StyleProperty(property)),
+            "missing reader feature for {property:?}"
+        );
+    }
+    let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
+        .expect_err("base reader must reject additive scrollbar properties");
+    for name in ["ScrollbarWidth", "ScrollbarColor", "ScrollbarGutter"] {
+        assert!(
+            errors.iter().any(|error| error.message.contains(name)),
+            "missing base-reader error for {name}: {errors:?}"
+        );
+    }
+    let serialized = model.to_json().expect("serializes");
+    assert!(serialized.contains(r#""kind": "scrollbarColor""#));
+    assert!(serialized.contains(r#""thumbCss": "oklab(0.4 0.1 0.2)""#));
+    let reparsed = SourceModel::from_json(&serialized).expect("round trip");
+    assert_eq!(reparsed, model);
+
+    assert!(validate::accepts(
+        StyleProperty::ScrollbarColor,
+        &StyleValue::Keyword {
+            value: "auto".into()
+        }
+    ));
+    assert!(!validate::accepts(
+        StyleProperty::ScrollbarColor,
+        &StyleValue::Color {
+            value: "#112233".into(),
+            css: None
+        }
+    ));
+    assert!(!validate::accepts(
+        StyleProperty::ScrollbarWidth,
+        &StyleValue::Keyword {
+            value: "wide".into()
+        }
+    ));
+    assert!(!validate::accepts(
+        StyleProperty::ScrollbarGutter,
+        &StyleValue::Keyword {
+            value: "both-edges".into()
+        }
+    ));
+
+    let mut invalid = document.clone();
+    invalid["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .last_mut()
+        .expect("scrollbar-color declaration")["value"]["thumb"] = json!("red");
+    let errors = rust_errors(&invalid);
+    assert!(
+        errors.iter().any(|error| error.contains("thumb")),
+        "invalid thumb color must fail semantically: {errors:?}"
+    );
+}
+
+#[test]
 fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
     let mut document = reference();
     let location = document["components"][0]["root"]["location"].clone();
@@ -1256,7 +1643,8 @@ fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
     document["environment"] = json!({
         "language":"en-US",
         "languageSource":"cli",
-        "fontMinimums":{"hardPx":0,"logicalPx":6}
+        "fontMinimums":{"hardPx":0,"logicalPx":6},
+        "scrollbar":{"type":"classic","autoThickness":15.0,"thinThickness":11.0}
     });
     let text = document.to_string();
     let model = SourceModel::from_json(&text).expect("font evidence model is valid");
@@ -1283,6 +1671,17 @@ fn font_size_evidence_and_expansion_environment_validate_and_negotiate() {
             .any(|error| error.contains("only valid on a fontSize declaration")),
         "wrong-property evidence must be rejected"
     );
+
+    for thickness in [0.0, -1.0] {
+        let mut invalid = document.clone();
+        invalid["environment"]["scrollbar"]["autoThickness"] = json!(thickness);
+        assert!(
+            rust_errors(&invalid)
+                .iter()
+                .any(|error| error.contains("autoThickness")),
+            "non-positive thickness must be rejected"
+        );
+    }
 
     for evidence in [
         json!({"specifiedPx":0.0,"computedPx":6.0,"absolutelySized":false}),
@@ -1468,6 +1867,259 @@ fn implicit_grid_requires_sparse_direction_and_nonempty_track_lists() {
         assert!(
             SourceModel::from_json(&document.to_string()).is_err(),
             "{property}"
+        );
+    }
+}
+
+fn shadow_representation_document() -> Value {
+    let mut document = reference();
+    let root = &mut document["components"][0]["root"];
+    let location = root["location"].clone();
+    let light_id = root["children"][0]["id"].clone();
+    root["shadowRoot"] = json!({
+        "version": 1,
+        "mode": "open",
+        "slotAssignment": "named",
+        "projection": "represented",
+        "children": [
+            {
+                "kind": "element",
+                "id": "runtime-shadow/style",
+                "tag": "style",
+                "children": [],
+                "location": location
+            },
+            {
+                "kind": "element",
+                "id": "runtime-shadow/slot",
+                "tag": "slot",
+                "children": [],
+                "location": location
+            }
+        ],
+        "slots": [{
+            "slot": "runtime-shadow/slot",
+            "name": "",
+            "assigned": [{"kind":"element","node":light_id}]
+        }],
+        "styleSheets": [{
+            "kind": "style",
+            "owner": "runtime-shadow/style",
+            "status": "readable",
+            "cssText": ":host { color: rgb(1, 2, 3); }"
+        }]
+    });
+    document
+}
+
+#[test]
+fn shadow_root_evidence_is_additive_versioned_and_semantically_valid() {
+    let document = shadow_representation_document();
+    let serialized = document.to_string();
+    let model = SourceModel::from_json(&serialized).expect("represented shadow evidence");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::ShadowRoot)
+    );
+    let errors = SourceModel::from_json_with_capabilities(&serialized, &ReaderCapabilities::base())
+        .expect_err("strict base reader rejects shadow evidence");
+    assert!(errors.iter().any(|error| {
+        error.message.contains("ShadowRoot") && error.pointer.ends_with("/shadowRoot")
+    }));
+    let round_trip = SourceModel::from_json(&model.to_json().expect("serialize"))
+        .expect("shadow evidence round trip");
+    assert_eq!(round_trip, model);
+}
+
+#[test]
+fn closed_shadow_root_is_unknown_never_empty() {
+    let mut document = reference();
+    let root = &mut document["components"][0]["root"];
+    root["shadowRoot"] = json!({
+        "version": 1,
+        "mode": "closed",
+        "slotAssignment": "named",
+        "projection": "omitted",
+        "omittedCause": "closed"
+    });
+    let serialized = document.to_string();
+    let model = SourceModel::from_json(&serialized).expect("closed omission is explicit evidence");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::ShadowRoot)
+    );
+
+    for mutation in [
+        json!({"children": []}),
+        json!({"projection": "represented"}),
+        json!({"omittedCause": "truncated"}),
+    ] {
+        let mut invalid = document.clone();
+        let shadow = &mut invalid["components"][0]["root"]["shadowRoot"];
+        for (key, value) in mutation.as_object().expect("mutation") {
+            shadow[key] = value.clone();
+        }
+        let errors = rust_errors(&invalid);
+        assert!(
+            !errors.is_empty(),
+            "closed-root mutation {mutation} must be rejected"
+        );
+    }
+}
+
+#[test]
+fn represented_shadow_root_requires_complete_slot_and_stylesheet_lists() {
+    for key in ["slots", "styleSheets"] {
+        let mut invalid = shadow_representation_document();
+        invalid["components"][0]["root"]["shadowRoot"]
+            .as_object_mut()
+            .expect("shadow")
+            .remove(key);
+        let errors = rust_errors(&invalid);
+        assert!(!errors.is_empty(), "missing {key} must be rejected");
+    }
+}
+
+#[test]
+fn shadow_slot_and_stylesheet_references_stay_inside_their_trees() {
+    for mutation in [
+        json!({"slots": [{"slot":"missing","name":"","assigned":[]}]}),
+        json!({"slots": [{"slot":"runtime-shadow/slot","name":"","assigned":[{"kind":"element","node":"missing-light"}]}]}),
+        json!({"slots": [{"slot":"runtime-shadow/slot","name":"","assigned":[{"kind":"text","node":"src/Orders.tsx#Orders@0.0"}]}]}),
+        json!({"styleSheets": [{"kind":"style","owner":"missing","status":"readable","cssText":""}]}),
+        json!({"styleSheets": [{"kind":"adopted","status":"readable","cssText":""},{"kind":"style","owner":"runtime-shadow/style","status":"readable","cssText":""}]}),
+        json!({"styleSheets": [{"kind":"style","owner":"runtime-shadow/style","status":"unreadable","cssText":"x"}]}),
+    ] {
+        let mut invalid = shadow_representation_document();
+        let shadow = &mut invalid["components"][0]["root"]["shadowRoot"];
+        for (key, value) in mutation.as_object().expect("mutation") {
+            shadow[key] = value.clone();
+        }
+        let errors = rust_errors(&invalid);
+        assert!(
+            !errors.is_empty(),
+            "shadow mutation {mutation} must be rejected"
+        );
+    }
+}
+
+#[test]
+fn grid_template_areas_and_grid_line_round_trip_and_validate_rectangles() {
+    let mut document = reference();
+    let location = document["components"][0]["root"]["location"].clone();
+    document["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .extend([
+            json!({
+                "property": "gridTemplateAreas",
+                "value": {
+                    "kind": "gridAreas",
+                    "rows": [[null, "scrollbar-y"], ["scrollbar-x", null]]
+                },
+                "from": {"syntax": "stylesheet", "text": "grid-template-areas: \". scrollbar-y\" \"scrollbar-x .\"", "location": location}
+            }),
+            json!({
+                "property": "gridColumnStart",
+                "value": {"kind": "gridLine", "name": "scrollbar-y"},
+                "from": {"syntax": "stylesheet", "text": "grid-column-start: scrollbar-y", "location": location}
+            }),
+            json!({
+                "property": "gridColumnEnd",
+                "value": {"kind": "gridLine", "name": "scrollbar-y", "index": -1},
+                "from": {"syntax": "stylesheet", "text": "grid-column-end: -1 scrollbar-y", "location": location}
+            }),
+            json!({
+                "property": "gridRowStart",
+                "value": {"kind": "gridLine", "name": "scrollbar-y", "span": true, "index": 2},
+                "from": {"syntax": "stylesheet", "text": "grid-row-start: span 2 scrollbar-y", "location": location}
+            }),
+            json!({
+                "property": "gridRowEnd",
+                "value": {"kind": "gridLine", "name": "scrollbar-y", "span": true},
+                "from": {"syntax": "stylesheet", "text": "grid-row-end: span scrollbar-y", "location": location}
+            }),
+        ]);
+    let json_text = document.to_string();
+    let model = SourceModel::from_json(&json_text).expect("valid grid areas & lines");
+    let required = model.required_features();
+    assert!(required.contains(&ReaderFeature::StyleProperty(
+        StyleProperty::GridTemplateAreas
+    )));
+    assert!(required.contains(&ReaderFeature::GridAreasValue));
+    assert!(required.contains(&ReaderFeature::GridLineValue));
+    assert!(
+        SourceModel::from_json_with_capabilities(&json_text, &ReaderCapabilities::base()).is_err()
+    );
+    // An older reader supporting GridColumnStart but not GridLineValue must reject gridLine.
+    let mut named_only = reference();
+    named_only["components"][0]["root"]["style"]
+        .as_array_mut()
+        .expect("style")
+        .push(json!({
+            "property": "gridColumnStart",
+            "value": {"kind": "gridLine", "name": "scrollbar-y"},
+            "from": {"syntax": "stylesheet", "text": "grid-column-start: scrollbar-y", "location": location}
+        }));
+    let named_json = named_only.to_string();
+    let without_grid_line = ReaderCapabilities::base()
+        .with_feature(ReaderFeature::StyleProperty(StyleProperty::GridColumnStart));
+    assert!(SourceModel::from_json_with_capabilities(&named_json, &without_grid_line).is_err());
+    let with_grid_line = without_grid_line.with_feature(ReaderFeature::GridLineValue);
+    assert!(SourceModel::from_json_with_capabilities(&named_json, &with_grid_line).is_ok());
+    let reparsed = SourceModel::from_json(&model.to_json().expect("serialize")).expect("reparse");
+    assert_eq!(reparsed, model);
+
+    for bad_areas in [
+        json!({"kind": "gridAreas", "rows": []}),
+        json!({"kind": "gridAreas", "rows": [[]]}),
+        json!({"kind": "gridAreas", "rows": [["a", "a"], ["a", null]]}),
+        json!({"kind": "gridAreas", "rows": [["a", null, "a"]]}),
+        json!({"kind": "gridAreas", "rows": [["a", "b"], ["a"]]}),
+        json!({"kind": "gridAreas", "rows": [["a b"]]}),
+        json!({"kind": "gridAreas", "rows": [["a.b"]]}),
+    ] {
+        let mut invalid = reference();
+        let location = invalid["components"][0]["root"]["location"].clone();
+        invalid["components"][0]["root"]["style"]
+            .as_array_mut()
+            .expect("style")
+            .push(json!({
+                "property": "gridTemplateAreas",
+                "value": bad_areas,
+                "from": {"syntax": "stylesheet", "text": "grid-template-areas: bad", "location": location}
+            }));
+        assert!(
+            !rust_errors(&invalid).is_empty(),
+            "invalid gridAreas {bad_areas} must be rejected"
+        );
+    }
+
+    for bad_line in [
+        json!({"kind": "gridLine", "name": "auto"}),
+        json!({"kind": "gridLine", "name": "span"}),
+        json!({"kind": "gridLine", "name": "default"}),
+        json!({"kind": "gridLine", "name": "123"}),
+        json!({"kind": "gridLine", "name": ""}),
+        json!({"kind": "gridLine", "name": "main", "index": 0}),
+        json!({"kind": "gridLine", "name": "main", "span": true, "index": 0}),
+        json!({"kind": "gridLine", "name": "main", "span": true, "index": -1}),
+    ] {
+        let mut invalid = reference();
+        let location = invalid["components"][0]["root"]["location"].clone();
+        invalid["components"][0]["root"]["style"]
+            .as_array_mut()
+            .expect("style")
+            .push(json!({
+                "property": "gridColumnStart",
+                "value": bad_line,
+                "from": {"syntax": "stylesheet", "text": "grid-column-start: bad", "location": location}
+            }));
+        assert!(
+            !rust_errors(&invalid).is_empty(),
+            "invalid gridLine {bad_line} must be rejected"
         );
     }
 }

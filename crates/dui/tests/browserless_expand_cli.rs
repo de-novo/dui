@@ -33,13 +33,54 @@ fn write_fixture(root: &Path, script: &str) {
             "states": {"default": {
                 "slots": {},
                 "expressions": {},
-                "environment": {"language":"en-US","resources":{}},
+                "environment": {"language":"en-US","resources":{},"scrollbar":{"type":"overlay"}},
                 "execution": {"url":"/demo"}
             }}
         }))
         .expect("inputs json"),
     )
     .expect("inputs");
+}
+
+fn set_fixture_scrollbar_environment(root: &Path, scrollbar: Value) {
+    let path = root.join("inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&path).expect("inputs")).expect("json");
+    inputs["states"]["default"]["environment"]["scrollbar"] = scrollbar;
+    fs::write(&path, serde_json::to_vec(&inputs).expect("inputs json")).expect("inputs");
+}
+
+/// Document-app fixtures run without `--inputs` unless the test writes one. The
+/// virtualization measurements need proven client geometry, so they pin the same
+/// canonical overlay scrollbars the component fixtures use.
+fn write_document_inputs_with_overlay_scrollbars(root: &Path) -> std::path::PathBuf {
+    let path = root.join("doc-inputs.json");
+    fs::write(
+        &path,
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "environment": {"scrollbar": {"type": "overlay"}}
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("inputs");
+    path
+}
+
+fn clear_fixture_scrollbar_environment(root: &Path) {
+    let path = root.join("inputs.json");
+    let mut inputs: Value =
+        serde_json::from_slice(&fs::read(&path).expect("inputs")).expect("json");
+    inputs["states"]["default"]["environment"]
+        .as_object_mut()
+        .expect("environment")
+        .remove("scrollbar");
+    fs::write(&path, serde_json::to_vec(&inputs).expect("inputs json")).expect("inputs");
 }
 
 fn write_static_fixture(root: &Path, script: &str, script_tag: &str) {
@@ -298,7 +339,13 @@ fn base64_png() -> Vec<u8> {
     PNG.to_vec()
 }
 
-fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+fn run_expand_with_size(
+    root: &Path,
+    out: &Path,
+    width: u32,
+    height: u32,
+    extra: &[&str],
+) -> (Value, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command
         .arg("expand")
@@ -308,9 +355,9 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
         .arg("--inputs")
         .arg(root.join("inputs.json"))
         .arg("--width")
-        .arg("390")
+        .arg(width.to_string())
         .arg("--height")
-        .arg("844")
+        .arg(height.to_string())
         .arg("--out")
         .arg(out)
         .args(extra);
@@ -324,6 +371,10 @@ fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
         }),
         String::from_utf8_lossy(&output.stderr).to_string(),
     )
+}
+
+fn run_expand(root: &Path, out: &Path, extra: &[&str]) -> (Value, String) {
+    run_expand_with_size(root, out, 390, 844, extra)
 }
 
 #[test]
@@ -3485,10 +3536,176 @@ fn shadow_projection_requires_the_exact_default_slot_and_preserves_light_childre
     let button = expanded_element_by_id(&root, "tab").expect("button");
     assert_eq!(expanded_text(button), "Static");
     assert!(find_element_by_tag(&root, "slot").is_none());
+    let main = find_element_by_tag(&root, "main").expect("expanded main");
+    let shadow = &main["shadowRoot"];
+    assert_eq!(shadow["projection"], "default-slot");
+    assert_eq!(shadow["children"][0]["tag"], "slot");
+    assert_eq!(shadow["slots"][0]["slot"], shadow["children"][0]["id"]);
+    let light_ids = main["children"]
+        .as_array()
+        .expect("light children")
+        .iter()
+        .map(|child| child["id"].clone())
+        .collect::<Vec<_>>();
+    let assigned_ids = shadow["slots"][0]["assigned"]
+        .as_array()
+        .expect("assigned nodes")
+        .iter()
+        .map(|assigned| assigned["node"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(assigned_ids, light_ids);
+    assert!(!shadow.to_string().contains("data-dui-provenance-source"));
 }
 
 #[test]
-fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
+fn empty_assigned_text_suppresses_slot_fallback_without_a_node_reference() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+const visible=document.createElement('span');
+visible.textContent='Visible light';
+host.append(document.createTextNode(''),visible,document.createTextNode(''));
+const root=host.attachShadow({mode:'open'});
+root.innerHTML='<slot>Fallback evidence</slot>';
+window.__duiTarget=host;
+"#,
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    assert_eq!(
+        host["children"]
+            .as_array()
+            .expect("visible light children")
+            .len(),
+        1
+    );
+    let assigned = host["shadowRoot"]["slots"][0]["assigned"]
+        .as_array()
+        .expect("assigned entries");
+    assert_eq!(assigned.len(), 3, "{assigned:?}");
+    assert_eq!(assigned[0]["kind"], "text");
+    assert!(assigned[0].get("node").is_none(), "{assigned:?}");
+    assert_eq!(assigned[1]["kind"], "element");
+    assert_eq!(assigned[1]["node"], host["children"][0]["id"]);
+    assert_eq!(assigned[2]["kind"], "text");
+    assert!(assigned[2].get("node").is_none(), "{assigned:?}");
+    assert_eq!(
+        expanded_text(&host["shadowRoot"]["children"][0]),
+        "Fallback evidence"
+    );
+}
+
+#[test]
+fn shadow_link_stylesheet_evidence_preserves_owner_order_and_readability() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+host.innerHTML='<span>Linked light</span>';
+const root=host.attachShadow({mode:'open'});
+root.innerHTML='<link rel="stylesheet" href="/shadow.css" media="screen"><slot></slot>';
+window.__duiTarget=host;
+"#,
+        ),
+    );
+    fs::write(
+        dir.path().join("project/dist/shadow.css"),
+        ".scoped { color: rgb(8, 7, 6); }",
+    )
+    .expect("shadow stylesheet");
+    let out = dir.path().join("out.json");
+    let (response, stderr) = run_expand(dir.path(), &out, &["--execute"]);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    let sheet = &host["shadowRoot"]["styleSheets"][0];
+    assert_eq!(sheet["kind"], "link", "{sheet}");
+    assert_eq!(
+        sheet["owner"], host["shadowRoot"]["children"][0]["id"],
+        "{sheet}"
+    );
+    assert_eq!(sheet["href"], "/shadow.css", "{sheet}");
+    assert_eq!(sheet["media"], "screen", "{sheet}");
+    assert_eq!(sheet["status"], "readable", "{sheet}");
+    assert!(
+        sheet["cssText"]
+            .as_str()
+            .is_some_and(|css| css.contains("rgb(8, 7, 6)")),
+        "{sheet}"
+    );
+}
+
+#[test]
+fn missing_service_responses_do_not_contaminate_exact_shadow_tree_evidence() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const host=document.createElement('div');
+host.innerHTML='<span>First</span><span>Second</span>';
+host.attachShadow({mode:'open'}).append(document.createElement('slot'));
+window.__duiTarget=host;
+fetch('/api/unanswered').then(() => {});
+"#,
+        ),
+    );
+    let out = dir.path().join("out.json");
+    let report = dir.path().join("report.json");
+    let (response, stderr) = run_expand(
+        dir.path(),
+        &out,
+        &[
+            "--execute",
+            "--execution-report",
+            report.to_str().expect("path"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{response} {stderr}"
+    );
+    let raw = read_expanded(&report);
+    let host = find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0].clone();
+    assert_eq!(
+        host["shadowBoundary"]["projection"], "default-slot",
+        "{host}"
+    );
+    assert_eq!(host["shadowBoundary"]["assigned"], 2, "{host}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let host = element_with_shadow_root(&root).expect("shadow host");
+    assert_eq!(host["shadowRoot"]["projection"], "default-slot");
+    assert_ne!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+        "{response}"
+    );
+}
+
+#[test]
+fn shadow_content_is_preserved_as_unverified_boundary_evidence() {
     for (mode, change) in [
         ("closed", "root.textContent='private-content'"),
         ("open", "root.innerHTML='<slot name=x></slot>'"),
@@ -3530,32 +3747,275 @@ fn client_shadow_content_cannot_be_certified_from_its_light_tree() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], "execution-failed",
+            response["execution"]["status"], "executed",
             "{change}: {response} {stderr}"
         );
-        assert!(
-            response["execution"]["reason"]
-                .as_str()
-                .is_some_and(|r| r.contains("shadow tree omitted")),
-            "{change}: {response} {stderr}"
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+            "{change}: {response}"
         );
         let raw = read_expanded(&report);
         let boundary = &find_element_by_tag(&raw["tree"], "main").expect("mount")["children"][0]["shadowBoundary"];
         assert_eq!(boundary["mode"], mode);
-        assert_eq!(boundary["projection"], "omitted");
         if mode == "closed" {
-            assert_eq!(boundary.as_object().expect("boundary").len(), 3);
+            assert_eq!(boundary["projection"], "omitted");
+            assert_eq!(boundary["omittedCause"], "closed");
+            assert_eq!(boundary.as_object().expect("boundary").len(), 5);
             assert!(!raw.to_string().contains("private-content"));
-        }
-        if change.contains("2049") {
+            assert!(
+                !fs::read_to_string(&out)
+                    .expect("expanded")
+                    .contains("private-content")
+            );
+        } else if change.contains("2049") {
+            assert_eq!(boundary["projection"], "omitted");
+            assert_eq!(boundary["omittedCause"], "truncated");
             assert_eq!(boundary["truncated"], true);
+            assert!(boundary.get("children").is_none());
+        } else {
+            assert_eq!(boundary["projection"], "represented", "{change}");
+            assert!(boundary["children"].is_array(), "{change}: {boundary}");
         }
         if change.contains("attachShadow") {
             assert_eq!(boundary["nestedHosts"], 1);
         }
         if change.contains("adoptedStyleSheets") {
             assert_eq!(boundary["adoptedSheets"], 1);
+            assert_eq!(boundary["styleSheets"][0]["kind"], "adopted");
         }
+
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = element_with_shadow_root(&root).expect("shadow host in model");
+        let model_boundary = &host["shadowRoot"];
+        assert_eq!(model_boundary["mode"], mode);
+        assert_eq!(model_boundary["projection"], boundary["projection"]);
+        assert!(
+            !model_boundary
+                .to_string()
+                .contains("data-dui-provenance-source")
+        );
+        if change.contains("slot name=x") {
+            assert_eq!(model_boundary["slots"][0]["name"], "x");
+            let assigned = &model_boundary["slots"][0]["assigned"];
+            assert!(
+                assigned.is_null() || assigned.as_array().is_some_and(Vec::is_empty),
+                "{assigned}"
+            );
+        }
+        if change.contains("fallback") {
+            let slot = &model_boundary["children"][0];
+            assert_eq!(slot["tag"], "slot");
+            assert_eq!(expanded_text(slot), "fallback");
+        }
+        if change.contains("<style>") {
+            assert_eq!(model_boundary["styleSheets"][0]["kind"], "style");
+            assert_eq!(model_boundary["styleSheets"][0]["status"], "readable");
+            assert!(
+                model_boundary["styleSheets"][0]["cssText"]
+                    .as_str()
+                    .is_some_and(|css| css.contains(":host"))
+            );
+        }
+        if change.contains("adoptedStyleSheets") {
+            assert_eq!(model_boundary["styleSheets"][0]["kind"], "adopted");
+        }
+        if change.contains("attachShadow") {
+            assert_eq!(
+                model_boundary["children"][0]["shadowRoot"]["omittedCause"], "closed",
+                "{change}: {model_boundary}"
+            );
+        }
+    }
+}
+
+#[test]
+fn shadow_boundary_controls_are_consistent_on_mobile_and_desktop() {
+    let dir = tempfile::tempdir().expect("dir");
+    write_fixture(
+        dir.path(),
+        &runtime_style_script(
+            r#"
+const controls=document.createElement('div');
+function control(name, setup) {
+  const host=document.createElement('div');
+  host.dataset.control=name;
+  controls.appendChild(host);
+  setup(host);
+  return host;
+}
+control('exact', (host) => {
+  host.innerHTML='<span>Exact light</span>';
+  host.append(document.createComment('not slottable'));
+  host.attachShadow({mode:'open'}).append(document.createElement('slot'));
+});
+control('named', (host) => {
+  host.innerHTML='<span>Unnamed light</span><span slot="named">Named light</span>';
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<slot name="named"></slot><slot></slot>';
+});
+control('nested', (host) => {
+  const root=host.attachShadow({mode:'open'});
+  const inner=document.createElement('div');
+  inner.innerHTML='<span>Nested light</span>';
+  inner.attachShadow({mode:'open'}).append(document.createElement('slot'));
+  root.appendChild(inner);
+});
+control('closed', (host) => {
+  host.attachShadow({mode:'closed'}).textContent='closed-secret';
+});
+control('scoped', (host) => {
+  host.innerHTML='<span class="scoped">Scoped light</span>';
+  const root=host.attachShadow({mode:'open'});
+  root.innerHTML='<style>.scoped { color: rgb(9, 8, 7); }</style><slot></slot><span class="scoped shadow-only-target" data-shadow-control="scoped-shadow">Shadow evidence</span>';
+  const adopted=new CSSStyleSheet();
+  adopted.replaceSync(':host { outline-color: rgb(4, 3, 2); }');
+  root.adoptedStyleSheets=[adopted];
+});
+control('none', (host) => {
+  host.textContent='No shadow';
+});
+const documentStyle=document.createElement('style');
+documentStyle.textContent='.shadow-only-target { color: rgb(1, 2, 3); }';
+document.head.appendChild(documentStyle);
+window.__duiTarget=controls;
+"#,
+        ),
+    );
+    for (width, height) in [(390, 844), (1440, 920)] {
+        let out = dir.path().join(format!("shadow-{width}.json"));
+        let report = dir.path().join(format!("shadow-report-{width}.json"));
+        let (response, stderr) = run_expand_with_size(
+            dir.path(),
+            &out,
+            width,
+            height,
+            &[
+                "--execute",
+                "--execution-report",
+                report.to_str().expect("path"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}: {response} {stderr}"
+        );
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+            "{width}: {response}"
+        );
+        let raw = read_expanded(&report);
+        let document_sheets = raw["stylesheets"].to_string();
+        assert!(
+            !document_sheets.contains("rgb(9, 8, 7)"),
+            "{width}: {document_sheets}"
+        );
+        assert!(
+            !document_sheets.contains(":host"),
+            "{width}: {document_sheets}"
+        );
+
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let exact = element_with_literal_prop(&root, "data-control", "exact").expect("exact host");
+        assert_eq!(exact["shadowRoot"]["projection"], "default-slot", "{width}");
+        let exact_light_ids = exact["children"]
+            .as_array()
+            .expect("exact light children")
+            .iter()
+            .map(|child| child["id"].clone())
+            .collect::<Vec<_>>();
+        let exact_assigned = exact["shadowRoot"]["slots"][0]["assigned"]
+            .as_array()
+            .expect("exact assignments")
+            .iter()
+            .map(|assigned| assigned["node"].clone())
+            .collect::<Vec<_>>();
+        assert_eq!(exact_assigned, exact_light_ids, "{width}");
+
+        let named = element_with_literal_prop(&root, "data-control", "named").expect("named host");
+        assert_eq!(named["shadowRoot"]["projection"], "represented", "{width}");
+        let slots = named["shadowRoot"]["slots"]
+            .as_array()
+            .expect("slot records");
+        assert_eq!(slots.len(), 2, "{width}: {slots:?}");
+        assert_eq!(slots[0]["name"], "named", "{width}");
+        assert_eq!(slots[1]["name"], "", "{width}");
+        assert_eq!(
+            slots[0]["assigned"][0]["node"], named["children"][1]["id"],
+            "{width}"
+        );
+        assert_eq!(
+            slots[1]["assigned"][0]["node"], named["children"][0]["id"],
+            "{width}"
+        );
+
+        let nested =
+            element_with_literal_prop(&root, "data-control", "nested").expect("nested host");
+        assert_eq!(nested["shadowRoot"]["projection"], "represented", "{width}");
+        assert_eq!(
+            nested["shadowRoot"]["children"][0]["shadowRoot"]["projection"], "default-slot",
+            "{width}: {}",
+            nested["shadowRoot"]
+        );
+        assert_eq!(
+            nested["shadowRoot"]["children"][0]["shadowRoot"]["slots"][0]["assigned"][0]["node"],
+            nested["shadowRoot"]["children"][0]["children"][0]["id"],
+            "{width}: {}",
+            nested["shadowRoot"]
+        );
+
+        let closed =
+            element_with_literal_prop(&root, "data-control", "closed").expect("closed host");
+        assert_eq!(closed["shadowRoot"]["projection"], "omitted", "{width}");
+        assert_eq!(closed["shadowRoot"]["omittedCause"], "closed", "{width}");
+        assert!(closed["shadowRoot"].get("children").is_none(), "{width}");
+
+        let scoped =
+            element_with_literal_prop(&root, "data-control", "scoped").expect("scoped host");
+        assert_eq!(scoped["shadowRoot"]["projection"], "represented", "{width}");
+        let sheets = scoped["shadowRoot"]["styleSheets"]
+            .as_array()
+            .expect("scoped sheets");
+        assert_eq!(sheets[0]["kind"], "style", "{width}: {sheets:?}");
+        assert_eq!(sheets[1]["kind"], "adopted", "{width}: {sheets:?}");
+        assert_eq!(
+            sheets[0]["owner"], scoped["shadowRoot"]["children"][0]["id"],
+            "{width}"
+        );
+        assert!(
+            sheets[0]["cssText"]
+                .as_str()
+                .is_some_and(|css| css.contains("rgb(9, 8, 7)")),
+            "{width}"
+        );
+        assert!(
+            sheets[1]["cssText"]
+                .as_str()
+                .is_some_and(|css| css.contains(":host")),
+            "{width}"
+        );
+        let light_scoped = &scoped["children"][0];
+        assert!(
+            style_entries(light_scoped, "color").is_empty(),
+            "{width}: {light_scoped}"
+        );
+        let shadow_target = element_with_literal_prop_including_shadow(
+            scoped,
+            "data-shadow-control",
+            "scoped-shadow",
+        )
+        .expect("shadow target");
+        assert!(
+            style_entries(shadow_target, "color").is_empty(),
+            "{width}: {shadow_target}"
+        );
+
+        let none = element_with_literal_prop(&root, "data-control", "none").expect("ordinary host");
+        assert!(
+            none.get("shadowRoot").is_none() || none["shadowRoot"].is_null(),
+            "{width}"
+        );
+        let expanded = fs::read_to_string(&out).expect("expanded");
+        assert!(!expanded.contains("closed-secret"), "{width}");
     }
 }
 
@@ -3600,21 +4060,24 @@ fn only_an_empty_clipped_live_region_can_be_omitted_from_an_empty_host() {
             ],
         );
         assert_eq!(
-            response["execution"]["status"], expected,
+            response["execution"]["status"], "executed",
             "{change}: {response} {stderr}"
         );
         let raw = read_expanded(&report);
         let host = find_element_by_tag(&raw["tree"], "section").expect("host");
-        assert!(!host.to_string().contains("private-identifier"));
         if expected == "executed" {
             assert_eq!(host["shadowBoundary"]["projection"], "empty-live-region");
             assert_eq!(host["shadowBoundary"]["region"]["live"], "polite");
-        } else {
-            assert_eq!(host["shadowBoundary"]["projection"], "omitted");
             assert!(
-                response["execution"]["reason"]
-                    .as_str()
-                    .is_some_and(|r| r.contains("shadow tree omitted"))
+                response["execution"].get("verification").is_none()
+                    || response["execution"]["verification"].is_null(),
+                "{change}: {response}"
+            );
+        } else {
+            assert_eq!(host["shadowBoundary"]["projection"], "represented");
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
+                "{change}: {response}"
             );
         }
     }
@@ -3665,7 +4128,7 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
     "#,
         ),
     );
-    for (time, expected) in [("500", "executed"), ("3000", "execution-failed")] {
+    for (time, expected) in [("500", "executed"), ("3000", "executed")] {
         let out = dir.path().join(format!("time-{time}.json"));
         let (response, stderr) =
             run_expand(dir.path(), &out, &["--execute", "--execute-time-ms", time]);
@@ -3673,17 +4136,20 @@ fn shadow_projection_is_bound_to_the_selected_virtual_time() {
             response["execution"]["status"], expected,
             "{time} {response} {stderr}"
         );
-        if expected == "executed" {
+        if time == "500" {
             let tree = expanded_root(&out, "src/routes/login.tsx#LoginCard");
             assert_eq!(
                 expanded_text(find_element_by_tag(&tree, "main").expect("main")),
                 "FirstSecond"
             );
-        } else {
             assert!(
-                response["execution"]["reason"]
-                    .as_str()
-                    .is_some_and(|r| r.contains("shadow tree omitted")),
+                response["execution"].get("verification").is_none()
+                    || response["execution"]["verification"].is_null(),
+                "{response}"
+            );
+        } else {
+            assert_eq!(
+                response["execution"]["verification"]["reason"], "shadow-root-unresolved",
                 "{response}"
             );
         }
@@ -3701,15 +4167,11 @@ fn static_document_closed_shadow_on_shipped_host_is_not_light_dom_evidence() {
     let (response, stderr) =
         run_static_expand(dir.path(), &dir.path().join("out.json"), &["--execute"]);
     assert_eq!(
-        response["execution"]["status"], "execution-failed",
+        response["execution"]["status"], "executed",
         "{response} {stderr}"
     );
-    assert!(
-        response["execution"]["reason"]
-            .as_str()
-            .is_some_and(|reason| reason.starts_with(
-                "execution-proof-missing: shadow tree omitted from the selected document"
-            )),
+    assert_eq!(
+        response["execution"]["verification"]["reason"], "shadow-root-unresolved",
         "{response}"
     );
 }
@@ -5367,12 +5829,34 @@ host.dataset.values=Array.from(host.children,p=>[p.scrollHeight,p.scrollWidth].j
     let directory = tempfile::tempdir().expect("fixture");
     let root = directory.path();
     write_document_app_fixture(root, html, html, script, &[]);
+    // The zero-space reads below are only proven when the environment rules out
+    // classic scrollbar gutters, so the fixture states that fact explicitly.
+    let inputs = root.join("inputs.json");
+    fs::write(
+        &inputs,
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "defaultState": "default",
+            "states": {"default": {
+                "slots": {},
+                "expressions": {},
+                "environment": {"language":"en-US","resources":{},"scrollbar":{"type":"overlay"}}
+            }}
+        }))
+        .expect("inputs json"),
+    )
+    .expect("inputs");
     let path = root.join("report.json");
     let (response, stderr) = run_document_app_expand(
         root,
         "index.html#document",
         &root.join("expanded.json"),
-        &["--execution-report", path.to_str().expect("report")],
+        &[
+            "--execution-report",
+            path.to_str().expect("report"),
+            "--inputs",
+            inputs.to_str().expect("inputs"),
+        ],
     );
     assert_eq!(
         response["execution"]["status"], "executed",
@@ -5387,7 +5871,7 @@ host.dataset.values=Array.from(host.children,p=>[p.scrollHeight,p.scrollWidth].j
     assert_eq!(reads[21]["status"], "unknown");
     assert_eq!(reads[22]["status"], "unknown");
     assert_eq!(reads[23]["answer"], 100);
-    for (i, pair) in reads[..20].chunks_exact(2).enumerate() {
+    for (i, pair) in reads[..20].as_chunks::<2>().0.iter().enumerate() {
         if i < 3 {
             assert_eq!(
                 pair[0]["answer"],
@@ -7508,6 +7992,154 @@ if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
     assert_eq!(probe["props"]["data-top"]["value"], "0", "{probe}");
 }
 
+/// Regression coverage for the M1 corpus gate: font-shaping unknowns must stay
+/// scoped to the text measurement they input to.
+///
+/// 1. `font-language-override` is not consumed anywhere in the pipeline, so at any
+///    value it must not block layout reads on non-text boxes at all.
+/// 2. Undecided `font-feature-settings` evidence composes into an unresolved
+///    `fontFeatures` union only on elements that themselves shape text; containers
+///    and probes that carry no loose text keep their geometry proven.
+/// 3. An unresolved font-weight or font-size scalar must not fabricate a
+///    `fontVariationAxes` error: the scalar declarations already carry their own
+///    unresolved state, so container and child boxes stay proven.
+///
+/// The undecided feature evidence uses `@media (dynamic-range: high)` — the
+/// execution viewport cannot decide the feature, so the winning declaration stays
+/// unproven exactly as undecided selector or at-rule evidence does in real captures.
+/// The unresolved scalar uses container-query units — the computed size cannot
+/// resolve without a proven container inline size, the shape real captures produce
+/// for fluid typography.
+#[test]
+fn font_shaping_unknowns_stay_scoped_to_text_measurement() {
+    let script = |cases: &str, with_control: bool| {
+        format!(
+            r#"
+const style = document.createElement('style');
+style.textContent = '.frame {{ position: relative; }} .probe {{ width: 20px; height: 6px; }} .control {{ position: absolute; top: 0; left: 40px; }} {cases}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+root.className = 'frame';
+const wrap = document.createElement('div');
+wrap.className = 'wrap';
+const probe = document.createElement('div');
+probe.className = 'probe';
+if ({with_control}) {{
+  const control = document.createElement('span');
+  control.className = 'control';
+  control.textContent = 'label';
+  wrap.appendChild(control);
+}}
+wrap.appendChild(probe);
+root.appendChild(wrap);
+document.body.appendChild(root);
+const top = probe.getBoundingClientRect().top;
+if (top === top) probe.setAttribute('data-top', String(probe.offsetTop));
+"#
+        )
+    };
+    let run_case = |cases: &str, with_control: bool| -> (tempfile::TempDir, Value, Value) {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(directory.path(), &script(cases, with_control));
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["status"], "ok", "{stderr} {response}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        (directory, root, report_json(&report))
+    };
+    let assert_probe_proven = |label: &str, root: &Value, report: &Value| {
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{label}: {}",
+            report["measurementReads"]
+        );
+        let probe = find_element_by_class(root, "probe").expect("probe");
+        assert!(
+            probe["props"]["data-top"]["value"].is_string(),
+            "{label}: the non-text probe inside the wrapper must keep its proven layout read: {probe}"
+        );
+    };
+    fn declaration<'a>(element: &'a Value, property: &str) -> Option<&'a Value> {
+        element["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|entry| entry["property"].as_str() == Some(property))
+    }
+
+    // font-language-override blocks nothing on non-text boxes, at the initial value
+    // or an explicit one, declared on the wrapper or inherited into the probe.
+    let (_dir, root, report) = run_case(
+        ".wrap { font-language-override: \"ENG\"; } .probe { font-language-override: normal; }",
+        true,
+    );
+    assert_probe_proven("font-language-override", &root, &report);
+    let serialized = serde_json::to_string(&root).expect("root json");
+    assert!(
+        serialized.contains("font-language-override"),
+        "the scenario must materialize the unmodeled declaration evidence: {}",
+        &serialized[..serialized.len().min(2000)]
+    );
+
+    // Undecided font-feature-settings evidence composes into the honest unresolved
+    // union on the text-bearing control: the scenario genuinely materializes.
+    let ffs_css = "@media (dynamic-range: high) { .wrap { font-feature-settings: \"tnum\"; } }";
+    let (_dir, root, _report) = run_case(ffs_css, true);
+    let control = find_element_by_class(&root, "control").expect("control");
+    let features = declaration(control, "fontFeatures");
+    assert!(
+        features.is_some_and(|entry| entry["value"]["kind"].as_str() == Some("unresolved")),
+        "the text-bearing control must keep the honest unresolved fontFeatures union: {control}"
+    );
+
+    // The same undecided evidence inherits into the probe, but the probe shapes no
+    // text itself, so nothing is emitted on it and its geometry stays proven. (The
+    // control is left out here: its genuinely unproven measurement is a layout
+    // unknown in its own right, independent of this regression.)
+    let (_dir, root, report) = run_case(ffs_css, false);
+    assert_probe_proven("undecided font-feature-settings", &root, &report);
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert!(
+        declaration(probe, "fontFeatures").is_none(),
+        "the non-text probe must not be poisoned by the inherited undecided evidence: {probe}"
+    );
+    let wrap = find_element_by_class(&root, "wrap").expect("wrap");
+    assert!(
+        declaration(wrap, "fontFeatures").is_none(),
+        "the non-text wrapper must not be poisoned by the undecided evidence either: {wrap}"
+    );
+
+    // A computed font size in container-query units stays unresolved at expansion
+    // time (no container inline size is proven), so the opsz projection cannot
+    // compose — exactly the corpus shape where the fabrication poisoned every
+    // container. The declaration itself is a proven typed length, so nothing else
+    // degrades the layout: the probe must keep its proven read, no fabricated
+    // fontVariationAxes error may appear anywhere, and the typed map simply omits
+    // the unproven opsz projection.
+    let (_dir, root, report) = run_case(".wrap { font-size: 5cqw; }", false);
+    assert_probe_proven("unresolved computed font size", &root, &report);
+    let serialized = serde_json::to_string(&root).expect("root json");
+    assert!(
+        !serialized.contains("could not be composed into font variation axes"),
+        "no fabricated fontVariationAxes error may appear anywhere in the tree: {}",
+        &serialized[..serialized.len().min(2000)]
+    );
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    let axes = declaration(probe, "fontVariationAxes").expect("typed axes compose");
+    let tags: Vec<&str> = axes["value"]["axes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|axis| axis["tag"].as_str())
+        .collect();
+    assert!(
+        !tags.contains(&"opsz") && tags.contains(&"wght"),
+        "the unproven opsz projection stays out while proven axes compose: {tags:?}"
+    );
+}
+
 /// CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp is a block
 /// line-clamp container (`maxLines`). Chrome 158 offsetHeight for the nine cases:
 /// 20, 40, 20, 40, 20, 40, 20, 20, 20. The horizontal box, the block child, the
@@ -7665,8 +8297,6 @@ for (const probe of root.children) {
     for (class, property, layout_evidence, width) in [
         ("paint", "border-image", false, "40"),
         ("line", "line-break", true, "41"),
-        ("spacing-zero", "border-spacing", true, "43"),
-        ("spacing-leaf", "border-spacing", true, "44"),
     ] {
         let element = find_element_by_class(&root, class).expect(class);
         assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
@@ -7678,6 +8308,47 @@ for (const probe of root.children) {
             .collect();
         assert_eq!(entries.len(), 1, "{class}: {element}");
         assert_eq!(entries[0]["affectsLayout"], layout_evidence, "{entries:?}");
+    }
+
+    // `border-spacing` is a modeled property now, so both winners cascade into
+    // the typed `borderSpacing` pair with no unmodeled residue. The zero initial
+    // value and the non-table leaf cannot change table geometry, so both reads
+    // stay proven.
+    for (class, spacing, width) in [("spacing-zero", 0.0, "43"), ("spacing-leaf", 2.0, "44")] {
+        let element = find_element_by_class(&root, class).expect(class);
+        assert_eq!(element["props"]["data-width"]["value"], width, "{element}");
+        let unmodeled: Vec<&Value> = element["unmodeledStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["cssProperty"] == "border-spacing")
+            .collect();
+        assert!(unmodeled.is_empty(), "{element}");
+        let modeled: Vec<&Value> = element["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["property"] == "borderSpacing")
+            .collect();
+        assert_eq!(modeled.len(), 1, "{element}");
+        for axis in ["horizontal", "vertical"] {
+            let dimension = &modeled[0]["value"][axis];
+            assert_eq!(
+                dimension["kind"],
+                serde_json::json!("dimension"),
+                "{class} {axis}: {element}"
+            );
+            assert_eq!(
+                dimension["unit"],
+                serde_json::json!("px"),
+                "{class} {axis}: {element}"
+            );
+            assert_eq!(
+                dimension["value"].as_f64(),
+                Some(spacing),
+                "{class} {axis}: {element}"
+            );
+        }
     }
 
     // `text-indent` is a modeled property now, so the literal zero winner never
@@ -7708,8 +8379,9 @@ for (const probe of root.children) {
     );
 }
 
-/// An undecided unmodeled declaration whose layout effect the spec-derived table
-/// rules out stays visible as evidence without making the box unproven.
+/// An undecided scroll-indicator declaration stays visible as modeled unresolved
+/// evidence. The property applies to scroll containers only, so a box that cannot be
+/// one keeps its layout reads proven.
 #[test]
 fn undecided_scrollbar_evidence_keeps_layout_reads_proven() {
     let directory = tempfile::tempdir().expect("tempdir");
@@ -7749,18 +8421,153 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let probe = find_element_by_class(&root, "probe").expect("probe");
     assert_eq!(probe["props"]["data-width"]["value"], "40", "{probe}");
-    let entries: Vec<&Value> = probe["unresolvedStyle"]
+    let entries: Vec<&Value> = probe["style"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "scrollbar-width")
+        .filter(|entry| {
+            entry["property"] == "scrollbarWidth" && entry["value"]["kind"] == "unresolved"
+        })
         .collect();
     assert_eq!(entries.len(), 1, "{probe}");
     assert!(
-        entries[0]["reason"]
+        entries[0]["value"]["reason"]
             .as_str()
             .is_some_and(|reason| reason.contains("@supports")),
         "{entries:?}"
+    );
+}
+
+/// CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator thickness applies
+/// to scroll containers only. Undecided `@supports` evidence on inline elements folded
+/// into an ancestor's inline content cannot change any box geometry, so siblings in the
+/// same flow must stay fully proven.
+#[test]
+fn undecided_scrollbar_evidence_on_folded_inline_keeps_flow_siblings_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} widget-host{display:inline} .inner-block{display:block;width:50px;height:20px} .row{display:flex;width:320px;height:40px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const host = document.createElement('widget-host');
+const inner = document.createElement('div');
+inner.className = 'inner-block';
+host.appendChild(inner);
+root.appendChild(host);
+const row = document.createElement('div');
+row.className = 'row';
+root.appendChild(row);
+const rect = row.getBoundingClientRect();
+if (Number.isFinite(rect.width) && Number.isFinite(rect.height)) {
+  row.setAttribute('data-box', String(rect.width) + 'x' + String(rect.height));
+}
+"#,
+    );
+    let out = directory.path().join("folded-inline.json");
+    let report = directory.path().join("folded-inline-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    let read = &evidence["measurementReads"]["reads"][0];
+    assert_eq!(read["api"], "getBoundingClientRect");
+    assert_eq!(read["status"], "known", "{read}");
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let row = find_element_by_class(&root, "row").expect("row");
+    assert_eq!(row["props"]["data-box"]["value"], "320x40", "{row}");
+}
+
+/// Inherited undecided scroll-indicator evidence: `scrollbar-color` inherits per CSS
+/// Scrollbars 1 §2 but is paint-only, and `scrollbar-width` reserves space in scroll
+/// containers only. Neither can change the geometry of non-scroll-container descendants.
+#[test]
+fn undecided_inherited_scrollbar_evidence_keeps_descendant_reads_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){html{scrollbar-width:thin;scrollbar-color:#444 transparent}} body{margin:0} .probe{width:40px;height:10px;display:block}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const width = probe.offsetWidth;
+if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
+"#,
+    );
+    let out = directory.path().join("inherited-scrollbar.json");
+    let report = directory.path().join("inherited-scrollbar-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    let read = &evidence["measurementReads"]["reads"][0];
+    assert_eq!(read["api"], "offsetWidth");
+    assert_eq!(read["status"], "known", "{read}");
+    assert_eq!(read["answer"], 40.0, "{read}");
+}
+
+/// The same undecided thickness evidence on a proven scroll container must stay honest:
+/// the classic-scrollbar reservation is genuinely undecided there, so content-box reads
+/// in the inline axis cannot be proven while the outer border box stays proven.
+#[test]
+fn undecided_scrollbar_evidence_on_scroll_container_keeps_outer_box_proven() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){.scroller{scrollbar-width:thin}} body{margin:0} .scroller{width:200px;height:100px;overflow:auto;display:block} .after{width:50px;height:10px;display:block}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+const scroller = document.createElement('div');
+scroller.className = 'scroller';
+root.appendChild(scroller);
+const after = document.createElement('div');
+after.className = 'after';
+root.appendChild(after);
+const rect = scroller.getBoundingClientRect();
+const afterRect = after.getBoundingClientRect();
+if (Number.isFinite(rect.width) && Number.isFinite(afterRect.y)) {
+  root.setAttribute('data-box', String(rect.width) + '/' + String(afterRect.y));
+}
+"#,
+    );
+    let out = directory.path().join("scroll-container.json");
+    let report = directory.path().join("scroll-container-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    let border_box = reads
+        .iter()
+        .find(|read| read["api"] == "getBoundingClientRect")
+        .expect("border box read");
+    assert_eq!(border_box["status"], "known", "{border_box}");
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
     );
 }
 
@@ -7801,16 +8608,28 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
 
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let probe = find_element_by_class(&root, "probe").expect("probe");
-    for css_property in ["scrollbar-color", "cursor"] {
-        assert!(
-            probe["unresolvedStyle"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .any(|entry| entry["cssProperty"] == css_property),
-            "{css_property} evidence missing from {probe}"
-        );
-    }
+    // scrollbar-color is modeled as a paint-only property, so its undecided winner is a
+    // modeled unresolved value; cursor stays unmodeled evidence. Both stay visible.
+    assert!(
+        probe["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|entry| entry["property"] == "scrollbarColor"
+                && entry["value"]["kind"] == "unresolved"
+                && entry["value"]["reason"]
+                    .as_str()
+                    .is_some_and(|reason| reason.contains("@supports"))),
+        "scrollbar-color evidence missing from {probe}"
+    );
+    assert!(
+        probe["unresolvedStyle"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|entry| entry["cssProperty"] == "cursor"),
+        "cursor evidence missing from {probe}"
+    );
 }
 
 /// The same undecided cascade evidence still blocks a read when the spec-derived
@@ -7930,22 +8749,43 @@ for (const probe of reads) void probe.offsetWidth;
         "{response}"
     );
 
+    // `border-spacing` is a modeled property now: the substituted winner cascades
+    // into the typed `borderSpacing` pair instead of unmodeled evidence. The
+    // provenance text still names the var() reference, and the substitution
+    // types the zero length on both axes.
     let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
     let substituted = find_element_by_class(&root, "spacing-var").expect("spacing-var");
-    let entries: Vec<&Value> = substituted["unmodeledStyle"]
+    let entries: Vec<&Value> = substituted["style"]
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "border-spacing")
+        .filter(|entry| entry["property"] == "borderSpacing")
         .collect();
     assert_eq!(entries.len(), 1, "{substituted}");
     assert!(
-        entries[0]["text"]
+        entries[0]["from"]["text"]
             .as_str()
             .is_some_and(|text| text.contains("var(--amount")),
         "{entries:?}"
     );
-    assert_eq!(entries[0]["substitutedValue"], "0px", "{entries:?}");
+    for axis in ["horizontal", "vertical"] {
+        let dimension = &entries[0]["value"][axis];
+        assert_eq!(
+            dimension["kind"],
+            serde_json::json!("dimension"),
+            "{axis}: {entries:?}"
+        );
+        assert_eq!(
+            dimension["unit"],
+            serde_json::json!("px"),
+            "{axis}: {entries:?}"
+        );
+        assert_eq!(
+            dimension["value"].as_f64(),
+            Some(0.0),
+            "{axis}: {entries:?}"
+        );
+    }
 }
 
 /// Dependency-scoped taint: a later in-flow block sibling cannot move an earlier block.
@@ -8539,7 +9379,7 @@ fn box_resets_preserve_physical_spacing_and_paint_uncertainty() {
         directory.path(),
         r#"
 const sheet = document.createElement('style');
-sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;text-decoration-skip-ink:auto;text-underline-position:under}';
+sheet.textContent = 'html,body{margin:0;padding:0} main{box-sizing:border-box;margin-left:13px;max-width:75px;padding-left:15px;width:150px;height:44px} main{box-sizing:initial;max-width:unset;accent-color:red;text-shadow:1px 1px 1px red}';
 document.head.appendChild(sheet);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
@@ -8560,7 +9400,7 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
     let host = find_element_by_class(&root, "host").expect("host");
     assert_eq!(host["props"]["data-probe"]["value"], "13,0,165,44,165");
     let unmodeled = host["unmodeledStyle"].as_array().expect("paint evidence");
-    for property in ["text-decoration-skip-ink", "text-underline-position"] {
+    for property in ["accent-color", "text-shadow"] {
         assert!(
             unmodeled.iter().any(|s| s["cssProperty"] == property
                 && s["affectsPaint"] == true
@@ -8571,6 +9411,64 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
 }
 
 #[test]
+fn split_inline_proofs_ignore_paint_only_outline_uncertainty() {
+    // Regression coverage for the corpus vector: once outlines are modeled, cascade
+    // uncertainty about them surfaces as unresolved values in element.style (Tailwind v4
+    // preflight carries `:-moz-focusring { outline: auto }` on every page). Paint-only
+    // evidence can never move or size a box (CSS Basic UI 4 section 5), so the split-inline
+    // union proof must answer exactly as if the declaration were absent, while the same
+    // uncertainty about a geometry-affecting property must still discard the proof.
+    for (css, expected) in [
+        // An unconditional unresolved paint-only winner. The y offset is the first empty
+        // fragment's strut line: the inline is split around its block child exactly as in
+        // a browser, and the union is the child rectangle shifted by that line.
+        (".wrap{outline-style:auto}", "0,20,200,20"),
+        // The Tailwind preflight pattern: an undecided pseudo-class keeps the cascade
+        // winner unproven, but every longhand stays paint-only.
+        (
+            ".wrap:-moz-focusring{outline-style:solid;outline-width:2px}",
+            "0,20,200,20",
+        ),
+        // Negative control: the same cascade uncertainty about a geometry-affecting
+        // property must keep the read unproven.
+        (".wrap:-moz-focusring{width:50px}", "NaN,NaN,NaN,NaN"),
+    ] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let script = format!(
+            r#"
+const sheet = document.createElement('style');
+sheet.textContent = 'html,body{{margin:0;padding:0}} main{{width:200px;line-height:20px}} div{{height:20px}} {css}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.className = 'host';
+const span = document.createElement('span');
+span.className = 'wrap';
+span.appendChild(document.createElement('div'));
+root.appendChild(span);
+document.body.appendChild(root);
+const box = span.getBoundingClientRect();
+root.dataset.probe = [box.x,box.y,box.width,box.height].join(',');
+"#,
+        );
+        write_fixture(directory.path(), &script);
+        let out = directory.path().join("expanded.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{stderr} {response}"
+        );
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let host = find_element_by_class(&root, "host").expect("host");
+        assert_eq!(
+            host["props"]["data-probe"]["value"],
+            serde_json::json!(expected),
+            "{css}"
+        );
+    }
+}
+#[test]
 fn typography_proofs_respect_cascade_text_and_marker_contents() {
     for (css, text, known) in [
         (
@@ -8579,12 +9477,12 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             true,
         ),
         (
-            "main { text-decoration-skip-ink:auto; text-underline-position:under; box-sizing:initial; max-width:unset; padding:initial; margin:unset }",
+            "main { outline-color:red; outline-offset:1px; box-sizing:initial; max-width:unset; padding:initial; margin:unset }",
             "문서 docs",
             true,
         ),
         (
-            "main { text-decoration-skip-ink:none; text-underline-position:auto; word-spacing:4px }",
+            "main { outline-color:red; outline-offset:1px; word-spacing:4px }",
             "two words",
             false,
         ),
@@ -8850,6 +9748,72 @@ fn display_multikeyword_and_compat_aliases_resolve_to_union_keywords() {
 }
 
 #[test]
+fn display_revert_substitution_and_escaped_id_selectors_resolve() {
+    for (css, extra_js, expected) in [
+        (
+            ":root{--results-display:flex}.probe{display:var(--results-display);width:20px;height:10px}",
+            "",
+            "flex",
+        ),
+        (
+            "#\\#.probe{display:none}.probe{width:20px;height:10px}",
+            "",
+            "block",
+        ),
+        (
+            "#\\#.probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            ":is(#\\#).probe{display:flex;width:20px;height:10px}",
+            "probe.id='#';",
+            "flex",
+        ),
+        (
+            "#\\31 23.probe{display:flex;width:20px;height:10px}",
+            "probe.id='123';",
+            "flex",
+        ),
+        (
+            ":root{--results-display:flex}:is(*, #\\#):is(*, #\\#) .probe{display:var(--results-display);width:20px;height:10px}",
+            "",
+            "flex",
+        ),
+        (
+            "@layer base,reset;@layer reset{.probe{display:revert-layer;width:20px;height:10px}}@layer base{.probe{display:flex}}",
+            "",
+            "flex",
+        ),
+        (
+            ".probe{display:flex;width:20px;height:10px}.probe{display:flex grid}",
+            "",
+            "flex",
+        ),
+        (
+            ".reset *:where(:not(html,iframe,canvas,img,svg,video):not(svg *,symbol *)){display:revert}.probe{width:20px;height:10px}",
+            "root.className='reset';",
+            "block",
+        ),
+    ] {
+        let (directory, _response, report) = execute_probe_fixture(css, extra_js);
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{css}: {}",
+            report["measurementReads"]
+        );
+        let root = expanded_root(
+            &directory.path().join("expanded.json"),
+            "src/routes/login.tsx#LoginCard",
+        );
+        let probe = find_element_by_class(&root, "probe").expect("probe");
+        let display = style_entries(probe, "display");
+        assert_eq!(display.len(), 1, "{css}: {display:?}");
+        assert_eq!(display[0]["value"]["value"], expected, "{css}: {display:?}");
+    }
+}
+
+#[test]
 fn unsupported_display_values_keep_layout_reads_unknown() {
     for css in [
         ".probe{display:ruby;width:20px;height:10px}",
@@ -8867,6 +9831,49 @@ fn unsupported_display_values_keep_layout_reads_unknown() {
             final_layout_evidence(&report)
         );
     }
+}
+
+#[test]
+fn quote_content_outside_the_quotes_subtree_does_not_block_layout_reads() {
+    // `quotes` is inherited, so quote generation in a sibling subtree cannot be
+    // selected by this element's value (CSS Generated Content 3 §3.2 and §4).
+    let directory = tempfile::tempdir().expect("fixture");
+    write_fixture(
+        directory.path(),
+        r#"
+const style=document.createElement('style');
+style.textContent='.probe{quotes:"“" "”";width:20px;height:10px}.host blockquote p:first-of-type::before{content:open-quote}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const probe=document.createElement('div');
+probe.className='probe';
+probe.textContent='measured';
+const host=document.createElement('div');
+host.className='host';
+const quote=document.createElement('blockquote');
+const child=document.createElement('p');
+child.textContent='inner';
+quote.appendChild(child);
+host.appendChild(quote);
+root.appendChild(probe);
+root.appendChild(host);
+document.body.appendChild(root);
+probe.dataset.measured=String(probe.getBoundingClientRect().width);
+"#,
+    );
+    let out = directory.path().join("out.json");
+    let report = directory.path().join("report.json");
+    let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(result["execution"]["status"], "executed", "{err}");
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(
+        probe["props"]["data-measured"]["value"],
+        "20",
+        "reads={}",
+        report_json(&report)["measurementReads"]
+    );
 }
 
 #[test]
@@ -8900,9 +9907,10 @@ fn quote_keyword_content_keeps_quotes_layout_unknown() {
 }
 
 #[test]
-fn named_container_query_use_keeps_container_name_layout_unknown() {
-    // The name selects a layout-affecting query whose shrink-to-fit container inline
-    // size the fixed point cannot decide, so the name is not evidence of an inert cascade.
+fn named_container_query_use_stays_unknown_through_the_query_rule_not_the_name() {
+    // CSS Containment 3 §4.1 gives container-name no layout effect of its own. The
+    // shrink-to-fit container inline size remains unproven, and that uncertainty is
+    // represented by the layout-affecting query rule it can select.
     let (_directory, _response, report) = execute_probe_fixture(
         ".probe{display:inline-block;container-type:inline-size;container-name:panel;height:10px}@container panel (width > 0px){.inner{width:1px}}",
         "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
@@ -8912,11 +9920,32 @@ fn named_container_query_use_keeps_container_name_layout_unknown() {
         "{}",
         report["measurementReads"]
     );
+    let evidence = final_layout_evidence(&report);
     assert!(
-        final_layout_evidence(&report)
-            .contains("unmodeled property container-name may affect layout"),
-        "{}",
-        final_layout_evidence(&report)
+        evidence
+            .contains("width: query container content-box inline size is not compile-time proven"),
+        "{evidence}"
+    );
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
+    );
+}
+
+/// A winning `container` shorthand carries the same names as its `container-name`
+/// longhand (CSS Containment 3 §4.3). When none of those names select a query, the
+/// shorthand form must not become a name blocker merely because its longhand winner
+/// keeps the shorthand source text. `size` containment itself remains honestly unknown.
+#[test]
+fn unmatched_container_query_name_in_container_shorthand_does_not_block_layout_reads() {
+    let (_directory, _response, report) = execute_probe_fixture(
+        ".probe{container:panel/size;width:20px;height:10px}@container other (width > 0px){.inner{width:1px}}",
+        "const inner = document.createElement('span'); inner.className = 'inner'; inner.textContent = 'x'; probe.appendChild(inner);",
+    );
+    let evidence = final_layout_evidence(&report);
+    assert!(
+        !evidence.contains("unmodeled property container-name may affect layout"),
+        "{evidence}"
     );
 }
 
@@ -8935,16 +9964,16 @@ fn named_container_query_on_a_decided_container_does_not_block_layout_reads() {
     );
 }
 
-/// Only the proven no-marker case is excluded. A list that can generate a marker remains
-/// layout unknown until marker layout is modeled.
+/// A proven text marker participates in the list item's laid-out first line, so it no
+/// longer blocks independent measurement reads.
 #[test]
-fn non_none_list_marker_remains_a_layout_unknown() {
+fn proven_text_list_marker_does_not_block_layout_reads() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_fixture(
         directory.path(),
         r#"
 const style = document.createElement('style');
-style.textContent = 'ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
+style.textContent = 'body { font-family: Arial; } ul { list-style: disc; margin: 0; padding-left: 20px; } .probe { width: 20px; height: 6px; }';
 document.head.appendChild(style);
 const root = document.createElement('main');
 root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -8965,19 +9994,17 @@ if (top === top) probe.setAttribute('data-top', String(top));
     let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
     let report = report_json(&report);
-    assert!(
-        report["measurementReads"]["nonFiniteAnswers"]["count"]
-            .as_u64()
-            .is_some_and(|count| count >= 1),
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
         "{}",
         report["measurementReads"]
     );
-    assert_eq!(
+    assert_ne!(
         response["execution"]["verification"]["reason"], "layout-read-unknown",
         "{response}"
     );
     let expanded = fs::read_to_string(&out).expect("expanded output");
-    assert!(!expanded.contains("data-top"), "{expanded}");
+    assert!(expanded.contains("data-top"), "{expanded}");
 }
 
 fn execute_list_probe_script(script: &str) -> (tempfile::TempDir, Value, Value) {
@@ -9261,6 +10288,53 @@ fn find_element_by_tag<'a>(node: &'a Value, tag: &str) -> Option<&'a Value> {
         .into_iter()
         .flatten()
         .find_map(|child| find_element_by_tag(child, tag))
+}
+
+fn element_with_shadow_root(node: &Value) -> Option<&Value> {
+    if node.get("shadowRoot").is_some_and(|root| !root.is_null()) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(element_with_shadow_root)
+}
+
+fn element_with_literal_prop<'a>(node: &'a Value, name: &str, value: &str) -> Option<&'a Value> {
+    if literal_prop(node, name) == Some(value) {
+        return Some(node);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop(child, name, value))
+}
+
+fn element_with_literal_prop_including_shadow<'a>(
+    node: &'a Value,
+    name: &str,
+    value: &str,
+) -> Option<&'a Value> {
+    if literal_prop(node, name) == Some(value) {
+        return Some(node);
+    }
+    if let Some(child) = node
+        .get("shadowRoot")
+        .and_then(|root| root.get("children"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
+    {
+        return Some(child);
+    }
+    node.get("children")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .find_map(|child| element_with_literal_prop_including_shadow(child, name, value))
 }
 
 fn expanded_root(path: &Path, component: &str) -> Value {
@@ -12116,6 +13190,17 @@ fn run_document_app_expand_viewport(
     out: &Path,
     extra: &[&str],
 ) -> (Value, String) {
+    run_document_app_expand_size(root, component, width, 920.0, out, extra)
+}
+
+fn run_document_app_expand_size(
+    root: &Path,
+    component: &str,
+    width: f64,
+    height: f64,
+    out: &Path,
+    extra: &[&str],
+) -> (Value, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
     command
         .arg("expand")
@@ -12125,7 +13210,7 @@ fn run_document_app_expand_viewport(
         .arg("--width")
         .arg(width.to_string())
         .arg("--height")
-        .arg("920")
+        .arg(height.to_string())
         .arg("--out")
         .arg(out)
         .arg("--execute")
@@ -13685,6 +14770,47 @@ fn redirected_route_recovers_with_type_guard_reader_seed() {
     assert!(provenance.starts_with("mock: "), "{session}");
     assert!(provenance.contains("type guard"), "{session}");
     assert!(provenance.contains("src/reader.ts:8"), "{session}");
+    let expanded = fs::read_to_string(&out).expect("expanded");
+    assert!(expanded.contains("Protected mock id"), "{expanded}");
+    assert!(!expanded.contains("Sign in"), "{expanded}");
+}
+
+#[test]
+fn redirected_route_recovers_with_nullable_annotated_binding_reader_seed() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_redirect_route_fixture(directory.path(), &guarded_session_script("true"));
+    let nullable_shape = serde_json::json!({
+        "kind":"union",
+        "members":[
+            {"kind":"literal","value":null},
+            writer_shape_value()
+        ]
+    });
+    let mut annotated = compiler_session_read(serde_json::json!("session"), nullable_shape);
+    annotated["consumerShapeProof"] = serde_json::json!({
+        "kind":"annotatedBinding",
+        "location":{"file":"src/reader.ts","line":5,"column":9,"start":50,"end":80},
+    });
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([annotated]),
+        serde_json::json!([]),
+    );
+    let out = directory.path().join("annotated-redirect.json");
+    let report_path = directory.path().join("annotated-redirect-report.json");
+    let (response, stderr) = run_redirect_route_expand(directory.path(), &out, &report_path);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    let session = &report["authenticatedSession"];
+    assert_eq!(session["redirectRecovery"], true, "{session}");
+    let provenance = session["provenance"]["storage"]["session"]
+        .as_str()
+        .unwrap_or_default();
+    assert!(provenance.starts_with("mock: "), "{session}");
+    assert!(provenance.contains("annotated binding"), "{session}");
+    assert!(provenance.contains("src/reader.ts:5"), "{session}");
     let expanded = fs::read_to_string(&out).expect("expanded");
     assert!(expanded.contains("Protected mock id"), "{expanded}");
     assert!(!expanded.contains("Sign in"), "{expanded}");
@@ -17057,7 +18183,12 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
     );
 }
 
-fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
+fn seed_remote_cache_typed(
+    cache: &Path,
+    url: &str,
+    content_type: Option<&str>,
+    body: &[u8],
+) -> String {
     use sha2::{Digest, Sha256};
     let sha256 = format!("{:x}", Sha256::digest(body));
     // A font fetch is CORS-mode, so a font URL seeds the response to a request carrying
@@ -17071,7 +18202,7 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
             url: url.to_owned(),
             final_url: url.to_owned(),
             status: 200,
-            content_type: Some(content_type.to_owned()),
+            content_type: content_type.map(str::to_owned),
             access_control_allow_origin: Some("*".to_owned()),
             request_origin: font_url.then(|| dui_built_css::remote::DOCUMENT_ORIGIN.to_owned()),
             sha256: sha256.clone(),
@@ -17082,6 +18213,10 @@ fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -
     )
     .expect("seed remote cache");
     sha256
+}
+
+fn seed_remote_cache(cache: &Path, url: &str, content_type: &str, body: &[u8]) -> String {
+    seed_remote_cache_typed(cache, url, Some(content_type), body)
 }
 
 fn generated_sfnt(advance: u16) -> Vec<u8> {
@@ -17280,9 +18415,7 @@ fn remote_stylesheet_replays_from_the_cache_with_provenance_and_font_copies() {
     let directory = tempfile::tempdir().expect("tempdir");
     write_remote_stylesheet_fixture(directory.path());
     let cache = directory.path().join("remote-cache");
-    let sheet = format!(
-        ".runtime-order-target {{ font-size: 31px; }}\n@font-face {{ font-family: Remote; src: url(files/remote.woff2) format(\"woff2\"); }}"
-    );
+    let sheet = ".runtime-order-target { font-size: 31px; }\n@font-face { font-family: Remote; src: url(files/remote.woff2) format(\"woff2\"); }";
     let sheet_sha = seed_remote_cache(
         &cache,
         REMOTE_SHEET,
@@ -17583,6 +18716,7 @@ fn remote_non_css_response_is_refused_as_a_stylesheet() {
     let out = directory.path().join("refused-remote.json");
     let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
     assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["unknownSheetCount"], 0, "{response}");
     // A cross-origin text/plain response is never a stylesheet, in any document mode.
     assert_eq!(runtime_order_font_size(&out), Some(11.0));
     let model: Value =
@@ -17594,6 +18728,146 @@ fn remote_non_css_response_is_refused_as_a_stylesheet() {
             .any(|message| message.contains(REMOTE_SHEET) && message.contains("not text/css")),
         "{failed:?}"
     );
+}
+
+#[test]
+fn remote_untyped_stylesheet_stays_unknown_on_executed_path() {
+    for (label, content_type, expected_description) in [
+        ("absent", None, "no content type"),
+        ("empty", Some(""), "empty content type"),
+        (
+            "x-unknown",
+            Some("application/x-unknown-content-type"),
+            "application/x-unknown-content-type",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_remote_stylesheet_fixture(directory.path());
+        let cache = directory.path().join("remote-cache");
+        seed_remote_cache_typed(
+            &cache,
+            REMOTE_SHEET,
+            content_type,
+            b".runtime-order-target { font-size: 31px; }",
+        );
+        let out = directory.path().join(format!("untyped-{label}.json"));
+        let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(response["unknownSheetCount"], 1, "{label}: {response}");
+        // Chrome still applies an untyped stylesheet, so dui must neither prove the
+        // earlier local winner nor guess rules from the untyped sheet.
+        assert_eq!(runtime_order_font_size(&out), None, "{label}");
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("expanded output"))
+            .expect("expanded json");
+        assert!(
+            diagnostics_with_code(&model, "stylesheet-load-failed").is_empty(),
+            "{label}: untyped response is not a proven refusal: {}",
+            model["diagnostics"]
+        );
+        let unknown = model["builtCssCascade"]["unknownSheets"]
+            .as_array()
+            .expect("unknownSheets array");
+        assert!(
+            unknown.iter().any(|sheet| {
+                sheet["href"] == REMOTE_SHEET
+                    && sheet["reason"].as_str().is_some_and(|reason| {
+                        reason.contains("content type is not proven")
+                            && reason.contains(expected_description)
+                    })
+            }),
+            "{label}: {unknown:?}"
+        );
+        assert!(
+            model["executedDocument"]["remoteResources"]
+                .as_array()
+                .is_some_and(|resources| resources
+                    .iter()
+                    .any(|resource| resource["url"] == REMOTE_SHEET)),
+            "{label}: provenance recorded: {}",
+            model["executedDocument"]
+        );
+    }
+}
+
+#[test]
+fn remote_untyped_import_leaves_owning_sheet_unknown_while_text_plain_is_refused() {
+    let write_import_fixture = |root: &Path| {
+        write_fixture(root, &runtime_target_script(""));
+        fs::write(
+            root.join("project/dist/assets/first.css"),
+            format!(
+                r#"@import url("{REMOTE_SHEET}");
+.runtime-order-target {{ font-size: 11px; }}"#
+            ),
+        )
+        .expect("first css with remote import");
+        insert_head_fixture_markup(root, r#"<link rel="stylesheet" href="/assets/first.css">"#);
+    };
+
+    for (label, content_type, expected_description) in [
+        ("absent", None, "no content type"),
+        ("empty", Some(""), "empty content type"),
+        (
+            "x-unknown",
+            Some("application/x-unknown-content-type"),
+            "application/x-unknown-content-type",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_import_fixture(directory.path());
+        let cache = directory.path().join("remote-cache");
+        seed_remote_cache_typed(
+            &cache,
+            REMOTE_SHEET,
+            content_type,
+            b".runtime-order-target { font-size: 31px; }",
+        );
+        let out = directory
+            .path()
+            .join(format!("untyped-import-{label}.json"));
+        let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+        assert_eq!(response["status"], "ok", "{label}: {stderr} {response}");
+        assert_eq!(response["unknownSheetCount"], 1, "{label}: {response}");
+        assert_eq!(runtime_order_font_size(&out), None, "{label}");
+        let model: Value = serde_json::from_slice(&fs::read(&out).expect("expanded output"))
+            .expect("expanded json");
+        assert!(
+            diagnostics_with_code(&model, "stylesheet-load-failed").is_empty(),
+            "{label}: {}",
+            model["diagnostics"]
+        );
+        let unknown = model["builtCssCascade"]["unknownSheets"]
+            .as_array()
+            .expect("unknownSheets array");
+        assert!(
+            unknown.iter().any(|sheet| {
+                sheet["href"]
+                    .as_str()
+                    .is_some_and(|href| href.ends_with("/assets/first.css"))
+                    && sheet["reason"].as_str().is_some_and(|reason| {
+                        reason.contains(REMOTE_SHEET)
+                            && reason.contains("content type is not proven")
+                            && reason.contains(expected_description)
+                    })
+            }),
+            "{label}: {unknown:?}"
+        );
+    }
+
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_import_fixture(directory.path());
+    let cache = directory.path().join("remote-cache");
+    seed_remote_cache(
+        &cache,
+        REMOTE_SHEET,
+        "text/plain",
+        b".runtime-order-target { font-size: 31px; }",
+    );
+    let out = directory.path().join("refused-import.json");
+    let (response, stderr) = run_expand_offline(directory.path(), &out, &cache, &[]);
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["unknownSheetCount"], 0, "{response}");
+    assert_eq!(runtime_order_font_size(&out), Some(11.0));
 }
 
 #[test]
@@ -18408,6 +19682,573 @@ host.appendChild(view);
     );
 }
 
+/// #1015 fixture: a neutral two-route shell whose client module navigates at run time.
+/// `routes` are `(route, export name)` pairs in one synthetic source file; `states` is the
+/// `states` object of a sibling `source-inputs.json` archive. No framework or router names:
+/// the navigation is only the executed settled URL.
+fn write_observed_redirect_fixture(
+    root: &Path,
+    module_js: &str,
+    routes: &[(&str, &str)],
+    states: Value,
+) -> PathBuf {
+    let project = root.join("project");
+    let dist = project.join("dist");
+    fs::create_dir_all(&dist).expect("dist");
+    fs::write(dist.join("main.js"), module_js).expect("main.js");
+    fs::write(
+        dist.join("index.html"),
+        r#"<!doctype html><html><head><meta charset="utf-8"><script type="module" src="./main.js"></script></head><body><div id="app">loading</div></body></html>"#,
+    )
+    .expect("index.html");
+    fs::create_dir_all(project.join("src")).expect("src");
+    fs::write(
+        project.join("src/routes.ts"),
+        "export const fixture = true;\n",
+    )
+    .expect("source");
+    let loc =
+        serde_json::json!({"file": "src/routes.ts", "line": 1, "column": 1, "start": 0, "end": 1});
+    let mut screens = Vec::new();
+    let mut components = Vec::new();
+    for (route, export_name) in routes {
+        let comp_id = format!("src/routes.ts#{export_name}");
+        screens.push(serde_json::json!({
+            "id": format!("route:{route}"),
+            "name": export_name,
+            "route": route,
+            "component": comp_id,
+            "origin": "syntax",
+            "location": loc,
+        }));
+        components.push(serde_json::json!({
+            "id": comp_id,
+            "name": export_name,
+            "location": loc,
+            "slots": [],
+            "root": {
+                "kind": "placeholder",
+                "id": format!("{comp_id}@0"),
+                "reason": "route evidence",
+                "location": loc
+            }
+        }));
+    }
+    components.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
+    let model_dir = root.join("model");
+    fs::create_dir_all(&model_dir).expect("model dir");
+    let model = serde_json::json!({
+        "schemaVersion": 1,
+        "extractor": {"name": "fixture", "version": "1"},
+        "files": [{"path": "src/routes.ts", "language": "typescript", "sha256": "0".repeat(64)}],
+        "screens": screens,
+        "components": components,
+        "diagnostics": []
+    });
+    fs::write(
+        model_dir.join("source-model.json"),
+        serde_json::to_vec_pretty(&model).expect("model json"),
+    )
+    .expect("source-model.json");
+    fs::write(
+        model_dir.join("snapshot.json"),
+        serde_json::to_vec(&serde_json::json!({"projectRoot": project})).expect("snapshot json"),
+    )
+    .expect("snapshot.json");
+    let inputs = serde_json::json!({
+        "defaultState": "default",
+        "states": states,
+    });
+    fs::write(
+        model_dir.join("source-inputs.json"),
+        serde_json::to_vec_pretty(&inputs).expect("inputs json"),
+    )
+    .expect("source-inputs.json");
+    model_dir.join("source-model.json")
+}
+
+fn run_observed_redirect_expand(
+    model_path: &Path,
+    screen: &str,
+    root: &Path,
+    out_name: &str,
+) -> (Value, Value, Value, String) {
+    let project = model_path
+        .parent()
+        .and_then(|model| model.parent())
+        .expect("fixture root")
+        .join("project");
+    let out = root.join(format!("{out_name}.json"));
+    let report = root.join(format!("{out_name}.report.json"));
+    let (response, stderr) = run_expand_screen(
+        model_path,
+        screen,
+        &out,
+        &[
+            "--execute",
+            "--execute-root",
+            project.join("dist").to_str().expect("dist path"),
+            "--execute-html",
+            project.join("dist/index.html").to_str().expect("html path"),
+            "--execution-report",
+            report.to_str().expect("report path"),
+        ],
+    );
+    let expanded: Value = serde_json::from_slice(&fs::read(&out).expect("expanded output"))
+        .expect("expanded output json");
+    let report: Value = serde_json::from_slice(&fs::read(&report).expect("execution report"))
+        .expect("execution report json");
+    (response, expanded, report, stderr)
+}
+
+fn observed_states_fixture() -> Value {
+    serde_json::json!({
+        "default": {"environment": {}},
+        "mock:session": {"environment": {}, "execution": {"storage": {"session": "present"}}},
+    })
+}
+
+fn observed_redirect_states(report: &Value) -> &Value {
+    &report["observedRedirect"]["states"]
+}
+
+/// #1015: unconditional run-time navigation. The default state and the applicable mock
+/// state both settle at the same concrete target, so the source becomes a redirect edge
+/// with `evidence: "observed-all-states"` and stops being a screen.
+#[test]
+fn observed_redirect_unconditional_navigation_becomes_edge() {
+    let module_js = r#"
+if (window.location.pathname === '/') history.replaceState(null, '', '/home');
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/", "Start"), ("/home", "Home")],
+        observed_states_fixture(),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/", directory.path(), "unconditional");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "proven", "{observed}");
+    assert_eq!(observed["evidence"], "observed-all-states", "{observed}");
+    assert_eq!(observed["targetRoute"], "/home", "{observed}");
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[1]["state"], "mock:session", "{states:?}");
+    for state in states {
+        assert_eq!(state["outcome"], "navigated", "{state}");
+        assert_eq!(state["settledRoute"], "/home", "{state}");
+    }
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        !screens.iter().any(|screen| screen["id"] == "route:/"),
+        "the source stops being a screen: {screens:?}"
+    );
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/home"),
+        "the target screen remains: {screens:?}"
+    );
+    let edges = expanded["redirectEdges"]
+        .as_array()
+        .expect("redirect edges");
+    assert_eq!(edges.len(), 1, "{edges:?}");
+    assert_eq!(edges[0]["id"], "redirect:/", "{edges:?}");
+    assert_eq!(edges[0]["from"], "/", "{edges:?}");
+    assert_eq!(
+        edges[0]["to"],
+        serde_json::json!({"kind": "route", "route": "/home"}),
+        "{edges:?}"
+    );
+    assert_eq!(edges[0]["evidence"], "observed-all-states", "{edges:?}");
+    assert_eq!(
+        edges[0]["location"]["file"], "src/routes.ts",
+        "the edge location is the source route component: {edges:?}"
+    );
+
+    let expanded_text =
+        fs::read_to_string(directory.path().join("unconditional.json")).expect("expanded text");
+    assert!(
+        expanded_text.contains("observed redirect / → /home proven"),
+        "the redirect proof is reported: {expanded_text}"
+    );
+    assert_eq!(
+        report.pointer("/metrics/routeRedirect/kind"),
+        Some(&serde_json::json!("observed-redirect")),
+        "the execution report distinguishes the observed proof"
+    );
+}
+
+/// #1015: a state-dependent navigation (a gate). The default state leaves the route but
+/// the mock state stays, so no edge is recorded, the route stays a screen, and each
+/// state's settled route is reported for that state.
+#[test]
+fn observed_redirect_state_dependent_gate_stays_screen() {
+    let module_js = r#"
+if (window.location.pathname === '/gate' && !localStorage.getItem('session')) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/gate", "Gate"), ("/login", "Login")],
+        observed_states_fixture(),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/gate", directory.path(), "gate");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    // The gate is proven as a screen under the seeded session state: execution succeeds,
+    // and the all-states report explains why no edge exists.
+    assert_eq!(response["execution"]["status"], "executed", "{response}");
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(observed["reason"], "states-disagree", "{observed}");
+    assert!(
+        observed.get("evidence").is_none(),
+        "a rejected proof records no evidence: {observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 3, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["state"], "mock:authenticated-session",
+        "{states:?}"
+    );
+    assert_eq!(states[1]["outcome"], "stayed", "{states:?}");
+    assert_eq!(states[1]["settledRoute"], "/gate", "{states:?}");
+    assert_eq!(states[2]["state"], "mock:session", "{states:?}");
+    assert_eq!(states[2]["outcome"], "stayed", "{states:?}");
+    assert_eq!(states[2]["settledRoute"], "/gate", "{states:?}");
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/gate"),
+        "the gate stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: a route whose deterministic state set has a single runnable state cannot prove
+/// an edge. The route stays unproven with that reason.
+#[test]
+fn observed_redirect_single_state_cannot_prove_edge() {
+    let module_js = r#"
+if (window.location.pathname === '/') history.replaceState(null, '', '/home');
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/", "Start"), ("/home", "Home")],
+        serde_json::json!({"default": {"environment": {}}}),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/", directory.path(), "single");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(observed["reason"], "single-runnable-state", "{observed}");
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 1, "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: a state whose run fails before settling blocks the edge even when every
+/// settling state agrees on the target.
+#[test]
+fn observed_redirect_state_failure_blocks_edge() {
+    let module_js = r#"
+if (localStorage.getItem('session')) throw new Error('state run failure');
+if (window.location.pathname === '/') history.replaceState(null, '', '/home');
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/", "Start"), ("/home", "Home")],
+        observed_states_fixture(),
+    );
+    // The generated session seed carries a compiler writer proof so the failure
+    // rejection is about the crashing state, not about unproven seed inputs.
+    patch_session_model(
+        directory.path(),
+        serde_json::json!([compiler_session_read(
+            serde_json::json!("session"),
+            serde_json::json!({"kind":"string"})
+        )]),
+        serde_json::json!([]),
+    );
+    patch_session_writes(
+        directory.path(),
+        serde_json::json!([compiler_session_write("session", writer_shape_value())]),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/", directory.path(), "failing");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"], "state-failed-before-settling",
+        "{observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 3, "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(
+        states[1]["outcome"], "failed-before-settle",
+        "the failing seeded state is reported for that state: {states:?}"
+    );
+    assert_eq!(
+        states[2]["outcome"], "failed-before-settle",
+        "the failing declared state is reported for that state: {states:?}"
+    );
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: an auth gate that accepts only a specific JSON object shape, paired with a
+/// recovery seed whose shape is unproven (`runtime-observed`). Every state settling at
+/// `/login` proves only that the opaque seed failed the gate — never that the redirect
+/// is unconditional — so no redirect edge is recorded and the report fails closed with
+/// the unproven-input reason while keeping every per-state outcome.
+#[test]
+fn observed_redirect_unproven_recovery_seed_blocks_edge() {
+    let module_js = r#"
+let session = null;
+try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
+const authed = !!(session && typeof session === 'object' && session.user && typeof session.user.id === 'string');
+if (window.location.pathname === '/admin' && !authed) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        serde_json::json!({"default": {"environment": {}}}),
+    );
+    let (response, expanded, report, stderr) =
+        run_observed_redirect_expand(&model_path, "route:/admin", directory.path(), "unproven");
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+    let reason = response["execution"]["reason"].as_str().unwrap_or_default();
+    assert!(
+        reason.contains("execution-route-mismatch")
+            && reason.contains("authenticated-session-unresolved"),
+        "the execution behavior stays as on main: {response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"],
+        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        "{observed}"
+    );
+    assert!(
+        observed.get("evidence").is_none(),
+        "a rejected proof records no evidence: {observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    assert_eq!(states[0]["state"], "default", "{states:?}");
+    assert_eq!(states[0]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[0]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["state"], "mock:authenticated-session",
+        "{states:?}"
+    );
+    // Both states settle at the same target, yet the agreement proves nothing because
+    // the seeded session value is an opaque string no shape proof backs.
+    assert_eq!(states[1]["outcome"], "navigated", "{states:?}");
+    assert_eq!(states[1]["settledRoute"], "/login", "{states:?}");
+    assert_eq!(
+        states[1]["unprovenInputs"],
+        serde_json::json!(["storage.session"]),
+        "{states:?}"
+    );
+
+    let screens = expanded["screens"].as_array().expect("screens");
+    assert!(
+        screens.iter().any(|screen| screen["id"] == "route:/admin"),
+        "the source stays a screen: {screens:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
+/// #1015: the same fail-closed rule when the unproven seed arrives through a generated
+/// archive state rather than the in-memory recovery candidate: a generated state counts
+/// only when every seeded key carries a compiler shape proof.
+#[test]
+fn observed_redirect_unproven_generated_state_blocks_edge() {
+    let module_js = r#"
+let session = null;
+try { session = JSON.parse(localStorage.getItem('session') ?? 'null'); } catch (error) { session = null; }
+const authed = !!(session && typeof session === 'object' && session.user && typeof session.user.id === 'string');
+if (window.location.pathname === '/admin' && !authed) {
+  history.replaceState(null, '', '/login');
+}
+document.body.replaceChildren();
+const main = document.createElement('main');
+main.id = 'view';
+main.textContent = 'rendered:' + window.location.pathname;
+document.body.appendChild(main);
+"#;
+    let directory = tempfile::tempdir().expect("tempdir");
+    let model_path = write_observed_redirect_fixture(
+        directory.path(),
+        module_js,
+        &[("/admin", "Admin"), ("/login", "Login")],
+        serde_json::json!({
+            "default": {"environment": {}},
+            "mock:authenticated-session": {
+                "generated": true,
+                "execution": {"storage": {"session": "mock value for session"}},
+                "provenance": {"execution": {"storage": {"session": "mock: standard storage string type for key read at src/routes.ts:1"}}}
+            }
+        }),
+    );
+    let (response, expanded, report, stderr) = run_observed_redirect_expand(
+        &model_path,
+        "route:/admin",
+        directory.path(),
+        "unproven-generated",
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "{response}"
+    );
+
+    let observed = &report["observedRedirect"];
+    assert_eq!(observed["status"], "rejected", "{observed}");
+    assert_eq!(
+        observed["reason"],
+        "state-input-unproven: mock:authenticated-session: storage.session has no proven value shape",
+        "{observed}"
+    );
+    let states = observed_redirect_states(&report)
+        .as_array()
+        .expect("per-state runs");
+    assert_eq!(states.len(), 2, "{states:?}");
+    for state in states {
+        assert_eq!(state["outcome"], "navigated", "{state}");
+        assert_eq!(state["settledRoute"], "/login", "{state}");
+    }
+    assert_eq!(
+        states[1]["unprovenInputs"],
+        serde_json::json!(["storage.session"]),
+        "{states:?}"
+    );
+    assert!(
+        expanded["redirectEdges"].is_null()
+            || expanded["redirectEdges"]
+                .as_array()
+                .is_some_and(|edges| edges.is_empty()),
+        "no redirect edge is recorded: {}",
+        expanded["redirectEdges"]
+    );
+}
+
 #[test]
 fn element_scroll_distinguishes_measured_offsets_from_unresolved_requests() {
     for behavior in ["instant", "smooth"] {
@@ -18663,15 +20504,20 @@ main.dataset.width = main.firstChild.offsetWidth;
 
 #[test]
 fn static_offsets_before_unresolved_table_require_an_independent_block_chain() {
+    // With table-layout and border-spacing modeled, the fixed table is proven in
+    // every case: its used width is the greatest of the width property, the
+    // min-width and the column sum plus spacing (CSS 2.1 §17.5.2.1), matching the
+    // reference browser. Cases that broke the static offset chain before only did
+    // so because the unresolved table poisoned it; the chain itself is independent.
     for (body, main, spacing, expected) in [
         ("margin:0", "", 0, "19,13"),
         ("margin:0", "", 32, "19,13"),
         ("margin:8px", "", 32, "NaN,NaN"),
-        ("margin:0", "position:relative", 32, "NaN,NaN"),
-        ("margin:0", "overflow:auto", 32, "NaN,NaN"),
-        ("margin:0", "display:flex", 32, "NaN,NaN"),
-        ("margin:0", "display:inline-block", 0, "NaN,NaN"),
-        ("margin:0", "display:inline-block", 32, "NaN,NaN"),
+        ("margin:0", "position:relative", 32, "19,13"),
+        ("margin:0", "overflow:auto", 32, "19,13"),
+        ("margin:0", "display:flex", 32, "19,13"),
+        ("margin:0", "display:inline-block", 0, "19,13"),
+        ("margin:0", "display:inline-block", 32, "19,13"),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -18709,7 +20555,11 @@ host.dataset.table = String(host.lastChild.offsetWidth);
             settled.contains(&format!("data-result=\"{expected}\"")),
             "{body} {main} {spacing} {settled}"
         );
-        assert!(settled.contains("data-table=\"NaN\""), "{settled}");
+        let table_width = if spacing == 0 { "640" } else { "736" };
+        assert!(
+            settled.contains(&format!("data-table=\"{table_width}\"")),
+            "{body} {main} {spacing} {settled}"
+        );
         assert_eq!(report["layoutBridge"]["converged"], true);
     }
 }
@@ -20079,6 +21929,11 @@ fn animation_geometry_requires_known_paint_only_keyframes() {
             ("pulse 2s", "@keyframes pulse{to{filter:blur(2px)}}", true),
             (
                 "pulse 2s",
+                "@keyframes pulse{to{mix-blend-mode:screen;isolation:isolate;background:linear-gradient(red,blue) center/50% 50% no-repeat fixed;background-position-x:1px;background-position-y:2px;stroke-dasharray:1px 2px;stroke-dashoffset:1px;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:2}}",
+                true,
+            ),
+            (
+                "pulse 2s",
                 "@keyframes pulse{to{opacity:.5}} @media (min-width:1px){@keyframes pulse{to{height:40px}}}",
                 false,
             ),
@@ -20317,6 +22172,47 @@ fn paused_transform_animation_is_not_finished() {
         "{}",
         report["measurementReads"]
     );
+}
+
+#[test]
+fn absent_user_agent_autofill_does_not_extend_a_finished_animation() {
+    // HTML §4.16.3 ties `:autofill` and `:-webkit-autofill` to input values filled
+    // by the user agent. The deterministic browserless runtime has no autofill store,
+    // so the long autofill-only duration must not join the animation evidence. The
+    // unfinished control keeps the layout guard even after the same proof is sound.
+    for (duration, expected) in [("10ms", "73"), ("1000000s", "NaN")] {
+        let directory = tempfile::tempdir().expect("fixture");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style=document.createElement('style');
+style.textContent='.row{{width:73px;height:10px;padding:0;border:0;appearance:none;animation:cancel {duration};}} .row:-webkit-autofill{{animation:fill 5000s;}} @keyframes cancel{{from{{display:block}}}} @keyframes fill{{from{{display:block}}}}';
+document.head.appendChild(style);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+const row=document.createElement('input');
+row.className='row';
+root.appendChild(row);
+document.body.appendChild(root);
+root.dataset.measured=String(row.getBoundingClientRect().width);
+"#
+            ),
+        );
+        let out = directory.path().join("out.json");
+        let report = directory.path().join("report.json");
+        let (result, err) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(result["execution"]["status"], "executed", "{err}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let main = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            main["props"]["data-measured"]["value"],
+            expected,
+            "{duration}: reads={} row={}",
+            report_json(&report)["measurementReads"],
+            find_element_by_class(&root, "row").expect("row")["unmodeledStyle"]
+        );
+    }
 }
 
 #[test]
@@ -20834,6 +22730,246 @@ pane.scrollTo(0,100);
     }
 }
 
+/// Regression test: an undecided `scrollbar-width` winner (here inside an unsupported
+/// `@supports` at-rule) on elements that are not scroll containers must never enter
+/// layout unknowns. Even without a proven scroll-indicator environment, an
+/// `overflow: visible` element cannot reserve scrollbar or gutter space, so its layout
+/// and `getBoundingClientRect` stay fully proven.
+#[test]
+fn undecided_scrollbar_width_on_non_scroll_containers_never_blocks_layout() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '@supports (scrollbar-width: thin){*{scrollbar-width:thin}} .probe{display:block;overflow:visible;width:40px;height:10px}';
+document.head.appendChild(sheet);
+const probe = document.createElement('main');
+probe.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+probe.className = 'probe';
+document.body.appendChild(probe);
+const rect = probe.getBoundingClientRect();
+probe.setAttribute('data-rect', [rect.x, rect.y, rect.width, rect.height].join(','));
+"#,
+    );
+    clear_fixture_scrollbar_environment(directory.path());
+    let out = directory.path().join("undecided-visible.json");
+    let report = directory.path().join("undecided-visible-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    assert_eq!(
+        evidence["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{}",
+        evidence["measurementReads"]
+    );
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert!(!reads.is_empty(), "{evidence}");
+    for read in reads {
+        assert_eq!(read["status"], "known", "{read}");
+    }
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let probe = find_element_by_class(&root, "probe").expect("probe");
+    assert_eq!(probe["props"]["data-rect"]["value"], "8,8,40,10", "{probe}");
+    // The undecided winner stays visible as modeled evidence; it just never blocks layout.
+    assert!(
+        probe["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|entry| entry["property"] == "scrollbarWidth"
+                && entry["value"]["kind"] == "unresolved"),
+        "{probe}"
+    );
+}
+
+/// Regression test: without a proven scroll-indicator environment, a scroll container's
+/// unproven classic-scrollbar space is scoped to the content-box measurements of the
+/// uncertain axis. The container's own outer border box and its siblings never depend
+/// on that space, so they stay proven; `clientWidth`/`clientHeight` stay honestly
+/// unknown exactly on the uncertain axes.
+#[test]
+fn unproven_scrollbar_environment_scopes_to_content_box_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet = document.createElement('style');
+sheet.textContent = '.pane{box-sizing:border-box;display:block;width:160px;height:80px;border:2px solid black;margin:4px} .hiddenx{overflow-x:hidden} .auto{overflow:auto} .sibling{display:block;width:50px;height:20px}';
+document.head.appendChild(sheet);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const name of ['hiddenx', 'auto']) {
+  const pane = document.createElement('div');
+  pane.className = 'pane ' + name;
+  root.appendChild(pane);
+  const sibling = document.createElement('div');
+  sibling.className = 'sibling';
+  root.appendChild(sibling);
+}
+const reads = [];
+for (const pane of root.querySelectorAll('.pane')) {
+  const rect = pane.getBoundingClientRect();
+  reads.push([pane.offsetWidth, pane.offsetHeight, rect.width, rect.height, pane.clientWidth, pane.clientHeight].join(','));
+}
+reads.push([...root.querySelectorAll('.sibling')].map((sibling) => {
+  const rect = sibling.getBoundingClientRect();
+  return [sibling.offsetWidth, rect.width].join(',');
+}).join('|'));
+root.dataset.reads = reads.join(';');
+"#,
+    );
+    clear_fixture_scrollbar_environment(directory.path());
+    let out = directory.path().join("scoped-scrollbar.json");
+    let report = directory.path().join("scoped-scrollbar-report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let evidence = report_json(&report);
+    let reads = evidence["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads")
+        .clone();
+    let by_api = |api: &str, index: usize| {
+        reads
+            .iter()
+            .filter(|read| read["api"] == api)
+            .nth(index)
+            .cloned()
+            .unwrap_or_else(|| panic!("missing {api} read {index}: {reads:?}"))
+    };
+    // Outer border-box measurements of both panes and both siblings are proven.
+    for index in 0..2 {
+        for api in ["offsetWidth", "offsetHeight", "getBoundingClientRect"] {
+            assert_eq!(
+                by_api(api, index)["status"],
+                "known",
+                "{api} read {index}: {}",
+                by_api(api, index)
+            );
+        }
+    }
+    // overflow-x:hidden converts overflow-y to auto; only the vertical scroll
+    // indicator can consume inline content-box space, so clientWidth is unknown while
+    // clientHeight is still proven.
+    let hidden_client_width = by_api("clientWidth", 0);
+    assert_eq!(
+        hidden_client_width["status"], "unknown",
+        "{hidden_client_width}"
+    );
+    let hidden_client_height = by_api("clientHeight", 0);
+    assert_eq!(
+        hidden_client_height["status"], "known",
+        "{hidden_client_height}"
+    );
+    // overflow:auto leaves both axes uncertain.
+    let auto_client_width = by_api("clientWidth", 1);
+    assert_eq!(
+        auto_client_width["status"], "unknown",
+        "{auto_client_width}"
+    );
+    let auto_client_height = by_api("clientHeight", 1);
+    assert_eq!(
+        auto_client_height["status"], "unknown",
+        "{auto_client_height}"
+    );
+
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-reads"]["value"],
+        "160,80,160,80,NaN,76;160,80,160,80,NaN,NaN;50,50|50,50",
+        "{}",
+        evidence["measurementReads"]
+    );
+}
+
+#[test]
+fn proven_classic_scrollbar_environment_drives_layout_reads() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet=document.createElement('style');
+sheet.textContent='.pane{box-sizing:border-box;display:block;width:160px;height:80px;border:2px solid black;overflow-x:hidden;overflow-y:scroll;scrollbar-gutter:stable;contain:content}.both{scrollbar-gutter:stable both-edges}.thin{scrollbar-width:thin}.none{scrollbar-width:none}';
+document.head.appendChild(sheet);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.body.appendChild(root);
+for (const name of ['single','both','thin','none']) {
+  const pane=document.createElement('div');
+  pane.className=name==='single'?'pane':'pane '+name;
+  root.appendChild(pane);
+}
+root.dataset.reads=[...root.children].map(pane=>[pane.clientWidth,pane.clientLeft,pane.clientHeight].join(',')).join('|');
+"#,
+    );
+    set_fixture_scrollbar_environment(
+        directory.path(),
+        serde_json::json!({"type":"classic","autoThickness":15,"thinThickness":11}),
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+    let main = find_element_by_tag(&root, "main").expect("main");
+    assert_eq!(
+        main["props"]["data-reads"]["value"],
+        "141,2,76|126,17,76|145,2,76|156,2,76",
+        "{}",
+        report_json(&report)["measurementReads"]
+    );
+}
+
+#[test]
+fn classic_scrollbar_width_feeds_container_query_fixed_point() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(
+        directory.path(),
+        r#"
+const sheet=document.createElement('style');
+sheet.textContent='.content{container-type:inline-size;display:block;width:160px;overflow-x:hidden;overflow-y:scroll;scrollbar-gutter:stable}.card{display:block;height:20px;width:10px}@container (min-width:150px){.too-small{width:100px}}@container (min-width:140px){.large-enough{width:100px}}';
+document.head.appendChild(sheet);
+const root=document.createElement('main');
+root.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+root.innerHTML='<div class="content"><div id="too-small" class="card too-small"></div><div id="large-enough" class="card large-enough"></div></div>';
+document.body.appendChild(root);
+"#,
+    );
+    set_fixture_scrollbar_environment(
+        directory.path(),
+        serde_json::json!({"type":"classic","autoThickness":15,"thinThickness":11}),
+    );
+    let out = directory.path().join("expanded.json");
+    let report = directory.path().join("report.json");
+    let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let model = expanded_model(&out);
+    assert_eq!(
+        expanded_width_by_id(&model, "too-small"),
+        Some(10.0),
+        "the 145px content width must not satisfy min-width:150px: {model}"
+    );
+    assert_eq!(
+        expanded_width_by_id(&model, "large-enough"),
+        Some(100.0),
+        "the 145px content width must satisfy min-width:140px: {model}"
+    );
+}
+
 #[test]
 fn intrinsic_fallback_needs_visibility_and_size_containment_evidence() {
     for (visibility, extra, expected) in [
@@ -21328,7 +23464,18 @@ new ResizeObserver(entries=>{host.dataset.chart=String(entries[0].contentRect.wi
             settled.contains(&format!("data-widths=\"{expected}\"")),
             "{stack} {grid} {first} {later} {settled}"
         );
-        assert!(settled.contains("data-later=\"NaN\""), "{settled}");
+        // The fixed table's own width is now proven from the typed model:
+        // 640px definite, matching the reference browser. Only dense auto-flow
+        // keeps the item order unproven, which still blocks the read.
+        let later_expected = if grid == "grid-auto-flow:dense" {
+            "NaN"
+        } else {
+            "640"
+        };
+        assert!(
+            settled.contains(&format!("data-later=\"{later_expected}\"")),
+            "{stack} {grid} {first} {later} {settled}"
+        );
         assert_eq!(
             settled.contains("data-chart=\"320\""),
             expected == "320,320",
@@ -22009,7 +24156,15 @@ document.querySelector('main').innerHTML='<table>'+row+'</table><table class="ba
         "{stderr} {response}"
     );
     let model = report_json(&out);
-    fn collect<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
+    fn collect_tables<'a>(node: &'a Value, tables: &mut Vec<&'a Value>) {
+        if node["tag"] == "table" {
+            tables.push(node);
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect_tables(child, tables);
+        }
+    }
+    fn collect_unmodeled<'a>(node: &'a Value, entries: &mut Vec<&'a Value>) {
         if let Some(styles) = node["unmodeledStyle"].as_array() {
             entries.extend(
                 styles
@@ -22018,24 +24173,53 @@ document.querySelector('main').innerHTML='<table>'+row+'</table><table class="ba
             );
         }
         for child in node["children"].as_array().into_iter().flatten() {
-            collect(child, entries);
+            collect_unmodeled(child, entries);
         }
     }
-    let mut entries = Vec::new();
-    collect(&model["components"][0]["root"], &mut entries);
-    assert_eq!(entries.len(), 2, "{entries:?}");
-    assert_eq!(
-        entries[0]["substitutedValue"], "calc(0.25rem * .5) 4px",
-        "{entries:?}"
-    );
-    assert!(entries[1].get("substitutedValue").is_none(), "{entries:?}");
-    for entry in entries {
+    let mut unmodeled = Vec::new();
+    collect_unmodeled(&model["components"][0]["root"], &mut unmodeled);
+    assert!(unmodeled.is_empty(), "{unmodeled:?}");
+    let mut tables = Vec::new();
+    collect_tables(&model["components"][0]["root"], &mut tables);
+    assert_eq!(tables.len(), 2, "{tables:?}");
+    // `border-spacing` is a modeled property now, so the winners cascade into the
+    // typed pair with their var() provenance instead of unmodeled evidence.
+    // css-properties-values-api-1 §3: the second table's `--horizontal: orange`
+    // violates the registered `<length>` syntax at computed-value time and resets
+    // to the registered initial 0px. CSS 2.1 §17.6.1 computes both axes to
+    // absolute lengths, so calc(0.25rem * .5) at the proven 16px root is 2px.
+    for (table, horizontal) in [(tables[0], 2.0), (tables[1], 0.0)] {
+        let entries: Vec<&Value> = table["style"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|entry| entry["property"] == "borderSpacing")
+            .collect();
+        assert_eq!(entries.len(), 1, "{table}");
         assert!(
-            entry["text"]
+            entries[0]["from"]["text"]
                 .as_str()
-                .is_some_and(|s| s.contains("var(--horizontal)"))
+                .is_some_and(|text| text.contains("var(--horizontal)")),
+            "{entries:?}"
         );
-        assert_eq!(entry["affectsLayout"], true);
+        for (axis, expected) in [("horizontal", horizontal), ("vertical", 4.0)] {
+            let dimension = &entries[0]["value"][axis];
+            assert_eq!(
+                dimension["kind"],
+                serde_json::json!("dimension"),
+                "{axis}: {entries:?}"
+            );
+            assert_eq!(
+                dimension["unit"],
+                serde_json::json!("px"),
+                "{axis}: {entries:?}"
+            );
+            assert_eq!(
+                dimension["value"].as_f64(),
+                Some(expected),
+                "{axis}: {entries:?}"
+            );
+        }
     }
 }
 
@@ -23718,4 +25902,684 @@ fn zoom_fact_fixture_matches_committed_chrome_reference() {
         serde_json::from_str(include_str!("fixtures/chrome-facts/1575.chrome.json"))
             .expect("chrome reference json");
     assert_json_matches_zoom_reference(&actual, &expected, "$");
+}
+
+/// Executes the generated math-function fixture (`tests/fixtures/chrome-facts/1565.html`) at its
+/// reference viewport and compares every probe's geometry with the committed Chrome-measured
+/// values in `1565.chrome.json`. Invalid type mixes must stay unresolved rather than collapse
+/// to a guessed number.
+#[test]
+fn math_function_geometry_matches_chrome_facts() {
+    let fixture =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/chrome-facts/1565.html");
+    let html = fs::read_to_string(&fixture).expect("fixture html");
+    let chrome: Value = serde_json::from_str(
+        &fs::read_to_string(fixture.with_file_name("1565.chrome.json")).expect("chrome facts"),
+    )
+    .expect("chrome facts json");
+
+    let directory = tempfile::tempdir().expect("fixture dir");
+    let root = directory.path();
+    write_document_app_fixture(root, &html, &html, "", &[]);
+    let out = root.join("expanded.json");
+    let report_path = root.join("report.json");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_dui"));
+    command
+        .arg("expand")
+        .arg(root.join("doc-model/source-model.json"))
+        .arg("--component")
+        .arg("index.html#document")
+        .arg("--width")
+        .arg("800")
+        .arg("--height")
+        .arg("600")
+        .arg("--out")
+        .arg(&out)
+        .arg("--execute")
+        .arg("--execute-root")
+        .arg(root.join("doc-app/dist"))
+        .arg("--execution-report")
+        .arg(&report_path);
+    let output = command.output().expect("dui expand runs");
+    let response: Value = serde_json::from_slice(&output.stdout).unwrap_or_else(|_| {
+        serde_json::json!({
+            "status":"not-json",
+            "stderr":String::from_utf8_lossy(&output.stderr)
+        })
+    });
+    assert_eq!(
+        response["execution"]["status"],
+        "executed",
+        "{} {response}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report = report_json(&report_path);
+    let document = report["html"].as_str().expect("html");
+    let attribute = document
+        .split("data-answer=\"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("answer attribute")
+        .replace("&quot;", "\"");
+    let answers: Value = serde_json::from_str(&attribute).expect("answer json");
+
+    // CSS Values 4 math-function probes: percentage/viewport mixes on width and margin,
+    // nested min/max/clamp and nested calc flattening must match the committed Chrome
+    // reference geometry. See the fixture for the hand-computed expectations.
+    for probe in [
+        "a-width",
+        "b-margin",
+        "c-nested",
+        "f-clamp",
+        "h-nested-calc",
+        "g-fontmix",
+        "d-absolute",
+    ] {
+        let expected = &chrome[probe]["rect"];
+        let actual = &answers[probe]["rect"];
+        for axis in ["x", "y", "width", "height"] {
+            let expected = expected[axis].as_f64().expect("chrome number");
+            let actual = actual[axis]
+                .as_f64()
+                .unwrap_or_else(|| panic!("{probe}.{axis} unresolved in {answers}"));
+            assert!(
+                (actual - expected).abs() <= 0.01,
+                "{probe}.{axis}: dui {actual}, chrome {expected}\n{answers}"
+            );
+        }
+    }
+
+    // CSS Values 4 §10.1: `calc(10px + 5)` adds a number to a length and `calc(1px * 1px)`
+    // multiplies two lengths, so both are invalid at computed-value time. Chrome drops the
+    // declarations; dui keeps them unresolved and the bridge reports non-finite reads.
+    for probe in ["e-invalid-add", "e-invalid-mul"] {
+        assert_eq!(
+            answers[probe]["rect"], "unknown",
+            "{probe} must stay unresolved in {answers}"
+        );
+    }
+    assert!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"]
+            .as_u64()
+            .is_some_and(|count| count >= 2),
+        "{report}"
+    );
+}
+
+#[test]
+fn initial_virtualized_range_uses_scrollport_clipping_at_read_time() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.frame{position:absolute;left:20px;right:20px;top:80px;height:420px}
+.host{position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+.view{position:relative;height:100%;display:flex;flex-direction:column;font-size:14px;line-height:20px}
+.scroller{display:flex;align-items:flex-start;position:relative;height:100%;overflow-x:auto}
+.gutter{flex-shrink:0;display:flex;height:100%;box-sizing:border-box;width:28px;inset-inline-start:0}
+.gutterColumn{display:flex;flex-direction:column;flex-shrink:0;box-sizing:border-box;min-height:100%;overflow:hidden}
+.gutterElement{box-sizing:border-box;padding:0 3px 0 5px;min-width:20px;text-align:right;white-space:nowrap}
+.content{margin:0;flex-grow:2;flex-shrink:0;display:block;white-space:pre;box-sizing:border-box;min-height:100%;padding:4px 0}
+.row{display:block;padding:0 2px 0 6px}
+.gap{display:block}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const total = 79;
+const estimate = 14;
+const initialCount = 36;
+const overscan = 500;
+const host = document.querySelector('main');
+const frame = host.appendChild(document.createElement('div'));
+frame.className = 'frame';
+const box = frame.appendChild(document.createElement('div'));
+box.className = 'host';
+const view = box.appendChild(document.createElement('div'));
+view.className = 'view';
+const scroller = view.appendChild(document.createElement('div'));
+scroller.className = 'scroller';
+const gutter = scroller.appendChild(document.createElement('aside'));
+gutter.className = 'gutter';
+gutter.style.minHeight = (total * estimate) + 'px';
+gutter.style.position = 'sticky';
+const gutterColumn = gutter.appendChild(document.createElement('div'));
+gutterColumn.className = 'gutterColumn';
+const content = scroller.appendChild(document.createElement('article'));
+content.className = 'content';
+function render(count) {
+  content.textContent = '';
+  gutterColumn.textContent = '';
+  for (let i = 0; i < count; i++) {
+    const row = content.appendChild(document.createElement('div'));
+    row.className = 'row';
+    if (i % 9 === 3) {
+      row.appendChild(document.createElement('br'));
+    } else {
+      const first = row.appendChild(document.createElement('span'));
+      first.textContent = 'row';
+      const second = row.appendChild(document.createElement('span'));
+      second.textContent = ' ' + (i + 1);
+    }
+    const number = gutterColumn.appendChild(document.createElement('div'));
+    number.className = 'gutterElement';
+    number.style.height = estimate + 'px';
+    number.textContent = String(i + 1);
+  }
+  if (count < total) {
+    const gap = content.appendChild(document.createElement('div'));
+    gap.className = 'gap';
+    gap.style.height = ((total - count) * estimate) + 'px';
+  }
+}
+function visibleContentBottom() {
+  const rect = content.getBoundingClientRect();
+  const win = content.ownerDocument.defaultView;
+  let top = Math.max(0, rect.top);
+  let bottom = Math.min(win.innerHeight, rect.bottom);
+  for (let parent = content.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = win.getComputedStyle(parent);
+    if ((parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) && style.overflow !== 'visible') {
+      const parentRect = parent.getBoundingClientRect();
+      top = Math.max(top, parentRect.top);
+      bottom = Math.min(parent === content.parentElement ? win.innerHeight : bottom, parentRect.bottom);
+    }
+  }
+  return Math.max(top, bottom) - (rect.top + 4);
+}
+render(initialCount);
+const visibleBottom = visibleContentBottom();
+let count = initialCount;
+if (overscan < visibleBottom + 10) {
+  count = Math.min(total, Math.ceil((visibleBottom + overscan) / estimate));
+  render(count);
+}
+host.dataset.visibleBottom = String(visibleBottom);
+host.dataset.count = String(count);
+host.dataset.metrics = [scroller.scrollHeight, scroller.clientHeight, content.getBoundingClientRect().height].join('/');
+host.dataset.scrollPosition = [scroller.scrollLeft, scroller.scrollTop].join('/');
+host.dataset.overscan = String(overscan);
+"#;
+    for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, script, &[]);
+        let path = root.join("report.json");
+        let inputs = write_document_inputs_with_overlay_scrollbars(root);
+        let (response, stderr) = run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &root.join("expanded.json"),
+            &[
+                "--execution-report",
+                path.to_str().expect("report"),
+                "--inputs",
+                inputs.to_str().expect("inputs"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}x{height}: {stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(
+            document.contains(r#"data-scroll-position="0/0""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-overscan="500""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-visible-bottom="416""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-count="36""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-metrics="1330/420/1330""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            response["execution"]["verification"].is_null(),
+            "{width}x{height}: {response}"
+        );
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("measurement reads");
+        let first_scroll_height = reads
+            .iter()
+            .find(|read| read["api"] == "scrollHeight")
+            .expect("scrollHeight read");
+        assert_eq!(
+            first_scroll_height["status"], "known",
+            "{width}x{height}: {reads:?}"
+        );
+        assert_eq!(first_scroll_height["answer"], 1330, "{reads:?}");
+        let first_client_height = reads
+            .iter()
+            .find(|read| read["api"] == "clientHeight")
+            .expect("clientHeight read");
+        assert_eq!(first_client_height["status"], "known", "{reads:?}");
+        assert_eq!(first_client_height["answer"], 420, "{reads:?}");
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{width}x{height}: {reads:?}"
+        );
+    }
+}
+
+/// Concrete `fontFeatures`/`fontVariationAxes` declarations on inline descendants of a
+/// `white-space: pre` block must not defeat the plain preformatted height proof: soft
+/// wrapping is suppressed, so shaping inputs cannot make the line count depend on
+/// approximate advances, and the explicit uniform line height fixes every fragment's
+/// vertical metrics. The first block exercises the default weight projection that
+/// expansion composes onto every text-bearing element, the second explicit feature
+/// and variation inputs.
+#[test]
+fn preformatted_height_proof_tolerates_concrete_font_shaping_unions() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.scroller{height:100px;overflow:auto}
+.pre{white-space:pre;font-size:14px;line-height:20px;margin:0}
+.row{display:block}
+.shaped{font-feature-settings:"kern" 0;font-variation-settings:"wght" 450}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+function block(id, shaped) {
+  const scroller = host.appendChild(document.createElement('div'));
+  scroller.className = 'scroller';
+  const container = scroller.appendChild(document.createElement('div'));
+  container.id = id;
+  container.className = shaped ? 'pre shaped' : 'pre';
+  for (let i = 0; i < 8; i++) {
+    const row = container.appendChild(document.createElement('div'));
+    row.className = 'row';
+    const first = row.appendChild(document.createElement('span'));
+    first.textContent = 'row';
+    const second = row.appendChild(document.createElement('span'));
+    second.textContent = ' ' + (i + 1);
+  }
+  return scroller;
+}
+const firstScroller = block('a', false);
+const secondScroller = block('b', true);
+document.body.dataset.first = String(firstScroller.scrollHeight);
+document.body.dataset.second = String(secondScroller.scrollHeight);
+"#;
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_document_app_fixture(root, html, html, script, &[]);
+    let inputs = write_document_inputs_with_overlay_scrollbars(root);
+    let path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand_size(
+        root,
+        "index.html#document",
+        1440.0,
+        920.0,
+        &root.join("expanded.json"),
+        &[
+            "--execution-report",
+            path.to_str().expect("report"),
+            "--inputs",
+            inputs.to_str().expect("inputs"),
+        ],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    let report = report_json(&path);
+    let document = report["html"].as_str().expect("document");
+    assert!(
+        document.contains(r#"data-first="160""#),
+        "default-projection block: {document}"
+    );
+    assert!(
+        document.contains(r#"data-second="160""#),
+        "explicit-input block: {document}"
+    );
+    let expanded = report_json(&root.join("expanded.json"));
+    fn collect_union_declarations(node: &Value, unions: &mut Vec<Value>) {
+        if node.get("kind").and_then(Value::as_str) == Some("element") {
+            for declaration in node["style"].as_array().into_iter().flatten() {
+                if matches!(
+                    declaration["property"].as_str(),
+                    Some("fontFeatures") | Some("fontVariationAxes")
+                ) {
+                    unions.push(declaration.clone());
+                }
+            }
+        }
+        for child in node["children"].as_array().into_iter().flatten() {
+            collect_union_declarations(child, unions);
+        }
+        if let Some(root) = node.get("root") {
+            collect_union_declarations(root, unions);
+        }
+        for component in node["components"].as_array().into_iter().flatten() {
+            collect_union_declarations(component, unions);
+        }
+    }
+    let mut unions = Vec::new();
+    collect_union_declarations(&expanded, &mut unions);
+    assert!(
+        unions.iter().any(|declaration| {
+            declaration["property"].as_str() == Some("fontVariationAxes")
+                && declaration["value"]["kind"].as_str() == Some("fontVariationAxes")
+                && declaration["value"]["axes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|axis| axis["tag"].as_str() == Some("wght"))
+        }),
+        "concrete axes unions must land on the inline spans: {unions:?}"
+    );
+    assert!(
+        unions.iter().any(|declaration| {
+            declaration["property"].as_str() == Some("fontFeatures")
+                && declaration["value"]["kind"].as_str() == Some("fontFeatures")
+                && declaration["value"]["settings"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|setting| setting["tag"].as_str() == Some("kern"))
+        }),
+        "explicit kern input must compose into a concrete union: {unions:?}"
+    );
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("measurement reads");
+    let heights = reads
+        .iter()
+        .filter(|read| read["api"] == "scrollHeight")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        heights.len(),
+        2,
+        "the script reads both scroller heights: {reads:?}"
+    );
+    for read in &heights {
+        assert_eq!(read["status"], "known", "{reads:?}");
+        assert_eq!(read["answer"], 160, "{reads:?}");
+    }
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{reads:?}"
+    );
+}
+
+#[test]
+fn nested_scrollports_keep_variable_height_virtualized_range_unexpanded() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{position:absolute;inset:0}
+.outer{position:absolute;left:12px;right:12px;top:0;height:600px;overflow:auto}
+.before{height:120px}
+.inner{height:260px;overflow:auto;font-size:14px;line-height:20px}
+.sticky{position:sticky;top:0;height:28px;overflow:hidden}
+.item{display:block;overflow:hidden;white-space:nowrap}
+.gap{display:block}
+.after{height:500px}
+.control{position:absolute;left:12px;top:620px;height:150px;width:240px;overflow:auto}
+.controlRow{height:20px;overflow:hidden;white-space:nowrap}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const total = 60;
+const initialCount = 12;
+const overscan = 500;
+const host = document.querySelector('main');
+const outer = host.appendChild(document.createElement('div'));
+outer.className = 'outer';
+const before = outer.appendChild(document.createElement('div'));
+before.className = 'before';
+const inner = outer.appendChild(document.createElement('div'));
+inner.className = 'inner';
+const sticky = inner.appendChild(document.createElement('div'));
+sticky.className = 'sticky';
+sticky.textContent = 'fixed header';
+const content = inner.appendChild(document.createElement('article'));
+const after = outer.appendChild(document.createElement('div'));
+after.className = 'after';
+function itemHeight(index) {
+  return 18 + (index % 3) * 8;
+}
+function render(count) {
+  content.textContent = '';
+  for (let i = 0; i < count; i++) {
+    if (i % 10 === 4) {
+      const media = content.appendChild(document.createElement('canvas'));
+      media.className = 'item replacement';
+      media.style.display = 'block';
+      media.style.width = '32px';
+      media.style.height = itemHeight(i) + 'px';
+      continue;
+    }
+    const row = content.appendChild(document.createElement('div'));
+    row.className = 'item';
+    row.style.height = itemHeight(i) + 'px';
+    row.textContent = 'variable row ' + (i + 1);
+  }
+  if (count < total) {
+    let remaining = 0;
+    for (let i = count; i < total; i++) remaining += itemHeight(i);
+    const gap = content.appendChild(document.createElement('div'));
+    gap.className = 'gap';
+    gap.style.height = remaining + 'px';
+  }
+}
+function visibleContentBottom() {
+  const rect = content.getBoundingClientRect();
+  const win = content.ownerDocument.defaultView;
+  let top = Math.max(0, rect.top);
+  let bottom = Math.min(win.innerHeight, rect.bottom);
+  for (let parent = content.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+    const style = win.getComputedStyle(parent);
+    if ((parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) && style.overflow !== 'visible') {
+      const parentRect = parent.getBoundingClientRect();
+      top = Math.max(top, parentRect.top);
+      bottom = Math.min(parent === content.parentElement ? win.innerHeight : bottom, parentRect.bottom);
+    }
+  }
+  return Math.max(top, bottom) - rect.top;
+}
+render(initialCount);
+const visibleBottom = visibleContentBottom();
+let count = initialCount;
+if (overscan < visibleBottom + 10) {
+  let budget = visibleBottom + overscan;
+  count = 0;
+  while (count < total && budget > 0) {
+    budget -= itemHeight(count);
+    count++;
+  }
+  render(count);
+}
+const control = host.appendChild(document.createElement('div'));
+control.className = 'control';
+for (let i = 0; i < 10; i++) {
+  const row = control.appendChild(document.createElement('div'));
+  row.className = 'controlRow';
+  row.textContent = 'control ' + (i + 1);
+}
+host.dataset.visibleBottom = String(visibleBottom);
+host.dataset.count = String(count);
+host.dataset.innerMetrics = [inner.scrollHeight, inner.clientHeight].join('/');
+host.dataset.outerMetrics = [outer.scrollHeight, outer.clientHeight].join('/');
+host.dataset.controlMetrics = [control.scrollHeight, control.clientHeight, control.childElementCount].join('/');
+host.dataset.scrollPositions = [inner.scrollLeft, inner.scrollTop, outer.scrollLeft, outer.scrollTop].join('/');
+host.dataset.overscan = String(overscan);
+"#;
+    for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, script, &[]);
+        let path = root.join("report.json");
+        let inputs = write_document_inputs_with_overlay_scrollbars(root);
+        let (response, stderr) = run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &root.join("expanded.json"),
+            &[
+                "--execution-report",
+                path.to_str().expect("report"),
+                "--inputs",
+                inputs.to_str().expect("inputs"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}x{height}: {stderr} {response}"
+        );
+        let report = report_json(&path);
+        let document = report["html"].as_str().expect("document");
+        assert!(
+            document.contains(r#"data-scroll-positions="0/0/0/0""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-overscan="500""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-visible-bottom="232""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-count="12""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(document.contains("<canvas"), "{width}x{height}: {document}");
+        assert!(
+            response["execution"]["verification"].is_null(),
+            "{width}x{height}: {response}"
+        );
+        assert!(
+            document.contains(r#"data-inner-metrics="1588/260""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-outer-metrics="880/600""#),
+            "{width}x{height}: {document}"
+        );
+        assert!(
+            document.contains(r#"data-control-metrics="200/150/10""#),
+            "{width}x{height}: {document}"
+        );
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("measurement reads");
+        let scroll_reads = reads
+            .iter()
+            .filter(|read| read["api"] == "scrollHeight")
+            .collect::<Vec<_>>();
+        assert!(
+            scroll_reads.len() >= 3 && scroll_reads.iter().all(|read| read["status"] == "known"),
+            "{width}x{height}: {scroll_reads:?}"
+        );
+        assert_eq!(scroll_reads[0]["answer"], 1588, "{scroll_reads:?}");
+        assert!(
+            scroll_reads
+                .iter()
+                .any(|read| read["answer"] == 880 && read["status"] == "known"),
+            "{scroll_reads:?}"
+        );
+        assert!(
+            scroll_reads
+                .iter()
+                .any(|read| read["answer"] == 200 && read["status"] == "known"),
+            "{scroll_reads:?}"
+        );
+        assert_eq!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+            "{width}x{height}: {reads:?}"
+        );
+    }
+}
+
+#[test]
+fn incomplete_scrollport_size_keeps_virtualized_measurement_explicitly_unproven() {
+    let html = r#"<!doctype html><html><head><style>
+body{margin:0}
+main{width:300px}
+.port{height:100px;overflow:auto}
+.row{white-space:pre-wrap}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let script = r#"
+const host = document.querySelector('main');
+const port = host.appendChild(document.createElement('div'));
+port.className = 'port';
+const content = port.appendChild(document.createElement('article'));
+for (let i = 0; i < 20; i++) {
+  const row = content.appendChild(document.createElement('div'));
+  row.className = 'row';
+  row.textContent = 'wrapping row ' + (i + 1) + ' with enough inline text to make the line count depend on the inline size';
+}
+host.dataset.metrics = [port.clientHeight, port.scrollHeight].join('/');
+"#;
+    for (width, height) in [(1440.0, 920.0), (768.0, 1024.0), (390.0, 844.0)] {
+        let directory = tempfile::tempdir().expect("fixture");
+        let root = directory.path();
+        write_document_app_fixture(root, html, html, script, &[]);
+        let path = root.join("report.json");
+        let inputs = write_document_inputs_with_overlay_scrollbars(root);
+        let (response, stderr) = run_document_app_expand_size(
+            root,
+            "index.html#document",
+            width,
+            height,
+            &root.join("expanded.json"),
+            &[
+                "--execution-report",
+                path.to_str().expect("report"),
+                "--inputs",
+                inputs.to_str().expect("inputs"),
+            ],
+        );
+        assert_eq!(
+            response["execution"]["status"], "executed",
+            "{width}x{height}: {stderr} {response}"
+        );
+        let report = report_json(&path);
+        assert!(
+            report["html"]
+                .as_str()
+                .is_some_and(|document| document.contains(r#"data-metrics="100/NaN""#)),
+            "{width}x{height}: {}",
+            report["html"]
+        );
+        assert_eq!(
+            response["execution"]["verification"]["status"], "unverified",
+            "{width}x{height}: {response}"
+        );
+        assert_eq!(
+            response["execution"]["verification"]["reason"], "layout-read-unknown",
+            "{width}x{height}: {response}"
+        );
+        let reads = report["measurementReads"]["reads"]
+            .as_array()
+            .expect("measurement reads");
+        let client_height = reads
+            .iter()
+            .find(|read| read["api"] == "clientHeight")
+            .expect("client height read");
+        assert_eq!(client_height["status"], "known", "{client_height:?}");
+        assert_eq!(client_height["answer"], 100, "{client_height:?}");
+        let scroll_height = reads
+            .iter()
+            .find(|read| read["api"] == "scrollHeight")
+            .expect("scroll height read");
+        assert_eq!(scroll_height["status"], "unknown", "{scroll_height:?}");
+        assert!(scroll_height["answer"].is_null(), "{scroll_height:?}");
+        assert!(
+            report["measurementReads"]["nonFiniteAnswers"]["count"].as_u64() >= Some(1),
+            "{report}"
+        );
+    }
 }

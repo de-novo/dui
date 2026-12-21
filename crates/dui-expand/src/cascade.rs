@@ -3,6 +3,7 @@
 mod generated;
 mod grid_areas;
 mod line_clamp;
+mod marker;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -194,6 +195,10 @@ struct ElementTree {
     container_inline_sizes: BTreeMap<usize, f64>,
     #[serde(skip)]
     font_minimums: Option<sm::FontSizeMinimums>,
+    /// Proven scroll-indicator facts of the expansion environment. Overlay scrollbars
+    /// prove that no gutter can consume layout space; absent facts keep that unproven.
+    #[serde(skip)]
+    scrollbar: Option<sm::ScrollbarEnvironment>,
     /// Style-input quiet window in milliseconds for a settled executed expansion. Static
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
@@ -765,7 +770,12 @@ fn svg_presentation_attribute_applies(tag: &str, attr: &str, property: &str) -> 
 fn presentation_longhands(css_property: &str) -> Vec<&str> {
     match css_property {
         "overflow" => vec!["overflow-x", "overflow-y"],
-        "text-decoration" => vec!["text-decoration-line"],
+        "text-decoration" => vec![
+            "text-decoration-line",
+            "text-decoration-style",
+            "text-decoration-color",
+            "text-decoration-thickness",
+        ],
         other => vec![other],
     }
 }
@@ -894,9 +904,9 @@ fn presentation_declaration(
     }
 }
 
-fn svg_presentation_attribute_values<'a>(
-    element: &'a ElementRecord,
-) -> BTreeMap<&'static str, Option<&'a str>> {
+fn svg_presentation_attribute_values(
+    element: &ElementRecord,
+) -> BTreeMap<&'static str, Option<&str>> {
     let mut properties = BTreeMap::<&'static str, Option<&str>>::new();
     if !element.svg_namespace || element.opaque_component {
         return properties;
@@ -1345,21 +1355,20 @@ fn document_node_facts(
     bool,
 ) {
     for &node in source_index.values() {
-        if let sm::Node::Element(element) = node {
-            if element.tag.eq_ignore_ascii_case(tag) {
-                let (classes, attrs, unknown_attrs, open) =
-                    element_facts(element, Some(node), None);
-                if !open {
-                    let known = match &classes {
-                        ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
-                            classes.clone()
-                        }
-                        ClassEvidence::Finite { yes, .. } => yes.clone(),
-                    };
-                    return (ClassEvidence::Closed(known), attrs, unknown_attrs, false);
-                }
-                return (classes, attrs, unknown_attrs, open);
+        if let sm::Node::Element(element) = node
+            && element.tag.eq_ignore_ascii_case(tag)
+        {
+            let (classes, attrs, unknown_attrs, open) = element_facts(element, Some(node), None);
+            if !open {
+                let known = match &classes {
+                    ClassEvidence::Closed(classes) | ClassEvidence::PartiallyKnown(classes) => {
+                        classes.clone()
+                    }
+                    ClassEvidence::Finite { yes, .. } => yes.clone(),
+                };
+                return (ClassEvidence::Closed(known), attrs, unknown_attrs, false);
             }
+            return (classes, attrs, unknown_attrs, open);
         }
     }
     (
@@ -1494,6 +1503,7 @@ fn build_tree(
     dom_attrs_closed: &BTreeMap<String, bool>,
     mount_ancestors: &[sm::DocumentElementFacts],
     font_minimums: Option<sm::FontSizeMinimums>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
 ) -> ElementTree {
     let mut elements = Vec::new();
     let mut root_classes = BTreeSet::new();
@@ -1960,6 +1970,7 @@ fn build_tree(
         evaluation_scope: 0,
         container_inline_sizes: std::collections::BTreeMap::new(),
         font_minimums,
+        scrollbar,
         execution_quiet_ms: None,
     }
 }
@@ -2001,16 +2012,18 @@ fn compute_rendered_states(
     for index in 0..tree.elements.len() {
         let properties = singleton("display");
         let decision = decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: index,
+                viewport,
+                color_scheme,
+            },
             &set.rule_ids,
             &properties,
             None,
             None,
             None,
-            tree,
-            index,
-            viewport,
-            color_scheme,
         );
         let explicit_display = matches!(decision, Decision::Winner { .. });
         let mut state = match decision {
@@ -2762,6 +2775,10 @@ fn match_pseudo(
         "indeterminate" => {
             observed_control_flag(element, "data-dui-control-indeterminate").unwrap_or(Tri::Maybe)
         }
+        // HTML §4.16.3 makes these pseudos match only inputs whose value the user
+        // agent autofilled. The deterministic browserless runtime has no autofill
+        // store and performs no autofill action, so neither pseudo can match there.
+        "autofill" | "-webkit-autofill" => Tri::No,
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
         "dir" => {
@@ -3218,17 +3235,13 @@ fn width_query_state(
             ("<=", rest)
         } else if let Some(rest) = inner.strip_prefix('>') {
             (">", rest)
-        } else if let Some(rest) = inner.strip_prefix('<') {
-            ("<", rest)
         } else {
-            return None;
+            ("<", inner.strip_prefix('<')?)
         }
     } else if let Some(rest) = compact.strip_prefix("min-width:") {
         (">=", rest)
-    } else if let Some(rest) = compact.strip_prefix("max-width:") {
-        ("<=", rest)
     } else {
-        return None;
+        ("<=", compact.strip_prefix("max-width:")?)
     };
     let unit = if value_text.ends_with("rem") {
         sm::LengthUnit::Rem
@@ -3715,6 +3728,11 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        // CSS Cascading 5 §3.1: `all` resets every property except custom
+        // properties, `direction`, and `unicode-bidi`.
+        "all" => {
+            !css_property.starts_with("--") && !matches!(css_property, "direction" | "unicode-bidi")
+        }
         "padding" => matches!(
             css_property,
             "padding-top" | "padding-right" | "padding-bottom" | "padding-left"
@@ -4093,11 +4111,12 @@ fn compound_mismatch(
     })
 }
 
+type ContainerResolutionCache = BTreeMap<(usize, usize, Option<String>, bool), Tri>;
+
 thread_local! {
     static CONTAINER_EVAL_DEPTH: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-    static CONTAINER_RESOLUTION_CACHE: RefCell<
-        BTreeMap<(usize, usize, Option<String>, bool), Tri>,
-    > = RefCell::new(BTreeMap::new());
+    static CONTAINER_RESOLUTION_CACHE: RefCell<ContainerResolutionCache> =
+        const { RefCell::new(BTreeMap::new()) };
 }
 
 /// Decide one non-inherited keyword/length property on one element as container-establishing
@@ -4113,16 +4132,18 @@ fn container_side_decision(
     let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
     let properties = singleton(css_property);
     decide_simple(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &rule_ids,
         &properties,
         None,
         None,
         Some(rule_ids.identity),
-        tree,
-        element,
-        viewport,
-        color_scheme,
     )
 }
 
@@ -4140,16 +4161,18 @@ fn container_horizontal_side_decision(
         properties.extend(competitors.iter().cloned());
     }
     decide_simple(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &rule_ids,
         &properties,
         Some(css_property),
         None,
         Some(rule_ids.identity),
-        tree,
-        element,
-        viewport,
-        color_scheme,
     )
 }
 
@@ -4480,6 +4503,13 @@ fn container_scrollbar_may_consume_inline_space(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> bool {
+    if tree
+        .scrollbar
+        .as_ref()
+        .is_some_and(|environment| environment.kind == sm::ScrollbarType::Overlay)
+    {
+        return false;
+    }
     if let Decision::Winner {
         value: sm::StyleValue::Keyword { value },
         ..
@@ -4696,16 +4726,18 @@ fn container_unmodeled_layout_uncertain(
             let properties = singleton_cached(&css_property);
             !matches!(
                 decide_simple(
-                    table,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: container,
+                        viewport,
+                        color_scheme
+                    },
                     &rule_ids,
                     &properties,
                     None,
                     None,
-                    Some(rule_ids.identity),
-                    tree,
-                    container,
-                    viewport,
-                    color_scheme,
+                    Some(rule_ids.identity)
                 ),
                 Decision::Absent
             )
@@ -4896,9 +4928,7 @@ fn proven_container_content_width(
         ) {
             Decision::Absent => {}
             decision => {
-                let Some(limit) = length_of(decision, !is_min) else {
-                    return None;
-                };
+                let limit = length_of(decision, !is_min)?;
                 if is_min {
                     minimum = limit;
                 } else {
@@ -5286,13 +5316,15 @@ fn container_condition_state(
                         .cloned()
                         .collect();
                 match writing_proof(
-                    table,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: container,
+                        viewport,
+                        color_scheme,
+                    },
                     direction_rule_ids,
                     writing_mode_rule_ids,
-                    tree,
-                    container,
-                    viewport,
-                    color_scheme,
                     true,
                 ) {
                     WritingProof::LtrHorizontal => {}
@@ -5747,6 +5779,7 @@ fn next_evaluation_scope() -> usize {
 fn cascade_environment_key(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    scrollbar: Option<&sm::ScrollbarEnvironment>,
     proven_container_inline_sizes: &BTreeMap<String, f64>,
 ) -> String {
     let sizes = proven_container_inline_sizes
@@ -5754,7 +5787,7 @@ fn cascade_environment_key(
         .map(|(id, width)| format!("{id}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+    format!("{viewport:?}:{color_scheme:?}:{scrollbar:?}:{sizes}")
 }
 
 fn tree_cascade_environment_key(
@@ -5768,7 +5801,7 @@ fn tree_cascade_environment_key(
         .map(|(index, width)| format!("{index}={}", width.to_bits()))
         .collect::<Vec<_>>()
         .join(",");
-    format!("{viewport:?}:{color_scheme:?}:{sizes}")
+    format!("{viewport:?}:{color_scheme:?}:{:?}:{sizes}", tree.scrollbar)
 }
 
 fn element_context_id(
@@ -5972,7 +6005,7 @@ fn uniform_shorthand_parts_uncached(css_property: &str) -> Option<Vec<String>> {
 
 thread_local! {
     static UNIFORM_SHORTHAND_PARTS_CACHE: RefCell<BTreeMap<String, Option<Rc<Vec<String>>>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
 }
 
 fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<String>>> {
@@ -5990,61 +6023,66 @@ fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<String>>> {
     value
 }
 
+type RuleStateCache = BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>;
+type AnimationOverrideCache =
+    BTreeMap<(usize, usize, usize, String, AnimationLookup), Rc<AnimationOverrideEvidence>>;
+type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
+type DecisionCache =
+    BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool, bool), Decision>;
+type SignatureInternMap = BTreeMap<u64, Vec<(usize, Rc<ElementCascadeSignature>)>>;
+type CandidateContentIdCache = BTreeMap<(usize, [u8; 32]), Rc<CandidateRuleIds>>;
+
 thread_local! {
     static RULE_INDEX_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, usize>>> =
-        RefCell::new(BTreeMap::new());
-    static RULE_STATE_CACHE: RefCell<BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>> =
-        RefCell::new(BTreeMap::new());
-    static ANIMATION_OVERRIDE_CACHE: RefCell<
-        BTreeMap<(usize, usize, usize, String, AnimationLookup), Rc<AnimationOverrideEvidence>>,
-    > = RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
+    static RULE_STATE_CACHE: RefCell<RuleStateCache> = const { RefCell::new(BTreeMap::new()) };
+    static ANIMATION_OVERRIDE_CACHE: RefCell<AnimationOverrideCache> =
+        const { RefCell::new(BTreeMap::new()) };
     static ANIMATION_CANDIDATE_IDS_CACHE: RefCell<BTreeMap<usize, Rc<CandidateRuleIds>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static COMPLEX_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static INFERRED_CANDIDATES_CACHE: RefCell<BTreeMap<(usize, String), BTreeSet<String>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static CANDIDATE_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
-        RefCell::new(BTreeMap::new());
-    static CANDIDATE_RULE_INDEX_CACHE: RefCell<
-        BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>,
-    > = RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
+    static CANDIDATE_RULE_INDEX_CACHE: RefCell<CandidateRuleIndexCache> =
+        const { RefCell::new(BTreeMap::new()) };
     static WRITING_PROOF_CACHE: RefCell<BTreeMap<(usize, usize, usize, bool), WritingProof>> =
-        RefCell::new(BTreeMap::new());
-    static DECISION_CACHE: RefCell<
-        BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool, bool), Decision>,
-    > = RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
+    static DECISION_CACHE: RefCell<DecisionCache> = const { RefCell::new(BTreeMap::new()) };
     static FILL_LONGHAND_DECISION_CACHE: RefCell<BTreeMap<(usize, usize, usize), Decision>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static ELEMENT_CONTEXT_CACHE: RefCell<BTreeMap<(usize, usize), usize>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
     static STATE_REASONS: RefCell<BTreeSet<Rc<Vec<String>>>> = const { RefCell::new(BTreeSet::new()) };
     static ELEMENT_STATE_ROWS: RefCell<BTreeMap<(usize, usize), ElementStateRows>> =
-        RefCell::new(BTreeMap::new());
-    static SIGNATURE_INTERNS: RefCell<
-        BTreeMap<u64, Vec<(usize, Rc<ElementCascadeSignature>)>>,
-    > = RefCell::new(BTreeMap::new());
-    static SIGNATURE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+        const { RefCell::new(BTreeMap::new()) };
+    static SIGNATURE_INTERNS: RefCell<SignatureInternMap> =
+        const { RefCell::new(BTreeMap::new()) };
+    static SIGNATURE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
     static CONTEXT_INTERNS: RefCell<BTreeMap<(usize, usize), usize>> =
-        RefCell::new(BTreeMap::new());
-    static CONTEXT_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
-    static TABLE_CONTENT_IDS: RefCell<BTreeMap<[u8; 32], usize>> = RefCell::new(BTreeMap::new());
-    static TABLE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
-    static LAST_DECISION_ENVIRONMENT: RefCell<Option<(usize, String)>> = RefCell::new(None);
-    static LAST_DECISION_TREE: RefCell<Option<(usize, String, Vec<u8>)>> = RefCell::new(None);
-    static CANDIDATE_CONTENT_IDS: RefCell<BTreeMap<(usize, [u8; 32]), Rc<CandidateRuleIds>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
+    static CONTEXT_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    static TABLE_CONTENT_IDS: RefCell<BTreeMap<[u8; 32], usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    static TABLE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    static LAST_DECISION_ENVIRONMENT: RefCell<Option<(usize, String)>> = const { RefCell::new(None) };
+    static LAST_DECISION_TREE: RefCell<Option<(usize, String, Vec<u8>)>> = const { RefCell::new(None) };
+    static CANDIDATE_CONTENT_IDS: RefCell<CandidateContentIdCache> =
+        const { RefCell::new(BTreeMap::new()) };
     static SELECTOR_NODE_INTERNS: RefCell<BTreeMap<(usize, usize, usize, usize), usize>> =
-        RefCell::new(BTreeMap::new());
-    static SELECTOR_NODE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
-    static EVALUATION_SCOPE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
-    static CANDIDATE_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
-    static CSS_PROPERTY_IDS: RefCell<BTreeMap<String, usize>> = RefCell::new(BTreeMap::new());
-    static CSS_PROPERTY_NEXT_ID: std::cell::Cell<usize> = std::cell::Cell::new(1);
+        const { RefCell::new(BTreeMap::new()) };
+    static SELECTOR_NODE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    static EVALUATION_SCOPE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    static CANDIDATE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    static CSS_PROPERTY_IDS: RefCell<BTreeMap<String, usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    static CSS_PROPERTY_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
 }
 
 fn rule_index_by_id(table: &sm::BuiltCssCascade, table_id: usize, rule_id: &str) -> Option<usize> {
@@ -6112,19 +6150,31 @@ impl<'a> Iterator for CandidateRuleIdIter<'a> {
     }
 }
 
+#[derive(Clone, Copy)]
+struct ElementCascadeCtx<'a> {
+    table: &'a sm::BuiltCssCascade,
+    tree: &'a ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+}
+
 fn decide_simple_uncached(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     candidate_rule_ids: &[String],
     css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
     extra_rule_ids: Option<&BTreeSet<String>>,
     candidate_cache_key: Option<usize>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     rollback: Option<CascadeRollback>,
 ) -> Decision {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     struct Candidate<'a> {
         state: Tri,
         reasons: Vec<String>,
@@ -6384,57 +6434,67 @@ fn degrade_unknown_sheet_decision(
 }
 
 fn decide_simple(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     candidate_rule_ids: &[String],
     css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
     extra_rule_ids: Option<&BTreeSet<String>>,
     candidate_cache_key: Option<usize>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let decision = decide_simple_uncached(
+    let ElementCascadeCtx {
         table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
+    let decision = decide_simple_uncached(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         candidate_rule_ids,
         css_properties,
         shorthand_alias,
         extra_rule_ids,
         candidate_cache_key,
-        tree,
-        element,
-        viewport,
-        color_scheme,
         None,
     );
     degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
 }
 
 fn decide_simple_with_rollback(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     candidate_rule_ids: &[String],
     css_properties: &BTreeSet<String>,
     shorthand_alias: Option<&str>,
     extra_rule_ids: Option<&BTreeSet<String>>,
     candidate_cache_key: Option<usize>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     rollback: CascadeRollback,
 ) -> Decision {
-    let decision = decide_simple_uncached(
+    let ElementCascadeCtx {
         table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
+    let decision = decide_simple_uncached(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         candidate_rule_ids,
         css_properties,
         shorthand_alias,
         extra_rule_ids,
         candidate_cache_key,
-        tree,
-        element,
-        viewport,
-        color_scheme,
         Some(rollback),
     );
     degrade_unknown_sheet_decision(table, tree.table_identity, decision, viewport, color_scheme)
@@ -6482,7 +6542,7 @@ fn singleton(css_property: &str) -> BTreeSet<String> {
 
 thread_local! {
     static SINGLETON_PROPERTIES_CACHE: RefCell<BTreeMap<String, Rc<BTreeSet<String>>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
 }
 
 fn singleton_cached(css_property: &str) -> Rc<BTreeSet<String>> {
@@ -6523,16 +6583,18 @@ fn inherited_keyword(
     let mut current = element;
     for _ in 0..tree.elements.len() {
         match decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: current,
+                viewport,
+                color_scheme,
+            },
             &ids,
             &properties,
             None,
             None,
             None,
-            tree,
-            current,
-            viewport,
-            color_scheme,
         ) {
             Decision::Absent => {}
             Decision::Winner {
@@ -6656,16 +6718,18 @@ fn inherited_keyword_container_proof(
             return InheritedKeyword::Unknown;
         }
         match decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: current,
+                viewport,
+                color_scheme,
+            },
             &ids,
             &properties,
             None,
             None,
             None,
-            tree,
-            current,
-            viewport,
-            color_scheme,
         ) {
             Decision::Absent => {}
             Decision::Winner {
@@ -6690,15 +6754,18 @@ fn inherited_keyword_container_proof(
 }
 
 fn writing_proof_uncached(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     strict: bool,
 ) -> WritingProof {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     if let Some(proof) = dir_attribute_proof(tree, element) {
         return proof;
     }
@@ -6749,27 +6816,32 @@ fn writing_proof_uncached(
 }
 
 fn writing_proof(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     strict: bool,
 ) -> WritingProof {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     let key = (tree.evaluation_scope, tree.table_identity, element, strict);
     if let Some(cached) = WRITING_PROOF_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
         return cached;
     }
     let proof = writing_proof_uncached(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         direction_rule_ids,
         writing_mode_rule_ids,
-        tree,
-        element,
-        viewport,
-        color_scheme,
         strict,
     );
     WRITING_PROOF_CACHE.with(|cache| {
@@ -6898,7 +6970,7 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
 
 thread_local! {
     static LOGICAL_COMPETITORS_CACHE: RefCell<BTreeMap<String, Option<Rc<BTreeSet<String>>>>> =
-        RefCell::new(BTreeMap::new());
+        const { RefCell::new(BTreeMap::new()) };
 }
 
 fn physical_size_property(css_property: &str) -> bool {
@@ -7048,6 +7120,90 @@ fn css_length_text(length: &sm::Length) -> String {
     )
 }
 
+fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
+    use sm::LengthExpressionNode as Node;
+    match expression {
+        Node::Dimension { value, unit } => css_length_text(&sm::Length {
+            value: *value,
+            unit: *unit,
+        }),
+        Node::Number { value } => css_number(*value),
+        Node::Sum { terms } => format!(
+            "calc({})",
+            terms
+                .iter()
+                .map(length_expression_css_text)
+                .collect::<Vec<_>>()
+                .join(" + ")
+        ),
+        Node::Negate { value } => format!("calc(-1 * {})", length_expression_css_text(value)),
+        Node::Product { factors } => format!(
+            "calc({})",
+            factors
+                .iter()
+                .map(length_expression_css_text)
+                .collect::<Vec<_>>()
+                .join(" * ")
+        ),
+        Node::Invert { value } => format!("calc(1 / {})", length_expression_css_text(value)),
+        Node::Min { values } | Node::Max { values } => {
+            let name = if matches!(expression, Node::Min { .. }) {
+                "min"
+            } else {
+                "max"
+            };
+            format!(
+                "{name}({})",
+                values
+                    .iter()
+                    .map(length_expression_css_text)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => format!(
+            "clamp({}, {}, {})",
+            length_expression_css_text(min),
+            length_expression_css_text(preferred),
+            length_expression_css_text(max)
+        ),
+    }
+}
+
+fn position_axis_css_text(axis: &sm::FillAxisPosition) -> String {
+    let alignment = css_number(axis.alignment * 100.0);
+    let Some(offset) = &axis.offset else {
+        return format!("{alignment}%");
+    };
+    let offset_text = css_length_text(offset);
+    if axis.alignment == 0.0 {
+        return offset_text;
+    }
+    if axis.alignment == 1.0 && offset.value < 0.0 {
+        return format!(
+            "calc(100% - {})",
+            css_length_text(&sm::Length {
+                value: -offset.value,
+                unit: offset.unit,
+            })
+        );
+    }
+    if offset.value < 0.0 {
+        return format!(
+            "calc({alignment}% - {})",
+            css_length_text(&sm::Length {
+                value: -offset.value,
+                unit: offset.unit,
+            })
+        );
+    }
+    format!("calc({alignment}% + {offset_text})")
+}
+
 fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     match value {
         sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
@@ -7064,10 +7220,76 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
             css_length_text(preferred),
             css_length_text(max)
         )),
+        sm::StyleValue::LengthExpression { expression } => {
+            Some(length_expression_css_text(expression))
+        }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let horizontal = length_expression_css_text(horizontal);
+            let vertical = length_expression_css_text(vertical);
+            Some(if horizontal == vertical {
+                horizontal
+            } else {
+                format!("{horizontal} {vertical}")
+            })
+        }
         sm::StyleValue::Color { value, .. } => Some(value.clone()),
+        sm::StyleValue::ScrollbarColor {
+            thumb,
+            thumb_css,
+            track,
+            track_css,
+        } => Some(format!(
+            "{} {}",
+            thumb_css.as_deref().unwrap_or(thumb),
+            track_css.as_deref().unwrap_or(track)
+        )),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
+        sm::StyleValue::Position { x, y } => Some(format!(
+            "{} {}",
+            position_axis_css_text(x),
+            position_axis_css_text(y)
+        )),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
+        sm::StyleValue::FontFeatures { settings } => Some(
+            settings
+                .iter()
+                .map(|setting| {
+                    format!(
+                        "\"{}\" {}",
+                        setting.tag.replace('\\', "\\\\").replace('"', "\\\""),
+                        setting.value
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+        sm::StyleValue::FontVariationAxes { axes } => Some(
+            axes.iter()
+                .map(|axis| {
+                    format!(
+                        "\"{}\" {}",
+                        axis.tag.replace('\\', "\\\\").replace('"', "\\\""),
+                        css_number(axis.value)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+        ),
+        sm::StyleValue::DashPattern { dashes } => Some(
+            dashes
+                .iter()
+                .map(css_length_text)
+                .collect::<Vec<_>>()
+                .join(" "),
+        ),
+        sm::StyleValue::GridAreas { rows } => Some(grid_areas::format_grid_areas(rows)),
+        sm::StyleValue::GridLine { name, index, span } => {
+            Some(grid_areas::format_grid_line(name, *index, *span))
+        }
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
@@ -7235,15 +7457,18 @@ fn equivalent_custom_values(
 /// every uncertain reset is indistinguishable from the registration initial (including no
 /// initial value for universal syntax), a match/miss pair still has one environment.
 fn decide_custom_local(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     set: &sm::BuiltCssCandidateSet,
     name: &str,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     registration: RegistrationSemantics<'_>,
 ) -> Decision {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     struct Candidate<'a> {
         state: Tri,
         rank: Rank,
@@ -7355,23 +7580,25 @@ fn decide_custom_local(
         }
     }
     decide_simple(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &set.rule_ids,
         &properties,
         None,
         None,
         None,
-        tree,
-        element,
-        viewport,
-        color_scheme,
     )
 }
 
 thread_local! {
     static CUSTOM_VALUE_CACHE: RefCell<
         BTreeMap<(usize, usize, String, usize), CustomEnvironmentValue>,
-    > = RefCell::new(BTreeMap::new());
+    > = const { RefCell::new(BTreeMap::new()) };
 }
 
 // CSS custom property names are case-sensitive, but alternate escape
@@ -7452,13 +7679,15 @@ fn custom_property_value_uncached(
     let mut state = initial.clone();
     for index in chain {
         let local_decision = decide_custom_local(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: index,
+                viewport,
+                color_scheme,
+            },
             &set,
             name,
-            tree,
-            index,
-            viewport,
-            color_scheme,
             registration,
         );
         match local_decision {
@@ -7625,16 +7854,144 @@ enum Substitution {
     Unknown,
 }
 
-fn substitute_vars(
-    text: &str,
+/// The winning registration for a custom property registered with the `<length>`
+/// syntax. Other typed syntaxes stay unmodeled: their computed-value-time
+/// validation is not proven here, so consumers keep the unknown environment.
+fn length_registration<'a>(
+    table: &'a sm::BuiltCssCascade,
+    name: &str,
+) -> Option<&'a sm::BuiltCssRegisteredProperty> {
+    table
+        .registered_properties
+        .iter()
+        .rev()
+        .find(|registration| registration.name == name)
+        .filter(|registration| registration.syntax.trim() == "<length>")
+}
+
+thread_local! {
+    static LENGTH_REGISTERED_VALUE_CACHE: RefCell<
+        BTreeMap<(usize, usize, String, usize), CustomEnvironmentValue>,
+    > = const { RefCell::new(BTreeMap::new()) };
+}
+
+/// Custom-property resolution for substitution consumers. A `<length>`-registered
+/// property follows its registration semantics here because the substitution
+/// validates the computed type before exposing the value; every other consumer
+/// keeps the conservative unregistered-or-unknown environment.
+fn custom_property_value_for_substitution(
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
+    name: &str,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+) -> CustomEnvironmentValue {
+    let Some(registration) = length_registration(table, name) else {
+        return custom_property_value(table, tree, element, name, viewport, color_scheme);
+    };
+    let key = (
+        tree.evaluation_scope,
+        tree.table_identity,
+        name.to_owned(),
+        element,
+    );
+    if let Some(value) =
+        LENGTH_REGISTERED_VALUE_CACHE.with(|cache| cache.borrow().get(&key).cloned())
+    {
+        return value;
+    }
+    let value = custom_property_value_uncached(
+        table,
+        tree,
+        element,
+        name,
+        viewport,
+        color_scheme,
+        RegistrationSemantics::Valid(registration),
+    );
+    LENGTH_REGISTERED_VALUE_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, value.clone());
+    });
+    value
+}
+
+/// CSS Values 4 §5 length units: absolute, font-relative, viewport-relative
+/// (including the small/large/dynamic prefixes) and container query units.
+const REGISTERED_LENGTH_UNITS: &[&str] = &[
+    "px", "cm", "mm", "q", "in", "pt", "pc", "em", "rem", "ex", "rex", "cap", "rcap", "ch", "rch",
+    "ic", "ric", "lh", "rlh", "vw", "vh", "vi", "vb", "vmin", "vmax", "lvw", "lvh", "lvi", "lvb",
+    "lvmin", "lvmax", "svw", "svh", "svi", "svb", "svmin", "svmax", "dvw", "dvh", "dvi", "dvb",
+    "dvmin", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+];
+
+/// Whether the text parses as one CSS `<length>`: a length dimension, a unitless
+/// zero, or one complete math function type-checking as a length (CSS Values 4
+/// §10.9). Percentages never match a plain `<length>` syntax.
+fn valid_registered_length_text(text: &str) -> bool {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    if dui_css::math::math_function_value(trimmed) {
+        return dui_css::math::complete_math_function_value(trimmed)
+            && dui_css::math::length_expression(trimmed).is_ok();
+    }
+    if trimmed == "0" {
+        return true;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    REGISTERED_LENGTH_UNITS.iter().any(|unit| {
+        lower
+            .strip_suffix(unit)
+            .and_then(|number| number.parse::<f64>().ok())
+            .is_some_and(|value| value.is_finite())
+    })
+}
+
+/// css-properties-values-api-1 §3: when a registered custom property's substituted
+/// value violates its `<length>` syntax, the property is invalid at computed-value
+/// time and resets to the registered initial value; without an initial value the
+/// computed value is the guaranteed-invalid value, which invalidates the consumer.
+fn validate_registered_length(
+    nested: Substitution,
+    registration: &sm::BuiltCssRegisteredProperty,
+) -> Substitution {
+    let violates = match &nested {
+        Substitution::Value { text, .. } => !valid_registered_length_text(text),
+        Substitution::Invalid => true,
+        Substitution::Unknown => return nested,
+    };
+    if !violates {
+        return nested;
+    }
+    let Some(initial) = registration.initial_value.as_deref() else {
+        return Substitution::Invalid;
+    };
+    if valid_registered_length_text(initial) {
+        Substitution::Value {
+            text: initial.trim().to_owned(),
+            exact_typed: None,
+            standalone: true,
+        }
+    } else {
+        Substitution::Invalid
+    }
+}
+
+fn substitute_vars(
+    text: &str,
+    ctx: ElementCascadeCtx<'_>,
     active: &mut BTreeSet<String>,
     depth: usize,
 ) -> Substitution {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     if depth > 24 {
         return Substitution::Unknown;
     }
@@ -7694,7 +8051,14 @@ fn substitute_vars(
         let environment = if active.contains(name) {
             CustomEnvironmentValue::Invalid
         } else {
-            custom_property_value(table, tree, element, name, viewport, color_scheme)
+            custom_property_value_for_substitution(
+                table,
+                tree,
+                element,
+                name,
+                viewport,
+                color_scheme,
+            )
         };
         let replacement = match environment {
             CustomEnvironmentValue::Value {
@@ -7706,11 +8070,13 @@ fn substitute_vars(
                 let nested = if raw.contains("var(") {
                     substitute_vars(
                         &raw,
-                        table,
-                        tree,
-                        custom_element.unwrap_or(element),
-                        viewport,
-                        color_scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: custom_element.unwrap_or(element),
+                            viewport,
+                            color_scheme,
+                        },
                         active,
                         depth + 1,
                     )
@@ -7722,15 +8088,21 @@ fn substitute_vars(
                     }
                 };
                 active.remove(name);
+                let nested = match length_registration(table, name) {
+                    Some(registration) => validate_registered_length(nested, registration),
+                    None => nested,
+                };
                 if matches!(nested, Substitution::Invalid) {
                     if let Some(fallback) = fallback {
                         substitute_vars(
                             fallback,
-                            table,
-                            tree,
-                            element,
-                            viewport,
-                            color_scheme,
+                            ElementCascadeCtx {
+                                table,
+                                tree,
+                                element,
+                                viewport,
+                                color_scheme,
+                            },
                             active,
                             depth + 1,
                         )
@@ -7745,11 +8117,13 @@ fn substitute_vars(
                 if let Some(fallback) = fallback {
                     substitute_vars(
                         fallback,
-                        table,
-                        tree,
-                        element,
-                        viewport,
-                        color_scheme,
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element,
+                            viewport,
+                            color_scheme,
+                        },
                         active,
                         depth + 1,
                     )
@@ -8462,104 +8836,26 @@ fn split_shadow_layers(text: &str) -> Option<Vec<&str>> {
     Some(layers)
 }
 
-fn css_number_text(value: f64) -> String {
-    if value.fract() == 0.0 {
-        format!("{}", value as i64)
-    } else {
-        let mut text = format!("{value:.6}");
-        while text.ends_with('0') {
-            text.pop();
-        }
-        if text.ends_with('.') {
-            text.pop();
-        }
-        text
-    }
-}
-
-fn canonical_shadow_color(hex: &str) -> Option<String> {
-    let hex = hex.strip_prefix('#').unwrap_or(hex);
-    if hex.len() != 6 && hex.len() != 8 {
-        return None;
-    }
-    let channel = |at: usize| u8::from_str_radix(&hex[at..at + 2], 16).ok();
-    let red = channel(0)?;
-    let green = channel(2)?;
-    let blue = channel(4)?;
-    let alpha = if hex.len() == 8 {
-        f64::from(channel(6)?) / 255.0
-    } else {
-        1.0
-    };
-    if alpha == 1.0 {
-        Some(format!("rgb({red},{green},{blue})"))
-    } else {
-        Some(format!(
-            "rgba({red},{green},{blue},{})",
-            css_number_text(alpha)
-        ))
-    }
-}
-
-/// Canonicalize the small, closed box-shadow grammar that can be proven locally. Colors
-/// must be explicit: an omitted color is `currentcolor`, whose value belongs to a different
-/// element property and must not be guessed here.
+/// Canonicalize a substituted `box-shadow` list through the same built-CSS grammar
+/// `dui-css` applies to compiled rules, so a value resolved through `var()` serializes
+/// exactly like one written directly in a built sheet: every layer is an optional
+/// `inset`, two to four pixel lengths and one explicit hex color (`#rrggbb` or
+/// `#rrggbbaa`), layers joined by `", "`, or the whole value is `none`. Colors must be
+/// explicit: an omitted color is `currentcolor`, whose value belongs to a different
+/// element property and must not be guessed here. Anything outside that grammar keeps
+/// the declaration unresolved rather than dropping or rewriting layers.
 fn parse_box_shadow_text(text: &str) -> Option<sm::StyleValue> {
-    let text = text.trim();
-    if text.eq_ignore_ascii_case("none") {
-        return Some(sm::StyleValue::Keyword {
-            value: "none".into(),
-        });
-    }
-    let mut canonical_layers = Vec::new();
-    for layer in split_shadow_layers(text)? {
-        let mut lengths = Vec::new();
-        let mut color = None;
-        let mut inset = false;
-        for token in split_top_level_whitespace(layer) {
-            if token.eq_ignore_ascii_case("inset") && !inset {
-                inset = true;
-            } else if let Some(value) = parse_length_text(token) {
-                let sm::StyleValue::Length { value, unit } = value else {
-                    unreachable!()
-                };
-                if unit != sm::LengthUnit::Px && value != 0.0 {
-                    return None;
-                }
-                lengths.push(value);
-            } else if color.is_none()
-                && let Some(sm::StyleValue::Color { value: hex, .. }) = parse_color_text(token)
-            {
-                color = canonical_shadow_color(&hex);
-                if color.is_none() {
-                    return None;
-                }
-            } else {
-                return None;
-            }
-        }
-        if !(2..=4).contains(&lengths.len()) || color.is_none() {
-            return None;
-        }
-        while lengths.len() < 4 {
-            lengths.push(0.0);
-        }
-        let mut out = format!(
-            "{} {}px {}px {}px {}px",
-            color?,
-            css_number_text(lengths[0]),
-            css_number_text(lengths[1]),
-            css_number_text(lengths[2]),
-            css_number_text(lengths[3])
-        );
-        if inset {
-            out.push_str(" inset");
-        }
-        canonical_layers.push(out);
-    }
-    Some(sm::StyleValue::Keyword {
-        value: canonical_layers.join(","),
-    })
+    let sm::StyleValue::Keyword { value } =
+        dui_css::cascade::typed_value("box-shadow", text.trim())
+    else {
+        return None;
+    };
+    // CSS-wide keywords are not shadow lists; a substituted value cannot produce one.
+    (!matches!(
+        value.as_str(),
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    ))
+    .then_some(sm::StyleValue::Keyword { value })
 }
 
 fn declaration_value_without_importance(text: &str) -> &str {
@@ -8579,6 +8875,21 @@ fn parse_backdrop_blur_text(text: &str, viewport: Option<Viewport>) -> Option<sm
         .strip_prefix("blur(")
         .and_then(|value| value.strip_suffix(')'))?;
     parse_length_text(inner).or_else(|| parse_calc_length_viewport(inner, viewport))
+}
+
+fn typed_math_substitution(
+    css_property: &str,
+    text: &str,
+) -> Option<Result<sm::StyleValue, String>> {
+    if !dui_css::math::complete_math_function_value(text) {
+        return None;
+    }
+    Some(
+        match dui_css::cascade::typed_value(css_property, text.trim()) {
+            sm::StyleValue::Unresolved { reason, .. } => Err(reason),
+            value => Ok(value),
+        },
+    )
 }
 
 fn parse_substituted_value(text: &str, viewport: Option<Viewport>) -> Option<sm::StyleValue> {
@@ -8732,12 +9043,15 @@ fn resolve_custom_properties(
     decision: Decision,
     property: sm::StyleProperty,
     css_properties: &BTreeSet<String>,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     let Decision::Winner {
         value,
         from,
@@ -8768,11 +9082,13 @@ fn resolve_custom_properties(
     let mut active = BTreeSet::new();
     let substitution = substitute_vars(
         text,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &mut active,
         0,
     );
@@ -8861,29 +9177,54 @@ fn resolve_custom_properties(
                     &text,
                 ))
             } else {
-                exact_typed
-                    .or_else(|| {
-                        (property == sm::StyleProperty::FontFamily)
-                            .then(|| normalize_font_family_list(&text))
-                            .flatten()
-                            .map(|value| sm::StyleValue::Keyword { value })
-                    })
-                    .or_else(|| {
-                        dui_css::declaration(&declaration_css_property, &text)
-                            .map(|(_, value)| value)
-                            .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. }))
-                    })
-                    .or_else(|| parse_substituted_value(&text, viewport))
-                    .or_else(|| {
-                        (property == sm::StyleProperty::BoxShadow)
-                            .then(|| parse_box_shadow_text(&text))
-                            .flatten()
-                    })
-                    .or_else(|| {
-                        (property == sm::StyleProperty::BackdropBlur)
-                            .then(|| parse_backdrop_blur_text(&text, viewport))
-                            .flatten()
-                    })
+                // A parse must fit the consuming grammar before it can win.
+                // Scalar-shaped first parses of a compound value (such as a
+                // border-spacing pair) fall through to the property-aware
+                // parser instead of dropping the substituted declaration.
+                let fits_property = |value: &sm::StyleValue| {
+                    accepts_style_value(property, value)
+                        || border_width_keyword_value(property, value)
+                        || (matches!(
+                            property,
+                            sm::StyleProperty::DotRadius
+                                | sm::StyleProperty::DotColor
+                                | sm::StyleProperty::TileWidth
+                                | sm::StyleProperty::TileHeight
+                        ) && matches!(value, sm::StyleValue::FillLayers { .. }))
+                };
+                let mut first_unfit = None;
+                let mut accepted = None;
+                for candidate in [
+                    exact_typed,
+                    (property == sm::StyleProperty::FontFamily)
+                        .then(|| normalize_font_family_list(&text))
+                        .flatten()
+                        .map(|value| sm::StyleValue::Keyword { value }),
+                    parse_calc_length_viewport(&text, viewport),
+                    typed_math_substitution(&declaration_css_property, &text).and_then(Result::ok),
+                    dui_css::declaration(&declaration_css_property, &text)
+                        .map(|(_, value)| value)
+                        .filter(|value| !matches!(value, sm::StyleValue::Unresolved { .. })),
+                    parse_substituted_value(&text, viewport),
+                    (property == sm::StyleProperty::BoxShadow)
+                        .then(|| parse_box_shadow_text(&text))
+                        .flatten(),
+                    (property == sm::StyleProperty::BackdropBlur)
+                        .then(|| parse_backdrop_blur_text(&text, viewport))
+                        .flatten(),
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    if fits_property(&candidate) {
+                        accepted = Some(candidate);
+                        break;
+                    }
+                    if first_unfit.is_none() {
+                        first_unfit = Some(candidate);
+                    }
+                }
+                accepted.or(first_unfit)
             };
             if let Some(typed) = typed {
                 let fill_scalar_context = matches!(
@@ -8895,6 +9236,7 @@ fn resolve_custom_properties(
                 ) && matches!(typed, sm::StyleValue::FillLayers { .. });
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
+                    || outline_width_keyword_value(property, &typed)
                     || fill_scalar_context
                 {
                     Decision::Winner {
@@ -8907,10 +9249,16 @@ fn resolve_custom_properties(
                     Decision::Absent
                 }
             } else {
+                let reason = typed_math_substitution(&declaration_css_property, &text)
+                    .and_then(Result::err)
+                    .unwrap_or_else(|| {
+                        "CSS value after custom-property substitution requires unsupported evaluation"
+                            .into()
+                    });
                 Decision::Winner {
                     value: sm::StyleValue::Unresolved {
                         text,
-                        reason: "CSS value after custom-property substitution requires unsupported evaluation".into(),
+                        reason,
                         refinement: None,
                     },
                     from,
@@ -8928,6 +9276,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::Order => "order",
         P::TextAlign => "text-align",
         P::BorderCollapse => "border-collapse",
+        P::TableLayout => "table-layout",
+        P::BorderSpacing => "border-spacing",
         P::CaptionSide => "caption-side",
         P::VerticalAlign => "vertical-align",
         P::TextTransform => "text-transform",
@@ -8995,9 +9345,17 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FontSize => "font-size",
         P::FontWeight => "font-weight",
         P::FontStyle => "font-style",
+        P::FontFeatures => "font-feature-settings",
+        P::FontVariationAxes => "font-variation-settings",
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::TextDecorationLine => "text-decoration-line",
+        P::TextDecorationColor => "text-decoration-color",
+        P::TextDecorationStyle => "text-decoration-style",
+        P::TextDecorationThickness => "text-decoration-thickness",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
         P::Width => "width",
         P::Height => "height",
         P::MinWidth => "min-width",
@@ -9015,6 +9373,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::MarginEnd => "margin-inline-end",
         P::GridColumnMinimum | P::GridTemplateColumns => "grid-template-columns",
         P::GridTemplateRows => "grid-template-rows",
+        P::GridTemplateAreas => "grid-template-areas",
         P::GridAutoFlow => "grid-auto-flow",
         P::GridAutoColumns => "grid-auto-columns",
         P::GridAutoRows => "grid-auto-rows",
@@ -9040,6 +9399,22 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::FieldSizing => "field-sizing",
         P::Zoom => "zoom",
         P::ClipShape => "clip-path",
+        P::ScrollbarWidth => "scrollbar-width",
+        P::ScrollbarColor => "scrollbar-color",
+        P::ScrollbarGutter => "scrollbar-gutter",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
+        P::ReplacedContentFit => "object-fit",
+        P::ReplacedContentPosition => "object-position",
+        P::InlineTruncation => "text-overflow",
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::ListStyleType => "list-style-type",
@@ -9047,6 +9422,10 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::ListStylePosition => "list-style-position",
         P::Transform => "transform",
         P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::OutlineColor => "outline-color",
+        P::OutlineStyle => "outline-style",
+        P::OutlineWidth => "outline-width",
+        P::OutlineOffset => "outline-offset",
         _ => return None,
     })
 }
@@ -9057,6 +9436,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "order" => P::Order,
         "text-align" => P::TextAlign,
         "border-collapse" => P::BorderCollapse,
+        "table-layout" => P::TableLayout,
+        "border-spacing" => P::BorderSpacing,
         "caption-side" => P::CaptionSide,
         "vertical-align" => P::VerticalAlign,
         "text-transform" => P::TextTransform,
@@ -9078,10 +9459,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "border-left-color" => P::BorderLeftColor,
         "border-left-style" => P::BorderLeftStyle,
         "position" => P::Position,
-        "top" => P::Top,
-        "right" => P::Right,
-        "bottom" => P::Bottom,
-        "left" => P::Left,
+        // Schedule both spellings even if a physical declaration is the
+        // only candidate. The decision still requires proven axis mapping.
+        "top" | "inset-block-start" => P::Top,
+        "right" | "inset-inline-end" => P::Right,
+        "bottom" | "inset-block-end" => P::Bottom,
+        "left" | "inset-inline-start" => P::Left,
         "z-index" => P::ZIndex,
         "display" => P::Display,
         "float" => P::Float,
@@ -9125,6 +9508,12 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "line-height" => P::LineHeight,
         "letter-spacing" => P::LetterSpacing,
         "text-decoration-line" => P::TextDecorationLine,
+        "text-decoration-color" => P::TextDecorationColor,
+        "text-decoration-style" => P::TextDecorationStyle,
+        "text-decoration-thickness" => P::TextDecorationThickness,
+        "text-underline-offset" => P::TextUnderlineOffset,
+        "text-underline-position" => P::TextUnderlinePosition,
+        "text-decoration-skip-ink" => P::TextDecorationSkipInk,
         "width" => P::Width,
         "height" => P::Height,
         "min-width" => P::MinWidth,
@@ -9144,6 +9533,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "margin-inline-end" | "margin-right" => P::MarginEnd,
         "grid-template-columns" => P::GridTemplateColumns,
         "grid-template-rows" => P::GridTemplateRows,
+        "grid-template-areas" => P::GridTemplateAreas,
         "grid-auto-flow" => P::GridAutoFlow,
         "grid-auto-columns" => P::GridAutoColumns,
         "grid-auto-rows" => P::GridAutoRows,
@@ -9160,6 +9550,9 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "text-indent" => P::TextIndent,
         "text-wrap-style" => P::LineBreakStrategy,
         "field-sizing" => P::FieldSizing,
+        "scrollbar-width" => P::ScrollbarWidth,
+        "scrollbar-color" => P::ScrollbarColor,
+        "scrollbar-gutter" => P::ScrollbarGutter,
         "zoom" => P::Zoom,
         "direction" => P::WritingDirection,
         "isolation" => P::Isolation,
@@ -9168,6 +9561,23 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "outline-color" => P::OutlineColor,
+        "outline-style" => P::OutlineStyle,
+        "outline-width" => P::OutlineWidth,
+        "outline-offset" => P::OutlineOffset,
+        "fill" => P::FillPaint,
+        "fill-opacity" => P::FillOpacity,
+        "stroke" => P::StrokePaint,
+        "stroke-width" => P::StrokeWidth,
+        "stroke-linecap" => P::StrokeLineCap,
+        "stroke-linejoin" => P::StrokeLineJoin,
+        "stroke-miterlimit" => P::StrokeMiterlimit,
+        "stroke-dasharray" => P::StrokeDashArray,
+        "stroke-dashoffset" => P::StrokeDashOffset,
+        "stroke-opacity" => P::StrokeOpacity,
+        "object-fit" => P::ReplacedContentFit,
+        "object-position" => P::ReplacedContentPosition,
+        "text-overflow" => P::InlineTruncation,
         _ => return None,
     })
 }
@@ -9321,26 +9731,30 @@ fn current_color_value(
             rule_ids: rule_ids.iter().cloned().collect(),
         };
         let decision = decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: index,
+                viewport,
+                color_scheme,
+            },
             &set.rule_ids,
             &singleton("color"),
             None,
             None,
             None,
-            tree,
-            index,
-            viewport,
-            color_scheme,
         );
         let decision = resolve_custom_properties(
             decision,
             sm::StyleProperty::Color,
             &singleton("color"),
-            table,
-            tree,
-            index,
-            viewport,
-            color_scheme,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element: index,
+                viewport,
+                color_scheme,
+            },
         );
         match decision {
             Decision::Winner { value, .. } => match value {
@@ -9382,7 +9796,11 @@ fn current_color_value(
             },
             Decision::Absent => {
                 let record = tree.element(index);
-                if record.tag == "a" && record.attrs.contains_key("href") {
+                let tag_lower = record.tag.to_ascii_lowercase();
+                if (tag_lower == "a" && record.attrs.contains_key("href"))
+                    || (tag_lower != "a"
+                        && user_agent_inherited_uncertainty(&tag_lower, sm::StyleProperty::Color))
+                {
                     return None;
                 }
                 at = record.parent;
@@ -9492,8 +9910,10 @@ fn resolve_system_color(
             | P::BorderRightColor
             | P::BorderBottomColor
             | P::BorderLeftColor
+            | P::OutlineColor
             | P::DotColor
             | P::ShadowColor
+            | P::TextDecorationColor
     ) {
         return decision;
     }
@@ -9526,6 +9946,113 @@ fn resolve_system_color(
     }
 }
 
+/// CSS Basic User Interface 4 §4.4: when outline-style is not `auto`, `outline-color:
+/// auto` computes to currentColor. The style decision is independent evidence on the
+/// same element; only a proven concrete line style (including the initial `none` when
+/// no declaration competes) proves the branch. Every other outcome keeps the precise
+/// unresolved auto value.
+fn resolve_outline_color_auto(
+    decision: Decision,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let is_auto = matches!(
+        &decision,
+        Decision::Winner {
+            value: sm::StyleValue::Unresolved { text, reason, .. },
+            ..
+        } if text.trim().eq_ignore_ascii_case("auto") && reason.starts_with("outline-color auto")
+    );
+    if !is_auto {
+        return decision;
+    }
+    let css_property = "outline-style";
+    let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
+    let style_decision = if rule_ids.is_empty() {
+        Decision::Absent
+    } else {
+        let properties = singleton(css_property);
+        let decided = decide_simple(
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
+            &rule_ids,
+            &properties,
+            None,
+            None,
+            Some(rule_ids.identity),
+        );
+        resolve_custom_properties(
+            decided,
+            sm::StyleProperty::OutlineStyle,
+            &properties,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
+        )
+    };
+    let proven_non_auto = match &style_decision {
+        Decision::Winner {
+            value: sm::StyleValue::Keyword { value },
+            ..
+        } => matches!(
+            value.to_ascii_lowercase().as_str(),
+            "none"
+                | "dotted"
+                | "dashed"
+                | "solid"
+                | "double"
+                | "groove"
+                | "ridge"
+                | "inset"
+                | "outset"
+        ),
+        // No competing outline-style declaration leaves the initial `none`, which is a
+        // concrete non-auto line style.
+        Decision::Absent => true,
+        _ => false,
+    };
+    if !proven_non_auto {
+        return decision;
+    }
+    let Decision::Winner {
+        from,
+        rule_id,
+        declaration_css_property,
+        ..
+    } = decision
+    else {
+        return decision;
+    };
+    match current_color_value(table, tree, element, viewport, color_scheme) {
+        Some(color) => Decision::Winner {
+            value: color,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        None => {
+            let reason = "outline-color auto computes to currentcolor, which depends on an unproven user-agent or inherited color".to_owned();
+            Decision::Unresolved {
+                reason: reason.clone(),
+                reasons: vec![reason],
+                winner_from: None,
+            }
+        }
+    }
+}
+
 fn resolve_current_color(
     decision: Decision,
     property: sm::StyleProperty,
@@ -9552,6 +10079,7 @@ fn resolve_current_color(
             | P::BorderLeftColor
             | P::DotColor
             | P::ShadowColor
+            | P::TextDecorationColor
     ) {
         return decision;
     }
@@ -9632,27 +10160,31 @@ fn computed_text_decoration_line(
             rule_ids: rule_ids.iter().cloned().collect(),
         };
         decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
             &set.rule_ids,
             &singleton(css_property),
             None,
             None,
             None,
-            tree,
-            element,
-            viewport,
-            color_scheme,
         )
     };
     let decision = resolve_custom_properties(
         decision,
         property,
         &singleton(css_property),
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
     );
     match decision {
         Decision::Absent => Some(text_decoration_none()),
@@ -9735,16 +10267,18 @@ fn inherited_font_weight(
         rule_ids: rule_ids.iter().cloned().collect(),
     };
     let decision = decide_simple(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &set.rule_ids,
         &singleton("font-weight"),
         None,
         None,
         None,
-        tree,
-        element,
-        viewport,
-        color_scheme,
     );
     let Decision::Winner { value, .. } = decision else {
         return fallback(depth);
@@ -9957,12 +10491,21 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
             style_value_css_text(value).and_then(|text| fill_size_list_text(&text).map(Some))
         }
         sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9993,26 +10536,30 @@ fn raw_fill_size_decision(
     } else {
         let properties = singleton(css_property);
         let decision = decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
             &rule_ids,
             &properties,
             None,
             None,
             Some(rule_ids.identity),
-            tree,
-            element,
-            viewport,
-            color_scheme,
         );
         let decision = resolve_custom_properties(
             decision,
             sm::StyleProperty::FillLayers,
             &properties,
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
         );
         resolve_css_wide_keyword_before_mapping(
             decision,
@@ -10142,16 +10689,18 @@ fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option
     {
         return Some(None);
     }
+    // Canonical layer: two to four pixel lengths followed by one hex color.
     let tokens = split_top_level_whitespace(layer);
-    if tokens.len() != 5 {
+    let (color, length_tokens) = tokens.split_last()?;
+    if !(2..=4).contains(&length_tokens.len()) || !color.starts_with('#') {
         return None;
     }
-    let color = match parse_color_text(tokens[0]) {
+    let color = match parse_color_text(color) {
         Some(sm::StyleValue::Color { value, .. }) => value,
         _ => return None,
     };
     let mut lengths = Vec::new();
-    for token in &tokens[1..] {
+    for token in length_tokens {
         match parse_length_text(token) {
             Some(sm::StyleValue::Length {
                 value,
@@ -10160,6 +10709,8 @@ fn shadow_scalar_value(property: sm::StyleProperty, text: &str) -> Option<Option
             _ => return None,
         }
     }
+    // Omitted blur and spread are zero (CSS Backgrounds 3 §7.1).
+    lengths.resize(4, 0.0);
     let scalar = match property {
         P::ShadowX | P::ShadowY | P::ShadowBlur | P::ShadowSpread => {
             let index = match property {
@@ -10369,15 +10920,25 @@ fn css_initial_value(css_property: &str, keyword: &str) -> Result<sm::StyleValue
         ));
     }
     Ok(match value {
-        sm::StyleValue::Unresolved { text, .. } => {
+        sm::StyleValue::Unresolved {
+            text,
+            reason,
+            refinement,
+        } => {
             // A bare identifier in a property grammar is always that property's keyword.
             // When the extraction-time parser only accepts a narrower keyword subset, the
             // spec initial is still the keyword itself; the union-model vocabulary gate
             // downstream decides whether the model can express it and names the value
-            // class precisely when it cannot. Composite initial values are never bare
-            // identifiers, so they keep the decomposition reason.
-            if css_ident(initial) {
+            // class precisely when it cannot. A parser that already proved a partial
+            // refinement keeps that evidence instead of degrading it to either form.
+            if css_ident(initial) && refinement.is_none() {
                 sm::StyleValue::Keyword { value: lower }
+            } else if refinement.is_some() {
+                sm::StyleValue::Unresolved {
+                    text,
+                    reason,
+                    refinement,
+                }
             } else {
                 sm::StyleValue::Unresolved {
                     text,
@@ -10694,16 +11255,18 @@ fn resolve_css_wide_keyword_before_mapping(
         }
     };
     let rolled_back = decide_simple_with_rollback(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         candidate_rule_ids,
         css_properties,
         shorthand_alias,
         extra_rule_ids,
         candidate_cache_key,
-        tree,
-        element,
-        viewport,
-        color_scheme,
         rollback,
     );
     match rolled_back {
@@ -10712,11 +11275,13 @@ fn resolve_css_wide_keyword_before_mapping(
                 rolled_back,
                 property,
                 css_properties,
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                },
             );
             resolve_css_wide_keyword_before_mapping(
                 rolled_back,
@@ -10776,6 +11341,14 @@ fn project_shared_css_declaration(
     else {
         return decision;
     };
+    if matches!(
+        property,
+        sm::StyleProperty::GridTemplateColumns | sm::StyleProperty::GridColumnMinimum
+    ) && let Some(projection) = dui_css::properties::grid_column_projection(&value)
+        && projection != property
+    {
+        return Decision::Absent;
+    }
     let shared = model_properties_for_css_property(&declaration_css_property);
     if shared.len() < 2 || !shared.contains(&property) {
         return Decision::Winner {
@@ -10784,12 +11357,6 @@ fn project_shared_css_declaration(
             rule_id,
             declaration_css_property,
         };
-    }
-    if declaration_css_property == "grid-template-columns"
-        && let Some(projection) = dui_css::properties::grid_column_projection(&value)
-        && projection != property
-    {
-        return Decision::Absent;
     }
     let Some(raw) = style_value_css_text(&value) else {
         return Decision::Winner {
@@ -10891,6 +11458,33 @@ fn initial_transform_none_decision(decision: Decision) -> Decision {
     if none { Decision::Absent } else { decision }
 }
 
+fn initial_grid_template_none_decision(
+    decision: Decision,
+    property: sm::StyleProperty,
+) -> Decision {
+    let Decision::Winner { value, .. } = &decision else {
+        return decision;
+    };
+    if !matches!(
+        property,
+        sm::StyleProperty::GridTemplateColumns
+            | sm::StyleProperty::GridTemplateRows
+            | sm::StyleProperty::GridColumnMinimum
+    ) {
+        return decision;
+    }
+    let none = matches!(
+        value,
+        sm::StyleValue::Unresolved { text, .. }
+            if text.trim().eq_ignore_ascii_case("none")
+    ) || matches!(
+        value,
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("none")
+    );
+    if none { Decision::Absent } else { decision }
+}
+
 /// Cascade decision for one independent CSS Transforms 2 property (`translate`, `scale`
 /// or `rotate`) evaluated on its own, so it can compose with the `transform` list winner
 /// in the spec-defined order regardless of which declaration expansion happened to read.
@@ -10908,26 +11502,30 @@ fn independent_transform_property_decision(
     }
     let properties = singleton(css_property);
     let decision = decide_simple(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &rule_ids,
         &properties,
         None,
         None,
         Some(rule_ids.identity),
-        tree,
-        element,
-        viewport,
-        color_scheme,
     );
     let decision = resolve_custom_properties(
         decision,
         sm::StyleProperty::Transform,
         &properties,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
     );
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
@@ -11093,26 +11691,30 @@ fn independent_clip_related_decision(
     }
     let properties = singleton(css_property);
     let decision = decide_simple(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &rule_ids,
         &properties,
         None,
         None,
         Some(rule_ids.identity),
-        tree,
-        element,
-        viewport,
-        color_scheme,
     );
     let decision = resolve_custom_properties(
         decision,
         model_property,
         &properties,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
     );
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
@@ -11366,11 +11968,13 @@ fn substituted_animation_value(
     }
     let Substitution::Value { text, .. } = substitute_vars(
         raw,
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         &mut BTreeSet::new(),
         0,
     ) else {
@@ -11561,11 +12165,13 @@ fn animations_finished_without_effect(
         let substituted = if raw.to_ascii_lowercase().contains("var(") {
             let Substitution::Value { text, .. } = substitute_vars(
                 raw,
-                table,
-                evaluation_tree,
-                element,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree: evaluation_tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                },
                 &mut BTreeSet::new(),
                 0,
             ) else {
@@ -11734,6 +12340,7 @@ fn animation_override_evidence_uncached(
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: tree.container_inline_sizes.clone(),
             font_minimums: tree.font_minimums,
+            scrollbar: tree.scrollbar,
             execution_quiet_ms: tree.execution_quiet_ms,
         };
         (table, &uncertain_tree)
@@ -11780,11 +12387,13 @@ fn animation_override_evidence_uncached(
                     }
                     match substitute_vars(
                         &raw,
-                        evaluation_table,
-                        evaluation_tree,
-                        element,
-                        viewport,
-                        color_scheme,
+                        ElementCascadeCtx {
+                            table: evaluation_table,
+                            tree: evaluation_tree,
+                            element,
+                            viewport,
+                            color_scheme,
+                        },
                         &mut BTreeSet::new(),
                         0,
                     ) {
@@ -11948,34 +12557,39 @@ fn animation_uncertainty_decision() -> Decision {
 }
 
 fn decide_declaration(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
     reference: &sm::BuiltCssCascadeReference,
     inferred_rule_ids: Option<Rc<CandidateRuleIds>>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     settled_execution: bool,
 ) -> Decision {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     let candidate_key = inferred_rule_ids
         .as_ref()
         .map(|rule_ids| rule_ids.identity)
         .unwrap_or(0);
     if inferred_rule_ids.is_none() {
         return decide_declaration_uncached(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
             direction_rule_ids,
             writing_mode_rule_ids,
             property,
             reference,
             inferred_rule_ids,
-            tree,
-            element,
-            viewport,
-            color_scheme,
             settled_execution,
         );
     }
@@ -11993,16 +12607,18 @@ fn decide_declaration(
         return cached;
     }
     let decision = decide_declaration_uncached(
-        table,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
         direction_rule_ids,
         writing_mode_rule_ids,
         property,
         reference,
         inferred_rule_ids,
-        tree,
-        element,
-        viewport,
-        color_scheme,
         settled_execution,
     );
     DECISION_CACHE.with(|cache| {
@@ -12150,14 +12766,24 @@ fn union_model_rejection_reason(
         value => {
             let class = match value {
                 sm::StyleValue::Length { .. } => "length value",
-                sm::StyleValue::Clamp { .. } => "length calculation",
+                sm::StyleValue::Clamp { .. } | sm::StyleValue::LengthExpression { .. } => {
+                    "length calculation"
+                }
                 sm::StyleValue::Number { .. } => "numeric value",
                 sm::StyleValue::Color { .. } => "color value",
                 sm::StyleValue::Tracks { .. } => "grid track list",
+                sm::StyleValue::GridAreas { .. } => "grid template areas",
+                sm::StyleValue::GridLine { .. } => "named grid line",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
+                sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
+                sm::StyleValue::FontFeatures { .. } => "font feature map",
+                sm::StyleValue::FontVariationAxes { .. } => "font variation axis map",
+                sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
+                sm::StyleValue::Position { .. } => "position value",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
                 sm::StyleValue::Keyword { .. } | sm::StyleValue::Token { .. } => {
                     unreachable!("keyword and token rejection are classified above")
@@ -12174,18 +12800,21 @@ fn union_model_rejection_reason(
 }
 
 fn decide_declaration_uncached(
-    table: &sm::BuiltCssCascade,
+    ctx: ElementCascadeCtx<'_>,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
     reference: &sm::BuiltCssCascadeReference,
     inferred_rule_ids: Option<Rc<CandidateRuleIds>>,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
     settled_execution: bool,
 ) -> Decision {
+    let ElementCascadeCtx {
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    } = ctx;
     let base_rule_ids;
     let candidate_cache_key;
     let candidate_rule_ids: &[String] = if let Some(rule_ids) = inferred_rule_ids.as_ref() {
@@ -12217,13 +12846,15 @@ fn decide_declaration_uncached(
                 settled_execution,
             );
         match writing_proof(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
             direction_rule_ids.clone(),
             writing_mode_rule_ids.clone(),
-            tree,
-            element,
-            viewport,
-            color_scheme,
             false,
         ) {
             WritingProof::LtrHorizontal => {
@@ -12272,13 +12903,15 @@ fn decide_declaration_uncached(
         for part in parts.iter() {
             let part_properties = if let Some(competitors) = logical_competitors(part) {
                 match writing_proof(
-                    table,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                    },
                     direction_rule_ids.clone(),
                     writing_mode_rule_ids.clone(),
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
                     false,
                 ) {
                     WritingProof::LtrHorizontal => competitors,
@@ -12295,26 +12928,30 @@ fn decide_declaration_uncached(
                 singleton_cached(part)
             };
             let outcome = decide_simple(
-                table,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                },
                 candidate_rule_ids,
                 part_properties.as_ref(),
                 Some(&reference.css_property),
                 extra_rule_ids.as_ref(),
                 candidate_cache_key,
-                tree,
-                element,
-                viewport,
-                color_scheme,
             );
             let outcome = resolve_custom_properties(
                 outcome,
                 property,
                 part_properties.as_ref(),
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                },
             );
             outcomes.push(resolve_css_wide_keyword_before_mapping(
                 outcome,
@@ -12375,27 +13012,31 @@ fn decide_declaration_uncached(
         }
     } else {
         decide_simple(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
             candidate_rule_ids,
             properties.as_ref(),
             None,
             extra_rule_ids.as_ref(),
             candidate_cache_key,
-            tree,
-            element,
-            viewport,
-            color_scheme,
         )
     };
     let decision = resolve_custom_properties(
         decision,
         property,
         properties.as_ref(),
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
     );
     let decision = resolve_css_wide_keyword_before_mapping(
         decision,
@@ -12414,6 +13055,7 @@ fn decide_declaration_uncached(
         0,
     );
     let decision = initial_transform_none_decision(decision);
+    let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, viewport);
     let decision = derive_grid_span_decision(decision, property);
     let decision = resolve_system_color(decision, property, viewport, color_scheme);
@@ -12449,6 +13091,11 @@ fn decide_declaration_uncached(
         viewport,
         color_scheme,
     );
+    let decision = if property == sm::StyleProperty::OutlineColor {
+        resolve_outline_color_auto(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
     let decision = if property == sm::StyleProperty::Transform {
         let translate =
             independent_translate_decision(table, tree, element, viewport, color_scheme);
@@ -12579,6 +13226,7 @@ fn decide_declaration_uncached(
     if let Decision::Winner { value, from, .. } = &decision
         && !accepts_style_value(property, value)
         && !border_width_keyword_value(property, value)
+        && !outline_width_keyword_value(property, value)
         && !intermediate_match_parent
         && !pending_explicit_inherit
     {
@@ -12592,293 +13240,347 @@ fn decide_declaration_uncached(
     decision
 }
 
-fn collect_decisions(
-    node: &sm::Node,
-    table: &sm::BuiltCssCascade,
-    completion_properties: &BTreeSet<sm::StyleProperty>,
+struct CollectDecisionsCtx<'a> {
+    table: &'a sm::BuiltCssCascade,
+    completion_properties: &'a BTreeSet<sm::StyleProperty>,
     direction_rule_ids: BTreeSet<String>,
     writing_mode_rule_ids: BTreeSet<String>,
-    tree: &ElementTree,
+    tree: &'a ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
-    decisions: &mut BTreeMap<String, Vec<CascadeDecisionItem>>,
-    rows: &mut Vec<BuiltCssCascadeRowReport>,
-    counts: &mut (u64, u64, u64),
-    residue: &mut BTreeMap<String, u64>,
+    decisions: &'a mut BTreeMap<String, Vec<CascadeDecisionItem>>,
+    rows: &'a mut Vec<BuiltCssCascadeRowReport>,
+    counts: &'a mut (u64, u64, u64),
+    residue: &'a mut BTreeMap<String, u64>,
     settled_execution: bool,
-) {
-    if let sm::Node::Element(element) = node {
-        if let Some(element_index) = tree.by_id.get(&element.id).copied() {
-            // Class-dependent extraction is hypothetical whenever the source class
-            // expression is dynamic, including when execution-independent proof can
-            // only enumerate part of the class set. Rechecking with tri-state evidence
-            // either proves the same winner again or degrades the declaration to unknown;
-            // it must not preserve a merely guessed concrete value.
-            let dynamic_stylesheet = tree.element(element_index).dynamic_class;
-            let element_presentation_properties =
-                presentation_properties(tree.element(element_index));
-            let mut node_decisions = Vec::new();
-            for (style_index, declaration) in element.style.iter().enumerate() {
-                let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
-                let value_incomplete = matches!(
-                    &declaration.value,
-                    sm::StyleValue::Unresolved { reason, .. }
-                        if reason == "Cannot determine style value from built CSS"
-                            || reason == "Unsupported CSS value"
-                            || reason == "CSS custom property depends on the element cascade environment"
-                            || reason == "Viewport width is unknown; media-dependent built CSS cannot be proven"
-                ) && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
-                // A CSS-wide keyword is never a computed value, so extraction cannot
-                // prove it final locally: it needs the cascade environment (inheritance,
-                // origins, layers) before model mapping. Extraction either types it as
-                // a pass-through keyword or as unresolved text inside a property-specific
-                // parser; both forms re-enter the cascade decision here, generically.
-                let css_wide_keyword_entry = declaration.from.syntax == sm::StyleSyntax::Stylesheet
-                    && css_wide_keyword_name(&declaration.value).is_some();
-                let resolved_dynamic_stylesheet = dynamic_stylesheet
-                    && declaration.when.is_none()
-                    && declaration.from.syntax == sm::StyleSyntax::Stylesheet
-                    && !matches!(&declaration.value, sm::StyleValue::Unresolved { .. });
-                let viewport_conditional_stylesheet = declaration.from.syntax
-                    == sm::StyleSyntax::Stylesheet
-                    && declaration.when.as_ref().is_some_and(|condition| {
-                        condition.interaction.is_none()
-                            && condition.expr.is_none()
-                            && condition.equals.is_none()
-                            && (condition.min_width.is_some() || condition.max_width.is_some())
-                    });
-                let (reference, inferred_rule_ids) = if cascade_incomplete {
-                    let Some(reference) = &declaration.cascade else {
-                        continue;
-                    };
-                    let rule_ids = inferred_candidate_rule_ids(
-                        table,
-                        tree.table_identity,
-                        &reference.css_property,
-                    );
-                    (
-                        reference.clone(),
-                        (!rule_ids.is_empty()).then_some(rule_ids),
-                    )
-                } else if value_incomplete
-                    || css_wide_keyword_entry
-                    || resolved_dynamic_stylesheet
-                    || viewport_conditional_stylesheet
-                {
-                    let Some((reference, css_property)) = inferred_reference(declaration.property)
-                    else {
-                        continue;
-                    };
-                    let rule_ids =
-                        inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
-                    if rule_ids.is_empty()
-                        && declaration.property != sm::StyleProperty::Transform
-                        && !element_presentation_properties.contains(&declaration.property)
-                        && !css_wide_keyword_entry
-                    {
-                        continue;
-                    }
-                    (reference, Some(rule_ids))
-                } else {
-                    continue;
-                };
-                let decision = decide_declaration(
-                    table,
-                    direction_rule_ids.clone(),
-                    writing_mode_rule_ids.clone(),
-                    declaration.property,
-                    &reference,
-                    inferred_rule_ids.clone(),
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
-                    settled_execution,
-                );
-                // An element-attached explicit-inherit entry is itself declaration evidence.
-                // When no cascade rule corroborates a winner for this element, the keyword
-                // still stands as written and the inheritance passes resolve it against the
-                // parent context; dropping it would erase the evidence. A corroborating rule
-                // winner always takes priority, which is what corrects an extraction-time
-                // guess between competing rules. The fallback is limited to `inherit`: every
-                // other keyword can resolve to an absence-mapping value (for example the
-                // transform initial `none`), where the absent decision is the correct end.
-                let decision = if css_wide_keyword_entry
-                    && css_wide_keyword_name(&declaration.value) == Some("inherit")
-                    && matches!(decision, Decision::Absent)
-                {
-                    let keyword_winner = Decision::Winner {
-                        value: declaration.value.clone(),
-                        from: declaration.from.clone(),
-                        rule_id: String::new(),
-                        declaration_css_property: reference.css_property.clone(),
-                    };
-                    let properties = singleton(&reference.css_property);
-                    let candidate_ids =
-                        inferred_rule_ids.as_deref().map_or(&[][..], |ids| &ids[..]);
-                    let cache_key = inferred_rule_ids.as_ref().map(|ids| ids.identity);
-                    let resolved = resolve_css_wide_keyword_before_mapping(
-                        keyword_winner,
-                        declaration.property,
-                        &reference.css_property,
-                        &properties,
-                        None,
-                        candidate_ids,
-                        None,
-                        cache_key,
-                        table,
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
-                        0,
-                    );
-                    // The fallback bypasses the shared decision pipeline, so apply its two
-                    // terminal obligations here: a `none` initial value for a transform is
-                    // absence, and a winner outside the union model vocabulary stays
-                    // unresolved with the precise value class rather than entering the model.
-                    let resolved = initial_transform_none_decision(resolved);
-                    if let Decision::Winner { value, from, .. } = &resolved {
-                        let explicit_inherit = matches!(
-                            value,
-                            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
-                        );
-                        if !explicit_inherit
-                            && !accepts_style_value(declaration.property, value)
-                            && !border_width_keyword_value(declaration.property, value)
-                        {
-                            let reason = union_model_rejection_reason(
-                                declaration.property,
-                                &reference.css_property,
-                                value,
-                            );
-                            unresolved_css_wide_decision(reason, from.clone())
-                        } else {
-                            resolved
-                        }
-                    } else {
-                        resolved
-                    }
-                } else {
-                    decision
-                };
+}
 
-                let (outcome, rule_id, reasons) = match &decision {
-                    Decision::Winner { rule_id, .. } => {
-                        counts.0 += 1;
-                        ("winner".to_owned(), Some(rule_id.clone()), Vec::new())
-                    }
-                    Decision::Absent => {
-                        counts.1 += 1;
-                        ("absent".to_owned(), None, Vec::new())
-                    }
-                    Decision::Unresolved {
-                        reason, reasons, ..
-                    } => {
-                        counts.2 += 1;
-                        *residue.entry(reason.clone()).or_insert(0) += 1;
-                        ("unresolved".to_owned(), None, reasons.clone())
-                    }
-                };
-                rows.push(BuiltCssCascadeRowReport {
-                    node_id: element.id.clone(),
-                    property: declaration.property,
-                    css_property: reference.css_property.clone(),
-                    outcome,
-                    rule_id,
-                    reasons,
-                    incompleteness: reference.incompleteness.clone(),
+fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'_>) {
+    let CollectDecisionsCtx {
+        table,
+        completion_properties,
+        direction_rule_ids,
+        writing_mode_rule_ids,
+        tree,
+        viewport,
+        color_scheme,
+        decisions,
+        rows,
+        counts,
+        residue,
+        settled_execution,
+    } = ctx;
+    let (table, completion_properties, tree, viewport, color_scheme, settled_execution) = (
+        *table,
+        *completion_properties,
+        *tree,
+        *viewport,
+        *color_scheme,
+        *settled_execution,
+    );
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        // Class-dependent extraction is hypothetical whenever the source class
+        // expression is dynamic, including when execution-independent proof can
+        // only enumerate part of the class set. Rechecking with tri-state evidence
+        // either proves the same winner again or degrades the declaration to unknown;
+        // it must not preserve a merely guessed concrete value.
+        let dynamic_stylesheet = tree.element(element_index).dynamic_class;
+        let element_presentation_properties = presentation_properties(tree.element(element_index));
+        let mut node_decisions = Vec::new();
+        for (style_index, declaration) in element.style.iter().enumerate() {
+            let cascade_incomplete = matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == CASCADE_REASON);
+            let value_incomplete = matches!(
+                &declaration.value,
+                sm::StyleValue::Unresolved { reason, .. }
+                    if reason == "Cannot determine style value from built CSS"
+                        || reason == "Unsupported CSS value"
+                        || reason == "CSS custom property depends on the element cascade environment"
+                        || reason == "Viewport width is unknown; media-dependent built CSS cannot be proven"
+            ) && declaration.from.syntax == sm::StyleSyntax::Stylesheet;
+            // A CSS-wide keyword is never a computed value, so extraction cannot
+            // prove it final locally: it needs the cascade environment (inheritance,
+            // origins, layers) before model mapping. Extraction either types it as
+            // a pass-through keyword or as unresolved text inside a property-specific
+            // parser; both forms re-enter the cascade decision here, generically.
+            let css_wide_keyword_entry = declaration.from.syntax == sm::StyleSyntax::Stylesheet
+                && css_wide_keyword_name(&declaration.value).is_some();
+            let resolved_dynamic_stylesheet = dynamic_stylesheet
+                && declaration.when.is_none()
+                && declaration.from.syntax == sm::StyleSyntax::Stylesheet
+                && !matches!(&declaration.value, sm::StyleValue::Unresolved { .. });
+            let viewport_conditional_stylesheet = declaration.from.syntax
+                == sm::StyleSyntax::Stylesheet
+                && declaration.when.as_ref().is_some_and(|condition| {
+                    condition.interaction.is_none()
+                        && condition.expr.is_none()
+                        && condition.equals.is_none()
+                        && (condition.min_width.is_some() || condition.max_width.is_some())
                 });
-                node_decisions.push((
-                    style_index,
-                    declaration.property,
-                    reference.css_property.clone(),
-                    decision,
-                ));
-            }
-            // The cascade applies to every element, not only to declarations extraction
-            // happened to attach locally. Complete absent properties from the shared rule
-            // table. Only proven winners are added: uncertainty remains absent rather
-            // than manufacturing a value or hiding inheritance and initial values.
-            for property in completion_properties.iter().copied() {
-                if node_decisions
-                    .iter()
-                    .any(|(_, existing, ..)| *existing == property)
-                {
+            let (reference, inferred_rule_ids) = if cascade_incomplete {
+                let Some(reference) = &declaration.cascade else {
                     continue;
-                }
-                if element.style.iter().any(|declaration| {
-                    declaration.property == property
-                        && style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
-                            != Tri::No
-                }) {
-                    continue;
-                }
-                let Some((reference, css_property)) = inferred_reference(property) else {
+                };
+                let rule_ids = inferred_candidate_rule_ids(
+                    table,
+                    tree.table_identity,
+                    &reference.css_property,
+                );
+                (
+                    reference.clone(),
+                    (!rule_ids.is_empty()).then_some(rule_ids),
+                )
+            } else if value_incomplete
+                || css_wide_keyword_entry
+                || resolved_dynamic_stylesheet
+                || viewport_conditional_stylesheet
+            {
+                let Some((reference, css_property)) = inferred_reference(declaration.property)
+                else {
                     continue;
                 };
                 let rule_ids =
                     inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
-                // Transform and clip shapes compose several independent CSS properties
-                // (translate/rotate/scale, clip-path/clip): the reference property alone
-                // cannot prove that no contributing rule exists.
                 if rule_ids.is_empty()
-                    && property != sm::StyleProperty::Transform
-                    && property != sm::StyleProperty::ClipShape
-                    && !element_presentation_properties.contains(&property)
+                    && declaration.property != sm::StyleProperty::Transform
+                    && !element_presentation_properties.contains(&declaration.property)
+                    && !css_wide_keyword_entry
                 {
                     continue;
                 }
-                // A losing rule must not populate the alternate grid form
-                // when the inline value wins. Keep possible important rivals.
-                if css_property == "grid-template-columns"
-                    && let Some(inline) = element.style.iter().rev().find(|d| {
-                        matches!(
-                            d.property,
-                            sm::StyleProperty::GridTemplateColumns
-                                | sm::StyleProperty::GridColumnMinimum
-                        ) && d.from.syntax == sm::StyleSyntax::Inline
-                    })
-                    && inline.when.is_none()
-                    && inline.property != property
-                    && dui_css::properties::grid_column_projection(&inline.value)
-                        == Some(inline.property)
-                    && !important_element_attached_challenger(
-                        table,
-                        &rule_ids,
-                        &css_property,
-                        inline.important == Some(true),
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
-                    )
-                {
-                    continue;
-                }
-                let decision = decide_declaration(
+                (reference, Some(rule_ids))
+            } else {
+                continue;
+            };
+            let decision = decide_declaration(
+                ElementCascadeCtx {
                     table,
-                    direction_rule_ids.clone(),
-                    writing_mode_rule_ids.clone(),
-                    property,
-                    &reference,
-                    Some(rule_ids.clone()),
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                direction_rule_ids.clone(),
+                writing_mode_rule_ids.clone(),
+                declaration.property,
+                &reference,
+                inferred_rule_ids.clone(),
+                settled_execution,
+            );
+            // An element-attached explicit-inherit entry is itself declaration evidence.
+            // When no cascade rule corroborates a winner for this element, the keyword
+            // still stands as written and the inheritance passes resolve it against the
+            // parent context; dropping it would erase the evidence. A corroborating rule
+            // winner always takes priority, which is what corrects an extraction-time
+            // guess between competing rules. The fallback is limited to `inherit`: every
+            // other keyword can resolve to an absence-mapping value (for example the
+            // transform initial `none`), where the absent decision is the correct end.
+            let decision = if css_wide_keyword_entry
+                && css_wide_keyword_name(&declaration.value) == Some("inherit")
+                && matches!(decision, Decision::Absent)
+            {
+                let keyword_winner = Decision::Winner {
+                    value: declaration.value.clone(),
+                    from: declaration.from.clone(),
+                    rule_id: String::new(),
+                    declaration_css_property: reference.css_property.clone(),
+                };
+                let properties = singleton(&reference.css_property);
+                let candidate_ids = inferred_rule_ids.as_deref().map_or(&[][..], |ids| &ids[..]);
+                let cache_key = inferred_rule_ids.as_ref().map(|ids| ids.identity);
+                let resolved = resolve_css_wide_keyword_before_mapping(
+                    keyword_winner,
+                    declaration.property,
+                    &reference.css_property,
+                    &properties,
+                    None,
+                    candidate_ids,
+                    None,
+                    cache_key,
+                    table,
                     tree,
                     element_index,
                     viewport,
                     color_scheme,
-                    settled_execution,
+                    0,
                 );
-                match &decision {
-                    Decision::Winner { rule_id, .. } => {
-                        counts.0 += 1;
+                // The fallback bypasses the shared decision pipeline, so apply its two
+                // terminal obligations here: a `none` initial value for a transform is
+                // absence, and a winner outside the union model vocabulary stays
+                // unresolved with the precise value class rather than entering the model.
+                let resolved = initial_transform_none_decision(resolved);
+                let resolved = initial_grid_template_none_decision(resolved, declaration.property);
+                if let Decision::Winner { value, from, .. } = &resolved {
+                    let explicit_inherit = matches!(
+                        value,
+                        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit")
+                    );
+                    if !explicit_inherit
+                        && !accepts_style_value(declaration.property, value)
+                        && !border_width_keyword_value(declaration.property, value)
+                        && !outline_width_keyword_value(declaration.property, value)
+                    {
+                        let reason = union_model_rejection_reason(
+                            declaration.property,
+                            &reference.css_property,
+                            value,
+                        );
+                        unresolved_css_wide_decision(reason, from.clone())
+                    } else {
+                        resolved
+                    }
+                } else {
+                    resolved
+                }
+            } else {
+                decision
+            };
+
+            let (outcome, rule_id, reasons) = match &decision {
+                Decision::Winner { rule_id, .. } => {
+                    counts.0 += 1;
+                    ("winner".to_owned(), Some(rule_id.clone()), Vec::new())
+                }
+                Decision::Absent => {
+                    counts.1 += 1;
+                    ("absent".to_owned(), None, Vec::new())
+                }
+                Decision::Unresolved {
+                    reason, reasons, ..
+                } => {
+                    counts.2 += 1;
+                    *residue.entry(reason.clone()).or_insert(0) += 1;
+                    ("unresolved".to_owned(), None, reasons.clone())
+                }
+            };
+            rows.push(BuiltCssCascadeRowReport {
+                node_id: element.id.clone(),
+                property: declaration.property,
+                css_property: reference.css_property.clone(),
+                outcome,
+                rule_id,
+                reasons,
+                incompleteness: reference.incompleteness.clone(),
+            });
+            node_decisions.push((
+                style_index,
+                declaration.property,
+                reference.css_property.clone(),
+                decision,
+            ));
+        }
+        // The cascade applies to every element, not only to declarations extraction
+        // happened to attach locally. Complete absent properties from the shared rule
+        // table. Only proven winners are added: uncertainty remains absent rather
+        // than manufacturing a value or hiding inheritance and initial values.
+        for property in completion_properties.iter().copied() {
+            if node_decisions
+                .iter()
+                .any(|(_, existing, ..)| *existing == property)
+            {
+                continue;
+            }
+            if element.style.iter().any(|declaration| {
+                declaration.property == property
+                    && style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
+                        != Tri::No
+            }) {
+                continue;
+            }
+            let Some((reference, css_property)) = inferred_reference(property) else {
+                continue;
+            };
+            let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+            // Transform and clip shapes compose several independent CSS properties
+            // (translate/rotate/scale, clip-path/clip): the reference property alone
+            // cannot prove that no contributing rule exists.
+            if rule_ids.is_empty()
+                && property != sm::StyleProperty::Transform
+                && property != sm::StyleProperty::ClipShape
+                && !element_presentation_properties.contains(&property)
+            {
+                continue;
+            }
+            // A losing rule must not populate the alternate grid form
+            // when the inline value wins. Keep possible important rivals.
+            if css_property == "grid-template-columns"
+                && let Some(inline) = element.style.iter().rev().find(|d| {
+                    matches!(
+                        d.property,
+                        sm::StyleProperty::GridTemplateColumns
+                            | sm::StyleProperty::GridColumnMinimum
+                    ) && d.from.syntax == sm::StyleSyntax::Inline
+                })
+                && inline.when.is_none()
+                && inline.property != property
+                && dui_css::properties::grid_column_projection(&inline.value)
+                    == Some(inline.property)
+                && !important_element_attached_challenger(
+                    table,
+                    &rule_ids,
+                    &css_property,
+                    inline.important == Some(true),
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                )
+            {
+                continue;
+            }
+            let decision = decide_declaration(
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                direction_rule_ids.clone(),
+                writing_mode_rule_ids.clone(),
+                property,
+                &reference,
+                Some(rule_ids.clone()),
+                settled_execution,
+            );
+            match &decision {
+                Decision::Winner { rule_id, .. } => {
+                    counts.0 += 1;
+                    rows.push(BuiltCssCascadeRowReport {
+                        node_id: element.id.clone(),
+                        property,
+                        css_property: reference.css_property.clone(),
+                        outcome: "winner".to_owned(),
+                        rule_id: Some(rule_id.clone()),
+                        reasons: Vec::new(),
+                        incompleteness: reference.incompleteness.clone(),
+                    });
+                    node_decisions.push((
+                        usize::MAX,
+                        property,
+                        reference.css_property.clone(),
+                        decision,
+                    ));
+                }
+                Decision::Unresolved {
+                    reason, reasons, ..
+                } => {
+                    let inferred_constituent_limit = matches!(
+                        reason.as_str(),
+                        "constituent longhands do not all have proven cascade values"
+                            | "constituent longhands resolve to different values"
+                    );
+                    if !inferred_constituent_limit {
+                        counts.2 += 1;
+                        *residue.entry(reason.clone()).or_insert(0) += 1;
                         rows.push(BuiltCssCascadeRowReport {
                             node_id: element.id.clone(),
                             property,
                             css_property: reference.css_property.clone(),
-                            outcome: "winner".to_owned(),
-                            rule_id: Some(rule_id.clone()),
-                            reasons: Vec::new(),
+                            outcome: "unresolved".to_owned(),
+                            rule_id: None,
+                            reasons: reasons.clone(),
                             incompleteness: reference.incompleteness.clone(),
                         });
                         node_decisions.push((
@@ -12888,58 +13590,16 @@ fn collect_decisions(
                             decision,
                         ));
                     }
-                    Decision::Unresolved {
-                        reason, reasons, ..
-                    } => {
-                        let inferred_constituent_limit = matches!(
-                            reason.as_str(),
-                            "constituent longhands do not all have proven cascade values"
-                                | "constituent longhands resolve to different values"
-                        );
-                        if !inferred_constituent_limit {
-                            counts.2 += 1;
-                            *residue.entry(reason.clone()).or_insert(0) += 1;
-                            rows.push(BuiltCssCascadeRowReport {
-                                node_id: element.id.clone(),
-                                property,
-                                css_property: reference.css_property.clone(),
-                                outcome: "unresolved".to_owned(),
-                                rule_id: None,
-                                reasons: reasons.clone(),
-                                incompleteness: reference.incompleteness.clone(),
-                            });
-                            node_decisions.push((
-                                usize::MAX,
-                                property,
-                                reference.css_property.clone(),
-                                decision,
-                            ));
-                        }
-                    }
-                    Decision::Absent => {}
                 }
+                Decision::Absent => {}
             }
-            if !node_decisions.is_empty() {
-                decisions.insert(element.id.clone(), node_decisions);
-            }
+        }
+        if !node_decisions.is_empty() {
+            decisions.insert(element.id.clone(), node_decisions);
         }
     }
     for child in node.children() {
-        collect_decisions(
-            child,
-            table,
-            completion_properties,
-            direction_rule_ids.clone(),
-            writing_mode_rule_ids.clone(),
-            tree,
-            viewport,
-            color_scheme,
-            decisions,
-            rows,
-            counts,
-            residue,
-            settled_execution,
-        );
+        collect_decisions(child, ctx);
     }
 }
 
@@ -12968,7 +13628,8 @@ fn user_agent_properties() -> &'static [(sm::StyleProperty, String)] {
 }
 
 thread_local! {
-    static UA_IMPORTANT_CACHE: RefCell<BTreeMap<String, bool>> = RefCell::new(BTreeMap::new());
+    static UA_IMPORTANT_CACHE: RefCell<BTreeMap<String, bool>> =
+        const { RefCell::new(BTreeMap::new()) };
 }
 
 fn user_agent_has_important_candidate_uncached(css_property: &str) -> bool {
@@ -13111,11 +13772,11 @@ fn collect_user_agent_decisions(
                         })
                 });
             let important_can_beat_existing =
-                has_possible && user_agent_has_important_candidate(&css_property);
+                has_possible && user_agent_has_important_candidate(css_property);
             if has_possible && !important_can_beat_existing {
                 continue;
             }
-            let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+            let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
             if rule_ids.is_empty() {
                 continue;
             }
@@ -13123,16 +13784,18 @@ fn collect_user_agent_decisions(
                 continue;
             };
             let decision = decide_declaration(
-                table,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
                 direction_rule_ids.clone(),
                 writing_mode_rule_ids.clone(),
                 property,
                 &reference,
                 Some(rule_ids),
-                tree,
-                element_index,
-                viewport,
-                color_scheme,
                 settled_execution,
             );
             if has_possible && !winner_is_important(table, tree.table_identity, &decision) {
@@ -13188,6 +13851,20 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
             css_property,
             "background-position"
                 | "background-repeat"
+                | "font-feature-settings"
+                | "font-kerning"
+                | "font-optical-sizing"
+                | "font-stretch"
+                | "font-variant"
+                | "font-variant-alternates"
+                | "font-variant-caps"
+                | "font-variant-east-asian"
+                | "font-variant-emoji"
+                | "font-variant-ligatures"
+                | "font-variant-numeric"
+                | "font-variant-position"
+                | "font-variation-settings"
+                | "font-width"
                 | "background-origin"
                 | "background-size"
                 | "background-clip"
@@ -13262,87 +13939,13 @@ fn unmodeled_candidate_rule_ids(
 // type. Limit this path to whole spacing components with no inheritance,
 // where the consumer and declaration share the same font environment.
 // Do not cache the candidate as a general custom-property token stream.
-fn substituted_spacing(
-    raw: &str,
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    index: usize,
-    viewport: Option<Viewport>,
-    scheme: Option<sm::ColorScheme>,
-) -> Option<String> {
-    if !raw.contains("var(") || raw.len() > 512 {
-        return None;
-    }
-    if let Substitution::Value { text, .. } = substitute_vars(
-        raw,
-        table,
-        tree,
-        index,
-        viewport,
-        scheme,
-        &mut BTreeSet::new(),
-        0,
-    ) {
-        return (text.len() <= 512).then_some(text);
-    }
-    let mut lengths = Vec::new();
-    for component in raw.split_ascii_whitespace() {
-        if lengths.len() == 2 {
-            return None;
-        }
-        let name = component.strip_prefix("var(")?.strip_suffix(')')?;
-        let registration = table
-            .registered_properties
-            .iter()
-            .rev()
-            .find(|r| r.name == name)?;
-        if registration.inherits || registration.syntax.trim() != "<length>" {
-            return None;
-        }
-        let CustomEnvironmentValue::Value { raw, element, .. } = custom_property_value_uncached(
-            table,
-            tree,
-            index,
-            name,
-            viewport,
-            scheme,
-            RegistrationSemantics::Valid(registration),
-        ) else {
-            return None;
-        };
-        if element.is_some_and(|at| at != index) || raw.len() > 512 {
-            return None;
-        }
-        let Substitution::Value { text, .. } = substitute_vars(
-            &raw,
-            table,
-            tree,
-            index,
-            viewport,
-            scheme,
-            &mut BTreeSet::new(),
-            0,
-        ) else {
-            return None;
-        };
-        let length =
-            parse_length_text(&text).or_else(|| parse_calc_length_viewport(&text, viewport))?;
-        if !matches!(&length, sm::StyleValue::Length {value,unit: sm::LengthUnit::Px | sm::LengthUnit::Rem | sm::LengthUnit::Em} if value.is_finite() && *value >= 0.0)
-        {
-            return None;
-        }
-        // Keep relative units until layout has the actual root and cell font sizes.
-        lengths.push(text.trim().to_owned());
-    }
-    let text = lengths.join(" ");
-    (!text.is_empty() && text.len() <= 512).then_some(text)
-}
+type UnmodeledPropertyEntry = (String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>);
 
 #[allow(clippy::too_many_arguments)]
 fn collect_unmodeled_decisions(
     node: &sm::Node,
     table: &sm::BuiltCssCascade,
-    unmodeled_properties: &[(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)],
+    unmodeled_properties: &[UnmodeledPropertyEntry],
     tree: &ElementTree,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
@@ -13356,16 +13959,18 @@ fn collect_unmodeled_decisions(
         let mut unresolved = Vec::new();
         for (css_property, rule_ids, properties) in unmodeled_properties {
             let decision = decide_simple(
-                table,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
                 rule_ids,
                 properties,
                 None,
                 None,
                 Some(rule_ids.identity),
-                tree,
-                element_index,
-                viewport,
-                color_scheme,
             );
             match decision {
                 Decision::Winner { from, .. } if from.syntax != sm::StyleSyntax::UserAgent => {
@@ -13376,18 +13981,7 @@ fn collect_unmodeled_decisions(
                         continue;
                     }
                     let effect = dui_css::property_effects::classify(css_property);
-                    let substituted_value = if css_property == "border-spacing" {
-                        custom_declaration_raw_text(&from.text).and_then(|raw| {
-                            substituted_spacing(
-                                raw,
-                                table,
-                                tree,
-                                element_index,
-                                viewport,
-                                color_scheme,
-                            )
-                        })
-                    } else if animation_timing_declaration_property(css_property) {
+                    let substituted_value = if animation_timing_declaration_property(css_property) {
                         substituted_animation_value(
                             &from.text,
                             table,
@@ -14029,6 +14623,7 @@ mod tests {
             autofocus: Default::default(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
@@ -14075,6 +14670,41 @@ mod tests {
         tree.elements[2].attrs.remove("xml:lang");
         tree.elements[2].attrs.insert("lang".into(), "en_US".into());
         check(&tree, 2, ":lang(en)", Tri::Maybe);
+    }
+
+    #[test]
+    fn browserless_autofill_pseudo_classes_do_not_match() {
+        use super::{ElementTree, Tri, match_complex, rule_selector_identity};
+        let tree = ElementTree {
+            elements: vec![namespace_test_record("input", None)],
+            by_id: Default::default(),
+            table_identity: super::next_table_identity(),
+            evaluation_scope: super::next_evaluation_scope(),
+            subject_index: None,
+            autofocus: Default::default(),
+            container_inline_sizes: std::collections::BTreeMap::new(),
+            font_minimums: None,
+            scrollbar: None,
+            execution_quiet_ms: None,
+        };
+        for (selector, expected) in [
+            ("input:autofill", Tri::No),
+            ("input:-webkit-autofill", Tri::No),
+            ("input:-internal-autofill-selected", Tri::Maybe),
+        ] {
+            let (ast, _, _) = dui_css::parse_selector(selector);
+            assert_eq!(
+                match_complex(
+                    &ast,
+                    rule_selector_identity(super::next_table_identity(), 0),
+                    &tree,
+                    0,
+                    0
+                ),
+                expected,
+                "{selector}"
+            );
+        }
     }
 
     #[test]
@@ -14152,6 +14782,7 @@ mod tests {
                 evaluation_scope: super::next_evaluation_scope(),
                 container_inline_sizes: std::collections::BTreeMap::new(),
                 font_minimums: None,
+                scrollbar: None,
                 execution_quiet_ms: None,
             };
             for depth in [2, 32, 33, 67] {
@@ -14194,6 +14825,7 @@ mod tests {
             evaluation_scope: 0,
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         };
         assert_eq!(
@@ -14296,9 +14928,10 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 35] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
+    sm::StyleProperty::ScrollbarColor,
     sm::StyleProperty::FontFamily,
     sm::StyleProperty::FontStyle,
     sm::StyleProperty::FontWeight,
@@ -14314,9 +14947,23 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 20] = [
     sm::StyleProperty::TextIndent,
     sm::StyleProperty::LineBreakStrategy,
     sm::StyleProperty::CaptionSide,
+    sm::StyleProperty::BorderSpacing,
     sm::StyleProperty::ListStyleType,
     sm::StyleProperty::ListStyleImage,
     sm::StyleProperty::ListStylePosition,
+    sm::StyleProperty::TextUnderlineOffset,
+    sm::StyleProperty::TextUnderlinePosition,
+    sm::StyleProperty::TextDecorationSkipInk,
+    sm::StyleProperty::FillPaint,
+    sm::StyleProperty::FillOpacity,
+    sm::StyleProperty::StrokePaint,
+    sm::StyleProperty::StrokeWidth,
+    sm::StyleProperty::StrokeLineCap,
+    sm::StyleProperty::StrokeLineJoin,
+    sm::StyleProperty::StrokeMiterlimit,
+    sm::StyleProperty::StrokeDashArray,
+    sm::StyleProperty::StrokeDashOffset,
+    sm::StyleProperty::StrokeOpacity,
 ];
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
@@ -14413,6 +15060,931 @@ fn resolve_inherited_length_px(
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+struct InheritedMathValue {
+    value: f64,
+    length_power: i32,
+}
+
+fn inherited_math_value(
+    expression: &sm::LengthExpressionNode,
+    property: sm::StyleProperty,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+    depth: usize,
+) -> Result<Option<InheritedMathValue>, String> {
+    use sm::LengthExpressionNode as Node;
+    if depth > 16 {
+        return Err(
+            "Cannot resolve inherited border-spacing because the calculation is too deep".into(),
+        );
+    }
+    let same_type = |left: InheritedMathValue, right: InheritedMathValue| {
+        left.length_power == right.length_power
+    };
+    match expression {
+        Node::Number { value } => Ok(Some(InheritedMathValue {
+            value: *value,
+            length_power: 0,
+        })),
+        Node::Dimension { value, unit } => resolve_inherited_length_px(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            property,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        )
+        .map(|px| {
+            px.map(|value| InheritedMathValue {
+                value,
+                length_power: 1,
+            })
+        }),
+        Node::Sum { terms } => {
+            let mut total: Option<InheritedMathValue> = None;
+            for term in terms {
+                let Some(next) = inherited_math_value(
+                    term,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                total = Some(match total {
+                    Some(mut total) => {
+                        if !same_type(total, next) {
+                            return Err(
+                                "Cannot resolve inherited border-spacing because the calculation types do not match"
+                                    .into(),
+                            );
+                        }
+                        total.value += next.value;
+                        total
+                    }
+                    None => next,
+                });
+            }
+            Ok(total)
+        }
+        Node::Negate { value } => {
+            let Some(mut value) = inherited_math_value(
+                value,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            value.value = -value.value;
+            Ok(Some(value))
+        }
+        Node::Product { factors } => {
+            let mut total: Option<InheritedMathValue> = None;
+            for factor in factors {
+                let Some(next) = inherited_math_value(
+                    factor,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                total = Some(match total {
+                    Some(mut total) => {
+                        total.value *= next.value;
+                        total.length_power += next.length_power;
+                        total
+                    }
+                    None => next,
+                });
+            }
+            Ok(total)
+        }
+        Node::Invert { value } => {
+            let Some(mut value) = inherited_math_value(
+                value,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            value.value = 1.0 / value.value;
+            value.length_power = -value.length_power;
+            Ok(Some(value))
+        }
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(expression, Node::Max { .. });
+            let mut result: Option<InheritedMathValue> = None;
+            for value in values {
+                let Some(next) = inherited_math_value(
+                    value,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                    depth + 1,
+                )?
+                else {
+                    return Ok(None);
+                };
+                result = Some(match result {
+                    Some(mut result) => {
+                        if !same_type(result, next) {
+                            return Err(
+                                "Cannot resolve inherited border-spacing because the calculation types do not match"
+                                    .into(),
+                            );
+                        }
+                        result.value = if maximum {
+                            result.value.max(next.value)
+                        } else {
+                            result.value.min(next.value)
+                        };
+                        result
+                    }
+                    None => next,
+                });
+            }
+            Ok(result)
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let Some(min) = inherited_math_value(
+                min,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(preferred) = inherited_math_value(
+                preferred,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            let Some(max) = inherited_math_value(
+                max,
+                property,
+                reference_font_size,
+                root_font_size,
+                viewport,
+                depth + 1,
+            )?
+            else {
+                return Ok(None);
+            };
+            if !same_type(min, preferred) || !same_type(min, max) {
+                return Err(
+                    "Cannot resolve inherited border-spacing because the calculation types do not match"
+                        .into(),
+                );
+            }
+            let value = if preferred.value <= min.value {
+                min.value
+            } else if preferred.value >= max.value {
+                max.value
+            } else {
+                preferred.value
+            };
+            Ok(Some(InheritedMathValue {
+                value,
+                length_power: min.length_power,
+            }))
+        }
+    }
+}
+
+fn inherited_math_length_px(
+    expression: &sm::LengthExpressionNode,
+    property: sm::StyleProperty,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> Result<Option<f64>, String> {
+    let Some(value) = inherited_math_value(
+        expression,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+        0,
+    )?
+    else {
+        return Ok(None);
+    };
+    if value.length_power != 1 {
+        return Err(
+            "Cannot resolve inherited border-spacing because the calculation is not a length"
+                .into(),
+        );
+    }
+    Ok(Some(value.value))
+}
+
+fn spacing_dimension(px: f64) -> sm::LengthExpressionNode {
+    sm::LengthExpressionNode::Dimension {
+        value: px,
+        unit: sm::LengthUnit::Px,
+    }
+}
+
+/// References a length calculation can resolve against at computed-value time.
+/// Any basis left `None` keeps its terms symbolic, per CSS Values and Units 4
+/// §10.11: a math function is computed only to the extent possible.
+#[derive(Clone, Copy, Debug)]
+struct ComputedMathContext {
+    /// The font size `em` resolves against: the parent font for `font-size`
+    /// itself, the element's own font for every other property.
+    em_px: Option<f64>,
+    /// The basis a percentage resolves against. Most length properties keep
+    /// percentages symbolic at computed-value time because their basis is the
+    /// containing block, which is layout information. Font-relative consumers
+    /// pass the reference font size instead.
+    percent_px: Option<f64>,
+    root_px: Option<f64>,
+    viewport: Option<Viewport>,
+}
+
+/// One evaluated node: either a number with its unit signature, or a partially
+/// simplified symbolic node for the parts whose basis is unproven.
+#[derive(Clone, Debug)]
+enum ComputedMath {
+    Numeric {
+        value: f64,
+        length_power: i32,
+        percent_power: i32,
+    },
+    Symbolic(sm::LengthExpressionNode),
+}
+
+impl ComputedMath {
+    fn scalar(value: f64) -> Self {
+        ComputedMath::Numeric {
+            value,
+            length_power: 0,
+            percent_power: 0,
+        }
+    }
+
+    fn length_px(value: f64) -> Self {
+        ComputedMath::Numeric {
+            value,
+            length_power: 1,
+            percent_power: 0,
+        }
+    }
+
+    fn percentage(value: f64) -> Self {
+        ComputedMath::Numeric {
+            value,
+            length_power: 0,
+            percent_power: 1,
+        }
+    }
+
+    fn same_signature(&self, other: &ComputedMath) -> bool {
+        match (self, other) {
+            (
+                ComputedMath::Numeric {
+                    length_power: left_length,
+                    percent_power: left_percent,
+                    ..
+                },
+                ComputedMath::Numeric {
+                    length_power: right_length,
+                    percent_power: right_percent,
+                    ..
+                },
+            ) => left_length == right_length && left_percent == right_percent,
+            _ => false,
+        }
+    }
+
+    /// Re-embed a numeric outcome as a node inside a symbolic parent. Only the
+    /// unit signatures a dimension or number literal can express are
+    /// representable; anything else means the partial simplification cannot be
+    /// written down faithfully and the original subtree must be kept.
+    fn as_node(&self) -> Option<sm::LengthExpressionNode> {
+        match self {
+            ComputedMath::Numeric {
+                value,
+                length_power,
+                percent_power,
+            } => match (length_power, percent_power) {
+                (1, 0) => Some(sm::LengthExpressionNode::Dimension {
+                    value: *value,
+                    unit: sm::LengthUnit::Px,
+                }),
+                (0, 1) => Some(sm::LengthExpressionNode::Dimension {
+                    value: *value,
+                    unit: sm::LengthUnit::Percent,
+                }),
+                (0, 0) => Some(sm::LengthExpressionNode::Number { value: *value }),
+                _ => None,
+            },
+            ComputedMath::Symbolic(node) => Some(node.clone()),
+        }
+    }
+}
+
+fn normalize_math_zero(value: f64) -> f64 {
+    if value == 0.0 { 0.0 } else { value }
+}
+
+fn eval_computed_math_dimension(
+    value: f64,
+    unit: sm::LengthUnit,
+    context: &ComputedMathContext,
+) -> ComputedMath {
+    use sm::LengthUnit as U;
+    let symbolic = || ComputedMath::Symbolic(sm::LengthExpressionNode::Dimension { value, unit });
+    let px = |v: f64| ComputedMath::length_px(normalize_math_zero(v));
+    match unit {
+        U::Px | U::Dp => px(value),
+        U::Pt => px(value * 96.0 / 72.0),
+        U::Em => context.em_px.map_or_else(symbolic, |em| px(value * em)),
+        U::Rem => context
+            .root_px
+            .map_or_else(symbolic, |root| px(value * root)),
+        U::Percent => context.percent_px.map_or_else(
+            || ComputedMath::percentage(normalize_math_zero(value)),
+            |reference| px(value * reference / 100.0),
+        ),
+        U::Vw | U::Svw | U::Lvw | U::Dvw => context
+            .viewport
+            .map_or_else(symbolic, |vp| px(value * vp.width / 100.0)),
+        U::Vh | U::Svh | U::Lvh | U::Dvh => context
+            .viewport
+            .and_then(|vp| vp.height)
+            .map_or_else(symbolic, |height| px(value * height / 100.0)),
+        U::Vmin => context
+            .viewport
+            .and_then(|vp| vp.height.map(|height| vp.width.min(height)))
+            .map_or_else(symbolic, |edge| px(value * edge / 100.0)),
+        U::Vmax => context
+            .viewport
+            .and_then(|vp| vp.height.map(|height| vp.width.max(height)))
+            .map_or_else(symbolic, |edge| px(value * edge / 100.0)),
+        U::Ch
+        | U::Ex
+        | U::Cap
+        | U::Ic
+        | U::Lh
+        | U::Rlh
+        | U::Sp
+        | U::Cqw
+        | U::Cqh
+        | U::Cqi
+        | U::Cqb
+        | U::Cqmin
+        | U::Cqmax => symbolic(),
+    }
+}
+
+/// Evaluate one math-expression node as far as computed-value-time references
+/// allow. Numeric folding follows the CSS Values and Units 4 §10.9 type algebra:
+/// sums, minima and maxima require one shared unit signature, products scale
+/// signatures, and a percentage never mixes numerically with an absolute length
+/// because the two bases differ.
+fn eval_computed_math(
+    node: &sm::LengthExpressionNode,
+    context: &ComputedMathContext,
+    depth: usize,
+) -> ComputedMath {
+    use sm::LengthExpressionNode as Node;
+    if depth > 16 {
+        return ComputedMath::Symbolic(node.clone());
+    }
+    match node {
+        Node::Dimension { value, unit } => eval_computed_math_dimension(*value, *unit, context),
+        Node::Number { value } => ComputedMath::scalar(normalize_math_zero(*value)),
+        Node::Negate { value } => match eval_computed_math(value, context, depth + 1) {
+            ComputedMath::Numeric {
+                value,
+                length_power,
+                percent_power,
+            } => ComputedMath::Numeric {
+                value: normalize_math_zero(-value),
+                length_power,
+                percent_power,
+            },
+            ComputedMath::Symbolic(inner) => ComputedMath::Symbolic(Node::Negate {
+                value: Box::new(inner),
+            }),
+        },
+        Node::Sum { terms } => {
+            let evaluated: Vec<ComputedMath> = terms
+                .iter()
+                .map(|term| eval_computed_math(term, context, depth + 1))
+                .collect();
+            if evaluated
+                .iter()
+                .all(|term| matches!(term, ComputedMath::Numeric { .. }))
+                && evaluated
+                    .iter()
+                    .all(|term| term.same_signature(&evaluated[0]))
+            {
+                let total = evaluated.iter().fold(0.0, |total, term| match term {
+                    ComputedMath::Numeric { value, .. } => total + value,
+                    ComputedMath::Symbolic(_) => total,
+                });
+                let ComputedMath::Numeric {
+                    length_power,
+                    percent_power,
+                    ..
+                } = evaluated[0]
+                else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(total),
+                    length_power,
+                    percent_power,
+                };
+            }
+            let mut simplified = Vec::with_capacity(terms.len());
+            for evaluated_term in &evaluated {
+                let Some(reified) = evaluated_term.as_node() else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                simplified.push(reified);
+            }
+            ComputedMath::Symbolic(Node::Sum { terms: simplified })
+        }
+        Node::Product { factors } => {
+            let evaluated: Vec<ComputedMath> = factors
+                .iter()
+                .map(|factor| eval_computed_math(factor, context, depth + 1))
+                .collect();
+            if evaluated
+                .iter()
+                .all(|factor| matches!(factor, ComputedMath::Numeric { .. }))
+            {
+                let mut value = 1.0;
+                let mut length_power = 0;
+                let mut percent_power = 0;
+                for factor in &evaluated {
+                    let ComputedMath::Numeric {
+                        value: factor_value,
+                        length_power: factor_length,
+                        percent_power: factor_percent,
+                    } = factor
+                    else {
+                        continue;
+                    };
+                    value *= factor_value;
+                    length_power += factor_length;
+                    percent_power += factor_percent;
+                }
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(value),
+                    length_power,
+                    percent_power,
+                };
+            }
+            // Multiply scalar factors through when exactly one non-scalar factor
+            // remains; scalar multiplication never changes a unit signature.
+            let mut scalar = 1.0;
+            let mut scalars = 0usize;
+            let mut rest: Vec<&ComputedMath> = Vec::new();
+            for factor in &evaluated {
+                match factor {
+                    ComputedMath::Numeric {
+                        value,
+                        length_power: 0,
+                        percent_power: 0,
+                    } => {
+                        scalar *= value;
+                        scalars += 1;
+                    }
+                    _ => rest.push(factor),
+                }
+            }
+            if scalars > 0 && rest.len() == 1 {
+                match rest[0] {
+                    ComputedMath::Numeric {
+                        value,
+                        length_power,
+                        percent_power,
+                    } => {
+                        return ComputedMath::Numeric {
+                            value: normalize_math_zero(value * scalar),
+                            length_power: *length_power,
+                            percent_power: *percent_power,
+                        };
+                    }
+                    ComputedMath::Symbolic(inner) => {
+                        if scalar == 1.0 {
+                            return ComputedMath::Symbolic(inner.clone());
+                        }
+                        return ComputedMath::Symbolic(Node::Product {
+                            factors: vec![
+                                Node::Number {
+                                    value: normalize_math_zero(scalar),
+                                },
+                                inner.clone(),
+                            ],
+                        });
+                    }
+                }
+            }
+            let mut simplified = Vec::with_capacity(evaluated.len());
+            if scalars > 0 && scalar != 1.0 {
+                simplified.push(Node::Number {
+                    value: normalize_math_zero(scalar),
+                });
+            }
+            for evaluated_factor in &evaluated {
+                if scalars > 0
+                    && matches!(
+                        evaluated_factor,
+                        ComputedMath::Numeric {
+                            length_power: 0,
+                            percent_power: 0,
+                            ..
+                        }
+                    )
+                {
+                    continue;
+                }
+                let Some(reified) = evaluated_factor.as_node() else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                simplified.push(reified);
+            }
+            ComputedMath::Symbolic(Node::Product {
+                factors: simplified,
+            })
+        }
+        Node::Invert { value } => match eval_computed_math(value, context, depth + 1) {
+            ComputedMath::Numeric {
+                value,
+                length_power,
+                percent_power,
+            } => ComputedMath::Numeric {
+                value: 1.0 / value,
+                length_power: -length_power,
+                percent_power: -percent_power,
+            },
+            ComputedMath::Symbolic(inner) => ComputedMath::Symbolic(Node::Invert {
+                value: Box::new(inner),
+            }),
+        },
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(node, Node::Max { .. });
+            let evaluated: Vec<ComputedMath> = values
+                .iter()
+                .map(|value| eval_computed_math(value, context, depth + 1))
+                .collect();
+            if evaluated
+                .iter()
+                .all(|value| matches!(value, ComputedMath::Numeric { .. }))
+                && evaluated
+                    .iter()
+                    .all(|value| value.same_signature(&evaluated[0]))
+            {
+                let mut result = match &evaluated[0] {
+                    ComputedMath::Numeric { value, .. } => *value,
+                    ComputedMath::Symbolic(_) => 0.0,
+                };
+                for value in &evaluated[1..] {
+                    let ComputedMath::Numeric { value: next, .. } = value else {
+                        continue;
+                    };
+                    result = if maximum {
+                        result.max(*next)
+                    } else {
+                        result.min(*next)
+                    };
+                }
+                let ComputedMath::Numeric {
+                    length_power,
+                    percent_power,
+                    ..
+                } = evaluated[0]
+                else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(result),
+                    length_power,
+                    percent_power,
+                };
+            }
+            let mut simplified = Vec::with_capacity(values.len());
+            for evaluated_value in &evaluated {
+                let Some(reified) = evaluated_value.as_node() else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                simplified.push(reified);
+            }
+            if maximum {
+                ComputedMath::Symbolic(Node::Max { values: simplified })
+            } else {
+                ComputedMath::Symbolic(Node::Min { values: simplified })
+            }
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let min_evaluated = eval_computed_math(min, context, depth + 1);
+            let preferred_evaluated = eval_computed_math(preferred, context, depth + 1);
+            let max_evaluated = eval_computed_math(max, context, depth + 1);
+            if min_evaluated.same_signature(&preferred_evaluated)
+                && preferred_evaluated.same_signature(&max_evaluated)
+                && let (
+                    ComputedMath::Numeric { value: lo, .. },
+                    ComputedMath::Numeric { value: mid, .. },
+                    ComputedMath::Numeric { value: hi, .. },
+                ) = (&min_evaluated, &preferred_evaluated, &max_evaluated)
+            {
+                let ComputedMath::Numeric {
+                    length_power,
+                    percent_power,
+                    ..
+                } = min_evaluated
+                else {
+                    return ComputedMath::Symbolic(node.clone());
+                };
+                // CSS Values and Units 4 §10.10: clamp(MIN, VAL, MAX) is
+                // max(MIN, min(VAL, MAX)); the minimum wins when the bounds are
+                // not ordered.
+                return ComputedMath::Numeric {
+                    value: normalize_math_zero(lo.max(mid.min(*hi))),
+                    length_power,
+                    percent_power,
+                };
+            }
+            let (Some(min_node), Some(preferred_node), Some(max_node)) = (
+                min_evaluated.as_node(),
+                preferred_evaluated.as_node(),
+                max_evaluated.as_node(),
+            ) else {
+                return ComputedMath::Symbolic(node.clone());
+            };
+            ComputedMath::Symbolic(Node::Clamp {
+                min: Box::new(min_node),
+                preferred: Box::new(preferred_node),
+                max: Box::new(max_node),
+            })
+        }
+    }
+}
+
+/// CSS Values and Units 4 §10.11 applied to one length calculation: evaluate
+/// the expression against the proven computed-value-time references. A fully
+/// numeric absolute result becomes a plain length, a fully numeric percentage
+/// stays a percentage (its layout basis is unknown here), and a partially
+/// symbolic result stays a length expression with only the unproven terms left
+/// symbolic.
+fn computed_length_expression_value(
+    expression: &sm::LengthExpressionNode,
+    context: &ComputedMathContext,
+) -> Option<sm::StyleValue> {
+    match eval_computed_math(expression, context, 0) {
+        ComputedMath::Numeric {
+            value,
+            length_power: 1,
+            percent_power: 0,
+        } if value.is_finite() => Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }),
+        ComputedMath::Numeric {
+            value,
+            length_power: 0,
+            percent_power: 1,
+        } if value.is_finite() => Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        }),
+        ComputedMath::Numeric { .. } => None,
+        ComputedMath::Symbolic(simplified) => {
+            if simplified == *expression {
+                return None;
+            }
+            Some(sm::StyleValue::LengthExpression {
+                expression: simplified,
+            })
+        }
+    }
+}
+
+fn eval_computed_clamp_component(
+    length: &sm::Length,
+    context: &ComputedMathContext,
+) -> ComputedMath {
+    eval_computed_math_dimension(length.value, length.unit, context)
+}
+
+/// Evaluate the length calculation inside one declaration value against the
+/// proven computed-value-time references, rewriting it in place. Only math
+/// forms change: plain lengths keep their specified units, and anything whose
+/// basis is unproven keeps its symbolic terms.
+fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMathContext) {
+    match value {
+        sm::StyleValue::LengthExpression { expression } => {
+            if let Some(evaluated) = computed_length_expression_value(expression, context) {
+                *value = evaluated;
+            }
+        }
+        sm::StyleValue::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let components = [min.clone(), preferred.clone(), max.clone()];
+            let evaluated = components
+                .iter()
+                .map(|component| eval_computed_clamp_component(component, context))
+                .collect::<Vec<_>>();
+            let mut rewritten = components.clone();
+            let mut all_px = true;
+            let mut px_values = [0.0; 3];
+            for (index, outcome) in evaluated.iter().enumerate() {
+                match outcome {
+                    ComputedMath::Numeric {
+                        value,
+                        length_power: 1,
+                        percent_power: 0,
+                    } if value.is_finite() => {
+                        rewritten[index] = sm::Length {
+                            value: *value,
+                            unit: sm::LengthUnit::Px,
+                        };
+                        px_values[index] = *value;
+                    }
+                    ComputedMath::Numeric {
+                        value,
+                        length_power: 0,
+                        percent_power: 1,
+                    } if value.is_finite() => {
+                        rewritten[index] = sm::Length {
+                            value: *value,
+                            unit: sm::LengthUnit::Percent,
+                        };
+                        all_px = false;
+                    }
+                    _ => all_px = false,
+                }
+            }
+            if all_px {
+                // CSS Values and Units 4 §10.10: with every argument numeric the
+                // clamp collapses to max(MIN, min(VAL, MAX)) at computed-value time.
+                *value = sm::StyleValue::Length {
+                    value: px_values[0].max(px_values[1].min(px_values[2])),
+                    unit: sm::LengthUnit::Px,
+                };
+            } else if rewritten != components {
+                *value = sm::StyleValue::Clamp {
+                    min: rewritten[0].clone(),
+                    preferred: rewritten[1].clone(),
+                    max: rewritten[2].clone(),
+                };
+            }
+        }
+        sm::StyleValue::Token { resolved, .. } => {
+            if let Some(inner) = resolved.as_deref_mut() {
+                evaluate_computed_math_value(inner, context);
+            }
+        }
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Keyword { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::Position { .. }
+        | sm::StyleValue::Unresolved { .. } => {}
+    }
+}
+
+fn spacing_expression_has_local_context_unit(expression: &sm::LengthExpressionNode) -> bool {
+    let mut local = false;
+    expression.dimensions(&mut |_, unit| {
+        local |= length_unit_compounds_on_inheritance(unit)
+            || matches!(
+                unit,
+                sm::LengthUnit::Cqw
+                    | sm::LengthUnit::Cqh
+                    | sm::LengthUnit::Cqi
+                    | sm::LengthUnit::Cqb
+                    | sm::LengthUnit::Cqmin
+                    | sm::LengthUnit::Cqmax
+            );
+    });
+    local
+}
+
+fn compute_border_spacing_inherited(
+    horizontal: &sm::LengthExpressionNode,
+    vertical: &sm::LengthExpressionNode,
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+    reference_font_size: Option<FontSizeState>,
+    root_font_size: Option<FontSizeState>,
+    viewport: Option<Viewport>,
+) -> (sm::StyleValue, Option<f64>) {
+    let property = sm::StyleProperty::BorderSpacing;
+    let horizontal_px = inherited_math_length_px(
+        horizontal,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+    );
+    let vertical_px = inherited_math_length_px(
+        vertical,
+        property,
+        reference_font_size,
+        root_font_size,
+        viewport,
+    );
+    let unresolved = |reason: String| {
+        (
+            sm::StyleValue::Unresolved {
+                text: from.text.clone(),
+                reason,
+                refinement: None,
+            },
+            None,
+        )
+    };
+    match (horizontal_px, vertical_px) {
+        // CSS Values 4 §10.12 clamps a top-level calculation to the property's
+        // range at computed-value time. Literal negatives are rejected during
+        // parsing; a finite negative result here therefore clamps to zero.
+        (Ok(Some(x)), Ok(Some(y)))
+            if x.is_finite() && y.is_finite() && (x as f32).is_finite() && (y as f32).is_finite() =>
+        {
+            (
+                sm::StyleValue::BorderSpacing {
+                    horizontal: spacing_dimension(x.max(0.0)),
+                    vertical: spacing_dimension(y.max(0.0)),
+                },
+                None,
+            )
+        }
+        (Err(reason), _) | (_, Err(reason)) => unresolved(reason),
+        (Ok(Some(_)), Ok(Some(_))) => unresolved(
+            "Cannot resolve inherited border-spacing because a length is non-finite".into(),
+        ),
+        _ if spacing_expression_has_local_context_unit(horizontal)
+            || spacing_expression_has_local_context_unit(vertical) =>
+        {
+            unresolved(
+                "Cannot resolve inherited border-spacing because it depends on element font metrics or container units"
+                    .into(),
+            )
+        }
+        // Root, viewport and platform-scale units are identical on a descendant, so an
+        // unresolved environment does not change the inherited meaning of the calculation.
+        _ => (value.clone(), None),
+    }
+}
+
 /// Inherited properties whose computed value is an absolute length even when declared in
 /// font-relative units (CSS Fonts 4, CSS Inline 3 `line-height`, CSS Text 3 `letter-spacing`
 /// and `tab-size`).
@@ -14424,6 +15996,12 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
+            | sm::StyleProperty::TextUnderlineOffset
+            | sm::StyleProperty::StrokeWidth
+            | sm::StyleProperty::StrokeDashOffset
+            | sm::StyleProperty::StrokeDashArray
+            // CSS 2.1 §17.6.1: the computed value is two absolute lengths.
+            | sm::StyleProperty::BorderSpacing
     )
 }
 
@@ -14468,12 +16046,11 @@ fn font_size_keyword_specified(
         _ => return Ok(None),
     };
     parent_font_size
-        .map(|parent| {
+        .and_then(|parent| {
             let specified = parent.specified * factor;
             (specified.is_finite() && specified >= 0.0)
                 .then_some((specified, parent.absolutely_sized))
         })
-        .flatten()
         .map(Some)
         .ok_or_else(|| "relative font-size keyword requires a proven parent font size".to_owned())
 }
@@ -14576,6 +16153,14 @@ fn font_size_math_text(value: &sm::StyleValue, from: &sm::StyleSource) -> Option
     is_css_math_expression(trimmed).then(|| trimmed.to_owned())
 }
 
+#[derive(Clone, Copy)]
+struct FontInheritanceEnv {
+    root_font_size: Option<FontSizeState>,
+    base_initial_font_size: f64,
+    viewport: Option<Viewport>,
+    minimums: Option<sm::FontSizeMinimums>,
+}
+
 /// Compute Chromium's dual font-size state for one winning declaration. `specified`
 /// remains the reference for descendant `em`, percentage font sizes, and relative
 /// keywords even when the inherited/`getComputedStyle` value is raised by a minimum.
@@ -14583,12 +16168,15 @@ fn compute_font_size_inherited(
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     parent_font_size: Option<FontSizeState>,
-    root_font_size: Option<FontSizeState>,
-    base_initial_font_size: f64,
-    viewport: Option<Viewport>,
-    minimums: Option<sm::FontSizeMinimums>,
+    env: FontInheritanceEnv,
     depth: usize,
 ) -> (sm::StyleValue, Option<FontSizeState>) {
+    let FontInheritanceEnv {
+        root_font_size,
+        base_initial_font_size,
+        viewport,
+        minimums,
+    } = env;
     if depth > 8 {
         return (
             unresolved_inherited_value(
@@ -14600,16 +16188,9 @@ fn compute_font_size_inherited(
     }
     match value {
         sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
-            Some(inner) => compute_font_size_inherited(
-                inner,
-                from,
-                parent_font_size,
-                root_font_size,
-                base_initial_font_size,
-                viewport,
-                minimums,
-                depth + 1,
-            ),
+            Some(inner) => {
+                compute_font_size_inherited(inner, from, parent_font_size, env, depth + 1)
+            }
             None => (value.clone(), None),
         },
         sm::StyleValue::Keyword { value: keyword } => {
@@ -14747,20 +16328,91 @@ fn compute_font_size_inherited(
             }
             (value.clone(), None)
         }
+        sm::StyleValue::LengthExpression { expression } => {
+            // CSS Fonts 4 §2.5: the computed value of font-size is an absolute
+            // length. `em` and percentage terms resolve against the parent font,
+            // `rem` against the root font, and viewport units against the proven
+            // viewport; everything else stays symbolic per CSS Values 4 §10.11.
+            let context = ComputedMathContext {
+                em_px: parent_font_size.map(|parent| parent.specified),
+                percent_px: parent_font_size.map(|parent| parent.specified),
+                root_px: root_font_size.map(|root| root.specified),
+                viewport,
+            };
+            // Chromium's percentage-typed exception: a calculation whose numeric
+            // type is a homogeneous percentage follows the percentage provenance
+            // path rather than the absolute one. Classify with the font references
+            // removed so only genuinely percentage-typed calculations qualify.
+            let percentage_typed = matches!(
+                eval_computed_math(
+                    expression,
+                    &ComputedMathContext {
+                        em_px: None,
+                        percent_px: None,
+                        root_px: root_font_size.map(|root| root.specified),
+                        viewport,
+                    },
+                    0,
+                ),
+                ComputedMath::Numeric {
+                    length_power: 0,
+                    percent_power: 1,
+                    ..
+                }
+            );
+            if let ComputedMath::Numeric {
+                value: specified,
+                length_power: 1,
+                percent_power: 0,
+            } = eval_computed_math(expression, &context, 0)
+                && specified.is_finite()
+                && specified >= 0.0
+            {
+                let absolutely_sized = if percentage_typed {
+                    parent_font_size
+                        .map(|parent| parent.absolutely_sized)
+                        .unwrap_or(false)
+                } else {
+                    true
+                };
+                if let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums) {
+                    return (
+                        sm::StyleValue::Length {
+                            value: state.computed,
+                            unit: sm::LengthUnit::Px,
+                        },
+                        Some(state),
+                    );
+                }
+            }
+            if let Some(simplified) = computed_length_expression_value(expression, &context) {
+                return (simplified, None);
+            }
+            (value.clone(), None)
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => (value.clone(), None),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => (value.clone(), None),
     }
 }
 
-/// CSS Text 3 §8.1: a text-indent percentage is itself the computed value, while
-/// font-relative lengths become absolute on the element that declares them. Keep the
-/// percentage symbolic for layout and resolve only the compounding length components.
+/// Text-indent percentages keep their layout basis, and underline-offset percentages stay
+/// relative to the inheriting element's font size. Font-relative length components become
+/// absolute on the element that declares them while the percentage itself stays symbolic.
 fn compute_text_indent_inherited(
+    property: sm::StyleProperty,
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     reference_font_size: Option<FontSizeState>,
@@ -14784,7 +16436,7 @@ fn compute_text_indent_inherited(
         }
         match resolve_inherited_length_px(
             length,
-            sm::StyleProperty::TextIndent,
+            property,
             reference_font_size,
             root_font_size,
             viewport,
@@ -14816,6 +16468,7 @@ fn compute_text_indent_inherited(
     match value {
         sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
             Some(inner) => compute_text_indent_inherited(
+                property,
                 inner,
                 from,
                 reference_font_size,
@@ -14878,13 +16531,22 @@ fn compute_text_indent_inherited(
             }
         }
         sm::StyleValue::Number { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -14894,14 +16556,20 @@ fn compute_inherited_value(
     value: &sm::StyleValue,
     from: &sm::StyleSource,
     reference_font_size: Option<FontSizeState>,
-    root_font_size: Option<FontSizeState>,
-    base_initial_font_size: f64,
-    viewport: Option<Viewport>,
-    minimums: Option<sm::FontSizeMinimums>,
+    env: FontInheritanceEnv,
     depth: usize,
 ) -> (sm::StyleValue, Option<f64>) {
-    if property == sm::StyleProperty::TextIndent {
+    let FontInheritanceEnv {
+        root_font_size,
+        viewport,
+        ..
+    } = env;
+    if matches!(
+        property,
+        sm::StyleProperty::TextIndent | sm::StyleProperty::TextUnderlineOffset
+    ) {
         return compute_text_indent_inherited(
+            property,
             value,
             from,
             reference_font_size,
@@ -14925,30 +16593,14 @@ fn compute_inherited_value(
     }
     match value {
         sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
-            Some(inner) => compute_inherited_value(
-                property,
-                inner,
-                from,
-                reference_font_size,
-                root_font_size,
-                base_initial_font_size,
-                viewport,
-                minimums,
-                depth + 1,
-            ),
+            Some(inner) => {
+                compute_inherited_value(property, inner, from, reference_font_size, env, depth + 1)
+            }
             None => (value.clone(), None),
         },
         sm::StyleValue::Keyword { .. } if property == sm::StyleProperty::FontSize => {
-            let (computed, state) = compute_font_size_inherited(
-                value,
-                from,
-                reference_font_size,
-                root_font_size,
-                base_initial_font_size,
-                viewport,
-                minimums,
-                depth,
-            );
+            let (computed, state) =
+                compute_font_size_inherited(value, from, reference_font_size, env, depth);
             (computed, state.map(|state| state.computed))
         }
         sm::StyleValue::Length {
@@ -15060,14 +16712,113 @@ fn compute_inherited_value(
                 _ => (value.clone(), None),
             }
         }
+        sm::StyleValue::DashPattern { dashes } => {
+            if depth > 8 {
+                return (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: "Token recursion while computing inherited dash pattern".into(),
+                        refinement: None,
+                    },
+                    None,
+                );
+            }
+            let mut computed = Vec::with_capacity(dashes.len());
+            let mut first_px = None;
+            for dash in dashes {
+                if dash.unit == sm::LengthUnit::Percent {
+                    computed.push(dash.clone());
+                    continue;
+                }
+                match resolve_inherited_length_px(
+                    dash,
+                    property,
+                    reference_font_size,
+                    root_font_size,
+                    viewport,
+                ) {
+                    Ok(Some(px)) if px.is_finite() => {
+                        if first_px.is_none() {
+                            first_px = Some(px);
+                        }
+                        if length_unit_compounds_on_inheritance(dash.unit) {
+                            computed.push(sm::Length {
+                                value: px,
+                                unit: sm::LengthUnit::Px,
+                            });
+                        } else {
+                            computed.push(dash.clone());
+                        }
+                    }
+                    Ok(_) => return (value.clone(), None),
+                    Err(reason) => {
+                        return (
+                            sm::StyleValue::Unresolved {
+                                text: from.text.clone(),
+                                reason,
+                                refinement: None,
+                            },
+                            None,
+                        );
+                    }
+                }
+            }
+            (sm::StyleValue::DashPattern { dashes: computed }, first_px)
+        }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => compute_border_spacing_inherited(
+            horizontal,
+            vertical,
+            value,
+            from,
+            reference_font_size,
+            root_font_size,
+            viewport,
+        ),
+        sm::StyleValue::LengthExpression { expression } => {
+            // These inherited properties are font-relative: `em` and percentage
+            // terms resolve against the element's reference font size, mirroring
+            // resolve_inherited_length_px, so the computed calculation freezes
+            // at the declaring element rather than compounding on inheritance.
+            let context = ComputedMathContext {
+                em_px: reference_font_size.map(|font| font.specified),
+                percent_px: reference_font_size.map(|font| {
+                    if property == sm::StyleProperty::LineHeight {
+                        font.computed
+                    } else {
+                        font.specified
+                    }
+                }),
+                root_px: root_font_size.map(|root| root.specified),
+                viewport,
+            };
+            match computed_length_expression_value(expression, &context) {
+                Some(
+                    evaluated @ sm::StyleValue::Length {
+                        value: px,
+                        unit: sm::LengthUnit::Px,
+                    },
+                ) => (evaluated, Some(px)),
+                Some(evaluated) => (evaluated, None),
+                None => (value.clone(), None),
+            }
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
     }
 }
@@ -15100,15 +16851,27 @@ fn value_compounds_on_inheritance(
         // An unbounded token chain proves nothing about its unit.
         return true;
     }
-    if !inherits_font_relative_length(property) && !is_box_length(property) {
+    if property != sm::StyleProperty::TextDecorationThickness
+        && !inherits_font_relative_length(property)
+        && !is_box_length(property)
+    {
         return false;
     }
     // Percentages on box dimensions and spacing stay percentages at computed-value
     // time, unlike font-relative dimensions that depend on the parent.
+    let percent_stays_symbolic = is_box_length(property)
+        || matches!(
+            property,
+            sm::StyleProperty::TextIndent
+                | sm::StyleProperty::TextDecorationThickness
+                | sm::StyleProperty::TextUnderlineOffset
+                | sm::StyleProperty::StrokeWidth
+                | sm::StyleProperty::StrokeDashOffset
+                | sm::StyleProperty::StrokeDashArray
+        );
     let compounds = |unit| {
         length_unit_compounds_on_inheritance(unit)
-            && (unit != sm::LengthUnit::Percent
-                || (!is_box_length(property) && property != sm::StyleProperty::TextIndent))
+            && (unit != sm::LengthUnit::Percent || !percent_stays_symbolic)
     };
     match value {
         sm::StyleValue::Token { resolved, .. } => resolved
@@ -15122,14 +16885,40 @@ fn value_compounds_on_inheritance(
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
             .any(compounds),
+        sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
+        sm::StyleValue::LengthExpression { expression } => {
+            let mut compounds_on_inheritance = false;
+            expression.dimensions(&mut |_, unit| {
+                compounds_on_inheritance |= compounds(unit);
+            });
+            compounds_on_inheritance
+        }
+        sm::StyleValue::BorderSpacing {
+            horizontal,
+            vertical,
+        } => {
+            let mut compounds_on_inheritance = false;
+            for expression in [horizontal, vertical] {
+                expression.dimensions(&mut |_, unit| {
+                    compounds_on_inheritance |= compounds(unit);
+                });
+            }
+            compounds_on_inheritance
+        }
         sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => false,
     }
 }
@@ -15185,6 +16974,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
     use sm::StyleProperty as P;
     Some(match property {
         P::Color => "color",
+        P::ScrollbarColor => "scrollbar-color",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",
         P::FontStyle => "font-style",
@@ -15201,9 +16991,23 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::TextIndent => "text-indent",
         P::LineBreakStrategy => "text-wrap-style",
         P::CaptionSide => "caption-side",
+        P::BorderSpacing => "border-spacing",
         P::ListStyleType => "list-style-type",
         P::ListStyleImage => "list-style-image",
         P::ListStylePosition => "list-style-position",
+        P::TextUnderlineOffset => "text-underline-offset",
+        P::TextUnderlinePosition => "text-underline-position",
+        P::TextDecorationSkipInk => "text-decoration-skip-ink",
+        P::FillPaint => "fill",
+        P::FillOpacity => "fill-opacity",
+        P::StrokePaint => "stroke",
+        P::StrokeWidth => "stroke-width",
+        P::StrokeLineCap => "stroke-linecap",
+        P::StrokeLineJoin => "stroke-linejoin",
+        P::StrokeMiterlimit => "stroke-miterlimit",
+        P::StrokeDashArray => "stroke-dasharray",
+        P::StrokeDashOffset => "stroke-dashoffset",
+        P::StrokeOpacity => "stroke-opacity",
         _ => return None,
     })
 }
@@ -15281,16 +17085,27 @@ fn document_element_inherited_values(
     out
 }
 
+#[derive(Clone, Copy)]
+struct CascadeEnv {
+    viewport: Option<Viewport>,
+    base_initial_font_size: f64,
+    color_scheme: Option<sm::ColorScheme>,
+    font_minimums: Option<sm::FontSizeMinimums>,
+}
+
 fn inherited_context(
     root: &sm::Node,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     source_model: &sm::SourceModel,
-    viewport: Option<Viewport>,
-    base_initial_font_size: f64,
-    color_scheme: Option<sm::ColorScheme>,
-    font_minimums: Option<sm::FontSizeMinimums>,
+    env: CascadeEnv,
 ) -> (InheritedContext, InheritedFontContext) {
+    let CascadeEnv {
+        viewport,
+        base_initial_font_size,
+        color_scheme,
+        font_minimums,
+    } = env;
     let mut context = BTreeMap::new();
     let root_default_font_size =
         initial_root_font_size(source_model, viewport, base_initial_font_size);
@@ -15301,10 +17116,30 @@ fn inherited_context(
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
     for property in INHERITED_PROPERTIES {
         // Keep sparse inherited properties absent until a declaration supplies them.
+        // The vector paint family is sparse for the same reason: the initial fill and
+        // stroke behavior belongs to SVG content, and seeding it at the document root
+        // would attach ten meaningless paint declarations to every HTML element.
         if let Some(css_property) = inherited_property_css(property)
             && !matches!(
                 css_property,
-                "visibility" | "tab-size" | "word-break" | "text-indent" | "text-wrap-style"
+                "visibility"
+                    | "tab-size"
+                    | "word-break"
+                    | "text-indent"
+                    | "text-wrap-style"
+                    | "text-underline-offset"
+                    | "text-underline-position"
+                    | "text-decoration-skip-ink"
+                    | "fill"
+                    | "fill-opacity"
+                    | "stroke"
+                    | "stroke-width"
+                    | "stroke-linecap"
+                    | "stroke-linejoin"
+                    | "stroke-miterlimit"
+                    | "stroke-dasharray"
+                    | "stroke-dashoffset"
+                    | "stroke-opacity"
             )
         {
             let initial = if property == sm::StyleProperty::FontSize {
@@ -15405,12 +17240,10 @@ fn inherited_context(
         } else {
             font_context.parent_font_size
         };
+        let ancestor_tag = tree.element(ancestor).tag.to_ascii_lowercase();
         let mut own_font_size = if is_html {
             font_context.root_font_size
-        } else if user_agent_inherited_uncertainty(
-            &tree.element(ancestor).tag.to_ascii_lowercase(),
-            sm::StyleProperty::FontSize,
-        ) {
+        } else if user_agent_inherited_uncertainty(&ancestor_tag, sm::StyleProperty::FontSize) {
             None
         } else {
             font_context.parent_font_size
@@ -15425,30 +17258,38 @@ fn inherited_context(
                 rule_ids: rule_ids.iter().cloned().collect(),
             };
             let decision = decide_simple(
-                table,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: ancestor,
+                    viewport,
+                    color_scheme,
+                },
                 &set.rule_ids,
                 &singleton(css_property),
                 None,
                 None,
                 None,
-                tree,
-                ancestor,
-                viewport,
-                color_scheme,
             );
             let decision = resolve_custom_properties(
                 decision,
                 property,
                 &singleton(css_property),
-                table,
-                tree,
-                ancestor,
-                viewport,
-                color_scheme,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: ancestor,
+                    viewport,
+                    color_scheme,
+                },
             );
             let mut cascade_proven = false;
             match decision {
-                Decision::Absent => {}
+                Decision::Absent => {
+                    if user_agent_inherited_uncertainty(&ancestor_tag, property) {
+                        context.remove(&property);
+                    }
+                }
                 Decision::Unresolved { .. } => {
                     context.remove(&property);
                     if property == sm::StyleProperty::FontSize {
@@ -15478,15 +17319,18 @@ fn inherited_context(
                         } else {
                             own_font_size
                         };
+                        let font_env = FontInheritanceEnv {
+                            root_font_size: font_context.root_font_size,
+                            base_initial_font_size: font_context.base_initial_font_size,
+                            viewport,
+                            minimums: font_minimums,
+                        };
                         let (computed, font_state) = if property == sm::StyleProperty::FontSize {
                             compute_font_size_inherited(
                                 &value,
                                 &from,
                                 reference_font_size,
-                                font_context.root_font_size,
-                                font_context.base_initial_font_size,
-                                viewport,
-                                font_minimums,
+                                font_env,
                                 0,
                             )
                         } else {
@@ -15495,10 +17339,7 @@ fn inherited_context(
                                 &value,
                                 &from,
                                 reference_font_size,
-                                font_context.root_font_size,
-                                font_context.base_initial_font_size,
-                                viewport,
-                                font_minimums,
+                                font_env,
                                 0,
                             );
                             (computed, None)
@@ -15525,27 +17366,21 @@ fn inherited_context(
                 } else {
                     own_font_size
                 };
+                let font_env = FontInheritanceEnv {
+                    root_font_size: font_context.root_font_size,
+                    base_initial_font_size: font_context.base_initial_font_size,
+                    viewport,
+                    minimums: font_minimums,
+                };
                 let (computed, font_state) = if property == sm::StyleProperty::FontSize {
-                    compute_font_size_inherited(
-                        &proof,
-                        &from,
-                        reference_font_size,
-                        font_context.root_font_size,
-                        font_context.base_initial_font_size,
-                        viewport,
-                        font_minimums,
-                        0,
-                    )
+                    compute_font_size_inherited(&proof, &from, reference_font_size, font_env, 0)
                 } else {
                     let (computed, _) = compute_inherited_value(
                         property,
                         &proof,
                         &from,
                         reference_font_size,
-                        font_context.root_font_size,
-                        font_context.base_initial_font_size,
-                        viewport,
-                        font_minimums,
+                        font_env,
                         0,
                     );
                     (computed, None)
@@ -15576,13 +17411,48 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
     match property {
         P::FontFamily => matches!(
             tag,
-            "button" | "code" | "input" | "kbd" | "pre" | "samp" | "select" | "textarea" | "tt"
+            "button"
+                | "code"
+                | "input"
+                | "kbd"
+                | "listing"
+                | "plaintext"
+                | "pre"
+                | "samp"
+                | "select"
+                | "textarea"
+                | "tt"
+                | "xmp"
         ),
         P::FontWeight => matches!(
             tag,
-            "b" | "strong" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "th"
+            "b" | "button"
+                | "h1"
+                | "h2"
+                | "h3"
+                | "h4"
+                | "h5"
+                | "h6"
+                | "input"
+                | "optgroup"
+                | "select"
+                | "strong"
+                | "textarea"
+                | "th"
         ),
-        P::FontStyle => matches!(tag, "address" | "cite" | "dfn" | "em" | "i" | "var"),
+        P::FontStyle => matches!(
+            tag,
+            "address"
+                | "button"
+                | "cite"
+                | "dfn"
+                | "em"
+                | "i"
+                | "input"
+                | "select"
+                | "textarea"
+                | "var"
+        ),
         P::FontSize => matches!(
             tag,
             "big"
@@ -15600,16 +17470,38 @@ fn user_agent_inherited_uncertainty(tag: &str, property: sm::StyleProperty) -> b
                 | "sup"
                 | "textarea"
         ),
-        P::Color => tag == "a",
-        P::LineHeight => matches!(tag, "optgroup" | "option"),
+        P::Color => matches!(
+            tag,
+            "a" | "button" | "dialog" | "hr" | "input" | "mark" | "select" | "textarea"
+        ),
+        P::LineHeight => matches!(
+            tag,
+            "button" | "input" | "optgroup" | "option" | "select" | "sub" | "sup" | "textarea"
+        ),
+        P::LetterSpacing => matches!(tag, "button" | "input" | "select" | "textarea"),
+        P::TextTransform => matches!(tag, "button" | "input" | "select" | "textarea"),
+        P::TextIndent => matches!(tag, "button" | "input" | "select" | "table" | "textarea"),
         P::WhiteSpace => matches!(
             tag,
-            "listing" | "optgroup" | "option" | "plaintext" | "pre" | "text" | "textarea" | "xmp"
+            "listing"
+                | "nobr"
+                | "optgroup"
+                | "option"
+                | "plaintext"
+                | "pre"
+                | "select"
+                | "text"
+                | "textarea"
+                | "xmp"
         ),
+        P::OverflowWrap => tag == "textarea",
         P::TextAlign => matches!(
             tag,
-            "button" | "center" | "input" | "select" | "textarea" | "th"
+            "button" | "caption" | "center" | "input" | "marquee" | "select" | "textarea" | "th"
         ),
+        P::BorderSpacing => tag == "table",
+        P::ListStyleType => matches!(tag, "ol" | "summary"),
+        P::ListStylePosition => tag == "summary",
         _ => false,
     }
 }
@@ -15773,6 +17665,21 @@ pub(crate) fn border_width_keyword_value(
         )
 }
 
+/// CSS Basic User Interface 4 §4.2 uses the same `<line-width>` type as border widths.
+/// The keyword thicknesses are implementation-defined, so they stay outside the neutral
+/// model vocabulary and compute to the reference engine's absolute lengths below.
+pub(crate) fn outline_width_keyword_value(
+    property: sm::StyleProperty,
+    value: &sm::StyleValue,
+) -> bool {
+    property == sm::StyleProperty::OutlineWidth
+        && matches!(
+            value,
+            sm::StyleValue::Keyword { value }
+                if dui_css::value::border_width_keyword_px(value).is_some()
+        )
+}
+
 fn unresolved_border_width(text: String, reason: &str) -> sm::StyleValue {
     sm::StyleValue::Unresolved {
         text,
@@ -15912,10 +17819,7 @@ fn computed_border_width_value(
     if matches!(width_value, sm::StyleValue::Unresolved { .. }) && keyword_px.is_none() {
         return width_value.clone();
     }
-    if styles
-        .iter()
-        .any(|style| *style == BorderStyleComputation::Unknown)
-    {
+    if styles.contains(&BorderStyleComputation::Unknown) {
         return unresolved_border_width(
             width_text.to_owned(),
             "Cannot prove the border style needed to compute the border width",
@@ -16013,6 +17917,103 @@ fn compute_border_widths_node(
         sm::Node::CreateElement(create) => {
             for child in &mut create.children {
                 compute_border_widths_node(child, viewport, color_scheme);
+            }
+        }
+        sm::Node::Text(_)
+        | sm::Node::Outlet(_)
+        | sm::Node::Invoke(_)
+        | sm::Node::Placeholder(_) => {}
+    }
+}
+
+fn specified_outline_width_keyword_px(value: &sm::StyleValue) -> Option<f64> {
+    match value {
+        sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value),
+        sm::StyleValue::Unresolved { text, reason, .. }
+            if reason == crate::NO_NEUTRAL_TYPED_REPRESENTATION =>
+        {
+            dui_css::value::border_width_keyword_px(text.trim())
+        }
+        _ => None,
+    }
+}
+
+/// Unlike border widths, the outline width does not compute to zero when the style is
+/// none: CSS Basic User Interface 4 removed that special case (csswg issue 11494) and
+/// the reference engine keeps the specified thickness, so only the keyword conversion
+/// remains.
+fn computed_outline_width_value(value: &sm::StyleValue, text: &str) -> sm::StyleValue {
+    if let Some(px) = specified_outline_width_keyword_px(value) {
+        return sm::StyleValue::Length {
+            value: px,
+            unit: sm::LengthUnit::Px,
+        };
+    }
+    match value {
+        sm::StyleValue::Keyword { value: keyword } => sm::StyleValue::Unresolved {
+            text: text.to_owned(),
+            reason: format!(
+                "the winning outline-width keyword `{keyword}` is outside the union model outline-width keyword vocabulary"
+            ),
+            refinement: None,
+        },
+        _ => value.clone(),
+    }
+}
+
+fn compute_outline_widths_element(element: &mut sm::Element) {
+    for declaration in &mut element.style {
+        if declaration.property != sm::StyleProperty::OutlineWidth {
+            continue;
+        }
+        declaration.value =
+            computed_outline_width_value(&declaration.value, &declaration.from.text);
+    }
+}
+
+fn compute_outline_widths_node(node: &mut sm::Node) {
+    match node {
+        sm::Node::Element(element) => {
+            compute_outline_widths_element(element);
+            for child in &mut element.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Layer(layer) => {
+            for child in &mut layer.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Fragment(fragment) => {
+            for child in &mut fragment.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Instance(instance) => {
+            for child in &mut instance.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::Branch(branch) => {
+            for arm in &mut branch.arms {
+                for child in &mut arm.children {
+                    compute_outline_widths_node(child);
+                }
+            }
+        }
+        sm::Node::List(list) => {
+            for child in &mut list.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::RenderFunction(function) => {
+            for child in &mut function.children {
+                compute_outline_widths_node(child);
+            }
+        }
+        sm::Node::CreateElement(create) => {
+            for child in &mut create.children {
+                compute_outline_widths_node(child);
             }
         }
         sm::Node::Text(_)
@@ -16415,16 +18416,18 @@ impl WrapCascade<'_> {
                     .is_none_or(|rule| !dui_css::rule_targets_pseudo_element(rule))
             });
             decide_simple(
-                self.table,
+                ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element: index,
+                    viewport,
+                    color_scheme,
+                },
                 &ids.into_iter().collect::<Vec<_>>(),
                 &names.iter().map(|s| s.to_string()).collect(),
                 None,
                 None,
                 None,
-                self.tree,
-                index,
-                viewport,
-                color_scheme,
             )
         };
         if !matches!(decide(&["white-space-collapse"]), Decision::Absent) {
@@ -16485,6 +18488,41 @@ impl WrapCascade<'_> {
             context.insert(property, (decl.value.clone(), decl.from.clone()));
         }
         entries.retain(|entry| !is_mode(entry));
+    }
+}
+
+/// SVG 2 fill and stroke accept `currentcolor`, whose computed value is the keyword
+/// itself: inheritance passes it down unchanged, and its used value is the element's
+/// own computed color (CSS Color 4 §4.2). The cascade decision cannot know that color
+/// — it may be inherited or element-attached rather than a rule-table winner — so the
+/// keyword resolves here, where the inheritance pass has finalized the element's color.
+/// An unproven color keeps the paint unresolved instead of painting a guessed black.
+fn resolve_vector_paint_current_color(element: &mut sm::Element, context: &InheritedContext) {
+    let is_paint_keyword = |declaration: &sm::StyleDeclaration| {
+        matches!(
+            declaration.property,
+            sm::StyleProperty::FillPaint | sm::StyleProperty::StrokePaint
+        ) && declaration.when.is_none()
+            && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("currentcolor"))
+    };
+    if !element.style.iter().any(is_paint_keyword) {
+        return;
+    }
+    let color = context
+        .get(&sm::StyleProperty::Color)
+        .map(|(value, _)| value.clone());
+    for declaration in &mut element.style {
+        if !is_paint_keyword(declaration) {
+            continue;
+        }
+        declaration.value = match &color {
+            Some(value @ sm::StyleValue::Color { .. }) => value.clone(),
+            _ => sm::StyleValue::Unresolved {
+                text: "currentcolor".into(),
+                reason: "currentcolor depends on an unproven user-agent or inherited color".into(),
+                refinement: None,
+            },
+        };
     }
 }
 
@@ -16612,15 +18650,18 @@ fn resolve_inherited_keywords_node(
                         } else {
                             own_font_size
                         };
+                        let font_env = FontInheritanceEnv {
+                            root_font_size,
+                            base_initial_font_size: font_context.base_initial_font_size,
+                            viewport,
+                            minimums: font_context.font_minimums,
+                        };
                         let (computed, font_state) = if property == sm::StyleProperty::FontSize {
                             compute_font_size_inherited(
                                 &value,
                                 &from,
                                 reference_font_size,
-                                root_font_size,
-                                font_context.base_initial_font_size,
-                                viewport,
-                                font_context.font_minimums,
+                                font_env,
                                 0,
                             )
                         } else {
@@ -16629,14 +18670,18 @@ fn resolve_inherited_keywords_node(
                                 &value,
                                 &from,
                                 reference_font_size,
-                                root_font_size,
-                                font_context.base_initial_font_size,
-                                viewport,
-                                font_context.font_minimums,
+                                font_env,
                                 0,
                             );
                             (computed, None)
                         };
+                        if property == sm::StyleProperty::BorderSpacing
+                            && computed != value
+                            && !matches!(computed, sm::StyleValue::Unresolved { .. })
+                            && let Some(declaration) = element.style.get_mut(index)
+                        {
+                            declaration.value = computed.clone();
+                        }
                         if property == sm::StyleProperty::FontSize {
                             own_font_size = font_state;
                             // Font-size keywords have no independent meaning in the layout
@@ -16645,7 +18690,15 @@ fn resolve_inherited_keywords_node(
                             // the inheritance context. Relative length forms stay as written
                             // here; the audit reads their specified/computed evidence.
                             if let Some(declaration) = element.style.get_mut(index) {
-                                if matches!(value, sm::StyleValue::Keyword { .. }) {
+                                // A length calculation computes to an absolute length
+                                // at computed-value time as far as its references are
+                                // proven (CSS Values 4 §10.11), so keep that computed
+                                // form in the winning declaration just like a keyword's.
+                                if matches!(
+                                    value,
+                                    sm::StyleValue::Keyword { .. }
+                                        | sm::StyleValue::LengthExpression { .. }
+                                ) {
                                     declaration.value = computed.clone();
                                 }
                                 declaration.font_size_evidence =
@@ -16724,6 +18777,7 @@ fn resolve_inherited_keywords_node(
                     root_font_size = own_font_size;
                 }
             }
+            resolve_vector_paint_current_color(element, &context);
             wrapping.apply(
                 element,
                 &mut context,
@@ -16731,6 +18785,27 @@ fn resolve_inherited_keywords_node(
                 viewport,
                 color_scheme,
             );
+            // CSS Values and Units 4 §10.11: a calculation computes as far as
+            // possible at computed-value time. With the element's font size now
+            // final, evaluate length calculations on every non-inherited length
+            // property: `em` against the element's own font, `rem` against the
+            // root font, viewport units against the proven viewport. A percentage
+            // stays symbolic because its basis is layout information.
+            let math_context = ComputedMathContext {
+                em_px: own_font_size.map(|font| font.specified),
+                percent_px: None,
+                root_px: root_font_size.map(|root| root.specified),
+                viewport,
+            };
+            for declaration in &mut element.style {
+                if INHERITED_PROPERTIES.contains(&declaration.property)
+                    || style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
+                        == Tri::No
+                {
+                    continue;
+                }
+                evaluate_computed_math_value(&mut declaration.value, &math_context);
+            }
             let child_font_context = InheritedFontContext {
                 base_initial_font_size: font_context.base_initial_font_size,
                 root_font_size,
@@ -16877,9 +18952,9 @@ fn proven_parent_style_value(
     if !accepts_style_value(property, &winner_value) {
         return None;
     }
-    // Freeze an em box length at the parent's font size. Reusing the
-    // declaration would scale it again when the child changes font size.
-    if is_box_length(property)
+    // Freeze an em length that must be fixed before inheritance at the parent's
+    // font size. Reusing the declaration would scale it again when the child changes font size.
+    if (is_box_length(property) || property == sm::StyleProperty::TextDecorationThickness)
         && let sm::StyleValue::Length {
             value,
             unit: sm::LengthUnit::Em,
@@ -16948,6 +19023,7 @@ fn spec_initial_model_projection(
     let decision = derive_shadow_scalar_decision(decision, property);
     let decision = derive_alignment_normal_decision(decision, property);
     let decision = initial_transform_none_decision(decision);
+    let decision = initial_grid_template_none_decision(decision, property);
     let decision = if property == sm::StyleProperty::FontWeight {
         match decision {
             Decision::Winner {
@@ -17206,250 +19282,1944 @@ fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
 /// A losing inline grid projection must be removed when the winner uses
 /// the other representation. Consumers would otherwise see both forms.
 #[allow(clippy::too_many_arguments)]
-fn apply_inline_cascade_competition(
-    node: &mut sm::Node,
-    table: &sm::BuiltCssCascade,
-    direction_rule_ids: BTreeSet<String>,
-    writing_mode_rule_ids: BTreeSet<String>,
+const FONT_SHAPING_INPUT_PROPERTIES: [&str; 12] = [
+    "font-feature-settings",
+    "font-kerning",
+    "font-variant-ligatures",
+    "font-variant-position",
+    "font-variant-caps",
+    "font-variant-numeric",
+    "font-variant-alternates",
+    "font-variant-east-asian",
+    "font-variant-emoji",
+    "font-variation-settings",
+    "font-optical-sizing",
+    "font-width",
+];
+
+fn normalize_font_input_key(raw: &str) -> Option<String> {
+    let mut key = raw.trim();
+    if key.len() >= 2
+        && matches!(key.chars().next(), Some('"' | '\''))
+        && key.ends_with(key.chars().next().expect("nonempty key"))
+    {
+        key = &key[1..key.len() - 1];
+    }
+    if key.is_empty() || key.chars().any(char::is_whitespace) {
+        return None;
+    }
+    let mut out = String::new();
+    for character in key.chars() {
+        if character.is_ascii_uppercase() {
+            out.push('-');
+            out.push(character.to_ascii_lowercase());
+        } else if character.is_ascii_alphanumeric() || character == '-' {
+            out.push(character.to_ascii_lowercase());
+        }
+    }
+    if out == "font-stretch" {
+        out = "font-width".into();
+    }
+    Some(out)
+}
+
+fn font_input_key_relevant(key: &str) -> bool {
+    key == "all"
+        || key == "font"
+        || key == "font-variant"
+        || FONT_SHAPING_INPUT_PROPERTIES.contains(&key)
+}
+
+#[derive(Clone, Debug)]
+struct FontInlineDeclarationEvidence {
+    css_property: String,
+    raw_value: String,
+    important: bool,
+    order: usize,
+    invalid_reason: Option<String>,
+    from: sm::StyleSource,
+}
+
+#[derive(Clone, Debug, Default)]
+struct FontInlineEvidence {
+    declarations: Vec<FontInlineDeclarationEvidence>,
+    open: bool,
+}
+
+fn font_style_attribute_declarations(
+    text: &str,
+    location: &sm::Location,
+) -> Vec<FontInlineDeclarationEvidence> {
+    let mut out = Vec::new();
+    for (order, declaration) in dui_css::split_declarations(text).into_iter().enumerate() {
+        let Some((name, raw_value)) = declaration.split_once(':') else {
+            continue;
+        };
+        let Some(css_property) = normalize_font_input_key(name) else {
+            continue;
+        };
+        if !font_input_key_relevant(&css_property) {
+            continue;
+        }
+        let (raw_value, importance) =
+            dui_css::syntax::split_declaration_importance(raw_value.trim());
+        out.push(FontInlineDeclarationEvidence {
+            css_property,
+            raw_value: raw_value.trim().into(),
+            important: importance == Some(true),
+            order,
+            invalid_reason: (importance.is_none())
+                .then(|| "Malformed CSS declaration importance".to_owned()),
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Inline,
+                text: declaration.into(),
+                location: location.clone(),
+            },
+        });
+    }
+    out
+}
+
+fn strip_js_string_literal(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.len() < 2 {
+        return None;
+    }
+    if raw.starts_with('"') && raw.ends_with('"') {
+        return serde_json::from_str::<String>(raw).ok();
+    }
+    if raw.starts_with('\'') && raw.ends_with('\'') {
+        let inner = &raw[1..raw.len() - 1];
+        let mut out = String::new();
+        let mut escaped = false;
+        for character in inner.chars() {
+            if escaped {
+                out.push(match character {
+                    'n' => '\n',
+                    'r' => '\r',
+                    't' => '\t',
+                    other => other,
+                });
+                escaped = false;
+            } else if character == '\\' {
+                escaped = true;
+            } else {
+                out.push(character);
+            }
+        }
+        return (!escaped).then_some(out);
+    }
+    None
+}
+
+fn font_pair_key_value(text: &str) -> Option<(String, String)> {
+    let (key, raw) = text.split_once(':')?;
+    let key = normalize_font_input_key(key)?;
+    let raw = raw.trim().trim_end_matches(',').trim();
+    let value = strip_js_string_literal(raw).unwrap_or_else(|| raw.to_owned());
+    Some((key, value))
+}
+
+fn remember_font_inline_declaration(
+    evidence: &mut FontInlineEvidence,
+    seen: &mut BTreeSet<(String, String, bool)>,
+    declaration: FontInlineDeclarationEvidence,
+) {
+    let key = (
+        declaration.css_property.clone(),
+        declaration.raw_value.clone(),
+        declaration.important,
+    );
+    if seen.insert(key) {
+        evidence.declarations.push(declaration);
+    }
+}
+
+/// Whether element-attached inline style evidence can hide a font shaping input.
+/// Entries already attributed to a typed or textually parseable non-font property
+/// cannot: they are evidence about their own property only, exactly like the
+/// ordinary longhand pipeline treats them. Genuine openness remains when the JSX
+/// style value is not enumerable or an inline entry cannot be attributed to any
+/// property at all.
+fn font_inline_evidence_open(element: &sm::Element) -> bool {
+    if let Some(expr) = element.props.get("style") {
+        match expr {
+            sm::Expr::Undefined => {}
+            sm::Expr::Literal {
+                value: Value::Null | Value::String(_) | Value::Object(_),
+            } => {}
+            sm::Expr::Object { .. } => {}
+            _ => return true,
+        }
+    }
+    for (css_property, text) in element
+        .unmodeled_style
+        .iter()
+        .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+        .map(|style| (Some(style.css_property.as_str()), style.text.as_str()))
+        .chain(
+            element
+                .unresolved_style
+                .iter()
+                .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+                .map(|style| (style.css_property.as_deref(), style.text.as_str())),
+        )
+    {
+        if css_property.is_some() || inline_declaration_text_property(text).is_some() {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+fn collect_font_inline_evidence(
+    root: &sm::Node,
     tree: &ElementTree,
+) -> BTreeMap<usize, FontInlineEvidence> {
+    let mut out = BTreeMap::<usize, FontInlineEvidence>::new();
+    let mut seen = BTreeMap::<usize, BTreeSet<(String, String, bool)>>::new();
+    // Synthetic document shell elements of a component model are outside the
+    // extracted surface. Exactly like their inherited ordinary properties, their
+    // element-attached style is treated as absent unless extraction recorded it.
+    // The captured style attribute is exact at capture time for every element,
+    // exactly like the ordinary longhand pipeline reads it: attribute openness is
+    // a selector-matching and mutation-settling fact, not proof that the captured
+    // declarations are incomplete. Only the unclosed-capture flavor, where the
+    // style attribute content itself was never recorded, keeps the input open.
+    for (index, record) in tree.elements.iter().enumerate() {
+        let mut evidence = FontInlineEvidence {
+            declarations: Vec::new(),
+            open: record.unknown_attrs.contains("style"),
+        };
+        if let Some(style) = record.attrs.get("style")
+            && let Some(location) = &record.location
+        {
+            for declaration in font_style_attribute_declarations(style, location) {
+                remember_font_inline_declaration(
+                    &mut evidence,
+                    seen.entry(index).or_default(),
+                    declaration,
+                );
+            }
+        }
+        if evidence.open || !evidence.declarations.is_empty() {
+            out.insert(index, evidence);
+        }
+    }
+
+    fn visit(
+        node: &sm::Node,
+        tree: &ElementTree,
+        out: &mut BTreeMap<usize, FontInlineEvidence>,
+        seen: &mut BTreeMap<usize, BTreeSet<(String, String, bool)>>,
+    ) {
+        if let sm::Node::Element(element) = node
+            && let Some(index) = tree.by_id.get(&element.id).copied()
+        {
+            let evidence = out.entry(index).or_default();
+            evidence.open |= font_inline_evidence_open(element);
+            let mut order = evidence
+                .declarations
+                .iter()
+                .map(|declaration| declaration.order)
+                .max()
+                .map(|order| order + 1)
+                .unwrap_or(0);
+            let mut seen_pairs = BTreeSet::new();
+            for declaration in &element.style {
+                if declaration.from.syntax != sm::StyleSyntax::Inline
+                    || !matches!(
+                        declaration.property,
+                        sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+                    )
+                    || !seen_pairs.insert(declaration.from.text.clone())
+                {
+                    continue;
+                }
+                let Some((key, mut raw_value)) = font_pair_key_value(&declaration.from.text) else {
+                    continue;
+                };
+                if !font_input_key_relevant(&key) {
+                    continue;
+                }
+                let mut invalid_reason = None;
+                if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value {
+                    if reason == dui_css::FONT_SHAPING_PENDING_REASON {
+                        raw_value = text.clone();
+                    }
+                    if reason == dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON {
+                        invalid_reason = Some(reason.clone());
+                    }
+                }
+                remember_font_inline_declaration(
+                    evidence,
+                    seen.entry(index).or_default(),
+                    FontInlineDeclarationEvidence {
+                        css_property: key,
+                        raw_value,
+                        important: declaration.important == Some(true),
+                        order,
+                        invalid_reason,
+                        from: declaration.from.clone(),
+                    },
+                );
+                order += 1;
+            }
+            for style in element
+                .unmodeled_style
+                .iter()
+                .map(|style| {
+                    (
+                        Some(style.css_property.as_str()),
+                        style.text.as_str(),
+                        style.syntax,
+                        &style.location,
+                    )
+                })
+                .chain(element.unresolved_style.iter().map(|style| {
+                    (
+                        style.css_property.as_deref(),
+                        style.text.as_str(),
+                        style.syntax,
+                        &style.location,
+                    )
+                }))
+            {
+                let (css_property, text, syntax, location) = style;
+                if syntax != sm::StyleSyntax::Inline {
+                    continue;
+                }
+                let parsed = css_property
+                    .and_then(normalize_font_input_key)
+                    .and_then(|key| {
+                        text.split_once(':').map(|(_, raw)| {
+                            let (raw, importance) =
+                                dui_css::syntax::split_declaration_importance(raw.trim());
+                            (
+                                key,
+                                raw.trim().to_owned(),
+                                importance == Some(true),
+                                importance.is_none(),
+                            )
+                        })
+                    })
+                    .or_else(|| {
+                        let (key, raw) = font_pair_key_value(text)?;
+                        let (raw, importance) =
+                            dui_css::syntax::split_declaration_importance(raw.trim());
+                        Some((
+                            key,
+                            raw.trim().to_owned(),
+                            importance == Some(true),
+                            importance.is_none(),
+                        ))
+                    });
+                let Some((key, raw_value, important, malformed)) = parsed else {
+                    continue;
+                };
+                if !font_input_key_relevant(&key) {
+                    continue;
+                }
+                remember_font_inline_declaration(
+                    evidence,
+                    seen.entry(index).or_default(),
+                    FontInlineDeclarationEvidence {
+                        css_property: key,
+                        raw_value,
+                        important,
+                        order,
+                        invalid_reason: malformed
+                            .then(|| "Malformed CSS declaration importance".to_owned()),
+                        from: sm::StyleSource {
+                            syntax: sm::StyleSyntax::Inline,
+                            text: text.into(),
+                            location: location.clone(),
+                        },
+                    },
+                );
+                order += 1;
+            }
+        }
+        for child in node.children() {
+            visit(child, tree, out, seen);
+        }
+    }
+    visit(root, tree, &mut out, &mut seen);
+    out
+}
+
+#[derive(Clone, Debug)]
+enum FontInputState {
+    Value {
+        value: sm::StyleValue,
+        from: sm::StyleSource,
+    },
+    Unresolved {
+        reason: String,
+        from: Option<sm::StyleSource>,
+    },
+}
+
+#[derive(Clone, Debug)]
+enum FontInputLocal {
+    Absent,
+    Inherit,
+    Initial,
+    Value {
+        value: sm::StyleValue,
+        from: sm::StyleSource,
+    },
+    Unresolved {
+        reason: String,
+        from: Option<sm::StyleSource>,
+    },
+}
+
+fn initial_font_input_states(tree: &ElementTree) -> BTreeMap<&'static str, FontInputState> {
+    let mut out = BTreeMap::new();
+    for css_property in FONT_SHAPING_INPUT_PROPERTIES {
+        let initial = dui_css::property_values::initial_value_text(css_property)
+            .unwrap_or("normal")
+            .to_owned();
+        let value = dui_css::declaration(css_property, &initial)
+            .map(|(_, value)| value)
+            .unwrap_or(sm::StyleValue::Unresolved {
+                text: initial.clone(),
+                reason: format!("Cannot parse the CSS initial value for {css_property}"),
+                refinement: None,
+            });
+        out.insert(
+            css_property,
+            FontInputState::Value {
+                value,
+                from: inherited_initial_source(css_property, tree),
+            },
+        );
+    }
+    out
+}
+
+fn font_input_css_wide(value: &sm::StyleValue) -> Option<&str> {
+    let sm::StyleValue::Keyword { value } = value else {
+        return None;
+    };
+    matches!(
+        value.as_str(),
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    )
+    .then_some(value.as_str())
+}
+
+fn font_input_local_from_decision(css_property: &str, decision: Decision) -> FontInputLocal {
+    match decision {
+        Decision::Absent => FontInputLocal::Absent,
+        Decision::Unresolved {
+            reason,
+            winner_from,
+            ..
+        } => FontInputLocal::Unresolved {
+            reason: format!("{css_property} could not be resolved for font shaping: {reason}"),
+            from: winner_from,
+        },
+        Decision::Winner { value, from, .. } => {
+            if let Some(keyword) = font_input_css_wide(&value) {
+                return match keyword {
+                    "inherit" | "unset" => FontInputLocal::Inherit,
+                    "initial" => FontInputLocal::Initial,
+                    _ => FontInputLocal::Unresolved {
+                        reason: format!(
+                            "{css_property} uses a rollback keyword, which font shaping resolution does not prove"
+                        ),
+                        from: Some(from),
+                    },
+                };
+            }
+            if let sm::StyleValue::Unresolved { reason, .. } = &value {
+                return FontInputLocal::Unresolved {
+                    reason: format!(
+                        "{css_property} could not be resolved for font shaping: {reason}"
+                    ),
+                    from: Some(from),
+                };
+            }
+            FontInputLocal::Value { value, from }
+        }
+    }
+}
+
+fn font_input_candidate_rule_ids(
+    table: &sm::BuiltCssCascade,
+    table_id: usize,
+    css_property: &str,
+) -> Rc<CandidateRuleIds> {
+    let key = (table_id, format!("font-input:{css_property}"));
+    if let Some(cached) = INFERRED_RULE_IDS_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
+    }
+    let properties = singleton(css_property);
+    let ids = table
+        .rules
+        .iter()
+        .filter(|rule| !dui_css::rule_targets_pseudo_element(rule))
+        .filter(|rule| contribution(rule, &properties, None).is_some())
+        .map(|rule| rule.id.clone())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let ids = intern_candidate_rule_ids(table_id, ids);
+    INFERRED_RULE_IDS_CACHE.with(|cache| {
+        cache.borrow_mut().insert(key, ids.clone());
+    });
+    ids
+}
+
+fn parse_font_input_value(css_property: &str, raw: &str) -> sm::StyleValue {
+    dui_css::declaration(css_property, raw)
+        .map(|(_, value)| value)
+        .unwrap_or(sm::StyleValue::Unresolved {
+            text: raw.into(),
+            reason: format!("Unsupported {css_property} value"),
+            refinement: None,
+        })
+}
+
+fn all_font_input_value(raw: &str) -> sm::StyleValue {
+    let lower = raw.trim().to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+    ) {
+        sm::StyleValue::Keyword { value: lower }
+    } else {
+        sm::StyleValue::Unresolved {
+            text: raw.into(),
+            reason: "Unsupported all shorthand value for font shaping".into(),
+            refinement: None,
+        }
+    }
+}
+
+fn expanded_font_input_value(
+    declaration_property: &str,
+    css_property: &str,
+    raw: &str,
+    from: &sm::StyleSource,
+) -> sm::StyleValue {
+    if declaration_property == "all" {
+        return all_font_input_value(raw);
+    }
+    if declaration_property == css_property {
+        return parse_font_input_value(css_property, raw);
+    }
+    let expanded = dui_css::expand_declaration(declaration_property, raw, false, from.clone());
+    expanded
+        .longhands
+        .iter()
+        .chain(expanded.omitted_longhand_resets.iter())
+        .find(|longhand| longhand.css_property == css_property)
+        .map(|longhand| longhand.value.clone())
+        .unwrap_or(sm::StyleValue::Unresolved {
+            text: raw.into(),
+            reason: format!(
+                "Cannot decompose {declaration_property} for the font shaping input {css_property}"
+            ),
+            refinement: None,
+        })
+}
+
+fn resolve_font_input_custom_properties(
+    decision: Decision,
+    css_property: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    let Decision::Winner {
+        value,
+        from,
+        rule_id,
+        declaration_css_property,
+    } = decision
+    else {
+        return decision;
+    };
+    let sm::StyleValue::Unresolved { text, reason, .. } = &value else {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    };
+    if !text.contains("var(") {
+        return Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        };
+    }
+    let pending_shorthand =
+        reason == "CSS custom property substitution is required before shorthand decomposition";
+    let substitution = substitute_vars(
+        text,
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+        &mut BTreeSet::new(),
+        0,
+    );
+    match substitution {
+        Substitution::Invalid => Decision::Absent,
+        Substitution::Unknown => Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        },
+        Substitution::Value { text, .. } => {
+            let text = declaration_value_without_importance(&text).to_owned();
+            if css_token_stream_empty(&text) {
+                return Decision::Absent;
+            }
+            let typed = if pending_shorthand || declaration_css_property != css_property {
+                expanded_font_input_value(&declaration_css_property, css_property, &text, &from)
+            } else {
+                parse_font_input_value(css_property, &text)
+            };
+            Decision::Winner {
+                value: typed,
+                from,
+                rule_id,
+                declaration_css_property,
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+struct FontInlineContribution {
+    value: sm::StyleValue,
+    important: bool,
+    order: usize,
+    declaration_property: String,
+    invalid_reason: Option<String>,
+    from: sm::StyleSource,
+}
+
+fn font_inline_contributions(
+    evidence: &FontInlineEvidence,
+    css_property: &str,
+) -> Vec<FontInlineContribution> {
+    let mut out = Vec::new();
+    for declaration in &evidence.declarations {
+        let writes = declaration.css_property == css_property
+            || matches!(
+                declaration.css_property.as_str(),
+                "all" | "font" | "font-variant"
+            );
+        if !writes {
+            continue;
+        }
+        let value = expanded_font_input_value(
+            &declaration.css_property,
+            css_property,
+            &declaration.raw_value,
+            &declaration.from,
+        );
+        out.push(FontInlineContribution {
+            value,
+            important: declaration.important,
+            order: declaration.order,
+            declaration_property: declaration.css_property.clone(),
+            invalid_reason: declaration.invalid_reason.clone(),
+            from: declaration.from.clone(),
+        });
+    }
+    out
+}
+
+fn resolve_inline_font_input_value(
+    contribution: FontInlineContribution,
+    css_property: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> FontInputLocal {
+    let from = contribution.from.clone();
+    if let Some(reason) = contribution.invalid_reason {
+        return FontInputLocal::Unresolved {
+            reason: format!("{css_property} element-attached value is invalid: {reason}"),
+            from: Some(from),
+        };
+    }
+    let mut value = contribution.value;
+    if let sm::StyleValue::Unresolved { text, .. } = &value
+        && text.contains("var(")
+    {
+        match substitute_vars(
+            text,
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
+            &mut BTreeSet::new(),
+            0,
+        ) {
+            Substitution::Invalid => return FontInputLocal::Inherit,
+            Substitution::Unknown => {
+                return FontInputLocal::Unresolved {
+                    reason: format!(
+                        "{css_property} element-attached value depends on an unresolved CSS custom property"
+                    ),
+                    from: Some(from),
+                };
+            }
+            Substitution::Value { text, .. } => {
+                let text = declaration_value_without_importance(&text);
+                if css_token_stream_empty(text) {
+                    return FontInputLocal::Inherit;
+                }
+                value = expanded_font_input_value(
+                    &contribution.declaration_property,
+                    css_property,
+                    text,
+                    &from,
+                );
+            }
+        }
+    }
+    font_input_local_from_decision(
+        css_property,
+        Decision::Winner {
+            value,
+            from,
+            rule_id: String::new(),
+            declaration_css_property: contribution.declaration_property,
+        },
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn font_input_stylesheet_decision(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
     settled_execution: bool,
+    css_property: &str,
+) -> (Decision, Rc<CandidateRuleIds>) {
+    let rule_ids = font_input_candidate_rule_ids(table, tree.table_identity, css_property);
+    let properties = singleton(css_property);
+    let decision = decide_simple(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+        &rule_ids,
+        &properties,
+        None,
+        None,
+        Some(rule_ids.identity),
+    );
+    let decision = resolve_font_input_custom_properties(
+        decision,
+        css_property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    if [css_property, "font", "font-variant", "all"]
+        .into_iter()
+        .any(|animated| {
+            css_animation_may_override(
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                settled_execution,
+                animated,
+            )
+        })
+    {
+        let reason = format!(
+            "{css_property} may be changed by CSS animation keyframe effects, which are not part of the font shaping proof"
+        );
+        return (
+            Decision::Unresolved {
+                reasons: vec![reason.clone()],
+                reason,
+                winner_from: None,
+            },
+            rule_ids,
+        );
+    }
+    (decision, rule_ids)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn resolve_font_input_local(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    complete_web_input: bool,
+    evidence: &FontInlineEvidence,
+    css_property: &str,
+) -> FontInputLocal {
+    if !complete_web_input {
+        return FontInputLocal::Unresolved {
+            reason: format!(
+                "{css_property} cannot be proven because web style input is incomplete"
+            ),
+            from: None,
+        };
+    }
+    let (stylesheet, rule_ids) = font_input_stylesheet_decision(
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+        settled_execution,
+        css_property,
+    );
+    if evidence.open {
+        return FontInputLocal::Unresolved {
+            reason: format!(
+                "{css_property} cannot be proven because element-attached style evidence is open"
+            ),
+            from: evidence
+                .declarations
+                .first()
+                .map(|declaration| declaration.from.clone()),
+        };
+    }
+    let mut contributions = font_inline_contributions(evidence, css_property);
+    contributions.sort_by_key(|contribution| (contribution.important, contribution.order));
+    let Some(inline) = contributions.pop() else {
+        return font_input_local_from_decision(css_property, stylesheet);
+    };
+    let inline_important = inline.important;
+    let inline_local = resolve_inline_font_input_value(
+        inline,
+        css_property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    );
+    let inline_wins = match &stylesheet {
+        Decision::Absent => true,
+        Decision::Winner { .. } => {
+            !winner_is_important(table, tree.table_identity, &stylesheet)
+                || (inline_important
+                    && !winner_is_user_agent_important(table, tree.table_identity, &stylesheet))
+        }
+        Decision::Unresolved { .. } => !important_element_attached_challenger(
+            table,
+            &rule_ids,
+            css_property,
+            inline_important,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        ),
+    };
+    if inline_wins {
+        inline_local
+    } else {
+        font_input_local_from_decision(css_property, stylesheet)
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compute_font_input_states(
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    inline_evidence: &BTreeMap<usize, FontInlineEvidence>,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+    complete_web_input: bool,
+) -> Vec<BTreeMap<&'static str, FontInputState>> {
+    let initial = initial_font_input_states(tree);
+    let empty_inline = FontInlineEvidence::default();
+    // Pure synthetic document shell elements stand for surface outside the
+    // extraction. Exactly like `inherited_context`, which drops an unproven shell
+    // value instead of poisoning the subtree, an unresolved input decision on
+    // them falls back to the inherited state; proven shell winners still apply.
+    let real_indices: BTreeSet<usize> = tree.by_id.values().copied().collect();
+    let mut states: Vec<BTreeMap<&'static str, FontInputState>> = Vec::new();
+    for index in 0..tree.elements.len() {
+        let inherited = tree
+            .element(index)
+            .parent
+            .and_then(|parent| states.get(parent).cloned())
+            .unwrap_or_else(|| initial.clone());
+        let mut state = inherited;
+        let evidence = inline_evidence.get(&index).unwrap_or(&empty_inline);
+        let shell = !real_indices.contains(&index);
+        for css_property in FONT_SHAPING_INPUT_PROPERTIES {
+            let local = resolve_font_input_local(
+                table,
+                tree,
+                index,
+                viewport,
+                color_scheme,
+                settled_execution,
+                complete_web_input,
+                evidence,
+                css_property,
+            );
+            match local {
+                FontInputLocal::Absent | FontInputLocal::Inherit => {}
+                FontInputLocal::Initial => {
+                    if let Some(initial) = initial.get(css_property) {
+                        state.insert(css_property, initial.clone());
+                    }
+                }
+                FontInputLocal::Value { value, from } => {
+                    state.insert(css_property, FontInputState::Value { value, from });
+                }
+                FontInputLocal::Unresolved { reason, from } => {
+                    if !shell {
+                        state.insert(css_property, FontInputState::Unresolved { reason, from });
+                    }
+                }
+            }
+        }
+        states.push(state);
+    }
+    states
+}
+
+fn effective_style_declaration(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Result<Option<&sm::StyleDeclaration>, String> {
+    for declaration in element.style.iter().rev() {
+        if declaration.property != property {
+            continue;
+        }
+        match style_condition_state(declaration.when.as_ref(), viewport, color_scheme) {
+            Tri::Yes => return Ok(Some(declaration)),
+            Tri::Maybe => {
+                return Err(format!(
+                    "the computed {declaration:?} declaration is conditional on unresolved environment evidence"
+                ));
+            }
+            Tri::No => {}
+        }
+    }
+    Ok(None)
+}
+
+fn font_composition_fallback_source(element: &sm::Element, text: &str) -> sm::StyleSource {
+    sm::StyleSource {
+        syntax: sm::StyleSyntax::UserAgent,
+        text: text.into(),
+        location: element.location.clone(),
+    }
+}
+
+fn feature_input_problem(
+    css_property: &str,
+    reason: impl Into<String>,
+    from: Option<sm::StyleSource>,
+) -> (String, Option<sm::StyleSource>) {
+    (
+        format!(
+            "{css_property} could not be composed into font features: {}",
+            reason.into()
+        ),
+        from,
+    )
+}
+
+fn insert_feature_settings(
+    entries: &mut BTreeMap<String, u32>,
+    primary_source: &mut Option<sm::StyleSource>,
+    settings: &[sm::FontFeatureSetting],
+    from: &sm::StyleSource,
 ) {
-    if let sm::Node::Element(element) = node {
-        if let Some(element_index) = tree.by_id.get(&element.id).copied() {
-            // The inline declaration uses the same inherited custom-property
-            // environment as a stylesheet winner. Resolve supported values
-            // before the existing !important competition and unknown-sheet checks.
-            for declaration in &mut element.style {
-                if declaration.from.syntax != sm::StyleSyntax::Inline
-                    || declaration.when.is_some()
-                    || !table.unknown_sheets.is_empty()
+    if settings.is_empty() {
+        return;
+    }
+    for setting in settings {
+        entries.insert(setting.tag.clone(), setting.value);
+    }
+    *primary_source = Some(from.clone());
+}
+
+#[derive(Clone, Debug)]
+enum FontScalar<T> {
+    Value(T, sm::StyleSource),
+    /// The scalar's own declaration already records why it is unresolved. Composition
+    /// only needs the fact: projections of an unproven scalar stay out of the union
+    /// maps instead of doubling the degradation on every inheriting element.
+    Unresolved,
+}
+
+/// Inherited scalar inputs of font shaping composition. The expand-time
+/// inheritance pass materializes most inherited declarations, but layout's
+/// `compute_style` still inherits through elements whose user-agent behavior is
+/// unproven; this tracker reproduces exactly that inheritance for the four
+/// scalars shaping composition consumes.
+#[derive(Clone, Debug)]
+struct FontScalarInheritance {
+    weight: FontScalar<f64>,
+    font_size_px: FontScalar<f64>,
+    italic: FontScalar<bool>,
+    letter_spacing_nonzero: FontScalar<bool>,
+}
+
+/// Environment inputs condition evaluation threads through font-scalar resolution.
+#[derive(Clone, Copy)]
+struct FontScalarEnv {
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+}
+
+fn update_font_scalar<T: Clone>(
+    element: &sm::Element,
+    property: sm::StyleProperty,
+    inherited: &FontScalar<T>,
+    initial: &FontScalar<T>,
+    environment: FontScalarEnv,
+    parse: impl Fn(&sm::StyleDeclaration) -> Result<T, String>,
+) -> FontScalar<T> {
+    let declaration = match effective_style_declaration(
+        element,
+        property,
+        environment.viewport,
+        environment.color_scheme,
+    ) {
+        Ok(Some(declaration)) => declaration,
+        Ok(None) => return inherited.clone(),
+        Err(_) => {
+            return FontScalar::Unresolved;
+        }
+    };
+    match &declaration.value {
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("inherit") || value.eq_ignore_ascii_case("unset") =>
+        {
+            inherited.clone()
+        }
+        sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("initial") => {
+            initial.clone()
+        }
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("revert")
+                || value.eq_ignore_ascii_case("revert-layer") =>
+        {
+            FontScalar::Unresolved
+        }
+        sm::StyleValue::Unresolved { .. } => FontScalar::Unresolved,
+        _ => match parse(declaration) {
+            Ok(value) => FontScalar::Value(value, declaration.from.clone()),
+            Err(_) => FontScalar::Unresolved,
+        },
+    }
+}
+
+fn font_scalar_inheritance_update(
+    element: &sm::Element,
+    inherited: &FontScalarInheritance,
+    initial: &FontScalarInheritance,
+    environment: FontScalarEnv,
+) -> FontScalarInheritance {
+    FontScalarInheritance {
+        weight: update_font_scalar(
+            element,
+            sm::StyleProperty::FontWeight,
+            &inherited.weight,
+            &initial.weight,
+            environment,
+            |declaration| match &declaration.value {
+                sm::StyleValue::Number { value } if value.is_finite() => Ok(*value),
+                sm::StyleValue::Keyword { value } if value == "normal" => Ok(400.0),
+                sm::StyleValue::Keyword { value } if value == "bold" => Ok(700.0),
+                _ => Err("its computed value is not a proven numeric weight".to_owned()),
+            },
+        ),
+        font_size_px: update_font_scalar(
+            element,
+            sm::StyleProperty::FontSize,
+            &inherited.font_size_px,
+            &initial.font_size_px,
+            environment,
+            |declaration| {
+                if let Some(evidence) = &declaration.font_size_evidence
+                    && evidence.computed_px.is_finite()
+                    && evidence.computed_px >= 0.0
                 {
-                    continue;
+                    return Ok(evidence.computed_px);
                 }
-                let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value else {
-                    continue;
-                };
-                if reason != "CSS custom property depends on the element cascade environment"
-                    || !text.contains("var(")
-                {
-                    continue;
-                }
-                let Some(css) = style_css_property(declaration.property) else {
-                    continue;
-                };
-                let inset = matches!(css, "top" | "bottom" | "left" | "right");
-                let text_property = matches!(css, "font-weight" | "font-family" | "color");
-                if !inset
-                    && !text_property
-                    && !matches!(
-                        css,
-                        "height"
-                            | "width"
-                            | "min-height"
-                            | "max-height"
-                            | "min-width"
-                            | "max-width"
-                    )
-                {
-                    continue;
-                }
-                if css_animation_may_override(
-                    table,
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
-                    settled_execution,
-                    css,
-                ) {
-                    continue;
-                }
-                let Substitution::Value {
-                    text, standalone, ..
-                } = substitute_vars(
-                    text,
-                    table,
-                    tree,
-                    element_index,
-                    viewport,
-                    color_scheme,
-                    &mut BTreeSet::new(),
-                    0,
-                )
-                else {
-                    continue;
-                };
-                if text_property {
-                    if standalone && let Some(value) = inline_text_value(css, &text) {
-                        declaration.value = value;
-                    }
-                } else if let Some(length) = dui_css::value::numeric_length(&text)
-                    && (inset || length.value >= 0.0)
-                {
-                    declaration.value = sm::StyleValue::Length {
-                        value: length.value,
-                        unit: length.unit,
-                    };
-                }
-            }
-            let inline_properties: Vec<(sm::StyleProperty, bool)> = element
-                .style
-                .iter()
-                .filter(|declaration| {
-                    declaration.from.syntax == sm::StyleSyntax::Inline
-                        && declaration.when.is_none()
-                        && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
-                })
-                .map(|declaration| (declaration.property, declaration.important == Some(true)))
-                .collect();
-            let mut additions = Vec::new();
-            for (property, inline_important) in inline_properties {
-                let Some((reference, css_property)) = inferred_reference(property) else {
-                    continue;
-                };
-                let rule_ids =
-                    inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
-                if rule_ids.is_empty() {
-                    continue;
-                }
-                let decide = |property| {
-                    decide_declaration(
-                        table,
-                        direction_rule_ids.clone(),
-                        writing_mode_rule_ids.clone(),
-                        property,
-                        &reference,
-                        Some(rule_ids.clone()),
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
-                        settled_execution,
-                    )
-                };
-                let mut decision = decide(property);
-                let mut winner_property = property;
-                // An absent projection can mean the competing rule uses the
-                // other grid representation. Compare its actual priority
-                // before discarding either inline value.
-                if matches!(decision, Decision::Absent) && css_property == "grid-template-columns" {
-                    let other = if property == sm::StyleProperty::GridTemplateColumns {
-                        sm::StyleProperty::GridColumnMinimum
-                    } else {
-                        sm::StyleProperty::GridTemplateColumns
-                    };
-                    let alternative = decide(other);
-                    if let Decision::Winner { value, .. } = &alternative
-                        && dui_css::properties::grid_column_projection(value) == Some(other)
-                    {
-                        decision = alternative;
-                        winner_property = other;
-                    }
-                }
-                let inline_wins = match &decision {
-                    Decision::Absent => true,
-                    Decision::Winner { .. } => {
-                        !winner_is_important(table, tree.table_identity, &decision)
-                            || (inline_important
-                                && !winner_is_user_agent_important(
-                                    table,
-                                    tree.table_identity,
-                                    &decision,
-                                ))
-                    }
-                    Decision::Unresolved { .. } => !important_element_attached_challenger(
-                        table,
-                        &rule_ids,
-                        &css_property,
-                        inline_important,
-                        tree,
-                        element_index,
-                        viewport,
-                        color_scheme,
+                match declaration.value {
+                    sm::StyleValue::Length {
+                        value,
+                        unit: sm::LengthUnit::Px | sm::LengthUnit::Dp,
+                    } if value.is_finite() && value >= 0.0 => Ok(value),
+                    sm::StyleValue::Length {
+                        value,
+                        unit: sm::LengthUnit::Pt,
+                    } if value.is_finite() && value >= 0.0 => Ok(value * 96.0 / 72.0),
+                    _ => Err(
+                        "the computed font size does not have proven CSS-pixel evidence".to_owned(),
                     ),
-                };
-                if inline_wins {
-                    continue;
                 }
-                match decision {
-                    Decision::Winner { value, from, .. } => {
-                        if winner_property != property {
-                            element.style.retain(|d| {
-                                d.property != property
-                                    || d.from.syntax != sm::StyleSyntax::Inline
-                                    || d.when.is_some()
-                            });
-                            if element.style.iter().any(|d| {
-                                d.property == winner_property
-                                    && d.when.is_none()
-                                    && d.from == from
-                                    && d.value == value
-                            }) {
-                                continue;
-                            }
-                        }
-                        additions.push(sm::StyleDeclaration {
-                            important: None,
-                            property: winner_property,
-                            value,
-                            when: None,
-                            provenance: None,
-                            cascade: None,
-                            font_size_evidence: None,
-                            from,
-                        });
-                    }
-                    Decision::Unresolved {
-                        reason,
-                        winner_from,
-                        ..
-                    } => {
-                        let (text, from) = if let Some(winner_from) = winner_from {
-                            (winner_from.text.clone(), winner_from)
-                        } else {
-                            (
-                                format!("{css_property}: unproven cascade winner"),
-                                sm::StyleSource {
-                                    syntax: sm::StyleSyntax::Stylesheet,
-                                    text: css_property.clone(),
-                                    location: element.location.clone(),
-                                },
-                            )
-                        };
-                        additions.push(sm::StyleDeclaration {
-                            important: None,
-                            property,
-                            value: sm::StyleValue::Unresolved {
-                                text,
-                                reason,
-                                refinement: None,
-                            },
-                            when: None,
-                            provenance: None,
-                            cascade: None,
-                            font_size_evidence: None,
-                            from,
-                        });
-                    }
-                    Decision::Absent => {}
-                }
+            },
+        ),
+        italic: update_font_scalar(
+            element,
+            sm::StyleProperty::FontStyle,
+            &inherited.italic,
+            &initial.italic,
+            environment,
+            |declaration| match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "normal" => Ok(false),
+                sm::StyleValue::Keyword { value } if value == "italic" => Ok(true),
+                _ => Err(
+                    "oblique angles are not represented in the current font-style model".to_owned(),
+                ),
+            },
+        ),
+        letter_spacing_nonzero: update_font_scalar(
+            element,
+            sm::StyleProperty::LetterSpacing,
+            &inherited.letter_spacing_nonzero,
+            &initial.letter_spacing_nonzero,
+            environment,
+            |declaration| match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "normal" => Ok(false),
+                sm::StyleValue::Length { value, .. } if value.is_finite() => Ok(*value != 0.0),
+                _ => Err("its computed value is not a proven length or `normal`".to_owned()),
+            },
+        ),
+    }
+}
+
+fn compose_font_features(
+    element: &sm::Element,
+    states: &[BTreeMap<&'static str, FontInputState>],
+    element_index: usize,
+    scalars: &FontScalarInheritance,
+) -> Option<(sm::StyleValue, sm::StyleSource)> {
+    const ORDER: [&str; 8] = [
+        "font-kerning",
+        "font-variant-ligatures",
+        "font-variant-position",
+        "font-variant-caps",
+        "font-variant-numeric",
+        "font-variant-alternates",
+        "font-variant-east-asian",
+        "font-variant-emoji",
+    ];
+    let state = states.get(element_index)?;
+    let mut entries = BTreeMap::<String, u32>::new();
+    let mut primary_source: Option<sm::StyleSource> = None;
+    let mut problem: Option<(String, Option<sm::StyleSource>)> = None;
+    for css_property in ORDER {
+        let Some(input) = state.get(css_property) else {
+            continue;
+        };
+        let (value, from) = match input {
+            FontInputState::Value { value, from } => (value, from),
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+                continue;
             }
-            element.style.extend(additions);
+        };
+        match (css_property, value) {
+            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "auto" => {}
+            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "normal" => {
+                insert_feature_settings(
+                    &mut entries,
+                    &mut primary_source,
+                    &[sm::FontFeatureSetting {
+                        tag: "kern".into(),
+                        value: 1,
+                    }],
+                    from,
+                );
+            }
+            ("font-kerning", sm::StyleValue::Keyword { value }) if value == "none" => {
+                insert_feature_settings(
+                    &mut entries,
+                    &mut primary_source,
+                    &[sm::FontFeatureSetting {
+                        tag: "kern".into(),
+                        value: 0,
+                    }],
+                    from,
+                );
+            }
+            ("font-variant-emoji", sm::StyleValue::Keyword { value }) if value == "normal" => {}
+            ("font-variant-emoji", sm::StyleValue::Keyword { value }) => {
+                problem = Some(feature_input_problem(
+                    css_property,
+                    format!(
+                        "`{value}` selects text or emoji presentation outside the OpenType feature model"
+                    ),
+                    Some(from.clone()),
+                ));
+            }
+            (_, sm::StyleValue::Keyword { value }) if value == "normal" => {}
+            (_, sm::StyleValue::FontFeatures { settings }) => {
+                insert_feature_settings(&mut entries, &mut primary_source, settings, from);
+            }
+            _ => {
+                problem = Some(feature_input_problem(
+                    css_property,
+                    "the input value is not a resolved feature map or `normal`",
+                    Some(from.clone()),
+                ));
+            }
+        }
+    }
+
+    // CSS Fonts 4 §7.2: letter-spacing is not normal disables every ligature
+    // feature, at the high-level precedence step before font-variant-alternates.
+    match &scalars.letter_spacing_nonzero {
+        FontScalar::Value(true, from) => {
+            insert_feature_settings(
+                &mut entries,
+                &mut primary_source,
+                &[
+                    sm::FontFeatureSetting {
+                        tag: "liga".into(),
+                        value: 0,
+                    },
+                    sm::FontFeatureSetting {
+                        tag: "clig".into(),
+                        value: 0,
+                    },
+                    sm::FontFeatureSetting {
+                        tag: "dlig".into(),
+                        value: 0,
+                    },
+                    sm::FontFeatureSetting {
+                        tag: "hlig".into(),
+                        value: 0,
+                    },
+                ],
+                from,
+            );
+        }
+        FontScalar::Value(false, _) => {}
+        // Ligature disabling is a projection of the letter-spacing scalar. When the
+        // scalar is unresolved its own letterSpacing declaration already degrades
+        // measurement; no separate union error is fabricated.
+        FontScalar::Unresolved => {}
+    }
+
+    // CSS Fonts 4 §7.2 gives low-level font-feature-settings precedence over
+    // every high-level and letter-spacing feature input. Apply it last in the
+    // tag-keyed map.
+    if let Some(input) = state.get("font-feature-settings") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::FontFeatures { settings },
+                from,
+            } => insert_feature_settings(&mut entries, &mut primary_source, settings, from),
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if value == "normal" => {}
+            FontInputState::Value { from, .. } => {
+                problem = Some(feature_input_problem(
+                    "font-feature-settings",
+                    "the input value is not a resolved feature map or `normal`",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    if entries.is_empty() && problem.is_none() {
+        return None;
+    }
+    let source = problem
+        .as_ref()
+        .and_then(|(_, from)| from.clone())
+        .or_else(|| primary_source.clone())
+        .unwrap_or_else(|| font_composition_fallback_source(element, "font features: initial"));
+    if let Some((reason, from)) = problem {
+        let settings = entries
+            .iter()
+            .map(|(tag, value)| sm::FontFeatureSetting {
+                tag: tag.clone(),
+                value: *value,
+            })
+            .collect::<Vec<_>>();
+        return Some((
+            sm::StyleValue::Unresolved {
+                text: from
+                    .as_ref()
+                    .map(|from| from.text.clone())
+                    .unwrap_or_else(|| "font features".into()),
+                reason,
+                refinement: (!settings.is_empty())
+                    .then(|| Box::new(sm::StyleValue::FontFeatures { settings })),
+            },
+            from.unwrap_or(source),
+        ));
+    }
+    Some((
+        sm::StyleValue::FontFeatures {
+            settings: entries
+                .into_iter()
+                .map(|(tag, value)| sm::FontFeatureSetting { tag, value })
+                .collect(),
+        },
+        source,
+    ))
+}
+
+fn axis_input_problem(
+    css_property: &str,
+    reason: impl Into<String>,
+    from: Option<sm::StyleSource>,
+) -> (String, Option<sm::StyleSource>) {
+    (
+        format!(
+            "{css_property} could not be composed into font variation axes: {}",
+            reason.into()
+        ),
+        from,
+    )
+}
+
+fn insert_variation_axes(
+    entries: &mut BTreeMap<String, (f64, sm::FontVariationAxisOrigin)>,
+    primary_source: &mut Option<sm::StyleSource>,
+    axes: &[sm::FontVariationAxis],
+    from: &sm::StyleSource,
+) {
+    if axes.is_empty() {
+        return;
+    }
+    for axis in axes {
+        entries.insert(axis.tag.clone(), (axis.value, axis.origin));
+    }
+    *primary_source = Some(from.clone());
+}
+
+fn compose_font_variation_axes(
+    element: &sm::Element,
+    states: &[BTreeMap<&'static str, FontInputState>],
+    element_index: usize,
+    scalars: &FontScalarInheritance,
+) -> Option<(sm::StyleValue, sm::StyleSource)> {
+    let state = states.get(element_index)?;
+    let mut entries = BTreeMap::<String, (f64, sm::FontVariationAxisOrigin)>::new();
+    let mut primary_source: Option<sm::StyleSource> = None;
+    let mut problem: Option<(String, Option<sm::StyleSource>)> = None;
+
+    match &scalars.weight {
+        FontScalar::Value(value, from) => insert_variation_axes(
+            &mut entries,
+            &mut primary_source,
+            &[sm::FontVariationAxis {
+                tag: "wght".into(),
+                value: *value,
+                origin: sm::FontVariationAxisOrigin::FontMatching,
+            }],
+            from,
+        ),
+        // The unresolved font-weight scalar already degrades measurement through its
+        // own fontWeight declaration. The wght axis is only its projection, so the
+        // axis stays absent instead of double-poisoning the element and every
+        // descendant inheriting the scalar.
+        FontScalar::Unresolved => {}
+    }
+
+    if let Some(input) = state.get("font-width") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::FontVariationAxes { axes },
+                from,
+            } => insert_variation_axes(&mut entries, &mut primary_source, axes, from),
+            FontInputState::Value { from, .. } => {
+                problem = Some(axis_input_problem(
+                    "font-width",
+                    "the input value is not a resolved width axis",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    match &scalars.italic {
+        FontScalar::Value(true, from) => insert_variation_axes(
+            &mut entries,
+            &mut primary_source,
+            &[sm::FontVariationAxis {
+                tag: "ital".into(),
+                value: 1.0,
+                origin: sm::FontVariationAxisOrigin::FontMatching,
+            }],
+            from,
+        ),
+        FontScalar::Value(false, _) => {}
+        // Same projection rule as font-weight: the unresolved font-style scalar is
+        // already recorded through its own declaration.
+        FontScalar::Unresolved => {}
+    }
+
+    if let Some(input) = state.get("font-optical-sizing") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                from,
+            } if value == "none" => {
+                let _ = from;
+            }
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                from,
+            } if value == "auto" => match &scalars.font_size_px {
+                FontScalar::Value(size, _) => insert_variation_axes(
+                    &mut entries,
+                    &mut primary_source,
+                    &[sm::FontVariationAxis {
+                        tag: "opsz".into(),
+                        value: *size,
+                        origin: sm::FontVariationAxisOrigin::OpticalSizing,
+                    }],
+                    from,
+                ),
+                // The opsz axis value is a projection of the computed font size.
+                // Its uncertainty already degrades measurement through the fontSize
+                // declaration itself, so no separate union error is fabricated.
+                FontScalar::Unresolved => {
+                    let _ = from;
+                }
+            },
+            FontInputState::Value { from, .. } => {
+                problem = Some(axis_input_problem(
+                    "font-optical-sizing",
+                    "the input value is not `auto` or `none`",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    if let Some(input) = state.get("font-variation-settings") {
+        match input {
+            FontInputState::Value {
+                value: sm::StyleValue::FontVariationAxes { axes },
+                from,
+            } => insert_variation_axes(&mut entries, &mut primary_source, axes, from),
+            FontInputState::Value {
+                value: sm::StyleValue::Keyword { value },
+                ..
+            } if value == "normal" => {}
+            FontInputState::Value { from, .. } => {
+                problem = Some(axis_input_problem(
+                    "font-variation-settings",
+                    "the input value is not a resolved axis map or `normal`",
+                    Some(from.clone()),
+                ));
+            }
+            FontInputState::Unresolved { reason, from } => {
+                problem = Some((reason.clone(), from.clone()));
+            }
+        }
+    }
+
+    if entries.is_empty() && problem.is_none() {
+        return None;
+    }
+    let source = problem
+        .as_ref()
+        .and_then(|(_, from)| from.clone())
+        .or_else(|| primary_source.clone())
+        .unwrap_or_else(|| {
+            font_composition_fallback_source(element, "font variation axes: initial")
+        });
+    let axes = entries
+        .iter()
+        .map(|(tag, (value, origin))| sm::FontVariationAxis {
+            tag: tag.clone(),
+            value: *value,
+            origin: *origin,
+        })
+        .collect::<Vec<_>>();
+    if let Some((reason, from)) = problem {
+        return Some((
+            sm::StyleValue::Unresolved {
+                text: from
+                    .as_ref()
+                    .map(|from| from.text.clone())
+                    .unwrap_or_else(|| "font variation axes".into()),
+                reason,
+                refinement: (!axes.is_empty())
+                    .then(|| Box::new(sm::StyleValue::FontVariationAxes { axes })),
+            },
+            from.unwrap_or(source),
+        ));
+    }
+    Some((sm::StyleValue::FontVariationAxes { axes }, source))
+}
+
+fn handled_font_input_key(key: &str) -> bool {
+    key == "font-variant" || FONT_SHAPING_INPUT_PROPERTIES.contains(&key)
+}
+
+/// Model properties one CSS spelling feeds through the font-shaping union resolution
+/// of CSS Fonts 4 §6–7. This is evidence-only query data for support reporting: the
+/// resolution pass composes the union maps from these inputs, but the cascade winner
+/// machinery must not project them, so they stay out of the cascade mapping registry.
+pub(crate) fn font_shaping_model_properties_for_css_property(
+    css_property: &str,
+) -> Vec<sm::StyleProperty> {
+    use sm::StyleProperty as P;
+    let key = match normalize_font_input_key(css_property) {
+        Some(key) => key,
+        None => return Vec::new(),
+    };
+    match key.as_str() {
+        "font-feature-settings"
+        | "font-kerning"
+        | "font-variant"
+        | "font-variant-ligatures"
+        | "font-variant-position"
+        | "font-variant-caps"
+        | "font-variant-numeric"
+        | "font-variant-alternates"
+        | "font-variant-east-asian"
+        | "font-variant-emoji" => {
+            vec![P::FontFeatures]
+        }
+        "font-variation-settings" | "font-optical-sizing" | "font-width" => {
+            vec![P::FontVariationAxes]
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn font_input_key_from_text(text: &str) -> Option<String> {
+    let (key, _) = text.split_once(':')?;
+    normalize_font_input_key(key).filter(|key| handled_font_input_key(key))
+}
+
+fn clean_font_shaping_extraction_evidence(element: &mut sm::Element) {
+    element.unmodeled_style.retain(|style| {
+        !handled_font_input_key(&normalize_font_input_key(&style.css_property).unwrap_or_default())
+    });
+    element.unresolved_style.retain(|style| {
+        if let Some(css_property) = &style.css_property
+            && normalize_font_input_key(css_property)
+                .as_deref()
+                .is_some_and(handled_font_input_key)
+        {
+            return false;
+        }
+        font_input_key_from_text(&style.text).is_none()
+    });
+}
+
+fn font_style_declaration(
+    property: sm::StyleProperty,
+    value: sm::StyleValue,
+    from: sm::StyleSource,
+) -> sm::StyleDeclaration {
+    sm::StyleDeclaration {
+        important: None,
+        property,
+        value,
+        when: None,
+        provenance: None,
+        cascade: None,
+        font_size_evidence: None,
+        from,
+    }
+}
+
+fn initial_font_scalars(tree: &ElementTree, initial_font_size: f64) -> FontScalarInheritance {
+    FontScalarInheritance {
+        weight: FontScalar::Value(400.0, inherited_initial_source("font-weight", tree)),
+        font_size_px: FontScalar::Value(
+            initial_font_size,
+            inherited_initial_source("font-size", tree),
+        ),
+        italic: FontScalar::Value(false, inherited_initial_source("font-style", tree)),
+        letter_spacing_nonzero: FontScalar::Value(
+            false,
+            inherited_initial_source("letter-spacing", tree),
+        ),
+    }
+}
+
+/// Whether text is shaped directly under this element's own style: a literal text
+/// child, generated ::before/::after content, or loose text inside a transparent
+/// wrapper. Descendant elements recompose their own shaping unions, so their text
+/// never depends on this element's declarations. An unresolved union value on an
+/// element without such text cannot change any measurement, so emitting it would
+/// only degrade geometry evidence that font shaping never influenced.
+fn element_shapes_own_text(element: &sm::Element) -> bool {
+    fn loose_text(node: &sm::Node) -> bool {
+        match node {
+            sm::Node::Text(_) => true,
+            sm::Node::Element(_) => false,
+            other => other.children().into_iter().any(loose_text),
+        }
+    }
+    element.generated_text.is_some() || element.children.iter().any(loose_text)
+}
+
+fn apply_font_shaping_resolution_node(
+    node: &mut sm::Node,
+    states: &[BTreeMap<&'static str, FontInputState>],
+    tree: &ElementTree,
+    inherited_scalars: &FontScalarInheritance,
+    initial_scalars: &FontScalarInheritance,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) {
+    let mut element_scalars = None;
+    if let sm::Node::Element(element) = node
+        && tree.by_id.contains_key(&element.id)
+    {
+        element_scalars = Some(font_scalar_inheritance_update(
+            element,
+            inherited_scalars,
+            initial_scalars,
+            FontScalarEnv {
+                viewport,
+                color_scheme,
+            },
+        ));
+    }
+    let child_scalars = element_scalars.as_ref().unwrap_or(inherited_scalars);
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        let features = compose_font_features(element, states, element_index, child_scalars);
+        let axes = compose_font_variation_axes(element, states, element_index, child_scalars);
+        element.style.retain(|declaration| {
+            !matches!(
+                declaration.property,
+                sm::StyleProperty::FontFeatures | sm::StyleProperty::FontVariationAxes
+            )
+        });
+        clean_font_shaping_extraction_evidence(element);
+        let text_shaped = element_shapes_own_text(element);
+        if let Some((value, from)) = features
+            && (text_shaped || !matches!(value, sm::StyleValue::Unresolved { .. }))
+        {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontFeatures,
+                value,
+                from,
+            ));
+        }
+        if let Some((value, from)) = axes
+            && (text_shaped || !matches!(value, sm::StyleValue::Unresolved { .. }))
+        {
+            element.style.push(font_style_declaration(
+                sm::StyleProperty::FontVariationAxes,
+                value,
+                from,
+            ));
         }
     }
     for child in node.children_mut() {
-        apply_inline_cascade_competition(
+        apply_font_shaping_resolution_node(
             child,
-            table,
-            direction_rule_ids.clone(),
-            writing_mode_rule_ids.clone(),
+            states,
             tree,
+            child_scalars,
+            initial_scalars,
             viewport,
             color_scheme,
-            settled_execution,
         );
+    }
+}
+
+struct InlineCascadeCompetitionCtx<'a> {
+    table: &'a sm::BuiltCssCascade,
+    direction_rule_ids: BTreeSet<String>,
+    writing_mode_rule_ids: BTreeSet<String>,
+    tree: &'a ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    settled_execution: bool,
+}
+
+fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>) {
+    let InlineCascadeCompetitionCtx {
+        table,
+        direction_rule_ids,
+        writing_mode_rule_ids,
+        tree,
+        viewport,
+        color_scheme,
+        settled_execution,
+    } = ctx;
+    let (table, tree, viewport, color_scheme, settled_execution) =
+        (*table, *tree, *viewport, *color_scheme, *settled_execution);
+    if let sm::Node::Element(element) = node
+        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    {
+        // The inline declaration uses the same inherited custom-property
+        // environment as a stylesheet winner. Resolve supported values
+        // before the existing !important competition and unknown-sheet checks.
+        for declaration in &mut element.style {
+            if declaration.from.syntax != sm::StyleSyntax::Inline
+                || declaration.when.is_some()
+                || !table.unknown_sheets.is_empty()
+            {
+                continue;
+            }
+            let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value else {
+                continue;
+            };
+            if reason != "CSS custom property depends on the element cascade environment"
+                || !text.contains("var(")
+            {
+                continue;
+            }
+            let Some(css) = style_css_property(declaration.property) else {
+                continue;
+            };
+            let inset = matches!(css, "top" | "bottom" | "left" | "right");
+            let text_property = matches!(css, "font-weight" | "font-family" | "color");
+            if !inset
+                && !text_property
+                && !matches!(
+                    css,
+                    "height" | "width" | "min-height" | "max-height" | "min-width" | "max-width"
+                )
+            {
+                continue;
+            }
+            if css_animation_may_override(
+                table,
+                tree,
+                element_index,
+                viewport,
+                color_scheme,
+                settled_execution,
+                css,
+            ) {
+                continue;
+            }
+            let Substitution::Value {
+                text, standalone, ..
+            } = substitute_vars(
+                text,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                &mut BTreeSet::new(),
+                0,
+            )
+            else {
+                continue;
+            };
+            if text_property {
+                if standalone && let Some(value) = inline_text_value(css, &text) {
+                    declaration.value = value;
+                }
+            } else if let Some(length) = dui_css::value::numeric_length(&text)
+                && (inset || length.value >= 0.0)
+            {
+                declaration.value = sm::StyleValue::Length {
+                    value: length.value,
+                    unit: length.unit,
+                };
+            }
+        }
+        let inline_properties: Vec<(sm::StyleProperty, bool)> = element
+            .style
+            .iter()
+            .filter(|declaration| {
+                declaration.from.syntax == sm::StyleSyntax::Inline
+                    && declaration.when.is_none()
+                    && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+            })
+            .map(|declaration| (declaration.property, declaration.important == Some(true)))
+            .collect();
+        let mut additions = Vec::new();
+        for (property, inline_important) in inline_properties {
+            let Some((reference, css_property)) = inferred_reference(property) else {
+                continue;
+            };
+            let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+            if rule_ids.is_empty() {
+                continue;
+            }
+            let decide = |property| {
+                decide_declaration(
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
+                    direction_rule_ids.clone(),
+                    writing_mode_rule_ids.clone(),
+                    property,
+                    &reference,
+                    Some(rule_ids.clone()),
+                    settled_execution,
+                )
+            };
+            let mut decision = decide(property);
+            let mut winner_property = property;
+            // An absent projection can mean the competing rule uses the
+            // other grid representation. Compare its actual priority
+            // before discarding either inline value.
+            if matches!(decision, Decision::Absent) && css_property == "grid-template-columns" {
+                let other = if property == sm::StyleProperty::GridTemplateColumns {
+                    sm::StyleProperty::GridColumnMinimum
+                } else {
+                    sm::StyleProperty::GridTemplateColumns
+                };
+                let alternative = decide(other);
+                if let Decision::Winner { value, .. } = &alternative
+                    && dui_css::properties::grid_column_projection(value) == Some(other)
+                {
+                    decision = alternative;
+                    winner_property = other;
+                }
+            }
+            let inline_wins = match &decision {
+                Decision::Absent => true,
+                Decision::Winner { .. } => {
+                    !winner_is_important(table, tree.table_identity, &decision)
+                        || (inline_important
+                            && !winner_is_user_agent_important(
+                                table,
+                                tree.table_identity,
+                                &decision,
+                            ))
+                }
+                Decision::Unresolved { .. } => !important_element_attached_challenger(
+                    table,
+                    &rule_ids,
+                    &css_property,
+                    inline_important,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                ),
+            };
+            if inline_wins {
+                continue;
+            }
+            match decision {
+                Decision::Winner { value, from, .. } => {
+                    if winner_property != property {
+                        element.style.retain(|d| {
+                            d.property != property
+                                || d.from.syntax != sm::StyleSyntax::Inline
+                                || d.when.is_some()
+                        });
+                        if element.style.iter().any(|d| {
+                            d.property == winner_property
+                                && d.when.is_none()
+                                && d.from == from
+                                && d.value == value
+                        }) {
+                            continue;
+                        }
+                    }
+                    additions.push(sm::StyleDeclaration {
+                        important: None,
+                        property: winner_property,
+                        value,
+                        when: None,
+                        provenance: None,
+                        cascade: None,
+                        font_size_evidence: None,
+                        from,
+                    });
+                }
+                Decision::Unresolved {
+                    reason,
+                    winner_from,
+                    ..
+                } => {
+                    let (text, from) = if let Some(winner_from) = winner_from {
+                        (winner_from.text.clone(), winner_from)
+                    } else {
+                        (
+                            format!("{css_property}: unproven cascade winner"),
+                            sm::StyleSource {
+                                syntax: sm::StyleSyntax::Stylesheet,
+                                text: css_property.clone(),
+                                location: element.location.clone(),
+                            },
+                        )
+                    };
+                    additions.push(sm::StyleDeclaration {
+                        important: None,
+                        property,
+                        value: sm::StyleValue::Unresolved {
+                            text,
+                            reason,
+                            refinement: None,
+                        },
+                        when: None,
+                        provenance: None,
+                        cascade: None,
+                        font_size_evidence: None,
+                        from,
+                    });
+                }
+                Decision::Absent => {}
+            }
+        }
+        element.style.extend(additions);
+    }
+    for child in node.children_mut() {
+        apply_inline_cascade_competition(child, ctx);
     }
 }
 
@@ -17522,25 +21292,45 @@ fn collect_undecided_container_rules(
     out
 }
 
-fn decide_with_merged_table(
-    root: &mut sm::Node,
-    source_model: &sm::SourceModel,
-    merged_table: sm::BuiltCssCascade,
+struct MergedTableCascadeOptions<'a> {
     complete_web_input: bool,
     viewport: Option<Viewport>,
     base_initial_font_size: f64,
     color_scheme: Option<sm::ColorScheme>,
-    dom_attrs_closed: &BTreeMap<String, bool>,
+    dom_attrs_closed: &'a BTreeMap<String, bool>,
     settled_execution: bool,
     font_minimums: Option<sm::FontSizeMinimums>,
-    proven_container_inline_sizes: &BTreeMap<String, f64>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
+    proven_container_inline_sizes: &'a BTreeMap<String, f64>,
+}
+
+fn decide_with_merged_table(
+    root: &mut sm::Node,
+    source_model: &sm::SourceModel,
+    merged_table: sm::BuiltCssCascade,
+    options: MergedTableCascadeOptions<'_>,
 ) -> BuiltCssCascadeReport {
+    let MergedTableCascadeOptions {
+        complete_web_input,
+        viewport,
+        base_initial_font_size,
+        color_scheme,
+        dom_attrs_closed,
+        settled_execution,
+        font_minimums,
+        scrollbar,
+        proven_container_inline_sizes,
+    } = options;
     let mut report = BuiltCssCascadeReport::default();
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);
-    let environment_key =
-        cascade_environment_key(viewport, color_scheme, proven_container_inline_sizes);
+    let environment_key = cascade_environment_key(
+        viewport,
+        color_scheme,
+        scrollbar.as_ref(),
+        proven_container_inline_sizes,
+    );
     let preserve_cross_round_decisions = LAST_DECISION_ENVIRONMENT.with(|environment| {
         environment.borrow().as_ref() == Some(&(table_id, environment_key.clone()))
     });
@@ -17556,6 +21346,7 @@ fn decide_with_merged_table(
         dom_attrs_closed,
         mount_ancestors,
         font_minimums,
+        scrollbar,
     );
     drop(source_index);
     tree.subject_index = Some(SubjectIndex::new(table));
@@ -17611,18 +21402,20 @@ fn decide_with_merged_table(
     completion_properties.extend(tree_presentation_properties(&tree));
     collect_decisions(
         root,
-        table,
-        &completion_properties,
-        direction_rule_ids.clone(),
-        writing_mode_rule_ids.clone(),
-        &tree,
-        viewport,
-        color_scheme,
-        &mut decisions,
-        &mut report.rows,
-        &mut counts,
-        &mut residue,
-        settled_execution,
+        &mut CollectDecisionsCtx {
+            table,
+            completion_properties: &completion_properties,
+            direction_rule_ids: direction_rule_ids.clone(),
+            writing_mode_rule_ids: writing_mode_rule_ids.clone(),
+            tree: &tree,
+            viewport,
+            color_scheme,
+            decisions: &mut decisions,
+            rows: &mut report.rows,
+            counts: &mut counts,
+            residue: &mut residue,
+            settled_execution,
+        },
     );
     collect_user_agent_decisions(
         root,
@@ -17640,13 +21433,15 @@ fn decide_with_merged_table(
     apply_decisions(root, &decisions);
     apply_inline_cascade_competition(
         root,
-        table,
-        direction_rule_ids.clone(),
-        writing_mode_rule_ids.clone(),
-        &tree,
-        viewport,
-        color_scheme,
-        settled_execution,
+        &InlineCascadeCompetitionCtx {
+            table,
+            direction_rule_ids: direction_rule_ids.clone(),
+            writing_mode_rule_ids: writing_mode_rule_ids.clone(),
+            tree: &tree,
+            viewport,
+            color_scheme,
+            settled_execution,
+        },
     );
     let unmodeled_props: Vec<(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)> =
         unmodeled_css_properties(table)
@@ -17687,10 +21482,12 @@ fn decide_with_merged_table(
         table,
         &tree,
         source_model,
-        viewport,
-        base_initial_font_size,
-        color_scheme,
-        font_minimums,
+        CascadeEnv {
+            viewport,
+            base_initial_font_size,
+            color_scheme,
+            font_minimums,
+        },
     );
     let initial_text_align = inherited
         .get(&sm::StyleProperty::TextAlign)
@@ -17718,13 +21515,6 @@ fn decide_with_merged_table(
         color_scheme,
         &mut wrapping,
     );
-    if table.unknown_sheets.is_empty()
-        && unmodeled_props
-            .iter()
-            .any(|(property, _, _)| property == "grid-template-areas")
-    {
-        grid_areas::apply(root, &mut unmodeled_decisions);
-    }
     apply_unmodeled_decisions(
         root,
         &unmodeled_decisions,
@@ -17732,6 +21522,32 @@ fn decide_with_merged_table(
         &mut report.unmodeled_winners_by_property,
         &mut report.elements_degraded_by_unmodeled,
     );
+    if web_document_input(source_model) {
+        let font_inline_evidence = collect_font_inline_evidence(root, &tree);
+        let font_states = compute_font_input_states(
+            table,
+            &tree,
+            &font_inline_evidence,
+            viewport,
+            color_scheme,
+            settled_execution,
+            complete_web_input
+                && applicable_unknown_sheets(table, viewport, color_scheme).is_empty(),
+        );
+        let initial_scalars = initial_font_scalars(
+            &tree,
+            initial_root_font_size(source_model, viewport, base_initial_font_size),
+        );
+        apply_font_shaping_resolution_node(
+            root,
+            &font_states,
+            &tree,
+            &initial_scalars,
+            &initial_scalars,
+            viewport,
+            color_scheme,
+        );
+    }
     // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
     // block container with `maxLines`; every other legacy box stays unresolved.
     line_clamp::apply(root, false);
@@ -17757,22 +21573,25 @@ fn decide_with_merged_table(
         };
         let candidates = inferred_candidate_rule_ids(table, tree.table_identity, &css);
         let decision = decide_declaration(
-            table,
+            ElementCascadeCtx {
+                table,
+                tree: &tree,
+                element: index,
+                viewport,
+                color_scheme,
+            },
             direction_rule_ids.clone(),
             writing_mode_rule_ids.clone(),
             property,
             &reference,
             Some(candidates),
-            &tree,
-            index,
-            viewport,
-            color_scheme,
             settled_execution,
         );
         match decision {
             Decision::Winner { value, .. }
                 if accepts_style_value(property, &value)
-                    || border_width_keyword_value(property, &value) =>
+                    || border_width_keyword_value(property, &value)
+                    || outline_width_keyword_value(property, &value) =>
             {
                 ComputedValueProjection::Value(value)
             }
@@ -17783,18 +21602,21 @@ fn decide_with_merged_table(
     resolve_explicit_inherit_node(root, None, &proven_default, viewport, color_scheme);
     compose_grid_placement_node(root);
     compute_border_widths_node(root, viewport, color_scheme);
+    compute_outline_widths_node(root);
     let unknown_sheets = applicable_unknown_sheets(table, viewport, color_scheme);
     if !unknown_sheets.is_empty() {
         degrade_element_attached_declarations(
             root,
-            &unknown_sheets,
-            table,
-            &tree,
-            viewport,
-            color_scheme,
-            &mut report.rows,
-            &mut counts,
-            &mut residue,
+            &mut DegradeAttachedCtx {
+                sheets: &unknown_sheets,
+                table,
+                tree: &tree,
+                viewport,
+                color_scheme,
+                rows: &mut report.rows,
+                counts: &mut counts,
+                residue: &mut residue,
+            },
         );
     }
     if complete_web_input && unknown_sheets.is_empty() {
@@ -17802,6 +21624,7 @@ fn decide_with_merged_table(
             generated::apply(root, table, &tree, viewport, color_scheme);
         report.possible_quote_content_elements = quote_elements;
         report.quote_content_unknown = quote_unknown;
+        marker::apply(root, table, &tree, viewport, color_scheme);
     } else {
         report.quote_content_unknown = true;
     }
@@ -17845,22 +21668,35 @@ fn user_agent_important_could_apply(
     })
 }
 
+struct DegradeAttachedCtx<'a> {
+    sheets: &'a [&'a sm::BuiltCssUnknownSheet],
+    table: &'a sm::BuiltCssCascade,
+    tree: &'a ElementTree,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+    rows: &'a mut Vec<BuiltCssCascadeRowReport>,
+    counts: &'a mut (u64, u64, u64),
+    residue: &'a mut BTreeMap<String, u64>,
+}
+
 /// Element-attached declarations (the `style` attribute) and presentation hints never
 /// pass through the rule-table proof, but an unknown sheet's `!important` rules
 /// outrank element-attached normal declarations. An element-attached important
 /// declaration outranks every author declaration, so only a user-agent important
 /// candidate that cannot be ruled out keeps it unresolved (CSS Cascade 5 §6.1).
-fn degrade_element_attached_declarations(
-    node: &mut sm::Node,
-    sheets: &[&sm::BuiltCssUnknownSheet],
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-    rows: &mut Vec<BuiltCssCascadeRowReport>,
-    counts: &mut (u64, u64, u64),
-    residue: &mut BTreeMap<String, u64>,
-) {
+fn degrade_element_attached_declarations(node: &mut sm::Node, ctx: &mut DegradeAttachedCtx<'_>) {
+    let DegradeAttachedCtx {
+        sheets,
+        table,
+        tree,
+        viewport,
+        color_scheme,
+        rows,
+        counts,
+        residue,
+    } = ctx;
+    let (sheets, table, tree, viewport, color_scheme) =
+        (*sheets, *table, *tree, *viewport, *color_scheme);
     if let sm::Node::Element(element) = node {
         let element_index = tree.by_id.get(&element.id).copied();
         for declaration in &mut element.style {
@@ -17910,17 +21746,7 @@ fn degrade_element_attached_declarations(
         }
     }
     for child in node.children_mut() {
-        degrade_element_attached_declarations(
-            child,
-            sheets,
-            table,
-            tree,
-            viewport,
-            color_scheme,
-            rows,
-            counts,
-            residue,
-        );
+        degrade_element_attached_declarations(child, ctx);
     }
 }
 
@@ -18246,6 +22072,7 @@ fn mark_time_dependent(node: &mut sm::Node) -> u64 {
             .is_some_and(|value| value.as_str() == Some("timer"))
     {
         element.generated_text = None;
+        element.marker = None;
         for declaration in &mut element.style {
             if declaration.when.is_some()
                 || matches!(&declaration.value, sm::StyleValue::Unresolved { reason, .. } if reason == TIME_DEPENDENT_REASON)
@@ -18302,19 +22129,36 @@ fn mark_style_evidence_missing(node: &mut sm::Node) -> u64 {
     count
 }
 
+pub(crate) struct CascadeOptions<'a> {
+    pub(crate) component: &'a str,
+    pub(crate) viewport: Option<Viewport>,
+    pub(crate) base_initial_font_size: f64,
+    pub(crate) color_scheme: Option<sm::ColorScheme>,
+    pub(crate) dom_attrs_closed: &'a BTreeMap<String, bool>,
+    pub(crate) settled_execution: bool,
+    pub(crate) before_observer_delivery: bool,
+    pub(crate) font_minimums: Option<sm::FontSizeMinimums>,
+    pub(crate) scrollbar: Option<sm::ScrollbarEnvironment>,
+    pub(crate) proven_container_inline_sizes: &'a BTreeMap<String, f64>,
+}
+
 pub(crate) fn decide_built_css_cascade(
     root: &mut sm::Node,
     source_model: &sm::SourceModel,
-    component: &str,
-    viewport: Option<Viewport>,
-    base_initial_font_size: f64,
-    color_scheme: Option<sm::ColorScheme>,
-    dom_attrs_closed: &BTreeMap<String, bool>,
-    settled_execution: bool,
-    before_observer_delivery: bool,
-    font_minimums: Option<sm::FontSizeMinimums>,
-    proven_container_inline_sizes: &BTreeMap<String, f64>,
+    options: CascadeOptions<'_>,
 ) -> BuiltCssCascadeReport {
+    let CascadeOptions {
+        component,
+        viewport,
+        base_initial_font_size,
+        color_scheme,
+        dom_attrs_closed,
+        settled_execution,
+        before_observer_delivery,
+        font_minimums,
+        scrollbar,
+        proven_container_inline_sizes,
+    } = options;
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
         return BuiltCssCascadeReport::default();
@@ -18353,14 +22197,17 @@ pub(crate) fn decide_built_css_cascade(
         root,
         source_model,
         merged_table,
-        web_input && !missing_evidence,
-        viewport,
-        base_initial_font_size,
-        color_scheme,
-        dom_attrs_closed,
-        settled_execution && !before_observer_delivery,
-        font_minimums,
-        proven_container_inline_sizes,
+        MergedTableCascadeOptions {
+            complete_web_input: web_input && !missing_evidence,
+            viewport,
+            base_initial_font_size,
+            color_scheme,
+            dom_attrs_closed,
+            settled_execution: settled_execution && !before_observer_delivery,
+            font_minimums,
+            scrollbar,
+            proven_container_inline_sizes,
+        },
     );
     report.unknown_sheet_count = unknown_sheet_count;
     if web_input {
@@ -18677,6 +22524,7 @@ mod cascade_determinism_tests {
             evaluation_scope: next_evaluation_scope(),
             container_inline_sizes: std::collections::BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
             execution_quiet_ms: None,
         }
     }
@@ -19231,6 +23079,111 @@ mod cascade_determinism_tests {
         }
     }
 
+    #[test]
+    fn object_fit_and_position_reach_the_expanded_style() {
+        let style = expanded_declaration_style(&[
+            ("object-fit", "cover", false),
+            ("object-position", "right 10px bottom 20px", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::ReplacedContentFit
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "cover")
+            }),
+            "missing replacedContentFit: {style:?}"
+        );
+        let position = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .unwrap_or_else(|| panic!("missing replacedContentPosition: {style:?}"));
+        let sm::StyleValue::Position { x, y } = &position.value else {
+            panic!("replacedContentPosition must be typed: {position:?}")
+        };
+        assert_eq!(x.alignment, 1.0);
+        assert_eq!(
+            x.offset.as_ref().map(|length| (length.value, length.unit)),
+            Some((-10.0, sm::LengthUnit::Px))
+        );
+        assert_eq!(y.alignment, 1.0);
+        assert_eq!(
+            y.offset.as_ref().map(|length| (length.value, length.unit)),
+            Some((-20.0, sm::LengthUnit::Px))
+        );
+    }
+
+    #[test]
+    fn object_fit_and_position_use_the_consuming_grammar_after_substitution() {
+        let style = expanded_declaration_style(&[
+            ("--fit", "cover", false),
+            ("--position", "right 10px bottom 20px", false),
+            ("object-fit", "var(--fit)", false),
+            ("object-position", "var(--position)", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == sm::StyleProperty::ReplacedContentFit
+                    && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value == "cover")
+            }),
+            "missing substituted replacedContentFit: {style:?}"
+        );
+        let position = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .unwrap_or_else(|| panic!("missing substituted replacedContentPosition: {style:?}"));
+        assert!(
+            matches!(
+                &position.value,
+                sm::StyleValue::Position { x, y }
+                    if x.alignment == 1.0
+                        && matches!(x.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0)
+                        && y.alignment == 1.0
+                        && matches!(y.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0)
+            ),
+            "substituted position: {position:?}"
+        );
+    }
+
+    #[test]
+    fn object_fit_css_wide_initial_uses_the_spec_initial_value() {
+        for keyword in ["initial", "unset"] {
+            let style = expanded_declaration_style(&[("object-fit", keyword, false)]);
+            let fit = style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentFit)
+                .unwrap_or_else(|| panic!("missing replacedContentFit for {keyword}: {style:?}"));
+            assert!(
+                matches!(&fit.value, sm::StyleValue::Keyword { value } if value == "fill"),
+                "{keyword}: {fit:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn object_position_css_wide_initial_uses_the_spec_initial_value() {
+        for keyword in ["initial", "unset"] {
+            let style = expanded_declaration_style(&[("object-position", keyword, false)]);
+            let position = style
+                .iter()
+                .find(|declaration| {
+                    declaration.property == sm::StyleProperty::ReplacedContentPosition
+                })
+                .unwrap_or_else(|| {
+                    panic!("missing replacedContentPosition for {keyword}: {style:?}")
+                });
+            assert!(
+                matches!(
+                    &position.value,
+                    sm::StyleValue::Position { x, y }
+                        if x.alignment == 0.5
+                            && x.offset.is_none()
+                            && y.alignment == 0.5
+                            && y.offset.is_none()
+                ),
+                "{keyword}: {position:?}"
+            );
+        }
+    }
+
     fn expanded_declaration_style(
         declarations: &[(&str, &str, bool)],
     ) -> Vec<sm::StyleDeclaration> {
@@ -19263,6 +23216,137 @@ mod cascade_determinism_tests {
             panic!("element root");
         };
         root.style.clone()
+    }
+
+    #[test]
+    fn built_css_scrollbar_properties_reach_the_expanded_model() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let style = expanded_declaration_style(&[
+            ("scrollbar-width", "thin", false),
+            ("scrollbar-color", "#112233 rgb(10 20 30 / 50%)", false),
+            ("scrollbar-gutter", "both-edges stable", false),
+        ]);
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarWidth
+                    && matches!(&declaration.value, V::Keyword { value } if value == "thin")
+            }),
+            "missing modeled scrollbar-width: {style:?}"
+        );
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarGutter
+                    && matches!(&declaration.value, V::Keyword { value } if value == "stable both-edges")
+            }),
+            "missing canonical modeled scrollbar-gutter: {style:?}"
+        );
+        assert!(
+            style.iter().any(|declaration| {
+                declaration.property == P::ScrollbarColor
+                    && matches!(
+                        &declaration.value,
+                        V::ScrollbarColor { thumb, track, .. }
+                            if thumb == "#112233" && track == "#0a141e80"
+                    )
+            }),
+            "missing modeled scrollbar-color pair: {style:?}"
+        );
+    }
+
+    #[test]
+    fn scrollbar_color_inherits_and_scrollbar_properties_leave_unmodeled_style() {
+        use sm::{StyleProperty as P, StyleValue as V};
+        let mut model = expansion_model(0);
+        {
+            let table = model.built_css_cascade.as_mut().expect("cascade");
+            let from = table.rules[0].declarations[0].from.clone();
+            table.rules[0].declarations = [
+                ("scrollbar-width", "none"),
+                ("scrollbar-color", "#112233 #445566"),
+                ("scrollbar-gutter", "stable"),
+            ]
+            .into_iter()
+            .map(|(name, raw)| {
+                let mut source = from.clone();
+                source.text = format!("{name}:{raw}");
+                dui_css::expand_declaration(name, raw, false, source)
+            })
+            .collect();
+        }
+        {
+            let sm::Node::Element(root) = &mut model.components[0].root else {
+                panic!("element root")
+            };
+            let mut child = root.clone();
+            child.id = "child".into();
+            child.props.clear();
+            child.style.clear();
+            child.children.clear();
+            child.unmodeled_style.clear();
+            root.children.push(sm::Node::Element(child));
+        }
+        let expanded = crate::expand_model(
+            &model,
+            &crate::ExpandOptions {
+                component: "root".into(),
+                values: crate::InputValues::default(),
+                viewport: None,
+                root_font_size: None,
+                settled_execution: false,
+                proven_container_inline_sizes: Default::default(),
+            },
+        )
+        .expect("expansion");
+        let sm::Node::Element(root) = &expanded.model.components[0].root else {
+            panic!("element root")
+        };
+        let sm::Node::Element(child) = &root.children[0] else {
+            panic!("element child")
+        };
+        for (element, name) in [(root, "root"), (child, "child")] {
+            assert!(
+                !element.unmodeled_style.iter().any(|entry| {
+                    matches!(
+                        entry.css_property.as_str(),
+                        "scrollbar-width" | "scrollbar-color" | "scrollbar-gutter"
+                    )
+                }),
+                "{name} kept a modeled scrollbar property in unmodeledStyle: {:?}",
+                element.unmodeled_style
+            );
+        }
+        for (property, keyword) in [(P::ScrollbarWidth, "none"), (P::ScrollbarGutter, "stable")] {
+            assert!(
+                root.style.iter().any(|declaration| {
+                    declaration.property == property
+                        && matches!(&declaration.value, V::Keyword { value } if value == keyword)
+                }),
+                "missing root {property:?}: {:?}",
+                root.style
+            );
+            assert!(
+                !child
+                    .style
+                    .iter()
+                    .any(|declaration| declaration.property == property),
+                "non-inherited {property:?} reached the child: {:?}",
+                child.style
+            );
+        }
+        for (element, name) in [(root, "root"), (child, "child")] {
+            assert!(
+                element.style.iter().any(|declaration| {
+                    declaration.property == P::ScrollbarColor
+                        && matches!(
+                            &declaration.value,
+                            V::ScrollbarColor { thumb, track, .. }
+                                if thumb == "#112233" && track == "#445566"
+                        )
+                }),
+                "{name} missing the inherited scrollbar-color pair: {:?}",
+                element.style
+            );
+        }
     }
 
     #[test]
@@ -19332,9 +23416,9 @@ mod cascade_determinism_tests {
     #[test]
     fn implicit_grid_opaque_winners_block_prior_values_until_overridden() {
         use sm::{StyleProperty as P, StyleValue as V};
-        for raw in ["auto-flow 40px / 1fr", "var(--grid)"] {
+        for raw in ["auto-flow dense 40px / 1fr", "var(--opaque-grid)"] {
             let style = expanded_declaration_style(&[
-                ("--grid", "1fr / 2fr", false),
+                ("--opaque-grid", "auto-flow dense 40px / 1fr", false),
                 ("grid-auto-flow", "column", false),
                 ("grid-auto-columns", "12px", false),
                 ("grid", raw, false),
@@ -19351,6 +23435,50 @@ mod cascade_determinism_tests {
             assert!(style.iter().any(|d| d.property == P::GridAutoRows && matches!(&d.value, V::Tracks { tracks }
                 if matches!(tracks.as_slice(), [sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)]))), "{style:?}");
         }
+        let substituted = expanded_declaration_style(&[
+            ("--grid", "1fr / 2fr", false),
+            ("grid-auto-flow", "column", false),
+            ("grid-auto-columns", "12px", false),
+            ("grid", "var(--grid)", false),
+            ("grid-auto-rows", "initial", false),
+        ]);
+        assert!(substituted.iter().any(|d| d.property == P::GridTemplateRows
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Fraction(f)] if f.fr == 1.0))), "{substituted:?}");
+        assert!(substituted.iter().any(|d| d.property == P::GridTemplateColumns
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Fraction(f)] if f.fr == 2.0))), "{substituted:?}");
+        assert!(
+            substituted.iter().any(|d| d.property == P::GridAutoFlow
+                && matches!(&d.value, V::Keyword { value } if value == "row")),
+            "{substituted:?}"
+        );
+        let modeled = expanded_declaration_style(&[
+            ("grid-auto-flow", "column", false),
+            ("grid-auto-columns", "12px", false),
+            ("grid", "auto-flow 40px / 1fr", false),
+            ("grid-auto-rows", "initial", false),
+        ]);
+        assert!(
+            modeled.iter().any(|d| d.property == P::GridAutoFlow
+                && matches!(&d.value, V::Keyword { value } if value == "row")),
+            "{modeled:?}"
+        );
+        assert!(modeled.iter().any(|d| d.property == P::GridAutoColumns
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)]))), "{modeled:?}");
+        assert!(modeled.iter().any(|d| d.property == P::GridTemplateColumns
+            && matches!(&d.value, V::Tracks { tracks } if matches!(tracks.as_slice(), [sm::GridTrack::Fraction(f)] if f.fr == 1.0))), "{modeled:?}");
+        assert!(
+            modeled.iter().any(|d| d.property == P::GridTemplateAreas
+                && matches!(&d.value, V::Keyword { value } if value == "none")),
+            "{modeled:?}"
+        );
+        assert!(
+            !modeled.iter().any(|d| d.property == P::GridTemplateRows),
+            "{modeled:?}"
+        );
+        assert!(
+            !modeled.iter().any(|d| d.property == P::GridColumnMinimum),
+            "{modeled:?}"
+        );
         let style = expanded_declaration_style(&[
             ("--flow", "dense", false),
             ("grid-auto-flow", "row", false),
@@ -19493,25 +23621,83 @@ mod cascade_determinism_tests {
 mod box_shadow_tests {
     use super::*;
 
-    #[test]
-    fn parses_zero_and_full_hex_shadow_layers() {
-        let value = parse_box_shadow_text("0 0 #0000, 1px 2px 3px 4px #336699");
-        assert!(
-            matches!(value, Some(sm::StyleValue::Keyword { .. })),
-            "{value:?}"
-        );
+    fn canonical(text: &str) -> Option<String> {
+        match parse_box_shadow_text(text)? {
+            sm::StyleValue::Keyword { value } => Some(value),
+            other => panic!("box-shadow parsed to a non-keyword value: {other:?}"),
+        }
     }
 
     #[test]
-    fn function_color_whitespace_stays_inside_the_shadow_layer() {
-        let value = parse_box_shadow_text("0 18px 48px rgba(0, 0, 0, 0.45)");
-        assert!(
-            matches!(value, Some(sm::StyleValue::Keyword { .. })),
-            "{value:?}"
+    fn substituted_lists_use_the_built_css_hex_grammar() {
+        // The same canonical form `dui-css` writes for a compiled `box-shadow` rule.
+        for (text, expected) in [
+            (
+                "0 0 #0000, 1px 2px 3px 4px #336699",
+                "0px 0px #00000000, 1px 2px 3px 4px #336699",
+            ),
+            ("0 18px 48px rgba(0, 0, 0, 0.45)", "0px 18px 48px #00000073"),
+            (
+                "0 18px 48px rgba(0, 0, 0, 0.45), 0 1px 2px rgb(1, 2, 3)",
+                "0px 18px 48px #00000073, 0px 1px 2px #010203",
+            ),
+            (
+                "inset 0px 1px 2px 0px #0f172a14",
+                "inset 0px 1px 2px #0f172a14",
+            ),
+            ("#336699 1px 2px", "1px 2px #336699"),
+            ("0 0 0 2px transparent", "0px 0px 0px 2px #00000000"),
+            ("none", "none"),
+            ("NONE", "none"),
+        ] {
+            assert_eq!(canonical(text).as_deref(), Some(expected), "{text}");
+        }
+    }
+
+    #[test]
+    fn substituted_lists_outside_the_local_grammar_stay_unresolved() {
+        for text in [
+            // Omitted color is currentcolor, owned by another property.
+            "1px 2px 3px",
+            "1px 2px currentcolor",
+            // Font-relative lengths depend on the element.
+            "1em 2px #000",
+            "1px",
+            "1px 2px 3px 4px 5px #000",
+            "1px 2px #000,",
+            "inherit",
+        ] {
+            assert_eq!(canonical(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn canonical_single_layer_projects_scalar_parts() {
+        let value = |property| shadow_scalar_value(property, "0 18px 48px rgba(0, 0, 0, 0.45)");
+        assert_eq!(
+            value(sm::StyleProperty::ShadowBlur),
+            Some(Some(sm::StyleValue::Length {
+                value: 48.0,
+                unit: sm::LengthUnit::Px
+            }))
         );
-        assert!(
-            parse_box_shadow_text("0 18px 48px rgba(0, 0, 0, 0.45), 0 1px 2px rgb(1, 2, 3)")
-                .is_some()
+        assert_eq!(
+            value(sm::StyleProperty::ShadowSpread),
+            Some(Some(sm::StyleValue::Length {
+                value: 0.0,
+                unit: sm::LengthUnit::Px
+            }))
+        );
+        assert_eq!(
+            value(sm::StyleProperty::ShadowColor),
+            Some(Some(sm::StyleValue::Color {
+                value: "#00000073".into(),
+                css: None
+            }))
+        );
+        assert_eq!(
+            shadow_scalar_value(sm::StyleProperty::ShadowX, "inset 1px 2px #000"),
+            Some(None)
         );
     }
 }

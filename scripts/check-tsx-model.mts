@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -642,7 +643,13 @@ const cardStyles = [
     ];
   }),
 ];
-const builtProject = mkdtempSync(resolve("apps/canvas/.dui-style-"));
+const viteBase = resolve("fixtures/large-router");
+assert.ok(
+  existsSync(join(viteBase, "node_modules/vite/bin/vite.js")) &&
+    existsSync(join(viteBase, "node_modules/@tailwindcss/vite")),
+  "Expected Vite and @tailwindcss/vite in fixtures/large-router node_modules",
+);
+const builtProject = mkdtempSync(join(viteBase, ".dui-style-"));
 try {
   writeFileSync(
     join(builtProject, "vite.config.mjs"),
@@ -682,7 +689,7 @@ document.querySelector("output").textContent=JSON.stringify([...document.querySe
     join(builtProject, "App.tsx"),
     'import React from "react"; import "./style.css"; export function App(){return <main><div className="card gap-2">Base</div><div className="card gap-2" data-dense="yes">Stylesheet</div><div className="card" data-dense style={{gap:8,color:"#335577",backgroundColor:"#b3c4d5",borderWidth:4,borderRadius:9,width:120,height:70,opacity:.73,fontSize:12,lineHeight:"18px",letterSpacing:3}}>Inline</div></main>}',
   );
-  execFileSync(process.execPath, [resolve("apps/canvas/node_modules/vite/bin/vite.js"), "build"], {
+  execFileSync(process.execPath, [join(viteBase, "node_modules/vite/bin/vite.js"), "build"], {
     cwd: builtProject,
   });
   const asset = readdirSync(join(builtProject, "dist/assets")).find((f) => f.endsWith(".css"));

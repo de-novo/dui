@@ -1,0 +1,120 @@
+name: GPUI WebAssembly viewer
+
+on:
+  pull_request:
+    paths:
+      - "adapters/render-gpui/**"
+      - "crates/dui-layout/**"
+      - "crates/dui/src/viewer.rs"
+      - "crates/dui/src/viewer/**"
+      - "crates/dui/build.rs"
+      - "scripts/verify-gpui-viewer.mts"
+      - "scripts/check-viewer.mts"
+      - "scripts/check-viewer-renders.mts"
+      - "scripts/check-diff.mts"
+      - "scripts/check-i18n.mts"
+      - "scripts/check-comments.mts"
+      - "scripts/check-audit.mts"
+      - "scripts/check-transitions.mts"
+      - "scripts/check-hot-reload.mts"
+      - "scripts/check-project-hot-reload.mts"
+      - "scripts/check-source-inputs.mts"
+      - "scripts/check-html-cards.mts"
+      - ".github/workflows/gpui-viewer.yml"
+  push:
+    branches: [main]
+    paths:
+      - "adapters/render-gpui/**"
+      - "crates/dui-layout/**"
+      - "crates/dui/src/viewer.rs"
+      - "crates/dui/src/viewer/**"
+      - "crates/dui/build.rs"
+      - "scripts/verify-gpui-viewer.mts"
+      - "scripts/check-viewer.mts"
+      - "scripts/check-viewer-renders.mts"
+      - "scripts/check-diff.mts"
+      - "scripts/check-i18n.mts"
+      - "scripts/check-comments.mts"
+      - "scripts/check-audit.mts"
+      - "scripts/check-transitions.mts"
+      - "scripts/check-hot-reload.mts"
+      - "scripts/check-project-hot-reload.mts"
+      - "scripts/check-source-inputs.mts"
+      - "scripts/check-html-cards.mts"
+      - ".github/workflows/gpui-viewer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new commit on the same pull request cancels the superseded run. Push, tag and manual runs
+  # get their own group (the run id), so they are never cancelled or queued behind another run.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gpui-viewer:
+    name: Verify GPUI WebAssembly viewer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      DUI_EMBED_GPUI_WASM: "1"
+      DUI_GPUI_WEB_DIR: ${{ github.workspace }}/adapters/render-gpui/target/web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            fixtures/toggle/package-lock.json
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+          cache-workspace-crates: true
+          workspaces: |
+            . -> target
+            adapters/render-gpui -> target
+      - name: Install JS dependencies
+        run: |
+          npm ci
+          npm ci --prefix fixtures/toggle
+      - name: Install GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          if [ "$(trunk --version 2>/dev/null || true)" != "trunk 0.22.2" ]; then
+            cargo install trunk --version '=0.22.2' --locked
+          fi
+      - name: Build GPUI WebAssembly bundle
+        working-directory: adapters/render-gpui
+        run: |
+          trunk build --release --locked --cargo-profile release-wasm --public-url ./ --dist target/web
+      - name: Build dui CLI
+        run: cargo build --locked -p dui
+      - name: Verify GPUI WebAssembly viewer suite
+        run: |
+          export DUI_CHROMIUM="$(command -v google-chrome)"
+          "$DUI_CHROMIUM" --version
+          export DUI_VIEWER=gpui
+          npm run check:viewer
+          npm run check:viewer-renders
+          npm run check:diff
+          npm run check:i18n
+          npm run check:comments
+          npm run check:audit
+          npm run check:transitions
+          npm run check:hot-reload
+          rm -rf "$RUNNER_TEMP/project-hot-reload" "$RUNNER_TEMP/project-hot-reload-home"
+          cp -R fixtures/source-model "$RUNNER_TEMP/project-hot-reload"
+          node scripts/check-project-hot-reload.mts \
+            --binary "$PWD/target/debug/dui" \
+            --project "$RUNNER_TEMP/project-hot-reload" \
+            --entry src/App.tsx \
+            --edit-file src/Orders.tsx \
+            --token ">Orders" \
+            --saves 3 \
+            --home "$RUNNER_TEMP/project-hot-reload-home"
+          npm run check:source-inputs
+          npm run check:html-cards

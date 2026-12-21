@@ -5,7 +5,7 @@
 > **부분적으로 오래됨**: 영어판에 "빌드된 JS를 실행하고 흉내 내지 않는다"(2026-12-04, #762) 결정과 빌드된 서버 출력 실행 확장(2026-12-07, #875/#905)이 추가되었지만 이 번역은 아직 갱신되지 않았다. 영어가 기준이다.
 >
 > 2026-12-18: 영어판에 모델 스타일 어휘가 플랫폼 공통 부분이 아니라 화면에 보이는 플랫폼 개념의 합집합이며, 모델이 아직 표현하지 못하는 승자는 `unmodeledStyle`에 추적되는 빈칸으로 남고 원문 그대로 적용되지 않는다는 결정이 추가되었다(#1491). 이 번역은 아직 반영하지 않았다.
-> 2026-12-18: 영어판에 렌더러와 뷰어 전체(맵, 카드, 사이드바, 인스펙터)를 하나의 GPUI 앱으로 만들어 데스크톱은 네이티브, 브라우저는 WebAssembly로 돌리고, GPUI는 `dui-layout`이 계산한 위치에만 그린다는 결정과, 네이티브 스택도 에뮬레이터 없는 공식 도구 실행을 목표로 한다는 결정이 추가되었다(#1493, #1494, #1495). 이 번역은 아직 반영하지 않았다.
+> 2026-12-18: 영어판에 네이티브 스택도 에뮬레이터 없는 공식 도구 실행을 목표로 한다는 결정이 추가되었다(#1495). 이 번역은 아직 반영하지 않았다.
 
 ## 목표
 
@@ -150,7 +150,7 @@ flowchart TD
 | 6. Slots, state, and lists | v0.3.0 | UI에서 슬롯 값, 선언된 상태, 리스트 개수(0, 1, many)를 바꾼다. 아이템 스키마로 목 아이템을 자동 생성한다. 숨거나 알 수 없는 타입은 placeholder로 둔다. | `isOpen`이나 리스트 개수를 바꾸면 네트워크와 핸들러 없이 그림이 바뀐다. 저장한 값 세트는 유지된다. |
 | 7. Optional render machine | v0.3.x | 검증용 공통 작업: surface, cell, state, size를 넣고 frame, render tree, fidelity를 받는다. 오래 떠 있는 렌더링 서버와 동시 브라우저 작업 이슈([#343](https://github.com/de-novo/dui/issues/343), [#344](https://github.com/de-novo/dui/issues/344))는 기본 지도가 아니라 이 트랙에 둔다. | 작업이 실행되면 충실도를 기록한다. 기본 지도 CI는 계속 브라우저 없이 돈다. |
 | 8. Figma export | after v0.3.0 | 모델만으로 프레임과 베리언트를 만든다. 가능하면 토큰 이름을 Figma 변수에 대응한다. | 보기 전용 내보내기에 스냅샷이 필요 없다. |
-| 9. GPUI canvas | from v1.0.0 | Rust/GPUI 캔버스 렌더러 하나를, 데스크탑에서는 네이티브로, 웹 앱 캔버스에서는 WASM으로 돌리는 시도를 한다(WebGPU, 실패 시 WebGL2). React 셸(목록, 설정, 폼)은 캔버스 밖에 둔다. 기본 컴포넌트는 GPUI Kit을 쓴다. | 전제: 웹 백엔드가 들어 있는 안정된 공식 `gpui` crate, 한국어 IME와 텍스트 선택이 검증된 것. 웹 전용으로 남을 간극을 계획한다: 접근성·텍스트 선택·찾기를 위한 DOM 오버레이, 번들로 넣는 폰트, 업스트림에서 안정판 제외 옵션이 나오기 전까지는 기본 웹 빌드에 nightly Rust, 캔버스 창은 하나. TypeScript 렌더러와 번들 크기·탭 메모리를 비교 측정하고 숫자를 기록한다(공개된 참고값은 Zed의 Delta 웹 번들, 약 23MB). 그 측정에서 이길 때까지 GPUI 캔버스는 선택 옵션으로 둔다. 그때까지 기본 화면 렌더러는 최소한의 TypeScript/DOM 렌더러다. |
+| 9. GPUI viewer | 2026-12-20 출시([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)); 헤드리스 PNG는 별도 추적 | 하나의 GPUI 앱이 뷰어 전체(지도, 카드, 사이드바, 인스펙터)이며, 데스크톱에서는 네이티브(`apps/desktop`의 `dui desktop`), 브라우저에서는 단일 스레드 WebAssembly(`adapters/render-gpui`)로 동작한다(2026-12-18 결정, [#1493](https://github.com/de-novo/dui/issues/1493)). 모델 콘텐츠를 `dui-layout` 기하와 텍스트 위치에만 그린다. | 전환 기준: 라이선스 검사를 통과하는 GPUI 0.3 업그레이드; COOP/COEP 헤더 없이 제공하는 단일 스레드 stable-Rust 웹 빌드; 데스크톱과 웹에서 같은 모델을 그려 픽셀 차이 기록; 40개 카드 지도에서 React 뷰어 대비 번들 크기·탭 메모리·첫 프레임 시간 기록; 키보드 접근·포커스·한국어 IME·텍스트 선택과 찾기·접근성(필요 시 DOM 오버레이)·테마·양쪽 뷰포트 검증; 헤드리스 PNG 출력. 2026-12-20 스파이크 결과: 1–5단계는 통과했고 6단계(헤드리스 PNG)는 미충족이다. 대화형 뷰어 전환은 `main`에 출시되었으며(`dui.sh/demo/`, 랜딩 페이지 `site/index.html`, `site/ko.html`, `site/zh-CN.html`, `dui open`, `DUI_EMBED_GPUI_WASM=1` 릴리스 바이너리, 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링하는 `dui desktop`, 11개 GPUI WebAssembly 뷰어 검증 스크립트 스위트를 실행하는 `.github/workflows/gpui-viewer.yml`), `apps/canvas`는 2026-12-21에 삭제되었고 6단계(헤드리스 PNG)는 별도로 추적한다([결과](#gpui-spike-result)). 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)): [GPUI 앱 경계](#gpui-app-boundary)를 본다. |
 
 **2단계 측정 (2026-11-27).** 노트북 한 대에서 릴리스 빌드로 `dui map --build-dir`를 처음부터 끝까지 실행했고, 같은 홈에서 두 번씩 돌렸다 ([#368](https://github.com/de-novo/dui/issues/368)). 명시한 대상을 두 번째로 실행하면 모든 셀을 다시 렌더링하므로 캡처 경로는 두 번째 실행에서 얻는 것이 없다. 파일 변경 뒤의 진짜 증분 갱신은 5단계에서 다룬다.
 
@@ -184,9 +184,38 @@ fixture에는 Vite 실행 환경과 고정 주문 데이터를 추가했다. 빌
 
 첫 검증은 obora 디자인 시스템의 컴포넌트 몇 개(Button, Input, Badge)와 obora 화면 두어 개로 한다.
 
-**GPUI 캔버스 (v1.0.0부터).** 기본 근사 렌더러가 자리 잡은 뒤에, 최적화 관점에서 Rust/GPUI 캔버스 렌더러 하나를 시도한다. 같은 코드를 데스크탑에서는 네이티브로, 웹 앱 캔버스에서는 WASM으로 돌린다(WebGPU, 실패 시 WebGL2). React 셸(목록, 설정, 폼)은 캔버스 밖에 둔다. 기본 컴포넌트는 GPUI Kit을 쓴다. 앱 안에서 도는 렌더러이지 헤드리스 브라우저가 아니며, 기본 지도 경로의 [절대 하지 않는 것](#never) 규칙은 바뀌지 않는다.
+**GPUI 뷰어 (2026-12-18 결정, 2026-11-27 GPUI 캔버스 시도를 개정).** 하나의 GPUI 앱이 뷰어 전체(지도, 카드, 사이드바, 인스펙터)다. 같은 코드가 데스크톱에서는 네이티브로, 브라우저에서는 WebAssembly로 실행된다. 앱 안 검색·선택·단축키는 한 번 구현해 데스크톱과 웹이 함께 쓴다. 사용자가 여는 앱이지 헤드리스 브라우저가 아니며, 기본 지도 경로의 [절대 하지 않는 것](#never) 규칙은 바뀌지 않는다([#1493](https://github.com/de-novo/dui/issues/1493)).
 
-GPUI Kit의 웹 경로는 컴포넌트 시연용이지, 실제 웹 앱 배포 경로로 검증된 것은 아니므로 이 작업은 시도로 남는다. 공식 `gpui` crate가 안정되고 웹 백엔드를 포함한 뒤, 그 백엔드에서 한국어 IME와 텍스트 선택이 검증된 다음에 시작한다. 웹에서만 따로 계획할 간극은 다음과 같다. 브라우저 백엔드에는 접근성 트리가 없으므로(데스크탑은 AccessKit을 씀) 접근성·텍스트 선택·찾기는 DOM 오버레이로 보완한다. 시스템 폰트를 읽지 못하므로 폰트는 직접 넣는다. 업스트림에서 안정판 제외 옵션이 나오기 전까지 기본 웹 빌드는 nightly Rust가 필요하다. 웹 백엔드는 캔버스 창을 하나만 쓴다. 앱 안 검색, 선택, 단축키는 GPUI에서 한 번 만들어 데스크탑과 웹이 같이 쓴다. TypeScript 렌더러와 번들 크기·탭 메모리를 비교 측정하고 숫자를 기록해야 한다. 공개된 참고값은 Zed의 Delta 웹 번들, 약 23MB다. 이 숫자는 dui의 측정값도, 목표도 아니다. 그 측정에서 이길 때까지 GPUI 캔버스는 선택 옵션으로 둔다. 그때까지 기본 화면 렌더러는 최소한의 TypeScript/DOM 렌더러다.
+2026-11-27의 전제 조건은 달라졌다. GPUI는 이제 Apache-2.0 라이선스 아래 별도 저장소에서 0.3.0 버전으로 제공된다. 웹 백엔드는 WebGPU로 그리고 WebGL2로 폴백한다. stable Rust에서 단일 스레드 웹 빌드가 가능하므로 GitHub Pages 같은 정적 호스트에 교차 출처 격리 헤더가 필요 없다. 헤드리스 렌더링도 존재하므로 셀 증명과 CLI 이미지에 화면 캡처가 필요 없을 수 있다. 스파이크([#1494](https://github.com/de-novo/dui/issues/1494))에서 검증할 항목은 다음과 같다.
+- 웹 백엔드가 접근성 트리를 노출하는지. 노출하지 않으면 DOM 오버레이로 접근성·텍스트 선택·찾기를 보완한다.
+- 폰트는 번들에 포함해야 한다.
+- 웹 백엔드가 캔버스 창을 둘 이상 지원하는지. 2026-11-27 검토에서는 단일 창이었다.
+- 번들 크기와 탭 메모리를 React 뷰어와 비교 측정해야 한다. 공개된 참고값은 Zed의 Delta 웹 번들(약 23 MB)이며, 이는 dui의 측정값이나 목표가 아니다.
+
+<a id="gpui-spike-result"></a>
+**GPUI 스파이크 결과(2026-12-20 기록, [#1494](https://github.com/de-novo/dui/issues/1494)).** 근거: [GPUI 렌더러](render-gpui.md#viewer-switch-gates), [렌더 근거](../../adapters/render-gpui/evidence/render-evidence.md), [지도 뷰어 측정](../../adapters/render-gpui/evidence/map-viewer.md).
+
+| 단계 | 결과 |
+|---|---|
+| 1. 업그레이드 | 통과. `gpui 0.3.0` + `gpui_platform 0.3.0`이며 라이선스 감사를 통과했다. 셀 증명 인벤토리는 업그레이드 전후 모두 377개 supported였다. 그 377개 중 엄격한 증명 349개가 GPUI 0.2와 0.3 모두에서 통과했다. |
+| 2. 웹 빌드 | 통과. 단일 스레드 stable-Rust WebAssembly: 비공유 메모리 1개, `crossOriginIsolated=false`, COOP·COEP 헤더 없이 제공된다. WebGPU가 기본이며 WebGL2 폴백도 검증했다. |
+| 3. 모델 전용 그리기 | 기하 기준 통과. 카드는 `dui-layout` 박스와 텍스트 위치에만 그린다. WebGPU와 WebGL2는 텍스트 안티앨리어싱만 다르다: 837픽셀, 390×844에서 0.254%, 1440×920에서 0.063%. 데스크톱 캡처는 2× 배율을 쓰므로 데스크톱-웹 픽셀 차이는 기록하지 않았다. |
+| 4. 다수 카드 | 측정 완료. 40개 카드 City Guide에서 첫 프레임은 1440×920에서 316 ms, 390×844에서 278 ms다. 초기 리소스는 gzip 7,283,805바이트(그중 WASM 5,457,305바이트)이고 React 뷰어 빌드 에셋은 352,727바이트다. WASM 선형 메모리는 약 31–34 MB다. 같은 지도에서 React 첫 프레임 시간과 메모리는 측정하지 않았다. |
+| 5. 뷰어 게이트 | 1440×920과 390×844에서 키보드·포커스, 한국어 IME(검색·코멘트), 텍스트 선택·복사, 찾기, 접근성 DOM 오버레이, 라이트·다크 테마, `?view=compare` 딥 링크, 실시간 `dui open` 코멘트 모두 통과. |
+| 6. 헤드리스 이미지 | 미충족. GPUI 0.3은 `test-support` 기능 뒤에서만 헤드리스 캡처를 제공하며, 이를 켜면 어댑터 잠금 파일에 테스트·벤치마크 의존성이 추가된다. CLI 이미지와 셀 증명은 실제 창 캡처 경로를 유지한다. |
+
+**권고: Go** — 6단계는 별도로 추적하면서 대화형 뷰어 표면(`dui open`, `dui.sh/demo/`)을 GPUI 앱으로 전환한다. 1–5단계가 모두 통과했고 어떤 뷰어 경로도 헤드리스 PNG를 필요로 하지 않는다. 비용은 초기 다운로드 크기가 더 크다는 점과 React 메모리·첫 프레임 비교가 비어 있다는 점이다. CLI PNG 출력은 테스트 전용 의존성 없는 헤드리스 렌더러가 생길 때까지 현재 경로를 유지한다.
+
+**출시 상태(2026-12-20, [#1611](https://github.com/de-novo/dui/issues/1611)).** 단일 GPUI 뷰어가 `main`에 출시되었다. `dui.sh/demo/`는 단일 스레드 GPUI WebAssembly 뷰어(`adapters/render-gpui`)를 실행하고, 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며, `dui open`은 번들이 있을 때 기본적으로 GPUI WebAssembly를 제공한다. 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly를 내장하며, `dui desktop`(`apps/desktop`)은 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링한다. [`.github/workflows/gpui-viewer.yml`](../../.github/workflows/gpui-viewer.yml)은 풀 리퀘스트에서 11개 GPUI WebAssembly 뷰어 검증 스크립트 스위트를 실행한다. 기존 `apps/canvas`는 2026-12-21에 저장소에서 삭제되었고, 이를 쓰던 CI 워크플로는 모두 GPUI WebAssembly 뷰어를 빌드한다. 헤드리스 GPUI PNG 출력(6단계)은 별도 후속 과제로 계속 추적한다.
+
+GPUI는 `dui-layout`이 계산한 기하와 텍스트 위치에만 모델 콘텐츠를 그린다. 웹 백엔드는 브라우저 캔버스로, macOS 백엔드는 플랫폼 텍스트 엔진으로 텍스트를 측정하므로 모델 콘텐츠를 다시 레이아웃하지 않는다. 플랫폼별 툴킷 렌더러는 선택적 검증 열로 남는다.
+
+<a id="gpui-app-boundary"></a>
+**GPUI 앱 경계(2026-12-20 결정, [#1611](https://github.com/de-novo/dui/issues/1611)).** 정적 `dui.sh` 랜딩·문서 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`, `site/architecture.html`, `site/cli.html`, `site/examples.html`)만 정적 HTML로 남는다. 상호작용하는 dui 기능은 모두 하나의 GPUI 앱(데스크톱은 네이티브, 브라우저는 단일 스레드 WebAssembly)에서 돌며, 버전이 붙은 소스 모델을 `dui-layout` 기하 위치에 그대로 그린다. 대상은 `dui.sh/demo/` 쇼케이스, `dui open`, `dui desktop` 카드, 2D 화면 지도, 상태·슬롯·너비 전환, 요소 인스펙터, diff와 비교, 코멘트, 검색이다. 지원 중단 및 교체된 대상:
+- `apps/canvas`의 기존 HTML 근사 렌더러(`ApproximateModelFrame.tsx`, `directCss.ts`)와 그것을 둘러싼 React/DOM 지도(2026-12-21 저장소에서 삭제).
+- 기본 캡처 PNG 카드: `CaptureCard.tsx`, 기존 데스크톱 뷰어의 PNG `RenderImage` 카드, Pages 데모의 PNG 아카이브.
+
+`--capture` PNG는 선택적 픽셀 검증 증거로만 남고 기본 카드를 채우지 않는다. 헤드리스 GPUI PNG 출력([#1494](https://github.com/de-novo/dui/issues/1494)의 6단계)은 별도 후속 과제로 계속 추적한다. 단일 뷰어 결정은 [#1493](https://github.com/de-novo/dui/issues/1493)이다.
 
 **호스팅 방향.** Sentry와 비슷한 모델도 검토 중이다. 핵심 CLI(`dui map`, diff, 로컬 렌더링, JSON 내보내기)는 오픈소스로 두고, 나중에 호스팅 서비스를 둘 수 있다. 그 서비스는 CI에서 올린 결과와 코드 위치 매핑을 보관하고, PR마다 화면 비교를 보여 주고, Figma 플러그인과 동기화하고, 디자인 코멘트를 코드 위치로 연결하며, 팀 권한을 다룬다. 지금은 방향만 적어 둔 것이고, 하기로 정한 것은 아니다.
 

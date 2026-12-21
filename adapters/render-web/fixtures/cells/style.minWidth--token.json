@@ -274,7 +274,7 @@
                 "property": "minWidth",
                 "value": {
                   "kind": "length",
-                  "value": 38,
+                  "value": 51,
                   "unit": "px"
                 },
                 "from": {

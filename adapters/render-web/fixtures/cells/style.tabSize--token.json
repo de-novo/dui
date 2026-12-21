@@ -201,7 +201,7 @@
                 "property": "tabSize",
                 "value": {
                   "kind": "number",
-                  "value": 4
+                  "value": 5.25
                 },
                 "from": {
                   "syntax": "inline",

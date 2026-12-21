@@ -128,7 +128,7 @@ flowchart LR
 | `area:adapters` | `crates/adapters/*` 和 `packages/ts-sidecar`：语言、宿主和渲染器适配器 |
 | `area:app` | `dui-app` 和 `dui-cli`：effect 解释器、缓存、CLI、MCP 服务器、画布服务器 |
 | `area:rules` | `rules/` 规则包和 schema、`stacks.toml`、`fixtures/` |
-| `area:canvas` | `apps/canvas` 和 `packages/schemas` |
+| `area:canvas` | GPUI 查看器（`adapters/render-gpui`、`apps/desktop`）和 `packages/schemas` |
 | `area:docs` | `docs/`、README、`CONTRIBUTING.md`、`AGENTS.md` |
 | `area:tooling` | `xtask`、CI 工作流、许可证和依赖检查、Renovate 配置 |
 
@@ -210,6 +210,27 @@ flowchart LR
 | 批准 | 有不可撤销步骤时，引用维护者的批准原文和日期 |
 
 **适用的检查** — [架构 §6.2](architecture.md#62-自动检查任何违规都会让-ci-失败) 中的 CI 检查：工作区 lint、核心纯度、`npm run check:deps`、`npm run check:licenses`、`cargo xtask gen` 是否最新、fixture。crate 源码、Cargo 清单或 Rust 构建和测试读取的其他输入变化时，`Rust workspace tests` 工作流会运行 `cargo test --locked --workspace`；它覆盖被修改 crate 的测试和 `insta` 快照，包括 `dui` 的每个集成测试目标。仅文档的 PR 不需要 CI；作者确认链接有效、三种语言结构一致（见下）。检查失败时修代码，绝不放宽检查。
+
+**PR 验证编辑（2026-12-12 决定，[#1041](https://github.com/de-novo/dui/issues/1041)）** — `.github/workflows/pr-verification.yml` 保留触发类型中的 `pull_request` `edited`、`permissions: contents: read` 以及单个不跳过的 `Compare base and head captures` 作业。GitHub 没有单独的基准分支变更触发器，且允许作者同时修改 `title`、`body` 和 `base`；移除 `edited` 会丢失基准分支变更覆盖，工作流级并发控制在作业条件之前生效，条件跳过的 `skipped` 作业会被视为通过并可能掩盖先前的失败，而且在 `contents: read` 权限下没有原子且无提权的方式能在并发运行、重试、基准分支前移和 fork PR 场景中证明并复用 `(PR, base ref, base SHA, head SHA, verifier)` 的权威结论。
+
+为在不削弱门禁的前提下避免不必要的重启：
+
+1. 打开 PR 时，在初始 PR 正文中放入已有的 CLI 输出、检查结果和证据。
+2. 当 **Compare base and head captures** 正在排队或运行时，使用普通 PR 评论补充阶段性更新。
+3. 待比较完成后，将所有必需的最终 PR 正文修改合并为一次编辑，然后等待该次运行结束并在合并前核对其报告的 base 与 head SHA。
+
+未来任何跨仅元数据编辑复用结果的改动都必须保持只读权限，并满足以下验收矩阵（由 `scripts/pr-verification-policy.mts` 校验）：
+
+| 事件或状态 | 必需结果 |
+|---|---|
+| 打开、重新打开、synchronize（含强制推送） | 对事件中的提交对运行一次新的比较 |
+| 更改目标基准分支（含相同 SHA 或同时修改标题/正文） | 运行一次新的比较 |
+| 成功后仅改标题、仅改正文或两者同改 | 仅在没有更新尝试的前提下，复用同一 PR、基准分支与 SHA、head SHA 及验证器已证明的当前证据 |
+| 同一基准分支前移后或 head 变化后的编辑 | 即使事件仅列出元数据变更，也对新的提交对运行比较 |
+| 排队或运行中的编辑、重复编辑、与推送或改基准分支竞态的延迟编辑 | 保留排队和运行中的比较及其真实结论，不得用替代通过代替 |
+| 回归（5）、不确定（2）、环境设置失败、超时、取消或重试后的编辑 | 不得跳过或生成伪成功，只有真正通过的比较才能建立通过状态 |
+| 缺失、未知或混合变更、信息受限的 fork、不可用或过期证据 | 输入已知时运行比较，否则在取得证据前阻塞，绝不提升权限 |
+| 未触发运行（含合并冲突） | 不得推断成功，合并前须获得已解决提交对的证据 |
 
 **三语文档规则** — 所有文档变更都遵循[翻译规则](../i18n.md#rules)：
 

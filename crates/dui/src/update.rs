@@ -102,24 +102,19 @@ pub(crate) fn apply(repo: &str, requested_tag: Option<&str>, install_dir: Option
         ));
     }
 
-    for args in [
-        vec!["ci", "--include=dev"],
-        vec!["ci", "--prefix", "apps/canvas"],
-    ] {
-        let npm = Command::new("npm")
-            .args(&args)
-            .current_dir(&src_dir)
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .output()
-            .map_err(|e| failure(3, &format!("failed to invoke npm: {e}")))?;
-        if !npm.status.success() {
-            let err = String::from_utf8_lossy(&npm.stderr);
-            return Err(failure(
-                3,
-                &format!("npm {} failed: {}", args.join(" "), err.trim()),
-            ));
-        }
+    let npm = Command::new("npm")
+        .args(["ci", "--include=dev"])
+        .current_dir(&src_dir)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| failure(3, &format!("failed to invoke npm: {e}")))?;
+    if !npm.status.success() {
+        let err = String::from_utf8_lossy(&npm.stderr);
+        return Err(failure(
+            3,
+            &format!("npm ci --include=dev failed: {}", err.trim()),
+        ));
     }
 
     let cargo = Command::new("cargo")

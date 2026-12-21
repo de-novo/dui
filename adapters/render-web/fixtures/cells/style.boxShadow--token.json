@@ -274,7 +274,7 @@
                 "property": "boxShadow",
                 "value": {
                   "kind": "keyword",
-                  "value": "4px 4px 0 #0000ff"
+                  "value": "auto"
                 },
                 "from": {
                   "syntax": "inline",

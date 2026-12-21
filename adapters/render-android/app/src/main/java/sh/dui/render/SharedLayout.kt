@@ -176,7 +176,10 @@ private class SharedStyleIndex(
         when (node.kind) {
             "element" -> {
                 val resolved = resolver.resolvedStyle(displayClassDeclarations(node.props) + node.style, node.unresolvedStyle, parent)
-                val style = applyUserAgentDefaults(resolved, node.tag, node.role)
+                val style = annotateSecondaryAlignmentUnsupported(
+                    annotateDecorationDetailsUnsupported(applyUserAgentDefaults(resolved, node.tag, node.role)),
+                    sharedLayout = true,
+                )
                 styles[node.id] = style
                 val fontSize = scalar(style, "fontSize", LengthAxis.Font, parentFontSize) ?: parentFontSize
                 fontSizes[node.id] = fontSize
@@ -184,7 +187,10 @@ private class SharedStyleIndex(
                 for (child in node.children) walk(child, childParent, fontSize)
             }
             "layer" -> {
-                val style = resolver.resolvedStyle(node.style, node.unresolvedStyle, parent)
+                val style = annotateSecondaryAlignmentUnsupported(
+                    annotateDecorationDetailsUnsupported(resolver.resolvedStyle(node.style, node.unresolvedStyle, parent)),
+                    sharedLayout = true,
+                )
                 styles[node.id] = style
                 val fontSize = scalar(style, "fontSize", LengthAxis.Font, parentFontSize) ?: parentFontSize
                 fontSizes[node.id] = fontSize
@@ -275,7 +281,7 @@ fun DuiSharedLayoutScene(
 
     LaunchedEffect(tree, frameStore) {
         frameStore?.clear()
-        if (frameStore != null) flattenSharedFrames(tree.root, frameStore)
+        if (frameStore != null) flattenSharedFrames(tree.root, index, frameStore)
     }
     LaunchedEffect(tree, glyphCoverageProbe) {
         diagnostics.reset()
@@ -317,9 +323,10 @@ fun DuiSharedLayoutScene(
     }
 }
 
-private fun flattenSharedFrames(box: SharedLayoutBox, frameStore: FrameStore) {
-    frameStore.update(box.id, FrameBox(box.id, box.x.toFloat(), box.y.toFloat(), box.width.toFloat(), box.height.toFloat(), box.unresolved.size))
-    for (child in box.children) flattenSharedFrames(child, frameStore)
+private fun flattenSharedFrames(box: SharedLayoutBox, index: SharedStyleIndex, frameStore: FrameStore) {
+    val unrenderableCount = index.styles[box.id]?.issues?.count { it.unrenderable } ?: 0
+    frameStore.update(box.id, FrameBox(box.id, box.x.toFloat(), box.y.toFloat(), box.width.toFloat(), box.height.toFloat(), box.unresolved.size + unrenderableCount))
+    for (child in box.children) flattenSharedFrames(child, index, frameStore)
 }
 
 private fun sharedCanvasColor(model: DuiModel, index: SharedStyleIndex): androidx.compose.ui.graphics.Color {
@@ -538,7 +545,16 @@ private fun SharedBoxView(
                 insideSvg = isSvg,
             )
         }
-        if (unresolvedLabels && box.unresolved.isNotEmpty()) {
+        val styleIssue = style.issues.any {
+            it.unrenderable && (
+                it.property in SECONDARY_ALIGNMENT_PROPERTIES ||
+                    it.property in setOf(
+                        "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
+                        "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
+                    )
+                )
+        }
+        if (unresolvedLabels && (box.unresolved.isNotEmpty() || styleIssue)) {
             SharedFillBox(width = box.width, height = box.height) {
                 Box(modifier = Modifier.fillMaxSize().duiDashedIssueOutline())
             }

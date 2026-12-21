@@ -104,12 +104,14 @@ pub(super) fn apply(project: &Path, files: &Files, model: &mut m::SourceModel) {
                 });
             }
             if link_props(
-                project,
+                SelectionEnv {
+                    project,
+                    file,
+                    files,
+                    html: &html,
+                    bindings: &bindings,
+                },
                 model,
-                file,
-                files,
-                &html,
-                &bindings,
                 name,
                 selection,
                 &rows,
@@ -580,10 +582,7 @@ fn fetch_url_argument<'a>(file: &File, call: Ast<'a>) -> Option<Ast<'a>> {
         if child.kind() != "pair" {
             return None;
         }
-        let Some(key) = field(child, "key").and_then(|key| crate::render::object_key(file, key))
-        else {
-            return None;
-        };
+        let key = field(child, "key").and_then(|key| crate::render::object_key(file, key))?;
         if !matches!(key.as_str(), "cache" | "signal") {
             return None;
         }
@@ -897,19 +896,27 @@ fn remember(
     Some(id)
 }
 
+#[derive(Clone, Copy)]
+struct SelectionEnv<'a> {
+    project: &'a Path,
+    file: &'a File,
+    files: &'a Files,
+    html: &'a str,
+    bindings: &'a BTreeMap<String, Binding<'a>>,
+}
+
+type RowJsonBinding = (String, m::Expr, Vec<(String, String)>);
+
 fn link_props(
-    project: &Path,
+    env: SelectionEnv<'_>,
     model: &mut m::SourceModel,
-    file: &File,
-    files: &Files,
-    html: &str,
-    bindings: &BTreeMap<String, Binding<'_>>,
     binding_name: &str,
     selection: &Selection,
     array: &[Value],
     default_row: Option<Value>,
     manifest: &Manifest,
 ) -> bool {
+    let SelectionEnv { file, bindings, .. } = env;
     let passes = program_jsx_passes(file);
     let mut targets: BTreeSet<String> = BTreeSet::new();
     for (tag, _prop, ident) in &passes {
@@ -1000,11 +1007,7 @@ fn link_props(
         // through application code stays unresolved because the extractor does not execute or
         // reproduce application transformations.
         if let Some((json_prop, json_expr, json_files)) = row_json_expr(
-            project,
-            file,
-            files,
-            html,
-            bindings,
+            env,
             binding_name,
             &props_for,
             array,
@@ -1541,17 +1544,20 @@ fn direct_json_url<'a>(
 }
 
 fn row_json_expr(
-    project: &Path,
-    file: &File,
-    files: &Files,
-    html: &str,
-    bindings: &BTreeMap<String, Binding<'_>>,
+    env: SelectionEnv<'_>,
     run_binding: &str,
     props_for: &BTreeMap<String, BTreeSet<String>>,
     rows: &[Value],
     selection: &Selection,
     component_id: &str,
-) -> Option<(String, m::Expr, Vec<(String, String)>)> {
+) -> Option<RowJsonBinding> {
+    let SelectionEnv {
+        project,
+        file,
+        files,
+        html,
+        bindings,
+    } = env;
     let (json_prop, _, binding) = props_for.iter().find_map(|(prop, idents)| {
         if idents.len() != 1 {
             return None;
@@ -1657,7 +1663,7 @@ fn selected_expr(
         }
     } else {
         match default_row {
-            Some(row) if default_is_index_zero => m::Expr::Index {
+            Some(_) if default_is_index_zero => m::Expr::Index {
                 object: Box::new(collection_expr.clone()),
                 key: Box::new(m::Expr::Literal { value: 0.into() }),
             },

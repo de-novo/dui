@@ -2,15 +2,18 @@
 // 1. Two captures of the same commit produce an empty diff (CLI and MCP agree identically).
 // 2. Changing one component shows only dependent cells with changed source files and a pixel-diff overlay.
 // 3. Unrenderable / unverified cells show a status change and no pixel diff.
-// 4. The viewer (/api/diff + CaptureDiffView in headless Chrome) lists the exact same changed cells as CLI/MCP.
+// 4. The GPUI WebAssembly viewer served by `dui open --no-open` lists the exact same changed cells as CLI/MCP.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -65,6 +68,334 @@ function chromeExecutable(): string {
     if (path && existsSync(path)) return path;
   }
   throw new Error("Chrome/Chromium executable not found");
+}
+
+type GpuiProbe = {
+  ready?: boolean;
+  error?: string | null;
+  tab?: string;
+  cards?: number;
+  visible?: number;
+  painted?: number;
+  hasDiff?: boolean;
+  diffSummary?: {
+    totalChanged?: number;
+    changed?: number;
+    unchanged?: number;
+    added?: number;
+    removed?: number;
+    screensAffected?: number;
+  } | null;
+  selection?: { route?: string; source?: string; text?: string; name?: string } | null;
+  activeProject?: string;
+};
+
+type CdpReply = {
+  result?: { value?: unknown };
+  exceptionDetails?: { text?: string; exception?: { description?: string } };
+  data?: string;
+};
+
+function gpuiWebDir(): string | undefined {
+  const explicit = process.env.DUI_GPUI_WEB_DIR?.trim();
+  if (explicit) return gpuiBundle(resolve(explicit));
+  const bundled = join(root, "adapters/render-gpui/target/web");
+  if (existsSync(join(bundled, "index.html"))) return gpuiBundle(bundled);
+  return undefined;
+}
+
+function gpuiBundle(dir: string): string {
+  if (!existsSync(join(dir, "index.html"))) {
+    throw new Error(`GPUI web bundle has no index.html: ${dir}`);
+  }
+  if (!readdirSync(dir).some((name) => name.endsWith(".wasm"))) {
+    throw new Error(`GPUI web bundle has no WebAssembly module: ${dir}`);
+  }
+  return dir;
+}
+
+function runKey(dir: string): string {
+  return createHash("sha256").update(realpathSync(dir)).digest("hex");
+}
+
+function waitForServerUrl(child: ReturnType<typeof spawn>): Promise<string> {
+  return new Promise((resolveUrl, rejectUrl) => {
+    let buf = "";
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      child.stdout?.off("data", take);
+      child.stderr?.off("data", take);
+      child.off("exit", onExit);
+      fn();
+    };
+    const timer = setTimeout(() => {
+      finish(() => rejectUrl(new Error(`timed out waiting for dui open URL: ${buf}`)));
+    }, 30_000);
+    const take = (chunk: Buffer | string) => {
+      buf += chunk.toString();
+      const match = buf.match(/http:\/\/127\.0\.0\.1:\d+/);
+      if (match?.[0]) finish(() => resolveUrl(match[0]));
+    };
+    const onExit = (code: number | null) => {
+      finish(() => rejectUrl(new Error(`dui open exited early (${code}): ${buf}`)));
+    };
+    child.stdout?.on("data", take);
+    child.stderr?.on("data", take);
+    child.on("exit", onExit);
+  });
+}
+
+function spawnGpuiOpen(webDir: string | undefined, home: string, runDirs: string[]) {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    HOME: home,
+    DUI_VIEWER: "gpui",
+    NO_COLOR: "1",
+  };
+  if (webDir) env.DUI_GPUI_WEB_DIR = webDir;
+  else delete env.DUI_GPUI_WEB_DIR;
+  return spawn(binary, ["open", "--no-open", "--viewer", "gpui", ...runDirs], {
+    env,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+async function withGpuiChrome<T>(
+  origin: string,
+  run: (page: {
+    call: (method: string, params?: Record<string, unknown>) => Promise<CdpReply>;
+    errors: string[];
+    requests: string[];
+  }) => Promise<T>,
+): Promise<T> {
+  const userDataDir = mkdtempSync(join(tmpdir(), "dui-gpui-check-"));
+  const chrome = spawn(
+    chromeExecutable(),
+    [
+      "--headless",
+      ...(process.platform === "linux"
+        ? ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"]
+        : []),
+      "--no-sandbox",
+      "--no-first-run",
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--no-startup-window",
+      "--disable-dev-shm-usage",
+      "--remote-debugging-port=0",
+      "--window-size=1440,920",
+      "--force-device-scale-factor=1",
+      "--hide-scrollbars",
+      `--user-data-dir=${userDataDir}`,
+    ],
+    { stdio: ["ignore", "ignore", "pipe"] },
+  );
+  try {
+    const endpoint = await new Promise<URL>((resolveUrl, rejectUrl) => {
+      let stderr = "";
+      const timer = setTimeout(
+        () => rejectUrl(new Error(`timed out starting DevTools\n${stderr}`)),
+        30_000,
+      );
+      chrome.once("error", (error) => {
+        clearTimeout(timer);
+        rejectUrl(error);
+      });
+      chrome.once("close", (code, signal) => {
+        clearTimeout(timer);
+        rejectUrl(new Error(`Chrome exited (${signal ?? code})\n${stderr}`));
+      });
+      chrome.stderr?.on("data", (chunk: Buffer | string) => {
+        const line = chunk.toString();
+        stderr = (stderr + line).slice(-4096);
+        const match = stderr.match(/DevTools listening on (ws:\/\/\S+)/);
+        if (match?.[1]) {
+          clearTimeout(timer);
+          resolveUrl(new URL(match[1]));
+        }
+      });
+    });
+    const created = await fetch(`http://${endpoint.host}/json/new?about:blank`, {
+      method: "PUT",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!created.ok) throw new Error(`Could not create Chrome page: ${created.status}`);
+    const { webSocketDebuggerUrl } = (await created.json()) as { webSocketDebuggerUrl: string };
+    const ws = new WebSocket(webSocketDebuggerUrl);
+    await new Promise<void>((resolveOpen, rejectOpen) => {
+      const timer = setTimeout(
+        () => rejectOpen(new Error("Chrome page WebSocket timed out")),
+        10_000,
+      );
+      ws.addEventListener(
+        "open",
+        () => {
+          clearTimeout(timer);
+          resolveOpen();
+        },
+        { once: true },
+      );
+      ws.addEventListener(
+        "error",
+        () => {
+          clearTimeout(timer);
+          rejectOpen(new Error("Chrome page WebSocket failed"));
+        },
+        { once: true },
+      );
+    });
+    let msgId = 1;
+    const call = (method: string, params: Record<string, unknown> = {}) =>
+      new Promise<CdpReply>((resolveCall, rejectCall) => {
+        const cur = msgId++;
+        const onMsg = (ev: MessageEvent) => {
+          const msg = JSON.parse(String(ev.data)) as {
+            id?: number;
+            result?: CdpReply;
+            error?: { message?: string };
+          };
+          if (msg.id !== cur) return;
+          ws.removeEventListener("message", onMsg);
+          if (msg.error) rejectCall(new Error(msg.error.message || method));
+          else resolveCall(msg.result ?? {});
+        };
+        ws.addEventListener("message", onMsg);
+        ws.send(JSON.stringify({ id: cur, method, params }));
+      });
+    const errors: string[] = [];
+    const requests: string[] = [];
+    const requestUrls = new Map<string, string>();
+    let record = false;
+    ws.addEventListener("message", (ev) => {
+      if (!record) return;
+      const msg = JSON.parse(String(ev.data)) as {
+        method?: string;
+        params?: {
+          requestId?: string;
+          canceled?: boolean;
+          errorText?: string;
+          type?: string;
+          request?: { url?: string };
+          response?: { status?: number; url?: string };
+          exceptionDetails?: { text?: string; exception?: { description?: string } };
+          entry?: { level?: string; text?: string };
+          args?: { value?: unknown; description?: string }[];
+        };
+      };
+      const params = msg.params;
+      if (msg.method === "Network.requestWillBeSent" && params?.requestId && params.request?.url) {
+        requestUrls.set(params.requestId, params.request.url);
+        if (params.request.url.startsWith(origin)) {
+          const parsed = new URL(params.request.url);
+          requests.push(parsed.pathname + parsed.search);
+        }
+      } else if (msg.method === "Network.responseReceived") {
+        const status = params?.response?.status ?? 0;
+        const responseUrl = params?.response?.url ?? "";
+        if (status >= 400 && responseUrl.startsWith(origin)) {
+          errors.push(`HTTP ${status} ${responseUrl}`);
+        }
+      } else if (msg.method === "Network.loadingFailed" && !params?.canceled) {
+        const failed = requestUrls.get(params?.requestId ?? "") ?? "";
+        if (failed.startsWith(origin)) errors.push(params?.errorText ?? `network failed ${failed}`);
+      } else if (msg.method === "Runtime.consoleAPICalled" && params?.type === "error") {
+        const text = (params.args ?? [])
+          .map((arg) => (typeof arg.value === "string" ? arg.value : (arg.description ?? "")))
+          .filter((part) => part.length > 0)
+          .join(" ");
+        errors.push(text || "console error");
+      } else if (msg.method === "Runtime.exceptionThrown") {
+        errors.push(
+          params?.exceptionDetails?.exception?.description ??
+            params?.exceptionDetails?.text ??
+            "Uncaught exception",
+        );
+      } else if (msg.method === "Log.entryAdded" && params?.entry?.level === "error") {
+        errors.push(params.entry.text ?? "log error");
+      }
+    });
+    try {
+      await call("Page.enable");
+      await call("Network.enable");
+      await call("Runtime.enable");
+      await call("Log.enable");
+      await call("Emulation.setDeviceMetricsOverride", {
+        width: 1440,
+        height: 920,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      record = true;
+      return await run({ call, errors, requests });
+    } finally {
+      ws.close();
+    }
+  } finally {
+    chrome.kill("SIGTERM");
+    chrome.stderr?.destroy();
+    await new Promise((r) => setTimeout(r, 200));
+    try {
+      rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // The profile directory can still be busy while Chrome exits.
+    }
+  }
+}
+
+async function gpuiValue<T>(
+  call: (method: string, params?: Record<string, unknown>) => Promise<CdpReply>,
+  expression: string,
+): Promise<T> {
+  const reply = await call("Runtime.evaluate", {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
+  if (reply.exceptionDetails) {
+    throw new Error(
+      reply.exceptionDetails.exception?.description ??
+        reply.exceptionDetails.text ??
+        "evaluate failed",
+    );
+  }
+  return reply.result?.value as T;
+}
+
+async function readGpuiProbe(
+  url: string,
+  ready: (state: GpuiProbe) => boolean,
+  after?: (
+    page: {
+      call: (method: string, params?: Record<string, unknown>) => Promise<CdpReply>;
+      errors: string[];
+      requests: string[];
+    },
+    state: GpuiProbe,
+  ) => Promise<void>,
+): Promise<{ state: GpuiProbe; requests: string[] }> {
+  return withGpuiChrome(new URL(url).origin, async (page) => {
+    await page.call("Page.navigate", { url });
+    const deadline = Date.now() + 60_000;
+    let state: GpuiProbe = {};
+    while (Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 100));
+      assert.deepEqual(page.errors, [], page.errors.join("\n"));
+      state = await gpuiValue<GpuiProbe>(
+        page.call,
+        'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
+      );
+      if (typeof state.error === "string" && state.error.length > 0) throw new Error(state.error);
+      if (state.ready === true && ready(state)) {
+        if (after) await after(page, state);
+        assert.deepEqual(page.errors, [], page.errors.join("\n"));
+        return { state, requests: page.requests };
+      }
+    }
+    throw new Error(`GPUI viewer timed out: ${JSON.stringify(state).slice(0, 800)}`);
+  });
 }
 
 function runDui(args: string[], envExtra: Record<string, string>) {
@@ -246,145 +577,138 @@ try {
   assert.equal(brokenCell.statusChange?.toReason, "no-render-env");
 
   // AC 3: Viewer and CLI/MCP JSON list the exact same changed cells in real Chrome.
-  execFileSync("npm", ["--prefix", join(root, "apps/canvas"), "run", "build"], {
-    stdio: "pipe",
+  await verifyDiffOnGpui({
+    webDir: gpuiWebDir(),
+    home,
+    run1Dir,
+    run2Dir,
+    run3Dir,
+    sameCliDiff,
+    changedCliDiff,
+    changedCell,
+    brokenCell,
   });
-  const server = spawn(
-    process.execPath,
-    [join(root, "apps/canvas/preview.mts"), run1Dir, run2Dir, run3Dir],
-    {
-      env: { ...process.env, HOME: home, PORT: "0", NO_COLOR: "1" },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  try {
-    const ansiPattern = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*m`, "g");
-    const url = await new Promise<string>((resolveUrl, rejectUrl) => {
-      let buf = "";
-      let errBuf = "";
-      const timer = setTimeout(() => {
-        rejectUrl(new Error(`timed out waiting for preview URL: ${buf}\n${errBuf}`));
-      }, 30_000);
-      server.stdout.on("data", (chunk) => {
-        buf += chunk.toString();
-        const plain = buf.replaceAll(ansiPattern, "");
-        const match = plain.match(/http:\/\/127\.0\.0\.1:\d+/);
-        if (match) {
-          clearTimeout(timer);
-          resolveUrl(match[0]);
-        }
-      });
-      server.stderr.on("data", (chunk) => {
-        errBuf += chunk.toString();
-      });
-      server.on("exit", (code) => {
-        clearTimeout(timer);
-        rejectUrl(new Error(`preview exited early (${code}): ${errBuf}`));
-      });
-    });
+} finally {
+  rmSync(stage, { recursive: true, force: true });
+}
 
+async function verifyDiffOnGpui(input: {
+  webDir: string | undefined;
+  home: string;
+  run1Dir: string;
+  run2Dir: string;
+  run3Dir: string;
+  sameCliDiff: DiffReport;
+  changedCliDiff: DiffReport;
+  changedCell: DiffCell;
+  brokenCell: DiffCell;
+}) {
+  const server = spawnGpuiOpen(input.webDir, input.home, [
+    input.run1Dir,
+    input.run2Dir,
+    input.run3Dir,
+  ]);
+  try {
+    const url = await waitForServerUrl(server);
     const runs = (await (await fetch(`${url}/archive/runs.json`)).json()) as { key: string }[];
     assert.equal(runs.length, 3);
-    const [key1, key2, key3] = runs.map((r) => r.key) as [string, string, string];
+    const key1 = runKey(input.run1Dir);
+    const key2 = runKey(input.run2Dir);
+    const key3 = runKey(input.run3Dir);
+    const listed = new Set(runs.map((run) => run.key));
+    assert.deepEqual(
+      [key1, key2, key3].filter((key) => !listed.has(key)),
+      [],
+      `run keys missing from /archive/runs.json: ${[...listed].join(",")}`,
+    );
 
     const apiSame = (await (
       await fetch(`${url}/api/diff?before=${key1}&after=${key2}`)
     ).json()) as DiffReport;
-    assert.deepEqual(apiSame.summary, sameCliDiff.summary);
-    assert.deepEqual(apiSame.screens, sameCliDiff.screens);
+    assert.deepEqual(apiSame.summary, input.sameCliDiff.summary);
+    assert.deepEqual(apiSame.screens, input.sameCliDiff.screens);
 
     const apiChanged = (await (
       await fetch(`${url}/api/diff?before=${key1}&after=${key3}`)
     ).json()) as DiffReport;
-    assert.deepEqual(apiChanged.summary, changedCliDiff.summary);
+    assert.deepEqual(apiChanged.summary, input.changedCliDiff.summary);
     assert.deepEqual(
-      apiChanged.screens.map((s) => ({
-        path: s.path,
-        cells: s.cells.map((c) => ({
-          kind: c.kind,
-          state: c.state,
-          width: c.width,
-          changedFiles: c.changedFiles,
+      apiChanged.screens.map((screen) => ({
+        path: screen.path,
+        cells: screen.cells.map((cell) => ({
+          kind: cell.kind,
+          state: cell.state,
+          width: cell.width,
+          changedFiles: cell.changedFiles,
         })),
       })),
-      changedCliDiff.screens.map((s) => ({
-        path: s.path,
-        cells: s.cells.map((c) => ({
-          kind: c.kind,
-          state: c.state,
-          width: c.width,
-          changedFiles: c.changedFiles,
+      input.changedCliDiff.screens.map((screen) => ({
+        path: screen.path,
+        cells: screen.cells.map((cell) => ({
+          kind: cell.kind,
+          state: cell.state,
+          width: cell.width,
+          changedFiles: cell.changedFiles,
         })),
       })),
     );
 
+    const overlayName = input.changedCell.pixelDiff?.overlayImage;
+    assert.ok(overlayName, "changed cell is missing its pixel-diff overlay");
     const overlayRes = await fetch(
-      `${url}/api/diff/overlay?before=${key1}&after=${key3}&file=${changedCell.pixelDiff.overlayImage}`,
+      `${url}/api/diff/overlay?before=${key1}&after=${key3}&file=${overlayName}`,
     );
     assert.equal(overlayRes.status, 200);
     assert.equal(overlayRes.headers.get("content-type"), "image/png");
 
-    const chrome = chromeExecutable();
-    const emptyDom = execFileSync(
-      chrome,
-      [
-        "--headless=new",
-        "--use-mock-keychain",
-        "--password-store=basic",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--virtual-time-budget=3000",
-        "--dump-dom",
-        `${url}/?view=diff&before=${encodeURIComponent(key1)}&after=${encodeURIComponent(key2)}`,
-      ],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
+    const page = new URL(url);
+    page.searchParams.set("run", key3);
+    page.searchParams.set("compare", key1);
+    page.searchParams.set("view", "compare");
+    const { state, requests } = await readGpuiProbe(
+      page.href,
+      (probe) =>
+        probe.tab === "diff" &&
+        probe.hasDiff === true &&
+        probe.diffSummary?.totalChanged === input.changedCliDiff.summary.totalChanged &&
+        Boolean(probe.selection?.route),
     );
-    assert(emptyDom.includes('data-diff-empty="true"'), "expected empty diff state in viewer DOM");
-
-    const changedDom = execFileSync(
-      chrome,
-      [
-        "--headless=new",
-        "--use-mock-keychain",
-        "--password-store=basic",
-        "--disable-gpu",
-        "--no-sandbox",
-        "--virtual-time-budget=3000",
-        "--dump-dom",
-        `${url}/?view=diff&before=${encodeURIComponent(key1)}&after=${encodeURIComponent(key3)}`,
-      ],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
+    assert.equal(state.ready, true);
+    assert.equal(state.tab, "diff");
+    assert.equal(state.hasDiff, true);
+    assert.equal(state.activeProject, key3);
+    assert.equal(state.diffSummary?.totalChanged, input.changedCliDiff.summary.totalChanged);
+    assert.equal(state.diffSummary?.changed, input.changedCliDiff.summary.changed);
+    assert.equal(state.diffSummary?.screensAffected, input.changedCliDiff.summary.screensAffected);
+    assert.ok(state.selection?.route, "diff entries did not select a screen");
+    const liveDiff = `/api/diff?before=${key1}&after=${key3}&pixels=0`;
+    assert.ok(
+      requests.includes(liveDiff),
+      `diff entries were not loaded (${liveDiff}); saw ${requests.filter((path) => path.includes("/api/diff")).join(" ")}`,
     );
-    assert(
-      changedDom.includes('data-diff-screen="/catalog"'),
-      "expected /catalog changed cell in viewer DOM",
-    );
-    assert(
-      !changedDom.includes('data-diff-screen="/settings"'),
-      "unchanged /settings cell must stay hidden in viewer DOM",
-    );
-    assert(
-      !changedDom.includes("Catalog.tsx"),
-      "human visual diff DOM should not show source code file chips",
-    );
-    assert(changedDom.includes("/api/diff/overlay"), "expected pixel diff overlay in viewer DOM");
 
     console.log(
       JSON.stringify({
-        sameCommitEmptyDiff: sameCliDiff.summary,
+        sameCommitEmptyDiff: input.sameCliDiff.summary,
         singleComponentDiff: {
-          summary: changedCliDiff.summary,
-          screen: changedCell.path,
-          changedFiles: changedCell.changedFiles,
-          pixelDiff: changedCell.pixelDiff,
+          summary: input.changedCliDiff.summary,
+          screen: input.changedCell.path,
+          changedFiles: input.changedCell.changedFiles,
+          pixelDiff: input.changedCell.pixelDiff,
         },
-        statusChangeNoPixelDiff: brokenCell.statusChange,
+        statusChangeNoPixelDiff: input.brokenCell.statusChange,
         viewerMatchesCliMcp: true,
+        viewer: "gpui",
+        gpui: {
+          ready: state.ready,
+          tab: state.tab,
+          hasDiff: state.hasDiff,
+          diffSummary: state.diffSummary,
+          route: state.selection?.route,
+        },
       }),
     );
   } finally {
     server.kill();
   }
-} finally {
-  rmSync(stage, { recursive: true, force: true });
 }

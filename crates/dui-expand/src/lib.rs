@@ -11,6 +11,7 @@ pub(crate) const NO_NEUTRAL_TYPED_REPRESENTATION: &str =
 
 mod cascade;
 mod class_expr;
+mod document_ancestry;
 mod environment;
 mod viewport;
 
@@ -106,6 +107,16 @@ pub fn model_property_for_css_property(css_property: &str) -> Option<sm::StylePr
 /// empty when the spelling has no direct model mapping.
 pub fn model_properties_for_css_property(css_property: &str) -> Vec<sm::StyleProperty> {
     cascade::model_properties_for_css_property(css_property)
+}
+
+/// Model properties one CSS spelling feeds through the font-shaping union resolution
+/// of CSS Fonts 4 §6–7, for support reporting. The resolution composes the union maps
+/// outside the cascade winner registry, so these spellings do not appear in
+/// [`model_properties_for_css_property`].
+pub fn font_shaping_model_properties_for_css_property(
+    css_property: &str,
+) -> Vec<sm::StyleProperty> {
+    cascade::font_shaping_model_properties_for_css_property(css_property)
 }
 
 /// Whether built-CSS expansion consumes one CSS property spelling, either through a
@@ -299,7 +310,7 @@ impl ResourceAvailability {
     }
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct InputEnvironment {
     pub language: Option<String>,
     pub language_source: sm::LanguageSource,
@@ -308,6 +319,9 @@ pub struct InputEnvironment {
     /// expander never reads the host profile; the shell supplies either the measured
     /// browser default for the host or an explicit state override.
     pub font_minimums: Option<sm::FontSizeMinimums>,
+    /// Proven scroll-indicator facts of the expansion environment. Absent means the
+    /// scroll-indicator type itself is unknown.
+    pub scrollbar: Option<sm::ScrollbarEnvironment>,
 }
 
 impl Default for InputEnvironment {
@@ -317,6 +331,7 @@ impl Default for InputEnvironment {
             language_source: sm::LanguageSource::Unknown,
             resources: BTreeMap::new(),
             font_minimums: None,
+            scrollbar: None,
         }
     }
 }
@@ -371,12 +386,15 @@ pub fn valid_bcp47_language_tag(tag: &str) -> bool {
     })
 }
 
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct InputValues {
     pub slots: BTreeMap<String, Value>,
     pub expressions: BTreeMap<String, Value>,
     pub slot_provenance: BTreeMap<String, String>,
     pub expression_provenance: BTreeMap<String, String>,
+    /// Effective source-input state selected by the shell. Static evidence that is scoped
+    /// to one initial state must not apply when this is absent or different.
+    pub state: Option<String>,
     /// JSON static assets keyed by lowercase sha256. The pure expander reads only these
     /// in-memory values; adapters decide how archive or project bytes enter the inputs.
     pub assets: BTreeMap<String, Value>,
@@ -586,8 +604,16 @@ pub struct ExpandReport {
     pub unresolved_style_entries_by_reason: BTreeMap<String, u64>,
     /// Per-instance built-CSS cascade decisions made for this expansion.
     pub built_css_cascade: cascade::BuiltCssCascadeReport,
+    #[serde(default, skip_serializing_if = "dui_expand_is_zero")]
+    pub document_ancestry_proofs_applied: u64,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub document_ancestry_proofs_rejected: BTreeMap<String, u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+}
+
+fn dui_expand_is_zero(value: &u64) -> bool {
+    *value == 0
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -738,10 +764,12 @@ fn resolve_asset_refs(
     }
 }
 
+type ResolvedAssetMap = (BTreeMap<String, Value>, BTreeMap<String, InputExactness>);
+
 fn resolve_asset_map(
     values: BTreeMap<String, Value>,
     assets: &BTreeMap<String, Value>,
-) -> Result<(BTreeMap<String, Value>, BTreeMap<String, InputExactness>), ExpandError> {
+) -> Result<ResolvedAssetMap, ExpandError> {
     let mut resolved = BTreeMap::new();
     let mut exact = BTreeMap::new();
     for (key, value) in values {
@@ -768,7 +796,7 @@ fn layer_environment(
         ))
     })?;
     for key in object.keys() {
-        if key != "language" && key != "resources" && key != "fontMinimums" {
+        if key != "language" && key != "resources" && key != "fontMinimums" && key != "scrollbar" {
             return Err(error(format!(
                 "sourceInputs state {selected:?}.environment has unknown field {key:?}"
             )));
@@ -818,6 +846,51 @@ fn layer_environment(
         environment.font_minimums = Some(sm::FontSizeMinimums {
             hard_px: integer("hardPx")?,
             logical_px: integer("logicalPx")?,
+        });
+    }
+    if let Some(raw_scrollbar) = object.get("scrollbar") {
+        let scrollbar = raw_scrollbar.as_object().ok_or_else(|| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.scrollbar must be an object"
+            ))
+        })?;
+        for key in scrollbar.keys() {
+            if key != "type" && key != "autoThickness" && key != "thinThickness" {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.scrollbar has unknown field {key:?}"
+                )));
+            }
+        }
+        let Some(kind) = scrollbar.get("type").and_then(Value::as_str) else {
+            return Err(error(format!(
+                "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
+            )));
+        };
+        let kind = match kind {
+            "classic" => sm::ScrollbarType::Classic,
+            "overlay" => sm::ScrollbarType::Overlay,
+            _ => {
+                return Err(error(format!(
+                    "sourceInputs state {selected:?}.environment.scrollbar.type must be \"classic\" or \"overlay\""
+                )));
+            }
+        };
+        let thickness = |key: &str| -> Result<Option<f64>, ExpandError> {
+            scrollbar
+                .get(key)
+                .map(|value| {
+                    value.as_f64().filter(|number| number.is_finite() && *number > 0.0).ok_or_else(|| {
+                        error(format!(
+                            "sourceInputs state {selected:?}.environment.scrollbar.{key} must be a positive finite number"
+                        ))
+                    })
+                })
+                .transpose()
+        };
+        environment.scrollbar = Some(sm::ScrollbarEnvironment {
+            kind,
+            auto_thickness: thickness("autoThickness")?,
+            thin_thickness: thickness("thinThickness")?,
         });
     }
     if let Some(resources) = object.get("resources") {
@@ -1072,6 +1145,7 @@ pub fn input_values(
         expressions,
         slot_provenance,
         expression_provenance,
+        state: Some(selected),
         assets,
         environment,
         exact_slots,
@@ -2520,6 +2594,13 @@ struct ComponentProps {
     class_values: BTreeMap<String, class_expr::ClassText>,
 }
 
+struct ComponentExpansionContext {
+    contexts: Option<Rc<BTreeMap<String, Eval>>>,
+    open_props: bool,
+    viewport: Option<Viewport>,
+    route_outlet: Option<Rc<RouteOutlet>>,
+}
+
 struct ElementInput<'a> {
     id: &'a str,
     tag: &'a str,
@@ -2534,6 +2615,7 @@ struct ElementInput<'a> {
     unresolved_style: &'a [sm::UnresolvedStyle],
     unmodeled_style: &'a [sm::UnmodeledStyle],
     children: &'a [sm::Node],
+    shadow_root: Option<&'a sm::ShadowRoot>,
     location: &'a sm::Location,
 }
 
@@ -5650,12 +5732,10 @@ impl<'a> Expander<'a> {
             .map(str::trim)
             .filter(|part| !part.is_empty())
         {
-            let Some(open) = part.find('(') else {
-                return None;
-            };
+            let open = part.find('(')?;
             let name = part[..open].trim();
             let args = part[open + 1..]
-                .split(|c| c == ',' || c == ' ')
+                .split([',', ' '])
                 .filter(|arg| !arg.is_empty())
                 .collect::<Vec<_>>();
             let px = |raw: &str| {
@@ -5862,6 +5942,7 @@ impl<'a> Expander<'a> {
                                 }
                             } else if sm::accepts_style_value(property, &longhand.value)
                                 || cascade::border_width_keyword_value(property, &longhand.value)
+                                || cascade::outline_width_keyword_value(property, &longhand.value)
                             {
                                 longhand.value.clone()
                             } else {
@@ -6418,6 +6499,7 @@ impl<'a> Expander<'a> {
                 unresolved_style: &[],
                 unmodeled_style: &[],
                 children: &children,
+                shadow_root: None,
                 location: &runtime_location(scope),
             },
             scope,
@@ -6580,10 +6662,12 @@ impl<'a> Expander<'a> {
                     class_values: BTreeMap::new(),
                 },
                 &[],
-                contexts,
-                false,
-                viewport,
-                None,
+                ComponentExpansionContext {
+                    contexts,
+                    open_props: false,
+                    viewport,
+                    route_outlet: None,
+                },
             );
         }
         let Some(outer_component) = self.components.get(outer.as_str()).copied() else {
@@ -6624,10 +6708,12 @@ impl<'a> Expander<'a> {
                 class_values: BTreeMap::new(),
             },
             &[],
-            contexts,
-            false,
-            viewport,
-            Some(route_outlet.clone()),
+            ComponentExpansionContext {
+                contexts,
+                open_props: false,
+                viewport,
+                route_outlet: Some(route_outlet.clone()),
+            },
         );
         if !route_outlet.consumed.get()
             && !route_outlet.skipped_by_branch.get()
@@ -6682,7 +6768,10 @@ impl<'a> Expander<'a> {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
+            omitted_component_ancestors: Vec::new(),
             children,
+            shadow_root: None,
             location: location.clone(),
         })
     }
@@ -6692,11 +6781,14 @@ impl<'a> Expander<'a> {
         id: &str,
         props: ComponentProps,
         stack: &[String],
-        contexts: Option<Rc<BTreeMap<String, Eval>>>,
-        open_props: bool,
-        viewport: Option<Viewport>,
-        route_outlet: Option<Rc<RouteOutlet>>,
+        context: ComponentExpansionContext,
     ) -> Vec<sm::Node> {
+        let ComponentExpansionContext {
+            contexts,
+            open_props,
+            viewport,
+            route_outlet,
+        } = context;
         let ComponentProps {
             values: props,
             unproven: prop_unproven,
@@ -7113,10 +7205,12 @@ impl<'a> Expander<'a> {
                 class_values,
             },
             stack,
-            scope.contexts.clone(),
-            open_props,
-            scope.viewport,
-            scope.route_outlet.clone(),
+            ComponentExpansionContext {
+                contexts: scope.contexts.clone(),
+                open_props,
+                viewport: scope.viewport,
+                route_outlet: scope.route_outlet.clone(),
+            },
         )
     }
 
@@ -7283,6 +7377,7 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             children,
+            shadow_root,
             location,
         } = input;
         if Self::is_route_outlet_element(role, children)
@@ -7360,6 +7455,15 @@ impl<'a> Expander<'a> {
                 location,
             );
         }
+        let expanded_shadow_root = shadow_root.map(|root| {
+            Box::new(sm::ShadowRoot {
+                children: root
+                    .children
+                    .as_ref()
+                    .map(|children| self.expand_nodes(children, scope, stack)),
+                ..root.clone()
+            })
+        });
         vec![sm::Node::Element(sm::Element {
             prop_sources: vec![],
             id: instance_id,
@@ -7374,7 +7478,10 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            marker: None,
+            omitted_component_ancestors: Vec::new(),
             children: expanded_children,
+            shadow_root: expanded_shadow_root,
             location: location.clone(),
         })]
     }
@@ -7434,6 +7541,7 @@ impl<'a> Expander<'a> {
                     unresolved_style: &element.unresolved_style,
                     unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
+                    shadow_root: element.shadow_root.as_deref(),
                     location: &element.location,
                 },
                 scope,
@@ -7749,6 +7857,7 @@ impl<'a> Expander<'a> {
                         unresolved_style: &[],
                         unmodeled_style: &[],
                         children: &create.children,
+                        shadow_root: None,
                         location: &create.location,
                     },
                     scope,
@@ -7773,114 +7882,151 @@ fn assign_expanded_ids(
     dom_instance_source_ids: &BTreeMap<String, String>,
     raw_dom_attrs_closed: &BTreeMap<String, bool>,
 ) -> (BTreeMap<String, String>, BTreeMap<String, bool>) {
-    let mut counter = 0usize;
-    let mut used = BTreeSet::new();
-    let mut mapping = BTreeMap::new();
-    let mut dom_attrs_closed = BTreeMap::new();
-    fn visit(
-        node: &mut sm::Node,
-        component: &str,
-        counter: &mut usize,
-        used: &mut BTreeSet<String>,
-        mapping: &mut BTreeMap<String, String>,
-        dom_instance_source_ids: &BTreeMap<String, String>,
-        raw_dom_attrs_closed: &BTreeMap<String, bool>,
-        dom_attrs_closed: &mut BTreeMap<String, bool>,
-    ) {
-        let old = node.id().to_owned();
-        let mut candidate = format!("dui-expand/{component}/{}", *counter);
-        while used.contains(&candidate) {
-            *counter += 1;
-            candidate = format!("dui-expand/{component}/{}", *counter);
-        }
-        *counter += 1;
-        used.insert(candidate.clone());
-        let source_id = dom_instance_source_ids
-            .get(&old)
-            .map(String::as_str)
-            .unwrap_or(&old);
-        mapping
-            .entry(source_id.to_owned())
-            .or_insert_with(|| candidate.clone());
-        if let Some(&closed) = raw_dom_attrs_closed.get(&old) {
-            dom_attrs_closed.insert(candidate.clone(), closed);
-        }
-        let children: Vec<&mut sm::Node> = match node {
-            sm::Node::Element(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
+    struct RenumberState<'a> {
+        component: &'a str,
+        counter: usize,
+        used: BTreeSet<String>,
+        mapping: BTreeMap<String, String>,
+        dom_instance_source_ids: &'a BTreeMap<String, String>,
+        raw_dom_attrs_closed: &'a BTreeMap<String, bool>,
+        dom_attrs_closed: BTreeMap<String, bool>,
+    }
+    impl RenumberState<'_> {
+        fn visit(&mut self, node: &mut sm::Node) {
+            let old = node.id().to_owned();
+            let mut candidate = format!("dui-expand/{}/{}", self.component, self.counter);
+            while self.used.contains(&candidate) {
+                self.counter += 1;
+                candidate = format!("dui-expand/{}/{}", self.component, self.counter);
             }
-            sm::Node::Layer(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
+            self.counter += 1;
+            self.used.insert(candidate.clone());
+            let source_id = self
+                .dom_instance_source_ids
+                .get(&old)
+                .map(String::as_str)
+                .unwrap_or(&old);
+            self.mapping
+                .entry(source_id.to_owned())
+                .or_insert_with(|| candidate.clone());
+            if let Some(&closed) = self.raw_dom_attrs_closed.get(&old) {
+                self.dom_attrs_closed.insert(candidate.clone(), closed);
             }
-            sm::Node::Text(node) => {
-                node.id = candidate;
-                Vec::new()
+            let children: Vec<&mut sm::Node> = match node {
+                sm::Node::Element(node) => {
+                    node.id = candidate;
+                    let mut children: Vec<&mut sm::Node> = node.children.iter_mut().collect();
+                    if let Some(shadow_root) = &mut node.shadow_root
+                        && let Some(shadow_children) = &mut shadow_root.children
+                    {
+                        children.extend(shadow_children.iter_mut());
+                    }
+                    children
+                }
+                sm::Node::Layer(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Text(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::Placeholder(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::Fragment(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Instance(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Branch(node) => {
+                    node.id = candidate;
+                    node.arms
+                        .iter_mut()
+                        .flat_map(|arm| arm.children.iter_mut())
+                        .collect()
+                }
+                sm::Node::List(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Outlet(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::RenderFunction(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+                sm::Node::Invoke(node) => {
+                    node.id = candidate;
+                    Vec::new()
+                }
+                sm::Node::CreateElement(node) => {
+                    node.id = candidate;
+                    node.children.iter_mut().collect()
+                }
+            };
+            for child in children {
+                self.visit(child);
             }
-            sm::Node::Placeholder(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::Fragment(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Instance(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Branch(node) => {
-                node.id = candidate;
-                node.arms
-                    .iter_mut()
-                    .flat_map(|arm| arm.children.iter_mut())
-                    .collect()
-            }
-            sm::Node::List(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Outlet(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::RenderFunction(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-            sm::Node::Invoke(node) => {
-                node.id = candidate;
-                Vec::new()
-            }
-            sm::Node::CreateElement(node) => {
-                node.id = candidate;
-                node.children.iter_mut().collect()
-            }
-        };
-        for child in children {
-            visit(
-                child,
-                component,
-                counter,
-                used,
-                mapping,
-                dom_instance_source_ids,
-                raw_dom_attrs_closed,
-                dom_attrs_closed,
-            );
         }
     }
-    visit(
-        root,
+    let mut state = RenumberState {
         component,
-        &mut counter,
-        &mut used,
-        &mut mapping,
+        counter: 0,
+        used: BTreeSet::new(),
+        mapping: BTreeMap::new(),
         dom_instance_source_ids,
         raw_dom_attrs_closed,
-        &mut dom_attrs_closed,
-    );
+        dom_attrs_closed: BTreeMap::new(),
+    };
+    state.visit(root);
+    let mapping = state.mapping;
+    let dom_attrs_closed = state.dom_attrs_closed;
+
+    fn remap_shadow_references(node: &mut sm::Node, mapping: &BTreeMap<String, String>) {
+        if let sm::Node::Element(element) = node
+            && let Some(shadow_root) = &mut element.shadow_root
+        {
+            if let Some(slots) = &mut shadow_root.slots {
+                for slot in slots {
+                    if let Some(mapped) = mapping.get(&slot.slot) {
+                        slot.slot = mapped.clone();
+                    }
+                    for assigned in &mut slot.assigned {
+                        if let Some(node_id) = &mut assigned.node
+                            && let Some(mapped) = mapping.get(node_id)
+                        {
+                            *node_id = mapped.clone();
+                        }
+                    }
+                }
+            }
+            if let Some(sheets) = &mut shadow_root.style_sheets {
+                for sheet in sheets {
+                    if let Some(owner) = &mut sheet.owner
+                        && let Some(mapped) = mapping.get(owner)
+                    {
+                        *owner = mapped.clone();
+                    }
+                }
+            }
+            if let Some(children) = &mut shadow_root.children {
+                for child in children {
+                    remap_shadow_references(child, mapping);
+                }
+            }
+        }
+        for child in node.children_mut() {
+            remap_shadow_references(child, mapping);
+        }
+    }
+    remap_shadow_references(root, &mapping);
     (mapping, dom_attrs_closed)
 }
 
@@ -7888,14 +8034,23 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
     match value {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => 0,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_ref()
             .map_or(0, |resolved| count_style_value_refinements(resolved)),
@@ -7912,14 +8067,23 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
     match value {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => 0,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => 0,
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_mut()
             .map_or(0, |resolved| strip_style_value_refinements(resolved)),
@@ -8047,13 +8211,13 @@ fn viewport_length_px(
                 .and_then(|viewport| viewport.height)
                 .map(|height| length.value * height / 100.0)
         }
-        sm::LengthUnit::Vmin => viewport.and_then(|viewport| {
+        sm::LengthUnit::Vmin => viewport.map(|viewport| {
             let height = viewport.height.unwrap_or(viewport.width);
-            Some(length.value * viewport.width.min(height) / 100.0)
+            length.value * viewport.width.min(height) / 100.0
         }),
-        sm::LengthUnit::Vmax => viewport.and_then(|viewport| {
+        sm::LengthUnit::Vmax => viewport.map(|viewport| {
             let height = viewport.height.unwrap_or(viewport.width);
-            Some(length.value * viewport.width.max(height) / 100.0)
+            length.value * viewport.width.max(height) / 100.0
         }),
         // Element font metrics and query-container geometry are only available in layout.
         // A document condition using one of these units cannot be proven during expansion.
@@ -8147,13 +8311,22 @@ fn root_font_value_px(
             .as_deref()
             .and_then(|value| root_font_value_px(value, viewport, initial_font_size, depth + 1)),
         sm::StyleValue::Color { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => None,
     }
 }
@@ -8603,10 +8776,12 @@ fn expand_model_inner(
                 class_values: BTreeMap::new(),
             },
             &[],
-            None,
-            false,
-            options.viewport,
-            None,
+            ComponentExpansionContext {
+                contexts: None,
+                open_props: false,
+                viewport: options.viewport,
+                route_outlet: None,
+            },
         )
     } else {
         let mut distinct_chains: BTreeSet<&[String]> = BTreeSet::new();
@@ -8641,10 +8816,12 @@ fn expand_model_inner(
                     class_values: BTreeMap::new(),
                 },
                 &[],
-                None,
-                false,
-                options.viewport,
-                None,
+                ComponentExpansionContext {
+                    contexts: None,
+                    open_props: false,
+                    viewport: options.viewport,
+                    route_outlet: None,
+                },
             )
         }
     };
@@ -8671,7 +8848,10 @@ fn expand_model_inner(
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
+            omitted_component_ancestors: Vec::new(),
             children: expanded,
+            shadow_root: None,
             location: target_location,
         })
     } else {
@@ -8679,6 +8859,15 @@ fn expand_model_inner(
     };
     expander.report.synthetic_root = synthetic_root;
     let mut root = root;
+    let ancestry = document_ancestry::apply_document_ancestry_proofs(
+        &mut root,
+        model,
+        &options.component,
+        &options.values,
+        options.settled_execution,
+    );
+    expander.report.document_ancestry_proofs_applied = ancestry.applied;
+    expander.report.document_ancestry_proofs_rejected = ancestry.rejected;
     let (id_map, dom_attrs_closed) = assign_expanded_ids(
         &mut root,
         &options.component,
@@ -8689,20 +8878,24 @@ fn expand_model_inner(
     expander.report.built_css_cascade = cascade::decide_built_css_cascade(
         &mut root,
         model,
-        &options.component,
-        options.viewport,
-        base_initial_font_size,
-        proven_color_scheme,
-        &dom_attrs_closed,
-        options.settled_execution,
-        before_observer_delivery,
-        options.values.environment.font_minimums,
-        &options.proven_container_inline_sizes,
+        cascade::CascadeOptions {
+            component: &options.component,
+            viewport: options.viewport,
+            base_initial_font_size,
+            color_scheme: proven_color_scheme,
+            dom_attrs_closed: &dom_attrs_closed,
+            settled_execution: options.settled_execution,
+            before_observer_delivery,
+            font_minimums: options.values.environment.font_minimums,
+            scrollbar: options.values.environment.scrollbar,
+            proven_container_inline_sizes: &options.proven_container_inline_sizes,
+        },
     );
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
+    output.document_ancestry.clear();
     for motion in &mut output.motion {
         if let Some(mapped) = id_map.get(&motion.target) {
             motion.target = mapped.clone();
@@ -8854,6 +9047,7 @@ fn expand_model_inner(
         language: options.values.environment.language.clone(),
         language_source: options.values.environment.language_source,
         font_minimums: options.values.environment.font_minimums,
+        scrollbar: options.values.environment.scrollbar,
     });
     expander.report.environment = output
         .environment
@@ -11440,6 +11634,23 @@ mod tests {
     }
 
     #[test]
+    fn built_length_math_winner_stays_a_typed_expression() {
+        let expanded = expand_with_built_css_rules(vec![built_css_rule(
+            "width-math",
+            0,
+            "width",
+            "min(16rem, calc((100vw - 100%) / 2 - 10px))",
+        )]);
+        let root = &root_component(&expanded.model).root;
+        let root = find_element(root, "div").expect("root element");
+        let value = style_value(root, sm::StyleProperty::Width);
+        let sm::StyleValue::LengthExpression { expression } = value else {
+            panic!("expected typed width expression: {value:?}");
+        };
+        assert!(matches!(expression, sm::LengthExpressionNode::Min { .. }));
+    }
+
+    #[test]
     fn transform_origin_cascade_winner_projects_both_model_axes() {
         let expanded = expand_with_built_css_rules(vec![
             transform_origin_rule("r0", 0, "left top"),
@@ -11498,7 +11709,7 @@ mod tests {
     }
 
     #[test]
-    fn transform_origin_unknown_stays_unresolved_instead_of_center() {
+    fn transform_origin_calc_projects_as_a_typed_length_expression() {
         let expanded = expand_with_built_css_rules(vec![transform_origin_rule(
             "r-origin",
             0,
@@ -11507,18 +11718,25 @@ mod tests {
         let sm::Node::Element(root) = &root_component(&expanded.model).root else {
             panic!("root must be an element")
         };
-        for property in [
-            sm::StyleProperty::TransformOriginX,
-            sm::StyleProperty::TransformOriginY,
-        ] {
-            assert!(
-                matches!(
-                    style_value(root, property),
-                    sm::StyleValue::Unresolved { .. }
-                ),
-                "{property:?} must stay unresolved"
-            );
-        }
+        let sm::StyleValue::LengthExpression { expression } =
+            style_value(root, sm::StyleProperty::TransformOriginX)
+        else {
+            panic!("TransformOriginX must be a typed length expression")
+        };
+        let sm::LengthExpressionNode::Sum { terms } = expression else {
+            panic!("the calc sum must be preserved")
+        };
+        assert_eq!(terms.len(), 2, "the 100% term and the negated 10px term");
+        assert!(
+            matches!(
+                terms[0],
+                sm::LengthExpressionNode::Dimension {
+                    value: 100.0,
+                    unit: sm::LengthUnit::Percent
+                }
+            ),
+            "the first term is the 100% dimension"
+        );
     }
 
     fn background_values_by_property(
@@ -11616,6 +11834,44 @@ mod tests {
                 _ => {}
             }
         }
+    }
+
+    #[test]
+    fn runtime_replaced_content_fit_and_position_reach_the_model() {
+        let inline_root = expand_inline_style_object(json!({
+            "objectFit":{"kind":"literal","value":"cover"},
+            "objectPosition":{"kind":"literal","value":"right 10px bottom 20px"}
+        }));
+        let fit = inline_root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentFit)
+            .expect("missing replacedContentFit");
+        assert!(matches!(
+            fit.value,
+            sm::StyleValue::Keyword { ref value } if value == "cover"
+        ));
+        let position = inline_root
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::ReplacedContentPosition)
+            .expect("missing replacedContentPosition");
+        let sm::StyleValue::Position { x, y } = &position.value else {
+            panic!(
+                "replacedContentPosition must be typed: {:?}",
+                position.value
+            )
+        };
+        assert_eq!(x.alignment, 1.0);
+        assert!(matches!(
+            x.offset,
+            Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0
+        ));
+        assert_eq!(y.alignment, 1.0);
+        assert!(matches!(
+            y.offset,
+            Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0
+        ));
     }
 
     #[test]

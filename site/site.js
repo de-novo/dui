@@ -61,26 +61,26 @@
       heroTitle: "Make the code the single source of truth for development and UI.",
       heroLead:
         "Today planning documents, Figma designs, and code drift apart. dui generates the screen map from the code, and UI edits go back into the same code.",
-      btnDemo: "Open Interactive Canvas Demo",
+      btnDemo: "Open GPUI WebAssembly demo",
       btnQuickstart: "Quickstart guide",
       btnExamples: "Explore examples",
       btnGithub: "GitHub",
       copy: "Copy",
       copied: "Copied",
       ossTitle: "Explore open-source apps in dui",
-      ossSub: "Open a canvas to inspect captured mobile and desktop screens. Where a comparison is available, see how dui reconstructed the screen from the same build.",
+      ossSub: "Explore project maps in GPUI. Screens without a model are marked unverified. Comparison files contain the original and reconstructed captures.",
       chartTitle: "Takeka · Monthly revenue and sales",
       chartNote: "Only the chart is shown. Both images use the same dashboard build. Browser text measurements can shift the bars slightly.",
       chartSource: "Original in Chromium",
       chartModel: "Replayed by dui",
       chartLink: "Compare six CoreUI charts →",
-      ossCompare: "Compare screens",
+      ossCompare: "Comparison files",
       ossCanvas: "Open canvas",
       ossLicense: "Each archive includes the original MIT license.",
       btnTryLocales: "English & Korean product map →",
       btnTrySourcePreview: "SwiftUI & Compose source map →",
-      btnTryDiff: "Try 2D Inline Diff →",
-      btnOpenAllCanvas: "Open Canvas Demo →",
+      btnTryDiff: "Inspect dui.sh changes →",
+      btnOpenAllCanvas: "Open GPUI WebAssembly demo →",
       workflowTitle: "Zero-config workflow in three commands",
       workflowSub:
         "Works out of the box on Vite, Next.js App Router, and plain static HTML apps without writing a config file.",
@@ -92,26 +92,28 @@
         "dui never invents screenshots or forces hardcoded aesthetic opinions onto diverse design systems.",
       factStatesTitle: "Honest verification states",
       factConformanceTitle: "Pluggable design conformance (v0.3.0)",
+      showcaseLabel: "dui viewer showcase",
+      showcaseTabs: "Viewer screenshots",
       tabOverview: "2D Screen Map",
       tabOverviewAlt:
-        "dui 2D Web Canvas showing 11 full-page dashboard screens and a Preferences modal child node with obstacle-free gutter edges",
+        "The GPUI WebAssembly viewer shows four connected Workspace screens below the project switcher.",
       tabOverviewCaption:
-        "2D Web Canvas (dui open): Full-page true-aspect screens, auto-discovered modal/drawer child nodes, quick search, minimap, and obstacle-free gutter routing.",
-      tabInspector: "Modal + Inspector",
+        "The GPUI WebAssembly viewer maps four Workspace screens. Arrows between cards show where each screen links.",
+      tabInspector: "Inspector & States",
       tabInspectorAlt:
-        "dui Element Inspector displaying Element frames, Alignment guides, DevTools box model, computed oklch styles, and highlighted verified edge to the Theme Settings drawer",
+        "Orders selected on the map with “filter open” highlighted in the inspector and showFilter set to true.",
       tabInspectorCaption:
-        "Modal & Element Inspector: Auto-captured Theme Settings drawer with Element frames, Alignment guides, DevTools box model, and computed oklch styles.",
-      tabDiff: "2D Inline Diff",
+        "The Orders inspector lists four declared states, shows the source location in App.tsx and flags styles the viewer can’t render.",
+      tabDiff: "Screen Diff",
       tabDiffAlt:
-        "dui 2D Inline Diff highlighting element-level changes on the map alongside Before, After, and Pixel difference overlays in the inspector",
+        "The Diff panel shows changes to Orders and Settings and a new order detail screen.",
       tabDiffCaption:
-        "2D Inline Diff: Compare captures directly on the map with element-level change highlights, pixel-difference overlays, and screen verification evidence.",
-      tabSourcePreview: "SwiftUI · Home Assistant",
-      tabSourcePreviewAlt:
-        "dui map of home-assistant/iOS with the real onboarding screen captured on an iPhone simulator and its SwiftUI source declaration in the inspector",
-      tabSourcePreviewCaption:
-        "home-assistant/iOS 2026.9.2: dui read 212 SwiftUI screens from the compiler's index store. Three onboarding screens were captured on an iPhone simulator by a UI test and attached to their source cards, marked Unverified.",
+        "The Workspace diff shows how the Orders message changed from 10 orders ready for dispatch to 12 ready for Bay 2.",
+      tabDispatch: "Dispatch Overlay",
+      tabDispatchAlt:
+        "The Dispatch map shows the pickup board, Market Street with the Driver handoff dialog open, and the dialog on its own.",
+      tabDispatchCaption:
+        "Select the instructions overlay in Dispatch to see the pickup directions over the Market Street screen.",
       tabDesktopOverview: "macOS Desktop",
       tabDesktopOverviewAlt:
         "dui native GPUI macOS desktop viewer with transparent TitleBar, 11-screen full-page map, screen search, and gutter edges",
@@ -162,26 +164,26 @@
       heroTitle: "개발과 UI의 원천을 코드 하나로 합친다.",
       heroLead:
         "지금은 기획 문서, 피그마 디자인, 코드로 원천이 나뉘어 있습니다. dui는 화면 지도를 코드에서 만들고, UI를 고치면 같은 코드로 돌려보냅니다.",
-      btnDemo: "인터랙티브 캔버스 데모 열기",
+      btnDemo: "GPUI WebAssembly 데모 열기",
       btnQuickstart: "빠른 시작",
       btnExamples: "예제 보기",
       btnGithub: "GitHub",
       copy: "복사",
       copied: "복사됨",
       ossTitle: "dui로 살펴보는 오픈소스 앱",
-      ossSub: "캔버스에서 모바일과 데스크톱 화면을 살펴보세요. 화면 비교가 있는 앱은 같은 빌드에서 캡처한 원본과 dui가 재구성한 결과를 나란히 볼 수 있습니다.",
+      ossSub: "GPUI에서 프로젝트 지도를 살펴보세요. 모델이 없는 화면은 미검증으로 표시됩니다. 비교 파일에는 원본과 재구성한 화면이 들어 있습니다.",
       chartTitle: "Takeka · 월별 매출과 판매액",
       chartNote: "같은 대시보드 빌드에서 차트만 추출했습니다. 글자 너비를 측정하는 방식에 따라 막대 위치가 조금 다를 수 있습니다.",
       chartSource: "Chromium 원본",
       chartModel: "dui 재생 결과",
       chartLink: "CoreUI 차트 6개 비교하기 →",
-      ossCompare: "화면 비교",
+      ossCompare: "비교 파일",
       ossCanvas: "캔버스 열기",
       ossLicense: "각 아카이브에 MIT 라이선스 원문이 포함되어 있습니다.",
       btnTryLocales: "한·영 상품 지도 →",
       btnTrySourcePreview: "SwiftUI·Compose 소스 지도 →",
-      btnTryDiff: "2D 인라인 Diff 보기 →",
-      btnOpenAllCanvas: "캔버스 데모 열기 →",
+      btnTryDiff: "dui.sh 변경 사항 보기 →",
+      btnOpenAllCanvas: "GPUI WebAssembly 데모 열기 →",
       workflowTitle: "세 줄 명령으로 끝나는 무설정 워크플로우",
       workflowSub:
         "설정 파일 없이도 Vite, Next.js App Router, 정적 HTML 앱을 바로 탐색하고 캡처합니다.",
@@ -193,26 +195,28 @@
         "dui는 스크린샷을 꾸며내지 않으며, 특정 디자인 기준을 강제하지 않습니다.",
       factStatesTitle: "정직한 검증 상태",
       factConformanceTitle: "플러그인형 디자인 적합성 (v0.3.0)",
+      showcaseLabel: "dui 뷰어 둘러보기",
+      showcaseTabs: "뷰어 스크린샷",
       tabOverview: "2D 화면 지도",
       tabOverviewAlt:
-        "11개 전체 페이지 대시보드와 Preferences 모달 자식 노드, 거터 연결선이 보이는 dui 2D 웹 캔버스",
+        "GPUI WebAssembly 뷰어의 프로젝트 전환 메뉴 아래에 연결선으로 이어진 Workspace 화면 네 개가 보입니다.",
       tabOverviewCaption:
-        "2D 웹 캔버스(dui open): 원본 비율 전체 페이지 캡처, 자동 발견된 모달·드로어 자식 노드, 빠른 검색, 미니맵, 겹침 없는 거터 연결선.",
-      tabInspector: "모달 · 인스펙터",
+        "GPUI WebAssembly 뷰어에서 Workspace 화면 네 개를 한눈에 볼 수 있습니다. 카드 사이의 화살표는 화면 간 이동 경로를 나타냅니다.",
+      tabInspector: "인스펙터와 상태",
       tabInspectorAlt:
-        "Theme Settings 드로어와 연결된 검증 선, 요소 프레임·정렬 가이드, 박스 모델, 계산된 oklch 스타일을 보여 주는 요소 인스펙터",
+        "지도에서 Orders가 선택되어 있고 인스펙터에 ‘filter open’ 상태와 showFilter 값 true가 표시됩니다.",
       tabInspectorCaption:
-        "모달·요소 인스펙터: 자동 캡처한 Theme Settings 드로어에서 요소 프레임, 정렬 가이드, DevTools 박스 모델, 계산된 oklch 스타일을 확인합니다.",
-      tabDiff: "2D 인라인 Diff",
+        "Orders 인스펙터에서 선언된 상태 네 가지와 App.tsx의 소스 위치, 뷰어가 그릴 수 없는 스타일을 확인할 수 있습니다.",
+      tabDiff: "화면 변경점",
       tabDiffAlt:
-        "지도 카드 위 요소 단위 변경 강조와 인스펙터의 이전·이후·픽셀 차이 오버레이를 함께 보여 주는 2D 인라인 Diff",
+        "Diff 패널에 Orders와 Settings의 변경 사항과 새 주문 상세 화면이 표시됩니다.",
       tabDiffCaption:
-        "2D 인라인 Diff: 지도 위에서 이전·이후 캡처를 바로 비교하고, 요소 단위 변경 표시·픽셀 차이 오버레이·화면 검증 근거를 함께 확인합니다.",
-      tabSourcePreview: "SwiftUI · Home Assistant",
-      tabSourcePreviewAlt:
-        "iPhone 시뮬레이터에서 찍은 실제 온보딩 화면과 인스펙터의 SwiftUI 소스 선언을 보여 주는 home-assistant/iOS의 dui 지도",
-      tabSourcePreviewCaption:
-        "home-assistant/iOS 2026.9.2: dui가 컴파일러 인덱스 스토어에서 SwiftUI 화면 212개를 읽었습니다. 온보딩 화면 3개는 iPhone 시뮬레이터에서 UI 테스트로 찍어 소스 카드에 붙였고, 미검증으로 표시됩니다.",
+        "Workspace의 두 실행 결과를 비교하면 Orders의 출고 안내가 주문 10건에서 2번 출고장 주문 12건으로 바뀐 것을 볼 수 있습니다.",
+      tabDispatch: "Dispatch 오버레이",
+      tabDispatchAlt:
+        "Dispatch 지도에 픽업 현황판, 인수 안내 대화상자가 열린 Market Street 화면, 대화상자만 표시한 카드가 나란히 보입니다.",
+      tabDispatchCaption:
+        "Dispatch에서 instructions 오버레이를 선택하면 Market Street 화면 위에 픽업 안내가 나타납니다.",
       tabDesktopOverview: "macOS 데스크톱",
       tabDesktopOverviewAlt:
         "투명 TitleBar, 11개 전체 페이지 지도, 화면 검색, 거터 연결선을 갖춘 네이티브 GPUI macOS 데스크톱 뷰어",
@@ -263,26 +267,26 @@
       heroTitle: "让代码成为开发与 UI 的单一事实来源。",
       heroLead:
         "今天，策划文档、Figma 设计和代码各自为政。dui 从代码生成界面地图，UI 修改再写回同一份代码。",
-      btnDemo: "打开交互式画布演示",
+      btnDemo: "打开 GPUI WebAssembly 演示",
       btnQuickstart: "快速上手",
       btnExamples: "查看示例",
       btnGithub: "GitHub",
       copy: "复制",
       copied: "已复制",
       ossTitle: "用 dui 探索开源应用",
-      ossSub: "打开画布查看手机和桌面的屏幕截图。对于提供对比的应用，还可以查看 dui 根据同一次构建重建的画面。",
+      ossSub: "在 GPUI 中浏览项目地图。没有模型的页面会标记为未验证。对比文件包含原始截图和重建截图。",
       chartTitle: "Takeka · 月度收入与销售额",
       chartNote: "仅展示同一构建版本的仪表盘图表。文字宽度的测量方式可能导致柱形位置略有偏移。",
       chartSource: "Chromium 原图",
       chartModel: "dui 重放结果",
       chartLink: "对比 6 个 CoreUI 图表 →",
-      ossCompare: "对比画面",
+      ossCompare: "对比文件",
       ossCanvas: "打开画布",
       ossLicense: "每个归档都包含原始 MIT 许可证。",
       btnTryLocales: "英韩商品地图 →",
       btnTrySourcePreview: "SwiftUI 与 Compose 源码地图 →",
-      btnTryDiff: "体验 2D 内联差异 →",
-      btnOpenAllCanvas: "打开画布演示 →",
+      btnTryDiff: "查看 dui.sh 更改 →",
+      btnOpenAllCanvas: "打开 GPUI WebAssembly 演示 →",
       workflowTitle: "三条命令完成零配置工作流",
       workflowSub:
         "无需编写配置文件，即可直接支持 Vite、Next.js App Router 和纯静态 HTML 应用。",
@@ -294,26 +298,28 @@
         "dui 不会虚构截图，也不向不同的设计系统强加硬编码审美规则。",
       factStatesTitle: "诚实的验证状态",
       factConformanceTitle: "可插拔设计规范校验 (v0.3.0)",
+      showcaseLabel: "dui 查看器展示",
+      showcaseTabs: "查看器截图",
       tabOverview: "2D 界面地图",
       tabOverviewAlt:
-        "展示 11 个整页仪表盘界面、Preferences 弹窗子节点和避让通道连线的 dui 2D Web 画布",
+        "GPUI WebAssembly 查看器的项目切换栏下方是四个用连线相连的 Workspace 界面。",
       tabOverviewCaption:
-        "2D Web 画布（dui open）：按真实比例呈现整页截图，自动发现弹窗/抽屉子节点，支持快速搜索、缩略地图与避让卡片的通道连线。",
-      tabInspector: "弹窗与检查器",
+        "GPUI WebAssembly 查看器展示了 Workspace 的四个界面。卡片之间的箭头表示界面间的跳转方向。",
+      tabInspector: "检查器与状态",
       tabInspectorAlt:
-        "展示 Theme Settings 抽屉、已验证连线、元素边框、对齐参考线、盒模型与 oklch 计算样式的 dui 元素检查器",
+        "地图中已选中 Orders，检查器突出显示“filter open”状态，showFilter 的值为 true。",
       tabInspectorCaption:
-        "弹窗与元素检查器：在自动捕获的 Theme Settings 抽屉中查看元素边框、对齐参考线、DevTools 盒模型与计算后的 oklch 样式。",
-      tabDiff: "2D 内联差异",
+        "Orders 检查器列出四种已声明的状态，显示 App.tsx 中的源码位置，并标出查看器无法渲染的样式。",
+      tabDiff: "界面差异",
       tabDiffAlt:
-        "在界面地图卡片上高亮元素级变更，并在检查器中并排展示变更前、变更后与像素差异叠加层的 dui 2D 内联差异视图",
+        "Diff 面板显示 Orders 和 Settings 的变更，以及新增的订单详情界面。",
       tabDiffCaption:
-        "2D 内联差异：直接在界面地图上对比两次捕获，高亮元素级变更，并查看像素差异叠加层与页面验证依据。",
-      tabSourcePreview: "SwiftUI · Home Assistant",
-      tabSourcePreviewAlt:
-        "home-assistant/iOS 的 dui 地图：在 iPhone 模拟器上截取的真实引导界面，检查器中显示其 SwiftUI 源码声明",
-      tabSourcePreviewCaption:
-        "home-assistant/iOS 2026.9.2：dui 从编译器索引库读取了 212 个 SwiftUI 界面。三个引导界面由 UI 测试在 iPhone 模拟器上截图并关联到源码卡片，标记为未验证。",
+        "对比 Workspace 的两次运行结果，可以看到 Orders 的发货提示从 10 笔订单待发货变成了 12 笔订单待从 2 号装货区发货。",
+      tabDispatch: "Dispatch 浮层",
+      tabDispatchAlt:
+        "Dispatch 地图并排显示取件看板、打开司机交接对话框的 Market Street 界面和单独的对话框。",
+      tabDispatchCaption:
+        "在 Dispatch 中选择 instructions 浮层，即可在 Market Street 界面上查看取件说明。",
       tabDesktopOverview: "macOS 桌面端",
       tabDesktopOverviewAlt:
         "带有透明 TitleBar、11 个整页界面地图、界面搜索与避让通道连线的原生 GPUI macOS 桌面查看器",
@@ -330,23 +336,34 @@
   const tabs = Array.from(document.querySelectorAll("[data-showcase-tab]"));
   const img = document.querySelector("[data-showcase-img]");
   const caption = document.querySelector("[data-showcase-caption]");
+  const panel = document.querySelector("#showcase-panel");
   const syncShowcase = (tab) => {
-    if (!tab) return;
     const dict = i18n[root.lang] || i18n.en;
-    const altKey = tab.getAttribute("data-alt-key");
-    const captionKey = tab.getAttribute("data-caption-key");
-    const alt = (altKey && dict[altKey]) || tab.getAttribute("data-alt") || "";
-    const text = (captionKey && dict[captionKey]) || tab.getAttribute("data-caption") || "";
-    if (img) {
-      img.setAttribute("src", tab.getAttribute("data-src") || "");
-      img.setAttribute("alt", alt);
+    const key = tab.dataset.i18n;
+    for (const other of tabs) {
+      other.setAttribute("aria-selected", String(other === tab));
+      other.tabIndex = other === tab ? 0 : -1;
     }
-    if (caption) caption.textContent = text;
+    panel.setAttribute("aria-labelledby", tab.id);
+    img.src = tab.dataset.src;
+    img.alt = dict[key + "Alt"];
+    caption.textContent = dict[key + "Caption"];
   };
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => {
-      for (const other of tabs) other.setAttribute("aria-selected", String(other === tab));
-      syncShowcase(tab);
+  for (const [index, tab] of tabs.entries()) {
+    tab.id = tab.dataset.i18n;
+    tab.setAttribute("aria-controls", panel.id);
+    tab.addEventListener("click", () => syncShowcase(tab));
+    tab.addEventListener("keydown", (event) => {
+      const next = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      tabs[next].focus();
+      syncShowcase(tabs[next]);
     });
   }
 
@@ -367,11 +384,15 @@
       guide.href = new URL(filename + guide.hash, guide.href).href;
     }
     const activeTab = tabs.find((tab) => tab.getAttribute("aria-selected") === "true") || tabs[0];
-    syncShowcase(activeTab);
+    if (activeTab) {
+      activeTab.closest(".showcase").setAttribute("aria-label", dict.showcaseLabel);
+      activeTab.closest('[role="tablist"]').setAttribute("aria-label", dict.showcaseTabs);
+      syncShowcase(activeTab);
+    }
     if (langSelect && langSelect.value !== lang) langSelect.value = lang;
   };
   const params = new URLSearchParams(location.search);
-  const initialLang = params.get("lang") || localStorage.getItem("dui-site-lang") || "en";
+  const initialLang = params.get("lang") || (root.lang !== "en" && root.lang) || localStorage.getItem("dui-site-lang") || "en";
   applyLang(i18n[initialLang] ? initialLang : "en");
   if (langSelect) {
     langSelect.addEventListener("change", () => {
@@ -411,6 +432,12 @@
     });
   }
 
+  // The reviewed comparison packs are reference files, separate from the GPUI map.
+  for (const link of document.querySelectorAll('a[data-i18n="ossCompare"], a[data-i18n="chartLink"]')) {
+    const key = new URL(link.href).searchParams.get("run");
+    if (key) link.href = "https://github.com/de-novo/dui/tree/main/fixtures/showcase/" + encodeURIComponent(key);
+  }
+
   const phone = matchMedia("(max-width: 768px)");
   for (const link of document.querySelectorAll("a[data-phone-width]")) {
     const original = link.getAttribute("href");
@@ -419,24 +446,5 @@
     const updateWidth = () => link.setAttribute("href", phone.matches ? mobile.href : original);
     updateWidth();
     phone.addEventListener("change", updateWidth);
-  }
-
-  for (const demoLink of document.querySelectorAll("[data-demo-link]")) {
-    demoLink.addEventListener("click", (event) => {
-      event.preventDefault();
-      location.href = "./demo/";
-    });
-  }
-  for (const runLink of document.querySelectorAll("[data-demo-run]")) {
-    const key = runLink.getAttribute("data-demo-run");
-    const compare = runLink.getAttribute("data-demo-compare");
-    if (key) {
-      runLink.addEventListener("click", (event) => {
-        event.preventDefault();
-        const qs = new URLSearchParams({ run: key });
-        if (compare) qs.set("compare", compare);
-        location.href = `./demo/?${qs.toString()}`;
-      });
-    }
   }
 })();

@@ -28,10 +28,7 @@ fn rule(
     id: &str,
     selector: &str,
     ast: Value,
-    specificity: [u32; 3],
-    layer: Option<&str>,
-    order: u32,
-    important: bool,
+    (specificity, layer, order, important): ([u32; 3], Option<&str>, u32, bool),
     css_property: &str,
     longhands: Vec<Value>,
     value: Value,
@@ -61,10 +58,7 @@ fn width_rule(id: &str, ast: Value, order: u32, width: f64) -> Value {
         id,
         "test",
         ast,
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":width,"unit":"px"}})],
         json!(null),
@@ -277,10 +271,7 @@ fn grid_rule(id: &str, order: u32, css_property: &str, raw: &str) -> Value {
         id,
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         css_property,
         longhands,
         json!(null),
@@ -547,24 +538,30 @@ fn grid_area_spans_reach_row_and_column_model_properties() {
 }
 
 #[test]
-fn named_grid_lines_stay_unresolved_after_shorthand_expansion() {
+fn named_grid_lines_expand_to_typed_grid_lines_after_shorthand_expansion() {
     let target = grid_target("grid-column", "main / span 2");
-    assert!(matches!(
+    assert_eq!(
         grid_style_value(&target, sm::StyleProperty::GridColumnStart),
-        Some(sm::StyleValue::Unresolved { reason, .. })
-            if reason == "Named grid lines are not representable in the model"
-    ));
+        Some(&sm::StyleValue::GridLine {
+            name: "main".into(),
+            index: None,
+            span: false,
+        })
+    );
     assert_eq!(
         number(grid_style_value(&target, sm::StyleProperty::GridColumnSpan)),
         Some(2.0)
     );
 
     let plain_named_end = grid_target("grid-column", "2 / main");
-    assert!(matches!(
+    assert_eq!(
         grid_style_value(&plain_named_end, sm::StyleProperty::GridColumnEnd),
-        Some(sm::StyleValue::Unresolved { reason, .. })
-            if reason == "Named grid lines are not representable in the model"
-    ));
+        Some(&sm::StyleValue::GridLine {
+            name: "main".into(),
+            index: None,
+            span: false,
+        })
+    );
     assert!(grid_style_value(&plain_named_end, sm::StyleProperty::GridColumnSpan).is_none());
 }
 
@@ -721,10 +718,7 @@ fn closed_dynamic_class_expressions_add_matching_missing_declarations() {
         "r1",
         ".tone-alert",
         json!({"compounds":[class(&["tone-alert"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
         json!(null),
@@ -760,10 +754,7 @@ fn closed_static_classes_add_every_matching_shorthand_longhand() {
         "r1",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "overflow",
         vec![
             json!({"cssProperty":"overflow-x","value":{"kind":"keyword","value":"visible"}}),
@@ -792,10 +783,7 @@ fn cascade_completion_applies_type_rules_without_a_local_declaration() {
         "r1",
         "svg",
         json!({"compounds":[{"tag":"svg"}]}),
-        [0, 0, 1],
-        None,
-        1,
-        false,
+        ([0, 0, 1], None, 1, false),
         "display",
         vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
         json!(null),
@@ -819,10 +807,7 @@ fn cascade_completion_projects_grid_tracks_without_a_local_declaration() {
         "r1",
         ".grid-2",
         json!({"compounds":[class(&["grid-2"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "grid-template-columns",
         vec![
             json!({"cssProperty":"grid-template-columns","value":{"kind":"length","unit":"px","value":300.0}}),
@@ -875,10 +860,7 @@ fn cascade_completion_writes_an_unrepresentable_non_inherited_winner_as_unresolv
         "r1",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "width",
         // `stretch` is a valid CSS Sizing 4 width keyword the union model does
         // not represent, so it exercises the unrepresentable-winner path.
@@ -943,7 +925,7 @@ fn proven_inherited_typography_is_materialized_on_children() {
 fn nested_target(model: &sm::SourceModel, path: &[usize]) -> sm::Element {
     let mut node = &model.components[0].root;
     for index in path {
-        node = &node.children()[*index];
+        node = node.children()[*index];
     }
     let sm::Node::Element(element) = node else {
         panic!("target element")
@@ -995,10 +977,7 @@ fn author_font_size_rule_beats_svg_presentation_attribute() {
         "r1",
         "g",
         json!({"compounds":[{"tag":"g"}]}),
-        [0, 0, 1],
-        None,
-        1,
-        false,
+        ([0, 0, 1], None, 1, false),
         "font-size",
         vec![json!({"cssProperty":"font-size","value":{"kind":"length","value":12.0,"unit":"px"}})],
         json!(null),
@@ -1108,10 +1087,7 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
             "a-base-normal",
             "x",
             ast.clone(),
-            [0, 1, 0],
-            Some("base"),
-            1,
-            false,
+            ([0, 1, 0], Some("base"), 1, false),
             "width",
             value(1.0),
             json!(null),
@@ -1120,10 +1096,7 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
             "b-utility-normal",
             "x",
             ast.clone(),
-            [0, 1, 0],
-            Some("utilities"),
-            2,
-            false,
+            ([0, 1, 0], Some("utilities"), 2, false),
             "width",
             value(2.0),
             json!(null),
@@ -1132,10 +1105,7 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
             "c-base-important",
             "x",
             ast.clone(),
-            [0, 1, 0],
-            Some("base"),
-            3,
-            true,
+            ([0, 1, 0], Some("base"), 3, true),
             "width",
             value(3.0),
             json!(null),
@@ -1144,10 +1114,7 @@ fn important_layer_order_is_reversed_and_shorthand_resets_participate() {
             "d-utility-important",
             "x",
             ast.clone(),
-            [0, 1, 0],
-            Some("utilities"),
-            4,
-            true,
+            ([0, 1, 0], Some("utilities"), 4, true),
             "width",
             value(4.0),
             json!(null),
@@ -1241,10 +1208,7 @@ fn document_scheme_class_resolves_inherited_custom_properties() {
             id,
             "test",
             ast,
-            [0, 1, 0],
-            layer,
-            order,
-            false,
+            ([0, 1, 0], layer, order, false),
             "--x",
             vec![json!({"cssProperty":"--x","value":{"kind":"length","value":color,"unit":"px"}})],
             json!(null),
@@ -1512,10 +1476,7 @@ fn logical_length_rule(
         id,
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        layer,
-        order,
-        important,
+        ([0, 1, 0], layer, order, important),
         css_property,
         vec![
             json!({"cssProperty":css_property,"value":{"kind":"length","value":width,"unit":"px"}}),
@@ -1585,10 +1546,7 @@ fn border_reset_rule() -> Value {
         "r1-reset",
         "*",
         json!({"compounds":[{"universal":true}]}),
-        [0, 0, 0],
-        Some("base"),
-        1,
-        false,
+        ([0, 0, 0], Some("base"), 1, false),
         "border",
         vec![
             json!({"cssProperty":"border-top-width","value":zero()}),
@@ -1635,10 +1593,7 @@ fn uniform_border_width_shorthand_sees_logical_longhand_competitors() {
         "r0-unused",
         "test",
         json!({"compounds":[class(&["unused"])]}),
-        [0, 1, 0],
-        Some("utilities"),
-        0,
-        false,
+        ([0, 1, 0], Some("utilities"), 0, false),
         "border-width",
         vec![],
         json!({"kind":"length","value":1,"unit":"px"}),
@@ -1649,10 +1604,7 @@ fn uniform_border_width_shorthand_sees_logical_longhand_competitors() {
         "{target:#?}"
     );
     assert!(
-        matches!(
-            border_width_value(&target, sm::StyleProperty::BorderWidth),
-            None
-        ),
+        border_width_value(&target, sm::StyleProperty::BorderWidth).is_none(),
         "a non-uniform shorthand must not mask a logical longhand with the physical reset value: {target:#?}"
     );
 }
@@ -1663,10 +1615,7 @@ fn custom_property_lexical_zero_feeds_nested_calculation() {
         "r2-custom",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        Some("utilities"),
-        1,
-        false,
+        ([0, 1, 0], Some("utilities"), 1, false),
         "--x",
         vec![json!({"cssProperty":"--x","value":{"kind":"length","value":0,"unit":"px"}})],
         json!(null),
@@ -1676,10 +1625,7 @@ fn custom_property_lexical_zero_feeds_nested_calculation() {
         "r3-start",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        Some("utilities"),
-        2,
-        false,
+        ([0, 1, 0], Some("utilities"), 2, false),
         "border-inline-start-width",
         vec![
             json!({"cssProperty":"border-inline-start-width","value":{"kind":"unresolved","text":"calc(1px * var(--x))","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -1692,10 +1638,7 @@ fn custom_property_lexical_zero_feeds_nested_calculation() {
         "r4-end",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        Some("utilities"),
-        3,
-        false,
+        ([0, 1, 0], Some("utilities"), 3, false),
         "border-inline-end-width",
         vec![
             json!({"cssProperty":"border-inline-end-width","value":{"kind":"unresolved","text":"calc(1px * calc(1 - var(--x)))","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -1752,10 +1695,7 @@ fn rtl_and_unproven_direction_keep_logical_rows_residual() {
         "r3",
         "test",
         json!({"compounds":[class(&["shell"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "direction",
         vec![json!({"cssProperty":"direction","value":{"kind":"keyword","value":"rtl"}})],
         json!(null),
@@ -1854,10 +1794,7 @@ fn custom_rule(
         id,
         "test",
         ast,
-        [0, 1, 0],
-        layer,
-        order,
-        important,
+        ([0, 1, 0], layer, order, important),
         name,
         vec![json!({"cssProperty":name,"value":value})],
         json!(null),
@@ -1867,21 +1804,22 @@ fn custom_rule(
     out
 }
 
-fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+fn var_value_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value {
     rule(
         id,
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
-        "width",
+        ([0, 1, 0], None, order, false),
+        css_property,
         vec![
-            json!({"cssProperty":"width","value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
+            json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
         ],
         json!(null),
     )
+}
+
+fn var_width_rule(id: &str, order: u32, text: &str) -> Value {
+    var_value_rule(id, order, "width", text)
 }
 
 fn custom_width_case_with_registrations(
@@ -1939,10 +1877,7 @@ fn uncertain_universal_custom_rule(id: &str, order: u32, name: &str, value: Valu
         id,
         "test",
         json!({"compounds":[{"universal":true}]}),
-        [0, 0, 0],
-        None,
-        order,
-        false,
+        ([0, 0, 0], None, order, false),
         name,
         vec![json!({"cssProperty":name,"value":value})],
         json!(null),
@@ -1976,10 +1911,7 @@ fn nested_custom_property_vars_evaluate_at_the_declaring_element() {
         "r1",
         "test",
         json!({"compounds":[class(&["shell"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "--font-mono",
         vec![
             json!({"cssProperty":"--font-mono","value":{"kind":"unresolved","text":"var(--font-geist-mono)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -2036,10 +1968,7 @@ fn omitted_border_color_currentcolor_uses_the_computed_color() {
         "r1",
         "test",
         json!({"compounds":[{"universal":true}]}),
-        [0, 0, 0],
-        None,
-        1,
-        false,
+        ([0, 0, 0], None, 1, false),
         "border",
         vec![
             json!({"cssProperty":"border-top-width","value":{"kind":"length","value":0.0,"unit":"px"}}),
@@ -2187,10 +2116,7 @@ fn currentcolor_walk_sees_resolved_system_colors() {
         "r2",
         "test",
         json!({"compounds":[{"universal":true}]}),
-        [0, 0, 0],
-        None,
-        2,
-        false,
+        ([0, 0, 0], None, 2, false),
         "border",
         vec![
             json!({"cssProperty":"border-top-width","value":{"kind":"length","value":1.0,"unit":"px"}}),
@@ -2233,10 +2159,7 @@ fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
         "r1",
         "test",
         json!({"compounds":[{"pseudoClasses":[{"name":"root"}]}]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "--x",
         vec![json!({"cssProperty":"--x","value":{"kind":"length","value":12.0,"unit":"px"}})],
         json!(null),
@@ -2245,10 +2168,7 @@ fn closed_static_html_attributes_eliminate_dark_theme_custom_property() {
         "r2",
         "test",
         json!({"compounds":[{"pseudoClasses":[{"name":"root"}],"attributes":[{"name":"data-theme","operator":"equals","value":"dark"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "--x",
         vec![json!({"cssProperty":"--x","value":{"kind":"length","value":20.0,"unit":"px"}})],
         json!(null),
@@ -2800,10 +2720,7 @@ fn possible_css_animation_keyframes_degrade_static_and_executed_values() {
         "r2",
         "test",
         json!({"compounds":[class(&["animated"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
@@ -2842,10 +2759,7 @@ fn css_animation_keyframes_invalidate_only_their_animated_properties() {
         "r2",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "opacity",
         vec![json!({"cssProperty":"opacity","value":{"kind":"number","value":0.8}})],
         json!(null),
@@ -2854,10 +2768,7 @@ fn css_animation_keyframes_invalidate_only_their_animated_properties() {
         "r3",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "transform",
         vec![
             json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"scale":{"x":2.0,"y":2.0}}]}}),
@@ -2868,10 +2779,7 @@ fn css_animation_keyframes_invalidate_only_their_animated_properties() {
         "r4",
         "test",
         json!({"compounds":[class(&["animated"])]}),
-        [0, 1, 0],
-        None,
-        4,
-        false,
+        ([0, 1, 0], None, 4, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
@@ -2987,9 +2895,9 @@ fn keyframe_var_longhand_targets_keep_unanimated_properties_proven() {
 
 #[test]
 fn keyframe_unexpanded_shorthand_var_keeps_every_property_unknown() {
-    // `outline` has no local longhand expansion, so a pending substitution in its
+    // `column-rule` has no local longhand expansion, so a pending substitution in its
     // value cannot be attributed to a proven property set.
-    let css = "@keyframes ring { to { outline: var(--ring) } }\
+    let css = "@keyframes ring { to { column-rule: var(--ring) } }\
         .panel[data-state=closed] { animation: .3s ease-out ring; height: 120px }\
         [hidden] { display: none }";
     let source = keyframe_var_source(css);
@@ -3024,10 +2932,7 @@ fn animation_name_longhand_is_animation_evidence() {
         "r2",
         "test",
         json!({"compounds":[class(&["animated"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "animation-name",
         vec![json!({"cssProperty":"animation-name","value":{"kind":"keyword","value":"fade"}})],
         json!(null),
@@ -3060,10 +2965,7 @@ fn proven_animation_name_custom_property_is_substituted_before_scoping() {
         "r2",
         "test",
         json!({"compounds":[class(&["shell"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "--animate-fade",
         vec![
             json!({"cssProperty":"--animate-fade","value":{"kind":"unresolved","text":"fade 500ms both","reason":"custom property token stream"}}),
@@ -3074,10 +2976,7 @@ fn proven_animation_name_custom_property_is_substituted_before_scoping() {
         "r3",
         "test",
         json!({"compounds":[class(&["animated"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"var(--animate-fade)","reason":"Cannot determine style value locally from built CSS"}}),
@@ -3115,10 +3014,7 @@ fn boolean_reduced_motion_media_and_animation_none_do_not_invalidate_width() {
         "r2",
         "test",
         json!({"compounds":[class(&["animated"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
@@ -3130,10 +3026,7 @@ fn boolean_reduced_motion_media_and_animation_none_do_not_invalidate_width() {
         "r3",
         "test",
         json!({"compounds":[class(&["animated"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"none","reason":"Cannot determine style value locally from built CSS"}}),
@@ -3192,10 +3085,7 @@ fn observer_uncertain_animation_only_invalidates_properties_in_candidate_keyfram
         "r2",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "opacity",
         vec![json!({"cssProperty":"opacity","value":{"kind":"number","value":0.8}})],
         json!(null),
@@ -3204,10 +3094,7 @@ fn observer_uncertain_animation_only_invalidates_properties_in_candidate_keyfram
         "r3",
         "test",
         json!({"compounds":[{"classes":["animated"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[{"attributes":[{"name":"no-intersect"}]}]}]}]}]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
@@ -3253,10 +3140,7 @@ fn unresolved_intersection_observer_measurement_degrades_execution_animation_evi
         "r2",
         "test",
         json!({"compounds":[{"classes":["animated"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[{"attributes":[{"name":"no-intersect"}]}]}]}]}]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
@@ -3339,10 +3223,7 @@ fn unresolved_intersection_observer_measurement_does_not_reopen_unmatched_animat
         "r2",
         "test",
         json!({"compounds":[{"classes":["animated"],"pseudoClasses":[{"name":"not","selectors":[{"compounds":[{"attributes":[{"name":"no-intersect"}]}]}]}]}]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "animation",
         vec![
             json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"fade 500ms both","reason":"Cannot determine style value locally from built CSS"}}),
@@ -3687,10 +3568,7 @@ fn text_align_rule(id: &str, class_name: &str, order: u32, value: &str) -> Value
         id,
         "test",
         json!({"compounds":[class(&[class_name])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         "text-align",
         vec![json!({"cssProperty":"text-align","value":{"kind":"keyword","value":value}})],
         json!(null),
@@ -4032,10 +3910,7 @@ fn author_white_space_on_svg_text_overrides_the_user_agent_default() {
         "r1",
         "text",
         json!({"compounds":[{"tag":"text"}]}),
-        [0, 0, 1],
-        None,
-        1,
-        false,
+        ([0, 0, 1], None, 1, false),
         "white-space",
         vec![json!({"cssProperty":"white-space","value":{"kind":"keyword","value":"pre-wrap"}})],
         json!(null),
@@ -4108,10 +3983,7 @@ fn substituted_backdrop_filter_blur_uses_its_length_operand() {
         "r2",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "backdrop-filter",
         vec![
             json!({"cssProperty":"backdrop-filter","value":{"kind":"unresolved","text":"blur(var(--blur))","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -4171,10 +4043,7 @@ fn empty_custom_property_substitution_invalidates_height_to_auto() {
         "r2",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "height",
         vec![
             json!({"cssProperty":"height","value":{"kind":"unresolved","text":"var(--empty)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -4262,10 +4131,7 @@ fn pending_border_rule(id: &str, order: u32, text: &str) -> Value {
         id,
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         "border",
         longhands,
         json!(null),
@@ -4292,10 +4158,7 @@ fn border_case(rules: Vec<Value>) -> (dui_expand::ExpandedModel, sm::Element) {
     (expanded, target)
 }
 
-fn border_value<'a>(
-    target: &'a sm::Element,
-    property: sm::StyleProperty,
-) -> Option<&'a sm::StyleValue> {
+fn border_value(target: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
     target
         .style
         .iter()
@@ -4320,10 +4183,7 @@ fn pending_shorthand_rule(
         id,
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         css_property,
         longhands,
         json!(null),
@@ -4491,6 +4351,303 @@ fn font_var_shorthand_preserves_size_line_height_pair() {
     );
 }
 
+fn custom_length_substitution_case(
+    model_property: &str,
+    css_property: &str,
+    value_text: &str,
+    custom_values: Vec<(&str, &str)>,
+) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut rules = Vec::new();
+    for (index, (name, raw)) in custom_values.iter().enumerate() {
+        rules.push(custom_rule(
+            &format!("r-custom-{index}"),
+            "shell",
+            index as u32 + 1,
+            false,
+            None,
+            name,
+            json!({"kind":"unresolved","text":raw,"reason":"Cannot determine style value locally from built CSS"}),
+        ));
+    }
+    rules.push(var_value_rule(
+        "r-value",
+        rules.len() as u32 + 1,
+        css_property,
+        value_text,
+    ));
+    let source = model(root, rules, vec![]);
+    target(&expand(&source, Some(800.0)).model)
+}
+
+fn assert_length_expression(target: &sm::Element, property: sm::StyleProperty) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(value, Some(sm::StyleValue::LengthExpression { .. })),
+        "{property:?} must be a typed length expression: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_custom_property_math_becomes_typed_across_length_properties() {
+    // `ch` needs layout font metrics, so the calculation cannot compute at
+    // computed-value time and the typed expression is what the audit sees.
+    let raw = "calc(1.5ch + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("width", "width", sm::StyleProperty::Width),
+        ("height", "height", sm::StyleProperty::Height),
+        ("top", "top", sm::StyleProperty::Top),
+        ("marginTop", "margin-top", sm::StyleProperty::MarginTop),
+        (
+            "paddingStart",
+            "padding-inline-start",
+            sm::StyleProperty::PaddingStart,
+        ),
+        ("rowGap", "row-gap", sm::StyleProperty::RowGap),
+        (
+            "borderTopLeftRadius",
+            "border-top-left-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+        ("fontSize", "font-size", sm::StyleProperty::FontSize),
+        ("lineHeight", "line-height", sm::StyleProperty::LineHeight),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn substituted_custom_property_math_survives_box_shorthand_decomposition() {
+    let raw = "calc(1.5ch + .75rem + calc(1px * 2))";
+    for (model_property, css_property, property) in [
+        ("marginTop", "margin", sm::StyleProperty::MarginTop),
+        ("paddingStart", "padding", sm::StyleProperty::PaddingStart),
+        (
+            "borderTopLeftRadius",
+            "border-radius",
+            sm::StyleProperty::BorderTopLeftRadius,
+        ),
+    ] {
+        let target = custom_length_substitution_case(
+            model_property,
+            css_property,
+            "var(--h)",
+            vec![("--h", raw)],
+        );
+        assert_length_expression(&target, property);
+    }
+}
+
+#[test]
+fn nested_var_inside_substituted_calc_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "calc(var(--x) + 1px)",
+        vec![("--x", ".75ch")],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn var_fallback_math_substitution_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--missing, calc(1ch + 2px))",
+        vec![],
+    );
+    assert_length_expression(&target, sm::StyleProperty::Height);
+}
+
+#[test]
+fn invalid_math_substitution_stays_unresolved_with_the_type_error() {
+    let target = custom_length_substitution_case(
+        "height",
+        "height",
+        "var(--bad)",
+        vec![("--bad", "calc(1px + 2)")],
+    );
+    let value = style_value(&target, sm::StyleProperty::Height);
+    let Some(sm::StyleValue::Unresolved { reason, .. }) = value else {
+        panic!("invalid substitution must stay unresolved: {target:#?}");
+    };
+    assert!(reason.contains("type mismatch"), "{reason}");
+}
+
+fn assert_border_spacing_dimensions(
+    target: &sm::Element,
+    horizontal: (f64, sm::LengthUnit),
+    vertical: (f64, sm::LengthUnit),
+) {
+    let value = style_value(target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal: x,
+        vertical: y,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    for (node, (expected, unit), axis) in [(x, horizontal, "horizontal"), (y, vertical, "vertical")]
+    {
+        assert!(
+            matches!(
+                node,
+                sm::LengthExpressionNode::Dimension { value, unit: actual }
+                    if (value - expected).abs() < 0.000001 && *actual == unit
+            ),
+            "{axis}: {node:?}"
+        );
+    }
+}
+
+fn table_target_with_rules(rules: Vec<Value>) -> sm::Element {
+    let target_node = element("target@0", "table", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, rules, vec![]);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    target(&expanded.model)
+}
+
+#[test]
+fn table_layout_and_border_spacing_reach_the_expanded_model() {
+    let target = table_target_with_rules(vec![
+        grid_rule("r1-table-layout", 1, "table-layout", "fixed"),
+        grid_rule(
+            "r2-border-spacing",
+            2,
+            "border-spacing",
+            "calc(.25rem * .5) 4px",
+        ),
+    ]);
+    assert!(
+        matches!(
+            style_value(&target, sm::StyleProperty::TableLayout),
+            Some(sm::StyleValue::Keyword { value }) if value == "fixed"
+        ),
+        "{target:#?}"
+    );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
+    assert_border_spacing_dimensions(
+        &target,
+        (2.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+    assert!(
+        !target.unmodeled_style.iter().any(|declaration| matches!(
+            declaration.css_property.as_str(),
+            "table-layout" | "border-spacing"
+        )),
+        "modeled table properties must not remain unmodeled: {target:#?}"
+    );
+}
+
+#[test]
+fn substituted_multi_component_border_spacing_becomes_typed() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--s) 4px",
+        vec![("--s", "calc(.25rem * .5)")],
+    );
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The root
+    // font-size is the proven initial 16px here, so 0.125rem computes to 2px.
+    assert_border_spacing_dimensions(
+        &target,
+        (2.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+}
+
+#[test]
+fn one_component_border_spacing_calc_supplies_both_axes() {
+    let target = custom_length_substitution_case(
+        "borderSpacing",
+        "border-spacing",
+        "var(--missing, calc(1em + 2px))",
+        vec![],
+    );
+    let value = style_value(&target, sm::StyleProperty::BorderSpacing);
+    let Some(sm::StyleValue::BorderSpacing {
+        horizontal,
+        vertical,
+    }) = value
+    else {
+        panic!("borderSpacing must be a typed pair: {target:#?}");
+    };
+    assert_eq!(horizontal, vertical);
+    // CSS 2.1 §17.6.1: the computed value is two absolute lengths. The element
+    // font-size is the proven initial 16px here, so calc(1em + 2px) is 18px.
+    assert!(
+        matches!(
+            horizontal,
+            sm::LengthExpressionNode::Dimension { value, unit: sm::LengthUnit::Px }
+                if (value - 18.0).abs() < 0.000001
+        ),
+        "{horizontal:?}"
+    );
+}
+
+#[test]
+fn border_spacing_computes_to_absolute_lengths_before_inheritance() {
+    let inner = element("inner@0", "table", "inner", vec![], vec![]);
+    let outer = element("outer@0", "table", "outer", vec![inner], vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r1-font", 1, "outer", "font-size", "20px"),
+            parsed_class_css_rule(
+                "r2-spacing",
+                2,
+                "outer",
+                "border-spacing",
+                "calc(.5em + 2px) 4px",
+            ),
+            parsed_class_css_rule("r3-inherit", 3, "inner", "border-spacing", "inherit"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(outer) = &root.children[0] else {
+        panic!("outer")
+    };
+    assert_border_spacing_dimensions(outer, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+    let sm::Node::Element(inner) = &outer.children[0] else {
+        panic!("inner")
+    };
+    assert_border_spacing_dimensions(inner, (12.0, sm::LengthUnit::Px), (4.0, sm::LengthUnit::Px));
+}
+
+#[test]
+fn negative_border_spacing_calculation_clamps_to_zero() {
+    let target = table_target_with_rules(vec![grid_rule(
+        "r1-spacing",
+        1,
+        "border-spacing",
+        "calc(2px - 5px) 4px",
+    )]);
+    assert_border_spacing_dimensions(
+        &target,
+        (0.0, sm::LengthUnit::Px),
+        (4.0, sm::LengthUnit::Px),
+    );
+}
+
 #[test]
 fn calc_var_shorthand_with_unproven_variable_stays_unresolved() {
     let uncertain = uncertain_universal_custom_rule(
@@ -4571,10 +4728,7 @@ fn text_decoration_inherit_uses_the_parent_computed_value() {
         "r1",
         ".shell",
         json!({"compounds":[class(&["shell"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "text-decoration-line",
         vec![
             json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
@@ -4585,10 +4739,7 @@ fn text_decoration_inherit_uses_the_parent_computed_value() {
         "r2",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "text-decoration",
         vec![
             json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"inherit"}}),
@@ -4615,6 +4766,340 @@ fn text_decoration_inherit_uses_the_parent_computed_value() {
     assert!(
         matches!(line.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
         "{target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_longhands_expand_to_model_values() {
+    let shorthand_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 1, false),
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline overline"}}),
+            json!({"cssProperty":"text-decoration-style","value":{"kind":"keyword","value":"wavy"}}),
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"color","value":"#ff0000"}}),
+            json!({"cssProperty":"text-decoration-thickness","value":{"kind":"length","value":2.0,"unit":"px"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![
+            declaration("textDecorationLine", "text-decoration-line"),
+            declaration("textDecorationStyle", "text-decoration-style"),
+            declaration("textDecorationColor", "text-decoration-color"),
+            declaration("textDecorationThickness", "text-decoration-thickness"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![shorthand_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert_keyword(
+        &target,
+        sm::StyleProperty::TextDecorationLine,
+        "underline overline",
+    );
+    assert_keyword(&target, sm::StyleProperty::TextDecorationStyle, "wavy");
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"),
+        "decoration color expands: {target:#?}"
+    );
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px),
+        "decoration thickness expands: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_currentcolor_uses_the_element_computed_color() {
+    let color_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 1, false),
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#112233"}})],
+        json!(null),
+    );
+    let decoration_rule = rule(
+        "r2",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 2, false),
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-line","value":{"kind":"keyword","value":"underline"}}),
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![
+            declaration("color", "color"),
+            declaration("textDecorationColor", "text-decoration-color"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(
+        &model(root, vec![color_rule, decoration_rule], vec![]),
+        Some(800.0),
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#112233"),
+        "currentcolor resolves against the element color: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_system_color_uses_the_measured_scheme_color() {
+    let decoration_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 1, false),
+        "text-decoration",
+        vec![
+            json!({"cssProperty":"text-decoration-color","value":{"kind":"keyword","value":"canvastext"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![declaration("textDecorationColor", "text-decoration-color")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(root, vec![decoration_rule], vec![]);
+    close_static_document(&mut source);
+    let expanded = expand_with_media(
+        &source,
+        Some(800.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "a system color resolves through the measured light profile: {target:#?}"
+    );
+}
+
+#[test]
+fn text_decoration_shorthand_system_color_survives_compiled_css() {
+    let elements = expand_stylesheet_with_media(
+        ".system{text-decoration:underline CanvasText}",
+        &["system"],
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let target = &elements[0];
+    assert!(
+        matches!(style_of(target, sm::StyleProperty::TextDecorationColor), Some(sm::StyleValue::Color { value, .. }) if value == "#000000"),
+        "the shorthand keyword must survive compiled CSS and resolve in the light scheme: {target:#?}"
+    );
+    assert!(
+        matches!(style_of(target, sm::StyleProperty::TextDecorationLine), Some(sm::StyleValue::Keyword { value }) if value == "underline"),
+        "the shorthand line longhand must survive with the color: {target:#?}"
+    );
+}
+
+#[test]
+fn inherited_underline_values_materialize_on_children_and_percentages_stay_relative() {
+    let parent_rules = [
+        rule(
+            "r1",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            ([0, 1, 0], None, 1, false),
+            "font-size",
+            vec![
+                json!({"cssProperty":"font-size","value":{"kind":"length","value":20.0,"unit":"px"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r2",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            ([0, 1, 0], None, 2, false),
+            "text-underline-offset",
+            vec![
+                json!({"cssProperty":"text-underline-offset","value":{"kind":"length","value":50.0,"unit":"percent"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r3",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            ([0, 1, 0], None, 3, false),
+            "text-underline-position",
+            vec![
+                json!({"cssProperty":"text-underline-position","value":{"kind":"keyword","value":"under right"}}),
+            ],
+            json!(null),
+        ),
+        rule(
+            "r4",
+            ".shell",
+            json!({"compounds":[class(&["shell"])]}),
+            ([0, 1, 0], None, 4, false),
+            "text-decoration-skip-ink",
+            vec![
+                json!({"cssProperty":"text-decoration-skip-ink","value":{"kind":"keyword","value":"all"}}),
+            ],
+            json!(null),
+        ),
+    ];
+    let target_node = element("target@0", "span", "card", vec![], vec![]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, parent_rules.to_vec(), vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextUnderlineOffset), Some(sm::StyleValue::Length { value, unit }) if *value == 50.0 && *unit == sm::LengthUnit::Percent),
+        "an inherited underline-offset percentage stays relative: {target:#?}"
+    );
+    assert_keyword(
+        &target,
+        sm::StyleProperty::TextUnderlinePosition,
+        "under right",
+    );
+    assert_keyword(&target, sm::StyleProperty::TextDecorationSkipInk, "all");
+}
+
+#[test]
+fn font_dependent_initial_thickness_stays_unresolved() {
+    let thickness_rule = rule(
+        "r1",
+        ".card",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 1, false),
+        "text-decoration-thickness",
+        vec![
+            json!({"cssProperty":"text-decoration-thickness","value":{"kind":"keyword","value":"initial"}}),
+        ],
+        json!(null),
+    );
+    let target_node = element(
+        "target@0",
+        "span",
+        "card",
+        vec![],
+        vec![declaration(
+            "textDecorationThickness",
+            "text-decoration-thickness",
+        )],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, vec![thickness_rule], vec![]), Some(800.0));
+    let target = target(&expanded.model);
+    assert!(
+        matches!(style_value(&target, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Unresolved { reason, refinement, .. }) if reason.contains("font metrics") && refinement.is_none()),
+        "initial auto thickness must stay unresolved and expansion must not pass its keyword refinement to a renderer: {target:#?}"
+    );
+    assert_eq!(expanded.report.refinement_values_removed, 1);
+}
+
+#[test]
+fn explicit_inherited_decoration_thickness_freezes_the_parent_font_relative_length() {
+    let child_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":10.0,"unit":"px"}),
+            "font-size:10px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"keyword","value":"inherit"}),
+            "text-decoration-thickness:inherit;",
+        ),
+    ];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let parent_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":20.0,"unit":"px"}),
+            "font-size:20px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"length","value":0.1,"unit":"em"}),
+            "text-decoration-thickness:.1em;",
+        ),
+    ];
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px),
+        "explicit inherit must use the parent's computed 2px thickness rather than scaling .1em again on the child: {child:#?}"
+    );
+}
+
+#[test]
+fn explicit_inherited_decoration_thickness_percentage_stays_relative() {
+    let child_style = vec![direct_declaration(
+        "textDecorationThickness",
+        json!({"kind":"keyword","value":"inherit"}),
+        "text-decoration-thickness:inherit;",
+    )];
+    let child = element("child@0", "span", "child", vec![], child_style);
+    let parent_style = vec![
+        direct_declaration(
+            "fontSize",
+            json!({"kind":"length","value":20.0,"unit":"px"}),
+            "font-size:20px;",
+        ),
+        direct_declaration(
+            "textDecorationThickness",
+            json!({"kind":"length","value":12.5,"unit":"percent"}),
+            "text-decoration-thickness:12.5%;",
+        ),
+    ];
+    let parent = element("parent@0", "div", "parent", vec![child], parent_style);
+    let root = element("root@0", "section", "shell", vec![parent], vec![]);
+    let dummy = width_rule("r1", json!({"compounds":[class(&["unused"])]}), 1, 1.0);
+    let expanded = expand(&model(root, vec![dummy], vec![]), Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(parent) = &root.children[0] else {
+        panic!("parent")
+    };
+    let sm::Node::Element(child) = &parent.children[0] else {
+        panic!("child")
+    };
+    assert!(
+        matches!(style_value(child, sm::StyleProperty::TextDecorationThickness), Some(sm::StyleValue::Length { value, unit }) if *value == 12.5 && *unit == sm::LengthUnit::Percent),
+        "a percentage thickness inherits as a relative value rather than freezing against the parent font: {child:#?}"
     );
 }
 
@@ -4728,10 +5213,7 @@ fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
         "r-shadow",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "box-shadow",
         vec![
             json!({"cssProperty":"box-shadow","value":{"kind":"unresolved","text":"var(--shadow-a), var(--shadow-b)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -4754,7 +5236,53 @@ fn registered_shadow_parts_canonicalize_a_simple_box_shadow_list() {
         .iter()
         .find(|declaration| declaration.property == sm::StyleProperty::BoxShadow);
     assert!(
-        matches!(shadow.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "rgba(0,0,0,0) 0px 0px 0px 0px,rgb(51,102,153) 1px 2px 3px 4px"),
+        matches!(shadow.map(|declaration| &declaration.value), Some(sm::StyleValue::Keyword { value }) if value == "0px 0px #00000000, 1px 2px 3px 4px #336699"),
+        "{target:#?}"
+    );
+}
+
+#[test]
+fn compiled_box_shadow_rule_computes_the_canonical_box_shadow_winner() {
+    // `.card` from a compiled Astro stylesheet: two outer layers with 8-digit hex colors.
+    let raw = "0px 10px 15px -3px #0f172a1f,0px 4px 6px -4px #0f172a1a";
+    let typed = serde_json::to_value(dui_css::cascade::typed_value("box-shadow", raw))
+        .expect("typed box-shadow serializes");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("boxShadow", "box-shadow")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let shadow_rule = rule(
+        "r-shadow",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 1, false),
+        "box-shadow",
+        vec![json!({"cssProperty":"box-shadow","value":typed})],
+        json!(null),
+    );
+    let expanded = expand(&model(root, vec![shadow_rule], vec![]), Some(1440.0));
+    let target = target(&expanded.model);
+    let shadow = target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BoxShadow);
+    assert!(
+        matches!(
+            shadow.map(|declaration| &declaration.value),
+            Some(sm::StyleValue::Keyword { value })
+                if value == "0px 10px 15px -3px #0f172a1f, 0px 4px 6px -4px #0f172a1a"
+        ),
+        "{target:#?}"
+    );
+    assert!(
+        !target
+            .unresolved_style
+            .iter()
+            .any(|entry| entry.text.contains("box-shadow")),
         "{target:#?}"
     );
 }
@@ -4820,10 +5348,7 @@ fn substituted_single_shadow_projects_legacy_scalar_parts() {
         "r-shadow",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "box-shadow",
         vec![
             json!({"cssProperty":"box-shadow","value":{"kind":"unresolved","text":"var(--shadow)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -4864,7 +5389,7 @@ fn substituted_single_shadow_projects_legacy_scalar_parts() {
     assert!(
         matches!(
             value_of(sm::StyleProperty::ShadowColor),
-            Some(sm::StyleValue::Color { .. })
+            Some(sm::StyleValue::Color { value, .. }) if value == "#00000073"
         ),
         "shadow color did not project: {target:#?}"
     );
@@ -4878,10 +5403,7 @@ fn independent_translate_property_is_completed_as_a_transform() {
         "r-translate",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "translate",
         vec![
             json!({"cssProperty":"translate","value":{"kind":"unresolved","text":"var(--x) var(--y)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -4914,10 +5436,7 @@ fn scale_rule(id: &str, order: u32, x: f64, y: f64) -> Value {
         id,
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         "scale",
         vec![
             json!({"cssProperty":"scale","value":{"kind":"transforms","operations":[{"scale":{"x":x,"y":y}}]}}),
@@ -4956,10 +5475,7 @@ fn scale_and_translate_compose_in_specified_order() {
         "r-translate",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "translate",
         vec![
             json!({"cssProperty":"translate","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":10.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}}),
@@ -4996,10 +5512,7 @@ fn transform_list_composes_before_independent_scale() {
         "r-transform",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "transform",
         vec![
             json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"translate":{"x":{"value":5.0,"unit":"px"},"y":{"value":0.0,"unit":"px"}}}]}}),
@@ -5035,10 +5548,7 @@ fn unrepresentable_3d_rotate_keeps_the_composed_transform_unresolved() {
         "r-rotate",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "rotate",
         vec![json!({
             "cssProperty":"rotate",
@@ -5071,10 +5581,7 @@ fn translate_percent_composes_with_scale_and_rotate_in_spec_order() {
         "r-translate",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "translate",
         vec![json!({
             "cssProperty":"translate",
@@ -5088,10 +5595,7 @@ fn translate_percent_composes_with_scale_and_rotate_in_spec_order() {
         "r-rotate",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "rotate",
         vec![json!({
             "cssProperty":"rotate",
@@ -5141,10 +5645,7 @@ fn inert_rotate_none_does_not_block_scale_composition() {
         "r-rotate",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "rotate",
         vec![json!({"cssProperty":"rotate","value":{"kind":"keyword","value":"none"}})],
         json!(null),
@@ -5172,10 +5673,7 @@ fn winning_scale_none_computes_the_initial_absent_transform() {
         "r-scale",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "scale",
         vec![json!({"cssProperty":"scale","value":{"kind":"keyword","value":"none"}})],
         json!(null),
@@ -5216,10 +5714,7 @@ fn substituted_translate_components_evaluate_math_functions() {
         "r000003",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "translate",
         vec![
             json!({"cssProperty":"translate","value":{"kind":"unresolved","text":"var(--tw-translate-x) var(--tw-translate-y)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -5253,10 +5748,7 @@ fn winning_transform_none_computes_the_initial_absent_transform() {
         "r000001",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "transform",
         vec![
             json!({"cssProperty":"transform","value":{"kind":"transforms","operations":[{"scale":{"x":2.0,"y":2.0}}]}}),
@@ -5267,10 +5759,7 @@ fn winning_transform_none_computes_the_initial_absent_transform() {
         "r000002",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "transform",
         vec![
             json!({"cssProperty":"transform","value":{"kind":"unresolved","text":"none","reason":"Unsupported CSS value"}}),
@@ -5337,10 +5826,7 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
         "r-base",
         "test",
         json!({"compounds":[{"tag":"button"}]}),
-        [0, 0, 1],
-        Some("base"),
-        3,
-        false,
+        ([0, 0, 1], Some("base"), 3, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"keyword","value":"inherit"}})],
         json!(null),
@@ -5350,10 +5836,7 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
         "r-color",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        Some("utilities"),
-        4,
-        false,
+        ([0, 1, 0], Some("utilities"), 4, false),
         "color",
         vec![
             json!({"cssProperty":"color","value":{"kind":"unresolved","text":"var(--foreground)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -5365,10 +5848,7 @@ fn inferred_rows_resolve_root_colour_variables_and_utility_colour() {
         "r-border-use",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        Some("utilities"),
-        5,
-        false,
+        ([0, 1, 0], Some("utilities"), 5, false),
         "border-color",
         vec![
             json!({"cssProperty":"border-color","value":{"kind":"unresolved","text":"var(--border)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -5435,10 +5915,7 @@ fn place_items_shorthand_participates_in_the_alignment_cascade() {
         "r-place-items",
         ".place-items-center",
         json!({"compounds":[class(&["place-items-center"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "place-items",
         vec![
             json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"center"}}),
@@ -5690,10 +6167,7 @@ fn host_selectors_do_not_match_the_original_document_tree() {
         "r1",
         ":root",
         json!({"compounds":[{"pseudoClasses":[{"name":"root"}]}]}),
-        [0, 0, 1],
-        None,
-        1,
-        false,
+        ([0, 0, 1], None, 1, false),
         "--x",
         vec![json!({"cssProperty":"--x","value":{"kind":"length","value":12.0,"unit":"px"}})],
         json!(null),
@@ -5702,10 +6176,7 @@ fn host_selectors_do_not_match_the_original_document_tree() {
         "r2",
         ":host",
         json!({"compounds":[{"pseudoClasses":[{"name":"host"}]}]}),
-        [0, 0, 1],
-        None,
-        2,
-        false,
+        ([0, 0, 1], None, 2, false),
         "--x",
         vec![json!({"cssProperty":"--x","value":{"kind":"length","value":20.0,"unit":"px"}})],
         json!(null),
@@ -5725,10 +6196,7 @@ fn unfocused_initial_state_rejects_a_focus_challenger() {
         "r2",
         ".card:focus",
         json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -5753,10 +6221,7 @@ fn autofocus_proves_a_unique_rendered_focus_target() {
         "r1",
         ".card:focus",
         json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
-        [0, 2, 0],
-        None,
-        1,
-        false,
+        ([0, 2, 0], None, 1, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -5809,10 +6274,7 @@ fn boolean_and_nullish_react_props_follow_dom_attribute_presence() {
         "r2",
         ".card[disabled]",
         json!({"compounds":[{"classes":["card"],"attributes":[{"name":"disabled"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -5832,10 +6294,7 @@ fn boolean_and_nullish_react_props_follow_dom_attribute_presence() {
         "r2",
         ".card[aria-disabled]",
         json!({"compounds":[{"classes":["card"],"attributes":[{"name":"aria-disabled"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -5861,10 +6320,7 @@ fn unproven_boolean_props_keep_disabled_pseudo_uncertain() {
         "r2",
         ".card:disabled",
         json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"disabled"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -5897,10 +6353,7 @@ fn initial_user_interaction_pseudo_classes_are_false() {
             "r2",
             "interaction",
             json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":pseudo}]}]}),
-            [0, 2, 0],
-            None,
-            2,
-            false,
+            ([0, 2, 0], None, 2, false),
             "width",
             vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
             json!(null),
@@ -5928,10 +6381,7 @@ fn has_evaluates_closed_descendant_evidence_in_both_directions() {
             "r2",
             "has",
             ast,
-            [0, 3, 0],
-            None,
-            2,
-            false,
+            ([0, 3, 0], None, 2, false),
             "width",
             vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
             json!(null),
@@ -5964,10 +6414,7 @@ fn display_none_blocks_the_autofocus_focus_proof() {
         "r1",
         ".card:focus",
         json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
-        [0, 2, 0],
-        None,
-        1,
-        false,
+        ([0, 2, 0], None, 1, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -5998,10 +6445,7 @@ fn css_wide_inherit_uses_the_proven_inherited_parent_value() {
         "r1",
         "body",
         json!({"compounds":[{"tag":"body"}]}),
-        [0, 0, 1],
-        None,
-        1,
-        false,
+        ([0, 0, 1], None, 1, false),
         "font-weight",
         vec![json!({"cssProperty":"font-weight","value":{"kind":"number","value":400.0}})],
         json!(null),
@@ -6010,10 +6454,7 @@ fn css_wide_inherit_uses_the_proven_inherited_parent_value() {
         "r2",
         "input",
         json!({"compounds":[{"tag":"input"}]}),
-        [0, 0, 1],
-        None,
-        2,
-        false,
+        ([0, 0, 1], None, 2, false),
         "font",
         vec![json!({"cssProperty":"font-weight","value":{"kind":"keyword","value":"inherit"}})],
         json!(null),
@@ -6043,10 +6484,7 @@ fn inherited_keyword_stops_at_an_unproven_intermediate_value() {
         "r1",
         "body",
         json!({"compounds":[{"tag":"body"}]}),
-        [0, 0, 1],
-        None,
-        1,
-        false,
+        ([0, 0, 1], None, 1, false),
         "font-weight",
         vec![json!({"cssProperty":"font-weight","value":{"kind":"number","value":400.0}})],
         json!(null),
@@ -6170,10 +6608,7 @@ fn sibling_combinators_use_closed_tree_order() {
             "r1",
             "sibling",
             json!({"compounds":[class(&["before"]),class(&["card"])],"combinators":[combinator]}),
-            [0, 2, 0],
-            None,
-            1,
-            false,
+            ([0, 2, 0], None, 1, false),
             "width",
             vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
             json!(null),
@@ -6210,10 +6645,7 @@ fn uncertain_child_order_keeps_sibling_combinators_unresolved() {
         "r2",
         "sibling",
         json!({"compounds":[class(&["before"]),class(&["card"])],"combinators":["adjacent-sibling"]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -6253,10 +6685,7 @@ fn autofocus_focusability_uses_contenteditable_and_inert_evidence() {
             "r1",
             ".card:focus",
             json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"focus"}]}]}),
-            [0, 2, 0],
-            None,
-            1,
-            false,
+            ([0, 2, 0], None, 1, false),
             "width",
             vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
             json!(null),
@@ -6443,10 +6872,7 @@ fn a_definite_mismatch_disproves_a_partially_opaque_selector() {
         "r2",
         ".card.missing:broken(",
         json!({"compounds":[{"classes":["card","missing"]}],"parseError":true}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -6492,10 +6918,7 @@ fn has_relative_width_with_anchor_children(
             {"classes":["anchor"],"pseudoClasses":[{"name":"has","selectors":[nested]}]},
             class(&["probe"]),
         ],"combinators":["descendant"]}),
-        [0, 3, 0],
-        None,
-        2,
-        false,
+        ([0, 3, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":17.0,"unit":"px"}})],
         json!(null),
@@ -6688,10 +7111,7 @@ fn has_uses_the_concrete_expanded_render_tree_for_placeholders() {
         "r2",
         ".card:has(.inside)",
         json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","selectors":[{"compounds":[class(&["inside"])]}]}]}]}),
-        [0, 3, 0],
-        None,
-        2,
-        false,
+        ([0, 3, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -6748,10 +7168,7 @@ fn is_certain_branch_survives_a_cross_component_has_branch() {
         "r1",
         ":is(.a,.a:has(.b))",
         ast,
-        [0, 2, 0],
-        None,
-        1,
-        false,
+        ([0, 2, 0], None, 1, false),
         "flex-direction",
         vec![json!({"cssProperty":"flex-direction","value":{"kind":"keyword","value":"column"}})],
         json!(null),
@@ -6849,10 +7266,7 @@ fn raw_background_rule(id: &str, css_property: &str, order: u32, text: &str) -> 
         id,
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         css_property,
         vec![
             json!({"cssProperty":css_property,"value":{"kind":"unresolved","text":text,"reason":"CSS custom property depends on the element cascade environment"}}),
@@ -7062,10 +7476,7 @@ fn intrinsic_size_keywords_win_as_union_model_size_vocabulary() {
             "r1",
             "card",
             json!({"compounds":[{"classes":["card"]}]}),
-            [0, 1, 0],
-            None,
-            1,
-            false,
+            ([0, 1, 0], None, 1, false),
             "width",
             vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":keyword}})],
             json!(null),
@@ -7105,10 +7516,7 @@ fn align_items_normal_is_the_spec_initial_and_states_no_constraint() {
         "r1",
         "card",
         json!({"compounds":[{"classes":["card"]}]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "align-items",
         vec![json!({"cssProperty":"align-items","value":{"kind":"keyword","value":"normal"}})],
         json!(null),
@@ -7151,10 +7559,7 @@ fn subgrid_stays_unresolved_with_the_parent_derived_tracks_reason() {
         "r1",
         "card",
         json!({"compounds":[{"classes":["card"]}]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "grid-template-rows",
         vec![
             json!({"cssProperty":"grid-template-rows","value":{"kind":"keyword","value":"subgrid"}}),
@@ -7242,10 +7647,7 @@ fn shared_jsx_branch_location_still_finds_the_source_element_for_dynamic_classes
         "r1",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ff0000"}})],
         json!(null),
@@ -7254,10 +7656,7 @@ fn shared_jsx_branch_location_still_finds_the_source_element_for_dynamic_classes
         "r2",
         ".tone-alert",
         json!({"compounds":[class(&["tone-alert"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
         json!(null),
@@ -7288,10 +7687,7 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
         "r1",
         ".later",
         json!({"compounds":[class(&["later"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "padding-inline-end",
         vec![
             json!({"cssProperty":"padding-inline-end","value":{"kind":"length","value":48,"unit":"px"}}),
@@ -7302,10 +7698,7 @@ fn undescribed_component_children_do_not_disprove_has_svg() {
         "r2",
         ".card:has(>svg)",
         json!({"compounds":[{"classes":["card"],"pseudoClasses":[{"name":"has","argument":">svg","selectors":[{"compounds":[{"tag":"svg"}],"relativeCombinator":"child"}]}]}]}),
-        [0, 1, 1],
-        None,
-        2,
-        false,
+        ([0, 1, 1], None, 2, false),
         "padding-inline-end",
         vec![
             json!({"cssProperty":"padding-inline-end","value":{"kind":"length","value":12,"unit":"px"}}),
@@ -7455,10 +7848,7 @@ fn evaluated_absent_source_props_prove_attributes_absent_for_the_instance() {
         "r2",
         ".base[aria-pressed=true]",
         json!({"compounds":[{"classes":["base"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42.0,"unit":"px"}})],
         json!(null),
@@ -7497,10 +7887,7 @@ fn open_dynamic_class_evidence_does_not_keep_guessed_stylesheet_values() {
         "r1",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ff0000"}})],
         json!(null),
@@ -7677,10 +8064,7 @@ fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
         "r1",
         ".ctrl",
         json!({"compounds":[class(&["ctrl"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#191919"}})],
         json!(null),
@@ -7689,10 +8073,7 @@ fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
         "r2",
         ".ctrl[aria-pressed=true]",
         json!({"compounds":[{"classes":["ctrl"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ffffff"}})],
         json!(null),
@@ -7701,10 +8082,7 @@ fn repeated_component_instances_each_keep_closed_dom_attribute_proof() {
         "r3",
         "svg",
         json!({"compounds":[{"tag":"svg"}]}),
-        [0, 0, 1],
-        None,
-        3,
-        false,
+        ([0, 0, 1], None, 3, false),
         "border-top-color",
         vec![
             json!({"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}),
@@ -7814,10 +8192,7 @@ fn repeated_component_instances_do_not_clobber_open_spread_across_siblings() {
         "r1",
         ".ctrl",
         json!({"compounds":[class(&["ctrl"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#191919"}})],
         json!(null),
@@ -7826,10 +8201,7 @@ fn repeated_component_instances_do_not_clobber_open_spread_across_siblings() {
         "r2",
         ".ctrl[aria-pressed=true]",
         json!({"compounds":[{"classes":["ctrl"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ffffff"}})],
         json!(null),
@@ -7936,10 +8308,7 @@ fn unproven_prop_with_undefined_placeholder_is_not_treated_as_absent() {
         "r1",
         ".ctrl",
         json!({"compounds":[class(&["ctrl"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#191919"}})],
         json!(null),
@@ -7948,10 +8317,7 @@ fn unproven_prop_with_undefined_placeholder_is_not_treated_as_absent() {
         "r2",
         ".ctrl[aria-pressed=true]",
         json!({"compounds":[{"classes":["ctrl"],"attributes":[{"name":"aria-pressed","operator":"equals","value":"true"}]}]}),
-        [0, 2, 0],
-        None,
-        2,
-        false,
+        ([0, 2, 0], None, 2, false),
         "color",
         vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#ffffff"}})],
         json!(null),
@@ -8013,10 +8379,7 @@ fn winning_reverse_flex_directions_from_built_css_are_represented() {
         "r1",
         ".toolbar",
         json!({"compounds": [class(&["toolbar"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "flex-direction",
         vec![
             json!({"cssProperty": "flex-direction", "value": {"kind": "keyword", "value": "column-reverse"}}),
@@ -8027,10 +8390,7 @@ fn winning_reverse_flex_directions_from_built_css_are_represented() {
         "r2",
         ".toolbar",
         json!({"compounds": [class(&["toolbar"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "flex-direction",
         vec![
             json!({"cssProperty": "flex-direction", "value": {"kind": "keyword", "value": "row"}}),
@@ -8043,10 +8403,7 @@ fn winning_reverse_flex_directions_from_built_css_are_represented() {
         "r3",
         ".bar",
         json!({"compounds": [class(&["bar"])]}),
-        [0, 1, 0],
-        None,
-        3,
-        false,
+        ([0, 1, 0], None, 3, false),
         "flex-flow",
         vec![
             json!({"cssProperty": "flex-direction", "value": {"kind": "keyword", "value": "row-reverse"}}),
@@ -8414,6 +8771,222 @@ fn stylesheet_aspect_ratio_is_modeled_not_unmodeled() {
             .all(|entry| entry.css_property != "aspect-ratio")
             && exp_frame.unresolved_style.is_empty(),
         "a modeled property must not be recorded as unmodeled: {exp_frame:#?}"
+    );
+}
+
+fn outline_target(css: &str) -> sm::Element {
+    let sheet =
+        dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let ring = element("ring@0", "div", "ring", vec![], vec![]);
+    let root = element("root@0", "main", "", vec![ring], vec![]);
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(exp_root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let sm::Node::Element(exp_ring) = &exp_root.children[0] else {
+        panic!("ring");
+    };
+    exp_ring.clone()
+}
+
+fn outline_value(target: &sm::Element, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    target
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| declaration.value.clone())
+}
+
+fn px(value: Option<sm::StyleValue>) -> Option<f64> {
+    match value {
+        Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }) => Some(value),
+        _ => None,
+    }
+}
+
+#[test]
+fn stylesheet_outline_longhands_are_modeled_not_unmodeled() {
+    let ring = outline_target(
+        ".ring { outline-width: 2px; outline-style: dashed; outline-color: #112233; outline-offset: -2px; }",
+    );
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(2.0),
+        "{ring:#?}"
+    );
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineStyle),
+            Some(sm::StyleValue::Keyword { value }) if value == "dashed"
+        ),
+        "{ring:#?}"
+    );
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#112233"
+        ),
+        "{ring:#?}"
+    );
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineOffset)),
+        Some(-2.0),
+        "negative offsets are signed lengths: {ring:#?}"
+    );
+    assert!(
+        ring.unmodeled_style
+            .iter()
+            .all(|entry| !entry.css_property.starts_with("outline")),
+        "modeled outline properties must not be recorded as unmodeled: {ring:#?}"
+    );
+}
+
+#[test]
+fn outline_shorthand_decomposes_and_resolves_auto_color_to_currentcolor() {
+    let ring = outline_target(".ring { outline: 1px solid red; outline-offset: 2px; }");
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(1.0),
+        "{ring:#?}"
+    );
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#ff0000"
+        ),
+        "{ring:#?}"
+    );
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineOffset)),
+        Some(2.0),
+        "{ring:#?}"
+    );
+
+    // CSS Basic User Interface 4 §4.4: with a concrete non-auto style, the omitted
+    // color's initial `auto` computes to currentColor.
+    let current = outline_target(".ring { outline: 2px solid; color: #336699; }");
+    assert!(
+        matches!(
+            outline_value(&current, sm::StyleProperty::OutlineColor),
+            Some(sm::StyleValue::Color { ref value, .. }) if value == "#336699"
+        ),
+        "auto must resolve to the element color: {current:#?}"
+    );
+    assert_eq!(
+        px(outline_value(&current, sm::StyleProperty::OutlineWidth)),
+        Some(2.0),
+        "{current:#?}"
+    );
+}
+
+#[test]
+fn outline_width_keywords_compute_to_reference_lengths() {
+    for (keyword, expected) in [("thin", 1.0), ("medium", 3.0), ("thick", 5.0)] {
+        let ring = outline_target(&format!(".ring {{ outline: {keyword} solid red; }}"));
+        assert_eq!(
+            px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+            Some(expected),
+            "{keyword}: {ring:#?}"
+        );
+    }
+    // The shorthand reset of an omitted width is the initial medium, which computes
+    // to the same reference length.
+    let ring = outline_target(".ring { outline: dashed red; }");
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(3.0),
+        "{ring:#?}"
+    );
+}
+
+#[test]
+fn outline_auto_and_invert_stay_precisely_unresolved() {
+    let ring = outline_target(".ring { outline-style: auto; outline-width: 1px; }");
+    let style = outline_value(&ring, sm::StyleProperty::OutlineStyle);
+    assert!(
+        matches!(&style, Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("platform")),
+        "style auto must stay unresolved with a precise reason: {ring:#?}"
+    );
+    assert!(
+        ring.unmodeled_style
+            .iter()
+            .all(|entry| !entry.css_property.starts_with("outline")),
+        "a modeled but unresolved property must not be recorded as unmodeled: {ring:#?}"
+    );
+
+    // `outline: auto` writes auto into both the style and the color (CSS Basic User
+    // Interface 4 §3.1); neither can be proven, so both stay unresolved.
+    let shorthand = outline_target(".ring { outline: 2px auto; }");
+    for property in [
+        sm::StyleProperty::OutlineStyle,
+        sm::StyleProperty::OutlineColor,
+    ] {
+        assert!(
+            matches!(
+                outline_value(&shorthand, property),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{property:?} must stay unresolved: {shorthand:#?}"
+        );
+    }
+    assert_eq!(
+        px(outline_value(&shorthand, sm::StyleProperty::OutlineWidth)),
+        Some(2.0),
+        "{shorthand:#?}"
+    );
+}
+
+#[test]
+fn outline_none_is_distinguished_from_unknown() {
+    let ring = outline_target(".ring { outline: none; }");
+    assert!(
+        matches!(
+            outline_value(&ring, sm::StyleProperty::OutlineStyle),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "outline:none must be a modeled none, not an unknown: {ring:#?}"
+    );
+    // CSS Basic User Interface 4 removed the zero-width special case (csswg issue
+    // 11494): the reference engine keeps the initial medium thickness, which computes
+    // to its reference length even though nothing is painted.
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineWidth)),
+        Some(3.0),
+        "{ring:#?}"
+    );
+}
+
+#[test]
+fn outline_shorthand_never_writes_outline_offset() {
+    let ring = outline_target(".ring { outline-offset: 4px; outline: 1px solid red; }");
+    assert_eq!(
+        px(outline_value(&ring, sm::StyleProperty::OutlineOffset)),
+        Some(4.0),
+        "the shorthand must not reset the offset: {ring:#?}"
+    );
+    let reversed = outline_target(".ring { outline: 1px solid red; outline-offset: -4px; }");
+    assert_eq!(
+        px(outline_value(&reversed, sm::StyleProperty::OutlineOffset)),
+        Some(-4.0),
+        "{reversed:#?}"
     );
 }
 
@@ -8954,10 +9527,7 @@ fn author_important_and_earliest_layer_winners_stay_unresolved_beside_an_unreada
         "r1",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [1, 0, 0],
-        Some("base"),
-        9,
-        true,
+        ([1, 0, 0], Some("base"), 9, true),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42,"unit":"px"}})],
         json!(null),
@@ -8967,10 +9537,7 @@ fn author_important_and_earliest_layer_winners_stay_unresolved_beside_an_unreada
         "r2",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [1, 0, 0],
-        None,
-        10,
-        true,
+        ([1, 0, 0], None, 10, true),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":7,"unit":"px"}})],
         json!(null),
@@ -9005,10 +9572,7 @@ fn user_agent_important_winner_is_proven_beside_an_unreadable_sheet() {
         "ua-r1",
         "div",
         json!({"compounds":[{"tag":"div"}]}),
-        [0, 0, 1],
-        None,
-        1,
-        true,
+        ([0, 0, 1], None, 1, true),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"length","value":42,"unit":"px"}})],
         json!(null),
@@ -9059,10 +9623,7 @@ fn display_rule(id: &str, order: u32, important: bool, value: &str) -> Value {
         id,
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        important,
+        ([0, 1, 0], None, order, important),
         "display",
         vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":value}})],
         json!(null),
@@ -9192,10 +9753,7 @@ fn custom_property_color_mix_keeps_interpolation_space() {
         "r2",
         "test",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "background-color",
         vec![
             json!({"cssProperty":"background-color","value":{"kind":"unresolved","text":"color-mix(in oklab, var(--muted) 25%, transparent)","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -9434,10 +9992,7 @@ fn css_wide_unset_on_non_inherited_width_uses_the_initial_value() {
         "r-unset",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"unset"}})],
         json!(null),
@@ -9523,10 +10078,7 @@ fn transform_custom_property_environment_resolves_composed_utility_transform() {
             id,
             "*",
             json!({"compounds":[{"universal":true}]}),
-            [0, 0, 0],
-            None,
-            order,
-            false,
+            ([0, 0, 0], None, order, false),
             name,
             vec![json!({"cssProperty":name,"value":value})],
             json!(null),
@@ -9564,10 +10116,7 @@ fn transform_custom_property_environment_resolves_composed_utility_transform() {
             "r-h",
             ".card",
             json!({"compounds":[class(&["card"])]}),
-            [0, 1, 0],
-            None,
-            8,
-            false,
+            ([0, 1, 0], None, 8, false),
             "transform",
             vec![
                 json!({"cssProperty":"transform","value":{"kind":"unresolved","text":"translate(var(--move-x),var(--move-y)) rotate(var(--turn)) skew(var(--slant-x)) skewY(var(--slant-y)) scaleX(var(--scale-x)) scaleY(var(--scale-y))","reason":"CSS custom property depends on the element cascade environment"}}),
@@ -9647,10 +10196,7 @@ fn container_query_case_with_type(
         "r-display",
         ".container",
         json!({"compounds":[class(&["container"])]}),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "display",
         vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
         json!(null),
@@ -9660,10 +10206,10 @@ fn container_query_case_with_type(
             "r-type",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
+            ([0, 1, 0],
             None,
             3,
-            false,
+            false),
             "container-type",
             vec![json!({"cssProperty":"container-type","value":{"kind":"keyword","value":container_type}})],
             json!(null),
@@ -9743,10 +10289,7 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
             "r-outer-type",
             ".outer",
             json!({"compounds":[class(&["outer"])]}),
-            [0, 1, 0],
-            None,
-            3,
-            false,
+            ([0, 1, 0], None, 3, false),
             "container-type",
             vec![
                 json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
@@ -9758,10 +10301,7 @@ fn container_query_uncertain_nearest_container_blocks_an_outer_match() {
         "r-inner-type",
         ".inner",
         json!({"compounds":[class(&["inner"])]}),
-        [0, 1, 0],
-        None,
-        4,
-        false,
+        ([0, 1, 0], None, 4, false),
         "container-type",
         vec![
             json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
@@ -9814,10 +10354,7 @@ fn container_query_unmodeled_layout_evidence_blocks_compile_width_proof() {
             "r-display",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            2,
-            false,
+            ([0, 1, 0], None, 2, false),
             "display",
             vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
             json!(null),
@@ -9826,10 +10363,7 @@ fn container_query_unmodeled_layout_evidence_blocks_compile_width_proof() {
             "r-type",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            3,
-            false,
+            ([0, 1, 0], None, 3, false),
             "container-type",
             vec![
                 json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
@@ -9840,10 +10374,7 @@ fn container_query_unmodeled_layout_evidence_blocks_compile_width_proof() {
             "r-content-visibility",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            4,
-            false,
+            ([0, 1, 0], None, 4, false),
             "content-visibility",
             vec![
                 json!({"cssProperty":"content-visibility","value":{"kind":"keyword","value":"auto"}}),
@@ -9896,10 +10427,7 @@ fn container_query_svg_child_boxes_cannot_supply_width_evidence() {
             "r-display",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            2,
-            false,
+            ([0, 1, 0], None, 2, false),
             "display",
             vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
             json!(null),
@@ -9908,10 +10436,7 @@ fn container_query_svg_child_boxes_cannot_supply_width_evidence() {
             "r-type",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            3,
-            false,
+            ([0, 1, 0], None, 3, false),
             "container-type",
             vec![
                 json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
@@ -9953,10 +10478,7 @@ fn container_query_container_without_size_containment_stays_unknown() {
                 id,
                 ".container",
                 json!({"compounds":[class(&["container"])]}),
-                [0, 1, 0],
-                None,
-                order,
-                false,
+                ([0, 1, 0], None, order, false),
                 property,
                 vec![json!({"cssProperty":property,"value":value})],
                 json!(null),
@@ -10034,10 +10556,7 @@ fn assert_container_query_flex_input_blocks_the_width_compile_time_proof(
             id,
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            order,
-            false,
+            ([0, 1, 0], None, order, false),
             property,
             vec![json!({"cssProperty":property,"value":value})],
             json!(null),
@@ -10048,10 +10567,7 @@ fn assert_container_query_flex_input_blocks_the_width_compile_time_proof(
             "r-display",
             ".shell",
             json!({"compounds":[class(&["shell"])]}),
-            [0, 1, 0],
-            None,
-            1,
-            false,
+            ([0, 1, 0], None, 1, false),
             "display",
             vec![
                 json!({"cssProperty":"display","value":{"kind":"keyword","value":parent_display}}),
@@ -10120,10 +10636,7 @@ fn container_query_width_stays_unproven_in_a_vertical_writing_mode() {
             id,
             selector,
             json!({"compounds":[class(&[selector.strip_prefix('.').unwrap_or(selector)])]}),
-            [0, 1, 0],
-            None,
-            order,
-            false,
+            ([0, 1, 0], None, order, false),
             property,
             vec![json!({"cssProperty":property,"value":value})],
             json!(null),
@@ -10175,6 +10688,18 @@ fn container_query_width_stays_unproven_in_a_vertical_writing_mode() {
 }
 
 fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f64) -> sm::Element {
+    container_query_width_clamp_case_with_values(
+        extra_rules,
+        query_min_width,
+        InputValues::default(),
+    )
+}
+
+fn container_query_width_clamp_case_with_values(
+    extra_rules: Vec<Value>,
+    query_min_width: f64,
+    values: InputValues,
+) -> sm::Element {
     let mut rules = vec![
         width_rule(
             "r-width",
@@ -10186,10 +10711,7 @@ fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f6
             "r-type",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            2,
-            false,
+            ([0, 1, 0], None, 2, false),
             "container-type",
             vec![
                 json!({"cssProperty":"container-type","value":{"kind":"keyword","value":"inline-size"}}),
@@ -10200,10 +10722,7 @@ fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f6
             "r-display",
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            3,
-            false,
+            ([0, 1, 0], None, 3, false),
             "display",
             vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"block"}})],
             json!(null),
@@ -10229,7 +10748,24 @@ fn container_query_width_clamp_case(extra_rules: Vec<Value>, query_min_width: f6
     let root = element("root@0", "section", "shell", vec![container], vec![]);
     let mut source = model(root, rules, vec![]);
     close_static_document(&mut source);
-    let expanded = expand(&source, Some(800.0));
+    let expanded = expand_model(
+        &source,
+        &ExpandOptions {
+            component: "root".into(),
+            values,
+            viewport: Some(Viewport {
+                width: 800.0,
+                height: Some(844.0),
+                initial_font_size: 16.0,
+                color_scheme: None,
+                media: MediaEnvironment::default(),
+            }),
+            root_font_size: None,
+            settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
+        },
+    )
+    .expect("expansion");
     nested_target(&expanded.model, &[0, 0])
 }
 
@@ -10238,10 +10774,7 @@ fn container_clamp_rule(order: u32, property: &str, value: Value) -> Value {
         &format!("r-{property}"),
         ".container",
         json!({"compounds":[class(&["container"])]}),
-        [0, 1, 0],
-        None,
-        order,
-        false,
+        ([0, 1, 0], None, order, false),
         property,
         vec![json!({"cssProperty":property,"value":value})],
         json!(null),
@@ -10491,16 +11024,49 @@ fn container_query_scrollbar_affecting_overflow_stays_compile_time_unproven() {
 }
 
 #[test]
+fn overlay_scrollbar_environment_proves_container_query_width_input() {
+    let overflow_rule = |order: u32, property: &str, keyword: &str| {
+        container_clamp_rule(order, property, json!({"kind":"keyword","value":keyword}))
+    };
+    let rules = || {
+        vec![
+            overflow_rule(4, "overflow-y", "scroll"),
+            overflow_rule(5, "scrollbar-gutter", "stable"),
+        ]
+    };
+    let mut overlay_values = InputValues::default();
+    overlay_values.environment.scrollbar = Some(sm::ScrollbarEnvironment {
+        kind: sm::ScrollbarType::Overlay,
+        auto_thickness: None,
+        thin_thickness: None,
+    });
+    let overlay = container_query_width_clamp_case_with_values(rules(), 150.0, overlay_values);
+    assert!(
+        matches!(width(&overlay), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "overlay scrollbars reserve no gutter even with overflow:scroll and stable: {overlay:#?}"
+    );
+
+    let mut classic_values = InputValues::default();
+    classic_values.environment.scrollbar = Some(sm::ScrollbarEnvironment {
+        kind: sm::ScrollbarType::Classic,
+        auto_thickness: Some(15.0),
+        thin_thickness: Some(11.0),
+    });
+    let classic = container_query_width_clamp_case_with_values(rules(), 150.0, classic_values);
+    assert!(
+        !matches!(width(&classic), Some(sm::StyleValue::Length { value, .. }) if *value == 42.0),
+        "a classic stable gutter consumes inline space even when its thickness is proven: {classic:#?}"
+    );
+}
+
+#[test]
 fn container_query_flex_item_width_requires_a_definite_minimum() {
     let shell_flex = || {
         rule(
             "r-shell-flex",
             ".shell",
             json!({"compounds":[class(&["shell"])]}),
-            [0, 1, 0],
-            None,
-            1,
-            false,
+            ([0, 1, 0], None, 1, false),
             "display",
             vec![json!({"cssProperty":"display","value":{"kind":"keyword","value":"flex"}})],
             json!(null),
@@ -10547,10 +11113,7 @@ fn container_query_border_box_min_width_clamps_before_padding_is_subtracted() {
             id,
             ".container",
             json!({"compounds":[class(&["container"])]}),
-            [0, 1, 0],
-            None,
-            order,
-            false,
+            ([0, 1, 0], None, order, false),
             property,
             vec![json!({"cssProperty":property,"value":value})],
             json!(null),
@@ -10856,10 +11419,7 @@ fn document_root_proven_font_family_resolves_explicit_inherit() {
         "r1",
         ".btn",
         json!({"compounds":[class(&["btn"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "font-family",
         vec![json!({"cssProperty":"font-family","value":{"kind":"keyword","value":"inherit"}})],
         json!(null),
@@ -10909,10 +11469,7 @@ fn explicit_inherit_stays_unresolved_without_document_root_evidence() {
         "r1",
         ".btn",
         json!({"compounds":[class(&["btn"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "font-family",
         vec![json!({"cssProperty":"font-family","value":{"kind":"keyword","value":"inherit"}})],
         json!(null),
@@ -10964,10 +11521,7 @@ fn author_list_style_type_none_wins_and_inherits() {
         "r-none",
         ".list",
         json!({"compounds":[class(&["list"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "list-style-type",
         vec![json!({"cssProperty":"list-style-type","value":{"kind":"keyword","value":"none"}})],
         json!(null),
@@ -11045,10 +11599,7 @@ fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() 
                 id,
                 selector,
                 json!({"compounds":[class(&[selector])]}),
-                [0, 1, 0],
-                None,
-                2,
-                false,
+                ([0, 1, 0], None, 2, false),
                 name,
                 vec![],
                 json!({"kind":"keyword","value":keyword}),
@@ -11058,10 +11609,7 @@ fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() 
             "r1",
             ".card",
             json!({"compounds":[class(&["card"])]}),
-            [0, 1, 0],
-            None,
-            1,
-            false,
+            ([0, 1, 0], None, 1, false),
             "overflow",
             vec![
                 json!({"cssProperty":"overflow-x","value":{"kind":"keyword","value":"auto"}}),
@@ -11129,10 +11677,7 @@ fn physical_overflow_cache_separates_inline_competitors_in_both_orders() {
         "r1",
         ".card",
         json!({"compounds":[class(&["card"])]}),
-        [0, 1, 0],
-        None,
-        1,
-        false,
+        ([0, 1, 0], None, 1, false),
         "overflow-x",
         vec![],
         json!({"kind":"keyword","value":"auto"}),
@@ -11307,10 +11852,7 @@ fn inline_text_variables_follow_inheritance_fallback_and_importance() {
             "r4",
             ".card",
             json!({"compounds":[class(&["card"])]}),
-            [0, 1, 0],
-            None,
-            4,
-            true,
+            ([0, 1, 0], None, 4, true),
             "font-weight",
             vec![],
             json!({"kind":"number","value":700.}),
@@ -11377,10 +11919,10 @@ fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
                 &format!("r{i}"),
                 "test",
                 json!({"compounds":[class(&[class_name])]}),
-                [0, 1, 0],
+                ([0, 1, 0],
                 None,
                 i as u32,
-                important,
+                important),
                 name,
                 vec![],
                 json!({"kind":"keyword","value":value}),
@@ -11412,6 +11954,20 @@ fn wrap_case(rules: &[(&str, &str, &str, bool)]) -> dui_expand::ExpandedModel {
         })
         .collect();
     expand(&model(root, rules, vec![]), Some(390.0))
+}
+
+#[test]
+fn text_overflow_maps_to_the_inline_truncation_union() {
+    let expanded = wrap_case(&[("title", "text-overflow", "ellipsis", false)]);
+    let title = target(&expanded.model);
+    assert_keyword(&title, sm::StyleProperty::InlineTruncation, "ellipsis");
+    assert!(
+        !title
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "text-overflow"),
+        "{title:#?}"
+    );
 }
 
 #[test]
@@ -11573,10 +12129,7 @@ fn text_wrap_retains_evidence_when_an_inline_value_can_compete() {
         "r0",
         ".title",
         json!({"compounds":[class(&["title"])]}),
-        [0, 1, 0],
-        None,
-        0,
-        false,
+        ([0, 1, 0], None, 0, false),
         "text-wrap",
         vec![],
         json!({"kind":"keyword","value":"nowrap"}),
@@ -11744,15 +12297,11 @@ fn animated_variable_keeps_legacy_unknown_and_direct_keyframe_effects() {
 }
 
 #[test]
-fn named_grid_areas_require_an_exact_rectangular_explicit_grid() {
+fn named_grid_areas_and_named_placements_model_valid_matrices_and_reject_invalid_ones() {
     use sm::StyleProperty as P;
-    let run = |raw: &str, area: &str, columns: &str, unknown: bool, extra_area: Option<&str>| {
+    let run = |raw: &str, area: &str, columns: &str, unknown: bool| {
         let child = element("target@0", "article", "card", vec![], vec![]);
-        let mut items = vec![child];
-        if extra_area.is_some() {
-            items.push(element("unplaced@0", "aside", "unplaced", vec![], vec![]));
-        }
-        let parent = element("root@0", "section", "shell", items, vec![]);
+        let parent = element("root@0", "section", "shell", vec![child], vec![]);
         let mut rules = vec![grid_rule("a", 1, "grid-area", area)];
         rules[0]["declarations"][0]["from"]["text"] = json!(format!("grid-area: {area};"));
         for (id, order, css, value) in [
@@ -11767,53 +12316,126 @@ fn named_grid_areas_require_an_exact_rectangular_explicit_grid() {
             rule["selectorAst"] = json!({"compounds":[class(&["shell"])]});
             rules.push(rule);
         }
-        if let Some(name) = extra_area.filter(|name| !name.is_empty()) {
-            let mut rule = grid_rule("u", 6, "grid-area", name);
-            rule["declarations"][0]["from"]["text"] = json!(format!("grid-area: {name};"));
-            rule["selector"] = json!(".unplaced");
-            rule["selectorAst"] = json!({"compounds":[class(&["unplaced"])]});
-            rules.push(rule);
-        }
         let mut source = model(parent, rules, vec![]);
         source.extractor.name = "dui-lang-html".into();
         if unknown {
             source = with_unknown_sheets(source, unbounded_unknown_sheet());
         }
-        target(&expand(&source, Some(800.)).model)
+        expand(&source, Some(800.)).model
     };
     let good = r#""nav body" "nav .""#;
-    let blocked = run(good, "nav", "30px 1fr", false, Some("missing"));
-    assert!(matches!(
-        style_value(&blocked, P::GridRowStart),
-        Some(sm::StyleValue::Unresolved { .. })
-    ));
-    let child = run(good, "nav", "30px 1fr", false, Some(""));
-    for (property, line) in [
-        (P::GridColumnStart, 1.),
-        (P::GridColumnEnd, 2.),
-        (P::GridRowStart, 1.),
-        (P::GridRowEnd, 3.),
+    let expanded = run(good, "nav", "30px 1fr", false);
+    let sm::Node::Element(shell) = &expanded.components[0].root else {
+        panic!("expected shell element");
+    };
+    assert_eq!(
+        style_value(shell, P::GridTemplateAreas),
+        Some(&sm::StyleValue::GridAreas {
+            rows: vec![
+                vec![Some("nav".into()), Some("body".into())],
+                vec![Some("nav".into()), None],
+            ],
+        })
+    );
+    assert!(
+        !shell
+            .unmodeled_style
+            .iter()
+            .any(|entry| entry.css_property == "grid-template-areas")
+    );
+    let child = target(&expanded);
+    for property in [
+        P::GridColumnStart,
+        P::GridColumnEnd,
+        P::GridRowStart,
+        P::GridRowEnd,
     ] {
         assert_eq!(
             style_value(&child, property),
-            Some(&sm::StyleValue::Number { value: line }),
+            Some(&sm::StyleValue::GridLine {
+                name: "nav".into(),
+                index: None,
+                span: false,
+            }),
             "{property:?}"
         );
     }
-    for (template, area, columns, unknown) in [
-        (good, "nav", "30px 1fr", true),
-        (good, "Nav", "30px 1fr", false),
-        (good, "nav", "30px 1fr 1fr", false),
-        (r#""nav nav" "nav .""#, "nav", "30px 1fr", false),
-        (r#""nav body" "nav""#, "nav", "30px 1fr", false),
-    ] {
-        let child = run(template, area, columns, unknown, None);
+
+    let unknown_expanded = run(good, "nav", "30px 1fr", true);
+    let sm::Node::Element(unknown_shell) = &unknown_expanded.components[0].root else {
+        panic!("expected shell element");
+    };
+    assert!(matches!(
+        style_value(unknown_shell, P::GridTemplateAreas),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+    let unknown_child = target(&unknown_expanded);
+    assert!(matches!(
+        style_value(&unknown_child, P::GridColumnStart),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+
+    for invalid_template in [r#""nav nav" "nav .""#, r#""nav body" "nav""#] {
+        let invalid_expanded = run(invalid_template, "nav", "30px 1fr", false);
+        let sm::Node::Element(invalid_shell) = &invalid_expanded.components[0].root else {
+            panic!("expected shell element");
+        };
         assert!(
-            !matches!(
-                style_value(&child, P::GridColumnStart),
-                Some(sm::StyleValue::Number { .. })
+            matches!(
+                style_value(invalid_shell, P::GridTemplateAreas),
+                Some(sm::StyleValue::Unresolved { .. })
             ),
-            "{template}"
+            "{invalid_template}"
+        );
+    }
+
+    let css = r#"
+      .panel {
+        display: grid;
+        grid-template: ". scrollbar-y" 1fr "scrollbar-x ." auto / 1fr auto;
+      }
+      .glyph {
+        grid-area: scrollbar-y;
+      }
+    "#;
+    let expanded_coreui = expand(&generated_source(css), Some(1440.)).model;
+    let sm::Node::Element(panel) = &expanded_coreui.components[0].root else {
+        panic!("expected panel element");
+    };
+    assert_eq!(
+        style_value(panel, P::GridTemplateAreas),
+        Some(&sm::StyleValue::GridAreas {
+            rows: vec![
+                vec![None, Some("scrollbar-y".into())],
+                vec![Some("scrollbar-x".into()), None],
+            ],
+        })
+    );
+    assert!(
+        !panel
+            .style
+            .iter()
+            .any(|d| d.property == P::GridColumnMinimum)
+    );
+    assert!(!panel.unmodeled_style.iter().any(|entry| matches!(
+        entry.css_property.as_str(),
+        "grid-template" | "grid-template-areas"
+    )));
+    let scrollbar_y = target(&expanded_coreui);
+    for property in [
+        P::GridRowStart,
+        P::GridColumnStart,
+        P::GridRowEnd,
+        P::GridColumnEnd,
+    ] {
+        assert_eq!(
+            style_value(&scrollbar_y, property),
+            Some(&sm::StyleValue::GridLine {
+                name: "scrollbar-y".into(),
+                index: None,
+                span: false,
+            }),
+            "{property:?}"
         );
     }
 }
@@ -11916,6 +12538,14 @@ fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
 }
 
 fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
+    expand_stylesheet_with_media(css, classes, MediaEnvironment::default())
+}
+
+fn expand_stylesheet_with_media(
+    css: &str,
+    classes: &[&str],
+    media: MediaEnvironment,
+) -> Vec<sm::Element> {
     let sheet =
         dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -11938,7 +12568,7 @@ fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
     });
     source.files.sort_by(|a, b| a.path.cmp(&b.path));
     source.built_css_cascade = Some(cascade);
-    let expanded = expand(&source, Some(1440.0));
+    let expanded = expand_with_media(&source, Some(1440.0), false, media);
     let sm::Node::Element(root) = &expanded.model.components[0].root else {
         panic!("root");
     };
@@ -12397,10 +13027,7 @@ fn important_revert_layer_removes_intervening_unlayered_author_rules() {
         "r1-component",
         ".card",
         ast.clone(),
-        [0, 1, 0],
-        Some("components"),
-        1,
-        false,
+        ([0, 1, 0], Some("components"), 1, false),
         "width",
         width_value(20.0),
         json!(null),
@@ -12409,10 +13036,7 @@ fn important_revert_layer_removes_intervening_unlayered_author_rules() {
         "r2-unlayered",
         ".card",
         ast.clone(),
-        [0, 1, 0],
-        None,
-        2,
-        false,
+        ([0, 1, 0], None, 2, false),
         "width",
         width_value(40.0),
         json!(null),
@@ -12421,10 +13045,7 @@ fn important_revert_layer_removes_intervening_unlayered_author_rules() {
         "r3-rollback",
         ".card",
         ast,
-        [0, 1, 0],
-        Some("utilities"),
-        3,
-        true,
+        ([0, 1, 0], Some("utilities"), 3, true),
         "width",
         vec![json!({"cssProperty":"width","value":{"kind":"keyword","value":"revert-layer"}})],
         json!(null),
@@ -12576,10 +13197,7 @@ fn revert_rolls_back_to_user_agent_then_default_and_revert_layer_to_lower_layer(
         "r-base",
         ".card",
         ast,
-        [0, 1, 0],
-        Some("base"),
-        1,
-        false,
+        ([0, 1, 0], Some("base"), 1, false),
         "width",
         width_value(20.0),
         json!(null),
@@ -12666,6 +13284,653 @@ fn pass_through_css_wide_keyword_entries_resolve_before_mapping() {
             );
         }
         other => panic!("unexpected font-family outcome: {other:?}"),
+    }
+}
+
+fn marker_source(root: Value, css: &str) -> sm::SourceModel {
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", css.into()).expect("parse css");
+    let mut source = model_components(
+        vec![json!({"id":"root","name":"root","location":location(),"root":root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+    close_static_document(&mut source);
+    source
+}
+
+fn marker_collect_li(node: &sm::Node, out: &mut Vec<sm::ListMarker>) {
+    if let sm::Node::Element(element) = node {
+        if element.tag == "li"
+            && let Some(marker) = &element.marker
+        {
+            out.push(marker.as_ref().clone());
+        }
+        for child in &element.children {
+            marker_collect_li(child, out);
+        }
+    }
+}
+
+fn expanded_li_markers(source: &sm::SourceModel) -> Vec<sm::ListMarker> {
+    let expanded = expand(source, Some(800.0));
+    let mut out = Vec::new();
+    marker_collect_li(&expanded.model.components[0].root, &mut out);
+    out
+}
+
+#[test]
+fn list_markers_resolve_html_counters_and_predefined_styles() {
+    let first = element_with_props("first@0", "li", json!({}), vec![]);
+    let second = element_with_props("second@0", "li", json!({}), vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({"start":{"kind":"literal","value":"4"}}),
+        vec![first, second],
+    );
+    let bullet = element_with_props("bullet@0", "li", json!({}), vec![]);
+    let unordered = element_with_props("unordered@0", "ul", json!({}), vec![bullet]);
+    let root = element("root@0", "main", "root", vec![ordered, unordered], vec![]);
+    let source = marker_source(root, ".root { font-family: Arial; }");
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    let first = markers[0].clone();
+    assert_eq!(first.position, sm::ListMarkerPosition::Outside);
+    assert_eq!(
+        first.content,
+        sm::ListMarkerContent::Text {
+            text: "4. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+    assert!(
+        matches!(first.font, sm::ListMarkerFont::Resolved(_)),
+        "plain HTML list markers need a resolved font: {first:#?}"
+    );
+    let serialized = serde_json::to_value(&first).expect("serialize marker");
+    assert!(serialized["content"].get("counterStyle").is_some());
+    assert!(serialized["content"].get("counter_style").is_none());
+    assert!(serialized["font"].get("letterSpacing").is_some());
+    assert!(serialized["font"].get("letter_spacing").is_none());
+
+    let second = markers[1].clone();
+    assert_eq!(
+        second.content,
+        sm::ListMarkerContent::Text {
+            text: "5. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+    let bullet = markers[2].clone();
+    assert_eq!(
+        bullet.content,
+        sm::ListMarkerContent::Text {
+            text: "\u{2022} ".into(),
+            counter_style: Some("disc".into()),
+        }
+    );
+}
+
+#[test]
+fn string_list_style_type_is_the_exact_marker_text() {
+    let item = element("item@0", "li", "string", vec![], vec![]);
+    let list = element_with_props("list@0", "ul", json!({}), vec![item]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .string { list-style-type: \"Note: \"; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "Note: ".into(),
+            counter_style: None,
+        }
+    );
+}
+
+#[test]
+fn predefined_counter_style_names_lowercase_on_parse() {
+    let item = element("item@0", "li", "mixed", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![item]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .mixed { list-style-type: LoWeR-AlPhA; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "a. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+}
+
+#[test]
+fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
+    let none = element("none@0", "li", "plain", vec![], vec![]);
+    let alpha_a = element("alpha-a@0", "li", "alpha", vec![], vec![]);
+    let alpha_b = element("alpha-b@0", "li", "alpha", vec![], vec![]);
+    let custom = element("custom@0", "li", "custom", vec![], vec![]);
+    let sized = element("sized@0", "li", "sized", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({}),
+        vec![none, alpha_a, alpha_b, custom, sized],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .plain { list-style-type: none; }\n\
+         .alpha { list-style-type: lower-alpha; }\n\
+         .custom::marker { content: \"*\"; }\n\
+         .sized::marker { font-size: 24px; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    assert_eq!(markers[0].content, sm::ListMarkerContent::None);
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "b. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+    assert_eq!(
+        markers[2].content,
+        sm::ListMarkerContent::Text {
+            text: "c. ".into(),
+            counter_style: Some("lower-alpha".into()),
+        }
+    );
+    assert_eq!(
+        markers[3].content,
+        sm::ListMarkerContent::Text {
+            text: "*".into(),
+            counter_style: None,
+        }
+    );
+    let sized = markers[4].clone();
+    let sm::ListMarkerFont::Resolved(font) = &sized.font else {
+        panic!("::marker font-size must resolve: {sized:#?}");
+    };
+    let size = &font.size;
+    assert_eq!(
+        size,
+        &sm::StyleValue::Length {
+            value: 24.0,
+            unit: sm::LengthUnit::Px
+        }
+    );
+}
+
+#[test]
+fn spec_allowed_but_unmodeled_marker_properties_keep_the_font_unresolved() {
+    let animated = element("animated@0", "li", "animated", vec![], vec![]);
+    let combined = element("combined@0", "li", "combined", vec![], vec![]);
+    let synthesis = element("synthesis@0", "li", "synthesis", vec![], vec![]);
+    let shorthand = element("shorthand@0", "li", "shorthand", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({}),
+        vec![animated, combined, synthesis, shorthand],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         @keyframes marker-pulse { to { font-size: 24px; } }\n\
+         .animated::marker { animation: marker-pulse 1s; }\n\
+         .combined::marker { text-combine-upright: all; }\n\
+         .synthesis::marker { font-synthesis: none; }\n\
+         .shorthand::marker { font: 20px Arial; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    for (index, property) in [
+        "animation",
+        "text-combine-upright",
+        "font-synthesis",
+        "font",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let sm::ListMarkerFont::Unresolved { reason } = &markers[index].font else {
+            panic!("::marker {property} must not be silently dropped: {markers:#?}");
+        };
+        assert!(
+            reason.contains(property),
+            "item {index} reason must name {property}: {reason}"
+        );
+    }
+}
+
+#[test]
+fn marker_color_css_wide_keywords_do_not_invent_paint() {
+    let initial = element("initial@0", "li", "initial", vec![], vec![]);
+    let inherit = element("inherit@0", "li", "inherit", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![initial, inherit]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .initial::marker { color: initial; }\n\
+         .inherit::marker { color: inherit; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert!(
+        matches!(
+            &markers[0].color,
+            Some(sm::StyleValue::Unresolved { reason, .. })
+                if reason.contains("::marker color initial is not proven")
+        ),
+        "initial marker color must stay unresolved: {markers:#?}"
+    );
+    assert_eq!(
+        markers[1].color, None,
+        "inherited marker color stays implicit on the originating element: {markers:#?}"
+    );
+}
+
+#[test]
+fn reversed_lists_and_li_values_drive_list_item_counters() {
+    let first = element_with_props("first@0", "li", json!({}), vec![]);
+    let second = element_with_props("second@0", "li", json!({}), vec![]);
+    let valued = element_with_props(
+        "valued@0",
+        "li",
+        json!({"value":{"kind":"literal","value":"2"}}),
+        vec![],
+    );
+    let after = element_with_props("after@0", "li", json!({}), vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({
+            "reversed":{"kind":"literal","value":true},
+            "start":{"kind":"literal","value":"5"},
+        }),
+        vec![first, second, valued, after],
+    );
+    let root = element_with_props("root@0", "main", json!({}), vec![ordered]);
+    let source = marker_source(root, ".unused { color: red; }");
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    for (index, text) in ["5. ", "4. ", "2. ", "1. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn nested_list_item_counters_keep_outer_and_inner_scopes() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let nested_first = element("nested-first@0", "li", "item", vec![], vec![]);
+    let nested_second = element("nested-second@0", "li", "item", vec![], vec![]);
+    let nested = element_with_props(
+        "nested@0",
+        "ol",
+        json!({}),
+        vec![nested_first, nested_second],
+    );
+    let second = element("second@0", "li", "item", vec![nested], vec![]);
+    let third = element("third@0", "li", "item", vec![], vec![]);
+    let outer = element_with_props("outer@0", "ol", json!({}), vec![first, second, third]);
+    let root = element("root@0", "main", "root", vec![outer], vec![]);
+    let source = marker_source(root, ".root { font-family: Arial; }");
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    for (index, text) in ["1. ", "2. ", "1. ", "2. ", "3. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn reversed_list_item_count_skips_display_none_subtrees() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let hidden_item = element("hidden-item@0", "li", "hidden-item", vec![], vec![]);
+    let hidden = element("hidden@0", "div", "hidden", vec![hidden_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let ordered = element_with_props(
+        "ordered@0",
+        "ol",
+        json!({"reversed":{"kind":"literal","value":true}}),
+        vec![first, hidden, second],
+    );
+    let root = element("root@0", "main", "root", vec![ordered], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .hidden { display: none; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    for (index, text) in ["2. ", "1. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn list_item_counter_reset_on_a_list_item_does_not_replace_the_ancestor_counter() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let reset = element("reset@0", "li", "item reset", vec![], vec![]);
+    let third = element("third@0", "li", "item", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, reset, third]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .reset { counter-reset: list-item 5; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 3, "{markers:#?}");
+    for (index, text) in ["1. ", "6. ", "2. "].into_iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn list_item_counter_reset_replaces_counters_from_any_previous_sibling() {
+    let first = element("first@0", "li", "item", vec![], vec![]);
+    let reset_a = element("reset-a@0", "li", "item reset-a", vec![], vec![]);
+    let middle = element("middle@0", "li", "item", vec![], vec![]);
+    let reset_b = element("reset-b@0", "li", "item reset-b", vec![], vec![]);
+    let last = element("last@0", "li", "item", vec![], vec![]);
+    let group = element(
+        "group@0",
+        "div",
+        "group",
+        vec![first, reset_a, middle, reset_b, last],
+        vec![],
+    );
+    let root = element("root@0", "main", "root", vec![group], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .item { list-style-type: decimal; }\n\
+         .reset-a { counter-reset: list-item 5; }\n\
+         .reset-b { counter-reset: list-item 10; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 5, "{markers:#?}");
+    for (index, text) in ["1. ", "6. ", "7. ", "11. ", "12. "]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn symbolic_marker_text_does_not_depend_on_the_numeric_counter() {
+    let item = element("item@0", "li", "bullet", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ol",
+        json!({"start":{"kind":"literal","value":"not-an-integer"}}),
+        vec![item],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .bullet { list-style-type: disc; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 1, "{markers:#?}");
+    assert_eq!(
+        markers[0].content,
+        sm::ListMarkerContent::Text {
+            text: "\u{2022} ".into(),
+            counter_style: Some("disc".into()),
+        }
+    );
+}
+
+#[test]
+fn explicit_counter_increment_and_set_drive_list_item_counters() {
+    let step_items: Vec<_> = (0..3)
+        .map(|index| element(&format!("step{index}@0"), "li", "step", vec![], vec![]))
+        .collect();
+    let set_items: Vec<_> = (0..3)
+        .map(|index| {
+            element(
+                &format!("set{index}@0"),
+                "li",
+                if index == 1 { "set-value" } else { "plain-set" },
+                vec![],
+                vec![],
+            )
+        })
+        .collect();
+    let step_list = element_with_props("step-list@0", "ol", json!({}), step_items);
+    let set_list = element_with_props("set-list@0", "ol", json!({}), set_items);
+    let root = element("root@0", "main", "root", vec![step_list, set_list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .step { counter-increment: list-item 2; }\n\
+         .set-value { counter-set: list-item 10; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 6, "{markers:#?}");
+    for (index, text) in ["2. ", "4. ", "6. ", "1. ", "10. ", "11. "]
+        .into_iter()
+        .enumerate()
+    {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: text.into(),
+                counter_style: Some("decimal".into()),
+            },
+            "item {index}"
+        );
+    }
+}
+
+#[test]
+fn display_none_descendants_do_not_drive_list_item_counters() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let hidden_item = element("hidden-item@0", "div", "hidden-item", vec![], vec![]);
+    let hidden = element("hidden@0", "li", "hidden", vec![hidden_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, hidden, second]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .hidden { display: none; }\n\
+         .hidden-item { display: list-item; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "2. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+}
+
+#[test]
+fn display_contents_descendants_still_drive_list_item_counters() {
+    let first = element("first@0", "li", "visible", vec![], vec![]);
+    let contents_item = element("contents-item@0", "div", "contents-item", vec![], vec![]);
+    let contents = element("contents@0", "li", "contents", vec![contents_item], vec![]);
+    let second = element("second@0", "li", "visible", vec![], vec![]);
+    let list = element_with_props("list@0", "ol", json!({}), vec![first, contents, second]);
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .contents { display: contents; }\n\
+         .contents-item { display: list-item; }",
+    );
+
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 2, "{markers:#?}");
+    assert_eq!(
+        markers[1].content,
+        sm::ListMarkerContent::Text {
+            text: "3. ".into(),
+            counter_style: Some("decimal".into()),
+        }
+    );
+}
+
+#[test]
+fn predefined_counter_styles_follow_counter_styles_3_ranges_suffixes_and_fallbacks() {
+    let cases: [(&str, i64, &str); 48] = [
+        ("decimal-leading-zero", -5, "-5. "),
+        ("decimal-leading-zero", 5, "05. "),
+        ("decimal-leading-zero", 105, "105. "),
+        ("lower-alpha", 27, "aa. "),
+        ("lower-alpha", 0, "0. "),
+        ("lower-alpha", -1, "-1. "),
+        ("hiragana", 1, "あ、"),
+        ("hiragana", 48, "ん、"),
+        ("hiragana", 49, "ああ、"),
+        ("hiragana", 0, "0、"),
+        ("hiragana", -1, "-1、"),
+        ("hiragana-iroha", 1, "い、"),
+        ("katakana", 1, "ア、"),
+        ("katakana-iroha", 1, "イ、"),
+        ("cjk-decimal", 0, "〇、"),
+        ("cjk-decimal", 10, "一〇、"),
+        ("cjk-decimal", -1, "-1、"),
+        ("arabic-indic", -1, "-١. "),
+        ("arabic-indic", 1234567890, "١٢٣٤٥٦٧٨٩٠. "),
+        ("bengali", 1234567890, "১২৩৪৫৬৭৮৯০. "),
+        ("cambodian", 1234567890, "១២៣៤៥៦៧៨៩០. "),
+        ("devanagari", 1234567890, "१२३४५६७८९०. "),
+        ("gujarati", 1234567890, "૧૨૩૪૫૬૭૮૯૦. "),
+        ("gurmukhi", 1234567890, "੧੨੩੪੫੬੭੮੯੦. "),
+        ("kannada", 1234567890, "೧೨೩೪೫೬೭೮೯೦. "),
+        ("lao", 1234567890, "໑໒໓໔໕໖໗໘໙໐. "),
+        ("malayalam", 1234567890, "൧൨൩൪൫൬൭൮൯൦. "),
+        ("mongolian", 1234567890, "᠑᠒᠓᠔᠕᠖᠗᠘᠙᠐. "),
+        ("myanmar", 1234567890, "၁၂၃၄၅၆၇၈၉၀. "),
+        ("oriya", 1234567890, "୧୨୩୪୫୬୭୮୯୦. "),
+        ("persian", 1234567890, "۱۲۳۴۵۶۷۸۹۰. "),
+        ("tamil", 1234567890, "௧௨௩௪௫௬௭௮௯௦. "),
+        ("telugu", 1234567890, "౧౨౩౪౫౬౭౮౯౦. "),
+        ("thai", 1234567890, "๑๒๓๔๕๖๗๘๙๐. "),
+        ("tibetan", 1234567890, "༡༢༣༤༥༦༧༨༩༠. "),
+        ("cjk-decimal", 1234567890, "一二三四五六七八九〇、"),
+        ("lower-roman", 3999, "mmmcmxcix. "),
+        ("lower-roman", 4000, "4000. "),
+        ("upper-roman", 2024, "MMXXIV. "),
+        ("upper-armenian", 100, "Ճ. "),
+        ("upper-armenian", 9999, "ՔՋՂԹ. "),
+        ("upper-armenian", 10000, "10000. "),
+        ("lower-armenian", 100, "ճ. "),
+        ("georgian", 19999, "ჵჰშჟთ. "),
+        ("georgian", 20000, "20000. "),
+        ("hebrew", 15, "טו. "),
+        ("hebrew", 10999, "י׳תתקצט. "),
+        ("hebrew", 11000, "11000. "),
+    ];
+    let mut lists = Vec::new();
+    let mut css = String::from(".root { font-family: Arial; }\n");
+    for (index, (style_name, value, _)) in cases.iter().enumerate() {
+        let class = format!("c{index}");
+        let mut item = element_with_props(
+            &format!("item{index}@0"),
+            "li",
+            json!({"value":{"kind":"literal","value":value.to_string()}}),
+            vec![],
+        );
+        item["props"]["className"] = json!({"kind":"literal","value":class});
+        lists.push(element_with_props(
+            &format!("list{index}@0"),
+            "ol",
+            json!({}),
+            vec![item],
+        ));
+        css.push_str(&format!(".c{index} {{ list-style-type: {style_name}; }}\n"));
+    }
+    let root = element("root@0", "main", "root", lists, vec![]);
+    let source = marker_source(root, &css);
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), cases.len(), "{markers:#?}");
+    for (index, (style_name, _, expected)) in cases.iter().enumerate() {
+        assert_eq!(
+            markers[index].content,
+            sm::ListMarkerContent::Text {
+                text: (*expected).into(),
+                counter_style: Some((*style_name).into()),
+            },
+            "{style_name} case {index}"
+        );
     }
 }
 
@@ -12783,5 +14048,932 @@ fn animated_position_keeps_the_legacy_clip_unresolved() {
     assert!(
         reason.contains("animation") || reason.contains("absolutely positioned"),
         "unexpected reason: {reason}"
+    );
+}
+
+fn paint_rule(id: &str, tag: &str, order: u32, css_property: &str, value: Value) -> Value {
+    rule(
+        id,
+        tag,
+        json!({"compounds":[{"tag":tag}]}),
+        ([0, 0, 1], None, order + 10, false),
+        css_property,
+        vec![json!({"cssProperty":css_property,"value":value})],
+        json!(null),
+    )
+}
+
+fn unused_width_rule() -> Value {
+    width_rule(
+        "r-0-unused",
+        json!({"compounds":[class(&["unused"])]}),
+        1,
+        42.0,
+    )
+}
+
+fn svg_paint_case(path_props: &[(&str, &str)], rules: Vec<Value>) -> sm::Element {
+    let mut path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    for (name, value) in path_props {
+        path["props"][*name] = json!({"kind":"literal","value":value});
+    }
+    let image = element("image@0", "svg", "icon", vec![path], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let mut all_rules = vec![unused_width_rule()];
+    all_rules.extend(rules);
+    let expanded = expand(&model(root, all_rules, vec![]), Some(800.0));
+    nested_target(&expanded.model, &[0, 0])
+}
+
+fn paint_style(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
+    element
+        .style
+        .iter()
+        .find(|declaration| declaration.property == property)
+        .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn svg_fill_presentation_attribute_types_as_paint_color() {
+    let path = svg_paint_case(&[("fill", "#ff0000")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"
+        ),
+        "the fill attribute must type as a solid paint color: {path:#?}"
+    );
+}
+
+#[test]
+fn stylesheet_fill_beats_svg_fill_presentation_attribute() {
+    let winner = paint_rule(
+        "r-fill",
+        "path",
+        1,
+        "fill",
+        json!({"kind":"color","value":"#0000ff"}),
+    );
+    let path = svg_paint_case(&[("fill", "#ff0000")], vec![winner]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#0000ff"
+        ),
+        "any author rule must beat the specificity-0 presentation attribute: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_none_keyword_survives_the_cascade() {
+    let path = svg_paint_case(&[("fill", "none")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Keyword { value }) if value == "none"
+        ),
+        "fill:none is the explicit absence of interior paint, not a missing value: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_paint_server_reference_stays_unresolved_with_reason() {
+    let path = svg_paint_case(&[("fill", "url(#grad)")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Unresolved { reason, .. }) if reason.contains("paint server")
+        ),
+        "a url() paint server never becomes a guessed color: {path:#?}"
+    );
+}
+
+#[test]
+fn svg_stroke_geometry_attributes_type_their_model_values() {
+    let path = svg_paint_case(
+        &[
+            ("stroke", "#336699"),
+            ("stroke-width", "2"),
+            ("stroke-linecap", "round"),
+            ("stroke-linejoin", "bevel"),
+            ("stroke-miterlimit", "6"),
+            ("stroke-dasharray", "4 2"),
+            ("stroke-dashoffset", "1"),
+        ],
+        vec![],
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokePaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#336699"
+        ),
+        "stroke must type as a paint color: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeWidth),
+            Some(sm::StyleValue::Length { value, unit }) if *value == 2.0 && *unit == sm::LengthUnit::Px
+        ),
+        "unitless stroke-width converts to user units: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeLineCap),
+            Some(sm::StyleValue::Keyword { value }) if value == "round"
+        ),
+        "linecap: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeLineJoin),
+            Some(sm::StyleValue::Keyword { value }) if value == "bevel"
+        ),
+        "linejoin: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeMiterlimit),
+            Some(sm::StyleValue::Number { value }) if *value == 6.0
+        ),
+        "miterlimit: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeDashArray),
+            Some(sm::StyleValue::DashPattern { dashes }) if dashes.len() == 2
+        ),
+        "dasharray: {path:#?}"
+    );
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::StrokeDashOffset),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 1.0
+        ),
+        "dashoffset: {path:#?}"
+    );
+}
+
+fn math_eval_case(css_property: &str, model_property: &str, raw: &str) -> sm::Element {
+    let target_decl = declaration(model_property, css_property);
+    let target_node = element("target@0", "div", "card", vec![], vec![target_decl]);
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let mut source = model(
+        root,
+        vec![parsed_class_css_rule("r1", 1, "card", css_property, raw)],
+        vec![],
+    );
+    // Real extractions close the document shell: html/body carry proven class
+    // lists, so a class rule is disproved on them and the inherited font stays
+    // proven. Mirror that or the synthetic shell keeps every font unproven.
+    close_static_document(&mut source);
+    target(&expand(&source, Some(390.0)).model)
+}
+
+fn assert_length_px(target: &sm::Element, property: sm::StyleProperty, expected: f64) {
+    let value = style_value(target, property);
+    assert!(
+        matches!(
+            value,
+            Some(sm::StyleValue::Length { value, unit })
+                if (*value - expected).abs() < 0.000001 && *unit == sm::LengthUnit::Px
+        ),
+        "{property:?} must compute to {expected}px: {target:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_inherits_from_the_group_to_the_path() {
+    let mut group = element("group@0", "g", "icon-part", vec![], vec![]);
+    group["props"]["fill"] = json!({"kind":"literal","value":"#00ff00"});
+    let path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    let grouped = {
+        let mut group = group;
+        group["children"] = json!([path]);
+        group
+    };
+    let image = element("image@0", "svg", "icon", vec![grouped], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let expanded = expand(&model(root, vec![unused_width_rule()], vec![]), Some(800.0));
+    let path = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#00ff00"
+        ),
+        "fill inherits through the SVG tree: {path:#?}"
+    );
+}
+
+#[test]
+fn length_math_computes_to_absolute_px_across_length_properties() {
+    // CSS Values and Units 4 §10.11: a calculation computes as far as possible at
+    // computed-value time. At the 390px viewport with the proven 16px root font,
+    // 1.375rem is 22px and 1.5vw is 5.85px, so the sum is 27.85px wherever the
+    // calculation appears — font-size is not a special case.
+    for (css_property, model_property, property) in [
+        ("font-size", "fontSize", sm::StyleProperty::FontSize),
+        ("width", "width", sm::StyleProperty::Width),
+        ("min-height", "minHeight", sm::StyleProperty::MinHeight),
+    ] {
+        let target = math_eval_case(css_property, model_property, "calc(1.375rem + 1.5vw)");
+        assert_length_px(&target, property, 27.85);
+        let target = math_eval_case(css_property, model_property, "min(1rem, 3.8vw)");
+        assert_length_px(&target, property, 14.82);
+    }
+}
+
+#[test]
+fn width_math_with_containing_block_percentage_stays_a_length_expression() {
+    // A width percentage resolves against the containing block, which is layout
+    // information. The rem term still computes to absolute px; only the
+    // percentage stays symbolic per CSS Values and Units 4 §10.11.
+    let target = math_eval_case("width", "width", "calc(100% - 2rem)");
+    let value = style_value(&target, sm::StyleProperty::Width);
+    let Some(sm::StyleValue::LengthExpression { expression }) = value else {
+        panic!("calc(100% - 2rem) must stay a length expression: {target:#?}");
+    };
+    let sm::LengthExpressionNode::Sum { terms } = expression else {
+        panic!("the calculation must keep its sum shape: {expression:?}");
+    };
+    assert!(
+        terms.iter().any(|term| matches!(
+            term,
+            sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Percent,
+            } if (*value - 100.0).abs() < 0.000001
+        )),
+        "the percentage term must stay symbolic: {terms:?}"
+    );
+    assert!(
+        terms.iter().any(|term| matches!(
+            term,
+            sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Px,
+            } if (*value + 32.0).abs() < 0.000001
+        )),
+        "the rem term must compute to -32px at the proven 16px root font: {terms:?}"
+    );
+}
+
+#[test]
+fn svg_fill_currentcolor_resolves_against_the_elements_own_color() {
+    // color is #123456 on the group, inherited by the path; the path fill is
+    // currentColor, so the used paint is exactly that color.
+    let mut group = element("group@0", "g", "icon-part", vec![], vec![]);
+    group["props"]["fill"] = json!({"kind":"literal","value":"currentColor"});
+    let path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    let mut grouped = group;
+    grouped["children"] = json!([path]);
+    let image = element("image@0", "svg", "icon", vec![grouped], vec![]);
+    let mut root = element("root@0", "section", "shell", vec![image], vec![]);
+    root["style"] = json!([direct_declaration(
+        "color",
+        json!({"kind":"color","value":"#123456"}),
+        "color:#123456;",
+    )]);
+    let expanded = expand(&model(root, vec![unused_width_rule()], vec![]), Some(800.0));
+    let path = nested_target(&expanded.model, &[0, 0, 0]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillPaint),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "currentColor inherits as the keyword and resolves against the element's own color: {path:#?}"
+    );
+}
+
+#[test]
+fn integer_math_on_z_index_computes_and_rounds() {
+    // CSS Values and Units 4 §10.9: a calculation resolving to <number> is valid
+    // where <integer> is expected; the result rounds to the nearest integer at
+    // the end of the conversion.
+    let target = math_eval_case("z-index", "zIndex", "calc(10 + 5)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Number { value }) if (*value - 15.0).abs() < 0.000001),
+        "calc(10 + 5) must compute to 15: {target:#?}"
+    );
+    let target = math_eval_case("z-index", "zIndex", "calc(10 + 1.4)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        matches!(value, Some(sm::StyleValue::Number { value }) if (*value - 11.0).abs() < 0.000001),
+        "calc(10 + 1.4) must round to 11: {target:#?}"
+    );
+}
+
+#[test]
+fn svg_fill_opacity_clamps_to_the_zero_one_range() {
+    let path = svg_paint_case(&[("fill-opacity", "1.5")], vec![]);
+    assert!(
+        matches!(
+            paint_style(&path, sm::StyleProperty::FillOpacity),
+            Some(sm::StyleValue::Number { value }) if *value == 1.0
+        ),
+        "fill-opacity clamps at computed-value time: {path:#?}"
+    );
+}
+
+#[test]
+fn length_math_on_z_index_reports_a_number_type_error() {
+    let target = math_eval_case("z-index", "zIndex", "calc(10px + 5px)");
+    let value = style_value(&target, sm::StyleProperty::ZIndex);
+    assert!(
+        !matches!(value, Some(sm::StyleValue::Number { .. })),
+        "length math is invalid on z-index: {target:#?}"
+    );
+    if let Some(sm::StyleValue::Unresolved { reason, .. }) = value {
+        assert!(
+            !reason.contains("expected a length"),
+            "the reason must not claim a length was expected on an <integer> property: {reason}"
+        );
+    }
+}
+
+#[test]
+fn container_name_does_not_block_compile_time_container_width_proof() {
+    // CSS Containment 3 §4.1: `container-name` assigns query container names and has no
+    // layout effect of its own, so it must not invalidate compile-time width proofs for
+    // named query containers.
+    let css = r#"
+        .panel { container-type: inline-size; container-name: panel; width: 400px; }
+        @container panel (width > 200px) { .glyph { width: 120px; } }
+    "#;
+    let mut source = generated_source(css);
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let glyph = target(&expanded.model);
+    assert!(
+        matches!(
+            style_value(&glyph, sm::StyleProperty::Width),
+            Some(sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px
+            }) if (*value - 120.0).abs() < 0.000001
+        ),
+        "container-name must not block compile-time named container width proof: {glyph:#?}"
+    );
+}
+
+#[test]
+fn hr_and_mark_use_html_user_agent_color_instead_of_inheriting_parent_color() {
+    let inline_declaration = |property: &str, value: Value, text: &str| {
+        json!({
+            "property": property,
+            "value": value,
+            "from": {"syntax": "inline", "text": text, "location": location()},
+        })
+    };
+    let parent_color = dui_css::value::color("rgb(0 0 0 / 0.87)").expect("rgb(0 0 0 / 0.87)");
+    assert!(
+        matches!(&parent_color, sm::StyleValue::Color { value, .. } if value == "#000000de"),
+        "fixture parent color must canonicalize to #000000de: {parent_color:?}"
+    );
+    let parent_color_json = serde_json::to_value(&parent_color).expect("color json");
+    let author_color_rule = rule(
+        "r-author-color",
+        ".authored",
+        json!({"compounds":[class(&["authored"])]}),
+        ([0, 1, 0], None, 1, false),
+        "color",
+        vec![json!({"cssProperty":"color","value":{"kind":"color","value":"#123456"}})],
+        json!(null),
+    );
+    let border_current_color_rule = rule(
+        "r-border-current",
+        ".current-border",
+        json!({"compounds":[class(&["current-border"])]}),
+        ([0, 1, 0], None, 2, false),
+        "border-top-color",
+        vec![
+            json!({"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+
+    let hr_default = element("hr-default@0", "hr", "current-border", vec![], vec![]);
+    let mark_child = element("mark-child@0", "span", "", vec![], vec![]);
+    let mark_default = element(
+        "mark-default@0",
+        "mark",
+        "current-border",
+        vec![mark_child],
+        vec![],
+    );
+    let hr_authored = element("hr-authored@0", "hr", "authored", vec![], vec![]);
+    let mark_authored = element("mark-authored@0", "mark", "authored", vec![], vec![]);
+    let hr_inherit = element(
+        "hr-inherit@0",
+        "hr",
+        "",
+        vec![],
+        vec![inline_declaration(
+            "color",
+            json!({"kind":"keyword","value":"inherit"}),
+            "color:inherit;",
+        )],
+    );
+    let mark_inherit = element(
+        "mark-inherit@0",
+        "mark",
+        "",
+        vec![],
+        vec![inline_declaration(
+            "color",
+            json!({"kind":"keyword","value":"inherit"}),
+            "color:inherit;",
+        )],
+    );
+    let mut dialog_open = element("dialog-open@0", "dialog", "", vec![], vec![]);
+    dialog_open["props"]["open"] = json!({"kind":"literal","value":""});
+    let root = element(
+        "root@0",
+        "div",
+        "",
+        vec![
+            hr_default,
+            mark_default,
+            hr_authored,
+            mark_authored,
+            hr_inherit,
+            mark_inherit,
+            dialog_open,
+        ],
+        vec![inline_declaration(
+            "color",
+            parent_color_json,
+            "color:rgb(0 0 0 / 0.87);",
+        )],
+    );
+
+    let mut source = model(
+        root,
+        vec![author_color_rule, border_current_color_rule],
+        vec![],
+    );
+    source.extractor.name = "dui-lang-html".into();
+
+    let expanded = expand_with_media(
+        &source,
+        Some(1440.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Light),
+            ..MediaEnvironment::default()
+        },
+    );
+    let hr = nested_target(&expanded.model, &[0]);
+    let mark = nested_target(&expanded.model, &[1]);
+    let mark_child = nested_target(&expanded.model, &[1, 0]);
+    let hr_authored = nested_target(&expanded.model, &[2]);
+    let mark_authored = nested_target(&expanded.model, &[3]);
+    let hr_inherit = nested_target(&expanded.model, &[4]);
+    let mark_inherit = nested_target(&expanded.model, &[5]);
+    let dialog_light = nested_target(&expanded.model, &[6]);
+
+    assert!(
+        matches!(
+            style_value(&hr, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#808080"
+        ),
+        "hr must resolve to HTML UA color gray (#808080), never parent #000000de: {hr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&hr, sm::StyleProperty::BorderTopColor),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#808080"
+        ),
+        "hr currentcolor must resolve against UA gray (#808080): {hr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "mark must resolve to HTML UA color black (#000000), never parent #000000de: {mark:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark, sm::StyleProperty::Background),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ffff00"
+        ),
+        "mark must resolve to HTML UA background yellow (#ffff00): {mark:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark, sm::StyleProperty::BorderTopColor),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "mark currentcolor must resolve against UA black (#000000): {mark:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark_child, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "mark descendants must inherit mark's UA color (#000000), never outer #000000de: {mark_child:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&hr_authored, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "explicit author color rule on hr must beat the UA rule: {hr_authored:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark_authored, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#123456"
+        ),
+        "explicit author color rule on mark must beat the UA rule: {mark_authored:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&hr_inherit, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000de"
+        ),
+        "explicit author color: inherit on hr must inherit parent #000000de: {hr_inherit:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&mark_inherit, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000de"
+        ),
+        "explicit author color: inherit on mark must inherit parent #000000de: {mark_inherit:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&dialog_light, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#000000"
+        ),
+        "dialog must resolve to CanvasText (#000000 in light), never parent #000000de: {dialog_light:#?}"
+    );
+
+    let expanded_dark = expand_with_media(
+        &source,
+        Some(1440.0),
+        false,
+        MediaEnvironment {
+            prefers_color_scheme: Some(sm::ColorScheme::Dark),
+            ..MediaEnvironment::default()
+        },
+    );
+    let dialog_dark = nested_target(&expanded_dark.model, &[6]);
+    assert!(
+        matches!(
+            style_value(&dialog_dark, sm::StyleProperty::Color),
+            Some(sm::StyleValue::Color { value, .. }) if value == "#ffffff"
+        ),
+        "dialog must resolve to CanvasText (#ffffff in dark): {dialog_dark:#?}"
+    );
+}
+
+#[test]
+fn quote_content_evidence_resolves_var_on_pseudo_elements_and_keeps_quote_values_blocking() {
+    // Tailwind-style reset sets `--tw-content: ""` on `*, ::before, ::after` and uses
+    // `content: var(--tw-content)` on pseudo-elements. When the winning value contains no
+    // quote keyword, `quotes` is provably inert for the element.
+    let inert_reset = expand(
+        &generated_source(
+            r#"
+            *, ::before, ::after { --tw-content: ""; }
+            .glyph::before { content: var(--tw-content); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    assert!(!inert_reset.report.built_css_cascade.quote_content_unknown);
+    assert!(
+        inert_reset
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .is_empty(),
+        "empty --tw-content must not mark quote content possible: {:?}",
+        inert_reset
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+    );
+
+    // Positive control: a quote keyword carried through `--tw-content` keeps `quotes` blocking.
+    let quote_via_var = expand(
+        &generated_source(
+            r#"
+            *, ::before, ::after { --tw-content: ""; }
+            .glyph::before { --tw-content: open-quote; content: var(--tw-content); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    let glyph_id = target(&quote_via_var.model).id;
+    assert!(
+        quote_via_var
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id),
+        "quote keyword in pseudo custom property must stay blocking: {:?}",
+        quote_via_var
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+    );
+
+    // Inherited custom property from an ancestor when no pseudo rules declare custom properties.
+    let inherited_inert = expand(
+        &generated_source(
+            r#"
+            .panel { --label: "ok"; }
+            .glyph::before { content: var(--label); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    assert!(
+        !inherited_inert
+            .report
+            .built_css_cascade
+            .quote_content_unknown
+    );
+    assert!(
+        inherited_inert
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .is_empty()
+    );
+
+    let inherited_quote = expand(
+        &generated_source(
+            r#"
+            .panel { --label: close-quote; }
+            .glyph::before { content: var(--label); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    let glyph_id = target(&inherited_quote.model).id;
+    assert!(
+        inherited_quote
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+
+    // Missing custom property: non-quote fallback is inert, quote fallback and absent fallback stay blocking.
+    let fallback_inert = expand(
+        &generated_source(r#".glyph::before { content: var(--missing, "x"); }"#),
+        Some(800.0),
+    );
+    assert!(
+        fallback_inert
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .is_empty()
+    );
+
+    let fallback_quote = expand(
+        &generated_source(r#".glyph::before { content: var(--missing, no-close-quote); }"#),
+        Some(800.0),
+    );
+    let glyph_id = target(&fallback_quote.model).id;
+    assert!(
+        fallback_quote
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+
+    let missing_no_fallback = expand(
+        &generated_source(r#".glyph::before { content: var(--missing); }"#),
+        Some(800.0),
+    );
+    let glyph_id = target(&missing_no_fallback.model).id;
+    assert!(
+        missing_no_fallback
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+
+    // Animated custom property stays conservatively blocking.
+    let animated_var = expand(
+        &generated_source(
+            r#"
+            *, ::before, ::after { --tw-content: ""; }
+            @keyframes flip { to { --tw-content: open-quote; } }
+            .glyph::before { content: var(--tw-content); }
+        "#,
+        ),
+        Some(800.0),
+    );
+    let glyph_id = target(&animated_var.model).id;
+    assert!(
+        animated_var
+            .report
+            .built_css_cascade
+            .possible_quote_content_elements
+            .contains(&glyph_id)
+    );
+}
+
+#[test]
+fn ua_inherited_uncertainty_blocks_false_color_inheritance_without_ua_sheet() {
+    let border_current_color_rule = rule(
+        "r-border-current",
+        ".current-border",
+        json!({"compounds":[class(&["current-border"])]}),
+        ([0, 1, 0], None, 1, false),
+        "border-top-color",
+        vec![
+            json!({"cssProperty":"border-top-color","value":{"kind":"keyword","value":"currentcolor"}}),
+        ],
+        json!(null),
+    );
+    let hr = element("hr@0", "hr", "current-border", vec![], vec![]);
+    let mark_child = element("mark-child@0", "span", "", vec![], vec![]);
+    let mark = element("mark@0", "mark", "current-border", vec![mark_child], vec![]);
+    let dialog = element("dialog@0", "dialog", "", vec![], vec![]);
+    let root = element(
+        "root@0",
+        "div",
+        "",
+        vec![hr, mark, dialog],
+        vec![direct_declaration(
+            "color",
+            json!({"kind":"color","value":"#000000de"}),
+            "color:rgb(0 0 0 / 0.87);",
+        )],
+    );
+
+    // Non-web test extractor skips merging html-user-agent.v1.css; uncertainty must still
+    // prevent hr, mark, mark descendants, and dialog from inheriting the parent color.
+    let expanded = expand(
+        &model(root, vec![border_current_color_rule], vec![]),
+        Some(1440.0),
+    );
+    let hr = nested_target(&expanded.model, &[0]);
+    let mark = nested_target(&expanded.model, &[1]);
+    let mark_child = nested_target(&expanded.model, &[1, 0]);
+    let dialog = nested_target(&expanded.model, &[2]);
+
+    for (label, target) in [
+        ("hr", &hr),
+        ("mark", &mark),
+        ("mark child", &mark_child),
+        ("dialog", &dialog),
+    ] {
+        assert!(
+            style_value(target, sm::StyleProperty::Color).is_none(),
+            "{label} must never inherit parent #000000de without a proven color: {target:#?}"
+        );
+    }
+    for (label, target) in [("hr", &hr), ("mark", &mark)] {
+        assert!(
+            matches!(
+                style_value(target, sm::StyleProperty::BorderTopColor),
+                Some(sm::StyleValue::Unresolved { .. })
+            ),
+            "{label} currentcolor must stay unresolved without a proven color: {target:#?}"
+        );
+    }
+}
+
+#[test]
+fn html_rendering_ua_inherited_resets_stop_parent_bleed_through() {
+    let table_cell = element("td@0", "td", "", vec![], vec![]);
+    let table_row = element("tr@0", "tr", "", vec![table_cell], vec![]);
+    let table = element("table@0", "table", "", vec![table_row], vec![]);
+    let button = element("button@0", "button", "", vec![], vec![]);
+    let mut submit = element("submit@0", "input", "", vec![], vec![]);
+    submit["props"]["type"] = json!({"kind":"literal","value":"submit"});
+    let listing = element("listing@0", "listing", "", vec![], vec![]);
+    let wbr = element("wbr@0", "wbr", "", vec![], vec![]);
+    let nobr = element("nobr@0", "nobr", "", vec![wbr], vec![]);
+    let marquee = element("marquee@0", "marquee", "", vec![], vec![]);
+    let summary = element("summary@0", "summary", "", vec![], vec![]);
+    let details = element("details@0", "details", "", vec![summary], vec![]);
+    let root = element(
+        "root@0",
+        "div",
+        "",
+        vec![table, button, submit, listing, nobr, marquee, details],
+        vec![
+            direct_declaration(
+                "textIndent",
+                json!({"kind":"length","value":24,"unit":"px"}),
+                "text-indent:24px;",
+            ),
+            direct_declaration(
+                "fontFamily",
+                json!({"kind":"keyword","value":"Georgia"}),
+                "font-family:Georgia;",
+            ),
+            direct_declaration(
+                "whiteSpace",
+                json!({"kind":"keyword","value":"pre-line"}),
+                "white-space:pre-line;",
+            ),
+            direct_declaration(
+                "textAlign",
+                json!({"kind":"keyword","value":"right"}),
+                "text-align:right;",
+            ),
+            direct_declaration(
+                "listStyleType",
+                json!({"kind":"keyword","value":"square"}),
+                "list-style-type:square;",
+            ),
+            direct_declaration(
+                "listStylePosition",
+                json!({"kind":"keyword","value":"inside"}),
+                "list-style-position:inside;",
+            ),
+        ],
+    );
+
+    let mut source = model(root, vec![unused_width_rule()], vec![]);
+    source.extractor.name = "dui-lang-html".into();
+    let expanded = expand(&source, Some(1440.0));
+
+    let table = nested_target(&expanded.model, &[0]);
+    let td = nested_target(&expanded.model, &[0, 0, 0]);
+    let button = nested_target(&expanded.model, &[1]);
+    let submit = nested_target(&expanded.model, &[2]);
+    let listing = nested_target(&expanded.model, &[3]);
+    let nobr = nested_target(&expanded.model, &[4]);
+    let wbr = nested_target(&expanded.model, &[4, 0]);
+    let marquee = nested_target(&expanded.model, &[5]);
+    let summary = nested_target(&expanded.model, &[6, 0]);
+
+    for (label, target) in [
+        ("table", &table),
+        ("td inside table", &td),
+        ("button", &button),
+        ("input[type=submit]", &submit),
+    ] {
+        assert!(
+            matches!(
+                style_value(target, sm::StyleProperty::TextIndent),
+                Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Px }) if *value == 0.0
+            ),
+            "{label} must reset text-indent to 0px instead of inheriting 24px: {target:#?}"
+        );
+    }
+    assert!(
+        matches!(
+            style_value(&submit, sm::StyleProperty::TextAlign),
+            Some(sm::StyleValue::Keyword { value }) if value == "center"
+        ),
+        "input[type=submit] must default to text-align: center: {submit:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&listing, sm::StyleProperty::FontFamily),
+            Some(sm::StyleValue::Keyword { value }) if value == "monospace"
+        ),
+        "listing must default to font-family: monospace: {listing:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&listing, sm::StyleProperty::WhiteSpace),
+            Some(sm::StyleValue::Keyword { value }) if value == "pre"
+        ),
+        "listing must default to white-space: pre: {listing:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&nobr, sm::StyleProperty::WhiteSpace),
+            Some(sm::StyleValue::Keyword { value }) if value == "nowrap"
+        ),
+        "nobr must default to white-space: nowrap: {nobr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&wbr, sm::StyleProperty::WhiteSpace),
+            Some(sm::StyleValue::Keyword { value }) if value == "normal"
+        ),
+        "nobr wbr must reset to white-space: normal: {wbr:#?}"
+    );
+    assert!(
+        matches!(
+            style_value(&marquee, sm::StyleProperty::TextAlign),
+            Some(sm::StyleValue::Keyword { value }) if value == "start"
+        ),
+        "marquee must reset text-align to start: {marquee:#?}"
+    );
+    assert!(
+        style_value(&summary, sm::StyleProperty::ListStyleType).is_none(),
+        "summary must not falsely inherit parent list-style-type square: {summary:#?}"
+    );
+    assert!(
+        style_value(&summary, sm::StyleProperty::ListStylePosition).is_none(),
+        "summary must not falsely inherit parent list-style-position inside: {summary:#?}"
     );
 }

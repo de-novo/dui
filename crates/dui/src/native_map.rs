@@ -35,17 +35,30 @@ pub(crate) fn target(project: &Path) -> Result<Option<(PathBuf, Adapter)>, Error
     let package_path = app.join("package.json");
     if package_path.is_file() {
         let package = crate::replay::read(&package_path)?;
-        let is_native = ["dependencies", "devDependencies", "peerDependencies"]
-            .iter()
-            .any(|key| {
-                package[key].as_object().is_some_and(|deps| {
-                    deps.keys().any(|name| {
-                        matches!(name.as_str(), "react-native" | "expo-router")
-                            || name.starts_with("@react-navigation/")
+        let is_native = crate::stacks::by_adapter("native-map-js").any(|stack| {
+            let has_dep = ["dependencies", "devDependencies", "peerDependencies"]
+                .iter()
+                .any(|key| {
+                    package[key].as_object().is_some_and(|deps| {
+                        deps.keys().any(|name| {
+                            stack.packages.iter().any(|pkg| pkg == name)
+                                || stack.detection.as_ref().is_some_and(|detection| {
+                                    detection
+                                        .package_prefixes
+                                        .iter()
+                                        .any(|prefix| name.starts_with(prefix.as_str()))
+                                })
+                        })
                     })
+                });
+            let has_main = package["main"].as_str().is_some_and(|main| {
+                stack.detection.as_ref().is_some_and(|detection| {
+                    detection.main_entries.iter().any(|entry| entry == main)
                 })
             });
-        if is_native || package["main"].as_str() == Some("expo-router/entry") {
+            has_dep || has_main
+        });
+        if is_native {
             return Ok(Some((app, Adapter::JavaScript)));
         }
     }
@@ -108,11 +121,19 @@ impl Adapter {
             }
             Self::JavaScript => {
                 let temp = tempfile::tempdir().map_err(io)?;
-                let script = temp.path().canonicalize().map_err(io)?.join("discover.mjs");
+                let adapter_dir = temp.path().join("native-map");
+                fs::create_dir_all(&adapter_dir).map_err(io)?;
+                let script = adapter_dir.canonicalize().map_err(io)?.join("discover.mjs");
                 fs::write(
                     &script,
                     include_bytes!("../../../adapters/native-map/discover-js.mjs"),
                 )
+                .and_then(|_| {
+                    fs::write(
+                        temp.path().join("typescript-compiler-discovery.mjs"),
+                        include_bytes!("../../../adapters/typescript-compiler-discovery.mjs"),
+                    )
+                })
                 .map_err(io)?;
                 output(
                     Command::new("node").arg(script).arg(app),

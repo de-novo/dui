@@ -4,7 +4,7 @@
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
 use dui_render_gpui::{
-    BoundsRecorder, RenderEnv, SharedLayout, analyze_model, canvas_background,
+    BoundsRecorder, RenderEnv, SharedLayout, analyze_for_layout, canvas_background,
     flatten_layout_evidence, layout_shared, render_env_for_model, render_model_with_bounds,
     render_shared_tree, resolve_document_color_scheme, shared_paint_context,
 };
@@ -47,7 +47,45 @@ struct ModelView {
     shared: Option<SharedState>,
 }
 
+fn open_map(input: Option<PathBuf>) {
+    gpui_platform::application().run(move |cx| {
+        cx.on_action(quit);
+        cx.set_menus(vec![
+            Menu::new("dui").items([MenuItem::action("Quit", Quit)]),
+        ]);
+        cx.activate(true);
+        let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
+            cx.new(|cx| match input {
+                Some(file) => dui_render_gpui::viewer::Viewer::new(
+                    dui_render_gpui::viewer::Archive::open(&file),
+                    |_| {},
+                    window,
+                    cx,
+                ),
+                None => dui_render_gpui::viewer::Viewer::new_workspace(
+                    dui_render_gpui::viewer::builtin_showcase(),
+                    0,
+                    |_| {},
+                    window,
+                    cx,
+                ),
+            })
+        });
+        cx.spawn(async move |_| {
+            if let Err(error) = opening.await {
+                eprintln!("dui-render-gpui: failed to open map: {error}");
+                process::exit(3);
+            }
+        })
+        .detach();
+    });
+}
+
 fn main() {
+    if env::args().nth(1).as_deref() == Some("--map") {
+        let input = env::args().nth(2).map(PathBuf::from);
+        return open_map(input);
+    }
     let args = parse_args().unwrap_or_else(|message| {
         eprintln!("dui-render-gpui: {message}");
         process::exit(2);
@@ -78,7 +116,7 @@ fn main() {
         unresolved_labels: true,
         asset_dir: args.asset_dir.clone(),
     };
-    let report = analyze_model(&model, &env);
+    let report = analyze_for_layout(&model, &env, args.layout_mode == "shared");
     if let Some(path) = &args.report_out {
         match serde_json::to_string_pretty(&report) {
             Ok(json) => {
@@ -247,7 +285,7 @@ fn parse_args() -> Result<Args, String> {
                 }
             }
             "--help" | "-h" => {
-                return Err("usage: dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID] [--layout-mode shared|legacy]".to_string());
+                return Err("usage: dui-render-gpui --map [ARCHIVE.json] | dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID] [--layout-mode shared|legacy]".to_string());
             }
             unknown => return Err(format!("unknown argument {unknown}")),
         }

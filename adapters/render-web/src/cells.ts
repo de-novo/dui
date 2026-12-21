@@ -6,24 +6,32 @@ export type Json = Record<string, any>;
 
 export type CellValue =
   | { kind: "keyword"; keyword: string }
-  | { kind: "length"; unit: string }
+  | { kind: "length"; unit: string; value?: number }
   | { kind: "clamp" }
   | { kind: "number" }
   | { kind: "color" }
   | { kind: "tracks" }
   | { kind: "track"; trackKind: string }
+  | { kind: "gridAreas" }
+  | { kind: "gridLine" }
   | { kind: "transforms" }
   | { kind: "transform"; operation: string }
   | { kind: "fillLayers" }
   | { kind: "clipShape"; shape: string }
+  | { kind: "scrollbarColor" }
+  | { kind: "fontFeatures" }
+  | { kind: "fontVariationAxes" }
+  | { kind: "dashPattern" }
+  | { kind: "borderSpacing" }
+  | { kind: "position"; form: string }
   | { kind: "text" }
   | { kind: "inherit" }
   | { kind: "token" }
-  | { kind: "unresolved" };
+  | { kind: "unresolved"; text?: string; reason?: string; refinement?: Json };
 
 export type Cell = {
   id: string;
-  group: "style" | "when" | "node" | "role" | "motion.trigger" | "motion.easing";
+  group: "style" | "when" | "node" | "role" | "motion.trigger" | "motion.easing" | "input";
   property?: string;
   value?: CellValue;
   name?: string;
@@ -37,9 +45,17 @@ export type PropertyAcceptance = {
   number: boolean;
   color: boolean;
   tracks: boolean;
+  gridAreas: boolean;
+  gridLine: boolean;
   transforms: boolean;
   fillLayers: boolean;
   clipShape: boolean;
+  scrollbarColor: boolean;
+  fontFeatures: boolean;
+  fontVariationAxes: boolean;
+  dashPattern: boolean;
+  borderSpacing: boolean;
+  position: boolean;
   unresolved: boolean;
   inherit: boolean;
 };
@@ -88,7 +104,7 @@ export function deriveAcceptance(): {
   const accepts = validate.slice(validate.indexOf("fn accepts"));
   const keywords = [
     ...new Set(
-      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*)"/g)]
+      [...accepts.matchAll(/"([A-Za-z][A-Za-z0-9-]*(?: [A-Za-z0-9-]+)*)"/g)]
         .map((match) => match[1])
         .filter((word) => !["grid", "transform"].includes(word) || true),
     ),
@@ -116,12 +132,28 @@ export function deriveAcceptance(): {
       max: { value: 3, unit: "px" },
     });
     push(property, "number", { kind: "number", value: 2 });
+    push(property, "number", { kind: "number", value: 0.5 });
     push(property, "color", { kind: "color", value: "#112233" });
     push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
+    push(property, "gridAreas", {
+      kind: "gridAreas",
+      rows: [
+        [null, "aside"],
+        ["footer", null],
+      ],
+    });
+    push(property, "gridLine", { kind: "gridLine", name: "aside" });
     push(property, "transforms", { kind: "transforms", operations: [{ rotate: { degrees: 10 } }] });
     push(property, "fillLayers", {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
+    });
+    push(property, "dashPattern", {
+      kind: "dashPattern",
+      dashes: [
+        { value: 4, unit: "px" },
+        { value: 2, unit: "px" },
+      ],
     });
     push(property, "clipShape", {
       kind: "clipShape",
@@ -137,6 +169,36 @@ export function deriveAcceptance(): {
           },
         },
       ],
+    });
+    push(property, "scrollbarColor", {
+      kind: "scrollbarColor",
+      thumb: "#112233",
+      track: "#445566",
+    });
+    push(property, "fontFeatures", {
+      kind: "fontFeatures",
+      settings: [{ tag: "tnum", value: 1 }],
+    });
+    push(property, "fontVariationAxes", {
+      kind: "fontVariationAxes",
+      axes: [{ tag: "wght", value: 500, origin: "font-matching" }],
+    });
+    push(property, "dashPattern", {
+      kind: "dashPattern",
+      dashes: [
+        { value: 8, unit: "px" },
+        { value: 4, unit: "px" },
+      ],
+    });
+    push(property, "borderSpacing", {
+      kind: "borderSpacing",
+      horizontal: { kind: "dimension", value: 10, unit: "px" },
+      vertical: { kind: "dimension", value: 10, unit: "px" },
+    });
+    push(property, "position", {
+      kind: "position",
+      x: { alignment: 0.5 },
+      y: { alignment: 0.5 },
     });
     push(property, "unresolved", { kind: "unresolved", text: "probe", reason: "probe" });
     push(property, "inherit", { kind: "keyword", value: "inherit" });
@@ -156,9 +218,17 @@ export function deriveAcceptance(): {
       number: false,
       color: false,
       tracks: false,
+      gridAreas: false,
+      gridLine: false,
       transforms: false,
       fillLayers: false,
       clipShape: false,
+      scrollbarColor: false,
+      fontFeatures: false,
+      fontVariationAxes: false,
+      dashPattern: false,
+      borderSpacing: false,
+      position: false,
       unresolved: false,
       inherit: false,
     });
@@ -172,9 +242,17 @@ export function deriveAcceptance(): {
     else if (key.probe === "number") entry.number = true;
     else if (key.probe === "color") entry.color = true;
     else if (key.probe === "tracks") entry.tracks = true;
+    else if (key.probe === "gridAreas") entry.gridAreas = true;
+    else if (key.probe === "gridLine") entry.gridLine = true;
     else if (key.probe === "transforms") entry.transforms = true;
     else if (key.probe === "fillLayers") entry.fillLayers = true;
     else if (key.probe === "clipShape") entry.clipShape = true;
+    else if (key.probe === "scrollbarColor") entry.scrollbarColor = true;
+    else if (key.probe === "fontFeatures") entry.fontFeatures = true;
+    else if (key.probe === "fontVariationAxes") entry.fontVariationAxes = true;
+    else if (key.probe === "dashPattern") entry.dashPattern = true;
+    else if (key.probe === "borderSpacing") entry.borderSpacing = true;
+    else if (key.probe === "position") entry.position = true;
     else if (key.probe === "unresolved") entry.unresolved = true;
     else if (key.probe === "inherit") entry.inherit = true;
     else if (key.probe === "freeText") entry.freeText = true;
@@ -210,6 +288,8 @@ export function deriveCells(): {
         style(property, { kind: "track", trackKind }, `tracks:${trackKind}`);
       }
     }
+    if (accepted.gridAreas) style(property, { kind: "gridAreas" }, "gridAreas");
+    if (accepted.gridLine) style(property, { kind: "gridLine" }, "gridLine");
     if (accepted.transforms) {
       style(property, { kind: "transforms" }, "transforms");
       for (const operation of ["translate", "scale", "rotate"]) {
@@ -221,6 +301,18 @@ export function deriveCells(): {
       style(property, { kind: "clipShape", shape: "insetRound" }, "clipShape");
       for (const shape of ["inset", "xywh", "rect", "circle", "ellipse", "polygon", "box"]) {
         style(property, { kind: "clipShape", shape }, `clipShape:${shape}`);
+      }
+    }
+    if (accepted.scrollbarColor) style(property, { kind: "scrollbarColor" }, "scrollbarColor");
+    if (accepted.fontFeatures) style(property, { kind: "fontFeatures" }, "fontFeatures");
+    if (accepted.fontVariationAxes)
+      style(property, { kind: "fontVariationAxes" }, "fontVariationAxes");
+    if (accepted.dashPattern) style(property, { kind: "dashPattern" }, "dashPattern");
+    if (accepted.borderSpacing) style(property, { kind: "borderSpacing" }, "borderSpacing");
+    if (accepted.position) {
+      style(property, { kind: "position", form: "keyword" }, "position");
+      for (const form of ["percentage", "length", "edge-offset"]) {
+        style(property, { kind: "position", form }, `position:${form}`);
       }
     }
     if (accepted.freeText) style(property, { kind: "text" }, "text");
@@ -235,6 +327,33 @@ export function deriveCells(): {
     style(property, { kind: "token" }, "token");
     if (accepted.unresolved) style(property, { kind: "unresolved" }, "unresolved");
   }
+  for (const keyword of ["auto", "from-font"]) {
+    cells.push({
+      id: `style.textDecorationThickness=${keyword}`,
+      group: "style",
+      property: "textDecorationThickness",
+      value: {
+        kind: "unresolved",
+        text: keyword,
+        reason:
+          keyword === "auto"
+            ? "text-decoration-thickness auto requires user-agent or font metrics to choose a thickness"
+            : "text-decoration-thickness from-font requires first-available-font underline metrics",
+        refinement: { kind: "keyword", value: keyword },
+      },
+    });
+  }
+  for (const form of ["full", "line-only", "none"]) {
+    cells.push({ id: `input.text-decoration=${form}`, group: "input", name: form });
+  }
+  // CSS Basic User Interface 4 §4.5: outline-offset is a signed length, but the
+  // generic length cells are all positive, so cover the negative direction explicitly.
+  cells.push({
+    id: "style.outlineOffset=length:negative-px",
+    group: "style",
+    property: "outlineOffset",
+    value: { kind: "length", unit: "px", value: -12 },
+  });
   for (const condition of ["minWidth", "maxWidth", "interaction", "colorScheme", "expr"]) {
     cells.push({ id: `when.${condition}`, group: "when", name: condition });
   }

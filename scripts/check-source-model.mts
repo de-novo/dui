@@ -107,9 +107,9 @@ const declaration = (property: string, value: unknown) => ({ property, value, fr
 const length = (value: number, unit: string) => ({ kind: "length", value, unit });
 additive.components[0].root.role = "container";
 const spacing = {
-  cssProperty: "border-spacing",
+  cssProperty: "outline-width",
   syntax: "stylesheet",
-  text: "border-spacing: var(--gap)",
+  text: "outline-width: var(--gap)",
   affectsPaint: true,
   affectsLayout: true,
   location: at,
@@ -135,9 +135,18 @@ additive.components[0].root.style.push(
     ],
   }),
   declaration("gridTemplateRows", { kind: "tracks", tracks: [{ min: "auto", max: { fr: 1 } }] }),
-  declaration("gridColumnStart", { kind: "number", value: 1 }),
+  declaration("gridTemplateAreas", {
+    kind: "gridAreas",
+    rows: [
+      [null, "scrollbar-y"],
+      ["scrollbar-x", null],
+    ],
+  }),
+  declaration("gridColumnStart", { kind: "gridLine", name: "scrollbar-y" }),
+  declaration("gridColumnEnd", { kind: "gridLine", name: "scrollbar-y", index: -1 }),
   declaration("gridColumnSpan", { kind: "number", value: 2 }),
-  declaration("gridRowStart", { kind: "keyword", value: "auto" }),
+  declaration("gridRowStart", { kind: "gridLine", name: "scrollbar-y", span: true, index: 2 }),
+  declaration("gridRowEnd", { kind: "keyword", value: "auto" }),
   declaration("gridRowSpan", { kind: "number", value: 1 }),
   declaration("transform", {
     kind: "transforms",
@@ -151,7 +160,27 @@ additive.components[0].root.style.push(
   declaration("transformOriginY", length(8, "sp")),
   declaration("isolation", { kind: "keyword", value: "isolate" }),
   declaration("fontOpticalSize", { kind: "keyword", value: "auto" }),
+  declaration("fontFeatures", {
+    kind: "fontFeatures",
+    settings: [
+      { tag: "liga", value: 0 },
+      { tag: "tnum", value: 1 },
+    ],
+  }),
+  declaration("fontVariationAxes", {
+    kind: "fontVariationAxes",
+    axes: [
+      { tag: "opsz", value: 14, origin: "optical-sizing" },
+      { tag: "wght", value: 650, origin: "font-matching" },
+    ],
+  }),
   declaration("lineSpacing", length(1.5, "sp")),
+  declaration("tableLayout", { kind: "keyword", value: "fixed" }),
+  declaration("borderSpacing", {
+    kind: "borderSpacing",
+    horizontal: { kind: "dimension", value: 2, unit: "px" },
+    vertical: { kind: "dimension", value: 4, unit: "px" },
+  }),
   declaration("justifyItems", { kind: "keyword", value: "center" }),
   declaration("justifySelf", { kind: "keyword", value: "auto" }),
   declaration("alignSelf", { kind: "keyword", value: "end" }),
@@ -189,6 +218,36 @@ additive.motion = [
   motion("motion-04-state", { kind: "state", condition: { expr: state } }, { kind: "ease-out" }),
   motion("motion-05-curve", { kind: "presence", phase: "exit" }, { kind: "ease-in-out" }),
   motion("motion-06-bezier", { kind: "gesture" }, { kind: "cubicBezier", points: [0.2, 0, 0, 1] }),
+];
+const zeroDigest = "0".repeat(64);
+const ancestryParent = additive.components[0].root;
+const ancestryChild = additive.components[0].root.children[0];
+additive.documentAncestry = [
+  {
+    identity: "build-element-mapping",
+    app: ".",
+    route: "/",
+    initialState: "default",
+    output: "dist/index.html",
+    documentSha256: zeroDigest,
+    build: {
+      idSha256: zeroDigest,
+      mappingSha256: zeroDigest,
+      inputs: [{ path: additive.files[0].path, sha256: additive.files[0].sha256 }],
+    },
+    parent: { element: ancestryParent.id, document: "/html[1]/body[1]" },
+    child: { element: ancestryChild.id, document: "/html[1]/body[1]/main[1]" },
+    sourceInstancePath: [ancestryParent.id, ancestryChild.id],
+    documentPath: ["/html[1]/body[1]", "/html[1]/body[1]/main[1]"],
+  },
+];
+ancestryChild.omittedComponentAncestors = [
+  {
+    id: "boundary-package#Alpha",
+    tag: "Alpha",
+    module: "boundary-package",
+    location: at,
+  },
 ];
 assert.equal(validate(additive), true, JSON.stringify(validate.errors));
 
@@ -283,6 +342,36 @@ const additiveRejected: [string, (model: Json) => void][] = [
         kind: "transforms",
         operations: [],
       });
+    },
+  ],
+  [
+    "unknown document ancestry identity",
+    (m) => {
+      m.documentAncestry = structuredClone(additive.documentAncestry);
+      m.documentAncestry[0].identity = "tag-shape";
+    },
+  ],
+  [
+    "document ancestry parent path input",
+    (m) => {
+      m.documentAncestry = structuredClone(additive.documentAncestry);
+      m.documentAncestry[0].build.inputs[0].path = "../src/App.tsx";
+    },
+  ],
+  [
+    "document ancestry xpath leading zero",
+    (m) => {
+      m.documentAncestry = structuredClone(additive.documentAncestry);
+      m.documentAncestry[0].child.document = "/html[1]/body[01]";
+    },
+  ],
+  [
+    "omitted ancestor without module",
+    (m) => {
+      m.components[0].root.children[0].omittedComponentAncestors = structuredClone(
+        additive.components[0].root.children[0].omittedComponentAncestors,
+      );
+      delete m.components[0].root.children[0].omittedComponentAncestors[0].module;
     },
   ],
 ];

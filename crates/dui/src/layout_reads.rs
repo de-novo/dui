@@ -34,6 +34,7 @@ mod animation;
 mod controls;
 mod grid;
 mod scroll_flow;
+mod svg;
 mod viewport_scroll;
 
 use dui_core::source_model as sm;
@@ -110,6 +111,7 @@ pub(crate) struct MeasurementElements<'a> {
     animation_effects: BTreeMap<String, animation::AnimationLayoutEffect>,
     quote_content_elements: BTreeSet<String>,
     quote_content_unknown: bool,
+    container_query_effects_accounted: bool,
     pub(crate) inline_containment: BTreeSet<String>,
 }
 
@@ -140,6 +142,7 @@ struct Context<'a> {
     quote_content_unknown: bool,
     quote_content_subtree: BTreeMap<String, bool>,
     container_query_names: Option<BTreeSet<String>>,
+    container_query_effects_accounted: bool,
     size_containment_excluded: bool,
     // Proven inline-size winners with no potentially matching container rules.
     query_containers: BTreeSet<String>,
@@ -360,8 +363,7 @@ fn style_value(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm
     element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
         .map(|declaration| &declaration.value)
 }
 
@@ -376,8 +378,7 @@ fn keyword_or_initial<'a>(
     match element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
     {
         None => Some(initial),
         Some(declaration) if declaration.when.is_none() => match &declaration.value {
@@ -386,41 +387,6 @@ fn keyword_or_initial<'a>(
         },
         Some(_) => None,
     }
-}
-
-/// SVG 2 §13.5.4–6. Caps, joins and dash patterns paint inside a viewport.
-/// Only discount their ink for an independently sized, clipped outer box.
-/// A transform can reference the stroke box. Shape reads still go through
-/// the separate SVG object-bounds and transform proofs.
-fn clipped_svg_viewport(entry: &ElementEntry<'_>) -> bool {
-    use sm::StyleProperty as P;
-    let element = entry.element;
-    !entry.inside_svg
-        && element.tag.eq_ignore_ascii_case("svg")
-        && [P::Width, P::Height].into_iter().all(|property| {
-            matches!(
-                style_value(element, property),
-                Some(sm::StyleValue::Length {
-                    value,
-                    unit: sm::LengthUnit::Px | sm::LengthUnit::Em | sm::LengthUnit::Rem,
-                }) if *value > 0.0 && value.is_finite()
-            )
-        })
-        && [P::OverflowX, P::OverflowY].into_iter().all(|property| {
-            matches!(style_value(element, property), Some(sm::StyleValue::Keyword { value }) if value == "hidden")
-        })
-        && !element.props.contains_key("transform")
-        && !element.style.iter().any(|style| {
-            style.property == P::Transform
-                || (style.when.is_some()
-                    && matches!(style.property, P::Width | P::Height | P::OverflowX | P::OverflowY))
-        })
-        && !element.unmodeled_style.iter().any(|style| {
-            matches!(
-                style.css_property.as_str(),
-                "transform" | "transform-box" | "scale" | "rotate" | "translate"
-            )
-        })
 }
 
 // The layout tree has pre-transform coordinates. A runtime declaration
@@ -517,6 +483,7 @@ fn grid_template_model_property(property: sm::StyleProperty) -> bool {
         sm::StyleProperty::GridColumnMinimum
             | sm::StyleProperty::GridTemplateColumns
             | sm::StyleProperty::GridTemplateRows
+            | sm::StyleProperty::GridTemplateAreas
     )
 }
 
@@ -587,10 +554,14 @@ fn unresolved_style_may_affect_layout(
 ///
 /// A property whose layout effect the spec table limits to a rendering condition
 /// (`layoutDependsOn`) does not count when the layout bridge rules that condition out:
-/// `dui-layout` lays out with zero-thickness (overlay) scrollbars and performs no text
-/// inflation, as the reference engine does, and it measures text advances with an
-/// approximate measurer that applies no font features at all, so font-shaping properties
-/// change nothing it computes beyond that stated approximation.
+/// `dui-layout` reports unproven classic-scrollbar space through the box's unresolved
+/// entries and performs no text inflation, as the reference engine does. Font-shaping
+/// inputs are modeled now: their resolved union reaches the measurer as
+/// `fontFeatures`/`fontVariationAxes`, so exact measurement applies them and unresolved
+/// union values degrade geometry through the generic rule above. Unmodeled font-shaping
+/// evidence survives only in artifacts that predate the union model; measurement of those
+/// artifacts never receives the inputs, so the leftover entries cannot change anything
+/// the layout computes.
 fn own_geometry_unknowns(
     element: &sm::Element,
     node: Option<&BoxNode>,
@@ -619,6 +590,17 @@ fn own_geometry_unknowns(
                 continue;
             }
             if property == Some(sm::StyleProperty::BorderWidth) && zero_border_edges(element, node)
+            {
+                continue;
+            }
+            // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator
+            // thickness and gutter apply to scroll containers only, so their unproven
+            // values cannot change the geometry of any other element.
+            if !scroll_container
+                && matches!(
+                    property,
+                    Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
+                )
             {
                 continue;
             }
@@ -756,102 +738,6 @@ fn simple_css_keyword(text: &str) -> Option<String> {
 fn declaration_is_for_property(text: &str, property: &str) -> bool {
     text.split_once(':')
         .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(property))
-}
-
-fn unmodeled_keyword_winner(element: &sm::Element, property: &str) -> Option<Option<String>> {
-    let mut entries = element
-        .unmodeled_style
-        .iter()
-        .filter(|style| style.css_property == property);
-    let Some(entry) = entries.next() else {
-        return Some(None);
-    };
-    if entries.next().is_some() {
-        return None;
-    }
-    let raw = entry.substituted_value.as_deref().map_or_else(
-        || declaration_value_text(&entry.text),
-        declaration_value_text,
-    );
-    simple_css_keyword(raw).map(Some)
-}
-
-fn modeled_overflow_keyword(element: &sm::Element, property: sm::StyleProperty) -> Option<String> {
-    match element
-        .style
-        .iter()
-        .rfind(|declaration| declaration.property == property)
-    {
-        None => Some("visible".to_owned()),
-        Some(sm::StyleDeclaration {
-            when: None,
-            value: sm::StyleValue::Keyword { value },
-            ..
-        }) => {
-            let value = value.to_ascii_lowercase();
-            matches!(
-                value.as_str(),
-                "visible" | "hidden" | "clip" | "scroll" | "auto" | "overlay"
-            )
-            .then_some(value)
-        }
-        _ => None,
-    }
-}
-
-/// Whether Chrome-classic scrollbars can reduce the element's content-box inline size.
-/// `dui-layout` itself uses zero-thickness scrollbars, so a layout-proven input width may
-/// be used for a container query only when the gutter is proven absent. The overflow pair
-/// conversion follows CSS Overflow 3 §3.1; `stable` follows §5.1. Overlay scrollbars are
-/// UA-defined, so `auto` and the legacy `overlay` alias stay conservative.
-fn classic_scrollbar_may_consume_inline_width(element: &sm::Element) -> bool {
-    if unmodeled_keyword_winner(element, "scrollbar-width")
-        .is_some_and(|winner| winner.as_deref() == Some("none"))
-    {
-        return false;
-    }
-    let mut axes = Vec::new();
-    for property in [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY] {
-        let Some(value) = modeled_overflow_keyword(element, property) else {
-            return true;
-        };
-        axes.push(if value == "overlay" {
-            "auto".to_owned()
-        } else {
-            value
-        });
-    }
-    let non_clipping_axes = axes
-        .iter()
-        .map(|value| !matches!(value.as_str(), "visible" | "clip"))
-        .collect::<Vec<_>>();
-    let mut computed = axes.clone();
-    for axis in 0..2 {
-        let other = 1 - axis;
-        if non_clipping_axes[other] {
-            if axes[axis] == "visible" {
-                computed[axis] = "auto".to_owned();
-            } else if axes[axis] == "clip" {
-                computed[axis] = "hidden".to_owned();
-            }
-        }
-    }
-    let block = computed[1].as_str();
-    if matches!(block, "auto" | "scroll") {
-        return true;
-    }
-    let gutter = match unmodeled_keyword_winner(element, "scrollbar-gutter") {
-        Some(None) => "auto".to_owned(),
-        Some(Some(value)) => value,
-        None => return true,
-    };
-    if matches!(gutter.as_str(), "auto" | "initial" | "unset") {
-        return false;
-    }
-    if gutter == "stable" {
-        return matches!(block, "hidden" | "auto" | "scroll");
-    }
-    true
 }
 
 /// Whether the one winning unmodeled declaration for a property is the literal initial
@@ -1180,6 +1066,19 @@ fn vertical_align_length_unproven(display: &str, tag: &str) -> bool {
     applies && !implemented
 }
 
+/// CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator thickness and
+/// gutter apply to scroll containers only, so an undecided `scrollbar-width` or
+/// `scrollbar-gutter` declaration cannot change the geometry of an element that cannot
+/// be a scroll container. Every other property follows its modeled geometry effect.
+fn undecided_value_affects_geometry(property: sm::StyleProperty, scroll_container: bool) -> bool {
+    dui_layout::property_affects_geometry(property)
+        && (scroll_container
+            || !matches!(
+                property,
+                sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter
+            ))
+}
+
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
 /// laid out: it is part of an ancestor's inline content (text with nested inline
 /// elements, or a form control's options), which the ancestor's box measures as a whole.
@@ -1192,17 +1091,24 @@ fn folded(
     ignored_unmodeled: &std::collections::BTreeSet<String>,
     float_inapplicable: bool,
     vertical_align_unproven: bool,
+    scroll_container: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
     let unknown = vertical_align_unproven
         || column
-        || !own_geometry_unknowns(element, None, true, ignored_unmodeled, float_inapplicable)
-            .is_empty()
+        || !own_geometry_unknowns(
+            element,
+            None,
+            scroll_container,
+            ignored_unmodeled,
+            float_inapplicable,
+        )
+        .is_empty()
         || element.style.iter().any(|declaration| {
-            dui_layout::property_affects_geometry(declaration.property)
-                && value_unresolved(&declaration.value)
+            value_unresolved(&declaration.value)
+                && undecided_value_affects_geometry(declaration.property, scroll_container)
         });
     LocalProof {
         proof,
@@ -1316,15 +1222,14 @@ fn marker_style_may_affect_geometry(cascade: Option<&sm::BuiltCssCascade>) -> bo
     })
 }
 
-fn final_declaration<'a>(
-    element: &'a sm::Element,
+fn final_declaration(
+    element: &sm::Element,
     property: sm::StyleProperty,
-) -> Option<&'a sm::StyleDeclaration> {
+) -> Option<&sm::StyleDeclaration> {
     element
         .style
         .iter()
-        .filter(|declaration| declaration.property == property)
-        .last()
+        .rfind(|declaration| declaration.property == property)
 }
 
 fn keyword_final_value<'a>(
@@ -1402,6 +1307,61 @@ fn list_marker_font_size(element: &sm::Element) -> Option<f64> {
     }
 }
 
+/// A font-independent line height in the expanded computed-style evidence. A hard-break
+/// line with no text has no fragment whose metrics can be checked, so its height is
+/// evidence only when the computed line height is an absolute length or a number applied
+/// to an absolute font size (CSS 2.1 §10.8). Other unit dependencies stay unknown here.
+fn explicit_text_independent_line_height(element: &sm::Element) -> Option<f64> {
+    let declaration = final_declaration(element, sm::StyleProperty::LineHeight)?;
+    if declaration.when.is_some() || value_unresolved(&declaration.value) {
+        return None;
+    }
+    match &declaration.value {
+        sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        } if value.is_finite() && *value > 0.0 => Some(*value),
+        sm::StyleValue::Number { value } if value.is_finite() && *value > 0.0 => {
+            let font_size = final_declaration(element, sm::StyleProperty::FontSize)?;
+            if font_size.when.is_some() || value_unresolved(&font_size.value) {
+                return None;
+            }
+            let sm::StyleValue::Length {
+                value: size,
+                unit: sm::LengthUnit::Px,
+            } = &font_size.value
+            else {
+                return None;
+            };
+            (size.is_finite() && *size > 0.0).then_some(value * size)
+        }
+        _ => None,
+    }
+}
+
+/// Whether two elements carry the same unconditional concrete winner. This is only a
+/// conservative equality test for text metrics inherited into a hard-break element.
+fn same_concrete_winner(
+    first: &sm::Element,
+    second: &sm::Element,
+    property: sm::StyleProperty,
+) -> bool {
+    match (
+        final_declaration(first, property),
+        final_declaration(second, property),
+    ) {
+        (None, None) => true,
+        (Some(first), Some(second)) => {
+            first.when.is_none()
+                && second.when.is_none()
+                && !value_unresolved(&first.value)
+                && !value_unresolved(&second.value)
+                && first.value == second.value
+        }
+        _ => false,
+    }
+}
+
 /// The first direct line-box baseline of the list item's principal box. Text from
 /// descendant block boxes is deliberately not evidence: CSS aligns an outside marker
 /// with the first baseline of the item's contents, and the nested-block cases are not
@@ -1448,6 +1408,19 @@ fn missing_required_class(selector: &sm::CssSelectorAst, classes: &BTreeSet<Stri
 // infer which branch paints, or allow a query to override a possible collapse.
 fn paints_visibility_only(d: &sm::BuiltCssDeclaration) -> bool {
     dui_css::property_effects::visibility_declaration_is_paint_only(d)
+}
+
+/// Whether one rule inside a container query can change box geometry. Visibility is
+/// the only table-backed property with a value-dependent exception: `visible` and
+/// `hidden` paint or clip, while `collapse` can remove or size boxes.
+fn container_rule_may_affect_layout(rule: &sm::BuiltCssRule) -> bool {
+    rule.declarations.iter().any(|declaration| {
+        if declaration.css_property.eq_ignore_ascii_case("visibility") {
+            !paints_visibility_only(declaration)
+        } else {
+            dui_css::property_effects::classify(&declaration.css_property).affects_layout
+        }
+    })
 }
 
 // A query can leave the winning visibility unresolved. Check the competing
@@ -1784,6 +1757,20 @@ pub(crate) fn measurement_elements_with_report<'a>(
         || independent_query_containers(&index.elements, cascade),
         |report| decided_query_containers(&index.elements, &index.children, cascade, report),
     );
+    // The expansion report enumerates every undecided layout-affecting `@container`
+    // rule and the elements it can reach. In that complete-cascade case a name does
+    // not need a second layout guard: CSS Containment 3 §4.1 makes the name only a
+    // query selector, while any geometry selected through that query is already the
+    // rule evidence above. Without the report, or when sheet/query matching is
+    // incomplete, the name must keep its conservative guard.
+    index.container_query_effects_accounted = cascade_report.is_some()
+        && cascade.is_some_and(|table| {
+            table.unknown_sheets.is_empty()
+                && !table
+                    .match_limits
+                    .iter()
+                    .any(|limit| limit.starts_with("@container"))
+        });
     for (id, entry) in &index.elements {
         let el = entry.element;
         if entry.inside_svg
@@ -1819,6 +1806,95 @@ pub(crate) fn measurement_elements_with_report<'a>(
         index.quote_content_unknown = true;
     }
     index
+}
+
+/// Whether a winning declaration cannot make the vertical size of a non-atomic inline
+/// box depend on approximate horizontal advances. Some allowed typographic values still
+/// change the line-box height directly; the fragments carry those vertical metrics. The
+/// proof relies on ordinary inline text being unable to change line breaking in
+/// `white-space: pre`.
+fn plain_inline_height_neutral_declaration(declaration: &sm::StyleDeclaration) -> bool {
+    use sm::StyleProperty as P;
+    // Paint-only values never move or size a box, whatever condition or resolution the
+    // winner carries; only geometry-affecting properties need a proven unconditional value.
+    if !dui_layout::property_affects_geometry(declaration.property) {
+        return true;
+    }
+    if declaration.when.is_some() || value_unresolved(&declaration.value) {
+        return false;
+    }
+    match declaration.property {
+        P::Display => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inline")
+        ),
+        P::Position => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("static")
+        ),
+        P::Float | P::Clear => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none")
+        ),
+        P::VerticalAlign => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("baseline")
+        ),
+        // Typographic values can change the exact height of the line box, but never
+        // through approximate horizontal advances while wrapping is forbidden. The
+        // fragments below carry the resulting vertical metrics. `caption-side`,
+        // `border-spacing` and the list-style properties inherit into every element
+        // but apply only to table captions, tables and list items, none of which a
+        // plain inline box can be. `white-space` itself is different: anything other
+        // than `pre` can reintroduce width-dependent soft wrapping and is rejected.
+        // Conditional or unresolved winners were discarded before this match. The
+        // shaped feature and variation-axis unions belong to the same class: soft
+        // wrapping is suppressed in `pre` (CSS Text 3 section 4.1) and shaping never
+        // changes the character sequence, so no break opportunity can appear or
+        // disappear with the advance width, and with the explicit uniform line height
+        // the fragments verify below the logical inline box height is the line height
+        // itself regardless of what the shaped font metrics are (CSS 2.1 section 10.8).
+        P::FontFamily
+        | P::FontSize
+        | P::FontWeight
+        | P::FontStyle
+        | P::FontFeatures
+        | P::FontVariationAxes
+        | P::LineHeight
+        | P::LetterSpacing
+        | P::TextAlign
+        | P::TextTransform
+        | P::CaptionSide
+        | P::BorderSpacing
+        | P::ListStyleType
+        | P::ListStyleImage
+        | P::ListStylePosition => true,
+        P::WhiteSpace => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("pre")
+        ),
+        P::OverflowWrap | P::WordBreak => matches!(
+            &declaration.value,
+            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("normal")
+        ),
+        P::MarginTop
+        | P::MarginBottom
+        | P::MarginStart
+        | P::MarginEnd
+        | P::PaddingTop
+        | P::PaddingBottom
+        | P::PaddingStart
+        | P::PaddingEnd
+        | P::BorderTopWidth
+        | P::BorderRightWidth
+        | P::BorderBottomWidth
+        | P::BorderLeftWidth
+        | P::BorderWidth => matches!(
+            &declaration.value,
+            sm::StyleValue::Length { value, .. } if value.abs() <= EPSILON
+        ),
+        _ => false,
+    }
 }
 
 impl<'a> Context<'a> {
@@ -1998,7 +2074,7 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return false;
         };
-        let Some(value) = style_value(&entry.element, sm::StyleProperty::VerticalAlign) else {
+        let Some(value) = style_value(entry.element, sm::StyleProperty::VerticalAlign) else {
             return false;
         };
         if !vertical_align_length_value(value) {
@@ -2072,16 +2148,13 @@ impl<'a> Context<'a> {
         // expansion already applied the winning declaration, css-wide keywords and
         // inheritance, so it supersedes anything reconstructable from unmodeled winners.
         if self.has_list_style_type(id) {
-            match self.style_keyword(id, sm::StyleProperty::ListStyleType) {
-                Some(keyword) => values.type_ = Some(keyword.to_owned()),
-                None => return None,
-            }
+            values.type_ = Some(
+                self.style_keyword(id, sm::StyleProperty::ListStyleType)?
+                    .to_owned(),
+            );
         }
         if self.has_list_style_image(id) {
-            match self.modeled_list_image_kind(id) {
-                Some(keyword) => values.image = Some(keyword),
-                None => return None,
-            }
+            values.image = Some(self.modeled_list_image_kind(id)?);
         }
         values.proven().then_some(values)
     }
@@ -2725,19 +2798,108 @@ impl<'a> Context<'a> {
 
     /// CSS Lists 3 §3.1–3.2: a list item's marker contents are the image when
     /// `list-style-image` is not none, the counter-style string when the type is not
-    /// none, or nothing. dui-layout does not lay out marker boxes, so any marker
-    /// contents keep the item's reads unknown except inside the proven outside-image
-    /// boundary. Models without any modeled list declaration predate marker modeling;
-    /// their unmodeled winners govern instead.
+    /// none, or nothing. Expanded models carry that generated content explicitly, so a
+    /// laid-out `list-marker` box is positive geometry evidence. Marker-specific layout
+    /// unresolved evidence keeps the read unknown; unrelated box evidence is handled by
+    /// the ordinary geometry proof. Models without the optional marker field predate
+    /// marker modeling and use the legacy declaration reconstruction below.
     fn modeled_list_marker_unknown(&self, id: &str, node: &BoxNode) -> Option<String> {
-        const UNKNOWN_IMAGE: &str = "list-style-image marker geometry is not proven";
-        const UNKNOWN_TYPE: &str = "list-style-type text marker geometry is not modeled";
-        const UNKNOWN_CONTENTS: &str = "list marker contents are not proven";
         let entry = self.elements.get(id)?;
         let element = entry.element;
         if self.display_value(id).as_deref() != Some("list-item") {
             return None;
         }
+        if let Some(marker) = element.marker.as_deref() {
+            return self.expanded_list_marker_unknown(id, element, marker, node);
+        }
+        self.legacy_list_marker_unknown(id, element, node)
+    }
+
+    fn expanded_list_marker_unknown(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        marker: &sm::ListMarker,
+        node: &BoxNode,
+    ) -> Option<String> {
+        match &marker.content {
+            sm::ListMarkerContent::None => None,
+            sm::ListMarkerContent::Unresolved { reason } => {
+                Some(format!("list marker geometry: {reason}"))
+            }
+            sm::ListMarkerContent::Image { .. } => {
+                // Image markers are not laid out yet. Keep the narrow pre-existing proof
+                // that a small outside image cannot alter the measurements this module
+                // reads, rather than regressing those cases into generic unknowns.
+                let Some(declaration) =
+                    final_declaration(element, sm::StyleProperty::ListStyleImage)
+                else {
+                    return Some(
+                        "list-style-image marker geometry is not proven: declaration evidence is missing"
+                            .to_owned(),
+                    );
+                };
+                self.outside_image_marker_unknown(id, element, declaration, node)
+            }
+            sm::ListMarkerContent::Text { text, .. } if text.is_empty() => None,
+            sm::ListMarkerContent::Text { .. } => {
+                if let Some(reason) = node
+                    .unresolved
+                    .iter()
+                    .find(|reason| reason.contains("list marker geometry:"))
+                {
+                    return Some(reason.clone());
+                }
+                let marker_id = format!("{id}::marker");
+                let proven = node.children.iter().any(|child| {
+                    child.id == marker_id
+                        && child.kind == "list-marker"
+                        && finite(child)
+                        && child.text_lines.iter().any(|fragment| fragment.list_marker)
+                });
+                if proven {
+                    None
+                } else {
+                    Some("list marker geometry: marker box is missing".to_owned())
+                }
+            }
+        }
+    }
+
+    /// Whether the narrow outside-image proof establishes that the image marker cannot
+    /// change any measurement this module reads. In that case the engine's generic
+    /// "image marker not laid out" entry is redundant evidence and is filtered before
+    /// the ordinary geometry-unknown pass; every other image case still returns early
+    /// from `expanded_list_marker_unknown` as unknown.
+    fn outside_image_marker_has_no_layout_effect(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        node: &BoxNode,
+    ) -> bool {
+        let Some(marker) = element.marker.as_deref() else {
+            return false;
+        };
+        if !matches!(marker.content, sm::ListMarkerContent::Image { .. }) {
+            return false;
+        }
+        let Some(declaration) = final_declaration(element, sm::StyleProperty::ListStyleImage)
+        else {
+            return false;
+        };
+        self.outside_image_marker_unknown(id, element, declaration, node)
+            .is_none()
+    }
+
+    fn legacy_list_marker_unknown(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        node: &BoxNode,
+    ) -> Option<String> {
+        const UNKNOWN_IMAGE: &str = "list-style-image marker geometry is not proven";
+        const UNKNOWN_TYPE: &str = "list-style-type text marker geometry is not modeled";
+        const UNKNOWN_CONTENTS: &str = "list marker contents are not proven";
         let image_declaration = final_declaration(element, sm::StyleProperty::ListStyleImage);
         if image_declaration.is_none() && !self.has_list_style_type(id) {
             return None;
@@ -2930,14 +3092,22 @@ impl<'a> Context<'a> {
         if entries.next().is_some() {
             return false;
         }
-        let value = declaration_value_text(&entry.text);
+        let raw = entry.substituted_value.as_deref().map_or_else(
+            || declaration_value_text(&entry.text),
+            declaration_value_text,
+        );
         if matches!(
-            value.trim().to_ascii_lowercase().as_str(),
+            raw.trim().to_ascii_lowercase().as_str(),
             "none" | "initial" | "unset"
         ) {
             return true;
         }
-        let Some(names) = dui_css::container_name_idents(value) else {
+        let names = if declaration_is_for_property(&entry.text, "container") {
+            dui_css::container_shorthand_parts(raw).map(|(names, _)| names)
+        } else {
+            dui_css::container_name_idents(raw)
+        };
+        let Some(names) = names else {
             return false;
         };
         !names.iter().any(|name| query_names.contains(name))
@@ -3040,12 +3210,14 @@ impl<'a> Context<'a> {
         {
             out.extend(LEGACY_BOX_ITEM_LONGHANDS.map(str::to_owned));
         }
-        // A name only selects queries. Inline containment still affects layout.
-        // On a decided query container the fixed-point machinery already accounts
-        // for every rule the name can select, so the name itself stays inert there too.
+        // A name only selects queries; it never sizes or positions the container
+        // itself (CSS Containment 3 §4.1). When the expansion fixed point accounts
+        // for every query rule, any geometry the name can select is already carried
+        // by undecided-rule evidence, so the name must not block again.
         if non_query_container_type(entry.element)
             || self.container_name_cannot_select_query(entry.element)
             || self.query_containers.contains(id)
+            || self.container_query_effects_accounted
         {
             out.insert("container-name".to_owned());
         }
@@ -3066,18 +3238,6 @@ impl<'a> Context<'a> {
             if self.query_containers.contains(id) {
                 out.insert("container-type".to_owned());
             }
-        }
-        if clipped_svg_viewport(entry) {
-            out.extend(
-                [
-                    "stroke-linecap",
-                    "stroke-linejoin",
-                    "stroke-miterlimit",
-                    "stroke-dasharray",
-                    "stroke-dashoffset",
-                ]
-                .map(str::to_owned),
-            );
         }
         let backfaces = entry.element.unmodeled_style.iter().filter(|style| {
             matches!(
@@ -3212,7 +3372,6 @@ impl<'a> Context<'a> {
             || !finite(node)
             || !horizontal_axis(&self.elements, id)
             || proven_inline_size_container_type(entry.element).is_none()
-            || classic_scrollbar_may_consume_inline_width(entry.element)
             || matches!(
                 self.display_value(id).as_deref(),
                 None | Some("none" | "contents")
@@ -3230,14 +3389,24 @@ impl<'a> Context<'a> {
         if explicit_inline_containment {
             ignored.insert("contain".to_owned());
         }
-        own_geometry_unknowns(
+        let unknowns = own_geometry_unknowns(
             &element,
             Some(node),
             scroll_container,
             &ignored,
             float_inapplicable,
-        )
-        .is_empty()
+        );
+        // Scrollbar-space unknowns are axis-specific. A horizontal scroll indicator can
+        // only consume block-axis space at the block-end edge, so it never changes the
+        // content-box inline size this proof is about; an inline-edge (vertical)
+        // indicator unknown is already ruled out because every caller requires the
+        // engine's axis-aware `inline_size_input_proven` fact first.
+        unknowns.iter().all(|(property, _)| {
+            matches!(
+                property,
+                Some(sm::StyleProperty::ScrollbarWidth | sm::StyleProperty::ScrollbarGutter)
+            )
+        })
     }
 
     /// Whether containment isolates the unknown box from the read's inline size.
@@ -3329,6 +3498,8 @@ impl<'a> Context<'a> {
             let width = node.width
                 - node.border.left
                 - node.border.right
+                - node.scrollbar.left
+                - node.scrollbar.right
                 - node.padding.left
                 - node.padding.right;
             // Container queries evaluate in unscaled CSS pixels, but the box tree is
@@ -3811,7 +3982,10 @@ impl<'a> Context<'a> {
             ]
             .into_iter()
             .any(|p| style(p).is_some())
-            || element.style.iter().any(|s| s.when.is_some())
+            || element
+                .style
+                .iter()
+                .any(|s| s.when.is_some() && dui_layout::property_affects_geometry(s.property))
         {
             return false;
         }
@@ -3870,11 +4044,11 @@ impl<'a> Context<'a> {
                 .style_keyword(id, P::Display)
                 .unwrap_or_else(|| dui_layout::default_display(&element.tag))
                 != "inline"
-            || !own_geometry_unknowns(element, None, true, &Default::default(), false).is_empty()
-            || element
-                .style
-                .iter()
-                .any(|d| d.when.is_some() || value_unresolved(&d.value))
+            || !own_geometry_unknowns(element, None, false, &Default::default(), false).is_empty()
+            || element.style.iter().any(|d| {
+                (d.when.is_some() || value_unresolved(&d.value))
+                    && undecided_value_affects_geometry(d.property, false)
+            })
             || [
                 P::BorderWidth,
                 P::BorderLeftWidth,
@@ -3957,7 +4131,7 @@ impl<'a> Context<'a> {
             match parent_proof.proof {
                 Proof::Hidden => return inherited(Proof::Hidden),
                 Proof::NoBox => {
-                    if self.fact(&parent).is_some() || self.boxes.get(&parent).is_some() {
+                    if self.fact(&parent).is_some() || self.boxes.contains_key(&parent) {
                         return inherited(Proof::Unproven(
                             "an ancestor's children are not laid out (display: contents)"
                                 .to_owned(),
@@ -3980,12 +4154,12 @@ impl<'a> Context<'a> {
             let flattened_contents_parent = self.display_value(&parent).as_deref()
                 == Some("contents")
                 && self.fact(&parent).is_none()
-                && self.boxes.get(&parent).is_none();
+                && !self.boxes.contains_key(&parent);
             if !inside_svg
                 && !flattened_contents_parent
                 && self.split_inline_child(&parent).is_none()
                 && self.fact(&parent).is_none()
-                && self.boxes.get(&parent).is_none()
+                && !self.boxes.contains_key(&parent)
             {
                 return folded(
                     element,
@@ -3993,6 +4167,7 @@ impl<'a> Context<'a> {
                     &ignored_unmodeled,
                     float_inapplicable,
                     vertical_align_unproven,
+                    self.scrollbar_geometry_applicable(id),
                 );
             }
         }
@@ -4035,6 +4210,7 @@ impl<'a> Context<'a> {
                     &ignored_unmodeled,
                     float_inapplicable,
                     vertical_align_unproven,
+                    self.scrollbar_geometry_applicable(id),
                 );
             }
         }
@@ -4045,6 +4221,7 @@ impl<'a> Context<'a> {
                 &ignored_unmodeled,
                 float_inapplicable,
                 vertical_align_unproven,
+                self.scrollbar_geometry_applicable(id),
             );
         };
         if !finite(node) {
@@ -4058,7 +4235,7 @@ impl<'a> Context<'a> {
         if let Some(reason) = self.modeled_overflow_wrap_unknown(id) {
             return own(Proof::Unproven(reason));
         }
-        if let Some(reason) = self.modeled_list_marker_unknown(id, &node) {
+        if let Some(reason) = self.modeled_list_marker_unknown(id, node) {
             return own(Proof::Unproven(reason));
         }
         if element.tag == "textarea" && self.content_sizing_clamped(id, element, node) {
@@ -4073,9 +4250,19 @@ impl<'a> Context<'a> {
                 ignored_unmodeled.insert("resize".to_owned());
             }
         }
+        let mut filtered_image_marker_node;
+        let geometry_node = if self.outside_image_marker_has_no_layout_effect(id, element, node) {
+            filtered_image_marker_node = node.clone();
+            filtered_image_marker_node
+                .unresolved
+                .retain(|reason| !reason.starts_with("listStyleImage: list marker geometry:"));
+            &filtered_image_marker_node
+        } else {
+            node
+        };
         let unknowns = own_geometry_unknowns(
             element,
-            Some(node),
+            Some(geometry_node),
             self.may_scroll(id),
             &ignored_unmodeled,
             float_inapplicable,
@@ -4091,8 +4278,14 @@ impl<'a> Context<'a> {
             if self.fixed_scroll_viewport(id, element, node) {
                 let mut outer = ignored_unmodeled.clone();
                 outer.insert("contain".to_owned());
-                if own_geometry_unknowns(element, Some(node), true, &outer, float_inapplicable)
-                    .is_empty()
+                if own_geometry_unknowns(
+                    element,
+                    Some(geometry_node),
+                    true,
+                    &outer,
+                    float_inapplicable,
+                )
+                .is_empty()
                 {
                     return LocalProof {
                         proof: Proof::Proven,
@@ -4105,7 +4298,7 @@ impl<'a> Context<'a> {
                 ignored.insert("container-type".to_owned());
                 if own_geometry_unknowns(
                     element,
-                    Some(node),
+                    Some(geometry_node),
                     self.may_scroll(id),
                     &ignored,
                     float_inapplicable,
@@ -4560,6 +4753,26 @@ impl<'a> Context<'a> {
             .any(|value| !matches!(value, None | Some("visible" | "clip")))
     }
 
+    /// Whether an undecided scroll-indicator declaration can change this element's
+    /// geometry at all. CSS Overflow 3 §5.1: only a scroll container reserves
+    /// scroll-indicator space, and an element whose overflow is proven `visible` or
+    /// `clip` on both axes never is one. The settled declarations are the evidence:
+    /// folded inline content has no layout fact, but its cascade is complete. An
+    /// undecided or non-keyword overflow winner stays conservative, and such an
+    /// element independently taints through overflow's own geometry effect.
+    fn scrollbar_geometry_applicable(&self, id: &str) -> bool {
+        use sm::StyleProperty as P;
+        let Some(entry) = self.elements.get(id) else {
+            return true;
+        };
+        [P::OverflowX, P::OverflowY].into_iter().any(|property| {
+            !matches!(
+                keyword_final_value(entry.element, property, "visible"),
+                Some("visible" | "clip")
+            )
+        })
+    }
+
     /// Whether the element clips its descendants' overflow; `None` when `clip` makes the
     /// answer axis-dependent.
     fn clips(&self, id: &str) -> Option<bool> {
@@ -4574,11 +4787,225 @@ impl<'a> Context<'a> {
         self.children.get(id).cloned().unwrap_or_default()
     }
 
+    /// Validate one non-atomic inline subtree whose text participates in the parent
+    /// preformatted line. Such a subtree has no CSS principal border box of its own;
+    /// an engine bookkeeping box is only consistency evidence. With no geometry-affecting
+    /// declarations beyond vertical text metrics, it cannot alter line breaking or the
+    /// parent block's vertical bounds when only horizontal advances are approximate.
+    fn collect_plain_preformatted_inline_text(
+        &self,
+        id: &str,
+        element: &sm::Element,
+        text_ids: &mut BTreeSet<String>,
+        break_count: &mut usize,
+        line_bounds: Option<(f64, f64)>,
+        break_reference: &sm::Element,
+    ) -> bool {
+        use sm::StyleProperty as P;
+        let is_break = element.tag.eq_ignore_ascii_case("br");
+        if may_transform_overflow(element)
+            || !horizontal_axis(&self.elements, id)
+            || self.position(id) != "static"
+            || self.may_float(id)
+            || element.generated_text.is_some()
+        {
+            return false;
+        }
+        let display = self
+            .style_keyword(id, P::Display)
+            .unwrap_or_else(|| dui_layout::default_display(&element.tag));
+        if display != "inline" {
+            return false;
+        }
+        // A break has no text fragment whose metrics can be checked. Keep its font and
+        // line height identical to the block's so an empty break line cannot silently
+        // use a different height.
+        if is_break
+            && ![P::FontSize, P::LineHeight]
+                .into_iter()
+                .all(|property| same_concrete_winner(element, break_reference, property))
+        {
+            return false;
+        }
+        if is_break {
+            if !element.children.is_empty() || self.boxes.contains_key(id) {
+                return false;
+            }
+        } else {
+            if self.fact(id).and_then(|fact| fact.inline_item) != Some(false) {
+                return false;
+            }
+            if let Some(item) = self.boxes.get(id) {
+                let Some((line_top, line_bottom)) = line_bounds else {
+                    return false;
+                };
+                if !item.y.is_finite()
+                    || !item.height.is_finite()
+                    || item.y < line_top - EPSILON
+                    || item.y + item.height > line_bottom + EPSILON
+                {
+                    return false;
+                }
+            }
+        }
+        if self.fact(id).is_some_and(|fact| fact.moved)
+            || !element
+                .style
+                .iter()
+                .all(plain_inline_height_neutral_declaration)
+            || element.unmodeled_style.iter().any(|style| {
+                dui_css::property_effects::classify(&style.css_property).affects_layout
+            })
+            || element
+                .unresolved_style
+                .iter()
+                .any(|style| unresolved_style_may_affect_layout(style, false))
+        {
+            return false;
+        }
+        if is_break {
+            *break_count += 1;
+            return true;
+        }
+        for child in &element.children {
+            match child {
+                sm::Node::Text(text) => {
+                    let Some(content) = literal_text(&text.parts) else {
+                        return false;
+                    };
+                    if content.contains(['\n', '\r', '\u{000c}']) {
+                        return false;
+                    }
+                    if !content.is_empty() {
+                        text_ids.insert(text.id.clone());
+                    }
+                }
+                sm::Node::Element(child_element) => {
+                    if !self.collect_plain_preformatted_inline_text(
+                        &child_element.id,
+                        child_element,
+                        text_ids,
+                        break_count,
+                        line_bounds,
+                        break_reference,
+                    ) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        true
+    }
+
+    /// In a non-wrapping preformatted block, plain inline text cannot acquire extra
+    /// line boxes when approximate glyph advances change. When every inline descendant
+    /// is height-neutral, the block border-box bottom is therefore vertical evidence even
+    /// though its inline overflow width is not. Keep the proof deliberately narrower
+    /// than the single-run replacement-image path below: every text-carrying fragment
+    /// must be on explicit line zero, with no generated or atomic inline content. Hard
+    /// breaks may add empty lines because their count is independent of inline width,
+    /// but only when their height is independent of font metrics too.
+    fn plain_preformatted_text_height_bounded(&self, id: &str, node: &BoxNode) -> bool {
+        use sm::StyleProperty as P;
+        if self.display(id) != Some("block")
+            || !horizontal_axis(&self.elements, id)
+            || self.style_keyword(id, P::WhiteSpace) != Some("pre")
+        {
+            return false;
+        }
+        let content_top = node.border.top + node.padding.top;
+        let content_bottom = node.height - node.border.bottom - node.padding.bottom;
+        let mut fragment_text_ids = BTreeSet::new();
+        for fragment in &node.text_lines {
+            if fragment.line != 0
+                || fragment.text.is_empty()
+                || fragment.text.contains(['\n', '\r', '\u{000c}'])
+                || fragment.style.white_space != "pre"
+                || fragment.style.line_height.is_none_or(|height| {
+                    !height.is_finite()
+                        || height <= 0.0
+                        || (height - fragment.height).abs() > EPSILON
+                })
+                || !fragment.y.is_finite()
+                || !fragment.height.is_finite()
+                || fragment.y < content_top - EPSILON
+                || fragment.y + fragment.height > content_bottom + EPSILON
+            {
+                return false;
+            }
+            let Some(text_id) = fragment.node_id.as_deref() else {
+                return false;
+            };
+            fragment_text_ids.insert(text_id.to_owned());
+        }
+        let line_bounds = (!node.text_lines.is_empty()).then(|| {
+            let top = node.y
+                + node
+                    .text_lines
+                    .iter()
+                    .map(|fragment| fragment.y)
+                    .fold(f64::INFINITY, f64::min);
+            let bottom = node.y
+                + node
+                    .text_lines
+                    .iter()
+                    .map(|fragment| fragment.y + fragment.height)
+                    .fold(f64::NEG_INFINITY, f64::max);
+            (top, bottom)
+        });
+        let mut source_text_ids = BTreeSet::new();
+        let mut break_count = 0usize;
+        let Some(entry) = self.elements.get(id) else {
+            return false;
+        };
+        let block_element = entry.element;
+        let empty_line_height = explicit_text_independent_line_height(block_element).is_some();
+        for child in &block_element.children {
+            match child {
+                sm::Node::Text(text) => {
+                    let Some(content) = literal_text(&text.parts) else {
+                        return false;
+                    };
+                    if content.contains(['\n', '\r', '\u{000c}']) {
+                        return false;
+                    }
+                    if !content.is_empty() {
+                        source_text_ids.insert(text.id.clone());
+                    }
+                }
+                sm::Node::Element(element) => {
+                    if !self.collect_plain_preformatted_inline_text(
+                        &element.id,
+                        element,
+                        &mut source_text_ids,
+                        &mut break_count,
+                        line_bounds,
+                        block_element,
+                    ) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
+        }
+        if source_text_ids != fragment_text_ids {
+            return false;
+        }
+        if break_count > 0 && !empty_line_height {
+            return false;
+        }
+        !source_text_ids.is_empty() || break_count > 0
+    }
+
     // A single preformatted line cannot gain a second line when glyph
     // advances change. Its block bounds can be proven without trusting its
     // measured inline extent. Never use this for wrapping or multiline text.
     fn bounded_text_line(&mut self, id: &str, node: &BoxNode, contained: bool) -> bool {
         use sm::StyleProperty as P;
+        if self.plain_preformatted_text_height_bounded(id, node) {
+            return true;
+        }
         let children = &self.elements[id].element.children;
         let mut nested_run = None;
         if node.text_lines.is_empty() {
@@ -4842,10 +5269,20 @@ impl<'a> Context<'a> {
             return None;
         }
         let clips = self.clips(id)?;
-        let padding_left = node.x + node.border.left;
-        let padding_top = node.y + node.border.top;
-        let client_width = (node.width - node.border.left - node.border.right).max(0.0);
-        let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+        let padding_left = node.x + node.border.left + node.scrollbar.left;
+        let padding_top = node.y + node.border.top + node.scrollbar.top;
+        let client_width = (node.width
+            - node.border.left
+            - node.border.right
+            - node.scrollbar.left
+            - node.scrollbar.right)
+            .max(0.0);
+        let client_height = (node.height
+            - node.border.top
+            - node.border.bottom
+            - node.scrollbar.top
+            - node.scrollbar.bottom)
+            .max(0.0);
         let mut right = Some(padding_left + client_width);
         let mut bottom = Some(padding_top + client_height);
         let contained = self.position(id) != "static";
@@ -4911,8 +5348,22 @@ fn hidden_box_json() -> Value {
 }
 
 fn resize_dimensions(node: &BoxNode, zoom: f64) -> Value {
-    let client_width = (node.width - node.border.left - node.border.right).max(0.0) / zoom;
-    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0) / zoom;
+    // Scroll-indicator edges sit inside the border box in the same layout units as the
+    // border edges; everything converts back to unzoomed CSS units by the same factor.
+    let client_width = (node.width
+        - node.border.left
+        - node.border.right
+        - node.scrollbar.left
+        - node.scrollbar.right)
+        .max(0.0)
+        / zoom;
+    let client_height = (node.height
+        - node.border.top
+        - node.border.bottom
+        - node.scrollbar.top
+        - node.scrollbar.bottom)
+        .max(0.0)
+        / zoom;
     let content_width = (client_width - (node.padding.left + node.padding.right) / zoom).max(0.0);
     let content_height = (client_height - (node.padding.top + node.padding.bottom) / zoom).max(0.0);
     json!({
@@ -4991,8 +5442,18 @@ fn proven_box_json(
     if let Some(height) = ctx.unscaled_rounded_size(id, node.height) {
         put(&mut out, "offsetHeight", height);
     }
-    let client_width = (node.width - node.border.left - node.border.right).max(0.0);
-    let client_height = (node.height - node.border.top - node.border.bottom).max(0.0);
+    let client_width = (node.width
+        - node.border.left
+        - node.border.right
+        - node.scrollbar.left
+        - node.scrollbar.right)
+        .max(0.0);
+    let client_height = (node.height
+        - node.border.top
+        - node.border.bottom
+        - node.scrollbar.top
+        - node.scrollbar.bottom)
+        .max(0.0);
     match inline_item {
         // A non-atomic inline box has no client area and no scrolling area (CSSOM View §4),
         // and a ResizeObserver reports zero sizes for it.
@@ -5017,28 +5478,75 @@ fn proven_box_json(
         // An atomic inline box's padding and border are not in the box tree.
         Some(true) => {}
         None => {
-            if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
+            // Unproven classic scroll-indicator space consumes content-box size on one
+            // axis only. It never moves or sizes the outer border box, so the box stays
+            // proven while exactly the affected content-box measurements stay unknown.
+            let (inline_unknowns, block_unknowns) = ctx
+                .fact(id)
+                .map(|fact| {
+                    (
+                        fact.scrollbar_inline_unknowns.clone(),
+                        fact.scrollbar_block_unknowns.clone(),
+                    )
+                })
+                .unwrap_or_default();
+            let inline_unknown = !inline_unknowns.is_empty();
+            let block_unknown = !block_unknowns.is_empty();
+            let mut unproven_metrics = Map::new();
+            let mut unproven = |out: &mut Map<String, Value>, key: &str, reasons: &[String]| {
+                out.remove(key);
+                unproven_metrics.insert(
+                    key.to_owned(),
+                    Value::Array(reasons.iter().map(|r| json!(r)).collect()),
+                );
+            };
+            if inline_unknown {
+                unproven(&mut out, "clientWidth", &inline_unknowns);
+            } else if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
                 put(&mut out, "clientWidth", width);
             }
-            if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
+            if block_unknown {
+                unproven(&mut out, "clientHeight", &block_unknowns);
+            } else if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
                 put(&mut out, "clientHeight", height);
             }
-            if let Some(left) = ctx.unscaled_rounded(id, node.border.left) {
+            if let Some(left) = ctx.unscaled_rounded(id, node.border.left + node.scrollbar.left) {
                 put(&mut out, "clientLeft", left);
             }
-            if let Some(top) = ctx.unscaled_rounded(id, node.border.top) {
+            if let Some(top) = ctx.unscaled_rounded(id, node.border.top + node.scrollbar.top) {
                 put(&mut out, "clientTop", top);
             }
             if let Some(zoom) = zoom {
-                out.insert("resize".to_owned(), resize_dimensions(node, zoom));
+                let mut resize = resize_dimensions(node, zoom);
+                if inline_unknown {
+                    resize.as_object_mut().map(|r| r.remove("contentWidth"));
+                }
+                if block_unknown {
+                    resize.as_object_mut().map(|r| r.remove("contentHeight"));
+                }
+                out.insert("resize".to_owned(), resize);
             }
             if let Some((width, height)) = ctx.scroll_size(id, node) {
                 if let Some(width) = width {
-                    put(&mut out, "scrollWidth", width);
+                    if inline_unknown {
+                        unproven(&mut out, "scrollWidth", &inline_unknowns);
+                    } else {
+                        put(&mut out, "scrollWidth", width);
+                    }
                 }
                 if let Some(height) = height {
-                    put(&mut out, "scrollHeight", height);
+                    if block_unknown {
+                        unproven(&mut out, "scrollHeight", &block_unknowns);
+                    } else {
+                        put(&mut out, "scrollHeight", height);
+                    }
                 }
+            }
+            if !unproven_metrics.is_empty() {
+                out.insert(
+                    "unprovenMetrics".to_owned(),
+                    Value::Object(unproven_metrics),
+                );
             }
         }
     }
@@ -5049,1386 +5557,11 @@ fn proven_box_json(
     Value::Object(out)
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct SvgRect {
-    x: f64,
-    y: f64,
-    width: f64,
-    height: f64,
-}
-
-impl SvgRect {
-    fn empty() -> Self {
-        Self {
-            x: 0.0,
-            y: 0.0,
-            width: 0.0,
-            height: 0.0,
-        }
-    }
-
-    fn union(self, other: Self) -> Self {
-        let x = self.x.min(other.x);
-        let y = self.y.min(other.y);
-        let right = (self.x + self.width).max(other.x + other.width);
-        let bottom = (self.y + self.height).max(other.y + other.height);
-        Self {
-            x,
-            y,
-            width: right - x,
-            height: bottom - y,
-        }
-    }
-
-    fn finite(self) -> bool {
-        [self.x, self.y, self.width, self.height]
-            .iter()
-            .all(|value| value.is_finite())
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct SvgMatrix {
-    a: f64,
-    b: f64,
-    c: f64,
-    d: f64,
-    e: f64,
-    f: f64,
-}
-
-impl From<VisualMatrix> for SvgMatrix {
-    fn from(value: VisualMatrix) -> Self {
-        Self {
-            a: value.a,
-            b: value.b,
-            c: value.c,
-            d: value.d,
-            e: value.e,
-            f: value.f,
-        }
-    }
-}
-
-impl SvgMatrix {
-    fn identity() -> Self {
-        Self {
-            a: 1.0,
-            b: 0.0,
-            c: 0.0,
-            d: 1.0,
-            e: 0.0,
-            f: 0.0,
-        }
-    }
-
-    fn multiply(self, rhs: Self) -> Self {
-        Self {
-            a: self.a * rhs.a + self.c * rhs.b,
-            b: self.b * rhs.a + self.d * rhs.b,
-            c: self.a * rhs.c + self.c * rhs.d,
-            d: self.b * rhs.c + self.d * rhs.d,
-            e: self.a * rhs.e + self.c * rhs.f + self.e,
-            f: self.b * rhs.e + self.d * rhs.f + self.f,
-        }
-    }
-
-    fn point(self, x: f64, y: f64) -> (f64, f64) {
-        (
-            self.a * x + self.c * y + self.e,
-            self.b * x + self.d * y + self.f,
-        )
-    }
-
-    fn rect(self, rect: SvgRect) -> Result<SvgRect, String> {
-        // This proof is exact only for axis-aligned affine transforms. Rotation or skew of a
-        // curved shape needs extrema after transformation, which this bounded implementation
-        // does not claim to prove.
-        if self.b.abs() > 1e-12 || self.c.abs() > 1e-12 {
-            return Err("non-axis-aligned SVG transforms are not proven".to_owned());
-        }
-        let points = [
-            self.point(rect.x, rect.y),
-            self.point(rect.x + rect.width, rect.y),
-            self.point(rect.x, rect.y + rect.height),
-            self.point(rect.x + rect.width, rect.y + rect.height),
-        ];
-        let min_x = points
-            .iter()
-            .map(|point| point.0)
-            .reduce(f64::min)
-            .unwrap_or(0.0);
-        let max_x = points
-            .iter()
-            .map(|point| point.0)
-            .reduce(f64::max)
-            .unwrap_or(0.0);
-        let min_y = points
-            .iter()
-            .map(|point| point.1)
-            .reduce(f64::min)
-            .unwrap_or(0.0);
-        let max_y = points
-            .iter()
-            .map(|point| point.1)
-            .reduce(f64::max)
-            .unwrap_or(0.0);
-        Ok(SvgRect {
-            x: min_x,
-            y: min_y,
-            width: max_x - min_x,
-            height: max_y - min_y,
-        })
-    }
-
-    fn finite(self) -> bool {
-        [self.a, self.b, self.c, self.d, self.e, self.f]
-            .iter()
-            .all(|value| value.is_finite())
-    }
-}
-
 fn literal_prop(element: &sm::Element, name: &str) -> Option<String> {
     element
         .props
         .get(name)
         .and_then(|expr| literal_text(std::slice::from_ref(expr)))
-}
-
-fn svg_prop(element: &sm::Element, name: &str) -> Option<String> {
-    literal_prop(element, name).or_else(|| {
-        let snake = name.replace('_', "-");
-        literal_prop(element, &snake)
-    })
-}
-
-fn svg_number_prop(element: &sm::Element, name: &str, fallback: f64) -> Result<f64, String> {
-    let Some(raw) = svg_prop(element, name) else {
-        return Ok(fallback);
-    };
-    let text = raw.trim();
-    let number = text.strip_suffix("px").unwrap_or(text);
-    if number.len() != text.len()
-        || number
-            .chars()
-            .all(|ch| ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.' | 'e' | 'E'))
-    {
-        if let Ok(value) = number.parse::<f64>() {
-            if value.is_finite() {
-                return Ok(value);
-            }
-        }
-    }
-    Err(format!(
-        "SVG attribute {name} is not a proven absolute length"
-    ))
-}
-
-/// A whitespace/comma separated SVG number list. Any other character, or a token that is
-/// not a finite number, makes the whole list unproven (`None`) instead of being skipped:
-/// a browser treats such a value as an error, never as the numbers around the error.
-fn svg_numbers(text: &str) -> Option<Vec<f64>> {
-    let mut out = Vec::new();
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch.is_whitespace() || ch == ',' {
-            continue;
-        }
-        if !(ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.')) {
-            return None;
-        }
-        let mut token = String::from(ch);
-        while let Some(&next) = chars.peek() {
-            if next.is_ascii_digit()
-                || next == '.'
-                || ((next == '-' || next == '+') && matches!(token.chars().last(), Some('e' | 'E')))
-                || ((next == 'e' || next == 'E') && !token.contains(['e', 'E']))
-            {
-                token.push(next);
-                chars.next();
-            } else {
-                break;
-            }
-        }
-        let value = token
-            .parse::<f64>()
-            .ok()
-            .filter(|value| value.is_finite())?;
-        out.push(value);
-    }
-    Some(out)
-}
-
-/// The `viewBox` of an SVG viewport. Absent is `Ok(None)`. A list that does not parse, or a
-/// non-positive width or height (an error or disabled rendering per SVG 2 §8.6), is unproven
-/// rather than silently treated as absent.
-fn svg_view_box(element: &sm::Element) -> Result<Option<(f64, f64, f64, f64)>, String> {
-    let Some(text) = svg_prop(element, "viewBox") else {
-        return Ok(None);
-    };
-    match svg_numbers(&text).as_deref() {
-        Some(&[x, y, width, height]) if width > 0.0 && height > 0.0 => {
-            Ok(Some((x, y, width, height)))
-        }
-        _ => Err("SVG viewBox is not a proven positive rectangle".to_owned()),
-    }
-}
-
-/// SVG 2 §8.2. The default preserveAspectRatio is xMidYMid meet; `none` uses the
-/// independent x/y scales. Only the exact `<align> [meet | slice]` grammar is accepted;
-/// anything else stays unproven rather than guessing the browser's error handling.
-fn svg_viewport_matrix(
-    element: &sm::Element,
-    width: f64,
-    height: f64,
-) -> Result<SvgMatrix, String> {
-    let Some((vb_x, vb_y, vb_width, vb_height)) = svg_view_box(element)? else {
-        return Ok(SvgMatrix::identity());
-    };
-    if width <= 0.0 || height <= 0.0 {
-        return Err("SVG viewport has no positive proven size".to_owned());
-    }
-    let preserve = svg_prop(element, "preserveAspectRatio");
-    let (align, meet_or_slice) = match preserve.as_deref() {
-        None => ("xMidYMid", "meet"),
-        Some(text) => {
-            let parts: Vec<&str> = text.split_whitespace().collect();
-            match parts.as_slice() {
-                [align] => (*align, "meet"),
-                [align, meet_or_slice] => (*align, *meet_or_slice),
-                _ => {
-                    return Err("SVG preserveAspectRatio value is not proven".to_owned());
-                }
-            }
-        }
-    };
-    let (x_align, y_align) = match align {
-        "none" => ("", ""),
-        "xMinYMin" => ("min", "min"),
-        "xMidYMin" => ("mid", "min"),
-        "xMaxYMin" => ("max", "min"),
-        "xMinYMid" => ("min", "mid"),
-        "xMidYMid" => ("mid", "mid"),
-        "xMaxYMid" => ("max", "mid"),
-        "xMinYMax" => ("min", "max"),
-        "xMidYMax" => ("mid", "max"),
-        "xMaxYMax" => ("max", "max"),
-        _ => return Err("SVG preserveAspectRatio alignment is not proven".to_owned()),
-    };
-    let mut sx = width / vb_width;
-    let mut sy = height / vb_height;
-    if align != "none" {
-        if meet_or_slice == "meet" {
-            let scale = sx.min(sy);
-            sx = scale;
-            sy = scale;
-        } else if meet_or_slice == "slice" {
-            let scale = sx.max(sy);
-            sx = scale;
-            sy = scale;
-        } else {
-            return Err("SVG preserveAspectRatio meet/slice value is unsupported".to_owned());
-        }
-    }
-    let mut tx = -vb_x * sx;
-    let mut ty = -vb_y * sy;
-    match x_align {
-        "mid" => tx += (width - vb_width * sx) / 2.0,
-        "max" => tx += width - vb_width * sx,
-        _ => {}
-    }
-    match y_align {
-        "mid" => ty += (height - vb_height * sy) / 2.0,
-        "max" => ty += height - vb_height * sy,
-        _ => {}
-    }
-    Ok(SvgMatrix {
-        a: sx,
-        b: 0.0,
-        c: 0.0,
-        d: sy,
-        e: tx,
-        f: ty,
-    })
-}
-
-fn svg_attribute_transform_matrix(text: &str) -> Result<SvgMatrix, String> {
-    let mut matrix = SvgMatrix::identity();
-    let mut rest = text.trim();
-    while !rest.is_empty() {
-        let open = rest
-            .find('(')
-            .ok_or_else(|| "SVG transform is not a proven function list".to_owned())?;
-        // SVG transform-list function names are matched exactly; an unknown or differently
-        // cased name stays unproven instead of being folded onto a known function.
-        let name = rest[..open].trim();
-        let close = rest[open..]
-            .find(')')
-            .map(|index| open + index)
-            .ok_or_else(|| "SVG transform is not a proven function list".to_owned())?;
-        let values = svg_numbers(&rest[open + 1..close])
-            .ok_or_else(|| "SVG transform arguments are not a proven number list".to_owned())?;
-        let next = match name {
-            "matrix" if values.len() == 6 => SvgMatrix {
-                a: values[0],
-                b: values[1],
-                c: values[2],
-                d: values[3],
-                e: values[4],
-                f: values[5],
-            },
-            "translate" if !values.is_empty() && values.len() <= 2 => SvgMatrix {
-                a: 1.0,
-                b: 0.0,
-                c: 0.0,
-                d: 1.0,
-                e: values[0],
-                f: values.get(1).copied().unwrap_or(0.0),
-            },
-            "scale" if !values.is_empty() && values.len() <= 2 => SvgMatrix {
-                a: values[0],
-                b: 0.0,
-                c: 0.0,
-                d: values.get(1).copied().unwrap_or(values[0]),
-                e: 0.0,
-                f: 0.0,
-            },
-            "rotate" if values.len() == 1 || values.len() == 3 => {
-                let angle = values[0].to_radians();
-                let (sin, cos) = angle.sin_cos();
-                let rotate = SvgMatrix {
-                    a: cos,
-                    b: sin,
-                    c: -sin,
-                    d: cos,
-                    e: 0.0,
-                    f: 0.0,
-                };
-                if values.len() == 3 {
-                    let (cx, cy) = (values[1], values[2]);
-                    SvgMatrix {
-                        a: 1.0,
-                        b: 0.0,
-                        c: 0.0,
-                        d: 1.0,
-                        e: cx,
-                        f: cy,
-                    }
-                    .multiply(rotate)
-                    .multiply(SvgMatrix {
-                        a: 1.0,
-                        b: 0.0,
-                        c: 0.0,
-                        d: 1.0,
-                        e: -cx,
-                        f: -cy,
-                    })
-                } else {
-                    rotate
-                }
-            }
-            _ => return Err(format!("SVG transform function {name} is unsupported")),
-        };
-        if !next.finite() {
-            return Err("SVG transform is not finite".to_owned());
-        }
-        matrix = matrix.multiply(next);
-        rest = rest[close + 1..].trim_start_matches(|ch: char| ch.is_whitespace() || ch == ',');
-    }
-    Ok(matrix)
-}
-
-fn transform_length_px(length: &sm::Length) -> Option<f64> {
-    match length.unit {
-        sm::LengthUnit::Px | sm::LengthUnit::Dp => length.value.is_finite().then_some(length.value),
-        _ => None,
-    }
-}
-
-fn zero_transform_origin(element: &sm::Element) -> bool {
-    [
-        sm::StyleProperty::TransformOriginX,
-        sm::StyleProperty::TransformOriginY,
-    ]
-    .into_iter()
-    .all(|property| {
-        element
-            .style
-            .iter()
-            .filter(|declaration| declaration.property == property)
-            .last()
-            .is_none_or(|declaration| match &declaration.value {
-                sm::StyleValue::Length { value, unit }
-                    if matches!(unit, sm::LengthUnit::Px | sm::LengthUnit::Dp) =>
-                {
-                    *value == 0.0
-                }
-                sm::StyleValue::Number { value } => *value == 0.0,
-                _ => false,
-            })
-    })
-}
-
-/// The cascade's winning CSS transform, limited to pixel translations, scales and rotations
-/// around the SVG default origin. Model operations are stored in paint order (the written
-/// order reversed), so each operation pre-multiplies the accumulated matrix.
-fn svg_css_transform_matrix(
-    operations: &[sm::TransformOperation],
-    element: &sm::Element,
-) -> Result<SvgMatrix, String> {
-    if element.unmodeled_style.iter().any(|unmodeled| {
-        matches!(
-            unmodeled.css_property.as_str(),
-            "transform-box" | "scale" | "rotate" | "translate"
-        )
-    }) {
-        return Err(
-            "independent or reference-box SVG transform properties are not proven".to_owned(),
-        );
-    }
-    let needs_origin = operations
-        .iter()
-        .any(|operation| !matches!(operation, sm::TransformOperation::Translate(_)));
-    if needs_origin && !zero_transform_origin(element) {
-        return Err("SVG transform-origin is not a proven zero length".to_owned());
-    }
-    let mut matrix = SvgMatrix::identity();
-    for operation in operations {
-        let next = match operation {
-            sm::TransformOperation::Translate(translate) => {
-                let x = transform_length_px(&translate.translate.x).ok_or_else(|| {
-                    "SVG transform translate length is not a proven pixel length".to_owned()
-                })?;
-                let y = transform_length_px(&translate.translate.y).ok_or_else(|| {
-                    "SVG transform translate length is not a proven pixel length".to_owned()
-                })?;
-                SvgMatrix {
-                    a: 1.0,
-                    b: 0.0,
-                    c: 0.0,
-                    d: 1.0,
-                    e: x,
-                    f: y,
-                }
-            }
-            sm::TransformOperation::Scale(scale) => SvgMatrix {
-                a: scale.scale.x,
-                b: 0.0,
-                c: 0.0,
-                d: scale.scale.y,
-                e: 0.0,
-                f: 0.0,
-            },
-            sm::TransformOperation::Rotate(rotate) => {
-                let (sin, cos) = rotate.rotate.degrees.to_radians().sin_cos();
-                SvgMatrix {
-                    a: cos,
-                    b: sin,
-                    c: -sin,
-                    d: cos,
-                    e: 0.0,
-                    f: 0.0,
-                }
-            }
-        };
-        if !next.finite() {
-            return Err("SVG transform is not finite".to_owned());
-        }
-        matrix = next.multiply(matrix);
-    }
-    Ok(matrix)
-}
-
-/// Transform list applying to SVG content. The final cascade winner is authoritative: it may
-/// be the presentation attribute itself or an author override. If the winner is the generated
-/// presentation declaration in a syntax the neutral CSS transform subset cannot type, fall back
-/// to the SVG transform-list parser for that same attribute value.
-fn svg_transform_matrix(element: &sm::Element) -> Result<SvgMatrix, String> {
-    let attribute = svg_prop(element, "transform");
-    if let Some(declaration) = element
-        .style
-        .iter()
-        .filter(|declaration| declaration.property == sm::StyleProperty::Transform)
-        .last()
-    {
-        match &declaration.value {
-            sm::StyleValue::Transforms { operations } => {
-                return svg_css_transform_matrix(operations, element);
-            }
-            sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("none") => {
-                return Ok(SvgMatrix::identity());
-            }
-            sm::StyleValue::Unresolved { reason, .. } => {
-                if let Some(raw) = attribute.as_deref() {
-                    if declaration.from.syntax == sm::StyleSyntax::Inline
-                        && declaration.from.text == format!("transform:{raw};")
-                    {
-                        return svg_attribute_transform_matrix(raw);
-                    }
-                }
-                return Err(format!("SVG CSS transform is unproven ({reason})"));
-            }
-            _ => return Err("SVG CSS transform value is unsupported".to_owned()),
-        }
-    }
-    if element.unmodeled_style.iter().any(|unmodeled| {
-        matches!(
-            unmodeled.css_property.as_str(),
-            "transform" | "transform-box" | "scale" | "rotate" | "translate"
-        )
-    }) {
-        return Err("SVG transform CSS evidence is unproven".to_owned());
-    }
-    attribute
-        .as_deref()
-        .map_or_else(|| Ok(SvgMatrix::identity()), svg_attribute_transform_matrix)
-}
-
-fn cubic_at(p0: f64, p1: f64, p2: f64, p3: f64, t: f64) -> f64 {
-    let mt = 1.0 - t;
-    mt * mt * mt * p0 + 3.0 * mt * mt * t * p1 + 3.0 * mt * t * t * p2 + t * t * t * p3
-}
-
-fn quad_at(p0: f64, p1: f64, p2: f64, t: f64) -> f64 {
-    let mt = 1.0 - t;
-    mt * mt * p0 + 2.0 * mt * t * p1 + t * t * p2
-}
-
-fn push_point(points: &mut Vec<(f64, f64)>, x: f64, y: f64) {
-    if x.is_finite() && y.is_finite() {
-        points.push((x, y));
-    }
-}
-
-/// Object bounding box of a path for the exactly representable command subset. Cubic,
-/// quadratic and elliptical-arc extrema are solved exactly rather than approximated from
-/// control points or tessellation (SVG 2 §8.10: control points alone are not the bbox).
-fn svg_path_object_bbox(data: &str) -> Result<Option<SvgRect>, String> {
-    #[derive(Clone, Debug)]
-    enum Token {
-        Command(char),
-        Number(f64),
-        ArcFlag(bool),
-    }
-    let chars: Vec<char> = data.chars().collect();
-    let scan_number = |start: usize| -> Result<(String, usize), String> {
-        let mut index = start;
-        if matches!(chars.get(index), Some('+' | '-')) {
-            index += 1;
-        }
-        let mut digits = 0usize;
-        while chars.get(index).is_some_and(|ch| ch.is_ascii_digit()) {
-            index += 1;
-            digits += 1;
-        }
-        if chars.get(index) == Some(&'.') {
-            index += 1;
-            while chars.get(index).is_some_and(|ch| ch.is_ascii_digit()) {
-                index += 1;
-                digits += 1;
-            }
-        }
-        if digits == 0 {
-            return Err("SVG path data contains an invalid number".to_owned());
-        }
-        if matches!(chars.get(index), Some('e' | 'E')) {
-            let exponent = index;
-            index += 1;
-            if matches!(chars.get(index), Some('+' | '-')) {
-                index += 1;
-            }
-            let exponent_digits = index;
-            while chars.get(index).is_some_and(|ch| ch.is_ascii_digit()) {
-                index += 1;
-            }
-            if index == exponent_digits {
-                return Err("SVG path data contains an invalid number".to_owned());
-            }
-            debug_assert!(index > exponent);
-        }
-        Ok((chars[start..index].iter().collect(), index))
-    };
-    let mut tokens = Vec::new();
-    let mut char_index = 0usize;
-    let mut arc_parameter = None;
-    while char_index < chars.len() {
-        let ch = chars[char_index];
-        if ch.is_whitespace() || ch == ',' {
-            char_index += 1;
-            continue;
-        }
-        if ch.is_ascii_alphabetic() {
-            arc_parameter = matches!(ch, 'A' | 'a').then_some(0_u8);
-            tokens.push(Token::Command(ch));
-            char_index += 1;
-            continue;
-        }
-        if ch.is_ascii_digit() || matches!(ch, '+' | '-' | '.') {
-            // Each seven-parameter arc has two single-character flags. Split
-            // them before scanning a number: even its exponent belongs only
-            // to the coordinate that follows the flags.
-            if let Some(parameter) = &mut arc_parameter {
-                let flag = matches!(*parameter, 3 | 4);
-                *parameter = (*parameter + 1) % 7;
-                if flag {
-                    if !matches!(ch, '0' | '1') {
-                        return Err("SVG elliptical arc flag is not 0 or 1".to_owned());
-                    }
-                    tokens.push(Token::ArcFlag(ch == '1'));
-                    char_index += 1;
-                    continue;
-                }
-            }
-            let (text, next) = scan_number(char_index)?;
-            let number = text
-                .parse::<f64>()
-                .ok()
-                .filter(|number| number.is_finite())
-                .ok_or_else(|| "SVG path data contains an invalid number".to_owned())?;
-            tokens.push(Token::Number(number));
-            char_index = next;
-        } else {
-            return Err("SVG path data contains an unsupported character".to_owned());
-        }
-    }
-    // SVG 2 §9.3.9: path data must begin with a moveto. Anything else is an error whose
-    // partial rendering is not modeled here.
-    if !matches!(tokens.first(), None | Some(Token::Command('M' | 'm'))) {
-        return Err("SVG path data does not begin with a moveto".to_owned());
-    }
-    fn number(tokens: &[Token], index: &mut usize) -> Result<f64, String> {
-        match tokens.get(*index) {
-            Some(Token::Number(value)) => {
-                *index += 1;
-                Ok(*value)
-            }
-            _ => Err("SVG path data ended inside a command".to_owned()),
-        }
-    }
-    fn pair(
-        tokens: &[Token],
-        index: &mut usize,
-        x: f64,
-        y: f64,
-        relative: bool,
-    ) -> Result<(f64, f64), String> {
-        let dx = number(tokens, index)?;
-        let dy = number(tokens, index)?;
-        Ok(if relative { (x + dx, y + dy) } else { (dx, dy) })
-    }
-    fn cubic_parameters(p0: f64, p1: f64, p2: f64, p3: f64) -> Vec<f64> {
-        let a = 3.0 * (-p0 + 3.0 * p1 - 3.0 * p2 + p3);
-        let b = 6.0 * (p0 - 2.0 * p1 + p2);
-        let c = 3.0 * (p1 - p0);
-        let mut roots = Vec::new();
-        if a.abs() < 1e-12 {
-            if b.abs() > 1e-12 {
-                roots.push(-c / b);
-            }
-        } else {
-            let discriminant = b * b - 4.0 * a * c;
-            if discriminant >= 0.0 {
-                let root = discriminant.sqrt();
-                roots.push((-b + root) / (2.0 * a));
-                roots.push((-b - root) / (2.0 * a));
-            }
-        }
-        roots.into_iter().filter(|t| *t > 0.0 && *t < 1.0).collect()
-    }
-    fn push_cubic(
-        points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        x1: f64,
-        y1: f64,
-        x2: f64,
-        y2: f64,
-        x3: f64,
-        y3: f64,
-    ) {
-        push_point(points, x0, y0);
-        push_point(points, x3, y3);
-        for t in cubic_parameters(x0, x1, x2, x3) {
-            push_point(
-                points,
-                cubic_at(x0, x1, x2, x3, t),
-                cubic_at(y0, y1, y2, y3, t),
-            );
-        }
-        for t in cubic_parameters(y0, y1, y2, y3) {
-            push_point(
-                points,
-                cubic_at(x0, x1, x2, x3, t),
-                cubic_at(y0, y1, y2, y3, t),
-            );
-        }
-    }
-    fn push_quadratic(
-        points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        x1: f64,
-        y1: f64,
-        x2: f64,
-        y2: f64,
-    ) {
-        push_point(points, x0, y0);
-        push_point(points, x2, y2);
-        for (p0, p1, p2) in [(x0, x1, x2), (y0, y1, y2)] {
-            let denominator = p0 - 2.0 * p1 + p2;
-            if denominator.abs() <= 1e-12 {
-                continue;
-            }
-            let t = (p0 - p1) / denominator;
-            if t > 0.0 && t < 1.0 {
-                push_point(points, quad_at(x0, x1, x2, t), quad_at(y0, y1, y2, t));
-            }
-        }
-    }
-
-    fn arc_flag(tokens: &[Token], index: &mut usize) -> Result<bool, String> {
-        let Some(Token::ArcFlag(flag)) = tokens.get(*index) else {
-            return Err("SVG path data ended inside an arc command".to_owned());
-        };
-        *index += 1;
-        Ok(*flag)
-    }
-
-    fn arc_point(
-        cx: f64,
-        cy: f64,
-        rx: f64,
-        ry: f64,
-        cos_phi: f64,
-        sin_phi: f64,
-        theta: f64,
-    ) -> (f64, f64) {
-        (
-            cx + rx * cos_phi * theta.cos() - ry * sin_phi * theta.sin(),
-            cy + rx * sin_phi * theta.cos() + ry * cos_phi * theta.sin(),
-        )
-    }
-
-    fn angle_on_arc(theta: f64, start: f64, delta: f64) -> bool {
-        let turns = 2.0 * std::f64::consts::PI;
-        if delta >= 0.0 {
-            (theta - start).rem_euclid(turns) <= delta + 1e-12
-        } else {
-            (start - theta).rem_euclid(turns) <= -delta + 1e-12
-        }
-    }
-
-    /// Endpoint parameterization and exact extrema of an elliptical arc (SVG 1.1 §F.6,
-    /// SVG 2 §8.4.8). The center form makes the x/y extrema the rotated ellipse's axis
-    /// angles; only extrema inside the signed sweep contribute to the object bbox.
-    fn push_arc(
-        points: &mut Vec<(f64, f64)>,
-        x0: f64,
-        y0: f64,
-        rx: f64,
-        ry: f64,
-        rotation: f64,
-        large_arc: bool,
-        sweep: bool,
-        x1: f64,
-        y1: f64,
-    ) -> Result<(), String> {
-        if rx < 0.0 || ry < 0.0 {
-            return Err("SVG elliptical arc has a negative radius".to_owned());
-        }
-        push_point(points, x0, y0);
-        push_point(points, x1, y1);
-        if (x0 - x1).abs() <= f64::EPSILON && (y0 - y1).abs() <= f64::EPSILON {
-            return Ok(());
-        }
-        if rx == 0.0 || ry == 0.0 {
-            return Ok(());
-        }
-        let phi = rotation.to_radians();
-        let (sin_phi, cos_phi) = phi.sin_cos();
-        let dx = (x0 - x1) / 2.0;
-        let dy = (y0 - y1) / 2.0;
-        let x1_prime = cos_phi * dx + sin_phi * dy;
-        let y1_prime = -sin_phi * dx + cos_phi * dy;
-        let mut rx = rx.abs();
-        let mut ry = ry.abs();
-        let lambda = x1_prime * x1_prime / (rx * rx) + y1_prime * y1_prime / (ry * ry);
-        if lambda > 1.0 {
-            let scale = lambda.sqrt();
-            rx *= scale;
-            ry *= scale;
-        }
-        let rx2 = rx * rx;
-        let ry2 = ry * ry;
-        let x1p2 = x1_prime * x1_prime;
-        let y1p2 = y1_prime * y1_prime;
-        let denominator = rx2 * y1p2 + ry2 * x1p2;
-        if denominator <= 0.0 {
-            return Ok(());
-        }
-        let numerator = rx2 * ry2 - rx2 * y1p2 - ry2 * x1p2;
-        let center_scale =
-            if large_arc == sweep { -1.0 } else { 1.0 } * (numerator / denominator).max(0.0).sqrt();
-        let cx_prime = center_scale * rx * y1_prime / ry;
-        let cy_prime = -center_scale * ry * x1_prime / rx;
-        let cx = cos_phi * cx_prime - sin_phi * cy_prime + (x0 + x1) / 2.0;
-        let cy = sin_phi * cx_prime + cos_phi * cy_prime + (y0 + y1) / 2.0;
-        let theta1 = ((y1_prime - cy_prime) / ry).atan2((x1_prime - cx_prime) / rx);
-        let theta2 = ((-y1_prime - cy_prime) / ry).atan2((-x1_prime - cx_prime) / rx);
-        let mut delta = theta2 - theta1;
-        let turns = 2.0 * std::f64::consts::PI;
-        if sweep && delta < 0.0 {
-            delta += turns;
-        } else if !sweep && delta > 0.0 {
-            delta -= turns;
-        }
-        for theta in [
-            (-ry * sin_phi).atan2(rx * cos_phi),
-            (-ry * sin_phi).atan2(rx * cos_phi) + std::f64::consts::PI,
-            (ry * cos_phi).atan2(rx * sin_phi),
-            (ry * cos_phi).atan2(rx * sin_phi) + std::f64::consts::PI,
-        ] {
-            if angle_on_arc(theta, theta1, delta) {
-                let (x, y) = arc_point(cx, cy, rx, ry, cos_phi, sin_phi, theta);
-                push_point(points, x, y);
-            }
-        }
-        Ok(())
-    }
-
-    let mut points = Vec::new();
-    let mut index = 0usize;
-    let mut command: Option<char> = None;
-    let mut x = 0.0;
-    let mut y = 0.0;
-    let mut start_x = 0.0;
-    let mut start_y = 0.0;
-    let mut last_cubic_control: Option<(f64, f64)> = None;
-    let mut last_quad_control: Option<(f64, f64)> = None;
-    while index < tokens.len() {
-        if let Some(Token::Command(next)) = tokens.get(index) {
-            command = Some(*next);
-            index += 1;
-        }
-        let Some(cmd) = command else {
-            return Err("SVG path data has values outside a command".to_owned());
-        };
-        let relative = cmd.is_ascii_lowercase();
-        let upper = cmd.to_ascii_uppercase();
-        if upper == 'Z' {
-            x = start_x;
-            y = start_y;
-            push_point(&mut points, x, y);
-            command = None;
-            last_cubic_control = None;
-            last_quad_control = None;
-            continue;
-        }
-        match upper {
-            'M' | 'L' => {
-                let (nx, ny) = pair(&tokens, &mut index, x, y, relative)?;
-                x = nx;
-                y = ny;
-                push_point(&mut points, x, y);
-                if upper == 'M' {
-                    start_x = x;
-                    start_y = y;
-                    command = Some(if relative { 'l' } else { 'L' });
-                } else {
-                    command = Some(cmd);
-                }
-                last_cubic_control = None;
-                last_quad_control = None;
-            }
-            'H' => {
-                let dx = number(&tokens, &mut index)?;
-                x = if relative { x + dx } else { dx };
-                push_point(&mut points, x, y);
-                command = Some(cmd);
-                last_cubic_control = None;
-                last_quad_control = None;
-            }
-            'V' => {
-                let dy = number(&tokens, &mut index)?;
-                y = if relative { y + dy } else { dy };
-                push_point(&mut points, x, y);
-                command = Some(cmd);
-                last_cubic_control = None;
-                last_quad_control = None;
-            }
-            'C' | 'S' => {
-                let first = if upper == 'S' {
-                    last_cubic_control
-                        .map(|(px, py)| (2.0 * x - px, 2.0 * y - py))
-                        .unwrap_or((x, y))
-                } else {
-                    pair(&tokens, &mut index, x, y, relative)?
-                };
-                let second = pair(&tokens, &mut index, x, y, relative)?;
-                let end = pair(&tokens, &mut index, x, y, relative)?;
-                push_cubic(
-                    &mut points,
-                    x,
-                    y,
-                    first.0,
-                    first.1,
-                    second.0,
-                    second.1,
-                    end.0,
-                    end.1,
-                );
-                x = end.0;
-                y = end.1;
-                last_cubic_control = Some(second);
-                last_quad_control = None;
-                command = Some(cmd);
-            }
-            'Q' | 'T' => {
-                let control = if upper == 'T' {
-                    last_quad_control
-                        .map(|(px, py)| (2.0 * x - px, 2.0 * y - py))
-                        .unwrap_or((x, y))
-                } else {
-                    pair(&tokens, &mut index, x, y, relative)?
-                };
-                let end = pair(&tokens, &mut index, x, y, relative)?;
-                push_quadratic(&mut points, x, y, control.0, control.1, end.0, end.1);
-                x = end.0;
-                y = end.1;
-                last_quad_control = Some(control);
-                last_cubic_control = None;
-                command = Some(cmd);
-            }
-            'A' => {
-                let rx = number(&tokens, &mut index)?;
-                let ry = number(&tokens, &mut index)?;
-                let rotation = number(&tokens, &mut index)?;
-                let large_arc = arc_flag(&tokens, &mut index)?;
-                let sweep = arc_flag(&tokens, &mut index)?;
-                let end = pair(&tokens, &mut index, x, y, relative)?;
-                push_arc(
-                    &mut points,
-                    x,
-                    y,
-                    rx,
-                    ry,
-                    rotation,
-                    large_arc,
-                    sweep,
-                    end.0,
-                    end.1,
-                )?;
-                x = end.0;
-                y = end.1;
-                last_cubic_control = None;
-                last_quad_control = None;
-                command = Some(cmd);
-            }
-            _ => return Err(format!("SVG path command {upper} is unsupported")),
-        }
-    }
-    if points.is_empty() {
-        return Ok(None);
-    }
-    let min_x = points
-        .iter()
-        .map(|point| point.0)
-        .reduce(f64::min)
-        .unwrap_or(0.0);
-    let max_x = points
-        .iter()
-        .map(|point| point.0)
-        .reduce(f64::max)
-        .unwrap_or(0.0);
-    let min_y = points
-        .iter()
-        .map(|point| point.1)
-        .reduce(f64::min)
-        .unwrap_or(0.0);
-    let max_y = points
-        .iter()
-        .map(|point| point.1)
-        .reduce(f64::max)
-        .unwrap_or(0.0);
-    Ok(Some(SvgRect {
-        x: min_x,
-        y: min_y,
-        width: max_x - min_x,
-        height: max_y - min_y,
-    }))
-}
-
-/// SVG 2 geometry properties (`x`, `y`, `width`, `height`, `cx`, `cy`, `r`, `rx`, `ry`, `d`)
-/// are CSS properties whose presentation attribute is only the lowest-precedence author
-/// input. The attribute value is used only when every cascade decision recorded for the
-/// property on this element is that same presentation declaration; an author rule, a style
-/// attribute or a conditional winner leaves the geometry unproven.
-fn svg_geometry_from_attribute(element: &sm::Element, css_property: &str) -> Result<(), String> {
-    let presentation_text =
-        svg_prop(element, css_property).map(|raw| format!("{css_property}:{raw};"));
-    let is_presentation = |syntax: sm::StyleSyntax, text: &str| {
-        syntax == sm::StyleSyntax::Inline && presentation_text.as_deref() == Some(text)
-    };
-    let modeled = match css_property {
-        "width" => Some(sm::StyleProperty::Width),
-        "height" => Some(sm::StyleProperty::Height),
-        _ => None,
-    };
-    let modeled_ok = modeled.is_none_or(|property| {
-        element
-            .style
-            .iter()
-            .filter(|declaration| declaration.property == property)
-            .all(|declaration| {
-                declaration.when.is_none()
-                    && is_presentation(declaration.from.syntax, &declaration.from.text)
-            })
-    });
-    let unmodeled_ok = element
-        .unmodeled_style
-        .iter()
-        .filter(|entry| entry.css_property == css_property)
-        .all(|entry| is_presentation(entry.syntax, &entry.text));
-    if modeled_ok && unmodeled_ok {
-        Ok(())
-    } else {
-        Err(format!(
-            "SVG geometry property {css_property} is decided by CSS, not its attribute"
-        ))
-    }
-}
-
-fn svg_geometry_number(element: &sm::Element, name: &str, fallback: f64) -> Result<f64, String> {
-    svg_geometry_from_attribute(element, name)?;
-    svg_number_prop(element, name, fallback)
-}
-
-fn svg_non_negative(value: f64, name: &str) -> Result<f64, String> {
-    if value < 0.0 {
-        Err(format!("SVG {name} is negative (an error value)"))
-    } else {
-        Ok(value)
-    }
-}
-
-fn svg_primitive_bbox(element: &sm::Element) -> Result<Option<SvgRect>, String> {
-    let tag = element.tag.as_str();
-    match tag {
-        "rect" | "image" => {
-            // `auto` (the initial value) is 0 for a rect but the image's natural size for an
-            // image (SVG 2 §8.12), which this proof does not load.
-            if tag == "image"
-                && (svg_prop(element, "width").is_none() || svg_prop(element, "height").is_none())
-            {
-                return Err("SVG image auto size is not proven".to_owned());
-            }
-            let width = svg_non_negative(svg_geometry_number(element, "width", 0.0)?, "width")?;
-            let height = svg_non_negative(svg_geometry_number(element, "height", 0.0)?, "height")?;
-            Ok(Some(SvgRect {
-                x: svg_geometry_number(element, "x", 0.0)?,
-                y: svg_geometry_number(element, "y", 0.0)?,
-                width,
-                height,
-            }))
-        }
-        "svg" => Err("nested SVG viewport geometry is not proven".to_owned()),
-        "circle" => {
-            let radius = svg_non_negative(svg_geometry_number(element, "r", 0.0)?, "r")?;
-            Ok(Some(SvgRect {
-                x: svg_geometry_number(element, "cx", 0.0)? - radius,
-                y: svg_geometry_number(element, "cy", 0.0)? - radius,
-                width: radius * 2.0,
-                height: radius * 2.0,
-            }))
-        }
-        "ellipse" => {
-            // `auto` for one radius uses the other (SVG 2 §10.4); only explicit pairs are proven.
-            if svg_prop(element, "rx").is_none() || svg_prop(element, "ry").is_none() {
-                return Err("SVG ellipse auto radius is not proven".to_owned());
-            }
-            let rx = svg_non_negative(svg_geometry_number(element, "rx", 0.0)?, "rx")?;
-            let ry = svg_non_negative(svg_geometry_number(element, "ry", 0.0)?, "ry")?;
-            Ok(Some(SvgRect {
-                x: svg_geometry_number(element, "cx", 0.0)? - rx,
-                y: svg_geometry_number(element, "cy", 0.0)? - ry,
-                width: rx * 2.0,
-                height: ry * 2.0,
-            }))
-        }
-        "line" => {
-            let x1 = svg_number_prop(element, "x1", 0.0)?;
-            let y1 = svg_number_prop(element, "y1", 0.0)?;
-            let x2 = svg_number_prop(element, "x2", 0.0)?;
-            let y2 = svg_number_prop(element, "y2", 0.0)?;
-            Ok(Some(SvgRect {
-                x: x1.min(x2),
-                y: y1.min(y2),
-                width: (x2 - x1).abs(),
-                height: (y2 - y1).abs(),
-            }))
-        }
-        "polygon" | "polyline" => {
-            let Some(points_text) = svg_prop(element, "points") else {
-                return Ok(None);
-            };
-            let values = svg_numbers(&points_text)
-                .ok_or_else(|| "SVG points are not a proven number list".to_owned())?;
-            if values.len() % 2 != 0 {
-                return Err("SVG points have an odd coordinate count".to_owned());
-            }
-            if values.is_empty() {
-                return Ok(None);
-            }
-            let mut rect: Option<SvgRect> = None;
-            for pair in values.chunks_exact(2) {
-                let point = SvgRect {
-                    x: pair[0],
-                    y: pair[1],
-                    width: 0.0,
-                    height: 0.0,
-                };
-                rect = Some(rect.map_or(point, |left| left.union(point)));
-            }
-            Ok(rect)
-        }
-        "path" => {
-            svg_geometry_from_attribute(element, "d")?;
-            let Some(data) = svg_prop(element, "d") else {
-                return Ok(None);
-            };
-            svg_path_object_bbox(&data)
-        }
-        "use" => Err("SVG use shadow-tree geometry is not proven".to_owned()),
-        "text" | "tspan" | "textPath" => Err("SVG text geometry is not proven".to_owned()),
-        _ => Err(format!("SVG element {tag} geometry is unsupported")),
-    }
-}
-
-fn svg_never_rendered(tag: &str) -> bool {
-    matches!(
-        tag.to_ascii_lowercase().as_str(),
-        "defs"
-            | "title"
-            | "desc"
-            | "metadata"
-            | "symbol"
-            | "marker"
-            | "pattern"
-            | "clippath"
-            | "mask"
-            | "lineargradient"
-            | "radialgradient"
-            | "stop"
-            | "script"
-            | "style"
-    )
-}
-
-fn svg_container(tag: &str) -> bool {
-    matches!(tag.to_ascii_lowercase().as_str(), "g" | "a" | "svg")
-}
-
-/// SVG 2 §8.10 object bounding boxes, in the element's parent user coordinate system after
-/// the element transform. The boolean says whether the element contributes a rendered object
-/// bounding box to its parent. Never-rendered source elements and empty containers still answer
-/// an empty rect directly, but they do not expand their parent's bbox.
-fn svg_element_bbox_contributed(
-    element: &sm::Element,
-    depth: usize,
-) -> Result<(SvgRect, bool), String> {
-    if depth > 64 {
-        return Err("SVG element nesting exceeds the bounded proof depth".to_owned());
-    }
-    if svg_never_rendered(&element.tag) {
-        let empty = svg_transform_matrix(element)?.rect(SvgRect::empty())?;
-        return Ok((empty, false));
-    }
-    if element.tag.eq_ignore_ascii_case("svg") && depth > 0 {
-        // A nested viewport maps its children through its own x/y and viewBox.
-        return Err("nested SVG viewport geometry is not proven".to_owned());
-    }
-    let mut rect = if svg_container(&element.tag) {
-        None
-    } else {
-        svg_primitive_bbox(element)?
-    };
-    let mut contributes = rect.is_some();
-    if !matches!(element.tag.as_str(), "text" | "tspan" | "textPath") {
-        for child in &element.children {
-            if let sm::Node::Element(child) = child {
-                let (child_rect, child_contributes) =
-                    svg_element_bbox_contributed(child, depth + 1)?;
-                if child_contributes {
-                    // Whether a zero-width or zero-height child box widens its parent's
-                    // union is engine-specific; leave such parents unproven.
-                    if child_rect.width == 0.0 || child_rect.height == 0.0 {
-                        return Err(
-                            "a degenerate SVG child box contribution is not proven".to_owned()
-                        );
-                    }
-                    rect = Some(rect.map_or(child_rect, |left| left.union(child_rect)));
-                    contributes = true;
-                }
-            }
-        }
-    }
-    let rect = rect.unwrap_or_else(SvgRect::empty);
-    Ok((svg_transform_matrix(element)?.rect(rect)?, contributes))
-}
-
-fn svg_element_bbox(element: &sm::Element, depth: usize) -> Result<SvgRect, String> {
-    svg_element_bbox_contributed(element, depth).map(|(rect, _)| rect)
-}
-
-fn svg_element_display_none(element: &sm::Element) -> Result<bool, String> {
-    let Some(declaration) = element
-        .style
-        .iter()
-        .filter(|declaration| declaration.property == sm::StyleProperty::Display)
-        .last()
-    else {
-        return Ok(false);
-    };
-    match &declaration.value {
-        sm::StyleValue::Keyword { value } => Ok(value.eq_ignore_ascii_case("none")),
-        sm::StyleValue::Unresolved { reason, .. } => {
-            Err(format!("SVG display is unproven ({reason})"))
-        }
-        _ => Err("SVG display value is unsupported".to_owned()),
-    }
-}
-
-fn svg_measurement_json(rect: SvgRect) -> Value {
-    json!({
-        "hidden": false,
-        "x": rect.x,
-        "y": rect.y,
-        "width": rect.width,
-        "height": rect.height,
-        // SVG attribute transforms are already part of this rect. Reporting the same visual
-        // rect keeps the worker from treating a proven SVG transform as an unknown CSS transform.
-        "visualStatus": "known",
-        "visualX": rect.x,
-        "visualY": rect.y,
-        "visualWidth": rect.width,
-        "visualHeight": rect.height,
-    })
-}
-
-/// Answer one SVG-content measurement from the proven CSS box of its outermost inline SVG
-/// viewport. Only the outermost viewport is proven here; nested viewport negotiation is a
-/// separate SVG layout problem and stays unknown.
-fn svg_ancestor_transform_matrix(
-    ctx: &Context<'_>,
-    entry_parent: Option<String>,
-    viewport_id: &str,
-) -> Result<SvgMatrix, String> {
-    let mut total = SvgMatrix::identity();
-    let mut current = entry_parent;
-    while let Some(candidate) = current {
-        if candidate == viewport_id {
-            return Ok(total);
-        }
-        let Some(entry) = ctx.elements.get(&candidate) else {
-            return Err("SVG ancestor is not in the settled model".to_owned());
-        };
-        total = svg_transform_matrix(&entry.element)?.multiply(total);
-        current = entry.parent.clone();
-    }
-    Err("SVG content has no SVG viewport".to_owned())
-}
-
-fn svg_measurement(
-    ctx: &mut Context<'_>,
-    id: &str,
-    visuals: &BTreeMap<String, Option<VisualRect>>,
-) -> Result<Option<Value>, String> {
-    let Some(entry) = ctx.elements.get(id) else {
-        return Err("element is not in the settled model".to_owned());
-    };
-    let entry_element = entry.element.clone();
-    let entry_parent = entry.parent.clone();
-    let mut hidden_ancestor =
-        svg_never_rendered(&entry_element.tag) || svg_element_display_none(&entry_element)?;
-    let mut hidden_current = entry_parent.clone();
-    while let Some(candidate) = hidden_current {
-        let Some(parent_entry) = ctx.elements.get(&candidate) else {
-            break;
-        };
-        hidden_ancestor = hidden_ancestor
-            || svg_never_rendered(&parent_entry.element.tag)
-            || svg_element_display_none(&parent_entry.element)?;
-        hidden_current = parent_entry.parent.clone();
-    }
-    if hidden_ancestor {
-        return Ok(Some(hidden_box_json()));
-    }
-    let mut viewport = None;
-    let mut current = entry_parent.clone();
-    while let Some(candidate) = current {
-        let Some(parent_entry) = ctx.elements.get(&candidate) else {
-            break;
-        };
-        if parent_entry.element.tag.eq_ignore_ascii_case("svg") {
-            viewport = Some(candidate);
-            break;
-        }
-        current = parent_entry.parent.clone();
-    }
-    let Some(viewport_id) = viewport else {
-        return Err("SVG content has no SVG viewport".to_owned());
-    };
-    let Some(viewport_entry) = ctx.elements.get(&viewport_id) else {
-        return Err("SVG viewport is not in the settled model".to_owned());
-    };
-    let viewport_inside_svg = viewport_entry.inside_svg;
-    let viewport_element = viewport_entry.element.clone();
-    if viewport_inside_svg || entry_element.tag.eq_ignore_ascii_case("svg") {
-        return Err("nested SVG viewport geometry is not proven".to_owned());
-    }
-    if !matches!(ctx.proof(&viewport_id), Proof::Proven) {
-        return Err("the outer SVG viewport box is unproven".to_owned());
-    }
-    let Some(viewport_box) = ctx.boxes.get(&viewport_id).copied() else {
-        return Err("the outer SVG viewport was not laid out".to_owned());
-    };
-    let viewport_width = (viewport_box.width
-        - viewport_box.border.left
-        - viewport_box.border.right
-        - viewport_box.padding.left
-        - viewport_box.padding.right)
-        .max(0.0);
-    let viewport_height = (viewport_box.height
-        - viewport_box.border.top
-        - viewport_box.border.bottom
-        - viewport_box.padding.top
-        - viewport_box.padding.bottom)
-        .max(0.0);
-    let view_matrix = svg_viewport_matrix(&viewport_element, viewport_width, viewport_height)?;
-    let local = svg_element_bbox(&entry_element, 0)?;
-    let ancestors = svg_ancestor_transform_matrix(ctx, entry_parent.clone(), &viewport_id)?;
-    let in_viewport = ancestors.rect(local)?;
-    let rect = view_matrix.rect(in_viewport)?;
-    if !rect.finite() {
-        return Err("SVG bounding box is not finite".to_owned());
-    }
-    let Some(visual) = visuals.get(&viewport_id).copied().flatten() else {
-        return Err("the outer SVG viewport visual transform is unproven".to_owned());
-    };
-    let Some(world) = visual.matrix.map(SvgMatrix::from) else {
-        return Err("the outer SVG viewport visual transform is unproven".to_owned());
-    };
-    let content_rect = SvgRect {
-        x: viewport_box.border.left + viewport_box.padding.left + rect.x,
-        y: viewport_box.border.top + viewport_box.padding.top + rect.y,
-        width: rect.width,
-        height: rect.height,
-    };
-    let rect = world.rect(content_rect)?;
-    if !rect.finite() {
-        return Err("transformed SVG bounding box is not finite".to_owned());
-    }
-    Ok(Some(svg_measurement_json(rect)))
 }
 
 /// Postorder positive evidence for inherited `quotes`: whether generated quote
@@ -6502,11 +5635,13 @@ fn measurement_context<'a>(
         quote_content_elements: index.quote_content_elements,
         quote_content_unknown: index.quote_content_unknown,
         quote_content_subtree: BTreeMap::new(),
+        container_query_effects_accounted: index.container_query_effects_accounted,
         container_query_names: cascade.and_then(|table| {
             table.unknown_sheets.is_empty().then(|| {
                 table
                     .rules
                     .iter()
+                    .filter(|rule| container_rule_may_affect_layout(rule))
                     .flat_map(|rule| rule.containers.iter())
                     .filter_map(|condition| condition.name.clone())
                     .collect()
@@ -6582,7 +5717,7 @@ pub(crate) fn measurement_boxes(
         }
         let inside_svg = ctx.elements.get(&id).is_some_and(|entry| entry.inside_svg);
         if inside_svg {
-            match svg_measurement(&mut ctx, &id, visuals) {
+            match svg::svg_measurement(&mut ctx, &id, visuals) {
                 Ok(Some(value)) => {
                     boxes.insert(xpath, value);
                     continue;
@@ -6659,6 +5794,10 @@ pub(crate) fn measurement_boxes(
 
 #[cfg(test)]
 mod tests {
+    use super::svg::{
+        SvgRect, svg_attribute_transform_matrix, svg_element_bbox, svg_numbers,
+        svg_path_object_bbox, svg_viewport_matrix,
+    };
     use super::*;
 
     #[test]
@@ -6700,7 +5839,10 @@ mod tests {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            marker: None,
+            omitted_component_ancestors: Vec::new(),
             children,
+            shadow_root: None,
             location: location(),
         }
     }
@@ -6799,6 +5941,7 @@ mod tests {
             quote_content_unknown: false,
             quote_content_subtree: BTreeMap::new(),
             container_query_names: None,
+            container_query_effects_accounted: false,
             size_containment_excluded: false,
             query_containers: BTreeSet::new(),
             local_proofs: BTreeMap::new(),
@@ -6836,81 +5979,67 @@ mod tests {
     }
 
     #[test]
-    fn container_width_proof_accounts_for_classic_scrollbar_gutters() {
-        let case = |x: Option<&str>, y: Option<&str>, gutter: Option<&str>, width: Option<&str>| {
-            let mut target = element("target", "div", vec![]);
-            for (property, value) in [
-                (sm::StyleProperty::OverflowX, x),
-                (sm::StyleProperty::OverflowY, y),
-            ] {
-                if let Some(value) = value {
-                    keyword_style(
-                        &mut target,
-                        property,
-                        match property {
-                            sm::StyleProperty::OverflowX => "overflow-x",
-                            _ => "overflow-y",
-                        },
-                        value,
-                    );
-                }
-            }
-            for (property, value) in [("scrollbar-gutter", gutter), ("scrollbar-width", width)] {
-                if let Some(value) = value {
-                    add_unmodeled(
-                        &mut target,
-                        property,
-                        &format!("{property}:{value}"),
-                        sm::StyleSyntax::Stylesheet,
-                        None,
-                    );
-                }
-            }
-            classic_scrollbar_may_consume_inline_width(&target)
+    fn preformatted_inline_proof_accepts_inapplicable_inherited_declarations() {
+        // Inherited properties materialize on every element as computed winners,
+        // including `border-spacing` and `caption-side`, which apply only to table
+        // and table-caption boxes, and the list-style properties, which apply only
+        // to list items. A plain inline box is never any of those, so carrying the
+        // declaration cannot change the line height.
+        let zero = sm::LengthExpressionNode::Dimension {
+            value: 0.0,
+            unit: sm::LengthUnit::Px,
         };
-
+        let declaration =
+            |property: sm::StyleProperty, value: sm::StyleValue| sm::StyleDeclaration {
+                important: None,
+                property,
+                value,
+                when: None,
+                provenance: None,
+                cascade: None,
+                font_size_evidence: None,
+                from: sm::StyleSource {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: "test".to_owned(),
+                    location: location(),
+                },
+            };
+        for (property, value) in [
+            (
+                sm::StyleProperty::BorderSpacing,
+                sm::StyleValue::BorderSpacing {
+                    horizontal: zero.clone(),
+                    vertical: zero.clone(),
+                },
+            ),
+            (
+                sm::StyleProperty::CaptionSide,
+                sm::StyleValue::Keyword {
+                    value: "top".to_owned(),
+                },
+            ),
+            (
+                sm::StyleProperty::ListStyleType,
+                sm::StyleValue::Keyword {
+                    value: "disc".to_owned(),
+                },
+            ),
+        ] {
+            assert!(
+                plain_inline_height_neutral_declaration(&declaration(property, value)),
+                "{property:?} is inapplicable to a plain inline box"
+            );
+        }
         assert!(
-            !case(None, None, None, None),
-            "the initial overflow pair is visible"
+            !plain_inline_height_neutral_declaration(&declaration(
+                sm::StyleProperty::Height,
+                sm::StyleValue::Length {
+                    value: 10.0,
+                    unit: sm::LengthUnit::Px,
+                },
+            )),
+            "an applicable geometry declaration still rejects"
         );
-        assert!(case(None, Some("scroll"), None, None));
-        assert!(case(None, Some("overlay"), None, None));
-        assert!(
-            case(Some("auto"), Some("visible"), None, None),
-            "a scrollable x axis computes visible y to auto"
-        );
-        assert!(
-            !case(Some("clip"), Some("visible"), None, None),
-            "clip is not scrollable and does not convert the other axis"
-        );
-        assert!(case(None, Some("hidden"), Some("stable"), None));
-        assert!(!case(None, Some("hidden"), Some("auto"), None));
-        assert!(!case(None, Some("visible"), Some("stable"), None));
-        assert!(
-            !case(None, Some("scroll"), None, Some("none")),
-            "scrollbar-width:none proves that no gutter is present"
-        );
-
-        let mut ambiguous = element("target", "div", vec![]);
-        add_unmodeled(
-            &mut ambiguous,
-            "scrollbar-gutter",
-            "scrollbar-gutter:auto",
-            sm::StyleSyntax::Stylesheet,
-            None,
-        );
-        let duplicate = ambiguous.unmodeled_style[0].clone();
-        ambiguous.unmodeled_style.push(duplicate);
-        assert!(classic_scrollbar_may_consume_inline_width(&ambiguous));
-
-        let mut invalid = element("target", "div", vec![]);
-        keyword_style(
-            &mut invalid,
-            sm::StyleProperty::OverflowY,
-            "overflow-y",
-            "bogus",
-        );
-        assert!(classic_scrollbar_may_consume_inline_width(&invalid));
     }
 
     #[test]
@@ -6938,6 +6067,44 @@ mod tests {
             assert!(
                 own_geometry_unknowns(&target, None, false, &ignored, false).is_empty(),
                 "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn container_shorthand_names_are_compared_with_layout_query_names() {
+        for (text, substituted, query, expected) in [
+            ("container:panel/inline-size;", None, "other", true),
+            ("container:panel/inline-size;", None, "panel", false),
+            ("container:none/inline-size;", None, "panel", true),
+            ("container-name:panel;", None, "other", true),
+            ("container-name:panel;", None, "panel", false),
+            (
+                "container:var(--names);",
+                Some("panel/inline-size"),
+                "other",
+                true,
+            ),
+        ] {
+            let mut target = element("target", "div", vec![]);
+            add_unmodeled(
+                &mut target,
+                "container-name",
+                text,
+                sm::StyleSyntax::Stylesheet,
+                substituted.map(str::to_owned),
+            );
+            let root = sm::Node::Element(target);
+            let facts = LayoutFacts::new();
+            let mut ctx = dependency_context(&root, &facts);
+            ctx.container_query_names = Some(BTreeSet::from([query.to_owned()]));
+            let sm::Node::Element(target) = &root else {
+                panic!("test root must be an element")
+            };
+            assert_eq!(
+                ctx.container_name_cannot_select_query(target),
+                expected,
+                "{text} {substituted:?} {query}"
             );
         }
     }
@@ -7135,8 +6302,10 @@ mod tests {
             height,
             border: Default::default(),
             padding: Default::default(),
+            scrollbar: Default::default(),
             unresolved: Vec::new(),
             block_ellipsis: None,
+            inline_ellipses: Vec::new(),
             text_lines: Vec::new(),
             children,
         }
@@ -7164,6 +6333,430 @@ mod tests {
                 f: y,
             }),
         }
+    }
+
+    fn scrollbar_measurement_fixture(unresolved: bool) -> (Map<String, Value>, Vec<Value>) {
+        scrollbar_measurement_fixture_with_edges(
+            unresolved,
+            dui_layout::EdgeSizes {
+                left: 0.0,
+                top: 0.0,
+                right: 15.0,
+                bottom: 15.0,
+            },
+        )
+    }
+
+    fn scrollbar_measurement_fixture_with_edges(
+        unresolved: bool,
+        scrollbar: dui_layout::EdgeSizes,
+    ) -> (Map<String, Value>, Vec<Value>) {
+        let mut target = element("target", "div", vec![]);
+        xpath(&mut target, "/html[1]/body[1]/div[1]");
+        let mut body = element("body", "body", vec![sm::Node::Element(target)]);
+        xpath(&mut body, "/html[1]/body[1]");
+        let mut html = element("html", "html", vec![sm::Node::Element(body)]);
+        xpath(&mut html, "/html[1]");
+        let root = sm::Node::Element(html);
+
+        let mut target_box = test_box("target", "div", 20.0, 30.0, 142.0, 134.0, vec![]);
+        target_box.border = dui_layout::EdgeSizes {
+            left: 9.0,
+            top: 3.0,
+            right: 5.0,
+            bottom: 7.0,
+        };
+        target_box.padding = dui_layout::EdgeSizes {
+            left: 16.0,
+            top: 10.0,
+            right: 12.0,
+            bottom: 14.0,
+        };
+        target_box.scrollbar = scrollbar;
+        // Unproven classic scroll-indicator space is axis-scoped fact evidence, never a
+        // whole-box unresolved entry: the outer border box does not depend on it.
+        let axis_unknowns = if unresolved {
+            vec!["scrollbarWidth: scrollbar type is not proven by the environment".to_owned()]
+        } else {
+            Vec::new()
+        };
+        let body_box = test_box("body", "body", 0.0, 0.0, 200.0, 200.0, vec![target_box]);
+        let html_box = test_box("html", "html", 0.0, 0.0, 200.0, 200.0, vec![body_box]);
+        let tree = BoxTree {
+            component: "root".to_owned(),
+            viewport: dui_layout::Size2 {
+                width: 200.0,
+                height: 200.0,
+            },
+            root: html_box,
+        };
+        // The gutter evidence only applies to scroll containers, so the fixture target
+        // is one: both overflow axes sit in the scrolling keywords.
+        let facts = LayoutFacts::from([
+            ("html".into(), fact("block")),
+            ("body".into(), fact("block")),
+            (
+                "target".into(),
+                NodeLayoutFacts {
+                    display: Some("block".to_owned()),
+                    overflow_x: Some("auto".to_owned()),
+                    overflow_y: Some("auto".to_owned()),
+                    scrollbar_inline_unknowns: axis_unknowns.clone(),
+                    scrollbar_block_unknowns: axis_unknowns.clone(),
+                    ..Default::default()
+                },
+            ),
+        ]);
+        measurement_boxes(
+            measurement_elements_with_report(&root, None, None, None),
+            &tree,
+            &facts,
+            &Default::default(),
+            true,
+            None,
+            &Default::default(),
+        )
+    }
+
+    #[test]
+    fn proven_scrollbar_gutters_reduce_client_and_resize_measurements() {
+        let (boxes, unresolved) = scrollbar_measurement_fixture(false);
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["clientWidth"], json!(113.0), "{target:#?}");
+        assert_eq!(target["clientHeight"], json!(109.0), "{target:#?}");
+        assert_eq!(target["clientLeft"], json!(9.0), "{target:#?}");
+        assert_eq!(target["clientTop"], json!(3.0), "{target:#?}");
+        assert_eq!(target["resize"]["contentWidth"], json!(85.0), "{target:#?}");
+        assert_eq!(
+            target["resize"]["contentHeight"],
+            json!(85.0),
+            "{target:#?}"
+        );
+    }
+
+    #[test]
+    fn unproven_scrollbar_gutter_scopes_to_content_box_measurements() {
+        let (boxes, unresolved) = scrollbar_measurement_fixture(true);
+        // The outer border box and every metric that does not depend on the content-box
+        // size stay proven; only the axis-affected content-box measurements are unknown.
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["offsetWidth"], json!(142.0), "{target:#?}");
+        assert_eq!(target["offsetHeight"], json!(134.0), "{target:#?}");
+        assert_eq!(target["width"], json!(142.0), "{target:#?}");
+        assert_eq!(target["height"], json!(134.0), "{target:#?}");
+        assert!(target.get("clientWidth").is_none(), "{target:#?}");
+        assert!(target.get("clientHeight").is_none(), "{target:#?}");
+        for metric in ["clientWidth", "clientHeight"] {
+            let reasons = &target["unprovenMetrics"][metric];
+            assert!(
+                reasons.as_array().is_some_and(|reasons| {
+                    reasons.iter().any(|reason| {
+                        reason
+                            .as_str()
+                            .is_some_and(|reason| reason.contains("scrollbar type is not proven"))
+                    })
+                }),
+                "{metric}: {target:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn proven_left_scrollbar_gutter_counts_in_client_left() {
+        let (boxes, unresolved) = scrollbar_measurement_fixture_with_edges(
+            false,
+            dui_layout::EdgeSizes {
+                left: 15.0,
+                top: 0.0,
+                right: 15.0,
+                bottom: 0.0,
+            },
+        );
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        let target = &boxes["/html[1]/body[1]/div[1]"];
+        assert_eq!(target["clientLeft"], json!(24.0), "{target:#?}");
+        assert_eq!(target["clientWidth"], json!(98.0), "{target:#?}");
+        assert_eq!(target["resize"]["contentWidth"], json!(70.0), "{target:#?}");
+        assert_eq!(
+            target["resize"]["contentHeight"],
+            json!(100.0),
+            "{target:#?}"
+        );
+    }
+
+    /// The seven scroll containers of the committed `1585.html` probe page, mirrored
+    /// exactly: three overflowing `overflow: scroll` containers at each `scrollbar-width`
+    /// keyword, three `overflow: hidden` containers at each `scrollbar-gutter` value, and
+    /// one overflowing pair-colored container, in the probe page's document order.
+    /// Positions and xpaths follow the page's own structure so the committed Chrome
+    /// reference values compare element for element. The gutter cases use `hidden` so
+    /// presence follows the computed style alone (per css-overflow-3 the gutter is
+    /// present for `hidden`+`stable`, absent for `hidden`+`auto`): content-overflow
+    /// dependent presence is reported unknown by design and cannot carry reference
+    /// geometry.
+    fn scrollbar_chrome_probe_model(environment: sm::ScrollbarEnvironment) -> sm::SourceModel {
+        use sm::StyleProperty as P;
+        let mut body_children = Vec::new();
+        for (index, (id, overflow, width, gutter, pair, percent_child)) in [
+            ("wauto", "scroll", Some("auto"), None, false, false),
+            ("wthin", "scroll", Some("thin"), None, false, false),
+            ("wnone", "scroll", Some("none"), None, false, false),
+            ("gauto", "hidden", None, Some("auto"), false, true),
+            ("gstable", "hidden", None, Some("stable"), false, true),
+            (
+                "gboth",
+                "hidden",
+                None,
+                Some("stable both-edges"),
+                false,
+                true,
+            ),
+            ("colorpair", "scroll", Some("auto"), None, true, false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let container_xpath = format!("/html[1]/body[1]/div[{}]", index + 1);
+            let mut child = element(&format!("{id}-child"), "div", vec![]);
+            xpath(&mut child, &format!("{container_xpath}/div[1]"));
+            px_style(
+                &mut child,
+                P::Height,
+                if percent_child { 20.0 } else { 120.0 },
+            );
+            if percent_child {
+                child.style.push(sm::StyleDeclaration {
+                    important: None,
+                    property: P::Width,
+                    value: sm::StyleValue::Length {
+                        value: 100.0,
+                        unit: sm::LengthUnit::Percent,
+                    },
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: sm::StyleSource {
+                        syntax: sm::StyleSyntax::Inline,
+                        text: "width:100%".to_owned(),
+                        location: location(),
+                    },
+                });
+            } else {
+                px_style(&mut child, P::Width, 140.0);
+            }
+            let mut container = element(id, "div", vec![sm::Node::Element(child)]);
+            xpath(&mut container, &container_xpath);
+            px_style(&mut container, P::Width, 100.0);
+            px_style(&mut container, P::Height, 100.0);
+            keyword_style(&mut container, P::OverflowX, "overflow-x", overflow);
+            keyword_style(&mut container, P::OverflowY, "overflow-y", overflow);
+            keyword_style(&mut container, P::Position, "position", "relative");
+            if let Some(width) = width {
+                keyword_style(&mut container, P::ScrollbarWidth, "scrollbar-width", width);
+            }
+            if let Some(gutter) = gutter {
+                keyword_style(
+                    &mut container,
+                    P::ScrollbarGutter,
+                    "scrollbar-gutter",
+                    gutter,
+                );
+            }
+            if pair {
+                container.style.push(sm::StyleDeclaration {
+                    important: None,
+                    property: P::ScrollbarColor,
+                    value: sm::StyleValue::ScrollbarColor {
+                        thumb: "#ff0000".to_owned(),
+                        thumb_css: Some("rgb(255,0,0)".to_owned()),
+                        track: "#0000ff".to_owned(),
+                        track_css: Some("rgb(0,0,255)".to_owned()),
+                    },
+                    when: None,
+                    provenance: None,
+                    cascade: None,
+                    font_size_evidence: None,
+                    from: sm::StyleSource {
+                        syntax: sm::StyleSyntax::Inline,
+                        text: "scrollbar-color:rgb(255,0,0) rgb(0,0,255)".to_owned(),
+                        location: location(),
+                    },
+                });
+            }
+            body_children.push(sm::Node::Element(container));
+        }
+        let mut body = element("body", "body", body_children);
+        xpath(&mut body, "/html[1]/body[1]");
+        // The probe page zeroes the body margin; every other box keeps initial values.
+        px_style(&mut body, P::MarginTop, 0.0);
+        px_style(&mut body, P::MarginBottom, 0.0);
+        px_style(&mut body, P::MarginStart, 0.0);
+        px_style(&mut body, P::MarginEnd, 0.0);
+        let mut html = element("html", "html", vec![sm::Node::Element(body)]);
+        xpath(&mut html, "/html[1]");
+        sm::SourceModel {
+            schema_version: sm::SCHEMA_VERSION,
+            extractor: sm::Extractor {
+                name: "scrollbar-chrome-fixture".to_owned(),
+                version: "0".to_owned(),
+            },
+            files: Vec::new(),
+            screens: Vec::new(),
+            components: vec![sm::Component {
+                id: "probe".to_owned(),
+                name: "Scrollbar probe".to_owned(),
+                location: location(),
+                slots: Vec::new(),
+                root: sm::Node::Element(html),
+            }],
+            document_style: None,
+            built_css_cascade: None,
+            motion: Vec::new(),
+            item_schemas: Vec::new(),
+            session_reads: Vec::new(),
+            session_writes: Vec::new(),
+            fetch_reads: Vec::new(),
+            tokens: Vec::new(),
+            edges: Vec::new(),
+            redirect_edges: Vec::new(),
+            diagnostics: Vec::new(),
+            mock_values: Vec::new(),
+            viewport_values: Vec::new(),
+            document_ancestry: Vec::new(),
+            environment: Some(sm::ExpansionEnvironment {
+                language: Some("en-US".to_owned()),
+                language_source: sm::LanguageSource::State,
+                font_minimums: None,
+                scrollbar: Some(environment),
+            }),
+            executed_document: None,
+        }
+    }
+
+    fn assert_reference_close(actual: &Value, expected: f64, label: String) {
+        let value = actual.as_f64().unwrap_or(f64::NAN);
+        assert!(
+            (value - expected).abs() < 0.01,
+            "{label}: expected {expected}, got {actual}"
+        );
+    }
+
+    /// Lays out the mirrored probe model under one scroll-indicator environment and
+    /// compares every container's measurement reads and child geometry with the committed
+    /// Chrome reference values of that configuration.
+    fn assert_scrollbar_chrome_reference(
+        reference_json: &str,
+        environment: sm::ScrollbarEnvironment,
+    ) {
+        let reference: Value = serde_json::from_str(reference_json).expect("reference json");
+        let model = scrollbar_chrome_probe_model(environment);
+        let input = dui_layout::LayoutInput {
+            component: "probe".to_owned(),
+            width: 800.0,
+            height: 600.0,
+            root_font_size: None,
+            font_scale: None,
+            color_scheme: None,
+            zoom: None,
+        };
+        let mut measurer = dui_layout::DeterministicTextMeasurer::default();
+        let (tree, facts) = dui_layout::layout_model_with_facts(&model, &input, &mut measurer)
+            .expect("scrollbar probe layout");
+        let elements =
+            measurement_elements_with_report(&model.components[0].root, None, None, None);
+        let (boxes, unresolved) = measurement_boxes(
+            elements,
+            &tree,
+            &facts,
+            &Default::default(),
+            true,
+            None,
+            &Default::default(),
+        );
+        assert!(unresolved.is_empty(), "{unresolved:#?}");
+        let order = [
+            "wauto",
+            "wthin",
+            "wnone",
+            "gauto",
+            "gstable",
+            "gboth",
+            "colorpair",
+        ];
+        let containers = reference["containers"].as_object().expect("containers");
+        for (index, id) in order.into_iter().enumerate() {
+            let expected = &containers[id];
+            let container_xpath = format!("/html[1]/body[1]/div[{}]", index + 1);
+            let child_xpath = format!("{container_xpath}/div[1]");
+            let container = &boxes[&container_xpath];
+            let child = &boxes[&child_xpath];
+            for key in [
+                "clientWidth",
+                "clientHeight",
+                "clientLeft",
+                "clientTop",
+                "offsetWidth",
+                "offsetHeight",
+                "scrollWidth",
+                "scrollHeight",
+            ] {
+                assert_reference_close(
+                    &container[key],
+                    expected[key].as_f64().expect("reference number"),
+                    format!("{id} {key}"),
+                );
+            }
+            assert_reference_close(
+                &child["offsetWidth"],
+                expected["childWidth"].as_f64().expect("reference number"),
+                format!("{id} childWidth"),
+            );
+            assert_reference_close(
+                &child["offsetHeight"],
+                expected["childHeight"].as_f64().expect("reference number"),
+                format!("{id} childHeight"),
+            );
+            assert_reference_close(
+                &child["offsetLeft"],
+                expected["childX"].as_f64().expect("reference number"),
+                format!("{id} childX"),
+            );
+            assert_reference_close(
+                &child["offsetTop"],
+                expected["childY"].as_f64().expect("reference number"),
+                format!("{id} childY"),
+            );
+        }
+    }
+
+    /// The classic configuration reserves proven thickness: `auto` 15px and `thin` 11px
+    /// on the probed platform build, recorded in the committed reference data.
+    #[test]
+    fn chrome_reference_scrollbar_geometry_and_reads_match_classic() {
+        assert_scrollbar_chrome_reference(
+            include_str!("../tests/fixtures/chrome-facts/1585.classic.chrome.json"),
+            sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Classic,
+                auto_thickness: Some(15.0),
+                thin_thickness: Some(11.0),
+            },
+        );
+    }
+
+    /// Overlay scroll indicators reserve no space at any width or gutter value.
+    #[test]
+    fn chrome_reference_scrollbar_geometry_and_reads_match_overlay() {
+        assert_scrollbar_chrome_reference(
+            include_str!("../tests/fixtures/chrome-facts/1585.overlay.chrome.json"),
+            sm::ScrollbarEnvironment {
+                kind: sm::ScrollbarType::Overlay,
+                auto_thickness: None,
+                thin_thickness: None,
+            },
+        );
     }
 
     #[test]
@@ -7717,10 +7310,10 @@ mod tests {
     }
 
     #[test]
-    fn svg_clipped_viewport_stroke_keeps_unknown_shapes_unproven() {
-        let mut nested = element("nested", "svg", Vec::new());
-        xpath(&mut nested, "/svg[1]/svg[1]");
-        let mut svg = element("svg", "svg", vec![sm::Node::Element(nested)]);
+    fn svg_stroke_paint_does_not_block_viewport_boxes() {
+        let mut unproven = element("unproven", "switch", Vec::new());
+        xpath(&mut unproven, "/svg[1]/switch[1]");
+        let mut svg = element("svg", "svg", vec![sm::Node::Element(unproven)]);
         for (property, name) in [
             (sm::StyleProperty::Width, "width"),
             (sm::StyleProperty::Height, "height"),
@@ -7767,8 +7360,8 @@ mod tests {
         let (boxes, unresolved) = viewport_fixture(svg.clone());
         assert_eq!(metric(&boxes["/svg[1]"], "width"), 100.0);
         assert!(boxes["/svg[1]"].get("scrollWidth").is_none());
-        assert!(!boxes.contains_key("/svg[1]/svg[1]"));
-        assert_eq!(unresolved[0]["xpath"], "/svg[1]/svg[1]");
+        assert!(!boxes.contains_key("/svg[1]/switch[1]"));
+        assert_eq!(unresolved[0]["xpath"], "/svg[1]/switch[1]");
         let mut transformed = svg.clone();
         transformed.unmodeled_style.push(sm::UnmodeledStyle {
             substituted_value: None,
@@ -7789,7 +7382,7 @@ mod tests {
             let mut incomplete = svg.clone();
             incomplete.style.retain(|style| style.property != missing);
             assert!(
-                !viewport_fixture(incomplete).0.contains_key("/svg[1]"),
+                viewport_fixture(incomplete).0.contains_key("/svg[1]"),
                 "{missing:?}"
             );
         }
@@ -7856,6 +7449,94 @@ mod tests {
             svg.unmodeled_style[0].css_property = name.into();
             svg.unresolved_style[0].css_property = Some(name.into());
             assert!(!unknowns(&svg).is_empty(), "{name}");
+        }
+    }
+
+    fn conditional_paint_only_declaration(
+        property: sm::StyleProperty,
+        css_property: &str,
+        unresolved: bool,
+        conditional: bool,
+    ) -> sm::StyleDeclaration {
+        sm::StyleDeclaration {
+            important: None,
+            property,
+            value: if unresolved {
+                sm::StyleValue::Unresolved {
+                    text: format!("{css_property}: unproven cascade winner"),
+                    reason: "test unresolved value".to_owned(),
+                    refinement: None,
+                }
+            } else {
+                sm::StyleValue::Keyword {
+                    value: "solid".to_owned(),
+                }
+            },
+            when: conditional.then_some(sm::Condition {
+                min_width: None,
+                max_width: None,
+                interaction: Some(sm::Interaction::Focus),
+                color_scheme: None,
+                expr: None,
+                equals: None,
+            }),
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from: sm::StyleSource {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("{css_property}:solid"),
+                location: location(),
+            },
+        }
+    }
+
+    #[test]
+    fn paint_only_condition_or_resolution_never_blocks_inline_height_proofs() {
+        use sm::StyleProperty as P;
+        // CSS Basic User Interface 4 §5: outlines paint outside the border box and never
+        // move or size a box. A conditional or unresolved outline winner therefore stays
+        // neutral to the inline-height proof, exactly like a resolved paint-only value;
+        // only geometry-affecting properties may demand a proven unconditional winner.
+        for unresolved in [false, true] {
+            for conditional in [false, true] {
+                for paint_only in [
+                    P::OutlineStyle,
+                    P::OutlineColor,
+                    P::OutlineWidth,
+                    P::OutlineOffset,
+                ] {
+                    let declaration = conditional_paint_only_declaration(
+                        paint_only,
+                        "outline-style",
+                        unresolved,
+                        conditional,
+                    );
+                    assert!(
+                        plain_inline_height_neutral_declaration(&declaration),
+                        "paint-only unresolved={unresolved} conditional={conditional}"
+                    );
+                }
+            }
+        }
+        // The same evidence on a geometry-affecting property must still discard the proof.
+        for (unresolved, conditional, expect_neutral) in [
+            (false, false, true),
+            (true, false, false),
+            (false, true, false),
+            (true, true, false),
+        ] {
+            let declaration = conditional_paint_only_declaration(
+                P::FontSize,
+                "font-size",
+                unresolved,
+                conditional,
+            );
+            assert_eq!(
+                plain_inline_height_neutral_declaration(&declaration),
+                expect_neutral,
+                "font-size unresolved={unresolved} conditional={conditional}"
+            );
         }
     }
 
@@ -8541,8 +8222,10 @@ mod tests {
             height: 10.0,
             border: Default::default(),
             padding: Default::default(),
+            scrollbar: Default::default(),
             unresolved: Vec::new(),
             block_ellipsis: None,
+            inline_ellipses: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,
@@ -8552,6 +8235,8 @@ mod tests {
                 baseline: 8.0,
                 text: "fits".to_owned(),
                 node_id: None,
+                list_marker: false,
+                marker_symbol: None,
                 style: dui_layout::TextStyle {
                     font: dui_layout::TextFont {
                         family: "test".to_owned(),
@@ -8559,6 +8244,9 @@ mod tests {
                         weight: 400.0,
                         italic: false,
                         letter_spacing: 0.0,
+                        features: Vec::new(),
+                        variation_axes: Vec::new(),
+                        variant_numeric: None,
                     },
                     line_height: None,
                     white_space: "normal".to_owned(),
@@ -8567,6 +8255,136 @@ mod tests {
             }],
             children: Vec::new(),
         }
+    }
+
+    fn expanded_marker(content: sm::ListMarkerContent) -> sm::ListMarker {
+        sm::ListMarker {
+            position: sm::ListMarkerPosition::Outside,
+            content,
+            font: sm::ListMarkerFont::Resolved(Box::new(sm::ListMarkerFontResolved {
+                family: sm::StyleValue::Keyword {
+                    value: "sans-serif".to_owned(),
+                },
+                size: sm::StyleValue::Length {
+                    value: 16.0,
+                    unit: sm::LengthUnit::Px,
+                },
+                weight: sm::StyleValue::Number { value: 400.0 },
+                style: sm::StyleValue::Keyword {
+                    value: "normal".to_owned(),
+                },
+                letter_spacing: sm::StyleValue::Keyword {
+                    value: "normal".to_owned(),
+                },
+                line_height: sm::StyleValue::Keyword {
+                    value: "normal".to_owned(),
+                },
+                white_space: sm::StyleValue::Keyword {
+                    value: "pre".to_owned(),
+                },
+                text_transform: sm::StyleValue::Keyword {
+                    value: "none".to_owned(),
+                },
+                variant_numeric: sm::StyleValue::Keyword {
+                    value: "tabular-nums".to_owned(),
+                },
+            })),
+            color: None,
+            location: location(),
+        }
+    }
+
+    fn laid_out_marker_box(owner: &str) -> BoxNode {
+        let mut marker = measured_line_box();
+        marker.id = format!("{owner}::marker");
+        marker.kind = "list-marker".to_owned();
+        marker.tag = None;
+        marker.text_lines[0].list_marker = true;
+        marker
+    }
+
+    #[test]
+    fn expanded_text_marker_discharges_when_the_marker_box_is_laid_out() {
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(sm::ListMarkerContent::Text {
+            text: "1. ".to_owned(),
+            counter_style: Some("decimal".to_owned()),
+        })));
+        let root = sm::Node::Element(item);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        let node = test_box(
+            "item",
+            "li",
+            0.0,
+            0.0,
+            100.0,
+            20.0,
+            vec![laid_out_marker_box("item")],
+        );
+        assert_eq!(context.modeled_list_marker_unknown("item", &node), None);
+    }
+
+    #[test]
+    fn expanded_text_marker_stays_unknown_without_positive_layout_evidence() {
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(sm::ListMarkerContent::Text {
+            text: "1. ".to_owned(),
+            counter_style: Some("decimal".to_owned()),
+        })));
+        let root = sm::Node::Element(item);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        let missing = test_box("item", "li", 0.0, 0.0, 100.0, 20.0, Vec::new());
+        assert_eq!(
+            context.modeled_list_marker_unknown("item", &missing),
+            Some("list marker geometry: marker box is missing".to_owned())
+        );
+
+        let mut unresolved = test_box(
+            "item",
+            "li",
+            0.0,
+            0.0,
+            100.0,
+            20.0,
+            vec![laid_out_marker_box("item")],
+        );
+        unresolved.unresolved.push(
+            "list marker geometry: outside alignment to a descendant block's first line is not modeled"
+                .to_owned(),
+        );
+        assert_eq!(
+            context.modeled_list_marker_unknown("item", &unresolved),
+            Some(
+                "list marker geometry: outside alignment to a descendant block's first line is not modeled"
+                    .to_owned()
+            )
+        );
+    }
+
+    #[test]
+    fn expanded_marker_absence_and_expanded_content_unknowns_are_explicit() {
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(sm::ListMarkerContent::None)));
+        let root = sm::Node::Element(item);
+        let facts = LayoutFacts::new();
+        let context = dependency_context(&root, &facts);
+        let node = test_box("item", "li", 0.0, 0.0, 100.0, 20.0, Vec::new());
+        assert_eq!(context.modeled_list_marker_unknown("item", &node), None);
+
+        let mut item = element("item", "li", Vec::new());
+        item.marker = Some(Box::new(expanded_marker(
+            sm::ListMarkerContent::Unresolved {
+                reason: "the list-item counter is not proven".to_owned(),
+            },
+        )));
+        let root = sm::Node::Element(item);
+        let context = dependency_context(&root, &facts);
+        assert_eq!(
+            context.modeled_list_marker_unknown("item", &node),
+            Some("list marker geometry: the list-item counter is not proven".to_owned())
+        );
     }
 
     #[test]
@@ -8697,7 +8515,9 @@ mod tests {
             "Translate(1 2)",
             "translate(10px)",
             "rotate(10 5)",
-            "skewX(10)",
+            "skewx(10)",
+            "skewX(90)",
+            "skewY(10 20)",
             "foo translate(1)",
         ] {
             assert!(
@@ -8706,6 +8526,7 @@ mod tests {
             );
         }
         assert!(svg_attribute_transform_matrix("translate(1,2) rotate(90 1 1)").is_ok());
+        assert!(svg_attribute_transform_matrix("skewX(15) skewY(-10)").is_ok());
     }
 
     #[test]
@@ -8737,9 +8558,17 @@ mod tests {
         // An image without both sizes uses its natural size (`auto`).
         let image = shape("i", "image", &[("width", "10")]);
         assert!(svg_element_bbox(&image, 0).is_err());
-        // An ellipse with one radius uses it for both (`auto`).
+        // An ellipse with one radius uses it for both (`auto`, SVG 2 §10.4).
         let ellipse = shape("e", "ellipse", &[("rx", "4")]);
-        assert!(svg_element_bbox(&ellipse, 0).is_err());
+        assert_eq!(
+            svg_element_bbox(&ellipse, 0).expect("ellipse auto ry"),
+            SvgRect {
+                x: -4.0,
+                y: -4.0,
+                width: 8.0,
+                height: 8.0,
+            }
+        );
         // A zero-height child box: whether it widens the parent union is engine-specific.
         let line = child(
             "l",
@@ -8816,5 +8645,270 @@ mod tests {
         circle.unmodeled_style[0].syntax = sm::StyleSyntax::Stylesheet;
         circle.unmodeled_style[0].text = "r: 8px".to_owned();
         assert!(svg_element_bbox(&circle, 0).is_err(), "author r");
+    }
+
+    #[test]
+    fn container_name_is_inert_for_text_probe_and_own_geometry() {
+        let mut target = element("target", "div", vec![]);
+        add_unmodeled(
+            &mut target,
+            "container-name",
+            "container-name: panel;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        let empty = std::collections::BTreeSet::new();
+        assert!(own_geometry_unknowns(&target, None, false, &empty, false).is_empty());
+        assert!(text_probe_style_proven(&target));
+    }
+
+    #[test]
+    fn animation_scoping_discharges_inert_timing_and_preserves_layout_guards() {
+        let make_keyframes =
+            |name: &str, properties: &[&str], properties_unknown: bool, source_order: u32| {
+                sm::BuiltCssKeyframes {
+                    name: name.to_owned(),
+                    properties: properties.iter().map(|p| (*p).to_owned()).collect(),
+                    properties_unknown,
+                    source_order,
+                    location: location(),
+                }
+            };
+        let cascade = sm::BuiltCssCascade {
+            version: 1,
+            support_baseline: None,
+            layers: Vec::new(),
+            rules: Vec::new(),
+            registered_properties: Vec::new(),
+            keyframes: vec![
+                make_keyframes("fade", &["opacity"], false, 0),
+                make_keyframes("slide", &["transform"], false, 1),
+                make_keyframes("grow", &["width"], false, 2),
+                make_keyframes("noop", &[], false, 3),
+                make_keyframes("opaque", &[], true, 4),
+            ],
+            candidate_sets: Vec::new(),
+            match_limits: Vec::new(),
+            unknown_sheets: Vec::new(),
+        };
+        let settled = sm::ExecutionTimeEvidence {
+            selection: Some(sm::ExecutionTimeState {
+                id: "t1".to_owned(),
+                kind: "settled".to_owned(),
+                time_ms: 5_000,
+                after_settle_ms: 5_000,
+                quiet_ms: Some(5_000),
+                provenance: "test".to_owned(),
+            }),
+            offered: Vec::new(),
+            max_states: 1,
+            horizon_ms: 10_000,
+            capped: false,
+            beyond_horizon: false,
+        };
+        let settled_time = Some(&settled);
+
+        // Paint-only and transform-only keyframes keep their bounded class even when a
+        // non-name timing longhand (e.g. `animation-delay: var(--delay)`) is unresolved.
+        let mut paint_var_delay = element("p1", "div", vec![]);
+        add_unmodeled(
+            &mut paint_var_delay,
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut paint_var_delay,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&paint_var_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Paint
+        );
+
+        let mut transform_var_delay = element("p2", "div", vec![]);
+        add_unmodeled(
+            &mut transform_var_delay,
+            "animation",
+            "animation: slide 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut transform_var_delay,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&transform_var_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Transform
+        );
+
+        // Layout-affecting keyframes with unresolved delay stay Layout even after quiet time.
+        let mut layout_var_delay = element("p3", "div", vec![]);
+        add_unmodeled(
+            &mut layout_var_delay,
+            "animation",
+            "animation: grow 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_var_delay,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&layout_var_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Layout
+        );
+
+        // Interpolation-only properties (`animation-timing-function`, `animation-composition`)
+        // never invalidate finishedness or keyframe class.
+        let mut layout_finished_with_ease = element("p4", "div", vec![]);
+        add_unmodeled(
+            &mut layout_finished_with_ease,
+            "animation",
+            "animation: grow 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_finished_with_ease,
+            "animation-timing-function",
+            "animation-timing-function: var(--ease);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_finished_with_ease,
+            "animation-composition",
+            "animation-composition: add;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&layout_finished_with_ease, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Inert
+        );
+
+        // Scroll-driven animation-range keeps layout keyframes blocking while paint keyframes stay Paint.
+        let mut paint_range = element("p5", "div", vec![]);
+        add_unmodeled(
+            &mut paint_range,
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut paint_range,
+            "animation-range",
+            "animation-range: entry 0% cover 50%;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&paint_range, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Paint
+        );
+
+        let mut layout_range = element("p6", "div", vec![]);
+        add_unmodeled(
+            &mut layout_range,
+            "animation",
+            "animation: grow 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut layout_range,
+            "animation-range",
+            "animation-range: entry 0% cover 50%;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&layout_range, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Layout
+        );
+
+        // Stylesheet animation combined with a single inline animation-delay declaration.
+        let mut inline_delay = element("p7", "div", vec![]);
+        inline_delay.props.insert(
+            "data-dui-execution-inline-style".to_owned(),
+            literal("animation-delay: 150ms"),
+        );
+        add_unmodeled(
+            &mut inline_delay,
+            "animation",
+            "animation: fade 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        add_unmodeled(
+            &mut inline_delay,
+            "animation-delay",
+            "animation-delay: 150ms;",
+            sm::StyleSyntax::Inline,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&inline_delay, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Paint
+        );
+        assert_eq!(
+            animation::animation_effect(&inline_delay, Some(&cascade), settled_time),
+            animation::AnimationLayoutEffect::Inert
+        );
+
+        // Empty parsed `@keyframes noop {}` is inert; opaque `@keyframes` with unknown properties stays Layout.
+        let mut noop_anim = element("p8", "div", vec![]);
+        add_unmodeled(
+            &mut noop_anim,
+            "animation",
+            "animation: noop 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&noop_anim, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Inert
+        );
+
+        let mut opaque_anim = element("p9", "div", vec![]);
+        add_unmodeled(
+            &mut opaque_anim,
+            "animation",
+            "animation: opaque 200ms;",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&opaque_anim, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Layout
+        );
+
+        // Standalone timing longhand without any `animation` or `animation-name` has no active animation.
+        let mut delay_only = element("p10", "div", vec![]);
+        add_unmodeled(
+            &mut delay_only,
+            "animation-delay",
+            "animation-delay: var(--delay);",
+            sm::StyleSyntax::Stylesheet,
+            None,
+        );
+        assert_eq!(
+            animation::animation_effect(&delay_only, Some(&cascade), None),
+            animation::AnimationLayoutEffect::Inert
+        );
     }
 }

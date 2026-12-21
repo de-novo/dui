@@ -3,10 +3,14 @@
 // all type answers come from the project's installed TypeScript 7 compiler.
 import { spawnSync } from "node:child_process";
 import { readFileSync, statSync, writeSync } from "node:fs";
-import { createRequire } from "node:module";
-import { isAbsolute, join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { isAbsolute, relative, resolve } from "node:path";
 import readline from "node:readline";
+import {
+  compilerProvenance,
+  discoverTypeScriptCompiler,
+  importTypeScriptApi,
+  typeScriptApiDisplayName,
+} from "../typescript-compiler-discovery.mjs";
 
 const [rootArgument, tsconfigArgument] = process.argv.slice(2);
 if (!rootArgument) {
@@ -15,7 +19,6 @@ if (!rootArgument) {
 }
 const root = resolve(rootArgument);
 const tsconfig = resolve(root, tsconfigArgument || "tsconfig.json");
-const require = createRequire(join(root, "package.json"));
 const PROTOCOL = 1;
 
 function send(value) {
@@ -32,46 +35,12 @@ function failBoot(reason, extra = {}) {
   });
 }
 
-function typeScriptApiSpecifier(part) {
-  const exportsMap = compilerPackage?.exports;
-  if (!exportsMap || typeof exportsMap !== "object") return null;
-  if (Object.prototype.hasOwnProperty.call(exportsMap, `./${part}`)) return `typescript/${part}`;
-  if (Object.prototype.hasOwnProperty.call(exportsMap, `./unstable/${part}`)) {
-    return `typescript/unstable/${part}`;
-  }
-  return null;
-}
-
-function typeScriptApiDisplayName(part, specifier) {
-  return specifier ?? `typescript/${part} or typescript/unstable/${part}`;
-}
-
 function prototypeMethodPresent(prototype, name) {
   for (let current = prototype; current; current = Object.getPrototypeOf(current)) {
     const descriptor = Object.getOwnPropertyDescriptor(current, name);
     if (descriptor) return typeof descriptor.value === "function" || typeof descriptor.get === "function";
   }
   return false;
-}
-
-async function importProjectExport(part) {
-  const specifier = typeScriptApiSpecifier(part);
-  if (!specifier) return { module: null, specifier: null };
-  try {
-    const resolved = require.resolve(specifier);
-    return { module: await import(pathToFileURL(resolved).href), specifier };
-  } catch {
-    return { module: null, specifier };
-  }
-}
-
-function stableTypeScriptSeven(version) {
-  const parts = typeof version === "string" ? version.split(".") : [];
-  return (
-    parts.length === 3 &&
-    parts[0] === "7" &&
-    parts.slice(1).every((part) => /^(0|[1-9]\d*)$/.test(part))
-  );
 }
 
 let cachedMemory = { value: 0, at: 0 };
@@ -116,18 +85,33 @@ function memoryBytes(force = false) {
   return total;
 }
 
-function packageVersion() {
-  try {
-    return require("typescript/package.json");
-  } catch {
-    return null;
-  }
-}
-
-const compilerPackage = packageVersion();
-const version = compilerPackage?.version;
-const syncExport = await importProjectExport("sync");
-const astExport = await importProjectExport("ast");
+const compilerDiscovery = discoverTypeScriptCompiler(root);
+const compilerSelection = compilerDiscovery.compiler;
+const version = compilerSelection?.version;
+const compilerEvidence = compilerProvenance(compilerSelection);
+const discoveryEvidence = {
+  status: compilerDiscovery.status,
+  reason: compilerDiscovery.reason,
+  diagnostics: compilerDiscovery.diagnostics,
+  candidates: compilerDiscovery.candidates.map((candidate) => ({
+    kind: candidate.kind,
+    specifier: candidate.specifier,
+    dependencySpec: candidate.dependencySpec,
+    dependencyField: candidate.dependencyField,
+    directory: candidate.directory,
+    name: candidate.name,
+    version: candidate.version,
+    status: candidate.status,
+    reason: candidate.reason,
+  })),
+};
+const emptyExport = { module: null, specifier: null };
+const syncExport = compilerSelection
+  ? await importTypeScriptApi(compilerSelection, "sync")
+  : emptyExport;
+const astExport = compilerSelection
+  ? await importTypeScriptApi(compilerSelection, "ast")
+  : emptyExport;
 const sync = syncExport.module;
 const ast = astExport.module;
 const syncExportName = typeScriptApiDisplayName("sync", syncExport.specifier);
@@ -184,8 +168,10 @@ let snapshot = null;
 let project = null;
 let closed = false;
 let unavailable = null;
-if (compilerPackage?.name !== "typescript" || !stableTypeScriptSeven(version)) {
-  unavailable = `project requires official stable TypeScript 7.x; found ${version || "unavailable"}`;
+if (compilerDiscovery.status !== "selected" || !compilerSelection) {
+  unavailable =
+    compilerDiscovery.reason ??
+    `project requires official stable TypeScript 7.x; found ${version || "unavailable"}`;
 } else if (missing.length) {
   unavailable = `installed TypeScript does not expose ${missing.join(", ")}`;
 } else {
@@ -197,13 +183,20 @@ if (compilerPackage?.name !== "typescript" || !stableTypeScriptSeven(version)) {
 }
 
 if (unavailable) {
-  failBoot(unavailable, { compiler: version ?? null, capabilities });
+  failBoot(unavailable, {
+    compiler: version ?? null,
+    capabilities,
+    compilerProvenance: compilerEvidence,
+    compilerDiscovery: discoveryEvidence,
+  });
 } else {
   send({
     status: "ready",
     protocol: PROTOCOL,
     compiler: version,
     capabilities,
+    compilerProvenance: compilerEvidence,
+    compilerDiscovery: discoveryEvidence,
     memoryBytes: memoryBytes(),
   });
 }
@@ -992,96 +985,248 @@ function shapeFromType(checker, type, at) {
   return type ? meaningfulConsumerShape(checker, type, at) : undefined;
 }
 
-function shapeProofEvidence(shape, kind, node) {
-  if (!shape || shape.kind === "unknown") return undefined;
+function symbolKey(symbol) {
+  if (!symbol) return undefined;
+  return symbol.id !== undefined ? symbol.id : symbol;
+}
+
+function isNullishShape(shape) {
+  return Boolean(
+    (shape?.kind === "literal" && shape.value === null) ||
+      (shape?.kind === "unknown" && shape.text === "undefined"),
+  );
+}
+
+function isBareStorageStringShape(shape) {
+  if (!shape) return false;
+  if (shape.kind === "string") return true;
+  if (shape.kind !== "union" || !Array.isArray(shape.members) || !shape.members.length) {
+    return false;
+  }
+  let hasString = false;
+  for (const member of shape.members) {
+    if (member?.kind === "string") hasString = true;
+    else if (!isNullishShape(member)) return false;
+  }
+  return hasString;
+}
+
+function isOnlyNullishShape(shape) {
+  if (!shape) return true;
+  if (isNullishShape(shape)) return true;
+  return Boolean(
+    shape.kind === "union" &&
+      Array.isArray(shape.members) &&
+      shape.members.length > 0 &&
+      shape.members.every((member) => isOnlyNullishShape(member)),
+  );
+}
+
+function shapeProofEvidence(shape, kind, node, allowBareString = false) {
+  if (!shape || shape.kind === "unknown" || isOnlyNullishShape(shape)) return undefined;
+  if (!allowBareString && isBareStorageStringShape(shape)) return undefined;
   return { shape, proof: { kind, node } };
 }
 
-function explicitConsumerEvidence(checker, readCall) {
-  const parent = readCall.parent;
+function isNullishExpression(checker, node) {
+  if (!node) return false;
+  const type = checker.getTypeAtLocation(node);
+  if (!type) return false;
+  if (type.flags & (TypeFlags.Null | TypeFlags.Undefined)) return true;
+  if (type.flags & TypeFlags.Union) {
+    const members = type.getTypes?.() ?? [];
+    return (
+      members.length > 0 &&
+      members.every((member) => Boolean(member.flags & (TypeFlags.Null | TypeFlags.Undefined)))
+    );
+  }
+  return false;
+}
+
+function isTransparentAssertionNode(checker, node, allowBareStringAssertion) {
+  if (
+    !node ||
+    (node.kind !== SyntaxKind.AsExpression &&
+      node.kind !== SyntaxKind.TypeAssertionExpression &&
+      node.kind !== SyntaxKind.SatisfiesExpression)
+  ) {
+    return false;
+  }
+  const shape =
+    shapeFromTypeNode(checker, node.type) ?? shapeFromType(checker, checker.getTypeAtLocation(node), node);
+  if (!shape || shape.kind === "unknown") return true;
+  return allowBareStringAssertion && isBareStorageStringShape(shape);
+}
+
+function unwrapValueSource(checker, node, allowBareStringAssertion = false) {
+  let current = node;
+  let depth = 0;
+  while (current && depth < 8) {
+    if (
+      current.kind === SyntaxKind.ParenthesizedExpression ||
+      current.kind === SyntaxKind.NonNullExpression
+    ) {
+      current = current.expression;
+      depth += 1;
+      continue;
+    }
+    if (isTransparentAssertionNode(checker, current, allowBareStringAssertion)) {
+      current = current.expression;
+      depth += 1;
+      continue;
+    }
+    if (
+      current.kind === SyntaxKind.BinaryExpression &&
+      (current.operatorToken?.kind === SyntaxKind.QuestionQuestionToken ||
+        current.operatorToken?.kind === SyntaxKind.BarBarToken)
+    ) {
+      current = current.left;
+      depth += 1;
+      continue;
+    }
+    if (current.kind === SyntaxKind.ConditionalExpression) {
+      if (isNullishExpression(checker, current.whenFalse)) {
+        current = current.whenTrue;
+        depth += 1;
+        continue;
+      }
+      if (isNullishExpression(checker, current.whenTrue)) {
+        current = current.whenFalse;
+        depth += 1;
+        continue;
+      }
+    }
+    break;
+  }
+  return current;
+}
+
+function isValuePreservingParent(checker, child, parent, allowBareStringAssertion = false) {
+  if (!parent) return false;
+  if (
+    (parent.kind === SyntaxKind.ParenthesizedExpression ||
+      parent.kind === SyntaxKind.NonNullExpression) &&
+    parent.expression === child
+  ) {
+    return true;
+  }
+  if (
+    parent.expression === child &&
+    isTransparentAssertionNode(checker, parent, allowBareStringAssertion)
+  ) {
+    return true;
+  }
+  // The left operand of `??` or `||` flows its value into the composite expression.
+  if (
+    parent.kind === SyntaxKind.BinaryExpression &&
+    parent.left === child &&
+    (parent.operatorToken?.kind === SyntaxKind.QuestionQuestionToken ||
+      parent.operatorToken?.kind === SyntaxKind.BarBarToken)
+  ) {
+    return true;
+  }
+  // A conditional whose alternative branch is checker-proven nullish flows the value
+  // unchanged whenever the read is present.
+  return Boolean(
+    parent.kind === SyntaxKind.ConditionalExpression &&
+      ((parent.whenTrue === child && isNullishExpression(checker, parent.whenFalse)) ||
+        (parent.whenFalse === child && isNullishExpression(checker, parent.whenTrue))),
+  );
+}
+
+function enclosingFunctionFor(node) {
+  let fn = node?.parent;
+  while (
+    fn &&
+    ![
+      SyntaxKind.FunctionDeclaration,
+      SyntaxKind.ArrowFunction,
+      SyntaxKind.FunctionExpression,
+      SyntaxKind.MethodDeclaration,
+    ].includes(fn.kind)
+  ) {
+    fn = fn.parent;
+  }
+  return fn;
+}
+
+// Climb only value-preserving parents from a storage read or `JSON.parse` value. Never
+// climb through arbitrary calls, object/array literals, or non-literal operators, so
+// unrelated outer annotations or return types cannot forge a proof.
+function directConsumerEvidenceForValue(checker, valueNode, allowBareStringAssertion = false) {
   const comparisonOperators = [
     SyntaxKind.EqualsEqualsToken,
     SyntaxKind.EqualsEqualsEqualsToken,
     SyntaxKind.ExclamationEqualsToken,
     SyntaxKind.ExclamationEqualsEqualsToken,
   ];
-  if (parent?.kind === SyntaxKind.BinaryExpression && comparisonOperators.includes(parent.operatorToken?.kind)) {
-    const other = parent.left === readCall ? parent.right : parent.left;
-    const literalType = other && checker.getTypeAtLocation(other);
-    if (literalType?.flags & (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral)) {
-      return shapeProofEvidence(describeType(checker, literalType, 0, other, new Set()), "literalComparison", parent);
-    }
-  }
-  let node = readCall.parent;
+  let current = valueNode;
   let depth = 0;
-  while (node && depth < 8) {
+  while (current && depth < 8) {
+    const parent = current.parent;
+    if (!parent) return undefined;
     if (
-      node.kind === SyntaxKind.AsExpression ||
-      node.kind === SyntaxKind.TypeAssertionExpression ||
-      node.kind === SyntaxKind.SatisfiesExpression
+      parent.kind === SyntaxKind.BinaryExpression &&
+      comparisonOperators.includes(parent.operatorToken?.kind)
     ) {
-      return shapeProofEvidence(
-        shapeFromTypeNode(checker, node.type) ?? shapeFromType(checker, checker.getTypeAtLocation(node), node),
-        "assertion",
-        node,
-      );
+      const other = parent.left === current ? parent.right : parent.left;
+      const literalType = other && checker.getTypeAtLocation(other);
+      if (
+        literalType?.flags &
+        (TypeFlags.StringLiteral | TypeFlags.NumberLiteral | TypeFlags.BooleanLiteral)
+      ) {
+        return shapeProofEvidence(
+          describeType(checker, literalType, 0, other, new Set()),
+          "literalComparison",
+          parent,
+        );
+      }
+      return undefined;
     }
-    if (node.kind === SyntaxKind.VariableDeclaration && node.type) {
-      return shapeProofEvidence(shapeFromTypeNode(checker, node.type), "annotatedBinding", node);
+    if (
+      (parent.kind === SyntaxKind.AsExpression ||
+        parent.kind === SyntaxKind.TypeAssertionExpression ||
+        parent.kind === SyntaxKind.SatisfiesExpression) &&
+      parent.expression === current
+    ) {
+      const shape =
+        shapeFromTypeNode(checker, parent.type) ??
+        shapeFromType(checker, checker.getTypeAtLocation(parent), parent);
+      const evidence = shapeProofEvidence(shape, "assertion", parent);
+      if (evidence) return evidence;
+      if (isTransparentAssertionNode(checker, parent, allowBareStringAssertion)) {
+        current = parent;
+        depth += 1;
+        continue;
+      }
+      return undefined;
     }
-    if (node.kind === SyntaxKind.ReturnStatement) {
-      let fn = node.parent;
-      while (fn && ![SyntaxKind.FunctionDeclaration, SyntaxKind.ArrowFunction, SyntaxKind.FunctionExpression, SyntaxKind.MethodDeclaration].includes(fn.kind)) fn = fn.parent;
+    if (parent.kind === SyntaxKind.VariableDeclaration && parent.initializer === current) {
+      if (parent.type) {
+        return shapeProofEvidence(shapeFromTypeNode(checker, parent.type), "annotatedBinding", parent);
+      }
+      return undefined;
+    }
+    if (parent.kind === SyntaxKind.ReturnStatement && parent.expression === current) {
+      const fn = enclosingFunctionFor(parent);
       if (fn?.type) return shapeProofEvidence(shapeFromTypeNode(checker, fn.type), "returnType", fn);
+      return undefined;
     }
-    node = node.parent;
-    depth += 1;
+    if (parent.kind === SyntaxKind.ArrowFunction && parent.body === current) {
+      if (parent.type) {
+        return shapeProofEvidence(shapeFromTypeNode(checker, parent.type), "returnType", parent);
+      }
+      return undefined;
+    }
+    if (isValuePreservingParent(checker, current, parent, allowBareStringAssertion)) {
+      current = parent;
+      depth += 1;
+      continue;
+    }
+    return undefined;
   }
   return undefined;
 }
-
-function isTransparentWrapper(node) {
-  return (
-    node &&
-    (node.kind === SyntaxKind.ParenthesizedExpression ||
-      node.kind === SyntaxKind.NonNullExpression ||
-      node.kind === SyntaxKind.AsExpression ||
-      node.kind === SyntaxKind.SatisfiesExpression)
-  );
-}
-
-function unwrapTransparentExpression(node) {
-  let current = node;
-  let depth = 0;
-  while (isTransparentWrapper(current) && depth < 8) {
-    current = current.expression;
-    depth += 1;
-  }
-  return current;
-}
-
-function transparentParent(child, parent) {
-  if (!parent) return false;
-  if (isTransparentWrapper(parent) && parent.expression === child) return true;
-  // The left operand of `??` or `||` flows its value into the composite expression.
-  return Boolean(
-    parent.kind === SyntaxKind.BinaryExpression &&
-      parent.left === child &&
-      (parent.operatorToken?.kind === SyntaxKind.QuestionQuestionToken ||
-        parent.operatorToken?.kind === SyntaxKind.BarBarToken),
-  );
-}
-
-function climbTransparentExpression(node) {
-  let current = node;
-  let depth = 0;
-  while (current && transparentParent(current, current.parent) && depth < 8) {
-    current = current.parent;
-    depth += 1;
-  }
-  return current;
-}
-
 
 // ECMAScript applies a `JSON.parse` reviver only when it is callable and a
 // `JSON.stringify` replacer only when it is callable or an array. A checker-proven
@@ -1089,8 +1234,7 @@ function climbTransparentExpression(node) {
 // exact parsed or serialized shape; anything else is not a shape proof.
 function isInertJsonSecondArgument(checker, argument) {
   if (!argument) return true;
-  const type = checker.getTypeAtLocation(argument);
-  return Boolean(type && type.flags & (TypeFlags.Null | TypeFlags.Undefined));
+  return isNullishExpression(checker, argument);
 }
 
 function isDefaultJsonCall(program, checker, node, member) {
@@ -1098,21 +1242,6 @@ function isDefaultJsonCall(program, checker, node, member) {
     node?.kind === SyntaxKind.CallExpression &&
       isDefaultLibraryMember(program, symbolAt(checker, node.expression), member),
   );
-}
-
-// The read's value reaches a platform `JSON.parse` only through value-preserving expressions.
-function jsonParseConsumer(program, checker, readCall) {
-  const climbed = climbTransparentExpression(readCall);
-  const parent = climbed?.parent;
-  if (
-    parent?.kind === SyntaxKind.CallExpression &&
-    parent.arguments?.[0] === climbed &&
-    isInertJsonSecondArgument(checker, parent.arguments?.[1]) &&
-    isDefaultJsonCall(program, checker, parent, JSON_PARSE)
-  ) {
-    return parent;
-  }
-  return undefined;
 }
 
 function isConstIdentifierDeclaration(declaration) {
@@ -1125,6 +1254,59 @@ function isConstIdentifierDeclaration(declaration) {
       ast?.NodeFlags?.Const !== undefined &&
       (list.flags & ast.NodeFlags.Const) !== 0,
   );
+}
+
+// Collect exact `const` bindings initialized from `sourceNode` through value-preserving
+// expressions (or transitively from another collected `const` binding).
+function collectConstAliases(checker, sourceNode, declarations, allowBareStringAssertion = false) {
+  const aliases = new Set();
+  const matchesSource = (expression) => {
+    const unwrapped = unwrapValueSource(checker, expression, allowBareStringAssertion);
+    if (unwrapped === sourceNode) return true;
+    if (unwrapped?.kind === SyntaxKind.Identifier) {
+      const key = symbolKey(symbolAt(checker, unwrapped));
+      return key !== undefined && aliases.has(key);
+    }
+    return false;
+  };
+  for (let round = 0; round < 5; round += 1) {
+    let grew = false;
+    for (const declaration of declarations) {
+      if (!isConstIdentifierDeclaration(declaration)) continue;
+      const key = symbolKey(symbolAt(checker, declaration.name));
+      if (key === undefined || aliases.has(key)) continue;
+      if (matchesSource(declaration.initializer)) {
+        aliases.add(key);
+        grew = true;
+      }
+    }
+    if (!grew) break;
+  }
+  return aliases;
+}
+
+// Find every platform `JSON.parse` call consuming `readCall` directly or through exact
+// `const` copies. Active revivers are tracked separately so they never fall back to raw
+// storage consumer rules.
+function jsonParseConsumersForRead(program, checker, readCall, calls, declarations) {
+  const readAliases = collectConstAliases(checker, readCall, declarations, true);
+  const inert = [];
+  let sawActiveReviver = false;
+  for (const call of calls) {
+    if (call === readCall || !call.arguments?.length) continue;
+    const first = unwrapValueSource(checker, call.arguments[0], true);
+    const fromRead =
+      first === readCall ||
+      (first?.kind === SyntaxKind.Identifier && readAliases.has(symbolKey(symbolAt(checker, first))));
+    if (!fromRead) continue;
+    if (!isDefaultJsonCall(program, checker, call, JSON_PARSE)) continue;
+    if (!isInertJsonSecondArgument(checker, call.arguments[1])) {
+      sawActiveReviver = true;
+      continue;
+    }
+    inert.push(call);
+  }
+  return { inert, sawActiveReviver };
 }
 
 // A user-defined type-guard signature: the checker resolves a type predicate whose
@@ -1170,42 +1352,21 @@ function typePredicateForGuardCall(program, checker, call) {
 // Prove that the parsed value flows into a user-defined type guard, either directly
 // (`isUser(JSON.parse(...))`) or through exact `const` copies. Conflicting or absent
 // proofs produce no evidence; the consumer then stays opaque.
-function typeGuardEvidenceForParse(program, checker, parseCall, calls, declarations) {
-  const aliases = new Set();
-  const outer = climbTransparentExpression(parseCall);
-  if (
-    outer?.parent?.kind === SyntaxKind.VariableDeclaration &&
-    outer.parent.initializer === outer &&
-    isConstIdentifierDeclaration(outer.parent)
-  ) {
-    const symbol = symbolAt(checker, outer.parent.name);
-    if (symbol) aliases.add(symbol);
-  }
-  for (let round = 0; round < 4; round += 1) {
-    let grew = false;
-    for (const declaration of declarations) {
-      if (!isConstIdentifierDeclaration(declaration)) continue;
-      const symbol = symbolAt(checker, declaration.name);
-      if (!symbol || aliases.has(symbol)) continue;
-      const init = unwrapTransparentExpression(declaration.initializer);
-      if (init?.kind === SyntaxKind.Identifier && aliases.has(symbolAt(checker, init))) {
-        aliases.add(symbol);
-        grew = true;
-      }
-    }
-    if (!grew) break;
-  }
+function typeGuardEvidenceForParse(program, checker, parseCall, parseAliases, calls) {
   const matches = [];
   for (const call of calls) {
     if (call === parseCall) continue;
     const indexes = [];
     (call.arguments ?? []).forEach((argument, index) => {
-      const unwrapped = unwrapTransparentExpression(argument);
+      const unwrapped = unwrapValueSource(checker, argument, false);
       if (unwrapped === parseCall) {
         indexes.push(index);
         return;
       }
-      if (unwrapped?.kind === SyntaxKind.Identifier && aliases.has(symbolAt(checker, unwrapped))) {
+      if (
+        unwrapped?.kind === SyntaxKind.Identifier &&
+        parseAliases.has(symbolKey(symbolAt(checker, unwrapped)))
+      ) {
         indexes.push(index);
       }
     });
@@ -1214,27 +1375,102 @@ function typeGuardEvidenceForParse(program, checker, parseCall, calls, declarati
     if (!predicate || !indexes.includes(predicate.parameterIndex)) continue;
     matches.push({ call, predicate });
   }
-  if (!matches.length) return undefined;
+  if (!matches.length) return { status: "none" };
   const proven = new Map();
   for (const match of matches) {
     const shape = describeType(checker, match.predicate.type, 0, match.call, new Set());
     if (!shape || shape.kind === "unknown") continue;
-    if (!proven.has(JSON.stringify(shape))) proven.set(JSON.stringify(shape), { shape, match });
+    const key = JSON.stringify(shape);
+    if (!proven.has(key)) proven.set(key, { shape, match });
   }
-  if (proven.size !== 1) return undefined;
+  if (proven.size === 0) return { status: "none" };
+  if (proven.size > 1) return { status: "conflict" };
   const first = proven.values().next().value;
-  return { shape: first.shape, proof: { kind: "typeGuard", node: first.match.call } };
+  return {
+    status: "proven",
+    evidence: { shape: first.shape, proof: { kind: "typeGuard", node: first.match.call } },
+  };
 }
 
-function consumerEvidenceForRead(program, checker, readCall, calls, declarations) {
-  const explicit = explicitConsumerEvidence(checker, readCall);
-  if (explicit) return explicit;
-  const parseCall = jsonParseConsumer(program, checker, readCall);
-  if (parseCall) {
-    const guard = typeGuardEvidenceForParse(program, checker, parseCall, calls, declarations);
-    if (guard) return guard;
+function aliasConsumerEvidenceForParse(sf, checker, parseAliases) {
+  if (!parseAliases.size) return undefined;
+  const proven = new Map();
+  const visit = (node) => {
+    if (!node) return;
+    if (
+      node.kind === SyntaxKind.Identifier &&
+      !(node.parent?.kind === SyntaxKind.VariableDeclaration && node.parent.name === node) &&
+      !(node.parent?.kind === SyntaxKind.PropertyAccessExpression && node.parent.name === node) &&
+      !(node.parent?.kind === SyntaxKind.PropertyAssignment && node.parent.name === node) &&
+      parseAliases.has(symbolKey(symbolAt(checker, node)))
+    ) {
+      const evidence = directConsumerEvidenceForValue(checker, node, false);
+      if (evidence) {
+        const key = JSON.stringify(evidence.shape);
+        if (!proven.has(key)) proven.set(key, evidence);
+      }
+    }
+    if (typeof node.forEachChild === "function") node.forEachChild(visit);
+  };
+  visit(sf);
+  if (proven.size !== 1) return undefined;
+  return proven.values().next().value;
+}
+
+function consumerEvidenceForParse(sf, program, checker, parseCall, calls, declarations) {
+  const parseAliases = collectConstAliases(checker, parseCall, declarations, false);
+  const guard = typeGuardEvidenceForParse(program, checker, parseCall, parseAliases, calls);
+  if (guard.status === "proven") return guard.evidence;
+  if (guard.status === "conflict") return undefined;
+  const direct = directConsumerEvidenceForValue(checker, parseCall, false);
+  if (direct) return direct;
+  return aliasConsumerEvidenceForParse(sf, checker, parseAliases);
+}
+
+function isStructuredShape(shape) {
+  if (!shape) return false;
+  if (shape.kind === "object" || shape.kind === "array") return true;
+  if (shape.kind === "union" && Array.isArray(shape.members)) {
+    return shape.members.some((member) => isStructuredShape(member));
   }
+  return false;
+}
+
+function consumerEvidenceForRead(sf, program, checker, readCall, calls, declarations) {
+  const parsed = jsonParseConsumersForRead(program, checker, readCall, calls, declarations);
+  if (parsed.sawActiveReviver) {
+    return { shape: { kind: "string" } };
+  }
+  if (parsed.inert.length) {
+    const proven = new Map();
+    for (const parseCall of parsed.inert) {
+      const evidence = consumerEvidenceForParse(sf, program, checker, parseCall, calls, declarations);
+      if (!evidence) continue;
+      const key = JSON.stringify(evidence.shape);
+      if (!proven.has(key)) proven.set(key, evidence);
+    }
+    if (proven.size === 1) return proven.values().next().value;
+    return { shape: { kind: "string" } };
+  }
+  const direct = directConsumerEvidenceForValue(checker, readCall, true);
+  if (direct && !isStructuredShape(direct.shape)) return direct;
   return { shape: { kind: "string" } };
+}
+
+function resolveConstJsonStringify(program, checker, expression, constInitBySymbol, depth = 0) {
+  if (!expression || depth > 4) return undefined;
+  const unwrapped = unwrapValueSource(checker, expression, true);
+  if (isDefaultJsonCall(program, checker, unwrapped, JSON_STRINGIFY)) {
+    return unwrapped;
+  }
+  if (unwrapped?.kind === SyntaxKind.Identifier) {
+    const key = symbolKey(symbolAt(checker, unwrapped));
+    const initializer = key !== undefined ? constInitBySymbol.get(key) : undefined;
+    if (initializer) {
+      return resolveConstJsonStringify(program, checker, initializer, constInitBySymbol, depth + 1);
+    }
+  }
+  return undefined;
 }
 
 function propertyAccessNamed(node, name) {
@@ -1407,6 +1643,20 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
       : callee?.kind === SyntaxKind.PropertyAccessExpression
         ? callee.name?.text
         : undefined;
+  let constInitBySymbol;
+  const getConstInitBySymbol = () => {
+    if (!constInitBySymbol) {
+      constInitBySymbol = new Map();
+      for (const declaration of variableDeclarations) {
+        if (!isConstIdentifierDeclaration(declaration)) continue;
+        const key = symbolKey(symbolAt(checker, declaration.name));
+        if (key !== undefined && !constInitBySymbol.has(key)) {
+          constInitBySymbol.set(key, declaration.initializer);
+        }
+      }
+    }
+    return constInitBySymbol;
+  };
   const visit = (node) => {
     if (node.kind === SyntaxKind.CallExpression && node.arguments?.length >= 1) {
       const callee = node.expression;
@@ -1430,7 +1680,7 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
             mechanism,
             key,
             key === undefined ? "storage or cookie key is dynamic or not a checker string literal" : undefined,
-            consumerEvidenceForRead(program, checker, node, callExpressions, variableDeclarations),
+            consumerEvidenceForRead(sf, program, checker, node, callExpressions, variableDeclarations),
           );
         }
       }
@@ -1445,14 +1695,21 @@ function browserFactsForFile(sf, relativeFile, program, checker) {
           : undefined;
         if (mechanism) {
           const key = literalKey(node.arguments[0]);
-          const serialized = unwrapTransparentExpression(node.arguments[1]);
+          const serialized =
+            key !== undefined
+              ? resolveConstJsonStringify(
+                  program,
+                  checker,
+                  node.arguments[1],
+                  getConstInitBySymbol(),
+                )
+              : undefined;
           if (
-            key !== undefined &&
-            isDefaultJsonCall(program, checker, serialized, JSON_STRINGIFY) &&
+            serialized &&
             (serialized.arguments ?? []).length >= 1 &&
             isInertJsonSecondArgument(checker, serialized.arguments?.[1])
           ) {
-            const valueArgument = unwrapTransparentExpression(serialized.arguments[0]);
+            const valueArgument = serialized.arguments[0];
             const valueShape = shapeFromType(checker, checker.getTypeAtLocation(valueArgument), valueArgument);
             // Only a representable serialized type is a proof; `any`, `unknown` and
             // unserializable types record nothing rather than guessing a seed.
@@ -2022,6 +2279,7 @@ function health() {
     ok: !closed && !unavailable,
     compiler: version ?? null,
     capabilities,
+    compilerProvenance: compilerEvidence,
     memoryBytes: memoryBytes(true),
   };
 }
@@ -2058,6 +2316,7 @@ lines.on("line", (line) => {
         id,
         status: "ok",
         compiler: version,
+        compilerProvenance: compilerEvidence,
         files,
         memoryBytes: memoryBytes(),
       });
@@ -2070,6 +2329,7 @@ lines.on("line", (line) => {
         id,
         status: "ok",
         compiler: version,
+        compilerProvenance: compilerEvidence,
         files,
         memoryBytes: memoryBytes(),
       });
@@ -2085,6 +2345,7 @@ lines.on("line", (line) => {
       id,
       status: "ok",
       compiler: version,
+      compilerProvenance: compilerEvidence,
       inputTypes,
       diagnostics: [],
       memoryBytes: memoryBytes(),

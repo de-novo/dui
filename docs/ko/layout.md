@@ -1,5 +1,13 @@
 # 공유 레이아웃 엔진
-
+> 2026-12-21: 영어판 §5에 CSS Grid 1 §7.3·§8.3 `gridTemplateAreas`와 이름 `gridLine` 배치 규칙이 추가되었다. 검증된 직사각형 `gridAreas` 행렬이 `grid`/`inline-grid` 컨테이너의 Taffy `grid_template_areas`로 전달되고 이름 영역·암묵적 `<name>-start`/`<name>-end` 줄·이름 span이 추측 없이 해석되며, 비직사각형 행렬이나 무효 줄 이름은 활성 값을 비우고 정확한 사유로 미해결 기록을 남긴다(#1019). 이 번역은 아직 반영하지 않았다.
+> 2026-12-21: 영어판 §11에 SVG 내부 `getBoundingClientRect()` 기하 증명 범위(단일 합성 CTM 회전·기울이기 변환, 타원 호, 중첩 `<svg>` 뷰포트 및 퍼센트 길이, `ellipse` `auto` 반지름, 0크기 비렌더링 도형, 비렌더링 요소 전체 및 미증명 사유)가 갱신되었다(#980). 이 번역은 아직 반영하지 않았다.
+> 2026-12-20: 영어판에 다중 루트(fragment, skip-link + `<header>` + `<main>` + `<footer>`, 혼합 텍스트/요소 루트) 레이아웃 규칙이 추가되었다. 단일 요소 루트는 기존 동작을 유지하고, 여러 최상위 항목은 문서 순서의 normal-flow 뷰포트 블록 컨테이너 안에서 모두 유한 기하를 받는다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
+> 또한 `inlineTruncation`의 줄 안 overflow ellipsis 레이아웃 규칙과 박스 트리에 추가된 `inlineEllipses` 출력은 아직 동기화되지 않았습니다(#1582).
+> 2026-12-20: 영어판에 document ancestry projection의 레이아웃 입력 규칙이 추가되었다. 증명된 inert 외부 컴포넌트 경계는 상자·선택자 조상·위치 의존성을 만들지 않고 `omittedComponentAncestors`는 출처 증거일 뿐 절대 상자로 구체화하지 않는다(#1035). 이 번역은 아직 반영하지 않았다.
+> 2026-12-20: 영어판에 텍스트 장식의 paint-only 기하 규칙(장식 잉크는 크기·위치·줄바꿈·baseline·scrollable overflow에 영향을 주지 않고, propagation은 일반 상속이 아님)이 추가되었다(#1580). 이 번역은 아직 반영하지 않았다.
+> 2026-12-20: 영어판 §5에 스크롤바 공간 규칙이 추가되었다. 예약은 증명된 환경 사실(overlay/classic과 두께)을 따르고 gutter는 inline 가장자리에만 적용되며, 콘텐츠 overflow에 따라 달라지는 presence는 추측하지 않고 정확한 사유의 unknown으로 남는다(#1585). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판에 `TextFont::features`/`TextFont::variation_axes` 측정 입력(CSS Fonts 4 §6–7의 해석된 union map)과 아카이브 측정기의 셰이핑 적용 규칙, 그리고 외부 JSON-lines 측정 프로토콜이 두 필드를 싣는다는 규칙이 추가되었다(#1583). 이 번역은 아직 반영하지 않았다.
+> 2026-12-19: 영어판 업데이트: CSS 수학 함수 `calc()`/`min()`/`max()`/`clamp()`(임의 중첩)가 소스 모델의 타입화된 `lengthExpression` 트리로 레이아웃에 도달하며 텍스트를 다시 파싱하지 않고 뷰포트, 폰트 메트릭, 컨테이너 쿼리와 퍼센트 기준으로 평가된다(#1565). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 컨테이너 쿼리 width 조건의 expand→layout bounded fixed point, layout이 증명한 content-box inline size 입력, 그리고 measurement-read guard를 미결정 규칙으로 좁히는 규칙이 추가되었다(#1519). 이 번역은 아직 반영하지 않았다.
 > 줄 안 원자 루트의 퍼센트 높이에 적용되는 바깥 containing-block 규칙(stretch/flex/grid 영역의 확정 기준, `auto`/zero/`none` 대체 결과와 미증명 기준)도 아직 동기화되지 않았습니다(#1533).
 > 줄 안 원자 컨테이너(`inline-block`/`inline-flex`/`inline-grid`)의 독립 서브트리 레이아웃, shrink-to-fit 크기, 퍼센트 padding과 `inline-table` 미해석 증거 규칙도 아직 동기화되지 않았습니다(#1532).

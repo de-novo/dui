@@ -23,6 +23,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod shared;
+pub mod viewer;
 pub use shared::{
     GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
     layout_shared, render_shared_tree, shared_paint_context,
@@ -142,6 +143,7 @@ enum RValue {
     Tracks(Value),
     Transforms(Value),
     FillLayers(Value),
+    Position(Value),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -442,6 +444,13 @@ fn resolve_style_value(
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(value.clone())),
+        "position" => Ok(RValue::Position(value.clone())),
+        // `list-style-image: url(...)` and other image values are real paint
+        // requests. They are unrenderable, not an unrecognized value kind.
+        "image" => Err(unsupported(
+            property,
+            "image values have no native GPUI paint API",
+        )),
         other => Err(unresolved(
             property.to_owned(),
             format!("unsupported value kind {other}"),
@@ -467,7 +476,14 @@ fn compute_style(
         .get("fontSize")
         .and_then(|value| match value {
             RValue::Length(LengthValue::Px(px)) => Some(*px),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         })
         .unwrap_or(env.root_font_size);
     for declaration in node
@@ -535,6 +551,9 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "lineHeight",
     "textAlign",
     "textTransform",
+    "textUnderlineOffset",
+    "textUnderlinePosition",
+    "textDecorationSkipInk",
     "whiteSpace",
     "writingDirection",
 ];
@@ -551,7 +570,14 @@ fn document_inherited_values(
             .get("fontSize")
             .and_then(|value| match value {
                 RValue::Length(LengthValue::Px(px)) => Some(*px),
-                _ => None,
+                RValue::Length(_)
+                | RValue::Number(_)
+                | RValue::Color(_)
+                | RValue::Keyword(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::Position(_)
+                | RValue::FillLayers(_) => None,
             })
             .unwrap_or(env.root_font_size);
         for declaration in model
@@ -620,7 +646,13 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
     match value {
         RValue::Length(length) => Some(*length),
         RValue::Number(number) if *number == 0.0 => Some(LengthValue::Px(0.0)),
-        _ => None,
+        RValue::Number(_)
+        | RValue::Color(_)
+        | RValue::Keyword(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::Position(_)
+        | RValue::FillLayers(_) => None,
     }
 }
 
@@ -649,6 +681,63 @@ fn gpui_absolute(length: LengthValue) -> Option<AbsoluteLength> {
 
 fn unsupported(property: &str, reason: &str) -> RenderIssue {
     issue(property, property, format!("unrenderable: {reason}"), true)
+}
+
+/// CSS text-transform as `dui-layout` applies it before measuring text lines
+/// (`crates/dui-layout/src/engine.rs` inline content). Shared paint draws those
+/// already-transformed fragment strings, and the control fallback uses this
+/// same mapping so its glyphs match.
+pub(crate) fn apply_css_text_transform(text: &str, transform: &str) -> String {
+    match transform {
+        "uppercase" => text.to_uppercase(),
+        "lowercase" => text.to_lowercase(),
+        "capitalize" => {
+            let mut output = String::with_capacity(text.len());
+            let mut boundary = true;
+            for ch in text.chars() {
+                if boundary {
+                    output.extend(ch.to_uppercase());
+                } else {
+                    output.push(ch);
+                }
+                boundary = ch.is_whitespace();
+            }
+            output
+        }
+        _ => text.to_owned(),
+    }
+}
+
+/// True when the value is a CSS initial or an equivalent no-op that GPUI's
+/// default paint already matches. Non-default values stay unrenderable.
+fn css_paint_noop(property: &str, value: &RValue) -> bool {
+    match property {
+        // `normal` and `0` add no extra advance. Non-zero spacing is not drawn
+        // per glyph, so it stays unrenderable.
+        "letterSpacing" => letter_spacing_noop(value),
+        "textTransform" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
+        // Background paint fills the border box, which is the CSS initial clip.
+        "backgroundClip" => matches!(value, RValue::Keyword(keyword) if keyword == "border-box"),
+        "listStyleImage" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
+        // `top` is the initial caption side and the default placement. `bottom`
+        // is not moved, so it stays unrenderable.
+        "captionSide" => matches!(value, RValue::Keyword(keyword) if keyword == "top"),
+        _ => false,
+    }
+}
+
+fn letter_spacing_noop(value: &RValue) -> bool {
+    match value {
+        RValue::Keyword(keyword) => keyword == "normal",
+        RValue::Length(LengthValue::Px(px)) => px.abs() <= 0.001,
+        RValue::Length(LengthValue::Fraction(fraction)) => fraction.abs() <= 0.001,
+        RValue::Number(number) => number.abs() <= 0.001,
+        RValue::Color(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::Position(_)
+        | RValue::FillLayers(_) => false,
+    }
 }
 
 fn px_length_value(value: &RValue) -> Option<f32> {
@@ -724,7 +813,14 @@ fn set_size(
                 "GPUI Length has no fit-content value",
             ));
         }
-        _ => as_length(value)
+        RValue::Length(_)
+        | RValue::Number(_)
+        | RValue::Color(_)
+        | RValue::Keyword(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::Position(_)
+        | RValue::FillLayers(_) => as_length(value)
             .map(|length| {
                 if uses_content_box_conversion(property) {
                     content_box_length(length, content_extra)
@@ -800,56 +896,64 @@ fn uniform_edge_value<'a>(
     }
 }
 
+/// Schema v1 serializes resolved shadows as pixel lengths and hex colors.
+/// Keep valid siblings of unsupported layers, in back-to-front paint order.
 fn parse_box_shadow(
     keyword: &str,
-    font_size: f32,
-    env: &RenderEnv,
-) -> Result<Vec<gpui::BoxShadow>, RenderIssue> {
-    if keyword.trim() == "none" {
-        return Ok(Vec::new());
-    }
+    scale: f32,
+    opacity: f32,
+) -> (Vec<gpui::BoxShadow>, Vec<RenderIssue>) {
     let mut shadows = Vec::new();
-    let mut unsupported_layers = Vec::new();
-    for layer in keyword.split(',') {
-        let layer = layer.trim();
-        if layer.is_empty() {
-            continue;
-        }
-        if layer.split_whitespace().any(|part| part == "inset") {
-            unsupported_layers.push("inset shadow layers have no native GPUI API");
-            continue;
-        }
-        let mut lengths = Vec::new();
-        let mut color = None;
-        let mut invalid = false;
-        for part in layer.split_whitespace() {
-            if let Some(parsed) = parse_color(part) {
-                color = Some(parsed);
-                continue;
+    let mut issues = Vec::new();
+    if keyword.trim() != "none" {
+        for layer in keyword.split(',').rev() {
+            match shadow_layer(layer, scale, opacity) {
+                Ok(shadow) => shadows.push(shadow),
+                Err(reason) => issues.push(issue("boxShadow", layer.trim(), reason, true)),
             }
-            if let Some(unit) = part.strip_suffix("px").and_then(|n| n.parse::<f32>().ok()) {
-                lengths.push(unit);
-                continue;
+        }
+    }
+    (shadows, issues)
+}
+
+fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow, &'static str> {
+    const INVALID: &str = "unsupported canonical box-shadow layer";
+    let mut lengths = [0.; 4];
+    let mut count = 0;
+    let mut color = None;
+    for part in layer.split_whitespace() {
+        if part == "inset" {
+            return Err("inset shadow layers are unsupported");
+        }
+        if let Some(ink) = parse_color(part) {
+            if color.replace(ink).is_some() {
+                return Err(INVALID);
             }
-            invalid = true;
+        } else {
+            let value = if part == "0" {
+                0.
+            } else {
+                part.strip_suffix("px")
+                    .and_then(|s| s.parse::<f32>().ok())
+                    .ok_or(INVALID)?
+            } * scale;
+            if !value.is_finite() {
+                return Err(INVALID);
+            }
+            *lengths.get_mut(count).ok_or(INVALID)? = value;
+            count += 1;
         }
-        if invalid || lengths.len() < 2 {
-            unsupported_layers.push("unsupported canonical box-shadow layer");
-            continue;
-        }
-        shadows.push(gpui::BoxShadow {
-            color: hsla(color.unwrap_or(0x000000ff)),
-            offset: point(px(lengths[0]), px(lengths[1])),
-            blur_radius: px(lengths.get(2).copied().unwrap_or(0.0)),
-            spread_radius: px(lengths.get(3).copied().unwrap_or(0.0)),
-            inset: false,
-        });
     }
-    if !unsupported_layers.is_empty() {
-        return Err(unsupported("boxShadow", unsupported_layers[0]));
+    if count < 2 || lengths[2] < 0. {
+        return Err(INVALID);
     }
-    let _ = (font_size, env);
-    Ok(shadows)
+    Ok(gpui::BoxShadow {
+        color: hsla(color.ok_or(INVALID)?).opacity(opacity),
+        offset: point(px(lengths[0]), px(lengths[1])),
+        blur_radius: px(lengths[2]),
+        spread_radius: px(lengths[3]),
+        inset: false,
+    })
 }
 
 fn pixels_f32(value: Pixels) -> f32 {
@@ -1143,9 +1247,37 @@ fn render_gradient_image(paint: &Value, width: u32, height: u32) -> Option<Arc<g
     )))
 }
 
+// Window::with_element_opacity is private. GPUI stores straight-alpha BGRA,
+// so a translucent sprite only needs its alpha channel scaled.
+fn image_with_opacity(
+    image: Arc<gpui::RenderImage>,
+    opacity: f32,
+) -> Option<Arc<gpui::RenderImage>> {
+    if opacity >= 1. {
+        return Some(image);
+    }
+    let size = image.size(0);
+    let mut data = image.as_bytes(0)?.to_vec();
+    for alpha in data.iter_mut().skip(3).step_by(4) {
+        *alpha = (*alpha as f32 * opacity).round() as u8;
+    }
+    let buffer = image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, data)?;
+    Some(Arc::new(gpui::RenderImage::new(
+        smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
+    )))
+}
+
 fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
-    let mut data = image::load_from_memory(bytes).ok()?.into_rgba8();
-    for pixel in data.chunks_exact_mut(4) {
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(128 * 1024 * 1024);
+    reader.limits(limits);
+    let mut data = reader.decode().ok()?.into_rgba8();
+    for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
     Some(Arc::new(gpui::RenderImage::new(
@@ -1230,6 +1362,7 @@ fn fill_paint_image(
 }
 
 fn paint_fill_layers(
+    opacity: f32,
     bounds: Bounds<Pixels>,
     value: &Value,
     values: &BTreeMap<String, RValue>,
@@ -1320,6 +1453,14 @@ fn paint_fill_layers(
             origin: point(px(x), px(y)),
             size: size(px(tile_width), px(tile_height)),
         };
+        // Rasterize each layer once, even for repeated tiles and rounded masks.
+        let sprite = fill_paint_image(
+            &paint,
+            tile_width.ceil() as u32,
+            tile_height.ceil() as u32,
+            env,
+        )
+        .and_then(|image| image_with_opacity(image, opacity));
         let paint_tile = |x: f32, y: f32, window: &mut Window| {
             let tile = tile_bounds(x, y);
             if tile.origin.x >= clip_area.origin.x + clip_area.size.width
@@ -1335,15 +1476,19 @@ fn paint_fill_layers(
                     .and_then(Value::as_str)
                     .and_then(parse_color)
                 {
-                    window.paint_quad(fill(tile, hsla(color)));
+                    window.paint_quad(fill(tile, hsla(color).opacity(opacity)));
                 }
                 return;
             }
-            let width = tile_width.ceil().max(1.0) as u32;
-            let height = tile_height.ceil().max(1.0) as u32;
-            if let Some(image) = fill_paint_image(&paint, width, height, env) {
-                let _ =
-                    window.paint_image(tile, tile, gpui::Corners::all(px(0.0)), image, 0, false);
+            if let Some(image) = &sprite {
+                let _ = window.paint_image(
+                    tile,
+                    tile,
+                    gpui::Corners::default(),
+                    image.clone(),
+                    0,
+                    false,
+                );
             }
         };
         let xs: Vec<f32> = if repeat_x == "noRepeat" {
@@ -1382,11 +1527,20 @@ fn paint_fill_layers(
             }
             positions
         };
-        for y in ys {
-            for x in xs.iter().copied() {
-                paint_tile(x, y, window);
-            }
-        }
+        window.with_content_mask(Some(gpui::ContentMask { bounds: clip_area }), |window| {
+            shared::with_clip(
+                window,
+                bounds,
+                shared::elliptical_radii(values, bounds),
+                |window| {
+                    for &y in &ys {
+                        for &x in &xs {
+                            paint_tile(x, y, window);
+                        }
+                    }
+                },
+            );
+        });
     }
 }
 
@@ -1398,7 +1552,7 @@ fn fill_layers_overlay(
     let mut canvas = gpui::canvas(
         move |_, _, _| Some(()),
         move |bounds, _, window, _cx| {
-            paint_fill_layers(bounds, &value, &values, &env, window);
+            paint_fill_layers(1., bounds, &value, &values, &env, window);
         },
     );
     canvas.style().position = Some(Position::Absolute);
@@ -1535,7 +1689,13 @@ fn dot_pattern_spec(
         values.get("dotRadius").and_then(px_length_value),
         values.get("dotColor").and_then(|value| match value {
             RValue::Color(color) => Some(*color),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         }),
         values.get("tileWidth").and_then(px_length_value),
         values.get("tileHeight").and_then(px_length_value),
@@ -1631,10 +1791,27 @@ fn dot_pattern_layer(spec: DotPatternSpec) -> gpui::AnyElement {
     layer.into_any_element()
 }
 
+fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool {
+    let lines = line_value
+        .map(|value| value.split_ascii_whitespace().collect::<Vec<_>>())
+        .unwrap_or_default();
+    let any_line = lines
+        .iter()
+        .any(|line| matches!(*line, "underline" | "overline" | "line-through"));
+    let underline = lines.contains(&"underline");
+    let underline_or_overline = underline || lines.contains(&"overline");
+    match property {
+        "textDecorationColor" | "textDecorationStyle" | "textDecorationThickness" => any_line,
+        "textUnderlineOffset" | "textUnderlinePosition" => underline,
+        "textDecorationSkipInk" => underline_or_overline,
+        _ => true,
+    }
+}
+
 fn apply_values(
     mut element: gpui::Div,
     values: &BTreeMap<String, RValue>,
-    env: &RenderEnv,
+    _env: &RenderEnv,
 ) -> (gpui::Div, Vec<RenderIssue>) {
     let mut issues = Vec::new();
     let mut used = BTreeSet::new();
@@ -1651,7 +1828,13 @@ fn apply_values(
                     "GPUI has no native inline or table display mode",
                 )),
             },
-            _ => issues.push(unsupported("display", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("display", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("direction") {
@@ -1669,7 +1852,13 @@ fn apply_values(
                 }
                 _ => issues.push(unsupported("direction", "unknown layout direction")),
             },
-            _ => issues.push(unsupported("direction", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
     let grid_layout = matches!(
@@ -1694,7 +1883,13 @@ fn apply_values(
                 "baseline" => Some(AlignItems::Baseline),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
             element.style().align_items = Some(align);
@@ -1714,7 +1909,13 @@ fn apply_values(
                 "baseline" => Some(Some(AlignSelf::Baseline)),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
             element.style().align_self = align;
@@ -1735,7 +1936,13 @@ fn apply_values(
                 "spaceEvenly" => Some(AlignContent::SpaceEvenly),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
             element.style().align_content = Some(align);
@@ -1758,7 +1965,13 @@ fn apply_values(
                 "spaceEvenly" => Some(JustifyContent::SpaceEvenly),
                 _ => None,
             },
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         };
         if let Some(justify) = justify {
             element.style().justify_content = Some(justify);
@@ -1768,6 +1981,50 @@ fn apply_values(
                 "unknown justification keyword",
             ));
         }
+    }
+    if let Some(value) = values.get("justifyItems") {
+        used.insert("justifyItems");
+        let reason = match value {
+            RValue::Keyword(keyword) => match keyword.as_str() {
+                "start" | "center" | "end" | "stretch" => {
+                    "GPUI Style has no public justify_items field"
+                }
+                "baseline" => {
+                    "inline-axis baseline alignment is not supported by dui-layout or GPUI"
+                }
+                _ => "unknown inline-alignment keyword",
+            },
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => "unknown inline-alignment keyword",
+        };
+        issues.push(unsupported("justifyItems", reason));
+    }
+    if let Some(value) = values.get("justifySelf") {
+        used.insert("justifySelf");
+        let reason = match value {
+            RValue::Keyword(keyword) => match keyword.as_str() {
+                "auto" | "start" | "center" | "end" | "stretch" => {
+                    "GPUI Style has no public justify_self field"
+                }
+                "baseline" => {
+                    "inline-axis baseline alignment is not supported by dui-layout or GPUI"
+                }
+                _ => "unknown inline self-alignment keyword",
+            },
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => "unknown inline self-alignment keyword",
+        };
+        issues.push(unsupported("justifySelf", reason));
     }
     for (property, grow) in [("grow", true), ("shrink", false)] {
         if let Some(RValue::Number(number)) = values.get(property) {
@@ -1788,7 +2045,16 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "nowrap" => {
                 element.style().flex_wrap = Some(gpui::FlexWrap::NoWrap)
             }
-            _ => issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only"))
+            }
         }
     }
     if let Some(value) = values.get("flexBasis") {
@@ -1797,7 +2063,14 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "auto" => {
                 element.style().flex_basis = Some(Length::Auto)
             }
-            _ => match as_length(value) {
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => match as_length(value) {
                 Some(length) => element.style().flex_basis = Some(gpui_length(length)),
                 None => issues.push(unsupported("flexBasis", "expected a length or auto")),
             },
@@ -1821,7 +2094,13 @@ fn apply_values(
                     "auto" => None,
                     _ => None,
                 },
-                _ => None,
+                RValue::Length(_)
+                | RValue::Number(_)
+                | RValue::Color(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::Position(_)
+                | RValue::FillLayers(_) => None,
             };
             if let Some(overflow) = overflow {
                 if axis {
@@ -1847,7 +2126,13 @@ fn apply_values(
                     "fixed and sticky positioning have no native GPUI API",
                 )),
             },
-            _ => issues.push(unsupported("position", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("position", "expected a keyword")),
         }
     }
     for (property, side) in [
@@ -1881,7 +2166,14 @@ fn apply_values(
         used.insert("boxSizing");
         match value {
             RValue::Keyword(keyword) if keyword == "content-box" || keyword == "border-box" => {}
-            _ => issues.push(unsupported(
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxSizing",
                 "expected content-box or border-box",
             )),
@@ -1941,7 +2233,14 @@ fn apply_values(
                         _ => {}
                     }
                 }
-                _ => match as_length(value) {
+                RValue::Length(_)
+                | RValue::Number(_)
+                | RValue::Color(_)
+                | RValue::Keyword(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::Position(_)
+                | RValue::FillLayers(_) => match as_length(value) {
                     Some(length) => {
                         let definite = gpui_definite(length);
                         let gp = gpui_length(length);
@@ -2034,7 +2333,16 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) if keyword == "italic" => element = element.italic(),
             RValue::Keyword(keyword) if keyword == "normal" => element = element.not_italic(),
-            _ => issues.push(unsupported("fontStyle", "GPUI supports normal and italic")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("fontStyle", "GPUI supports normal and italic"))
+            }
         }
     }
     if let Some(value) = values.get("lineHeight") {
@@ -2042,7 +2350,14 @@ fn apply_values(
         match value {
             RValue::Number(number) => element = element.line_height(relative(*number as f32)),
             RValue::Length(length) => element = element.line_height(gpui_definite(*length)),
-            _ => issues.push(unsupported("lineHeight", "expected a length or number")),
+            RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("lineHeight", "expected a length or number"))
+            }
         }
     }
     if let Some(value) = values.get("textAlign") {
@@ -2054,7 +2369,13 @@ fn apply_values(
                 "left" | "start" | "justify" => element = element.text_align(TextAlign::Left),
                 _ => issues.push(unsupported("textAlign", "unknown text alignment")),
             },
-            _ => issues.push(unsupported("textAlign", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("textAlign", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("textDecorationLine") {
@@ -2069,7 +2390,15 @@ fn apply_values(
                     "unsupported decoration line",
                 )),
             },
-            _ => issues.push(unsupported("textDecorationLine", "expected a keyword")),
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => {
+                issues.push(unsupported("textDecorationLine", "expected a keyword"))
+            }
         }
     }
     if let Some(value) = values.get("whiteSpace") {
@@ -2081,7 +2410,14 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "normal" => {
                 element = element.whitespace_normal()
             }
-            _ => issues.push(unsupported(
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported(
                 "whiteSpace",
                 "GPUI supports normal and nowrap only",
             )),
@@ -2216,11 +2552,18 @@ fn apply_values(
     if let Some(value) = values.get("boxShadow") {
         used.insert("boxShadow");
         match value {
-            RValue::Keyword(keyword) => match parse_box_shadow(keyword, env.root_font_size, env) {
-                Ok(shadows) => element.style().box_shadow = Some(shadows),
-                Err(error) => issues.push(error),
-            },
-            _ => issues.push(unsupported(
+            RValue::Keyword(keyword) => {
+                let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
+                element.style().box_shadow = Some(shadows);
+                issues.extend(unsupported);
+            }
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxShadow",
                 "expected canonical serialized shadow keyword",
             )),
@@ -2262,7 +2605,13 @@ fn apply_values(
                     .get("shadowColor")
                     .and_then(|value| match value {
                         RValue::Color(color) => Some(hsla(*color)),
-                        _ => None,
+                        RValue::Length(_)
+                        | RValue::Number(_)
+                        | RValue::Keyword(_)
+                        | RValue::Tracks(_)
+                        | RValue::Transforms(_)
+                        | RValue::Position(_)
+                        | RValue::FillLayers(_) => None,
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
@@ -2298,6 +2647,10 @@ fn apply_values(
         }
     }
 
+    let decoration_line = match values.get("textDecorationLine") {
+        Some(RValue::Keyword(keyword)) => Some(keyword.as_str()),
+        _ => None,
+    };
     for property in [
         "gridColumnMinimum",
         "letterSpacing",
@@ -2319,9 +2672,18 @@ fn apply_values(
         "fontOpticalSize",
         "lineSpacing",
         "zoom",
+        "textDecorationColor",
+        "textDecorationStyle",
+        "textDecorationThickness",
+        "textUnderlineOffset",
+        "textUnderlinePosition",
+        "textDecorationSkipInk",
     ] {
-        if values.contains_key(property) {
+        if let Some(value) = values.get(property) {
             used.insert(property);
+            if css_paint_noop(property, value) {
+                continue;
+            }
             let reason = match property {
                 "gridColumnMinimum" => "automatic responsive grid tracks have no native GPUI API",
                 "letterSpacing" => "GPUI text styles have no letter-spacing field",
@@ -2345,14 +2707,26 @@ fn apply_values(
                 "zoom" => {
                     "shared-layout geometry is scaled, but zoom-aware paint lengths are not implemented"
                 }
+                "textDecorationColor" | "textDecorationStyle" | "textDecorationThickness" => {
+                    "the modeled decoration detail mapping is not implemented in the GPUI text path"
+                }
+                "textUnderlineOffset" | "textUnderlinePosition" => {
+                    "GPUI text styles have no underline offset or position control"
+                }
+                "textDecorationSkipInk" => "GPUI text styles have no skip-ink control",
                 _ => "no native GPUI API",
             };
-            issues.push(unsupported(property, reason));
+            if decoration_detail_relevant(property, decoration_line) {
+                issues.push(unsupported(property, reason));
+            }
         }
     }
 
-    for property in values.keys() {
+    for (property, value) in values {
         if !used.contains(property.as_str()) {
+            if css_paint_noop(property, value) {
+                continue;
+            }
             issues.push(unsupported(property, "no native GPUI API"));
         }
     }
@@ -2467,6 +2841,18 @@ fn inline_box_exactly_flat(computed: &ComputedStyle) -> Result<(), String> {
             "borderColor" | "borderTopColor" | "borderRightColor" | "borderBottomColor"
             | "borderLeftColor" | "borderStyle" | "borderTopStyle" | "borderRightStyle"
             | "borderBottomStyle" | "borderLeftStyle" => {}
+            "letterSpacing" | "textTransform" | "backgroundClip" | "captionSide"
+            | "listStyleImage" => {
+                let noop = computed
+                    .values
+                    .get(property)
+                    .is_some_and(|value| css_paint_noop(property, value));
+                if !noop {
+                    return Err(format!(
+                        "inline layout with {property} has no native GPUI text-run equivalent"
+                    ));
+                }
+            }
             _ => {
                 return Err(format!(
                     "inline layout with {property} has no native GPUI text-run equivalent"
@@ -2648,7 +3034,13 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
         .get("fontFamily")
         .and_then(|value| match value {
             RValue::Keyword(families) => Some(families.clone()),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         })
         .and_then(|families| {
             families
@@ -2671,7 +3063,13 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             .get("fontWeight")
             .and_then(|value| match value {
                 RValue::Number(weight) => Some(FontWeight(*weight as f32)),
-                _ => None,
+                RValue::Length(_)
+                | RValue::Color(_)
+                | RValue::Keyword(_)
+                | RValue::Tracks(_)
+                | RValue::Transforms(_)
+                | RValue::Position(_)
+                | RValue::FillLayers(_) => None,
             })
             .unwrap_or_default(),
         style: match values.get("fontStyle") {
@@ -2686,7 +3084,13 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
         .get("color")
         .and_then(|value| match value {
             RValue::Color(color) => Some(hsla(*color)),
-            _ => None,
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => None,
         })
         .unwrap_or_else(|| hsla(0x000000ff));
     let decoration = values.get("textDecorationLine");
@@ -3196,7 +3600,7 @@ fn string_prop(node: &Value, name: &str) -> Option<String> {
     match literal_prop(node, name)? {
         Value::String(text) => Some(text),
         Value::Number(number) => Some(number.to_string()),
-        _ => None,
+        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
     }
 }
 
@@ -3249,7 +3653,12 @@ fn svg_attr_name(name: &str) -> Option<String> {
 fn svg_dom_id(node: &Value) -> Option<String> {
     if let Some(id) = literal_prop(node, "id").and_then(|value| match value {
         Value::String(text) if !text.is_empty() => Some(text),
-        _ => None,
+        Value::Null
+        | Value::Bool(_)
+        | Value::Number(_)
+        | Value::String(_)
+        | Value::Array(_)
+        | Value::Object(_) => None,
     }) {
         return Some(id);
     }
@@ -3334,7 +3743,9 @@ fn serialize_svg_node(node: &Value, out: &mut String, depth: usize) -> Result<()
                 Value::String(text) => text,
                 Value::Number(number) => number.to_string(),
                 Value::Bool(value) => value.to_string(),
-                _ => return Err(format!("inline SVG attribute {name} is not scalar")),
+                Value::Null | Value::Array(_) | Value::Object(_) => {
+                    return Err(format!("inline SVG attribute {name} is not scalar"));
+                }
             };
             out.push(' ');
             out.push_str(&attr);
@@ -3387,7 +3798,9 @@ fn serialized_inline_svg(node: &Value, color: Option<u32>) -> Result<String, Str
 fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
     let text = match literal_prop(node, "viewBox")? {
         Value::String(text) => text,
-        _ => return None,
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::Array(_) | Value::Object(_) => {
+            return None;
+        }
     };
     let numbers = text
         .split(|character: char| character.is_whitespace() || character == ',')
@@ -3420,7 +3833,11 @@ fn record_svg_geometry(
         let preserve = literal_prop(model, "preserveAspectRatio")
             .and_then(|value| match value {
                 Value::String(text) => Some(text),
-                _ => None,
+                Value::Null
+                | Value::Bool(_)
+                | Value::Number(_)
+                | Value::Array(_)
+                | Value::Object(_) => None,
             })
             .unwrap_or_else(|| "xMidYMid meet".to_owned());
         if preserve.starts_with("none") {
@@ -3583,7 +4000,13 @@ fn render_image_or_svg_node(
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
     let color = computed.values.get("color").and_then(|value| match value {
         RValue::Color(color) => Some(*color),
-        _ => None,
+        RValue::Length(_)
+        | RValue::Number(_)
+        | RValue::Keyword(_)
+        | RValue::Tracks(_)
+        | RValue::Transforms(_)
+        | RValue::Position(_)
+        | RValue::FillLayers(_) => None,
     });
     let serialized_svg = if tag == "svg" {
         serialized_inline_svg(node, color).ok()
@@ -3692,13 +4115,13 @@ fn selected_option_text(select: &Value) -> Option<Result<String, String>> {
     let select_value = literal_prop(select, "value").and_then(|value| match value {
         Value::String(text) => Some(text),
         Value::Number(number) => Some(number.to_string()),
-        _ => None,
+        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
     });
     let option_value = |option: &Value| {
         literal_prop(option, "value").and_then(|value| match value {
             Value::String(text) => Some(text),
             Value::Number(number) => Some(number.to_string()),
-            _ => None,
+            Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
     };
     let selected = select_value
@@ -3889,7 +4312,127 @@ fn collect_tokens(model: &Value) -> BTreeMap<String, Value> {
         .collect()
 }
 
+fn report_list_marker(
+    node: &Value,
+    values: &BTreeMap<String, RValue>,
+    tokens: &BTreeMap<String, Value>,
+    env: &RenderEnv,
+    report: &mut RenderReport,
+) {
+    let Some(marker) = node.get("marker") else {
+        return;
+    };
+    let content = marker.get("content").unwrap_or(&Value::Null);
+    let content_kind = content.get("kind").and_then(Value::as_str).unwrap_or("");
+    if content_kind == "unresolved" {
+        report.push(issue(
+            "listMarkerContent",
+            "list marker content",
+            content
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("list marker content is unresolved"),
+            false,
+        ));
+        return;
+    }
+    if content_kind == "image" {
+        report.push(issue(
+            "listMarkerContent",
+            "list marker image",
+            "list marker images are unsupported by the GPUI renderer",
+            true,
+        ));
+        return;
+    }
+    let visible_text = content_kind == "text"
+        && content
+            .get("text")
+            .and_then(Value::as_str)
+            .is_some_and(|text| !text.is_empty());
+    if !visible_text {
+        return;
+    }
+    if let Some(position) = marker.get("position")
+        && position.get("kind").and_then(Value::as_str) == Some("unresolved")
+    {
+        report.push(issue(
+            "listMarkerPosition",
+            "list marker position",
+            position
+                .get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("list marker position is unresolved"),
+            false,
+        ));
+    }
+    if let Some(font) = marker.get("font") {
+        match font.get("kind").and_then(Value::as_str) {
+            Some("unresolved") => report.push(issue(
+                "listMarkerFont",
+                "list marker font",
+                font.get("reason")
+                    .and_then(Value::as_str)
+                    .unwrap_or("list marker font is unresolved"),
+                false,
+            )),
+            Some("resolved") => {
+                if let Some(letter_spacing) = font.get("letterSpacing") {
+                    match resolve_style_value(
+                        letter_spacing,
+                        "listMarkerLetterSpacing",
+                        values,
+                        tokens,
+                        env,
+                        env.root_font_size,
+                        env.width,
+                        0,
+                    ) {
+                        Ok(value) if css_paint_noop("letterSpacing", &value) => {}
+                        Ok(_) => report.push(issue(
+                            "listMarkerLetterSpacing",
+                            "list marker letter-spacing",
+                            "nonzero marker letter-spacing is unsupported by the GPUI renderer",
+                            true,
+                        )),
+                        Err(error) => report.push(error),
+                    }
+                }
+            }
+            _ => report.push(issue(
+                "listMarkerFont",
+                "list marker font",
+                "list marker font evidence is missing or unsupported",
+                false,
+            )),
+        }
+    }
+    if let Some(color) = marker.get("color") {
+        match resolve_style_value(
+            color,
+            "listMarkerColor",
+            values,
+            tokens,
+            env,
+            env.root_font_size,
+            env.width,
+            0,
+        ) {
+            Ok(RValue::Color(_)) => {}
+            Ok(RValue::Keyword(keyword)) if keyword.eq_ignore_ascii_case("currentcolor") => {}
+            Ok(_) => report.push(issue(
+                "listMarkerColor",
+                "list marker color",
+                "list marker color is unsupported by the GPUI renderer",
+                true,
+            )),
+            Err(error) => report.push(error),
+        }
+    }
+}
+
 fn collect_report_node(
+    shared: bool,
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
     tokens: &BTreeMap<String, Value>,
@@ -3904,11 +4447,13 @@ fn collect_report_node(
         for item in computed.issues {
             report.push(item);
         }
-        // Re-run application against a detached div so unsupported native features use the
-        // same decision path as painting. Layout is unaffected by this detached analysis.
+        report_list_marker(node, &computed.values, tokens, env, report);
+        // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         for item in unrenderable {
-            report.push(item);
+            if !shared || !shared::paints_property(&computed.values, &item.property) {
+                report.push(item);
+            }
         }
         for child in node
             .get("children")
@@ -3916,7 +4461,7 @@ fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(child, &computed.values, tokens, env, report);
+            collect_report_node(shared, child, &computed.values, tokens, env, report);
         }
     } else {
         for child in node
@@ -3925,7 +4470,7 @@ fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(child, parent_values, tokens, env, report);
+            collect_report_node(shared, child, parent_values, tokens, env, report);
         }
     }
 }
@@ -4024,6 +4569,10 @@ fn mark_unproven_root_font(mut root: Value) -> Value {
 }
 
 pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
+    analyze_for_layout(model, env, true)
+}
+
+pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> RenderReport {
     let mut report = RenderReport::default();
     let effective_env = render_env_for_model(model, env);
     let tokens = collect_tokens(model);
@@ -4035,7 +4584,14 @@ pub fn analyze_model(model: &Value, env: &RenderEnv) -> RenderReport {
     }
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
-        collect_report_node(root, &document_values, &tokens, &effective_env, &mut report);
+        collect_report_node(
+            shared,
+            root,
+            &document_values,
+            &tokens,
+            &effective_env,
+            &mut report,
+        );
     }
     report
 }
@@ -4419,6 +4975,111 @@ mod tests {
         assert!(item.text.contains("var(--x)"));
     }
 
+    fn marker_report_model(marker: Value) -> Value {
+        json!({
+            "documentStyle":{
+                "rootFontSize":{"value":16,"unit":"px"},
+                "colorScheme":"light"
+            },
+            "components":[{"root":{
+                "kind":"element",
+                "id":"item",
+                "tag":"li",
+                "style":[],
+                "marker":marker,
+                "children":[]
+            }}]
+        })
+    }
+
+    fn resolved_marker_font(letter_spacing: Value) -> Value {
+        json!({
+            "kind":"resolved",
+            "family":{"kind":"keyword","value":"Arial"},
+            "size":{"kind":"length","value":16,"unit":"px"},
+            "weight":{"kind":"number","value":400},
+            "style":{"kind":"keyword","value":"normal"},
+            "letterSpacing":letter_spacing,
+            "lineHeight":{"kind":"keyword","value":"normal"},
+            "whiteSpace":{"kind":"keyword","value":"pre"},
+            "textTransform":{"kind":"keyword","value":"none"},
+            "variantNumeric":{"kind":"keyword","value":"tabular-nums"}
+        })
+    }
+
+    #[test]
+    fn resolved_text_list_marker_is_not_reported() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .all(|item| !item.property.starts_with("listMarker")),
+            "unexpected marker issues: {report:?}"
+        );
+    }
+
+    #[test]
+    fn image_and_nonzero_letter_spacing_list_markers_are_reported_unrenderable() {
+        let image_model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"image","image":{"kind":"image","paint":{"kind":"solid"}}},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&image_model, &env());
+        assert!(
+            report
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listMarkerContent"),
+            "image marker must be unrenderable: {report:?}"
+        );
+
+        let spaced_model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"length","value":1,"unit":"px"}))
+        }));
+        let report = analyze_model(&spaced_model, &env());
+        assert!(
+            report
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listMarkerLetterSpacing"),
+            "nonzero marker letter-spacing must be unrenderable: {report:?}"
+        );
+    }
+
+    #[test]
+    fn unresolved_list_marker_facets_are_reported_unresolved() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"unresolved","reason":"position test"},
+            "content":{"kind":"text","text":"1. "},
+            "font":{"kind":"unresolved","reason":"font test"},
+            "color":{"kind":"unresolved","text":"var(--marker)","reason":"color test"}
+        }));
+        let report = analyze_model(&model, &env());
+        for (property, reason) in [
+            ("listMarkerPosition", "position test"),
+            ("listMarkerFont", "font test"),
+            ("listMarkerColor", "color test"),
+        ] {
+            assert!(
+                report
+                    .unresolved
+                    .iter()
+                    .any(|item| { item.property == property && item.reason.contains(reason) }),
+                "missing {property} issue: {report:?}"
+            );
+        }
+    }
+
     #[test]
     fn rem_viewport_and_font_scaled_lengths_resolve_exactly() {
         assert_eq!(
@@ -4503,6 +5164,83 @@ mod tests {
         );
         let (_div, issues) = apply_values(div(), &values, &env());
         assert!(issues.is_empty(), "unexpected issues: {issues:?}");
+    }
+
+    #[test]
+    fn decoration_details_report_only_when_relevant_to_active_lines() {
+        fn values_for_line(line: &str) -> BTreeMap<String, RValue> {
+            let mut values = BTreeMap::new();
+            values.insert(
+                "textDecorationLine".to_owned(),
+                RValue::Keyword(line.to_owned()),
+            );
+            values.insert("textDecorationColor".to_owned(), RValue::Color(0xff0000ff));
+            values.insert(
+                "textDecorationStyle".to_owned(),
+                RValue::Keyword("wavy".to_owned()),
+            );
+            values.insert(
+                "textDecorationThickness".to_owned(),
+                RValue::Length(LengthValue::Px(2.0)),
+            );
+            values.insert(
+                "textUnderlineOffset".to_owned(),
+                RValue::Length(LengthValue::Px(1.0)),
+            );
+            values.insert(
+                "textUnderlinePosition".to_owned(),
+                RValue::Keyword("under right".to_owned()),
+            );
+            values.insert(
+                "textDecorationSkipInk".to_owned(),
+                RValue::Keyword("all".to_owned()),
+            );
+            values
+        }
+        fn detail_issues(line: &str) -> BTreeSet<String> {
+            let values = values_for_line(line);
+            let (_div, issues) = apply_values(div(), &values, &env());
+            issues
+                .into_iter()
+                .filter(|item| item.unrenderable && item.property.starts_with("text"))
+                .map(|item| item.property)
+                .collect()
+        }
+
+        let underline = detail_issues("underline overline");
+        for property in [
+            "textDecorationColor",
+            "textDecorationStyle",
+            "textDecorationThickness",
+            "textUnderlineOffset",
+            "textUnderlinePosition",
+            "textDecorationSkipInk",
+        ] {
+            assert!(
+                underline.contains(property),
+                "missing {property}: {underline:?}"
+            );
+        }
+
+        let line_through = detail_issues("line-through");
+        for property in [
+            "textDecorationColor",
+            "textDecorationStyle",
+            "textDecorationThickness",
+        ] {
+            assert!(line_through.contains(property), "missing {property}");
+        }
+        for property in [
+            "textUnderlineOffset",
+            "textUnderlinePosition",
+            "textDecorationSkipInk",
+        ] {
+            assert!(
+                !line_through.contains(property),
+                "inert {property} reported"
+            );
+        }
+        assert!(detail_issues("none").is_empty());
     }
 
     #[test]
@@ -5000,5 +5738,451 @@ mod tests {
         let issue = validate_fill_layers(&value).expect("absolute stops must be explicit");
         assert!(issue.unrenderable);
         assert!(issue.reason.contains("absolute lengths"));
+    }
+
+    fn decl(property: &str, value: Value) -> Value {
+        json!({"property": property, "value": value})
+    }
+
+    fn keyword_value(value: &str) -> Value {
+        json!({"kind": "keyword", "value": value})
+    }
+
+    fn proven_model(style: Value) -> Value {
+        json!({
+            "documentStyle": {
+                "rootFontSize": {"value": 16, "unit": "px"},
+                "colorScheme": "light"
+            },
+            "components": [{
+                "id": "screen",
+                "root": {
+                    "kind": "element",
+                    "id": "root",
+                    "tag": "div",
+                    "style": style,
+                    "children": [{
+                        "kind": "text",
+                        "id": "root/text",
+                        "parts": [{"kind": "literal", "value": "aa bb"}]
+                    }]
+                }
+            }]
+        })
+    }
+
+    fn initial_style() -> Value {
+        json!([
+            decl("lineHeight", keyword_value("normal")),
+            decl("letterSpacing", keyword_value("normal")),
+            decl("textTransform", keyword_value("none")),
+            decl("backgroundClip", keyword_value("border-box")),
+            decl("captionSide", keyword_value("top")),
+            decl("listStyleImage", keyword_value("none"))
+        ])
+    }
+
+    fn unrenderable_properties(report: &RenderReport) -> Vec<String> {
+        report
+            .unrenderable
+            .iter()
+            .map(|item| item.property.clone())
+            .collect()
+    }
+
+    #[test]
+    fn css_initial_values_produce_no_unrenderable_issues() {
+        let report = analyze_model(&proven_model(initial_style()), &env());
+        assert!(
+            report.unrenderable.is_empty(),
+            "initial values must not warn on the shared inspector: {report:?}"
+        );
+
+        let mut zero_spacing = initial_style();
+        zero_spacing.as_array_mut().expect("style")[1]["value"] =
+            json!({"kind": "length", "value": 0, "unit": "px"});
+        let report = analyze_model(&proven_model(zero_spacing), &env());
+        assert!(
+            report.unrenderable.is_empty(),
+            "0px letter-spacing must not warn: {report:?}"
+        );
+
+        // GPUI's own text-style default is phi, not CSS normal, so the legacy
+        // div path still reports line-height. The other initials match both paths.
+        let legacy = analyze_for_layout(&proven_model(initial_style()), &env(), false);
+        assert_eq!(
+            unrenderable_properties(&legacy),
+            vec!["lineHeight".to_owned()],
+            "legacy report: {legacy:?}"
+        );
+    }
+
+    #[test]
+    fn non_default_unsupported_values_stay_unrenderable() {
+        let cases = [
+            (
+                "lineHeight",
+                keyword_value("large"),
+                "expected a length or number",
+            ),
+            (
+                "letterSpacing",
+                json!({"kind": "length", "value": 2, "unit": "px"}),
+                "letter-spacing",
+            ),
+            (
+                "backgroundClip",
+                keyword_value("text"),
+                "no native GPUI API",
+            ),
+            (
+                "backgroundClip",
+                keyword_value("padding-box"),
+                "no native GPUI API",
+            ),
+            (
+                "backgroundClip",
+                keyword_value("content-box"),
+                "no native GPUI API",
+            ),
+            ("captionSide", keyword_value("bottom"), "no native GPUI API"),
+            (
+                "listStyleImage",
+                json!({
+                    "kind": "image",
+                    "paint": {
+                        "kind": "image",
+                        "reference": {"kind": "project", "path": "x.png"}
+                    }
+                }),
+                "image values",
+            ),
+            (
+                "textTransform",
+                keyword_value("full-width"),
+                "text-transform",
+            ),
+        ];
+        for (property, value, reason) in cases {
+            let report = analyze_model(&proven_model(json!([decl(property, value)])), &env());
+            assert!(
+                report.unrenderable.iter().any(|item| {
+                    item.property == property && item.unrenderable && item.reason.contains(reason)
+                }),
+                "{property} must stay unrenderable: {report:?}"
+            );
+        }
+
+        let mut style = initial_style();
+        style.as_array_mut().expect("style").push(decl(
+            "letterSpacing",
+            json!({"kind": "length", "value": 2, "unit": "px"}),
+        ));
+        let report = analyze_model(&proven_model(style), &env());
+        assert_eq!(
+            unrenderable_properties(&report),
+            vec!["letterSpacing".to_owned()],
+            "a real spacing must survive beside initials: {report:?}"
+        );
+    }
+
+    #[test]
+    fn shared_text_transform_keywords_are_not_false_unrenderable() {
+        for value in ["uppercase", "lowercase", "capitalize", "none"] {
+            let model = proven_model(json!([decl("textTransform", keyword_value(value))]));
+            let shared = analyze_model(&model, &env());
+            assert!(
+                shared
+                    .unrenderable
+                    .iter()
+                    .all(|item| item.property != "textTransform"),
+                "{value} is already in laid-out text: {shared:?}"
+            );
+            if value == "none" {
+                continue;
+            }
+            let legacy = analyze_for_layout(&model, &env(), false);
+            assert!(
+                legacy
+                    .unrenderable
+                    .iter()
+                    .any(|item| item.property == "textTransform"),
+                "legacy divs do not transform text ({value}): {legacy:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn css_text_transform_matches_layout_mapping() {
+        assert_eq!(apply_css_text_transform("aa bb", "uppercase"), "AA BB");
+        assert_eq!(apply_css_text_transform("AA Bb", "lowercase"), "aa bb");
+        assert_eq!(apply_css_text_transform("aa bb", "capitalize"), "Aa Bb");
+        assert_eq!(apply_css_text_transform("aa bb", "none"), "aa bb");
+        assert_eq!(apply_css_text_transform("ß", "uppercase"), "SS");
+        assert_eq!(apply_css_text_transform("aa bb", "full-width"), "aa bb");
+    }
+
+    #[test]
+    fn initial_inline_text_properties_still_flatten() {
+        let mut style = initial_style();
+        style
+            .as_array_mut()
+            .expect("style")
+            .retain(|entry| entry["property"] != "lineHeight");
+        let flat = json!({
+            "kind": "element",
+            "id": "label",
+            "tag": "span",
+            "style": style,
+            "children": [{"kind": "text", "parts": [{"kind": "literal", "value": "Orders"}]}]
+        });
+        let inline = inline_group(&[flat], &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect("initial values stay flat");
+        assert_eq!(inline.text, "Orders");
+
+        let spaced = json!({
+            "kind": "element",
+            "id": "label",
+            "tag": "span",
+            "style": [decl("letterSpacing", json!({"kind": "length", "value": 2, "unit": "px"}))],
+            "children": [{"kind": "text", "parts": [{"kind": "literal", "value": "Orders"}]}]
+        });
+        let error = inline_group(&[spaced], &BTreeMap::new(), &BTreeMap::new(), &env())
+            .expect_err("nonzero letter-spacing must not flatten");
+        assert!(error.contains("letterSpacing"), "{error}");
+    }
+
+    fn workspace_orders_model() -> Value {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/showcase/workspace/source-model.json");
+        let mut model: Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("workspace source model"))
+                .expect("workspace source model json");
+        let orders = model["components"]
+            .as_array()
+            .and_then(|components| {
+                components
+                    .iter()
+                    .find(|component| component["id"] == "App.tsx#Orders")
+                    .cloned()
+            })
+            .expect("Orders component");
+        model["components"] = json!([orders]);
+        model
+    }
+
+    fn stamp_missing_initials(node: &mut Value) {
+        let initials = [
+            ("lineHeight", keyword_value("normal")),
+            ("letterSpacing", keyword_value("normal")),
+            ("textTransform", keyword_value("none")),
+            ("backgroundClip", keyword_value("border-box")),
+            ("captionSide", keyword_value("top")),
+            ("listStyleImage", keyword_value("none")),
+        ];
+        if node.get("kind").and_then(Value::as_str) == Some("element") {
+            let style = node
+                .as_object_mut()
+                .expect("element")
+                .entry("style")
+                .or_insert_with(|| json!([]));
+            let entries = style.as_array_mut().expect("style array");
+            for (property, value) in initials {
+                let present = entries
+                    .iter()
+                    .any(|entry| entry.get("property").and_then(Value::as_str) == Some(property));
+                if !present {
+                    entries.push(decl(property, value));
+                }
+            }
+        }
+        if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+            for child in children {
+                stamp_missing_initials(child);
+            }
+        }
+    }
+
+    #[test]
+    fn orders_root_drops_initial_style_false_warnings() {
+        let mut model = workspace_orders_model();
+        assert_eq!(model["components"][0]["root"]["id"], "App.tsx#Orders@0");
+        assert_eq!(model["components"][0]["root"]["tag"], "main");
+        let before = analyze_model(&model, &env());
+        let root = model["components"][0].get_mut("root").expect("Orders root");
+        stamp_missing_initials(root);
+        let style = model["components"][0]["root"]["style"]
+            .as_array()
+            .expect("Orders root style");
+        for property in [
+            "lineHeight",
+            "letterSpacing",
+            "textTransform",
+            "backgroundClip",
+            "captionSide",
+            "listStyleImage",
+        ] {
+            assert!(
+                style.iter().any(|entry| entry["property"] == property),
+                "Orders root is missing stamped {property}"
+            );
+        }
+        let after = analyze_model(&model, &env());
+        for property in [
+            "lineHeight",
+            "letterSpacing",
+            "textTransform",
+            "backgroundClip",
+            "captionSide",
+            "listStyleImage",
+        ] {
+            let before_count = before
+                .unrenderable
+                .iter()
+                .filter(|item| item.property == property)
+                .count();
+            let after_count = after
+                .unrenderable
+                .iter()
+                .filter(|item| item.property == property)
+                .count();
+            assert_eq!(
+                before_count, 0,
+                "{property} already warned on the Orders tree: {before:?}"
+            );
+            assert_eq!(
+                after_count, 0,
+                "{property} stayed a false positive after stamping CSS initials: {after:?}"
+            );
+        }
+    }
+
+    fn justify_model(container_value: Value, child_value: Option<Value>) -> Value {
+        let mut child_style = vec![
+            decl("width", json!({"kind": "length", "value": 40, "unit": "px"})),
+            decl("height", json!({"kind": "length", "value": 20, "unit": "px"})),
+        ];
+        if let Some(value) = child_value {
+            child_style.push(decl("justifySelf", value));
+        }
+        json!({
+            "schemaVersion": 1,
+            "documentStyle": {
+                "rootFontSize": {"value": 16, "unit": "px"}
+            },
+            "components": [{
+                "id": "comp:justify",
+                "name": "Justify",
+                "root": {
+                    "kind": "element",
+                    "id": "node:root",
+                    "tag": "div",
+                    "style": [
+                        decl("display", keyword_value("grid")),
+                        decl("width", json!({"kind": "length", "value": 240, "unit": "px"})),
+                        decl("height", json!({"kind": "length", "value": 100, "unit": "px"})),
+                        decl("justifyItems", container_value)
+                    ],
+                    "children": [{
+                        "kind": "element",
+                        "id": "node:child",
+                        "tag": "div",
+                        "style": child_style,
+                        "children": []
+                    }]
+                }
+            }]
+        })
+    }
+
+    #[test]
+    fn shared_mode_accepts_proven_justify_items_and_self_while_legacy_reports_fallback() {
+        for container_keyword in ["start", "center", "end", "stretch"] {
+            for child_keyword in ["auto", "start", "center", "end", "stretch"] {
+                let model = justify_model(
+                    keyword_value(container_keyword),
+                    Some(keyword_value(child_keyword)),
+                );
+                let shared_report = analyze_model(&model, &env());
+                assert!(
+                    shared_report.unrenderable.is_empty(),
+                    "shared mode unexpectedly rejected justifyItems:{container_keyword} justifySelf:{child_keyword}: {shared_report:?}"
+                );
+                assert!(
+                    shared_report.unresolved.is_empty(),
+                    "shared mode unexpectedly reported unresolved for justifyItems:{container_keyword} justifySelf:{child_keyword}: {shared_report:?}"
+                );
+
+                let legacy_report = analyze_for_layout(&model, &env(), false);
+                let justify_items = legacy_report
+                    .unrenderable
+                    .iter()
+                    .find(|item| item.property == "justifyItems")
+                    .expect("legacy mode must report justifyItems fallback marker");
+                assert!(
+                    justify_items.reason.contains("justify_items"),
+                    "{justify_items:?}"
+                );
+                let justify_self = legacy_report
+                    .unrenderable
+                    .iter()
+                    .find(|item| item.property == "justifySelf")
+                    .expect("legacy mode must report justifySelf fallback marker");
+                assert!(
+                    justify_self.reason.contains("justify_self"),
+                    "{justify_self:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn justify_items_and_self_baseline_unknown_and_unresolved_stay_explicitly_reported() {
+        let baseline_model =
+            justify_model(keyword_value("baseline"), Some(keyword_value("baseline")));
+        for shared in [true, false] {
+            let report = analyze_for_layout(&baseline_model, &env(), shared);
+            for property in ["justifyItems", "justifySelf"] {
+                let issue = report
+                    .unrenderable
+                    .iter()
+                    .find(|item| item.property == property)
+                    .unwrap_or_else(|| {
+                        panic!("shared={shared} must report {property}:baseline as unrenderable")
+                    });
+                assert!(
+                    issue.reason.contains("baseline"),
+                    "shared={shared} {property}: {issue:?}"
+                );
+            }
+        }
+
+        let unknown_model =
+            justify_model(keyword_value("left"), Some(keyword_value("self-end")));
+        let unknown_report = analyze_model(&unknown_model, &env());
+        for property in ["justifyItems", "justifySelf"] {
+            assert!(
+                unknown_report
+                    .unrenderable
+                    .iter()
+                    .any(|item| item.property == property),
+                "shared mode must report unknown {property} keyword: {unknown_report:?}"
+            );
+        }
+
+        let unresolved_model = justify_model(
+            json!({"kind": "unresolved", "raw": "safe center"}),
+            Some(json!({"kind": "unresolved", "raw": "legacy right"})),
+        );
+        let unresolved_report = analyze_model(&unresolved_model, &env());
+        for property in ["justifyItems", "justifySelf"] {
+            assert!(
+                unresolved_report
+                    .unresolved
+                    .iter()
+                    .any(|item| item.property == property),
+                "shared mode must preserve unresolved {property}: {unresolved_report:?}"
+            );
+        }
     }
 }

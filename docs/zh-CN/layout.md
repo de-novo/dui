@@ -1,5 +1,13 @@
 # 共享布局引擎
-
+> 2026-12-21：英文版 §5 新增 CSS Grid 1 §7.3 与 §8.3 的 `gridTemplateAreas` 及命名 `gridLine` 定位规则：经校验的矩形 `gridAreas` 矩阵仅在 `grid`/`inline-grid` 容器上映射到 Taffy 的 `grid_template_areas`，命名区域、隐式 `<name>-start`/`<name>-end` 网格线与命名 span 直接按规范解析而无猜测回退；非矩形矩阵或无效线名会清除生效值并以精确原因记录在盒的未解析列表中（#1019）。本译文尚未同步。
+> 2026-12-21：英文版 §11 更新了 SVG 内部 `getBoundingClientRect()` 几何证明范围（组合 CTM 旋转/斜切变换、椭圆弧、嵌套 `<svg>` 视口与百分比长度、`ellipse` `auto` 半径、零尺寸非渲染图形、完整不可渲染元素集及未证明原因）（#980）。本译文尚未同步。
+> 2026-12-20：英文版新增多根（fragment、skip-link + `<header>` + `<main>` + `<footer>`、混合文本/元素根）布局规则：单元素根保持原行为，多个顶层项按文档顺序在常规流视口块容器中全部获得有限几何（#1611、#1494）。本译文尚未同步。
+> 也未同步 `inlineTruncation` 的行内溢出省略号布局规则与盒树新增的 `inlineEllipses` 输出（#1582）。
+> 2026-12-20：英文版新增 document ancestry projection 的布局输入规则：已证明的惰性外部组件边界不产生盒、选择器祖先或定位依赖；`omittedComponentAncestors` 只是来源证据，绝不能具体化为盒（#1035）。本译文尚未同步。
+> 2026-12-20：英文版新增文本装饰的 paint-only 几何规则（装饰墨迹不影响尺寸、位置、换行、baseline 或 scrollable overflow；propagation 不是普通继承）（#1580）。本译文尚未同步。
+> 2026-12-20：英文版 §5 新增滚动条空间规则：保留空间遵循经证明的环境事实（overlay/classic 及厚度），gutter 仅作用于 inline 边缘，依赖内容 overflow 的 presence 不作猜测而以精确原因保持 unknown（#1585）。本译文尚未同步。
+> 2026-12-19：英文版新增 `TextFont::features`/`TextFont::variation_axes` 测量输入（CSS Fonts 4 §6–7 的解析并集映射）、归档测量器的整形应用规则，以及外部 JSON-lines 测量协议携带这两个字段的规则（#1583）。本译文尚未同步。
+> 2026-12-19：英文版更新：CSS 数学函数 `calc()`/`min()`/`max()`/`clamp()`（任意嵌套）以源码模型的类型化 `lengthExpression` 树到达布局，不再重新解析文本，按视口、字体度量、容器查询与百分比基求值（#1565）。本译文尚未同步。
 > 2026-12-19：英文版新增容器查询宽度条件的 expand→layout 有界不动点、经布局证明的 content-box inline size 输入，以及测量读取守卫按未决规则收窄的规则（#1519）。本译文尚未同步。
 > 也未同步行内原子根元素百分比高度的外层包含块规则（stretch/flex/grid 区域的确定基准、`auto`/zero/`none` 回退与未证明基准）（#1533）。
 > 也未同步行内原子容器（`inline-block`/`inline-flex`/`inline-grid`）的子树独立布局、收缩适应尺寸、百分比 padding 与 `inline-table` 未解析证据规则（#1532）。

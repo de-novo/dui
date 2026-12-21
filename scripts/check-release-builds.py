@@ -2,9 +2,11 @@
 import json
 import os
 from pathlib import Path
+import select
 import subprocess
 import tempfile
 import tomllib
+from urllib.request import urlopen
 
 root = Path(__file__).resolve().parents[1]
 base = tomllib.loads((root / "Cargo.toml").read_text())["workspace"]["package"]["version"]
@@ -16,6 +18,21 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     subprocess.run(["git", "clone", "--quiet", "--no-tags", str(root), str(repo)], check=True)
     env = {**os.environ, "DUI_REPO_URL": str(repo), "CARGO_TARGET_DIR": str(Path(temp) / "target")}
     env.pop("DUI_VERSION", None)
+    env.pop("DUI_VIEWER", None)
+    env.pop("DUI_EMBED_GPUI_WASM", None)
+    env.pop("DUI_EMBED_CANVAS", None)
+    env.pop("DUI_SKIP_CANVAS", None)
+    supplied = env.pop("DUI_GPUI_WEB_DIR", None)
+    if supplied:
+        web = Path(supplied).resolve()
+    else:
+        # Version CI has no Trunk. Exercise the same embed and HTTP paths with
+        # a tiny valid WASM module, outside both the checkout and target tree.
+        web = Path(temp) / "web"
+        web.mkdir()
+        (web / "index.html").write_text('<link href="./dui-render-gpui-web.wasm">')
+        (web / "dui-render-gpui-web.wasm").write_bytes(b"\0asm\x01\0\0\0")
+    build_env = {**env, "DUI_EMBED_GPUI_WASM": "1", "DUI_GPUI_WEB_DIR": str(web)}
 
     def run(*args):
         return subprocess.check_output(args, cwd=repo, env=env, text=True).strip()
@@ -23,11 +40,34 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     run("git", "switch", "-qc", "version-test")
     run("git", "config", "user.name", "Version fixture")
     run("git", "config", "user.email", "version@example.invalid")
-    for modules in ["node_modules", "apps/canvas/node_modules"]:
-        (repo / modules).symlink_to(root / modules, target_is_directory=True)
+    (repo / "node_modules").symlink_to(root / "node_modules", target_is_directory=True)
+
+    def check_viewer(cli):
+        index = (web / "index.html").read_bytes()
+        wasm = next(p for p in web.glob("dui-render-gpui-web*.wasm") if p.name.encode() in index)
+        with subprocess.Popen([cli, "open", "--no-open"], cwd=repo, env=env,
+                              stdout=subprocess.PIPE, text=True) as server:
+            try:
+                assert select.select([server.stdout], [], [], 15)[0], "dui open timed out"
+                url = server.stdout.readline().strip()
+                assert url.startswith("http://127.0.0.1:"), url
+                for path, expected, mime in [("/", index, "text/html"),
+                                             ("/" + wasm.name, wasm.read_bytes(), "application/wasm")]:
+                    with urlopen(url + path, timeout=15) as response:
+                        assert response.status == 200 and response.headers.get_content_type() == mime
+                        assert response.read() == expected, path
+                        print(f"GET {path} {response.status} {mime} ({len(expected)} bytes)")
+            finally:
+                server.terminate()
+        canvas = subprocess.run([cli, "open", "--viewer", "canvas", "--no-open"], cwd=repo, env=env,
+                                capture_output=True, text=True)
+        assert canvas.returncode == 2, canvas
+        canvas_reply = json.loads(canvas.stdout)
+        assert "GPUI WebAssembly viewer" in canvas_reply["reason"], canvas_reply
 
     def check_build(version, tag, latest, update):
-        run("cargo", "build", "--locked", "--quiet", "--bin", "dui")
+        subprocess.run(["cargo", "build", "--locked", "--quiet", "--bin", "dui"],
+                       cwd=repo, env=build_env, check=True)
         cli = Path(env["CARGO_TARGET_DIR"]) / "debug/dui"
         actual = json.loads(run(cli, "--version"))
         assert actual == {"name": "dui", "version": version, "tag": tag}, actual
@@ -39,6 +79,8 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
         assert check["current"] == f"v{version}" and check["latest"] == latest, check
         assert check["updateAvailable"] == update, check
         assert check["nextTag"] == (latest if update else None), check
+        if tag == stable:
+            check_viewer(cli)
 
     def development():
         return base + "-dev+" + run("git", "rev-parse", "--short=12", "HEAD")
@@ -68,6 +110,6 @@ with tempfile.TemporaryDirectory(prefix="dui-versions-") as temp:
     check_pages(f"v{major}.0.10", "released")
     run("git", "tag", f"v{major}.0.0")
     mismatch = subprocess.run(["cargo", "build", "--locked", "--bin", "dui"], cwd=repo,
-                              env=env, capture_output=True, text=True)
+                              env=build_env, capture_output=True, text=True)
     assert mismatch.returncode and "release tag must match" in mismatch.stderr, mismatch.stderr
     print("Verified development revisions, exact releases, updates, tag mismatch, installer and Pages")

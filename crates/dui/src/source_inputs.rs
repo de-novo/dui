@@ -40,7 +40,7 @@ fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Va
     let environment = object(value, context)?;
     reject_unknown(
         environment,
-        &["language", "resources", "fontMinimums"],
+        &["language", "resources", "fontMinimums", "scrollbar"],
         context,
     )?;
     if let Some(language) = environment.get("language") {
@@ -69,6 +69,31 @@ fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Va
             {
                 return Err(invalid(format!(
                     "{context}.fontMinimums.{key} must be a non-negative integer"
+                )));
+            }
+        }
+    }
+    if let Some(raw_scrollbar) = environment.get("scrollbar") {
+        let scrollbar = object(raw_scrollbar, &format!("{context}.scrollbar"))?;
+        reject_unknown(
+            scrollbar,
+            &["type", "autoThickness", "thinThickness"],
+            &format!("{context}.scrollbar"),
+        )?;
+        if !matches!(
+            scrollbar.get("type").and_then(Value::as_str),
+            Some("classic" | "overlay")
+        ) {
+            return Err(invalid(format!(
+                "{context}.scrollbar.type must be classic or overlay"
+            )));
+        }
+        for key in ["autoThickness", "thinThickness"] {
+            if let Some(value) = scrollbar.get(key)
+                && !value.as_f64().is_some_and(|number| number > 0.0)
+            {
+                return Err(invalid(format!(
+                    "{context}.scrollbar.{key} must be a positive finite number"
                 )));
             }
         }
@@ -1552,10 +1577,294 @@ fn reachable_components(model: &SourceModel, root: &str) -> BTreeSet<String> {
     seen
 }
 
+/// Execution material a state supplies to the browserless worker. Slot and expression
+/// values are expansion inputs; they are not runtime facts until execution also carries
+/// storage, cookies, or deterministic resource answers.
+pub(crate) fn executable_state_material(state: &Value) -> Option<&Map<String, Value>> {
+    let execution = state.get("execution")?.as_object()?;
+    ["storage", "sessionStorage", "cookies", "resources"]
+        .iter()
+        .any(|field| {
+            execution
+                .get(*field)
+                .and_then(Value::as_object)
+                .is_some_and(|values| !values.is_empty())
+        })
+        .then_some(execution)
+}
+
+fn opaque_expression_keys(value: &Value, out: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(object) => {
+            if object.get("kind").and_then(Value::as_str) == Some("opaque")
+                && let Some(text) = object.get("text").and_then(Value::as_str)
+            {
+                out.insert(text.to_owned());
+            }
+            for child in object.values() {
+                opaque_expression_keys(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for child in items {
+                opaque_expression_keys(child, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn reachable_input_keys(
+    model: &SourceModel,
+    component: &str,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let reachable = reachable_components(model, component);
+    let mut slots = BTreeSet::new();
+    let mut expressions = BTreeSet::new();
+    for component in model
+        .components
+        .iter()
+        .filter(|entry| reachable.contains(&entry.id))
+    {
+        for slot in &component.slots {
+            slots.insert(slot.id.clone());
+            if let Some(initial) = &slot.initial
+                && let Ok(json) = serde_json::to_value(initial)
+            {
+                opaque_expression_keys(&json, &mut expressions);
+            }
+        }
+        if let Ok(json) = serde_json::to_value(&component.root) {
+            opaque_expression_keys(&json, &mut expressions);
+        }
+    }
+    (slots, expressions)
+}
+
+/// The deterministic state set for one routed component: the expansion default first,
+/// then every `mock:` state that can affect this route. Execution-bearing session states
+/// can affect runtime navigation anywhere. Slot and expression mocks apply only when they
+/// touch the route component's recursive instance closure, the same closure used to build
+/// per-screen combined mock states.
+pub(crate) fn deterministic_state_names_for_route(
+    inputs: Option<&Value>,
+    model: &SourceModel,
+    component: &str,
+) -> Vec<String> {
+    let Some(states) = inputs
+        .and_then(|inputs| inputs.get("states"))
+        .and_then(Value::as_object)
+    else {
+        return vec!["default".to_owned()];
+    };
+    let default = inputs
+        .and_then(|inputs| inputs.get("defaultState"))
+        .and_then(Value::as_str)
+        .unwrap_or("default")
+        .to_owned();
+    let (slots, expressions) = reachable_input_keys(model, component);
+    let mut mocks = states
+        .keys()
+        .filter(|name| name.starts_with("mock:") && name.as_str() != default.as_str())
+        .cloned()
+        .collect::<Vec<_>>();
+    mocks.sort_by(|left, right| {
+        let left_measured = states
+            .get(left)
+            .is_some_and(|entry| is_measured_control_state(left, entry));
+        let right_measured = states
+            .get(right)
+            .is_some_and(|entry| is_measured_control_state(right, entry));
+        right_measured.cmp(&left_measured).then(left.cmp(right))
+    });
+    let mut out = vec![default];
+    for name in mocks {
+        let Some(state) = states.get(&name) else {
+            continue;
+        };
+        let touches_slots = state
+            .get("slots")
+            .and_then(Value::as_object)
+            .is_some_and(|values| values.keys().any(|key| slots.contains(key)));
+        let touches_expressions = state
+            .get("expressions")
+            .and_then(Value::as_object)
+            .is_some_and(|values| values.keys().any(|key| expressions.contains(key)));
+        if executable_state_material(state).is_some() || touches_slots || touches_expressions {
+            out.push(name);
+        }
+    }
+    out
+}
+
+pub(crate) const MAX_MEASURED_CONTROL_VARIANTS: usize = 128;
+pub(crate) const BASE_MOCK_VARIANTS: usize = 768;
+pub(crate) const MOCK_VARIANTS_PER_COMPONENT: usize = 16;
+pub(crate) const HARD_MAX_MOCK_VARIANTS: usize = 1536;
+pub(crate) const MAX_OMITTED_DIAGNOSTIC_ENTRIES: usize = 512;
+
+#[derive(Clone, Copy, Debug)]
+struct GeneratedVariantLimits {
+    measured_controls: usize,
+    base_mocks: usize,
+    per_component_mocks: usize,
+    hard_max_mocks: usize,
+    max_omitted_diagnostics: usize,
+}
+
+impl GeneratedVariantLimits {
+    const DEFAULT: Self = Self {
+        measured_controls: MAX_MEASURED_CONTROL_VARIANTS,
+        base_mocks: BASE_MOCK_VARIANTS,
+        per_component_mocks: MOCK_VARIANTS_PER_COMPONENT,
+        hard_max_mocks: HARD_MAX_MOCK_VARIANTS,
+        max_omitted_diagnostics: MAX_OMITTED_DIAGNOSTIC_ENTRIES,
+    };
+}
+
+#[derive(Clone, Debug)]
+struct PendingVariant {
+    component_id: String,
+    component_name: String,
+    slot_name: String,
+    slot_id: String,
+    variant: String,
+    value: Value,
+    provenance: String,
+    category: &'static str,
+    omission_reason: &'static str,
+}
+
+fn select_fair_variants(
+    candidates: Vec<PendingVariant>,
+    limit: usize,
+) -> (Vec<PendingVariant>, Vec<PendingVariant>) {
+    if candidates.len() <= limit {
+        return (candidates, Vec::new());
+    }
+    if limit == 0 {
+        return (Vec::new(), candidates);
+    }
+    let mut bucket_index: BTreeMap<String, usize> = BTreeMap::new();
+    let mut buckets: Vec<Vec<usize>> = Vec::new();
+    for (idx, item) in candidates.iter().enumerate() {
+        let bucket = match bucket_index.get(&item.component_id).copied() {
+            Some(existing) => existing,
+            None => {
+                let next = buckets.len();
+                bucket_index.insert(item.component_id.clone(), next);
+                buckets.push(Vec::new());
+                next
+            }
+        };
+        buckets[bucket].push(idx);
+    }
+    let mut cursors = vec![0usize; buckets.len()];
+    let mut chosen = vec![false; candidates.len()];
+    let mut taken = 0usize;
+    while taken < limit {
+        let mut progressed = false;
+        for (bucket, indices) in buckets.iter().enumerate() {
+            let cursor = cursors[bucket];
+            if cursor < indices.len() {
+                chosen[indices[cursor]] = true;
+                cursors[bucket] = cursor + 1;
+                taken += 1;
+                progressed = true;
+                if taken == limit {
+                    break;
+                }
+            }
+        }
+        if !progressed {
+            break;
+        }
+    }
+    let mut kept = Vec::with_capacity(taken);
+    let mut omitted = Vec::with_capacity(candidates.len().saturating_sub(taken));
+    for (idx, item) in candidates.into_iter().enumerate() {
+        if chosen[idx] {
+            kept.push(item);
+        } else {
+            omitted.push(item);
+        }
+    }
+    (kept, omitted)
+}
+
+fn is_measured_control_state(name: &str, entry: &Value) -> bool {
+    if !name.starts_with("mock:") || name.starts_with("mock:combined-") {
+        return false;
+    }
+    let Some(slot_provenance) = entry
+        .get("provenance")
+        .and_then(Value::as_object)
+        .and_then(|provenance| provenance.get("slots"))
+        .and_then(Value::as_object)
+    else {
+        return false;
+    };
+    !slot_provenance.is_empty()
+        && slot_provenance.values().all(|value| {
+            value
+                .as_str()
+                .is_some_and(|text| text.starts_with("measured: "))
+        })
+}
+
+#[cfg(test)]
+pub(crate) fn ordered_state_names(inputs: &Value) -> Vec<String> {
+    let Some(states) = inputs.get("states").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let default_state = inputs
+        .get("defaultState")
+        .and_then(Value::as_str)
+        .unwrap_or("default");
+    let mut declared = Vec::new();
+    let mut measured = Vec::new();
+    let mut mocks = Vec::new();
+    for (name, entry) in states {
+        if !name.starts_with("mock:") {
+            declared.push(name.clone());
+        } else if is_measured_control_state(name, entry) {
+            measured.push(name.clone());
+        } else {
+            mocks.push(name.clone());
+        }
+    }
+    declared.sort_by(|left, right| {
+        let rank = |name: &str| {
+            if name == default_state {
+                0u8
+            } else if name == "default" {
+                1u8
+            } else {
+                2u8
+            }
+        };
+        rank(left).cmp(&rank(right)).then(left.cmp(right))
+    });
+    measured.sort();
+    mocks.sort();
+    declared.extend(measured);
+    declared.extend(mocks);
+    declared
+}
+
 /// Add deterministic type-derived mock states. They are separate explicit states: the
 /// project default and the first-visit layer are never rewritten. `dui-expand` layers a
 /// `mock:` state over the same default base so a mock cannot drop default structure.
 fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Value>) {
+    add_mock_states_with_limits(inputs, model, oracle, GeneratedVariantLimits::DEFAULT);
+}
+
+fn add_mock_states_with_limits(
+    inputs: &mut Value,
+    model: &SourceModel,
+    oracle: Option<&Value>,
+    limits: GeneratedVariantLimits,
+) {
     let declared_default = inputs
         .get("defaultState")
         .and_then(Value::as_str)
@@ -1563,6 +1872,7 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
     let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut) else {
         return;
     };
+    let declared_count = states.len();
     let mut used: BTreeSet<String> = states.keys().cloned().collect();
     let declared_default = declared_default.as_deref();
     let protected_slots: BTreeSet<String> = states
@@ -1573,8 +1883,6 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         .collect();
     let mut generated: Vec<(String, String, Value, String)> = Vec::new();
     let mut representatives: Vec<(String, String, Value, String)> = Vec::new();
-    let mut total_variants = 0usize;
-    const MAX_MOCK_VARIANTS: usize = 768;
     let mut measured_controls = Vec::new();
     // Inputs in the legacy 384-query budget, and inputs already representable from syntax,
     // are existing review evidence. Variants that only richer compiler coverage makes
@@ -1584,7 +1892,8 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
         .take(TYPE_QUERY_BUDGET)
         .map(|(_, slot)| slot)
         .collect();
-    type PendingVariant = (String, String, String, String, Value, String);
+    let mut measured_legacy: Vec<PendingVariant> = Vec::new();
+    let mut measured_enriched: Vec<PendingVariant> = Vec::new();
     let mut legacy_variants: Vec<PendingVariant> = Vec::new();
     let mut enriched_variants: Vec<PendingVariant> = Vec::new();
     let mock_inputs = mock_inputs(model, oracle);
@@ -1647,31 +1956,111 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
                 .collect()
         };
         for (variant, value) in variants {
-            let row = (
-                input.component_name.clone(),
-                input.slot_name.clone(),
-                input.slot_id.clone(),
+            let is_legacy = legacy_query || syntax_values.contains(&canonical_json(&value));
+            let is_measured = input.measured_control.is_some();
+            let row = PendingVariant {
+                component_id: input.component_id.clone(),
+                component_name: input.component_name.clone(),
+                slot_name: input.slot_name.clone(),
+                slot_id: input.slot_id.clone(),
                 variant,
                 value,
-                provenance.clone(),
-            );
-            if legacy_query || syntax_values.contains(&canonical_json(&row.4)) {
+                provenance: provenance.clone(),
+                category: if is_measured {
+                    "measured-control"
+                } else if is_legacy {
+                    "mock-legacy"
+                } else {
+                    "mock-enriched"
+                },
+                omission_reason: if is_measured {
+                    "measured-control-budget-exceeded"
+                } else {
+                    "mock-budget-exceeded"
+                },
+            };
+            if is_measured {
+                if is_legacy {
+                    measured_legacy.push(row);
+                } else {
+                    measured_enriched.push(row);
+                }
+            } else if is_legacy {
                 legacy_variants.push(row);
             } else {
                 enriched_variants.push(row);
             }
         }
     }
-    for (component_name, slot_name, slot_id, variant, value, provenance) in
-        legacy_variants.into_iter().chain(enriched_variants)
+    let mock_component_count = legacy_variants
+        .iter()
+        .chain(enriched_variants.iter())
+        .map(|item| item.component_id.as_str())
+        .collect::<BTreeSet<_>>()
+        .len();
+    let hard_max_mocks = limits.hard_max_mocks.max(limits.base_mocks);
+    let mock_budget = mock_component_count
+        .saturating_mul(limits.per_component_mocks)
+        .clamp(limits.base_mocks, hard_max_mocks);
+    let measured_candidates: Vec<PendingVariant> = measured_legacy
+        .into_iter()
+        .chain(measured_enriched)
+        .collect();
+    let (kept_measured, omitted_measured) =
+        select_fair_variants(measured_candidates, limits.measured_controls);
+    let (kept_legacy_mocks, omitted_legacy_mocks) =
+        select_fair_variants(legacy_variants, mock_budget);
+    let remaining_mock_budget = mock_budget.saturating_sub(kept_legacy_mocks.len());
+    let (kept_enriched_mocks, omitted_enriched_mocks) =
+        select_fair_variants(enriched_variants, remaining_mock_budget);
+    let kept_measured_count = kept_measured.len();
+    let kept_mocks_count = kept_legacy_mocks.len() + kept_enriched_mocks.len();
+    let omitted_measured_count = omitted_measured.len();
+    let omitted_mocks_count = omitted_legacy_mocks.len() + omitted_enriched_mocks.len();
+    for item in kept_measured
+        .into_iter()
+        .chain(kept_legacy_mocks)
+        .chain(kept_enriched_mocks)
     {
-        if total_variants >= MAX_MOCK_VARIANTS {
-            break;
+        let base = format!(
+            "{}.{}={}",
+            item.component_name, item.slot_name, item.variant
+        );
+        let name = state_name(
+            &base,
+            &mut used,
+            &format!("{}={}", item.slot_id, item.variant),
+        );
+        generated.push((name, item.slot_id, item.value, item.provenance));
+    }
+    let total_omitted = omitted_measured_count + omitted_mocks_count;
+    let mut omitted_entries = Vec::new();
+    if total_omitted > 0 {
+        let mut omitted_used = used.clone();
+        for item in omitted_measured
+            .into_iter()
+            .chain(omitted_legacy_mocks)
+            .chain(omitted_enriched_mocks)
+        {
+            let base = format!(
+                "{}.{}={}",
+                item.component_name, item.slot_name, item.variant
+            );
+            let name = state_name(
+                &base,
+                &mut omitted_used,
+                &format!("{}={}", item.slot_id, item.variant),
+            );
+            if omitted_entries.len() < limits.max_omitted_diagnostics {
+                omitted_entries.push(json!({
+                    "state": name,
+                    "slot": item.slot_id,
+                    "component": item.component_id,
+                    "category": item.category,
+                    "reason": item.omission_reason,
+                }));
+            }
         }
-        total_variants += 1;
-        let base = format!("{component_name}.{slot_name}={variant}");
-        let name = state_name(&base, &mut used, &format!("{slot_id}={variant}"));
-        generated.push((name, slot_id, value, provenance));
     }
     let mut first_slots = Map::new();
     let mut first_provenance = Map::new();
@@ -1849,6 +2238,40 @@ fn add_mock_states(inputs: &mut Value, model: &SourceModel, oracle: Option<&Valu
             );
         }
     }
+
+    if total_omitted > 0 {
+        let total_kept = kept_measured_count + kept_mocks_count;
+        let omitted_unlisted = total_omitted.saturating_sub(omitted_entries.len());
+        let message = format!(
+            "{total_omitted} generated state variant{} omitted due to bounded state budget ({total_kept}/{} kept)",
+            if total_omitted == 1 { "" } else { "s" },
+            total_kept + total_omitted
+        );
+        inputs["diagnostics"] = json!({
+            "truncated": true,
+            "code": "generated-state-budget-exceeded",
+            "message": message,
+            "budget": {
+                "measuredControls": limits.measured_controls,
+                "mocks": mock_budget,
+                "baseMocks": limits.base_mocks,
+                "perComponentMocks": limits.per_component_mocks,
+                "hardMaxMocks": hard_max_mocks,
+                "mockComponents": mock_component_count,
+            },
+            "counts": {
+                "declared": declared_count,
+                "measuredControlsKept": kept_measured_count,
+                "measuredControlsOmitted": omitted_measured_count,
+                "mocksKept": kept_mocks_count,
+                "mocksOmitted": omitted_mocks_count,
+                "generatedKept": total_kept,
+                "generatedOmitted": total_omitted,
+            },
+            "omitted": omitted_entries,
+            "omittedUnlistedCount": omitted_unlisted,
+        });
+    }
 }
 
 /// Convert the closed literal parts of a modeled catalog object. Opaque function entries
@@ -1959,25 +2382,34 @@ fn opaque_texts<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
     }
 }
 
+struct StateValueTarget<'a> {
+    slots: &'a mut Map<String, Value>,
+    expressions: &'a mut Map<String, Value>,
+    slot_provenance: &'a mut Map<String, Value>,
+    expression_provenance: &'a mut Map<String, Value>,
+}
+
 fn insert_state_value(
-    slots: &mut Map<String, Value>,
-    expressions: &mut Map<String, Value>,
-    slot_provenance: &mut Map<String, Value>,
-    expression_provenance: &mut Map<String, Value>,
+    target: &mut StateValueTarget<'_>,
     slot_id: Option<&str>,
     expression: Option<&str>,
     value: Value,
     provenance: String,
 ) {
     if let Some(id) = slot_id {
-        slots.entry(id).or_insert_with(|| value.clone());
-        slot_provenance
+        target.slots.entry(id).or_insert_with(|| value.clone());
+        target
+            .slot_provenance
             .entry(id)
             .or_insert_with(|| provenance.clone().into());
     }
     if let Some(text) = expression {
-        expressions.entry(text).or_insert_with(|| value.clone());
-        expression_provenance
+        target
+            .expressions
+            .entry(text)
+            .or_insert_with(|| value.clone());
+        target
+            .expression_provenance
             .entry(text)
             .or_insert_with(|| provenance.into());
     }
@@ -2027,6 +2459,12 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
     let mut expressions = Map::new();
     let mut slot_provenance = Map::new();
     let mut expression_provenance = Map::new();
+    let mut target = StateValueTarget {
+        slots: &mut slots,
+        expressions: &mut expressions,
+        slot_provenance: &mut slot_provenance,
+        expression_provenance: &mut expression_provenance,
+    };
     for component in &model.components {
         for slot in &component.slots {
             let at = location_label(&slot.location);
@@ -2035,10 +2473,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
             {
                 let key = slot.source.as_deref().unwrap_or(&slot.name);
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     Value::Null,
@@ -2047,10 +2482,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
             }
             if let Some(Expr::StaticAsset { sha256, path }) = &slot.initial {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     json!({"$asset":sha256}),
@@ -2061,10 +2493,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                 && let Some(value) = first_visit_input_value(project, model, first_visit)
             {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     value,
@@ -2080,10 +2509,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                 }) = &slot.initial
             {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     Value::String(locale.clone()),
@@ -2098,10 +2524,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                 && let Some((locale, catalog)) = catalog_value(initial)
             {
                 insert_state_value(
-                    &mut slots,
-                    &mut expressions,
-                    &mut slot_provenance,
-                    &mut expression_provenance,
+                    &mut target,
                     Some(&slot.id),
                     None,
                     catalog,
@@ -2136,10 +2559,7 @@ fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value>
                         continue;
                     };
                     insert_state_value(
-                        &mut slots,
-                        &mut expressions,
-                        &mut slot_provenance,
-                        &mut expression_provenance,
+                        &mut target,
                         None,
                         Some(text),
                         value,
@@ -2456,6 +2876,115 @@ mod source_inputs_regression_test;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn state_model() -> SourceModel {
+        let location = json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+        serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name":"fixture","version":"1"},
+            "files": [],
+            "screens": [],
+            "components": [
+                {
+                    "id":"src/app.tsx#Redirector",
+                    "name":"Redirector",
+                    "location":location,
+                    "slots":[{
+                        "id":"src/app.tsx#Redirector.mode",
+                        "name":"mode",
+                        "kind":"local",
+                        "type":{"kind":"string"},
+                        "origin":"syntax",
+                        "location":location,
+                    }],
+                    "root":{
+                        "kind":"element",
+                        "id":"src/app.tsx#Redirector@0",
+                        "tag":"main",
+                        "children":[{
+                            "kind":"instance",
+                            "id":"src/app.tsx#Redirector@0.0",
+                            "component":"src/app.tsx#Child",
+                            "props":{},
+                            "location":location,
+                        }],
+                        "location":location,
+                    }
+                },
+                {
+                    "id":"src/app.tsx#Child",
+                    "name":"Child",
+                    "location":location,
+                    "slots":[{
+                        "id":"src/app.tsx#Child.count",
+                        "name":"count",
+                        "kind":"local",
+                        "type":{"kind":"number"},
+                        "origin":"syntax",
+                        "location":location,
+                    }],
+                    "root":{
+                        "kind":"text",
+                        "id":"src/app.tsx#Child@0",
+                        "parts":[{"kind":"opaque","text":"child opaque"}],
+                        "location":location,
+                    }
+                },
+                {
+                    "id":"src/other.tsx#Elsewhere",
+                    "name":"Elsewhere",
+                    "location":location,
+                    "slots":[{
+                        "id":"src/other.tsx#Elsewhere.mode",
+                        "name":"mode",
+                        "kind":"local",
+                        "type":{"kind":"string"},
+                        "origin":"syntax",
+                        "location":location,
+                    }],
+                    "root":{
+                        "kind":"placeholder",
+                        "id":"src/other.tsx#Elsewhere@0",
+                        "reason":"fixture",
+                        "location":location,
+                    }
+                }
+            ],
+            "diagnostics": []
+        }))
+        .expect("state model")
+    }
+
+    #[test]
+    fn deterministic_route_states_include_only_applicable_mocks_after_default() {
+        let model = state_model();
+        let inputs = json!({
+            "defaultState":"default",
+            "states":{
+                "default":{},
+                "mock:session":{"execution":{"storage":{"session":"mock"}}},
+                "mock:parent-slot":{"slots":{"src/app.tsx#Redirector.mode":"x"}},
+                "mock:child-slot":{"slots":{"src/app.tsx#Child.count":1}},
+                "mock:child-expression":{"expressions":{"child opaque":"x"}},
+                "mock:elsewhere":{"slots":{"src/other.tsx#Elsewhere.mode":"x"}},
+                "declared":{"slots":{"src/app.tsx#Redirector.mode":"x"}}
+            }
+        });
+        assert_eq!(
+            deterministic_state_names_for_route(Some(&inputs), &model, "src/app.tsx#Redirector"),
+            [
+                "default",
+                "mock:child-expression",
+                "mock:child-slot",
+                "mock:parent-slot",
+                "mock:session",
+            ]
+        );
+        assert_eq!(
+            deterministic_state_names_for_route(None, &model, "src/app.tsx#Redirector"),
+            ["default"]
+        );
+    }
 
     #[test]
     fn type_shape_variants_cover_scalars_unions_arrays_and_object_alternates() {
@@ -3150,6 +3679,20 @@ export default function Panel(){
                 .is_err()
         );
     }
+
+    #[test]
+    fn normalization_validates_scrollbar_environment_facts() {
+        let valid = |scrollbar: Value| {
+            normalized(&json!({"states":{"populated":{"environment":{"scrollbar":scrollbar}}}}))
+        };
+        assert!(valid(json!({"type":"overlay"})).is_ok());
+        assert!(valid(json!({"type":"classic","autoThickness":15,"thinThickness":11})).is_ok());
+        assert!(valid(json!({"type":"hidden"})).is_err());
+        assert!(valid(json!({"autoThickness":15})).is_err());
+        assert!(valid(json!({"type":"classic","autoThickness":0})).is_err());
+        assert!(valid(json!({"type":"classic","thinThickness":"11"})).is_err());
+        assert!(valid(json!({"type":"classic","platformThickness":15})).is_err());
+    }
     #[test]
     fn file_backed_declared_state_uses_a_content_addressed_json_asset() {
         let raw: Value = serde_json::from_str(include_str!(
@@ -3235,5 +3778,522 @@ export default function Panel(){
                 .all(|name| name == "default" || !name.starts_with("mock:")),
             "compiled first-render data must not become a mock override"
         );
+    }
+
+    #[test]
+    fn measured_controls_reserve_own_budget_and_preserve_multi_component_mocks() {
+        let location = json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+        let mut components = Vec::new();
+        let mut screens = Vec::new();
+        let mut oracle_rows = Vec::new();
+
+        // Measured finite-domain control (4 variants) like Obora's shell width.
+        let width_slot = "src/shell.tsx#Shell.width";
+        components.push(json!({
+            "id": "src/shell.tsx#Shell",
+            "name": "Shell",
+            "location": location.clone(),
+            "slots": [{
+                "id": width_slot,
+                "name": "width",
+                "kind": "external",
+                "type": {"kind":"unknown"},
+                "measurement": {"kind":"element","firstRender":{"kind":"literal","value":"wide"}},
+                "origin": "syntax",
+                "location": location.clone(),
+            }],
+            "root": {
+                "kind": "element",
+                "id": "src/shell.tsx#Shell@0",
+                "tag": "main",
+                "children": [],
+                "location": location.clone(),
+            }
+        }));
+        screens.push(json!({
+            "id": "route:/",
+            "name": "Shell",
+            "route": "/",
+            "component": "src/shell.tsx#Shell",
+            "origin": "syntax",
+            "location": location.clone(),
+        }));
+        oracle_rows.push(json!({
+            "id": width_slot,
+            "type": "PanelWidth",
+            "shape": {"kind":"union","members":[
+                {"kind":"literal","value":"wide"},
+                {"kind":"literal","value":"medium"},
+                {"kind":"literal","value":"narrow"},
+                {"kind":"literal","value":"mobile"}
+            ]},
+            "evidence": "checked",
+            "targetIdentifier": true
+        }));
+
+        // 48 earlier components contributing 16 boolean-slot variants each (= 768 ordinary mocks).
+        for comp_idx in 0..48usize {
+            let comp_id = format!("src/c{comp_idx:02}.tsx#Comp{comp_idx:02}");
+            let slots = (0..8usize)
+                .map(|slot_idx| {
+                    json!({
+                        "id": format!("{comp_id}.flag{slot_idx}"),
+                        "name": format!("flag{slot_idx}"),
+                        "kind": "external",
+                        "type": {"kind":"boolean"},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    })
+                })
+                .collect::<Vec<_>>();
+            components.push(json!({
+                "id": comp_id,
+                "name": format!("Comp{comp_idx:02}"),
+                "location": location.clone(),
+                "slots": slots,
+                "root": {
+                    "kind": "element",
+                    "id": format!("src/c{comp_idx:02}.tsx#Comp{comp_idx:02}@0"),
+                    "tag": "div",
+                    "children": [],
+                    "location": location.clone(),
+                }
+            }));
+        }
+
+        // Tail components matching the four ordinary mocks dropped on Obora in #668.
+        components.push(json!({
+            "id": "src/list.tsx#ListLines",
+            "name": "ListLines",
+            "location": location.clone(),
+            "slots": [{
+                "id": "src/list.tsx#ListLines.grouped",
+                "name": "grouped",
+                "kind": "external",
+                "type": {"kind":"array","item":{"kind":"string"}},
+                "origin": "syntax",
+                "location": location.clone(),
+            }],
+            "root": {
+                "kind": "element",
+                "id": "src/list.tsx#ListLines@0",
+                "tag": "ul",
+                "children": [],
+                "location": location.clone(),
+            }
+        }));
+        components.push(json!({
+            "id": "src/list.tsx#ListRow",
+            "name": "ListRow",
+            "location": location.clone(),
+            "slots": [
+                {
+                    "id": "src/list.tsx#ListRow.isSelected",
+                    "name": "isSelected",
+                    "kind": "external",
+                    "type": {"kind":"boolean"},
+                    "origin": "syntax",
+                    "location": location.clone(),
+                },
+                {
+                    "id": "src/list.tsx#ListRow.key",
+                    "name": "key",
+                    "kind": "external",
+                    "type": {"kind":"string"},
+                    "origin": "syntax",
+                    "location": location.clone(),
+                }
+            ],
+            "root": {
+                "kind": "element",
+                "id": "src/list.tsx#ListRow@0",
+                "tag": "li",
+                "children": [],
+                "location": location.clone(),
+            }
+        }));
+
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "fixture", "version": "1"},
+            "files": [],
+            "screens": screens,
+            "components": components,
+            "diagnostics": []
+        }))
+        .expect("model");
+        let oracle = json!({"inputTypes": oracle_rows});
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, Some(&oracle))
+            .expect("inputs")
+            .expect("generated");
+        let states = inputs["states"].as_object().expect("states");
+        for expected in [
+            "mock:Shell.width-wide",
+            "mock:Shell.width-medium",
+            "mock:Shell.width-narrow",
+            "mock:Shell.width-mobile",
+            "mock:ListLines.grouped-many",
+            "mock:ListRow.isSelected-true",
+            "mock:ListRow.isSelected-false",
+            "mock:ListRow.key-value",
+        ] {
+            assert!(
+                states.contains_key(expected),
+                "expected state {expected} to survive alongside measured controls"
+            );
+        }
+        assert!(
+            inputs.get("diagnostics").is_none(),
+            "no truncation diagnostic should be emitted when all variants fit within budget"
+        );
+    }
+
+    #[test]
+    fn fair_budgeting_preserves_small_components_and_reports_truncation_diagnostics() {
+        let location = json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+        // Giant component with 6 boolean slots (12 variants) followed by two small components
+        // with 2 and 1 variants respectively (= 15 mock variants total), plus 3 measured controls.
+        let giant_slots = (0..6usize)
+            .map(|idx| {
+                json!({
+                    "id": format!("src/giant.tsx#Giant.flag{idx}"),
+                    "name": format!("flag{idx}"),
+                    "kind": "external",
+                    "type": {"kind":"boolean"},
+                    "origin": "syntax",
+                    "location": location.clone(),
+                })
+            })
+            .collect::<Vec<_>>();
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "fixture", "version": "1"},
+            "files": [],
+            "screens": [],
+            "components": [
+                {
+                    "id": "src/shell.tsx#Shell",
+                    "name": "Shell",
+                    "location": location.clone(),
+                    "slots": [{
+                        "id": "src/shell.tsx#Shell.mode",
+                        "name": "mode",
+                        "kind": "external",
+                        "type": {"kind":"enum","values":["wide","narrow","mobile"]},
+                        "measurement": {"kind":"element","firstRender":{"kind":"literal","value":"wide"}},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    }],
+                    "root": {"kind":"element","id":"src/shell.tsx#Shell@0","tag":"main","children":[],"location":location.clone()}
+                },
+                {
+                    "id": "src/giant.tsx#Giant",
+                    "name": "Giant",
+                    "location": location.clone(),
+                    "slots": giant_slots,
+                    "root": {"kind":"element","id":"src/giant.tsx#Giant@0","tag":"div","children":[],"location":location.clone()}
+                },
+                {
+                    "id": "src/row.tsx#ListRow",
+                    "name": "ListRow",
+                    "location": location.clone(),
+                    "slots": [{
+                        "id": "src/row.tsx#ListRow.isSelected",
+                        "name": "isSelected",
+                        "kind": "external",
+                        "type": {"kind":"boolean"},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    }],
+                    "root": {"kind":"element","id":"src/row.tsx#ListRow@0","tag":"li","children":[],"location":location.clone()}
+                },
+                {
+                    "id": "src/row.tsx#ListKey",
+                    "name": "ListKey",
+                    "location": location.clone(),
+                    "slots": [{
+                        "id": "src/row.tsx#ListKey.key",
+                        "name": "key",
+                        "kind": "external",
+                        "type": {"kind":"string"},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    }],
+                    "root": {"kind":"element","id":"src/row.tsx#ListKey@0","tag":"span","children":[],"location":location.clone()}
+                }
+            ],
+            "diagnostics": []
+        }))
+        .expect("model");
+
+        let tight_limits = GeneratedVariantLimits {
+            measured_controls: 2,
+            base_mocks: 8,
+            per_component_mocks: 2,
+            hard_max_mocks: 8,
+            max_omitted_diagnostics: 5,
+        };
+        let mut inputs = json!({"defaultState":"default","states":{"default":{"provenance":{}}}});
+        add_mock_states_with_limits(&mut inputs, &model, None, tight_limits);
+
+        let states = inputs["states"].as_object().expect("states");
+        // Small components keep all their variants via fair round-robin instead of being starved by Giant.
+        for small in [
+            "mock:ListRow.isSelected-false",
+            "mock:ListRow.isSelected-true",
+            "mock:ListKey.key-value",
+        ] {
+            assert!(
+                states.contains_key(small),
+                "small component variant {small} must not be starved by Giant"
+            );
+        }
+        let diag = inputs["diagnostics"]
+            .as_object()
+            .expect("truncation diagnostics must be emitted");
+        assert_eq!(diag["truncated"], json!(true));
+        assert_eq!(diag["code"], json!("generated-state-budget-exceeded"));
+        assert_eq!(diag["counts"]["declared"], json!(1));
+        assert_eq!(diag["counts"]["measuredControlsKept"], json!(2));
+        assert_eq!(diag["counts"]["measuredControlsOmitted"], json!(1));
+        assert_eq!(diag["counts"]["mocksKept"], json!(8));
+        assert_eq!(diag["counts"]["mocksOmitted"], json!(7));
+        assert_eq!(diag["counts"]["generatedKept"], json!(10));
+        assert_eq!(diag["counts"]["generatedOmitted"], json!(8));
+        let omitted = diag["omitted"].as_array().expect("omitted list");
+        assert_eq!(
+            omitted.len(),
+            5,
+            "omitted list must respect max_omitted_diagnostics cap"
+        );
+        assert_eq!(diag["omittedUnlistedCount"], json!(3));
+        assert_eq!(omitted[0]["category"], json!("measured-control"));
+        assert_eq!(
+            omitted[0]["reason"],
+            json!("measured-control-budget-exceeded")
+        );
+        assert_eq!(omitted[1]["category"], json!("mock-legacy"));
+        assert_eq!(omitted[1]["reason"], json!("mock-budget-exceeded"));
+        for entry in omitted {
+            let state_key = entry["state"].as_str().expect("omitted state key");
+            assert!(
+                !states.contains_key(state_key),
+                "omitted state {state_key} must not also be emitted in states"
+            );
+        }
+
+        // Repeat to confirm exact determinism of selection, omitted list, and JSON output.
+        let mut again = json!({"defaultState":"default","states":{"default":{"provenance":{}}}});
+        add_mock_states_with_limits(&mut again, &model, None, tight_limits);
+        assert_eq!(inputs, again);
+    }
+
+    #[test]
+    fn deterministic_ordering_places_declared_then_measured_then_mocks() {
+        let location = json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "fixture", "version": "1"},
+            "files": [],
+            "screens": [{
+                "id": "route:/",
+                "name": "Home",
+                "route": "/",
+                "component": "src/app.tsx#Home",
+                "origin": "syntax",
+                "location": location.clone(),
+            }],
+            "components": [{
+                "id": "src/app.tsx#Home",
+                "name": "Home",
+                "location": location.clone(),
+                "slots": [
+                    {
+                        "id": "src/app.tsx#Home.alpha",
+                        "name": "alpha",
+                        "kind": "external",
+                        "type": {"kind":"boolean"},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    },
+                    {
+                        "id": "src/app.tsx#Home.zetaWidth",
+                        "name": "zetaWidth",
+                        "kind": "external",
+                        "type": {"kind":"enum","values":["wide","mobile"]},
+                        "measurement": {"kind":"element","firstRender":{"kind":"literal","value":"wide"}},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    },
+                    {
+                        "id": "src/app.tsx#Home.declaredSlot",
+                        "name": "declaredSlot",
+                        "kind": "local",
+                        "type": {"kind":"string"},
+                        "origin": "syntax",
+                        "location": location.clone(),
+                    }
+                ],
+                "root": {"kind":"element","id":"src/app.tsx#Home@0","tag":"main","children":[],"location":location.clone()}
+            }],
+            "diagnostics": []
+        }))
+        .expect("model");
+
+        let dir = tempfile::tempdir().expect("project");
+        fs::write(
+            dir.path().join("dui.json"),
+            json!({
+                "sourceInputs": {
+                    "defaultState": "review",
+                    "states": {
+                        "review": {"slots": {"src/app.tsx#Home.declaredSlot": "reviewed"}},
+                        "empty": {"slots": {"src/app.tsx#Home.declaredSlot": ""}}
+                    }
+                }
+            })
+            .to_string(),
+        )
+        .expect("dui.json");
+
+        let first = configured_with_root_and_oracle(dir.path(), dir.path(), &model, None)
+            .expect("inputs")
+            .expect("generated");
+        let second = configured_with_root_and_oracle(dir.path(), dir.path(), &model, None)
+            .expect("inputs")
+            .expect("generated");
+        assert_eq!(
+            first, second,
+            "generation must be deterministic across runs"
+        );
+
+        let ordered = ordered_state_names(&first);
+        let declared_end = ordered
+            .iter()
+            .position(|name| name.starts_with("mock:"))
+            .expect("mock states start");
+        assert_eq!(&ordered[..declared_end], &["review", "default", "empty"]);
+
+        let measured_positions: Vec<usize> =
+            ["mock:Home.zetaWidth-mobile", "mock:Home.zetaWidth-wide"]
+                .iter()
+                .map(|name| {
+                    ordered
+                        .iter()
+                        .position(|entry| entry == name)
+                        .unwrap_or_else(|| panic!("missing measured state {name}: {ordered:?}"))
+                })
+                .collect();
+        let mock_positions: Vec<usize> = ["mock:Home.alpha-false", "mock:Home.alpha-true"]
+            .iter()
+            .map(|name| {
+                ordered
+                    .iter()
+                    .position(|entry| entry == name)
+                    .unwrap_or_else(|| panic!("missing mock state {name}: {ordered:?}"))
+            })
+            .collect();
+        assert!(
+            measured_positions.iter().all(|m| *m >= declared_end),
+            "measured controls must follow declared states: {ordered:?}"
+        );
+        assert!(
+            measured_positions
+                .iter()
+                .all(|m| mock_positions.iter().all(|k| m < k)),
+            "measured controls must precede ordinary mocks even when ordinary mock names sort earlier: {ordered:?}"
+        );
+
+        let route_order =
+            deterministic_state_names_for_route(Some(&first), &model, "src/app.tsx#Home");
+        let route_measured = route_order
+            .iter()
+            .position(|name| name == "mock:Home.zetaWidth-wide")
+            .expect("route measured control");
+        let route_mock = route_order
+            .iter()
+            .position(|name| name == "mock:Home.alpha-false")
+            .expect("route ordinary mock");
+        assert_eq!(route_order[0], "review");
+        assert!(
+            route_measured < route_mock,
+            "route state ordering must place measured controls before ordinary mocks: {route_order:?}"
+        );
+    }
+
+    #[test]
+    fn hard_mock_cap_strictly_bounds_state_count_and_size_on_large_models() {
+        let location = json!({"file":"src/app.tsx","line":1,"column":1,"start":0,"end":1});
+        // 120 components × 20 variants each = 2,400 mock variants -> strictly capped at HARD_MAX_MOCK_VARIANTS (1,536).
+        let components = (0..120usize)
+            .map(|comp_idx| {
+                let comp_id = format!("src/c{comp_idx:03}.tsx#Comp{comp_idx:03}");
+                let slots = (0..10usize)
+                    .map(|slot_idx| {
+                        json!({
+                            "id": format!("{comp_id}.flag{slot_idx}"),
+                            "name": format!("flag{slot_idx}"),
+                            "kind": "external",
+                            "type": {"kind":"boolean"},
+                            "origin": "syntax",
+                            "location": location.clone(),
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                json!({
+                    "id": comp_id,
+                    "name": format!("Comp{comp_idx:03}"),
+                    "location": location.clone(),
+                    "slots": slots,
+                    "root": {
+                        "kind": "element",
+                        "id": format!("src/c{comp_idx:03}.tsx#Comp{comp_idx:03}@0"),
+                        "tag": "div",
+                        "children": [],
+                        "location": location.clone(),
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        let model: SourceModel = serde_json::from_value(json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "fixture", "version": "1"},
+            "files": [],
+            "screens": [],
+            "components": components,
+            "diagnostics": []
+        }))
+        .expect("model");
+        let dir = tempfile::tempdir().expect("project");
+        let inputs = configured_with_root_and_oracle(dir.path(), dir.path(), &model, None)
+            .expect("inputs")
+            .expect("generated");
+        let diag = inputs["diagnostics"].as_object().expect("diagnostics");
+        assert_eq!(diag["truncated"], json!(true));
+        assert_eq!(diag["budget"]["mocks"], json!(HARD_MAX_MOCK_VARIANTS));
+        assert_eq!(diag["counts"]["mocksKept"], json!(HARD_MAX_MOCK_VARIANTS));
+        assert_eq!(
+            diag["counts"]["mocksOmitted"],
+            json!(2400 - HARD_MAX_MOCK_VARIANTS)
+        );
+        assert_eq!(
+            diag["omitted"].as_array().expect("omitted").len(),
+            MAX_OMITTED_DIAGNOSTIC_ENTRIES
+        );
+        assert_eq!(
+            diag["omittedUnlistedCount"],
+            json!((2400 - HARD_MAX_MOCK_VARIANTS) - MAX_OMITTED_DIAGNOSTIC_ENTRIES)
+        );
+        // Every single one of the 120 components retains fair coverage (at least 12 variants each).
+        let states = inputs["states"].as_object().expect("states");
+        for comp_idx in 0..120usize {
+            let prefix = format!("mock:Comp{comp_idx:03}.");
+            let count = states.keys().filter(|k| k.starts_with(&prefix)).count();
+            assert!(
+                count >= 12,
+                "component Comp{comp_idx:03} should retain fair mock coverage, got {count}"
+            );
+        }
     }
 }

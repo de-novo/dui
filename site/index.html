@@ -8,6 +8,7 @@
       name="description"
       content="Today planning documents, Figma designs, and code drift apart. dui makes the code the single source of truth: the screen map comes from the code, and UI edits go back into the same code."
     />
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -60,11 +61,11 @@
         <div class="cta-row">
           <a
             class="btn btn-primary"
-            href="https://dui.sh/demo/"
+            href="./demo/"
             data-demo-link
             data-i18n="btnDemo"
           >
-            Open Interactive Canvas Demo
+            Open GPUI WebAssembly demo
           </a>
           <a
             class="btn"
@@ -85,17 +86,15 @@
         </div>
       </section>
 
-      <section class="showcase" aria-label="Interactive capture showcase">
-        <div class="tab-row" role="tablist" aria-label="Viewer screenshots">
+      <section class="showcase" aria-label="dui viewer showcase">
+        <div class="tab-row" role="tablist" aria-label="Viewer screenshots" style="flex-wrap: wrap">
           <button
             class="tab-btn"
             type="button"
             role="tab"
             aria-selected="true"
             data-showcase-tab
-            data-src="./assets/canvas-overview.png"
-            data-alt-key="tabOverviewAlt"
-            data-caption-key="tabOverviewCaption"
+            data-src="./assets/gpui-overview.png"
             data-i18n="tabOverview"
           >
             2D Screen Map
@@ -106,12 +105,10 @@
             role="tab"
             aria-selected="false"
             data-showcase-tab
-            data-src="./assets/canvas-inspector.png"
-            data-alt-key="tabInspectorAlt"
-            data-caption-key="tabInspectorCaption"
+            data-src="./assets/gpui-inspector.png"
             data-i18n="tabInspector"
           >
-            Modal + Inspector
+            Inspector &amp; States
           </button>
           <button
             class="tab-btn"
@@ -119,12 +116,10 @@
             role="tab"
             aria-selected="false"
             data-showcase-tab
-            data-src="./assets/canvas-diff.png"
-            data-alt-key="tabDiffAlt"
-            data-caption-key="tabDiffCaption"
+            data-src="./assets/gpui-diff.png"
             data-i18n="tabDiff"
           >
-            2D Inline Diff
+            Screen Diff
           </button>
           <button
             class="tab-btn"
@@ -132,12 +127,10 @@
             role="tab"
             aria-selected="false"
             data-showcase-tab
-            data-src="./assets/canvas-home-assistant.png"
-            data-alt-key="tabSourcePreviewAlt"
-            data-caption-key="tabSourcePreviewCaption"
-            data-i18n="tabSourcePreview"
+            data-src="./assets/gpui-dispatch.png"
+            data-i18n="tabDispatch"
           >
-            SwiftUI · Home Assistant
+            Dispatch Overlay
           </button>
           <button
             class="tab-btn"
@@ -146,8 +139,6 @@
             aria-selected="false"
             data-showcase-tab
             data-src="./assets/desktop-overview.png"
-            data-alt-key="tabDesktopOverviewAlt"
-            data-caption-key="tabDesktopOverviewCaption"
             data-i18n="tabDesktopOverview"
           >
             macOS Desktop
@@ -159,27 +150,26 @@
             aria-selected="false"
             data-showcase-tab
             data-src="./assets/desktop-inspector.png"
-            data-alt-key="tabDesktopInspectorAlt"
-            data-caption-key="tabDesktopInspectorCaption"
             data-i18n="tabDesktopInspector"
           >
             Desktop Inspector
           </button>
         </div>
 
-        <div class="showcase-frame">
-          <img
-            data-showcase-img
-            src="./assets/canvas-overview.png"
-            width="3200"
-            height="2000"
-            alt="dui 2D Web Canvas showing 11 full-page dashboard screens and a Preferences modal child node with obstacle-free gutter edges"
-          />
+        <div id="showcase-panel" role="tabpanel" tabindex="0">
+          <div class="showcase-frame">
+            <img
+              data-showcase-img
+              src="./assets/gpui-overview.png"
+              width="3200"
+              height="2000"
+              alt="The GPUI WebAssembly viewer shows four connected Workspace screens below the project switcher."
+            />
+          </div>
+          <p class="showcase-caption" data-showcase-caption>
+            The GPUI WebAssembly viewer maps four Workspace screens. Arrows between cards show where each screen links.
+          </p>
         </div>
-        <p class="showcase-caption" data-showcase-caption>
-          2D Web Canvas (dui open): Full-page true-aspect screens, auto-discovered modal/drawer
-          child nodes, quick search, minimap, and obstacle-free gutter routing.
-        </p>
       </section>
 
       <section class="section" id="ios-examples" aria-labelledby="ios-examples-title">
@@ -229,7 +219,7 @@
         <div class="section-head">
           <div>
             <h2 data-i18n="ossTitle">Explore open-source apps in dui</h2>
-            <p class="section-sub" data-i18n="ossSub">Open a canvas to inspect captured mobile and desktop screens. Where a comparison is available, see how dui reconstructed the screen from the same build.</p>
+            <p class="section-sub" data-i18n="ossSub">Explore project maps in GPUI. Screens without a model are marked unverified. Comparison files contain the original and reconstructed captures.</p>
           </div>
           <div class="cta-row" style="margin-top: 0">
             <a
@@ -241,7 +231,7 @@
             </a>
             <a
               class="btn"
-              href="https://dui.sh/demo/?run=native-source-preview"
+              href="./demo/?run=native-source-preview"
               data-demo-run="native-source-preview"
               data-i18n="btnTrySourcePreview"
             >
@@ -249,20 +239,20 @@
             </a>
             <a
               class="btn"
-              href="https://dui.sh/demo/?run=dui-site&amp;compare=dui-site-baseline"
+              href="./demo/?run=dui-site&amp;compare=dui-site-baseline"
               data-demo-run="dui-site"
               data-demo-compare="dui-site-baseline"
               data-i18n="btnTryDiff"
             >
-              Try 2D Inline Diff →
+              Inspect dui.sh changes →
             </a>
             <a
               class="btn btn-primary"
-              href="https://dui.sh/demo/"
+              href="./demo/"
               data-demo-link
               data-i18n="btnOpenAllCanvas"
             >
-              Open Canvas Demo →
+              Open GPUI WebAssembly demo →
             </a>
           </div>
         </div>
@@ -540,6 +530,8 @@ dui mcp</code></pre>
       <div class="wrap footer-inner">
         <span>dui · Apache-2.0 · Built in Rust 2024</span>
         <div class="footer-links">
+          <a href="./ko.html" lang="ko">한국어</a>
+          <a href="./zh-CN.html" lang="zh-CN">简体中文</a>
           <a href="./examples.html">Examples</a>
           <a href="./architecture.html">Architecture</a>
           <a href="./cli.html">CLI &amp; MCP</a>

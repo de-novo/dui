@@ -12,10 +12,12 @@ mod chromium;
 mod coverage;
 mod declared_shell;
 mod design_audit;
+mod document_ancestry;
 mod electron;
 mod executed_routes;
 mod expand_font_assets;
 mod expand_image_assets;
+mod expanded_archive;
 mod expanded_json;
 mod gpui;
 mod graphql_shape;
@@ -46,6 +48,7 @@ mod source_assertions;
 #[cfg(feature = "source-edit")]
 mod source_edit;
 mod source_inputs;
+mod stacks;
 mod surface;
 mod transition;
 mod tsx_map;
@@ -600,7 +603,7 @@ fn expand_command_with_os_language(
         return Err(failure(2, "expand requires a schema-v1 model path"));
     };
     let model_bytes = fs::read(model_path).map_err(|e| failure(2, &e.to_string()))?;
-    let model: dui_core::source_model::SourceModel =
+    let mut model: dui_core::source_model::SourceModel =
         serde_json::from_slice(&model_bytes).map_err(|e| failure(2, &e.to_string()))?;
     let component = match (component, screen_id) {
         (Some(_), Some(_)) => {
@@ -697,6 +700,11 @@ fn expand_command_with_os_language(
     } else {
         None
     };
+    document_ancestry::verify_archived_proofs(
+        &mut model,
+        model_path.parent().unwrap_or_else(|| Path::new(".")),
+        inputs_json.as_ref(),
+    );
     let mut values = source_inputs::selected_values(inputs_json.as_ref(), state.as_deref())
         .map_err(|reason| failure(2, &reason))?;
     if let Some(language) = cli_language {
@@ -743,15 +751,17 @@ fn expand_command_with_os_language(
     drop(model_bytes);
     let mut execution_preparation = browserless_expand::prepare_model(
         &model,
-        model_path,
-        &component,
-        inputs_json.as_ref(),
-        state.as_deref(),
-        width,
-        height,
-        execution_model_sha256.as_deref(),
-        &execute,
-        execute.enabled.then_some(&expand_options),
+        &browserless_expand::PrepareModelRequest {
+            model_path,
+            component: &component,
+            inputs: inputs_json.as_ref(),
+            state: state.as_deref(),
+            width,
+            height,
+            model_sha256: execution_model_sha256.as_deref(),
+            options: &execute,
+            expand_options: execute.enabled.then_some(&expand_options),
+        },
     )?;
     // Offline proof collection needs the execution evidence, never the
     // substitute model. Leave existing outputs untouched on rejection.
@@ -768,7 +778,7 @@ fn expand_command_with_os_language(
         Some(prepared) => prepared,
         None => {
             let mut fixed_point_fonts = archive_text::FontSession::executing(model_path);
-            browserless_expand::PreparedExpansion::Expanded(
+            browserless_expand::PreparedExpansion::Expanded(Box::new(
                 browserless_expand::expand_container_query_fixed_point(
                     &mut fixed_point_fonts,
                     &execution_preparation.model,
@@ -776,7 +786,7 @@ fn expand_command_with_os_language(
                 )
                 .map_err(|e| failure(3, &e.to_string()))?
                 .expanded,
-            )
+            ))
         }
     };
     // Static and cached preparations borrow the input until expansion.
@@ -786,6 +796,7 @@ fn expand_command_with_os_language(
     drop(model);
     let (mut output, expanded_report, typed_cascade, unknown_sheets) = match prepared {
         browserless_expand::PreparedExpansion::Expanded(expanded) => {
+            let expanded = *expanded;
             let model = expanded_json::Document::new(expanded.model)
                 .map_err(|e| failure(3, &e.to_string()))?;
             let report = if omit_expansion_report {
@@ -887,6 +898,37 @@ fn expand_command_with_os_language(
     }
 }
 
+// Run the shared JavaScript compiler discovery so `check-ts` and every adapter
+// resolve the project's official TypeScript compiler through one implementation.
+fn discover_project_typescript_compiler(root: &Path) -> Result<Value, (u8, Value)> {
+    let unsupported = |reason: &str| (4, json!({"status":"unsupported","reason":reason}));
+    let temp = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
+    fs::write(
+        temp.path().join("typescript-compiler-discovery.mjs"),
+        include_str!("../../../adapters/typescript-compiler-discovery.mjs"),
+    )
+    .and_then(|_| {
+        fs::write(
+            temp.path().join("discover-typescript-compiler.mjs"),
+            include_str!("../../../adapters/discover-typescript-compiler.mjs"),
+        )
+    })
+    .map_err(|e| failure(3, &e.to_string()))?;
+    let output = Command::new("node")
+        .arg(temp.path().join("discover-typescript-compiler.mjs"))
+        .arg(root)
+        .arg("--allow-typescript6")
+        .output()
+        .map_err(|_| unsupported("Node 22+ required for TypeScript compiler discovery"))?;
+    if !output.status.success() {
+        return Err(unsupported(
+            "Node 22+ required for TypeScript compiler discovery",
+        ));
+    }
+    serde_json::from_slice(&output.stdout)
+        .map_err(|e| failure(3, &format!("invalid compiler discovery result: {e}")))
+}
+
 fn scan(root: &Path) -> Reply {
     if !root.is_dir() {
         return Err(failure(2, "project directory does not exist"));
@@ -894,16 +936,29 @@ fn scan(root: &Path) -> Reply {
     let root = root
         .canonicalize()
         .map_err(|_| failure(3, "cannot resolve project"))?;
-    let package = root
-        .ancestors()
-        .map(|dir| dir.join("node_modules/typescript"))
-        .find(|p| p.join("package.json").is_file())
-        .unwrap_or_else(|| root.join("node_modules/typescript"));
+    let discovery = discover_project_typescript_compiler(&root)?;
     let unsupported = |reason: &str| (4, json!({"status":"unsupported","reason":reason}));
-    let manifest = fs::read(package.join("package.json"))
-        .map_err(|_| unsupported("typescript package unavailable"))?;
-    let metadata: Value =
-        serde_json::from_slice(&manifest).map_err(|_| failure(3, "invalid compiler manifest"))?;
+    let compiler = match discovery["status"].as_str() {
+        Some("selected") => discovery["compiler"].clone(),
+        Some("ambiguous") => {
+            return Err(unsupported(discovery["reason"].as_str().unwrap_or(
+                "project has multiple official stable TypeScript 7.x compiler candidates",
+            )));
+        }
+        _ => {
+            return Err(unsupported(discovery["reason"].as_str().unwrap_or(
+                "project requires official stable TypeScript 6.x or 7.x",
+            )));
+        }
+    };
+    let package = compiler["directory"]
+        .as_str()
+        .map(std::path::PathBuf::from)
+        .ok_or_else(|| unsupported("typescript package unavailable"))?;
+    let metadata = compiler["manifest"].clone();
+    if metadata.is_null() {
+        return Err(unsupported("typescript package unavailable"));
+    }
     let official_alias = metadata["name"] == "@typescript/typescript6"
         && metadata["version"]
             .as_str()
@@ -961,7 +1016,11 @@ fn scan(root: &Path) -> Reply {
             json!({"status":"unsupported","reason":"project requires official stable TypeScript 6.x or 7.x","observed":version}),
         ));
     }
-    Ok(json!({"status":"ok","checked":"typescript","version":version}))
+    let mut result = json!({"status":"ok","checked":"typescript","version":version});
+    if compiler["provenance"].is_object() {
+        result["compilerProvenance"] = compiler["provenance"].clone();
+    }
+    Ok(result)
 }
 
 fn is_supported_ts(version: &str) -> bool {
@@ -984,6 +1043,8 @@ A RUN_DIR is a run's output directory (it contains graph.json).
 
 Options:
   --port PORT   Bind a fixed port (default: any free port)
+  --viewer gpui|canvas  Prefer GPUI when available or force Canvas (default: DUI_VIEWER or gpui)
+  --no-browser  Alias for --no-open
   --no-open     Print the URL without launching a browser (the default for dui serve)
   --no-execute  Keep source-model cards static; do not start background browserless execution
   -h, --help    Print this help
@@ -1027,7 +1088,8 @@ AUTH
       --headless                          Run headless for redirect/automated login flows
 
 VIEW
-  dui open [RUN_DIR...] [OPTIONS]         Open embedded 2D canvas viewer in browser
+  dui open [RUN_DIR...] [OPTIONS]         Open the screen-map viewer in a browser
+      --viewer gpui|canvas                 Select the local viewer (DUI_VIEWER)
       --port PORT | --no-open | --no-execute
                                            Bind port / skip browser / keep cards static
   dui serve [RUN_DIR...] [OPTIONS]        Same as `dui open --no-open`
@@ -1056,6 +1118,7 @@ GLOBAL OPTIONS
 }
 
 struct ViewInvocation {
+    viewer: viewer::Preference,
     run_dirs: Vec<std::path::PathBuf>,
     port: u16,
     open_browser: bool,
@@ -1073,11 +1136,18 @@ fn parse_view_args(
 ) -> Result<ViewParse, (u8, Value)> {
     let mut port: u16 = 0;
     let mut open_browser = cmd == "open";
+    let mut requested = std::env::var_os("DUI_VIEWER");
     let mut execution_enabled = true;
     let mut run_dirs = Vec::new();
     let mut iter = tail.iter();
     while let Some(arg) = iter.next() {
-        if arg == "--no-open" {
+        if arg == "--viewer" {
+            requested = Some(
+                iter.next()
+                    .ok_or_else(|| failure(2, "missing value for --viewer"))?
+                    .clone(),
+            );
+        } else if arg == "--no-open" || arg == "--no-browser" {
             open_browser = false;
         } else if arg == "--no-execute" {
             execution_enabled = false;
@@ -1116,7 +1186,18 @@ fn parse_view_args(
             run_dirs.push(dir);
         }
     }
+    let viewer = match requested.as_deref().map(std::ffi::OsStr::to_str) {
+        None | Some(Some("gpui")) => viewer::Preference::Gpui,
+        Some(Some("canvas")) => viewer::Preference::Canvas,
+        _ => {
+            return Err(failure(
+                2,
+                "expected gpui or canvas for --viewer or DUI_VIEWER",
+            ));
+        }
+    };
     Ok(ViewParse::Run(ViewInvocation {
+        viewer,
         run_dirs,
         port,
         open_browser,
@@ -1397,6 +1478,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
             ViewParse::Run(invocation) => {
                 return viewer::serve(
                     invocation.run_dirs,
+                    invocation.viewer,
                     invocation.port,
                     invocation.open_browser,
                     invocation.execution_enabled,
@@ -2373,6 +2455,29 @@ mod view_args_tests {
         let (code, body) = run_with(args(&["serve", &path])).expect_err("not a run");
         assert_eq!(code, 2);
         assert!(body["reason"].as_str().is_some_and(|r| r.contains(&path)));
+    }
+
+    #[test]
+    fn viewer_selection_and_no_browser_alias() {
+        for (name, expected) in [
+            ("canvas", super::viewer::Preference::Canvas),
+            ("gpui", super::viewer::Preference::Gpui),
+        ] {
+            let parsed = super::parse_view_args(
+                &"open".into(),
+                &["--viewer".into(), name.into(), "--no-browser".into()],
+            )
+            .expect("viewer");
+            let super::ViewParse::Run(invocation) = parsed else {
+                panic!("expected viewer")
+            };
+            assert_eq!(invocation.viewer, expected);
+            assert!(!invocation.open_browser);
+        }
+        assert!(
+            super::parse_view_args(&"open".into(), &["--viewer".into(), "unknown".into()]).is_err()
+        );
+        assert!(super::parse_view_args(&"open".into(), &["--viewer".into()]).is_err());
     }
 
     #[test]

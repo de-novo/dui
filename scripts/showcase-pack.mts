@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import type { Comparison, ComparisonFrame } from "../apps/canvas/src/data/comparison.ts";
+import type { Comparison, ComparisonFrame } from "./lib/comparison.ts";
 import {
   comparisonProjects as projects,
   verifyProject,

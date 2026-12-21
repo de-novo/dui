@@ -3,8 +3,10 @@ import test from "node:test";
 import {
   buildSupportMatrix,
   effectForCssProperty,
+  formatGpuiViewerCell,
   renderSupportMatrixMarkdown,
   stableStringify,
+  summarizeGpuiViewer,
   summarizeRendererCells,
   type SupportMatrixInput,
 } from "./support-matrix.mts";
@@ -170,7 +172,6 @@ function syntheticInput(): SupportMatrixInput {
         ],
       },
     },
-    viewerCss: { alpha: "alpha-css" },
     inputConverterEntries: ["rules/input/z.json", "rules/input/a.json"],
   };
 }
@@ -198,7 +199,7 @@ test("buildSupportMatrix derives rows, inverse mappings, gaps, totals, and summa
   });
   assert.equal(alpha.affectsGeometry, false);
   assert.equal(alpha.inherited, true);
-  assert.equal(alpha.viewerCssProperty, "alpha-css");
+  assert.equal(alpha.viewerCssProperty, null);
 
   assert.deepEqual(beta.cssInputNames, ["beta-css"]);
   assert.equal(beta.canonicalCssProperty, null);
@@ -243,10 +244,6 @@ test("buildSupportMatrix derives rows, inverse mappings, gaps, totals, and summa
 });
 
 test("buildSupportMatrix validates cross-source property references", () => {
-  const input = syntheticInput();
-  input.viewerCss = { missing: "missing-css" };
-  assert.throws(() => buildSupportMatrix(input), /viewer directCss contains unknown/);
-
   const layoutInput = syntheticInput();
   layoutInput.layoutFacts.modelProperties.pop();
   assert.throws(() => buildSupportMatrix(layoutInput), /layout facts are missing/);
@@ -273,5 +270,55 @@ test("renderSupportMatrixMarkdown is deterministic and carries the generated hea
     /\| `alpha` \| `alpha-alias`, `alpha-css`, `alpha-shorthand` \| conservative, paint \|/,
   );
   assert.match(first, /\| `a-gap` \| conservative \|/);
+  assert.match(first, /\| GPUI viewer \|$/m);
+  assert.doesNotMatch(first, /Canvas viewer \|/);
+  assert.match(first, /\| `beta` \| .* \| layout \|$/m);
+  assert.match(first, /\| `alpha` \| .* \| — \|$/m);
   assert.doesNotMatch(first, /20\d\d-\d\d-\d\dT/);
+  assert.deepEqual(summarizeGpuiViewer(matrix), {
+    layout: 1,
+    paint: 0,
+    unsupported: 0,
+    unrecorded: 2,
+  });
+});
+
+test("formatGpuiViewerCell reads geometry consumption and gpui paint cells", () => {
+  assert.equal(formatGpuiViewerCell(true, { supported: 3, total: 20 }), "layout 3/20");
+  assert.equal(formatGpuiViewerCell(true, { supported: 0, total: 0 }), "layout");
+  assert.equal(formatGpuiViewerCell(true, undefined), "layout");
+  assert.equal(formatGpuiViewerCell(false, { supported: 1, total: 4 }), "1/4");
+  assert.equal(formatGpuiViewerCell(false, { supported: 0, total: 4 }), "0/4");
+  assert.equal(formatGpuiViewerCell(false, undefined), "—");
+  assert.equal(formatGpuiViewerCell(false, { supported: 0, total: 0 }), "—");
+});
+
+test("GPUI viewer column follows rules/render gpui cells without a handwritten status list", () => {
+  const input = syntheticInput();
+  input.renderers.gpui = {
+    cells: [
+      { cell: "style.alpha=length:px", status: "supported" },
+      { cell: "style.alpha=color", status: "unsupported" },
+      { cell: "style.gamma=keyword:auto", status: "unsupported" },
+    ],
+  };
+  const markdown = renderSupportMatrixMarkdown(buildSupportMatrix(input));
+  assert.match(markdown, /\| `alpha` \| .* \| 1\/2 \|$/m);
+  assert.match(markdown, /\| `beta` \| .* \| layout \|$/m);
+  assert.match(markdown, /\| `gamma` \| .* \| 0\/1 \|$/m);
+  assert.match(markdown, /- Consumed by dui-layout: 1/);
+  assert.match(markdown, /- Paint only: 1/);
+  assert.match(markdown, /- Unsupported gpui style cells and no geometry consumption: 1/);
+  assert.match(markdown, /- Recorded by neither source: 0/);
+});
+
+test("buildSupportMatrix keeps viewerCssProperty null after the Canvas viewer removal", () => {
+  const matrix = buildSupportMatrix(syntheticInput());
+  assert.equal(
+    matrix.modelProperties.every((row) => row.viewerCssProperty === null),
+    true,
+  );
+  const markdown = renderSupportMatrixMarkdown(matrix);
+  assert.match(markdown, /- Canvas viewer: removed with `apps\/canvas`/);
+  assert.doesNotMatch(markdown, /\| Canvas viewer \|/);
 });

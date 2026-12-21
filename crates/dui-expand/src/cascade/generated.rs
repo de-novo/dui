@@ -32,7 +32,7 @@ fn owner_rule(rule: &sm::BuiltCssRule) -> Option<Box<sm::BuiltCssRule>> {
 /// The cascade evaluator has no pseudo-element boxes: `before`, `after` and
 /// `marker` all compete on their originating element here, while remaining
 /// pseudo-elements or a parse error make the owner unproven.
-fn pseudo_owner_rule(rule: &sm::BuiltCssRule) -> Option<(usize, Box<sm::BuiltCssRule>)> {
+pub(super) fn pseudo_owner_rule(rule: &sm::BuiltCssRule) -> Option<(usize, Box<sm::BuiltCssRule>)> {
     let mut owner = rule.clone();
     owner.declarations.clear();
     let subject = owner.selector_ast.compounds.last_mut()?;
@@ -178,15 +178,74 @@ impl Query<'_> {
     }
 }
 
-fn quote_content_use(value: &sm::StyleValue) -> QuoteUse {
+fn quote_content_raw_text(value: &sm::StyleValue) -> Option<&str> {
     match value {
-        sm::StyleValue::Keyword { value } => dui_css::syntax::content_quote_use(value),
-        sm::StyleValue::Unresolved { text, .. } => dui_css::syntax::content_quote_use(text),
-        sm::StyleValue::Token { resolved, .. } => resolved
-            .as_deref()
-            .map_or(QuoteUse::Unknown, quote_content_use),
-        _ => QuoteUse::Unknown,
+        sm::StyleValue::Keyword { value } => Some(value.as_str()),
+        sm::StyleValue::Unresolved { text, .. } => Some(text.as_str()),
+        sm::StyleValue::Token { resolved, .. } => {
+            resolved.as_deref().and_then(quote_content_raw_text)
+        }
+        sm::StyleValue::Length { .. }
+        | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Color { .. }
+        | sm::StyleValue::Number { .. }
+        | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
+        | sm::StyleValue::Transforms { .. }
+        | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Image { .. }
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::Position { .. } => None,
     }
+}
+
+fn quote_content_use(value: &sm::StyleValue) -> QuoteUse {
+    quote_content_raw_text(value).map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use)
+}
+
+fn standalone_var_inner(raw: &str) -> Option<&str> {
+    let trimmed = raw.trim();
+    if trimmed.len() < 5 || !trimmed[..4].eq_ignore_ascii_case("var(") || !trimmed.ends_with(')') {
+        return None;
+    }
+    let mut depth = 0usize;
+    let mut quote = None;
+    let mut escaped = false;
+    for (index, character) in trimmed.char_indices().skip(3) {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if character == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(mark) = quote {
+            if character == mark {
+                quote = None;
+            }
+            continue;
+        }
+        match character {
+            '"' | '\'' => quote = Some(character),
+            '(' => depth += 1,
+            ')' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return (index == trimmed.len() - 1).then_some(&trimmed[4..index]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 struct QuoteCandidate {
@@ -207,11 +266,145 @@ struct QuoteScan<'a> {
     scheme: Option<sm::ColorScheme>,
     index: QuoteIndex<'a>,
     properties: BTreeSet<String>,
+    pseudo_custom_rules: BTreeMap<String, [Vec<QuoteCandidate>; 3]>,
+    unstrippable_pseudo_custom_props: BTreeSet<String>,
+    animated_custom_props: BTreeSet<String>,
     any_supported_quote_candidate: bool,
     global_unknown: bool,
 }
 
 impl QuoteScan<'_> {
+    fn resolve_pseudo_custom_var(&self, element: usize, slot: usize, raw: &str) -> QuoteUse {
+        if self.pseudo_custom_rules.is_empty() && self.unstrippable_pseudo_custom_props.is_empty() {
+            return match super::substitute_vars(
+                raw,
+                super::ElementCascadeCtx {
+                    table: self.table,
+                    tree: self.tree,
+                    element,
+                    viewport: self.viewport,
+                    color_scheme: self.scheme,
+                },
+                &mut BTreeSet::new(),
+                0,
+            ) {
+                super::Substitution::Value { text, .. } => {
+                    dui_css::syntax::content_quote_use(&text)
+                }
+                super::Substitution::Invalid | super::Substitution::Unknown => QuoteUse::Unknown,
+            };
+        }
+        let Some(inner) = standalone_var_inner(raw) else {
+            return QuoteUse::Unknown;
+        };
+        let Some((name, fallback)) = super::split_var_content(inner) else {
+            return QuoteUse::Unknown;
+        };
+        if !name.starts_with("--")
+            || !dui_css::syntax::is_css_ident_with_escapes(name)
+            || self.animated_custom_props.contains(name)
+            || self.unstrippable_pseudo_custom_props.contains(name)
+        {
+            return QuoteUse::Unknown;
+        }
+        if let Some(slot_rules) = self.pseudo_custom_rules.get(name).map(|slots| &slots[slot]) {
+            let prop_set = BTreeSet::from([name.to_owned()]);
+            let mut yes: Vec<(Rank, QuoteUse)> = Vec::new();
+            for candidate in slot_rules {
+                let i = candidate.rule_index;
+                let rule = &self.table.rules[i];
+                if subject_mismatch(&rule.selector_ast, self.tree, element, 0) {
+                    continue;
+                }
+                let Some(contribution) = contribution(rule, &prop_set, None) else {
+                    continue;
+                };
+                let Some((_, owner)) = candidate.owner.get().and_then(Option::as_ref) else {
+                    return QuoteUse::Unknown;
+                };
+                let state = rule_state_uncached(
+                    owner,
+                    self.table.rules.len() + i,
+                    self.table,
+                    self.tree,
+                    element,
+                    self.viewport,
+                    self.scheme,
+                )
+                .0;
+                match state {
+                    Tri::No => {}
+                    Tri::Maybe => return QuoteUse::Unknown,
+                    Tri::Yes => {
+                        let value_use = super::custom_declaration_raw_text(&contribution.from.text)
+                            .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use);
+                        yes.push((rank(self.table, rule, &contribution), value_use));
+                    }
+                }
+            }
+            if !yes.is_empty() {
+                let Some(best) = yes.iter().map(|(priority, _)| *priority).max() else {
+                    return QuoteUse::Unknown;
+                };
+                let mut result = QuoteUse::No;
+                for (priority, value_use) in yes {
+                    if priority != best {
+                        continue;
+                    }
+                    match value_use {
+                        QuoteUse::Yes => return QuoteUse::Yes,
+                        QuoteUse::Unknown => result = QuoteUse::Unknown,
+                        QuoteUse::No => {}
+                    }
+                }
+                return result;
+            }
+        }
+        // CSS Custom Properties 1 §2: no matching rule targets this pseudo-element for
+        // `name`, so its value inherits directly from the originating element.
+        match super::custom_property_value_for_substitution(
+            self.table,
+            self.tree,
+            element,
+            name,
+            self.viewport,
+            self.scheme,
+        ) {
+            super::CustomEnvironmentValue::Value { raw: inherited, .. } => {
+                if inherited.to_ascii_lowercase().contains("var(") {
+                    QuoteUse::Unknown
+                } else {
+                    dui_css::syntax::content_quote_use(&inherited)
+                }
+            }
+            super::CustomEnvironmentValue::Missing | super::CustomEnvironmentValue::Invalid => {
+                fallback
+                    .filter(|text| !text.to_ascii_lowercase().contains("var("))
+                    .map_or(QuoteUse::Unknown, dui_css::syntax::content_quote_use)
+            }
+            super::CustomEnvironmentValue::Unknown => QuoteUse::Unknown,
+        }
+    }
+
+    fn resolved_quote_content_use(
+        &self,
+        element: usize,
+        slot: usize,
+        value: &sm::StyleValue,
+    ) -> QuoteUse {
+        let direct = quote_content_use(value);
+        if direct != QuoteUse::Unknown {
+            return direct;
+        }
+        let Some(raw) = quote_content_raw_text(value) else {
+            return QuoteUse::Unknown;
+        };
+        if !raw.to_ascii_lowercase().contains("var(") {
+            return QuoteUse::Unknown;
+        }
+        self.resolve_pseudo_custom_var(element, slot, raw)
+    }
+
     fn possible(&self, element: usize) -> bool {
         if self.global_unknown {
             return true;
@@ -244,13 +437,13 @@ impl QuoteScan<'_> {
             let Some(contribution) = contribution(rule, &self.properties, None) else {
                 continue;
             };
-            let use_ = quote_content_use(&contribution.value);
             let Some((slot, owner)) = candidate.owner.get().and_then(Option::as_ref) else {
-                if use_.creates_quote() {
+                if quote_content_use(&contribution.value).creates_quote() {
                     return true;
                 }
                 continue;
             };
+            let use_ = self.resolved_quote_content_use(element, *slot, &contribution.value);
             let state = rule_state_uncached(
                 owner,
                 self.table.rules.len() + i,
@@ -320,6 +513,8 @@ fn quote_content_evidence(
 ) -> (BTreeSet<String>, bool) {
     let properties = BTreeSet::from(["content".into()]);
     let mut index = QuoteIndex::default();
+    let mut pseudo_custom_rules: BTreeMap<String, [Vec<QuoteCandidate>; 3]> = BTreeMap::new();
+    let mut unstrippable_pseudo_custom_props = BTreeSet::new();
     let mut any_supported_quote_candidate = false;
     // CSS Content 3 gives `content` discrete animation type. Keyframe values are
     // not represented in the built cascade, so any possibly animated `content`
@@ -331,12 +526,40 @@ fn quote_content_evidence(
                 .iter()
                 .any(|property| property == "content")
     });
+    let animated_custom_props: BTreeSet<String> = table
+        .keyframes
+        .iter()
+        .flat_map(|frame| frame.properties.iter())
+        .filter(|property| property.starts_with("--"))
+        .cloned()
+        .collect();
     for (i, rule) in table.rules.iter().enumerate() {
+        let targets_pseudo = dui_css::rule_targets_pseudo_element(rule);
+        let owner = targets_pseudo.then(|| pseudo_owner_rule(rule)).flatten();
+        if targets_pseudo {
+            for declaration in &rule.declarations {
+                if !declaration.css_property.starts_with("--") {
+                    continue;
+                }
+                if let Some((slot, ref owner_rule)) = owner {
+                    let cell = OnceCell::new();
+                    let _ = cell.set(Some((slot, owner_rule.clone())));
+                    pseudo_custom_rules
+                        .entry(declaration.css_property.clone())
+                        .or_default()[slot]
+                        .push(QuoteCandidate {
+                            rule_index: i,
+                            owner: cell,
+                        });
+                } else {
+                    unstrippable_pseudo_custom_props.insert(declaration.css_property.clone());
+                }
+            }
+        }
         let Some(contribution) = contribution(rule, &properties, None) else {
             continue;
         };
         let use_ = quote_content_use(&contribution.value);
-        let owner = pseudo_owner_rule(rule);
         if owner.is_some() {
             any_supported_quote_candidate |= use_.creates_quote();
             let cell = OnceCell::new();
@@ -355,7 +578,7 @@ fn quote_content_evidence(
             } else {
                 index.common.push(candidate);
             }
-        } else if use_.creates_quote() && dui_css::rule_targets_pseudo_element(rule) {
+        } else if use_.creates_quote() && targets_pseudo {
             // A pseudo-element whose originating selector cannot be stripped is
             // not assignable to one host here. Keep every negative proof closed.
             global_unknown = true;
@@ -368,6 +591,9 @@ fn quote_content_evidence(
         scheme,
         index,
         properties,
+        pseudo_custom_rules,
+        unstrippable_pseudo_custom_props,
+        animated_custom_props,
         any_supported_quote_candidate,
         global_unknown,
     };

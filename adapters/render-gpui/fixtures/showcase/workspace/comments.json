@@ -1,0 +1,41 @@
+{
+  "comments": [
+    {
+      "id": "cmt-ws-1",
+      "author": "minji",
+      "body": "Empty state copy matches fulfillment handoff spec; confirm error banner contrast on mobile.",
+      "status": "open",
+      "location": {
+        "kind": "cell",
+        "path": "/orders",
+        "stateId": "empty",
+        "width": 390,
+        "source": "App.tsx:165:7"
+      }
+    },
+    {
+      "id": "cmt-ws-2",
+      "author": "alex",
+      "body": "Region filter callout now renders 서울 물류센터 cleanly in GPUI WASM.",
+      "status": "resolved",
+      "location": {
+        "kind": "cell",
+        "path": "/orders",
+        "stateId": "filter-open",
+        "width": 1440,
+        "source": "App.tsx:197:7"
+      }
+    },
+    {
+      "id": "cmt-ws-3",
+      "author": "sora",
+      "body": "Billing screen has no compiled model yet; keep marked unverified · not-rendered without PNG fallback.",
+      "status": "open",
+      "location": {
+        "kind": "screen",
+        "path": "/billing",
+        "source": "Billing.tsx:1:1"
+      }
+    }
+  ]
+}

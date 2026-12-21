@@ -292,7 +292,7 @@
                 "property": "marginStart",
                 "value": {
                   "kind": "length",
-                  "value": 7,
+                  "value": 20,
                   "unit": "px"
                 },
                 "from": {

@@ -26,6 +26,26 @@ fn workspace_with_typescript() -> Option<PathBuf> {
         .then_some(workspace)
 }
 
+fn assert_workspace_typescript_71(workspace: &Path) {
+    let package: Value = serde_json::from_slice(
+        &fs::read(workspace.join("node_modules/typescript/package.json"))
+            .expect("workspace TypeScript package"),
+    )
+    .expect("workspace TypeScript package json");
+    assert_eq!(
+        package["version"].as_str(),
+        Some("7.1.2"),
+        "this end-to-end test covers the real TypeScript 7.1.2 stable API install"
+    );
+    let exports = package["exports"].as_object().expect("TypeScript exports");
+    for subpath in ["./sync", "./ast"] {
+        assert!(
+            exports.contains_key(subpath),
+            "TypeScript 7.1.2 exports {subpath}: {exports:?}"
+        );
+    }
+}
+
 fn write(root: &Path, path: &str, text: &str) {
     let path = root.join(path);
     fs::create_dir_all(path.parent().expect("parent")).expect("create parent");
@@ -37,6 +57,7 @@ fn generated_compiler_typed_mock_state_is_selectable_without_a_source_inputs_fil
     let Some(workspace) = workspace_with_typescript() else {
         return;
     };
+    assert_workspace_typescript_71(&workspace);
     let fixtures = workspace.join("target/generated-mock-state-test");
     fs::create_dir_all(&fixtures).expect("fixture root");
     let project = tempfile::tempdir_in(&fixtures).expect("temp project");

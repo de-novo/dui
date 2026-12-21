@@ -166,6 +166,102 @@ export function MobileCheckout() {
   );
   assert.ok(searchFact, "expo-router useLocalSearchParams plan extracted");
 
+  // 3. npm-alias TypeScript 7 discovery (#1591): the project keeps a TypeScript 6
+  // package as `typescript` and installs the official TypeScript 7 compiler under an
+  // npm alias. Facts must be produced through the aliased compiler, with provenance
+  // naming the aliased package directory.
+  const aliasProj = path.join(tmp, "ts-alias-project");
+  const aliasNm = path.join(aliasProj, "node_modules");
+  fs.mkdirSync(path.join(aliasProj, "src"), { recursive: true });
+  fs.mkdirSync(path.join(aliasNm, "typescript"), { recursive: true });
+  fs.mkdirSync(path.join(aliasNm, "react"), { recursive: true });
+  const aliasName = "ts7-compiler-alias";
+  fs.symlinkSync(path.join(repoRoot, "node_modules", "typescript"), path.join(aliasNm, aliasName));
+  fs.writeFileSync(
+    path.join(aliasNm, "typescript", "package.json"),
+    JSON.stringify({ name: "typescript", version: "6.0.3" }),
+  );
+  fs.writeFileSync(
+    path.join(aliasNm, "react", "package.json"),
+    JSON.stringify({ name: "react", version: "19.2.0", types: "index.d.ts" }),
+  );
+  fs.writeFileSync(
+    path.join(aliasNm, "react", "index.d.ts"),
+    `declare namespace JSX { interface IntrinsicElements { [elem: string]: any; } }
+export function useState<T>(initial: T): [T, (v: T) => void];`,
+  );
+  fs.writeFileSync(
+    path.join(aliasProj, "package.json"),
+    JSON.stringify({
+      name: "alias-discovery-fixture",
+      private: true,
+      devDependencies: {
+        typescript: "^6.0.0",
+        [aliasName]: "npm:typescript@^7.0.0",
+      },
+    }),
+  );
+  fs.writeFileSync(
+    path.join(aliasProj, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        target: "ES2022",
+        module: "ESNext",
+        moduleResolution: "bundler",
+        jsx: "react-jsx",
+        strict: true,
+        noEmit: true,
+      },
+      include: ["src"],
+    }),
+  );
+  fs.writeFileSync(
+    path.join(aliasProj, "src", "Panel.tsx"),
+    `import { useState } from "react";
+
+export function Panel() {
+  const [open, setOpen] = useState<boolean>(false);
+  return <button onClick={() => setOpen(!open)}>{open ? "close" : "open"}</button>;
+}
+`,
+  );
+  const aliasManifest = path.join(aliasProj, "dui.json");
+  fs.writeFileSync(
+    aliasManifest,
+    JSON.stringify({ tsconfig: "tsconfig.json", path: "/", widths: [390], readySelector: "body" }),
+  );
+
+  interface AliasScan extends ScanReport {
+    compiler?: string;
+    compilerProvenance?: {
+      resolution?: string;
+      packageDirectory?: string;
+      dependencyName?: string;
+      dependencySpec?: string;
+      packageVersion?: string;
+    };
+  }
+  const aliasScan = runDui(["scan", aliasProj, aliasManifest], duiHome) as AliasScan;
+  assert.equal(
+    aliasScan.compilerProvenance?.resolution,
+    "npm-alias",
+    `alias scan provenance resolution: ${JSON.stringify(aliasScan.compilerProvenance)}`,
+  );
+  assert.equal(
+    aliasScan.compilerProvenance?.dependencyName,
+    aliasName,
+    "provenance records the declared dependency name",
+  );
+  assert.ok(
+    aliasScan.compilerProvenance?.packageDirectory?.endsWith(`node_modules/${aliasName}`),
+    `provenance names the aliased package directory: ${aliasScan.compilerProvenance?.packageDirectory}`,
+  );
+  assert.ok(
+    aliasScan.compilerProvenance?.packageVersion?.startsWith("7."),
+    `aliased compiler is stable TypeScript 7.x: ${aliasScan.compilerProvenance?.packageVersion}`,
+  );
+  assert.ok(aliasScan.facts.length > 0, "compiler facts are produced through the aliased compiler");
+
   console.log(
     JSON.stringify({
       status: "ok",
@@ -173,6 +269,8 @@ export function MobileCheckout() {
       inkVersion: scan.versions.ink,
       expoRouterVersion: scan.versions["expo-router"],
       extractedFacts: scan.facts.length,
+      aliasResolution: aliasScan.compilerProvenance?.resolution,
+      aliasFacts: aliasScan.facts.length,
     }),
   );
 } finally {

@@ -1,4 +1,5 @@
 use std::{
+    collections::{BTreeMap, BTreeSet},
     env,
     fs::{self, File},
     io::Write,
@@ -8,12 +9,15 @@ use std::{
 
 fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     let mut entries: Vec<_> = fs::read_dir(dir)
-        .expect("read canvas dist dir")
+        .expect("read viewer dist dir")
         .filter_map(Result::ok)
         .collect();
     entries.sort_by_key(|e| e.file_name());
     for entry in entries {
         let path = entry.path();
+        if path.is_symlink() {
+            continue;
+        }
         if path.is_dir() {
             collect_files(root, &path, out);
         } else if path.is_file() {
@@ -27,25 +31,19 @@ fn collect_files(root: &Path, dir: &Path, out: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-fn mime_for(path: &str) -> &'static str {
-    if path.ends_with(".html") {
-        "text/html; charset=utf-8"
-    } else if path.ends_with(".js") || path.ends_with(".mjs") {
-        "application/javascript; charset=utf-8"
-    } else if path.ends_with(".css") {
-        "text/css; charset=utf-8"
-    } else if path.ends_with(".svg") {
-        "image/svg+xml"
-    } else if path.ends_with(".png") {
-        "image/png"
-    } else if path.ends_with(".json") {
-        "application/json; charset=utf-8"
-    } else if path.ends_with(".woff2") {
-        "font/woff2"
-    } else {
-        "application/octet-stream"
-    }
-}
+// Emit one MIME table for both embedded and runtime viewer assets.
+const VIEWER_MIME: &[(&str, &str)] = &[
+    ("html", "text/html; charset=utf-8"),
+    ("js", "application/javascript; charset=utf-8"),
+    ("mjs", "application/javascript; charset=utf-8"),
+    ("wasm", "application/wasm"),
+    ("css", "text/css; charset=utf-8"),
+    ("svg", "image/svg+xml"),
+    ("png", "image/png"),
+    ("json", "application/json; charset=utf-8"),
+    ("woff2", "font/woff2"),
+    ("ttf", "font/ttf"),
+];
 
 fn git(root: &Path, args: &[&str]) -> Option<String> {
     let out = Command::new("git")
@@ -195,148 +193,237 @@ fn json_escape(value: &str) -> String {
     out
 }
 
-fn compile_stacks_build_configs(root: &Path, out_dir: &Path) {
+enum TomlValue {
+    String(String),
+    StringArray(Vec<String>),
+    Integer(u64),
+    Bool(bool),
+}
+
+impl TomlValue {
+    fn to_json(&self) -> String {
+        match self {
+            Self::String(text) => json_escape(text),
+            Self::StringArray(items) => {
+                let encoded: Vec<String> = items.iter().map(|item| json_escape(item)).collect();
+                format!("[{}]", encoded.join(","))
+            }
+            Self::Integer(value) => value.to_string(),
+            Self::Bool(value) => if *value { "true" } else { "false" }.to_owned(),
+        }
+    }
+}
+
+struct ParsedStack {
+    fields: BTreeMap<String, TomlValue>,
+    subtables: BTreeMap<String, BTreeMap<String, TomlValue>>,
+}
+
+fn strip_toml_comment(raw: &str) -> &str {
+    let mut in_quotes = false;
+    let mut escaped = false;
+    for (idx, ch) in raw.char_indices() {
+        if in_quotes {
+            if escaped {
+                escaped = false;
+            } else if ch == '\\' {
+                escaped = true;
+            } else if ch == '"' {
+                in_quotes = false;
+            }
+        } else if ch == '"' {
+            in_quotes = true;
+        } else if ch == '#' {
+            return raw[..idx].trim();
+        }
+    }
+    raw.trim()
+}
+
+fn parse_toml_value(raw: &str, key: &str, line_no: usize) -> TomlValue {
+    let value = raw.trim();
+    if value.starts_with('[') {
+        let items = parse_toml_string_array(value)
+            .unwrap_or_else(|| panic!("invalid string array for {key} at stacks.toml:{line_no}"));
+        TomlValue::StringArray(items)
+    } else if value.starts_with('"') {
+        let text = unquote_toml_string(value)
+            .unwrap_or_else(|| panic!("invalid string value for {key} at stacks.toml:{line_no}"));
+        TomlValue::String(text)
+    } else if value == "true" {
+        TomlValue::Bool(true)
+    } else if value == "false" {
+        TomlValue::Bool(false)
+    } else if let Ok(number) = value.parse::<u64>() {
+        TomlValue::Integer(number)
+    } else {
+        panic!("unsupported TOML value for {key} at stacks.toml:{line_no}: {value}");
+    }
+}
+
+fn render_json_object(pairs: &[(String, String)]) -> String {
+    let encoded: Vec<String> = pairs
+        .iter()
+        .map(|(k, v)| format!("{}:{}", json_escape(k), v))
+        .collect();
+    format!("{{{}}}", encoded.join(","))
+}
+
+fn compile_stacks_metadata(root: &Path, out_dir: &Path) {
     let stacks_path = root.join("stacks.toml");
     println!("cargo:rerun-if-changed={}", stacks_path.display());
     let text = fs::read_to_string(&stacks_path).expect("read stacks.toml");
-    let mut configs: Vec<Vec<(String, String)>> = Vec::new();
-    let mut current_stack_id = String::new();
-    let mut in_build_config = false;
-    for raw_line in text.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
+
+    let mut schema_version: Option<u64> = None;
+    let mut stacks: Vec<ParsedStack> = Vec::new();
+    let mut active_subtable: Option<String> = None;
+
+    for (index, raw_line) in text.lines().enumerate() {
+        let line_no = index + 1;
+        let line = strip_toml_comment(raw_line);
+        if line.is_empty() {
             continue;
         }
         if line == "[[stack]]" {
-            in_build_config = false;
-            current_stack_id.clear();
+            stacks.push(ParsedStack {
+                fields: BTreeMap::new(),
+                subtables: BTreeMap::new(),
+            });
+            active_subtable = None;
             continue;
         }
-        if line == "[stack.build_config]" {
-            in_build_config = true;
-            configs.push(vec![(
-                "stack_id".to_owned(),
-                json_escape(&current_stack_id),
-            )]);
+        if let Some(sub) = line
+            .strip_prefix("[stack.")
+            .and_then(|rest| rest.strip_suffix(']'))
+        {
+            assert!(
+                !sub.is_empty() && !sub.contains('.'),
+                "invalid stack subtable header at stacks.toml:{line_no}: {line}"
+            );
+            let stack = stacks
+                .last_mut()
+                .unwrap_or_else(|| panic!("subtable before [[stack]] at stacks.toml:{line_no}"));
+            assert!(
+                !stack.subtables.contains_key(sub),
+                "duplicate subtable [stack.{sub}] at stacks.toml:{line_no}"
+            );
+            stack.subtables.insert(sub.to_owned(), BTreeMap::new());
+            active_subtable = Some(sub.to_owned());
             continue;
         }
-        if line.starts_with('[') {
-            in_build_config = false;
-            continue;
-        }
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
+        assert!(
+            !line.starts_with('['),
+            "unexpected table header at stacks.toml:{line_no}: {line}"
+        );
+        let (key, value) = line
+            .split_once('=')
+            .unwrap_or_else(|| panic!("expected key = value at stacks.toml:{line_no}: {line}"));
         let key = key.trim();
-        let value = value.trim();
-        if !in_build_config {
-            if key == "id"
-                && let Some(parsed) = unquote_toml_string(value)
-            {
-                current_stack_id = parsed;
+        let parsed = parse_toml_value(value, key, line_no);
+
+        if stacks.is_empty() {
+            if key == "schema_version" {
+                let TomlValue::Integer(version) = parsed else {
+                    panic!("schema_version must be an integer at stacks.toml:{line_no}");
+                };
+                schema_version = Some(version);
+            } else {
+                panic!("unexpected top-level key {key} at stacks.toml:{line_no}");
             }
             continue;
         }
-        let json_val = if value.starts_with('[') {
-            let items = parse_toml_string_array(value)
-                .unwrap_or_else(|| panic!("invalid string array for {key} in stacks.toml"));
-            let encoded: Vec<String> = items.iter().map(|item| json_escape(item)).collect();
-            format!("[{}]", encoded.join(","))
-        } else {
-            let text = unquote_toml_string(value)
-                .unwrap_or_else(|| panic!("invalid string value for {key} in stacks.toml"));
-            json_escape(&text)
-        };
-        if let Some(entry) = configs.last_mut() {
-            entry.push((key.to_owned(), json_val));
-        }
-    }
-    let rendered: Vec<String> = configs
-        .iter()
-        .map(|fields| {
-            let pairs: Vec<String> = fields
-                .iter()
-                .map(|(k, v)| format!("{}:{}", json_escape(k), v))
-                .collect();
-            format!("{{{}}}", pairs.join(","))
-        })
-        .collect();
-    fs::write(
-        out_dir.join("stacks-build-configs.json"),
-        format!("[{}]\n", rendered.join(",")),
-    )
-    .expect("write stacks-build-configs.json");
-}
 
-/// `[stack.route_records]` tables: which executed route-record fields mean what, per stack,
-/// with the stack's package list so adapters select a table from package evidence.
-fn compile_stacks_route_records(root: &Path, out_dir: &Path) {
-    let text = fs::read_to_string(root.join("stacks.toml")).expect("read stacks.toml");
-    let mut rendered = Vec::new();
-    let mut stack_id = String::new();
-    let mut packages = Vec::new();
-    let mut fields: Option<Vec<(String, String)>> = None;
-    let flush = |fields: &mut Option<Vec<(String, String)>>,
-                 stack_id: &str,
-                 packages: &[String],
-                 rendered: &mut Vec<String>| {
-        if let Some(fields) = fields.take() {
+        let stack = stacks.last_mut().expect("active stack");
+        let target = match active_subtable.as_deref() {
+            Some(sub) => stack.subtables.get_mut(sub).expect("active subtable"),
+            None => &mut stack.fields,
+        };
+        assert!(
+            target.insert(key.to_owned(), parsed).is_none(),
+            "duplicate key {key} at stacks.toml:{line_no}"
+        );
+    }
+
+    assert_eq!(
+        schema_version,
+        Some(1),
+        "stacks.toml must declare schema_version = 1"
+    );
+
+    let mut seen_ids = BTreeSet::new();
+    let mut rendered_stacks = Vec::with_capacity(stacks.len());
+    let mut rendered_build_configs = Vec::new();
+    let mut rendered_route_records = Vec::new();
+
+    for stack in &stacks {
+        let stack_id = match stack.fields.get("id") {
+            Some(TomlValue::String(id)) if !id.trim().is_empty() => id.as_str(),
+            _ => panic!("every [[stack]] in stacks.toml must declare a non-empty string id"),
+        };
+        assert!(
+            seen_ids.insert(stack_id.to_owned()),
+            "duplicate stack id {stack_id:?} in stacks.toml"
+        );
+        let packages: &[String] = match stack.fields.get("packages") {
+            Some(TomlValue::StringArray(items)) => {
+                for item in items {
+                    assert!(
+                        !item.trim().is_empty(),
+                        "stack {stack_id:?} contains an empty package entry in stacks.toml"
+                    );
+                }
+                items.as_slice()
+            }
+            None => &[],
+            Some(_) => panic!("stack {stack_id:?} packages must be a string array in stacks.toml"),
+        };
+
+        let mut stack_pairs: Vec<(String, String)> = stack
+            .fields
+            .iter()
+            .map(|(k, v)| (k.clone(), v.to_json()))
+            .collect();
+        for (sub_name, sub_fields) in &stack.subtables {
+            let sub_pairs: Vec<(String, String)> = sub_fields
+                .iter()
+                .map(|(k, v)| (k.clone(), v.to_json()))
+                .collect();
+            stack_pairs.push((sub_name.clone(), render_json_object(&sub_pairs)));
+        }
+        rendered_stacks.push(render_json_object(&stack_pairs));
+
+        if let Some(build_config) = stack.subtables.get("build_config") {
+            let mut pairs = vec![("stack_id".to_owned(), json_escape(stack_id))];
+            pairs.extend(build_config.iter().map(|(k, v)| (k.clone(), v.to_json())));
+            rendered_build_configs.push(render_json_object(&pairs));
+        }
+
+        if let Some(route_records) = stack.subtables.get("route_records") {
             let mut pairs = vec![
-                format!("\"stack_id\":{}", json_escape(stack_id)),
-                format!(
-                    "\"packages\":[{}]",
-                    packages
-                        .iter()
-                        .map(|p| json_escape(p))
-                        .collect::<Vec<_>>()
-                        .join(",")
+                ("stack_id".to_owned(), json_escape(stack_id)),
+                (
+                    "packages".to_owned(),
+                    TomlValue::StringArray(packages.to_vec()).to_json(),
                 ),
             ];
-            pairs.extend(
-                fields
-                    .iter()
-                    .map(|(k, v)| format!("{}:{}", json_escape(k), v)),
-            );
-            rendered.push(format!("{{{}}}", pairs.join(",")));
-        }
-    };
-    for raw_line in text.lines() {
-        let line = raw_line.trim();
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        if line.starts_with('[') {
-            if line == "[[stack]]" {
-                flush(&mut fields, &stack_id, &packages, &mut rendered);
-                stack_id.clear();
-                packages.clear();
-            } else if line == "[stack.route_records]" {
-                fields = Some(Vec::new());
-            } else if fields.is_some() {
-                flush(&mut fields, &stack_id, &packages, &mut rendered);
-            }
-            continue;
-        }
-        let Some((key, value)) = line.split_once('=') else {
-            continue;
-        };
-        let (key, value) = (key.trim(), value.trim());
-        if let Some(entries) = fields.as_mut() {
-            let text = unquote_toml_string(value)
-                .unwrap_or_else(|| panic!("invalid string value for {key} in stacks.toml"));
-            entries.push((key.to_owned(), json_escape(&text)));
-        } else if key == "id"
-            && let Some(parsed) = unquote_toml_string(value)
-        {
-            stack_id = parsed;
-        } else if key == "packages" {
-            packages = parse_toml_string_array(value).unwrap_or_default();
+            pairs.extend(route_records.iter().map(|(k, v)| (k.clone(), v.to_json())));
+            rendered_route_records.push(render_json_object(&pairs));
         }
     }
-    flush(&mut fields, &stack_id, &packages, &mut rendered);
+
+    fs::write(
+        out_dir.join("stacks-metadata.json"),
+        format!("[{}]\n", rendered_stacks.join(",")),
+    )
+    .expect("write stacks-metadata.json");
+    fs::write(
+        out_dir.join("stacks-build-configs.json"),
+        format!("[{}]\n", rendered_build_configs.join(",")),
+    )
+    .expect("write stacks-build-configs.json");
     fs::write(
         out_dir.join("stacks-route-records.json"),
-        format!("[{}]\n", rendered.join(",")),
+        format!("[{}]\n", rendered_route_records.join(",")),
     )
     .expect("write stacks-route-records.json");
 }
@@ -346,8 +433,7 @@ fn main() {
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR"));
     println!("cargo:rerun-if-env-changed=DUI_VERSION");
     println!("cargo:rustc-env=DUI_VERSION={}", build_version(&root));
-    compile_stacks_build_configs(&root, &out_dir);
-    compile_stacks_route_records(&root, &out_dir);
+    compile_stacks_metadata(&root, &out_dir);
 
     for path in [
         "adapters",
@@ -355,12 +441,7 @@ fn main() {
         "package.json",
         "package-lock.json",
         "node_modules/typescript/package.json",
-        "apps/canvas/src",
         "schemas/source-model.v1.schema.json",
-        "apps/canvas/index.html",
-        "apps/canvas/vite.config.ts",
-        "apps/canvas/package.json",
-        "apps/canvas/package-lock.json",
     ] {
         println!("cargo:rerun-if-changed={}", root.join(path).display());
     }
@@ -384,6 +465,16 @@ fn main() {
         .status()
         .expect("could not run TypeScript");
     assert!(status.success(), "TypeScript adapter build failed");
+    let shared_compiler_discovery = root.join("adapters/typescript-compiler-discovery.mjs");
+    assert!(
+        shared_compiler_discovery.is_file(),
+        "shared TypeScript compiler discovery adapter is required"
+    );
+    fs::copy(
+        shared_compiler_discovery,
+        out_dir.join("typescript-compiler-discovery.mjs"),
+    )
+    .expect("copy shared TypeScript compiler discovery adapter");
 
     let graphql_proof = root.join("adapters/graphql-shape/proof.mts");
     let esbuild = root.join("node_modules/esbuild/bin/esbuild");
@@ -409,66 +500,66 @@ fn main() {
     source.push_str("\n*/\n");
     fs::write(&bundled, source).expect("write licensed GraphQL shape proof");
 
-    // Build and embed the React + @de-novo/canvas viewer (`apps/canvas`).
-    let canvas_dir = root.join("apps/canvas");
-    let vite_bin = canvas_dir.join("node_modules/vite/bin/vite.js");
-    assert!(
-        vite_bin.is_file(),
-        "Install apps/canvas dependencies with npm ci --prefix apps/canvas"
-    );
-    let canvas_out = out_dir.join("canvas-dist");
-    let canvas_status = Command::new("node")
-        .arg(&vite_bin)
-        .current_dir(&canvas_dir)
-        .args(["build", "--emptyOutDir", "--outDir"])
-        .arg(&canvas_out)
-        .status()
-        .expect("could not run Vite to build apps/canvas");
-    assert!(canvas_status.success(), "apps/canvas Vite build failed");
+    println!("cargo:rerun-if-env-changed=DUI_EMBED_GPUI_WASM");
+    println!("cargo:rerun-if-env-changed=DUI_GPUI_WEB_DIR");
+    let embed_gpui = env::var("DUI_EMBED_GPUI_WASM").as_deref() == Ok("1");
 
-    // Apache-2.0 requires the license text to accompany the work, and the
-    // canvas package also carries a NOTICE file. Embed both exact files with
-    // the viewer assets so every binary built from this crate carries them.
-    let canvas_notices = canvas_out.join("licenses/de-novo-canvas");
-    fs::create_dir_all(&canvas_notices).expect("create canvas license directory");
-    for name in ["LICENSE", "NOTICE"] {
-        let source = canvas_dir.join("node_modules/@de-novo/canvas").join(name);
+    let gpui = embed_gpui.then(|| {
+        let dir = env::var_os("DUI_GPUI_WEB_DIR")
+            .filter(|p| !p.is_empty())
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("adapters/render-gpui/target/web"));
+        let dir = root
+            .join(dir)
+            .canonicalize()
+            .expect("missing prebuilt GPUI web directory");
+        println!("cargo:rerun-if-changed={}", dir.display());
         assert!(
-            source.is_file(),
-            "@de-novo/canvas must ship its {name} file"
+            dir.join("index.html").is_file()
+                && !dir.join("index.html").is_symlink()
+                && fs::read_dir(&dir)
+                    .expect("read GPUI bundle")
+                    .flatten()
+                    .any(|e| {
+                        let path = e.path();
+                        path.extension().is_some_and(|ext| ext == "wasm")
+                            && path.is_file()
+                            && !path.is_symlink()
+                    }),
+            "expected index.html and a .wasm file in the prebuilt GPUI bundle"
         );
-        fs::copy(&source, canvas_notices.join(name)).expect("copy canvas license notice");
-    }
+        dir
+    });
+    write_assets(&out_dir.join("gpui_web_assets.rs"), gpui.as_deref());
+    println!(
+        "cargo:rustc-env=DUI_HAS_EMBEDDED_GPUI={}",
+        if gpui.is_some() { "1" } else { "0" }
+    );
+    fs::write(out_dir.join("viewer_mime.rs"), format!("{VIEWER_MIME:?}"))
+        .expect("write viewer MIME table");
+}
 
+fn write_assets(generated: &Path, dir: Option<&Path>) {
     let mut files = Vec::new();
-    collect_files(&canvas_out, &canvas_out, &mut files);
-
-    let generated = out_dir.join("canvas_assets.rs");
-    let mut file = File::create(&generated).expect("create canvas_assets.rs");
+    if let Some(dir) = dir {
+        collect_files(dir, dir, &mut files);
+    }
+    let mut file = File::create(generated).expect("create viewer asset table");
+    if files.is_empty() {
+        writeln!(
+            file,
+            "pub fn asset(_: &str) -> Option<&'static [u8]> {{ None }}"
+        )
+        .expect("write empty viewer");
+        return;
+    }
     writeln!(
         file,
-        "pub fn asset(path: &str) -> Option<(&'static [u8], &'static str)> {{"
+        "pub fn asset(path: &str) -> Option<&'static [u8]> {{ match path {{"
     )
     .expect("write header");
-    writeln!(file, "    match path {{").expect("write match");
-    for (url_path, disk_path) in &files {
-        let mime = mime_for(url_path);
-        let disk_str = disk_path.to_string_lossy();
-        if url_path == "/index.html" {
-            writeln!(
-                file,
-                "        \"/\" | \"/index.html\" => Some((include_bytes!({disk_str:?}), {mime:?})),"
-            )
-            .expect("write index arm");
-        } else {
-            writeln!(
-                file,
-                "        {url_path:?} => Some((include_bytes!({disk_str:?}), {mime:?})),"
-            )
-            .expect("write asset arm");
-        }
+    for (url, disk) in files {
+        writeln!(file, "{url:?} => Some(include_bytes!({disk:?})),").expect("write asset");
     }
-    writeln!(file, "        _ => None,").expect("write fallback");
-    writeln!(file, "    }}").expect("write end match");
-    writeln!(file, "}}").expect("write end fn");
+    writeln!(file, "_ => None, }} }}").expect("write end match");
 }

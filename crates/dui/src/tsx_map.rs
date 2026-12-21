@@ -55,31 +55,31 @@ enum Bundler {
     Webpack,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum BootstrapLib {
-    ReactDom,
-    ReactDomClient,
-    Preact,
-    SolidWeb,
-}
+#[derive(Clone, Copy, Debug)]
+struct BootstrapLib(&'static crate::stacks::BootstrapSpec);
 
 impl BootstrapLib {
     fn from_module(spec: &str) -> Option<Self> {
-        match spec {
-            "react-dom" => Some(Self::ReactDom),
-            "react-dom/client" => Some(Self::ReactDomClient),
-            "preact" => Some(Self::Preact),
-            "solid-js/web" => Some(Self::SolidWeb),
-            _ => None,
-        }
+        crate::stacks::bootstrap_specs()
+            .iter()
+            .find(|entry| entry.module == spec)
+            .map(Self)
+    }
+
+    fn from_ambient_global(name: &str) -> Option<Self> {
+        crate::stacks::bootstrap_specs()
+            .iter()
+            .find(|entry| entry.ambient_globals.iter().any(|global| global == name))
+            .map(Self)
     }
 
     fn min_mount_args(self, method: &str) -> Option<usize> {
-        match (self, method) {
-            (Self::ReactDomClient, "createRoot") => Some(1),
-            (Self::ReactDomClient, "hydrateRoot") => Some(2),
-            (Self::ReactDom | Self::Preact | Self::SolidWeb, "render" | "hydrate") => Some(2),
-            (Self::ReactDom | Self::ReactDomClient | Self::Preact | Self::SolidWeb, _) => None,
+        if self.0.mount_methods_min1.iter().any(|item| item == method) {
+            Some(1)
+        } else if self.0.mount_methods_min2.iter().any(|item| item == method) {
+            Some(2)
+        } else {
+            None
         }
     }
 }
@@ -643,12 +643,8 @@ fn unwrap_runner_prefix(tokens: &[String]) -> &[String] {
                     }
                 }
             }
-            "pnpm" | "yarn" | "bun" => {
-                if rest.get(1).is_some_and(|next| next == "exec") {
-                    rest = &rest[2..];
-                } else {
-                    return rest;
-                }
+            "pnpm" | "yarn" | "bun" if rest.get(1).is_some_and(|next| next == "exec") => {
+                rest = &rest[2..];
             }
             _ => return rest,
         }
@@ -1123,10 +1119,13 @@ fn collect_project_tsx_files(root: &Path) -> Result<BTreeMap<String, PathBuf>, (
 }
 
 fn might_have_bootstrap(src: &str) -> bool {
-    src.contains("react-dom")
-        || src.contains("preact")
-        || src.contains("solid-js/web")
-        || src.contains("ReactDOM")
+    crate::stacks::bootstrap_specs().iter().any(|spec| {
+        src.contains(spec.module.as_str())
+            || spec
+                .ambient_globals
+                .iter()
+                .any(|global| src.contains(global.as_str()))
+    })
 }
 
 fn unquote_js_string(raw: &str) -> Option<&str> {
@@ -1220,8 +1219,8 @@ fn collect_object_pattern_bindings(
 
 fn collect_bootstrap_bindings(src: &str, root: Ast<'_>) -> BootstrapBindings {
     let mut bindings = BootstrapBindings::default();
-    let mut ambient_react_dom = false;
-    let mut local_top_level_react_dom = false;
+    let mut ambient_globals: BTreeMap<String, BootstrapLib> = BTreeMap::new();
+    let mut local_top_level_globals: BTreeSet<String> = BTreeSet::new();
 
     for stmt in ast_children(root) {
         match stmt.kind() {
@@ -1344,36 +1343,36 @@ fn collect_bootstrap_bindings(src: &str, root: Ast<'_>) -> BootstrapBindings {
                             _ => {}
                         }
                     } else if name_node.kind() == "identifier"
-                        && &src[name_node.byte_range()] == "ReactDOM"
+                        && BootstrapLib::from_ambient_global(&src[name_node.byte_range()]).is_some()
                     {
-                        local_top_level_react_dom = true;
+                        local_top_level_globals.insert(src[name_node.byte_range()].to_owned());
                     }
                 }
             }
             "function_declaration" | "class_declaration" => {
                 if let Some(name_node) = stmt.child_by_field_name("name")
-                    && &src[name_node.byte_range()] == "ReactDOM"
+                    && BootstrapLib::from_ambient_global(&src[name_node.byte_range()]).is_some()
                 {
-                    local_top_level_react_dom = true;
+                    local_top_level_globals.insert(src[name_node.byte_range()].to_owned());
                 }
             }
             "ambient_declaration" => {
                 for decl in ast_children(stmt) {
                     if matches!(decl.kind(), "variable_declaration" | "lexical_declaration") {
                         for var in ast_children(decl) {
-                            if var
-                                .child_by_field_name("name")
-                                .is_some_and(|n| &src[n.byte_range()] == "ReactDOM")
+                            if let Some(name_node) = var.child_by_field_name("name")
+                                && let Some(lib) =
+                                    BootstrapLib::from_ambient_global(&src[name_node.byte_range()])
                             {
-                                ambient_react_dom = true;
+                                ambient_globals.insert(src[name_node.byte_range()].to_owned(), lib);
                             }
                         }
                     } else if matches!(decl.kind(), "internal_module" | "module")
-                        && decl
-                            .child_by_field_name("name")
-                            .is_some_and(|n| &src[n.byte_range()] == "ReactDOM")
+                        && let Some(name_node) = decl.child_by_field_name("name")
+                        && let Some(lib) =
+                            BootstrapLib::from_ambient_global(&src[name_node.byte_range()])
                     {
-                        ambient_react_dom = true;
+                        ambient_globals.insert(src[name_node.byte_range()].to_owned(), lib);
                     }
                 }
             }
@@ -1381,13 +1380,10 @@ fn collect_bootstrap_bindings(src: &str, root: Ast<'_>) -> BootstrapBindings {
         }
     }
 
-    if ambient_react_dom
-        && !local_top_level_react_dom
-        && !bindings.namespaces.contains_key("ReactDOM")
-    {
-        bindings
-            .namespaces
-            .insert("ReactDOM".to_owned(), BootstrapLib::ReactDom);
+    for (name, lib) in ambient_globals {
+        if !local_top_level_globals.contains(&name) && !bindings.namespaces.contains_key(&name) {
+            bindings.namespaces.insert(name, lib);
+        }
     }
 
     bindings
@@ -2173,6 +2169,13 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             )?;
         }
         copy_font_assets(&source_root, out, &model).map_err(|e| failure(2, &e))?;
+        crate::expanded_archive::attach_to_archive(
+            out,
+            &model,
+            source_inputs.as_ref(),
+            &mut graph,
+            &mut report,
+        )?;
         analysis::store(&out.join("graph.json"), &graph)?;
         analysis::store(&out.join("report.json"), &report)?;
         Ok(report)

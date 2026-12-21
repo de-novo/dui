@@ -3,7 +3,7 @@
 import { checkIntegrity, classicScriptUrl, executableClassicScript, recordedScripts } from './document-scripts.mjs';
 import { JSDOM, requestInterceptor } from 'jsdom';
 import parseDataUrl from 'data-urls';
-import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes } from './remote-rules.mjs';
+import { corsDecision, imageResponseDecision, mimeEssence, remoteBodyBytes, remoteStylesheetDecision } from './remote-rules.mjs';
 import { parseUrangeList } from './font-urange.mjs';
 import vm from 'node:vm';
 import { brotliDecompressSync, deflateSync, inflateSync } from 'node:zlib';
@@ -2467,52 +2467,266 @@ function emptyLiveRegion(host, child) {
   if (style.borderImageSource !== 'none') return;
   return { live, role, empty: true, absolute: true, zeroClip: true, contained: true };
 }
-function shadowBoundary(host) {
-  const impl = idlUtils.implForWrapper(host)?._shadowRoot;
-  if (!impl) return undefined;
-  const root = idlUtils.wrapperForImpl(impl);
-  if (shadowMode.call(root) !== 'open') return { version: 1, mode: 'closed', projection: 'omitted' };
-  const boundary = {
-    version: 1, mode: 'open', projection: 'omitted',
-    nodes: 0, slots: 0, nestedHosts: 0, styleOwners: 0,
-    adoptedSheets: shadowAdopted.call(root).length,
+const MAX_SHADOW_NODES_PER_ROOT = 2048;
+const MAX_SHADOW_NODES_PER_DOCUMENT = 16384;
+const MAX_SHADOW_LIGHT_CHILDREN = 16384;
+const MAX_SHADOW_TEXT_CHARS = 65536;
+const MAX_SHADOW_SHEETS = 64;
+const MAX_SHADOW_SHEET_CHARS = 1024 * 1024;
+const MAX_SHADOW_SHEET_TOTAL_CHARS = 4 * 1024 * 1024;
+let shadowNodeBudget = MAX_SHADOW_NODES_PER_DOCUMENT;
+
+function shadowSlotMode(root) {
+  return typeof root.slotAssignment === 'string' ? root.slotAssignment : 'named';
+}
+function shadowOmission(base, cause, reason) {
+  return {
+    ...base,
+    projection: 'omitted',
+    omittedCause: cause,
+    reason,
+    ...(cause === 'truncated' ? { truncated: true } : {}),
   };
-  // Iterative, bounded traversal. Do not enter a nested root or follow
-  // assignment edges back into light DOM.
+}
+function slottableLightChildren(host) {
+  return [...host.childNodes].filter((node) => node.nodeType === 1 || node.nodeType === 3);
+}
+function inspectShadowTree(root) {
+  const out = {
+    nodes: 0, slots: 0, nestedHosts: 0, styleOwners: 0, truncated: false,
+  };
   const first = shadowFirst.call(root);
   const pending = first ? [first] : [];
   while (pending.length) {
-    if (boundary.nodes >= 2048) return { ...boundary, truncated: true };
+    if (out.nodes >= MAX_SHADOW_NODES_PER_ROOT) {
+      out.truncated = true;
+      return out;
+    }
     const node = pending.pop();
-    boundary.nodes += 1;
-    if (node instanceof window.HTMLSlotElement) boundary.slots += 1;
+    out.nodes += 1;
+    if (node.nodeType === 3 && (node.nodeValue ?? '').length > MAX_SHADOW_TEXT_CHARS) {
+      out.truncated = true;
+      return out;
+    }
+    if (node instanceof window.HTMLSlotElement) out.slots += 1;
     if (node instanceof window.Element) {
-      if (hasShadowTree(node)) boundary.nestedHosts += 1;
-      if (node.localName === 'style' || node.localName === 'link') boundary.styleOwners += 1;
+      if (hasShadowTree(node)) out.nestedHosts += 1;
+      if (node.localName === 'style' || node.localName === 'link') out.styleOwners += 1;
     }
     const next = shadowNext.call(node);
     const child = shadowFirst.call(node);
     if (next) pending.push(next);
     if (child) pending.push(child);
   }
-  if (boundary.nodes !== 1 || boundary.adoptedSheets || boundary.nestedHosts || boundary.styleOwners) return boundary;
-  if (!boundary.slots) {
-    const region = emptyLiveRegion(host, first);
-    return region ? { ...boundary, projection: 'empty-live-region', region } : boundary;
+  return out;
+}
+function shadowSheetOutput(kind, ownerPath, node, sheet, evidence) {
+  const out = {
+    kind,
+    ...(ownerPath ? { ownerPath } : {}),
+    ...(kind === 'link' ? { href: node?.getAttribute('href') ?? '' } : {}),
+    media: stylesheetMedia(sheet, node),
+    disabled: Boolean(sheet?.disabled ?? node?.disabled),
+    status: evidence.status,
+  };
+  if (evidence.status === 'readable') {
+    const cssText = String(evidence.cssText ?? '');
+    if (cssText.length <= MAX_SHADOW_SHEET_CHARS) {
+      out.cssText = cssText;
+    } else {
+      out.status = 'unreadable';
+      out.reason = `shadow stylesheet exceeds the ${MAX_SHADOW_SHEET_CHARS}-character evidence bound`;
+    }
+  } else {
+    out.reason = String(evidence.reason ?? `${kind} stylesheet is not readable`);
   }
-  if (shadowAttrs.call(first).length) return boundary;
-  let count = 0;
-  for (let child = shadowFirst.call(host); child; child = shadowNext.call(child)) {
-    if (++count > 16384) return { ...boundary, truncated: true };
+  return out;
+}
+function collectShadowStylesheets(root, pathByNode, adopted) {
+  const owners = [];
+  const visit = (parent) => {
+    for (const child of parent.childNodes) {
+      if (child instanceof window.Element) {
+        if (stylesheetOwner(child)) owners.push(child);
+        visit(child);
+      }
+    }
+  };
+  visit(root);
+  if (owners.length + adopted.length > MAX_SHADOW_SHEETS) {
+    return { error: `shadow root exceeds the ${MAX_SHADOW_SHEETS}-stylesheet evidence bound` };
   }
-  const assigned = slotAssignment.call(first);
-  boundary.assigned = assigned.length;
-  if (assigned.length !== count) return boundary;
-  let index = 0;
-  for (let child = shadowFirst.call(host); child; child = shadowNext.call(child)) {
-    if (child !== assigned[index++]) return boundary;
+  const sheets = [];
+  let totalChars = 0;
+  const pushSheet = (kind, node, sheet, evidence) => {
+    const ownerPath = node ? pathByNode.get(node) : undefined;
+    const out = shadowSheetOutput(kind, ownerPath, node, sheet, evidence);
+    if (out.cssText) {
+      totalChars += out.cssText.length;
+      if (totalChars > MAX_SHADOW_SHEET_TOTAL_CHARS) {
+        delete out.cssText;
+        out.status = 'unreadable';
+        out.reason = `shadow root exceeds the ${MAX_SHADOW_SHEET_TOTAL_CHARS}-character total stylesheet evidence bound`;
+      }
+    }
+    sheets.push(out);
+  };
+  for (const node of owners) {
+    const kind = node.localName;
+    const sheet = node.sheet ?? null;
+    const evidence = kind === 'link' ? linkedStylesheetEvidence(node, sheet) : styleElementEvidence(node, sheet);
+    pushSheet(kind, node, sheet, evidence);
   }
-  boundary.projection = 'default-slot';
+  adopted.forEach((sheet) => {
+    pushSheet('adopted', null, sheet, cssomStylesheetText(sheet));
+  });
+  return { sheets };
+}
+function collectShadowSlots(root, host, pathByNode) {
+  const hostChildren = [...host.childNodes];
+  if (hostChildren.length > MAX_SHADOW_LIGHT_CHILDREN) {
+    return { error: `shadow host exceeds the ${MAX_SHADOW_LIGHT_CHILDREN}-light-child evidence bound` };
+  }
+  const slots = [];
+  const visit = (parent) => {
+    for (const child of parent.childNodes) {
+      if (!(child instanceof window.Element)) continue;
+      if (child instanceof window.HTMLSlotElement) {
+        let assigned;
+        try {
+          assigned = slotAssignment.call(child, { flatten: false });
+        } catch (error) {
+          return { error: `slot assignment is unreadable: ${error instanceof Error ? error.message : String(error)}` };
+        }
+        const entries = [];
+        for (const node of assigned) {
+          if (!(node instanceof window.Element) && node.nodeType !== 3) {
+            return { error: 'slot assignment contains a non-slottable node' };
+          }
+          const lightIndex = hostChildren.indexOf(node);
+          if (lightIndex < 0) return { error: 'slot assignment does not identify a direct light child' };
+          entries.push({
+            kind: node.nodeType === 1 ? 'element' : 'text',
+            lightIndex,
+          });
+        }
+        slots.push({
+          path: pathByNode.get(child),
+          name: shadowAttribute.call(child, 'name') ?? '',
+          assigned: entries,
+        });
+      }
+      const nested = visit(child);
+      if (nested) return nested;
+    }
+    return null;
+  };
+  const error = visit(root);
+  if (error) return error;
+  return { slots };
+}
+function shadowBoundary(host, insertedByTimer = false, exactTimeState = false) {
+  const impl = idlUtils.implForWrapper(host)?._shadowRoot;
+  if (!impl) return undefined;
+  const root = idlUtils.wrapperForImpl(impl);
+  const slotAssignmentMode = shadowSlotMode(root);
+  if (shadowMode.call(root) !== 'open') {
+    return {
+      version: 1,
+      mode: 'closed',
+      slotAssignment: slotAssignmentMode,
+      projection: 'omitted',
+      omittedCause: 'closed',
+    };
+  }
+  const inspection = inspectShadowTree(root);
+  let adopted;
+  try {
+    adopted = Array.from(shadowAdopted.call(root) ?? []);
+  } catch (error) {
+    adopted = null;
+    return shadowOmission({
+      version: 1,
+      mode: 'open',
+      slotAssignment: slotAssignmentMode,
+      nodes: inspection.nodes,
+      slots: inspection.slots,
+      nestedHosts: inspection.nestedHosts,
+      styleOwners: inspection.styleOwners,
+      lightChildCount: slottableLightChildren(host).length,
+    }, 'unsupported', `adoptedStyleSheets is unreadable: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const boundary = {
+    version: 1,
+    mode: 'open',
+    slotAssignment: slotAssignmentMode,
+    projection: 'omitted',
+    nodes: inspection.nodes,
+    slots: inspection.slots,
+    nestedHosts: inspection.nestedHosts,
+    styleOwners: inspection.styleOwners,
+    adoptedSheets: adopted.length,
+    lightChildCount: slottableLightChildren(host).length,
+  };
+  if (inspection.truncated) {
+    return shadowOmission(boundary, 'truncated', `shadow tree exceeds the ${MAX_SHADOW_NODES_PER_ROOT}-node or ${MAX_SHADOW_TEXT_CHARS}-character text evidence bound`);
+  }
+  if (inspection.nodes > shadowNodeBudget) {
+    return shadowOmission(boundary, 'truncated', `shadow tree exceeds the ${MAX_SHADOW_NODES_PER_DOCUMENT}-node document evidence budget`);
+  }
+  if (slottableLightChildren(host).length > MAX_SHADOW_LIGHT_CHILDREN) {
+    return shadowOmission(boundary, 'truncated', `shadow host exceeds the ${MAX_SHADOW_LIGHT_CHILDREN}-light-child evidence bound`);
+  }
+
+  shadowNodeBudget -= inspection.nodes;
+  const pathByNode = new Map();
+  const ordinals = new Map();
+  const children = [...root.childNodes].map((child, childIndex) => {
+    let path = '';
+    if (child.nodeType === 1) {
+      const tag = child.localName;
+      const index = (ordinals.get(tag) ?? 0) + 1;
+      ordinals.set(tag, index);
+      path = `/${tag}[${index}]`;
+    }
+    const serialized = serializeShadowNode(child, insertedByTimer, exactTimeState, path, pathByNode);
+    if (serialized) serialized.childIndex = childIndex;
+    return serialized;
+  }).filter(Boolean);
+  const slotsEvidence = collectShadowSlots(root, host, pathByNode);
+  if (slotsEvidence.error) {
+    return shadowOmission(boundary, 'unsupported', slotsEvidence.error);
+  }
+  const sheetsEvidence = collectShadowStylesheets(root, pathByNode, adopted);
+  if (sheetsEvidence.error) {
+    return shadowOmission(boundary, 'unsupported', sheetsEvidence.error);
+  }
+  boundary.children = children;
+  boundary.slotAssignments = slotsEvidence.slots;
+  boundary.styleSheets = sheetsEvidence.sheets;
+  boundary.projection = 'represented';
+
+  const first = shadowFirst.call(root);
+  if (boundary.nodes === 1 && boundary.adoptedSheets === 0 && boundary.nestedHosts === 0 && boundary.styleOwners === 0) {
+    if (!boundary.slots) {
+      const region = emptyLiveRegion(host, first);
+      if (region) {
+        boundary.projection = 'empty-live-region';
+        boundary.region = region;
+      }
+    } else if (!shadowAttrs.call(first).length) {
+      const assigned = slotAssignment.call(first);
+      boundary.assigned = assigned.length;
+      const slottables = slottableLightChildren(host);
+      if (assigned.length === slottables.length) {
+        let identical = true;
+        for (const [index, child] of slottables.entries()) {
+          if (child !== assigned[index]) identical = false;
+        }
+        if (identical) boundary.projection = 'default-slot';
+      }
+    }
+  }
   return boundary;
 }
 
@@ -7008,20 +7222,6 @@ function remoteResourceEntry(urlText) {
   }
   return Object.prototype.hasOwnProperty.call(remoteResources, href) ? remoteResources[href] : undefined;
 }
-// HTML "process the linked resource" for a remote stylesheet. Every remote response is
-// cross-origin, so the quirks-mode exception never applies: only text/css is a stylesheet.
-function remoteStylesheetDecision(entry, href) {
-  if (entry?.status !== 'fetched') {
-    return { outcome: 'unavailable', reason: `remote stylesheet ${href} was not read: ${entry?.reason ?? 'no copy'}` };
-  }
-  const type = typeof entry.contentType === 'string' ? entry.contentType : null;
-  if (type !== null && mimeEssence(type) === 'text/css') return { outcome: 'accepted', contentType: type };
-  return {
-    outcome: 'refused',
-    contentType: type ?? undefined,
-    reason: `remote stylesheet ${href} is served as ${type ?? 'no content type'}, not text/css; a browser refuses a cross-origin stylesheet that is not text/css, so it contributes no rules and its link fires error`,
-  };
-}
 
 function documentBaseUrl() {
   return windowForResources?.document?.baseURI || baseUrl;
@@ -9625,11 +9825,7 @@ function formControlState(node) {
   return undefined;
 }
 
-function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
-  if (node.nodeType === 3) {
-    return { kind: 'text', value: node.nodeValue ?? '' };
-  }
-  if (node.nodeType !== 1) return null;
+function serializationTimeState(node, insertedByTimer, exactTimeState) {
   // A subtree a late callback inserted is time-dependent as a whole; an element whose
   // attributes or text it changed is time-dependent itself. A never-settled document has no
   // quiet settle time, so every observed timer or animation-frame mutation is dependent on
@@ -9641,6 +9837,49 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
   const timeDependent = !exactTimeState && (inserted
     || timeMutatedElements.has(node)
     || (neverSettled && timerMutatedElements.has(node)));
+  return { inserted, timeDependent };
+}
+
+function serializeShadowNode(node, insertedByTimer = false, exactTimeState = false, nodePath = '', pathByNode = new Map()) {
+  if (node.nodeType === 3) {
+    return { kind: 'text', value: node.nodeValue ?? '' };
+  }
+  if (node.nodeType !== 1) return null;
+  const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
+  const attrs = {};
+  for (const attr of node.attributes) attrs[attr.name] = attr.value;
+  if (nodePath) pathByNode.set(node, nodePath);
+  const ordinals = new Map();
+  return {
+    kind: 'element',
+    tag: node.localName,
+    attributes: attrs,
+    control: formControlState(node),
+    popover: popoverSupport.serializableState(node),
+    shadowPath: nodePath,
+    shadowBoundary: shadowBoundary(node, inserted, exactTimeState),
+    timeDependent: timeDependent || undefined,
+    children: [...node.childNodes].map((child, childIndex) => {
+      let path = '';
+      if (child.nodeType === 1) {
+        const tag = child.localName;
+        const index = (ordinals.get(tag) ?? 0) + 1;
+        ordinals.set(tag, index);
+        path = `${nodePath}/${tag}[${index}]`;
+      }
+      const serialized = serializeShadowNode(child, inserted, exactTimeState, path, pathByNode);
+      if (serialized) serialized.childIndex = childIndex;
+      return serialized;
+    }).filter(Boolean),
+  };
+}
+
+function serializeNode(node, insertedByTimer = false, exactTimeState = false, nodePath = xpath(node)) {
+  if (node.nodeType === 3) {
+    return { kind: 'text', value: node.nodeValue ?? '' };
+  }
+  if (node.nodeType !== 1) return null;
+  const { inserted, timeDependent } = serializationTimeState(node, insertedByTimer, exactTimeState);
   const attrs = {};
   for (const attr of node.attributes) attrs[attr.name] = attr.value;
   // The record of a missing answer is diagnostic, not part of the document.
@@ -9661,22 +9900,29 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     popover: popoverSupport.serializableState(node),
     scroll: snapshotScroll(node),
     xpath: nodePath,
-    shadowBoundary: shadowBoundary(node),
+    shadowBoundary: shadowBoundary(node, inserted, exactTimeState),
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: documentElementProvenance(node),
     timeDependent: timeDependent || undefined,
-    children: [...node.childNodes].map((child) => {
-      if (child.nodeType !== 1) return serializeNode(child, inserted, exactTimeState, '');
-      const tag = child.localName;
-      const index = (ordinals.get(tag) ?? 0) + 1;
-      ordinals.set(tag, index);
-      return serializeNode(child, inserted, exactTimeState, `${nodePath}/${tag}[${index}]`);
+    children: [...node.childNodes].map((child, childIndex) => {
+      let serialized;
+      if (child.nodeType !== 1) {
+        serialized = serializeNode(child, inserted, exactTimeState, '');
+      } else {
+        const tag = child.localName;
+        const index = (ordinals.get(tag) ?? 0) + 1;
+        ordinals.set(tag, index);
+        serialized = serializeNode(child, inserted, exactTimeState, `${nodePath}/${tag}[${index}]`);
+      }
+      if (serialized) serialized.childIndex = childIndex;
+      return serialized;
     }).filter(Boolean),
   };
 }
 function serializeDocumentTree(exactTimeState = false) {
   for (const row of dimensionWrites) delete row.snapshotXpath;
+  shadowNodeBudget = MAX_SHADOW_NODES_PER_DOCUMENT;
   return serializeNode(window.document.documentElement, false, exactTimeState);
 }
 
@@ -9786,7 +10032,11 @@ function linkedStylesheetEvidence(node, sheet) {
     if (decision.outcome === 'refused') {
       return { status: 'failed', source: 'remote-resource', contentType: decision.contentType, reason: decision.reason };
     }
-    return { status: 'unreadable', source: 'remote-resource', reason: decision.reason };
+    return {
+      status: 'unreadable', source: 'remote-resource',
+      ...(decision.contentType !== undefined ? { contentType: decision.contentType } : {}),
+      reason: decision.reason,
+    };
   }
   let remoteHref = false;
   try {
@@ -10977,6 +11227,11 @@ const documentScriptObserver = documentScriptsMode
         }
       }
       for (const record of records) {
+        // Shadow-tree mutations are not light-DOM shipped-markup mutations. The
+        // shadow boundary evidence is serialized and validated separately, so
+        // counting them here would both reject a valid shadow proof and mix two
+        // independent mutation scopes.
+        if (mutationTargetInObservedShadowTree(record.target)) continue;
         if (!mutationTargetIsShell(record.target)) {
           documentScriptMutations.nonShellMutationCount += 1;
           const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
@@ -10997,13 +11252,43 @@ const documentScriptObserver = documentScriptsMode
       }
     })
   : null;
+const documentMutationObserverOptions = {
+  childList: true,
+  subtree: true,
+  characterData: true,
+  attributes: true,
+};
 if (documentScriptObserver) {
-  documentScriptObserver.observe(window.document.documentElement, {
-    childList: true,
-    subtree: true,
-    characterData: true,
-    attributes: true,
-  });
+  documentScriptObserver.observe(window.document.documentElement, documentMutationObserverOptions);
+}
+// Mutation observers do not follow a shadow boundary by themselves. Register each
+// root when it is created so timer mutations inside the tree carry the same
+// time-dependent evidence as light-DOM mutations and static documents cannot
+// silently borrow their pre-mutation source evidence.
+const observedShadowRoots = new WeakSet();
+function observeShadowRootEvidence(root) {
+  if (!root || observedShadowRoots.has(root)) return;
+  observedShadowRoots.add(root);
+  timeObserver.observe(root, timeObserverOptions);
+  documentScriptObserver?.observe(root, documentMutationObserverOptions);
+}
+function mutationTargetInObservedShadowTree(target) {
+  if (!target) return false;
+  if (observedShadowRoots.has(target)) return true;
+  const root = typeof target.getRootNode === 'function' ? target.getRootNode() : null;
+  return !!root && observedShadowRoots.has(root);
+}
+const originalAttachShadow = window.Element.prototype.attachShadow;
+if (originalAttachShadow) {
+  window.Element.prototype.attachShadow = function attachShadow(init) {
+    const root = originalAttachShadow.call(this, init);
+    observeShadowRootEvidence(root);
+    return root;
+  };
+  for (const element of window.document.querySelectorAll('*')) {
+    const impl = idlUtils.implForWrapper(element)?._shadowRoot;
+    if (impl) observeShadowRootEvidence(idlUtils.wrapperForImpl(impl));
+  }
 }
 function recordMountMutations(records) {
   for (const record of records) {

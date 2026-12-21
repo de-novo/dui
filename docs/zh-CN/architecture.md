@@ -29,7 +29,7 @@ dui 是一个 Rust 二进制文件。查找、组合和判定状态由**作用�
 ```mermaid
 flowchart LR
   AI[AI agent] -->|CLI / MCP| CLI[dui-cli<br/>composition root]
-  H[Human] -->|views, comments| Canvas[apps/canvas]
+  H[Human] -->|views, comments| Canvas[GPUI viewer<br/>adapters/render-gpui, apps/desktop]
   Canvas -->|cell comments| CLI
   CLI --> App[dui-app<br/>imperative shell]
   App -->|values in, values out| Core[dui-core<br/>pure functional core]
@@ -258,7 +258,7 @@ dui/
 │   ├── ts-sidecar/            # Node sidecar on the project's own TS 7 (typed JSON over stdio)
 │   └── schemas/               # shared JSON Schemas (IR, results, sidecar protocol) for Rust and TS
 ├── apps/
-│   └── canvas/                # React + `@de-novo/canvas` canvas UI; built assets embedded in `dui`
+│   └── desktop/               # native GPUI viewer (`dui desktop`); the browser build is `adapters/render-gpui`
 ├── rules/
 │   ├── schema/rule-pack.v1.schema.json
 │   └── packs/                 # react.json, tanstack-query.json, zod.json, …
@@ -279,7 +279,7 @@ dui/
 | `dui-cli` | 唯一的二进制 `dui`；装配具体适配器（组合根）；CLI（JSON 输出、稳定退出码、无交互提问）、MCP 服务器、内嵌画布服务器 | 以上全部 |
 | `xtask` | 从 `stacks.toml` 生成三语言框架表和 CI 矩阵；强制依赖边界和许可证允许列表 | 不链接进 `dui` |
 | `packages/ts-sidecar` | 用项目自己的官方 `typescript` 7 回答类型查询 | `packages/schemas` |
-| `apps/canvas` | 供人查看的画布；格子评论通过 MCP 回到 AI | `packages/schemas` |
+| `adapters/render-gpui`、`apps/desktop` | 供人查看的 GPUI 查看器（WebAssembly 与原生），只读取模型；格子评论通过 MCP 回到 AI | `dui-core`、`dui-layout` |
 
 新技术栈遵循同样的形态：新语言增加 `crates/adapters/dui-lang-<x>`；新开发服务器增加 `dui-host-<x>`；新渲染器增加 `dui-render-<x>`；大多数框架和库只增加 `rules/packs/<x>.json` + 一个 fixture + 一个 `stacks.toml` 条目。
 
@@ -329,11 +329,11 @@ flowchart BT
    - 每个适配器在工作区内只依赖 `dui-ports` / `dui-core`；语言适配器还可以依赖 `dui-css` 和 `dui-built-css`；
    - `dui-app` 不依赖任何适配器；
    - 只有 `dui-cli` 产出二进制文件。
-4. **许可证**（`npm run check:licenses`，2026-12-18 决定，[#1502](https://github.com/de-novo/dui/issues/1502)）：对 `fixtures/` 之外每个已提交的 Cargo 工作区，按 dui 或其渲染器构建的每个平台读取 `cargo metadata --filter-platform`：x86_64 和 aarch64 上的 macOS、Linux、Windows，以及 `wasm32-unknown-unknown`。直接和传递依赖必须是 MIT、Apache-2.0、BSD-2-Clause / BSD-3-Clause、ISC、Zlib、Unicode-3.0、CC0-1.0 或 0BSD。Rust 例外仅适用于未经修改的 crates.io 副本：`option-ext`（MPL-2.0）由 GPUI 字体加载和 gpui-kit 资源经 `dirs-sys` 在运行时使用；`cbindgen`（MPL-2.0）是 GPUI 构建脚本依赖，不得在运行时可达。任何工作区都未使用的例外会让检查失败。npm 仅限构建的例外：允许 Vite 和 Tailwind 为处理 CSS 而间接安装未经修改的 `lightningcss`（MPL-2.0）及其官方平台二进制包。浏览器资源、Rust 可执行文件和发布归档中不得包含其代码或二进制文件。npm 包检查见 [#1503](https://github.com/de-novo/dui/issues/1503)。其他依赖仍须遵守允许列表。
+4. **许可证**（`npm run check:licenses`，2026-12-18 决定，[#1502](https://github.com/de-novo/dui/issues/1502)、[#1503](https://github.com/de-novo/dui/issues/1503)）：对 `fixtures/` 和 `examples/` 之外每个已提交的 Cargo 工作区，按 dui 或其渲染器构建的每个平台（x86_64 和 aarch64 上的 macOS、Linux、Windows，以及 `wasm32-unknown-unknown`）读取 `cargo metadata --filter-platform`，并检查 `fixtures/` 和 `examples/` 之外每个已提交 `package-lock.json` 中已安装的所有生产与开发依赖包。直接和传递依赖必须是 MIT、Apache-2.0、BSD-2-Clause / BSD-3-Clause、ISC、Zlib、Unicode-3.0、CC0-1.0 或 0BSD。Rust 例外仅适用于未经修改的 crates.io 副本：`option-ext`（MPL-2.0）由 GPUI 字体加载和 gpui-kit 资源经 `dirs-sys` 在运行时使用；`cbindgen`（MPL-2.0）是 GPUI 构建脚本依赖，不得在运行时可达。未使用的必需例外会让检查失败。npm 例外仅适用于未经修改的 npmjs 仓库副本：允许 Vite 和 Tailwind 为处理 CSS 而作为开发依赖间接安装 `lightningcss`（MPL-2.0）及其官方平台二进制包（`lightningcss-*`），并检查其不出现在运行时依赖、浏览器资源、`crates/dui/build.rs` 和发布归档（`scripts/package-release.mts`）中；以及仅限根目录 lockfile 中作为 `jsdom` 传递开发依赖的 `lru-cache`（BlueOak-1.0.0）。其他依赖仍须遵守允许列表。
 5. **生成文件是最新的**：`cargo xtask gen` 的输出（三语言框架表、CI 矩阵）必须与提交的文件一致。
 6. **Fixture**：`stacks.toml` 的每个条目都有 fixture 和经过审查的快照。
 7. **Web 和工具源码**：Oxlint 检查 TypeScript、React 钩子与 JSX 无障碍规则。Oxfmt 检查 TypeScript 和 CSS 格式。本地和 PR 均运行 `npm run check:style`，使用 `npm run format` 应用格式。
-8. **Rust 工作区测试**（`Rust workspace tests` 工作流）：当 Rust crate，或其构建脚本、`include_str!`/`include_bytes!`、测试读取的仓库输入（`Cargo.toml`、`Cargo.lock`、`crates/**`、`adapters/**`、`apps/canvas/**`、`fixtures/**`、`packages/**`、`rules/**`、`schemas/**`、`scripts/source-preview.mts`、`stacks.toml`、`package.json`、`package-lock.json`、或该工作流本身）变化时，`ubuntu-latest` 任务先安装 Node.js 以及根目录和 canvas 的 npm 依赖（`npm ci`、`npm ci --prefix apps/canvas`），然后运行 `cargo test --locked --workspace`。由于 `dui` 依赖其他工作区 crate，这个全工作区运行确保任何工作区 crate 变化时都会覆盖 `dui` crate 的每个测试目标。Rust 构建产物由 `Swatinem/rust-cache` 缓存，任务超时时间为 30 分钟。
+8. **Rust 工作区测试**（`Rust workspace tests` 工作流）：当 Rust crate，或其构建脚本、`include_str!`/`include_bytes!`、测试读取的仓库输入（`Cargo.toml`、`Cargo.lock`、`crates/**`、`adapters/**`、`fixtures/**`、`packages/**`、`rules/**`、`schemas/**`、`scripts/source-preview.mts`、`stacks.toml`、`package.json`、`package-lock.json`、或该工作流本身）变化时，`ubuntu-latest` 任务先安装 Node.js 以及根目录和 `fixtures/large-router` 的 npm 依赖（`npm ci`、`npm ci --prefix fixtures/large-router`），然后运行 `cargo test --locked --workspace`。由于 `dui` 依赖其他工作区 crate，这个全工作区运行确保任何工作区 crate 变化时都会覆盖 `dui` crate 的每个测试目标。Rust 构建产物由 `Swatinem/rust-cache` 缓存，任务超时时间为 30 分钟。
 
 ### 6.3 项目设计检查
 

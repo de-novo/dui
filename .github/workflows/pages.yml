@@ -10,11 +10,11 @@ on:
       - "fixtures/source-preview/**"
       - "fixtures/source-preview-native/recordings/**"
       - "fixtures/home-assistant-ios/**"
-      - "apps/canvas/**"
-      # These imports are bundled into the viewer from outside apps/canvas.
+      - "adapters/render-gpui/**"
+      - "crates/dui-layout/**"
+      - "crates/dui-core/**"
+      - "crates/dui/src/expanded_archive.rs"
       - "schemas/source-model.v1.schema.json"
-      - "adapters/render-web/src/canvas-frame.ts"
-      - "adapters/render-web/src/element-scroll.ts"
       - "scripts/build-pages-demo.mts"
       - "scripts/*showcase*"
       - "fixtures/showcase/**"
@@ -31,11 +31,11 @@ on:
       - "fixtures/source-preview/**"
       - "fixtures/source-preview-native/recordings/**"
       - "fixtures/home-assistant-ios/**"
-      - "apps/canvas/**"
-      # These imports are bundled into the viewer from outside apps/canvas.
+      - "adapters/render-gpui/**"
+      - "crates/dui-layout/**"
+      - "crates/dui-core/**"
+      - "crates/dui/src/expanded_archive.rs"
       - "schemas/source-model.v1.schema.json"
-      - "adapters/render-web/src/canvas-frame.ts"
-      - "adapters/render-web/src/element-scroll.ts"
       - "scripts/build-pages-demo.mts"
       - "scripts/*showcase*"
       - "fixtures/showcase/**"
@@ -58,6 +58,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      DUI_SKIP_CANVAS: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -73,7 +75,6 @@ jobs:
       - name: Install JS dependencies
         run: |
           npm ci
-          npm ci --prefix apps/canvas
       - name: Verify pinned demo inputs and gallery links
         run: |
           node --test scripts/*showcase*.test.mts
@@ -84,11 +85,14 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends fonts-noto-cjk
           fi
-      - name: Build dui binary and interactive canvas demo
+      - name: Install the GPUI WebAssembly toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install trunk --version '=0.22.2' --locked
+      - name: Build dui and verify the GPUI WebAssembly demo
         run: |
           unset ANDROID_HOME ANDROID_SDK_ROOT
           export DUI_CHROMIUM="$(command -v google-chrome)"
-          npm run build --prefix apps/canvas
           cargo build --release --locked
           npm run build:pages-demo
           npm run check:version -- --published

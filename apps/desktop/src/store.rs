@@ -287,8 +287,9 @@ fn load_render_trees_for_run(
             .unwrap_or("/")
             .to_owned();
         let w = cell["width"].as_u64().unwrap_or(0) as u32;
-        let ordinal = *counts.entry((path.clone(), w)).or_insert(0);
-        *counts.get_mut(&(path.clone(), w)).unwrap() += 1;
+        let slot = counts.entry((path.clone(), w)).or_insert(0);
+        let ordinal = *slot;
+        *slot += 1;
         if let Some(arr) = cell["observation"]["renderTree"].as_array()
             && let Ok(tree) = serde_json::from_value::<Vec<RenderNodeSnapshot>>(
                 serde_json::Value::Array(arr.clone()),
@@ -359,8 +360,9 @@ pub fn compute_run_diff(
     for sc in &before.screens {
         let mut counts: BTreeMap<u32, usize> = BTreeMap::new();
         for c in &sc.cells {
-            let ordinal = *counts.entry(c.width_px).or_insert(0);
-            *counts.get_mut(&c.width_px).unwrap() += 1;
+            let slot = counts.entry(c.width_px).or_insert(0);
+            let ordinal = *slot;
+            *slot += 1;
             before_map.insert((sc.path.clone(), c.width_px, ordinal), c);
         }
     }
@@ -368,8 +370,9 @@ pub fn compute_run_diff(
     for sc in &after.screens {
         let mut counts: BTreeMap<u32, usize> = BTreeMap::new();
         for c in &sc.cells {
-            let ordinal = *counts.entry(c.width_px).or_insert(0);
-            *counts.get_mut(&c.width_px).unwrap() += 1;
+            let slot = counts.entry(c.width_px).or_insert(0);
+            let ordinal = *slot;
+            *slot += 1;
             after_map.insert((sc.path.clone(), c.width_px, ordinal), c);
         }
     }
@@ -577,7 +580,12 @@ pub fn load_workspace(dui_home: &Path) -> Result<DesktopWorkspace, String> {
                 .join("runs")
                 .join(&run_id);
             let run_dir = candidate_run_dir.is_dir().then_some(candidate_run_dir);
-            let screens = load_run_screens(&conn, dui_home, &run_id, &screen_paths)?;
+            let mut screens = load_run_screens(&conn, dui_home, &run_id, &screen_paths)?;
+            if screens.is_empty()
+                && let Some(dir) = run_dir.as_deref()
+            {
+                screens = archive_screens(dir);
+            }
             runs.push(RunItem {
                 id: run_id,
                 project_id,
@@ -598,6 +606,42 @@ pub fn load_workspace(dui_home: &Path) -> Result<DesktopWorkspace, String> {
         runs,
         comments,
     })
+}
+
+/// Screens a saved archive records in its own `graph.json` when the run registered no
+/// `run_screens` rows (for example built HTML / Astro maps). Only `screen` nodes are
+/// listed, by their recorded id and route label; nothing is inferred.
+fn archive_screens(run_dir: &Path) -> Vec<ScreenItem> {
+    let Some(graph) = fs::read_to_string(run_dir.join("graph.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+    else {
+        return Vec::new();
+    };
+    let mut screens: Vec<ScreenItem> = graph["nodes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|node| node["kind"] == "screen")
+        .filter_map(|node| {
+            let id = node["id"].as_str()?.to_owned();
+            let path = node["label"]
+                .as_str()
+                .or_else(|| node["route"].as_str())
+                .unwrap_or(&id)
+                .to_owned();
+            Some(ScreenItem {
+                id,
+                path,
+                native_source: None,
+                cells: Vec::new(),
+                outgoing: Vec::new(),
+            })
+        })
+        .collect();
+    screens.sort_by(|a, b| a.path.cmp(&b.path).then_with(|| a.id.cmp(&b.id)));
+    screens.dedup_by(|a, b| a.id == b.id);
+    screens
 }
 
 fn load_run_screens(
@@ -1081,6 +1125,33 @@ pub fn toggle_comment_status(dui_home: &Path, comment_id: &str) -> Result<String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn archive_graph_screens_back_runs_without_run_screen_rows() {
+        let dir = tempfile::tempdir().expect("test fixture");
+        fs::write(
+            dir.path().join("graph.json"),
+            serde_json::json!({"nodes": [
+                {"kind": "screen", "id": "route:/about.html", "label": "/about.html"},
+                {"kind": "screen", "id": "route:/", "label": "/"},
+                {"kind": "state", "id": "s1", "label": "ignored"},
+                {"kind": "screen", "id": "route:/", "label": "/"}
+            ]})
+            .to_string(),
+        )
+        .expect("test fixture");
+        let screens = archive_screens(dir.path());
+        let ids: Vec<(&str, &str)> = screens
+            .iter()
+            .map(|s| (s.id.as_str(), s.path.as_str()))
+            .collect();
+        assert_eq!(
+            ids,
+            vec![("route:/", "/"), ("route:/about.html", "/about.html")]
+        );
+        assert!(screens.iter().all(|s| s.cells.is_empty()));
+        assert!(archive_screens(&dir.path().join("missing")).is_empty());
+    }
     use tempfile::tempdir;
 
     const SCHEMA: &str = include_str!("../../../packages/db/migrations/0001_initial.sql");
@@ -1144,9 +1215,9 @@ mod tests {
             json!({"kind":"native", "name":"profile", "source":"lib/router.dart", "line":17});
         let native_screen = Screen::new(
             "/profile",
-            serde_json::from_value(native_origin.clone()).unwrap(),
+            serde_json::from_value(native_origin.clone()).expect("test fixture"),
         )
-        .unwrap();
+        .expect("test fixture");
         let native_id = native_screen.id().as_str();
         conn.execute(
             "INSERT INTO screens (id, path, origin_json) VALUES (?1, '/profile', ?2)",
@@ -1213,7 +1284,7 @@ mod tests {
         )
         .expect("comment on source route");
         assert_eq!(native_comment.screen_id.as_deref(), Some(native_id));
-        let reloaded = load_workspace(dir.path()).unwrap();
+        let reloaded = load_workspace(dir.path()).expect("test fixture");
         assert_eq!(
             reloaded.open_comments_by_screen(&project_id).get(native_id),
             Some(&1)
@@ -1226,18 +1297,19 @@ mod tests {
 
     #[test]
     fn lazy_desktop_diff_skips_pixel_overlay_until_hydrated() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempfile::tempdir().expect("test fixture");
         let before_dir = dir.path().join("before");
         let after_dir = dir.path().join("after");
-        fs::create_dir_all(&before_dir).unwrap();
-        fs::create_dir_all(&after_dir).unwrap();
+        fs::create_dir_all(&before_dir).expect("test fixture");
+        fs::create_dir_all(&after_dir).expect("test fixture");
 
         let make_png = |path: &Path, rgba: [u8; 4]| {
             let mut img = RgbaImage::new(2, 2);
             for px in img.pixels_mut() {
                 *px = image::Rgba(rgba);
             }
-            img.save_with_format(path, image::ImageFormat::Png).unwrap();
+            img.save_with_format(path, image::ImageFormat::Png)
+                .expect("test fixture");
         };
         let b_png = before_dir.join("a.png");
         let a_png = after_dir.join("b.png");
@@ -1248,12 +1320,12 @@ mod tests {
             before_dir.join("report.json"),
             json!({"path":"/","cells":[{"path":"/","width":1280,"observation":{"renderTree":[{"id":"h1#0","tag":"h1","text":"Old","rect":{"x":0,"y":0,"width":80,"height":24},"style":{}}]}}]}).to_string(),
         )
-        .unwrap();
+        .expect("test fixture");
         fs::write(
             after_dir.join("report.json"),
             json!({"path":"/","cells":[{"path":"/","width":1280,"observation":{"renderTree":[{"id":"h1#0","tag":"h1","text":"New","rect":{"x":0,"y":0,"width":80,"height":24},"style":{}}]}}]}).to_string(),
         )
-        .unwrap();
+        .expect("test fixture");
 
         let make_run = |id: &str, run_dir: PathBuf, blob_id: &str, blob_path: PathBuf| RunItem {
             id: id.into(),

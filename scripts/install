@@ -59,6 +59,46 @@ resolve_latest_tag() {
     printf '%s\n' "${latest:-main}"
 }
 
+prepare_viewer() {
+    # Older release tags predate the GPUI web build.
+    if [ ! -f adapters/render-gpui/Trunk.toml ]; then
+        unset DUI_EMBED_GPUI_WASM
+        return 0
+    fi
+    if [ -z "${DUI_GPUI_WEB_DIR:-}" ]; then
+        wasm_lib=$(rustc --print target-libdir --target wasm32-unknown-unknown 2>/dev/null || true)
+        set -- "$wasm_lib"/libstd-*.rlib
+        if ! command -v trunk >/dev/null 2>&1 || [ -z "$wasm_lib" ] || [ ! -f "$1" ]; then
+            if [ -f apps/canvas/package.json ]; then
+                # Older release tags still ship the React Canvas viewer.
+                printf '%s\n' 'dui: building with the Canvas fallback. For GPUI install Trunk and the wasm32-unknown-unknown Rust target, or set DUI_GPUI_WEB_DIR.' >&2
+            else
+                printf '%s\n' 'dui: building without an embedded viewer. To embed the GPUI WebAssembly viewer, install Trunk and the wasm32-unknown-unknown Rust target, or set DUI_GPUI_WEB_DIR to a built GPUI web bundle.' >&2
+            fi
+            unset DUI_EMBED_GPUI_WASM
+            return
+        fi
+        (cd adapters/render-gpui && trunk build --release --locked --cargo-profile release-wasm --public-url ./)
+        export DUI_GPUI_WEB_DIR="$PWD/adapters/render-gpui/target/web"
+    fi
+    export DUI_EMBED_GPUI_WASM=1
+}
+
+needs_canvas_deps() {
+    [ -f apps/canvas/package.json ] || return 1
+    if [ "${DUI_EMBED_CANVAS:-0}" = 1 ]; then
+        return 0
+    fi
+    if [ "${DUI_EMBED_GPUI_WASM:-0}" = 1 ] || [ "${DUI_SKIP_CANVAS:-0}" = 1 ]; then
+        # Older release tags predate conditional Canvas embedding in build.rs.
+        if [ -f crates/dui/build.rs ] && ! grep -Fq 'DUI_SKIP_CANVAS' crates/dui/build.rs 2>/dev/null; then
+            return 0
+        fi
+        return 1
+    fi
+    return 0
+}
+
 append_path_line() {
     rc_file=$1
     line=$2
@@ -146,6 +186,7 @@ main() {
     done
     dest=${DUI_INSTALL_DIR:-"$HOME/.local/bin"}
     case $dest in /*) ;; *) dest=$PWD/$dest ;; esac
+    case ${DUI_GPUI_WEB_DIR:-} in ''|/*) ;; *) export DUI_GPUI_WEB_DIR="$PWD/$DUI_GPUI_WEB_DIR" ;; esac
     [ ! -d "$dest/dui" ] || fail "installation path is a directory: $dest/dui"
 
     case ${DUI_VIEWER_ONLY:-0} in
@@ -172,7 +213,10 @@ main() {
     git clone --depth 1 --branch "$ref" "$repo_url" "$work/src"
     cd "$work/src"
     npm ci --include=dev
-    npm ci --prefix apps/canvas
+    prepare_viewer
+    if needs_canvas_deps; then
+        npm ci --prefix apps/canvas
+    fi
     host=$(rustc -vV | sed -n 's/^host: //p')
     [ -n "$host" ] || fail "could not determine the Rust host target"
     set -- build --locked --release --bin dui --target "$host" --target-dir "$work/build"

@@ -274,7 +274,7 @@
                 "property": "fieldSizing",
                 "value": {
                   "kind": "keyword",
-                  "value": "content"
+                  "value": "fixed"
                 },
                 "from": {
                   "syntax": "inline",

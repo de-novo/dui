@@ -1,0 +1,203 @@
+//! Shared archive resolution for the filesystem and the web. A graph can refer
+//! to a single run model or to separate models for individual screens.
+use super::{Archive, CommentList, DiffReport, SourceInputs, validate_relative_path};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+pub(super) fn model_paths(index: &Value, screen: &Value) -> Vec<String> {
+    let mut paths = Vec::new();
+    let local = screen["sourceModel"].as_str();
+    let source = index["sourceModel"].as_str();
+    let expanded = screen["expandedModel"].as_str().or_else(|| {
+        // A separate per-screen model must not be shadowed by the run default.
+        index["expandedModel"]
+            .as_str()
+            .filter(|path| local.is_none() || local == source || local == Some(*path))
+    });
+    if let Some(path) = expanded {
+        paths.push(path.to_owned());
+    }
+    if let Some(path) = local.or(source) {
+        if let Some(dir) = path
+            .strip_suffix("source-model.json")
+            .filter(|s| s.is_empty() || s.ends_with('/'))
+        {
+            paths.push(format!("{dir}expanded-model.json"));
+        }
+        paths.push(path.to_owned());
+    }
+    // dui map also projects the expanded path into node.sourceModel.
+    if local == expanded
+        && let Some(path) = source
+    {
+        paths.push(path.to_owned());
+    }
+    paths.dedup();
+    paths
+}
+
+impl Archive {
+    /// Resolve paths relative to the selected JSON document. The caller owns
+    /// the base directory or URL. Archive members are always relative JSON.
+    pub async fn load(
+        file: &str,
+        mut read: impl AsyncFnMut(&str) -> Result<String, String>,
+    ) -> Result<Self, String> {
+        if file == "source-model.json"
+            && let Ok(raw) = read("expanded-model.json").await
+            && let Ok(model) = Self::read(&raw)
+        {
+            return Ok(model);
+        }
+        let text = read(file).await?;
+        if !matches!(file, "graph.json" | "overview.json" | "report.json") {
+            return Self::read(&text);
+        }
+        let index: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+        let mut models = BTreeMap::new();
+        let report = file == "report.json";
+        let screens = index.get("nodes").unwrap_or(&index["screens"]).as_array();
+        let entries = screens
+            .into_iter()
+            .flatten()
+            .filter(|s| s["kind"].is_null() || s["kind"] == "screen");
+        for screen in entries.chain(report.then_some(&Value::Null)) {
+            for path in model_paths(&index, screen) {
+                if !models.contains_key(&path) {
+                    member(&path)?;
+                    let model = read(&path).await.and_then(|s| Self::read(&s));
+                    models.insert(path.clone(), model);
+                }
+                if models[&path].is_ok() {
+                    break;
+                }
+            }
+        }
+        let mut archive = if report {
+            model_paths(&index, &Value::Null)
+                .iter()
+                .find_map(|path| models.remove(path).and_then(Result::ok))
+                .ok_or("Report has no readable model")?
+        } else {
+            Self::from_run(&index, &models)?
+        };
+        if let Some(path) = index["sourceInputs"].as_str()
+            && member(path).is_ok()
+            && let Ok(raw) = read(path).await
+            && let Ok(inputs) = SourceInputs::parse(&raw)
+        {
+            archive.attach_source_inputs(&inputs);
+        }
+        if let Some(path) = index["diff"].as_str()
+            && member(path).is_ok()
+            && let Ok(raw) = read(path).await
+            && let Ok(diff) = DiffReport::parse(&raw)
+        {
+            archive.attach_diff(diff);
+        }
+        if let Some(path) = index["comments"].as_str()
+            && member(path).is_ok()
+            && let Ok(raw) = read(path).await
+            && let Ok(comments) = CommentList::parse(&raw)
+        {
+            archive.attach_comments(comments);
+        }
+        Ok(archive)
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    pub fn open(path: &std::path::Path) -> Result<Self, String> {
+        let path = if path.is_dir() {
+            [
+                "graph.json",
+                "report.json",
+                "source-model.json",
+                "expanded-model.json",
+            ]
+            .into_iter()
+            .map(|file| path.join(file))
+            .find(|file| file.is_file())
+            .ok_or("No archive found")?
+        } else {
+            path.to_owned()
+        };
+        let file = path
+            .file_name()
+            .and_then(|f| f.to_str())
+            .ok_or("Invalid archive name")?;
+        gpui::block_on(Self::load(file, async |name| {
+            std::fs::read_to_string(path.with_file_name(name)).map_err(|e| e.to_string())
+        }))
+    }
+}
+
+fn member(path: &str) -> Result<(), String> {
+    validate_relative_path(path)?;
+    if !path.ends_with(".json") {
+        return Err("Expected JSON archive member".into());
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const BASIC: &str = include_str!("../../fixtures/basic.json");
+
+    #[test]
+    fn prefers_explicit_and_sibling_expansion_without_reading_source() {
+        for (file, expanded) in [
+            ("graph.json", "nested/expanded-model.json"),
+            ("report.json", "custom.json"),
+            ("source-model.json", "expanded-model.json"),
+        ] {
+            let mut index = json!({
+                "sourceModel":"nested/source-model.json",
+                "nodes":[{"kind":"screen","label":"/","id":"a","component":"component:App"}],
+                "edges":[]
+            });
+            if file == "report.json" {
+                index["expandedModel"] = json!(expanded);
+            }
+            let archive = gpui::block_on(Archive::load(file, async |path| {
+                if path == expanded {
+                    Ok(BASIC.into())
+                } else {
+                    assert_eq!(path, file);
+                    assert_ne!(path, "source-model.json");
+                    Ok(index.to_string())
+                }
+            }))
+            .expect("expanded model");
+            assert_eq!(archive.cards[0].name, "App");
+        }
+    }
+
+    #[test]
+    fn missing_or_invalid_expansion_falls_back_to_run_source_once() {
+        for invalid in [Err("404".into()), Ok("{}".into())] {
+            let mut requests = Vec::new();
+            let archive = gpui::block_on(Archive::load("graph.json", async |path| {
+                requests.push(path.to_owned());
+                match path {
+                    "graph.json" => Ok(json!({
+                        "sourceModel":"source-model.json","expandedModel":"expanded-model.json",
+                        "nodes":[{"kind":"screen","label":"/","id":"a","component":"component:App","sourceModel":"expanded-model.json","expandedModel":"expanded-model.json"},
+                            {"kind":"screen","label":"/b","id":"b","component":"component:App"}],
+                        "edges":[]
+                    }).to_string()),
+                    "expanded-model.json" => invalid.clone(),
+                    "source-model.json" => Ok(BASIC.into()),
+                    _ => panic!("unexpected member {path}"),
+                }
+            })).expect("source fallback");
+            assert_eq!(
+                requests,
+                ["graph.json", "expanded-model.json", "source-model.json"]
+            );
+            assert!(archive.cards.iter().all(|card| card.name == "App"));
+        }
+    }
+}

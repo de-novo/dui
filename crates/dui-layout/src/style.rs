@@ -67,6 +67,41 @@ pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
     )
 }
 
+pub(crate) fn container_query_unit(unit: sm::LengthUnit) -> bool {
+    matches!(
+        unit,
+        sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
+    )
+}
+
+/// Pixel length of one container-query unit on the element's inline and block axes.
+/// `None` means the nearest-container evidence is uncertain.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ContainerUnitBases {
+    pub inline: Option<f64>,
+    pub block: Option<f64>,
+}
+
+impl ContainerUnitBases {
+    pub(crate) fn unit(self, unit: sm::LengthUnit) -> Option<f64> {
+        match unit {
+            // The source model's writing-mode vocabulary is horizontal in both directions.
+            // Width is therefore the inline axis and height the block axis for every mode it
+            // can represent; vertical writing modes stay outside the proven subset.
+            sm::LengthUnit::Cqw | sm::LengthUnit::Cqi => self.inline,
+            sm::LengthUnit::Cqh | sm::LengthUnit::Cqb => self.block,
+            sm::LengthUnit::Cqmin => Some(self.inline?.min(self.block?)),
+            sm::LengthUnit::Cqmax => Some(self.inline?.max(self.block?)),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct ComputedStyle {
     pub values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
@@ -84,8 +119,14 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
     matches!(
         property,
         sm::StyleProperty::BorderCollapse
+            | sm::StyleProperty::BorderSpacing
             | sm::StyleProperty::CaptionSide
             | sm::StyleProperty::Color
+            // CSS Scrollbars 1 §2: Inherited: yes.
+            | sm::StyleProperty::ScrollbarColor
+            // CSS Fonts 4: every input composing these union maps is inherited.
+            | sm::StyleProperty::FontFeatures
+            | sm::StyleProperty::FontVariationAxes
             | sm::StyleProperty::FontFamily
             | sm::StyleProperty::FontSize
             | sm::StyleProperty::FontStyle
@@ -104,6 +145,20 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::BlockEllipsis
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::LineBreakStrategy
+            | sm::StyleProperty::TextUnderlineOffset
+            | sm::StyleProperty::TextUnderlinePosition
+            | sm::StyleProperty::TextDecorationSkipInk
+            // SVG 2 §13 property tables: every vector paint property inherits.
+            | sm::StyleProperty::FillPaint
+            | sm::StyleProperty::FillOpacity
+            | sm::StyleProperty::StrokePaint
+            | sm::StyleProperty::StrokeWidth
+            | sm::StyleProperty::StrokeLineCap
+            | sm::StyleProperty::StrokeLineJoin
+            | sm::StyleProperty::StrokeMiterlimit
+            | sm::StyleProperty::StrokeDashArray
+            | sm::StyleProperty::StrokeDashOffset
+            | sm::StyleProperty::StrokeOpacity
     )
 }
 
@@ -164,6 +219,209 @@ pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) 
     length_px(length, env, font_size, percent_base)
 }
 
+#[derive(Clone, Copy, Debug)]
+struct EvaluatedMathValue {
+    value: f64,
+    length_power: i32,
+}
+
+impl EvaluatedMathValue {
+    fn same_type(self, other: Self) -> bool {
+        self.length_power == other.length_power
+    }
+}
+
+fn evaluate_length_expression_node(
+    expression: &sm::LengthExpressionNode,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: Option<f64>,
+    container_bases: Option<ContainerUnitBases>,
+) -> Option<EvaluatedMathValue> {
+    use sm::LengthExpressionNode as Node;
+    match expression {
+        Node::Number { value } => Some(EvaluatedMathValue {
+            value: *value,
+            length_power: 0,
+        }),
+        Node::Dimension { value, unit } => {
+            let px = if *unit == sm::LengthUnit::Percent {
+                Some(*value * percent_base? / 100.0)
+            } else if container_query_unit(*unit) {
+                Some(*value * container_bases?.unit(*unit)?)
+            } else {
+                length_px(
+                    &sm::Length {
+                        value: *value,
+                        unit: *unit,
+                    },
+                    env,
+                    font_size,
+                    percent_base.unwrap_or(0.0),
+                )
+            };
+            Some(EvaluatedMathValue {
+                value: px?,
+                length_power: 1,
+            })
+        }
+        Node::Sum { terms } => {
+            let mut iter = terms.iter();
+            let mut total = evaluate_length_expression_node(
+                iter.next()?,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            for term in iter {
+                let next = evaluate_length_expression_node(
+                    term,
+                    env,
+                    font_size,
+                    percent_base,
+                    container_bases,
+                )?;
+                if !total.same_type(next) {
+                    return None;
+                }
+                total.value += next.value;
+            }
+            Some(total)
+        }
+        Node::Negate { value } => {
+            let mut value = evaluate_length_expression_node(
+                value,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            value.value = -value.value;
+            Some(value)
+        }
+        Node::Product { factors } => {
+            let mut iter = factors.iter();
+            let mut total = evaluate_length_expression_node(
+                iter.next()?,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            for factor in iter {
+                let next = evaluate_length_expression_node(
+                    factor,
+                    env,
+                    font_size,
+                    percent_base,
+                    container_bases,
+                )?;
+                total.value *= next.value;
+                total.length_power += next.length_power;
+            }
+            Some(total)
+        }
+        Node::Invert { value } => {
+            let mut value = evaluate_length_expression_node(
+                value,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            value.value = 1.0 / value.value;
+            value.length_power = -value.length_power;
+            Some(value)
+        }
+        Node::Min { values } | Node::Max { values } => {
+            let maximum = matches!(expression, Node::Max { .. });
+            let mut iter = values.iter();
+            let mut result = evaluate_length_expression_node(
+                iter.next()?,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            for value in iter {
+                let next = evaluate_length_expression_node(
+                    value,
+                    env,
+                    font_size,
+                    percent_base,
+                    container_bases,
+                )?;
+                if !result.same_type(next) {
+                    return None;
+                }
+                result.value = if maximum {
+                    result.value.max(next.value)
+                } else {
+                    result.value.min(next.value)
+                };
+            }
+            Some(result)
+        }
+        Node::Clamp {
+            min,
+            preferred,
+            max,
+        } => {
+            let min = evaluate_length_expression_node(
+                min,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            let preferred = evaluate_length_expression_node(
+                preferred,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            let max = evaluate_length_expression_node(
+                max,
+                env,
+                font_size,
+                percent_base,
+                container_bases,
+            )?;
+            if !min.same_type(preferred) || !min.same_type(max) {
+                return None;
+            }
+            let value = if preferred.value <= min.value {
+                min.value
+            } else if preferred.value >= max.value {
+                max.value
+            } else {
+                preferred.value
+            };
+            Some(EvaluatedMathValue {
+                value,
+                length_power: min.length_power,
+            })
+        }
+    }
+}
+
+/// Evaluate a typed length calculation. `percent_base` is required only when a
+/// percentage leaf occurs; container-query leaves require their own resolved bases.
+/// The final value must have length type, and non-finite intermediates stay unproven.
+pub(crate) fn length_expression_px(
+    expression: &sm::LengthExpressionNode,
+    env: LayoutEnvironment,
+    font_size: f64,
+    percent_base: Option<f64>,
+    container_bases: Option<ContainerUnitBases>,
+) -> Option<f64> {
+    let value =
+        evaluate_length_expression_node(expression, env, font_size, percent_base, container_bases)?;
+    (value.length_power == 1 && value.value.is_finite()).then_some(value.value)
+}
+
 pub fn value_length_px(
     value: &sm::StyleValue,
     env: LayoutEnvironment,
@@ -188,6 +446,9 @@ pub fn value_length_px(
             length_px(min, env, font_size, percent_base)?,
             length_px(max, env, font_size, percent_base)?,
         )),
+        sm::StyleValue::LengthExpression { expression } => {
+            length_expression_px(expression, env, font_size, Some(percent_base), None)
+        }
         sm::StyleValue::Number { value } => Some(*value),
         sm::StyleValue::Token { resolved, .. } => resolved
             .as_deref()
@@ -198,10 +459,18 @@ pub fn value_length_px(
         sm::StyleValue::Color { .. }
         | sm::StyleValue::Keyword { .. }
         | sm::StyleValue::Tracks { .. }
+        | sm::StyleValue::GridAreas { .. }
+        | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => None,
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => None,
     }
 }
 
@@ -258,8 +527,28 @@ fn resolve_value(
         sm::StyleValue::Keyword { value } if value == "inherit" => {
             Ok(parent.values.get(&property).cloned())
         }
+        sm::StyleValue::GridAreas { rows } => {
+            sm::grid_template_area_rects(rows).map_err(str::to_owned)?;
+            Ok(Some(value.clone()))
+        }
+        sm::StyleValue::GridLine { name, index, span } => {
+            if !sm::is_valid_grid_line_name(name) {
+                return Err("must be a valid CSS grid <custom-ident>".to_owned());
+            }
+            if let Some(index) = *index {
+                if *span {
+                    if index < 1 {
+                        return Err("named grid span count must be a positive integer".to_owned());
+                    }
+                } else if index == 0 {
+                    return Err("named grid line index must be a non-zero integer".to_owned());
+                }
+            }
+            Ok(Some(value.clone()))
+        }
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
+        | sm::StyleValue::LengthExpression { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }
         | sm::StyleValue::Keyword { .. }
@@ -267,7 +556,13 @@ fn resolve_value(
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. } => Ok(Some(value.clone())),
+        | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::ScrollbarColor { .. }
+        | sm::StyleValue::FontFeatures { .. }
+        | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::BorderSpacing { .. }
+        | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
     }
 }
 
@@ -318,9 +613,14 @@ pub fn compute_style(
                 if matches!(
                     declaration.property,
                     sm::StyleProperty::WordBreak
+                        | sm::StyleProperty::GridTemplateAreas
                         | sm::StyleProperty::GridAutoFlow
                         | sm::StyleProperty::GridAutoColumns
                         | sm::StyleProperty::GridAutoRows
+                        | sm::StyleProperty::GridColumnStart
+                        | sm::StyleProperty::GridColumnEnd
+                        | sm::StyleProperty::GridRowStart
+                        | sm::StyleProperty::GridRowEnd
                 ) {
                     values.remove(&declaration.property);
                 }
@@ -396,6 +696,12 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LetterSpacing => "letterSpacing",
             sm::StyleProperty::TextAlign => "textAlign",
             sm::StyleProperty::TextDecorationLine => "textDecorationLine",
+            sm::StyleProperty::TextDecorationColor => "textDecorationColor",
+            sm::StyleProperty::TextDecorationStyle => "textDecorationStyle",
+            sm::StyleProperty::TextDecorationThickness => "textDecorationThickness",
+            sm::StyleProperty::TextUnderlineOffset => "textUnderlineOffset",
+            sm::StyleProperty::TextUnderlinePosition => "textUnderlinePosition",
+            sm::StyleProperty::TextDecorationSkipInk => "textDecorationSkipInk",
             sm::StyleProperty::BorderCollapse => "borderCollapse",
             sm::StyleProperty::CaptionSide => "captionSide",
             sm::StyleProperty::VerticalAlign => "verticalAlign",
@@ -447,6 +753,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::BoxSizing => "boxSizing",
             sm::StyleProperty::GridTemplateColumns => "gridTemplateColumns",
             sm::StyleProperty::GridTemplateRows => "gridTemplateRows",
+            sm::StyleProperty::GridTemplateAreas => "gridTemplateAreas",
             sm::StyleProperty::GridAutoFlow => "gridAutoFlow",
             sm::StyleProperty::GridAutoColumns => "gridAutoColumns",
             sm::StyleProperty::GridAutoRows => "gridAutoRows",
@@ -480,6 +787,30 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FieldSizing => "fieldSizing",
             sm::StyleProperty::Zoom => "zoom",
             sm::StyleProperty::ClipShape => "clipShape",
+            sm::StyleProperty::ScrollbarWidth => "scrollbarWidth",
+            sm::StyleProperty::ScrollbarColor => "scrollbarColor",
+            sm::StyleProperty::ScrollbarGutter => "scrollbarGutter",
+            sm::StyleProperty::FontFeatures => "fontFeatures",
+            sm::StyleProperty::FontVariationAxes => "fontVariationAxes",
+            sm::StyleProperty::FillPaint => "fillPaint",
+            sm::StyleProperty::FillOpacity => "fillOpacity",
+            sm::StyleProperty::StrokePaint => "strokePaint",
+            sm::StyleProperty::StrokeWidth => "strokeWidth",
+            sm::StyleProperty::StrokeLineCap => "strokeLineCap",
+            sm::StyleProperty::StrokeLineJoin => "strokeLineJoin",
+            sm::StyleProperty::StrokeMiterlimit => "strokeMiterlimit",
+            sm::StyleProperty::StrokeDashArray => "strokeDashArray",
+            sm::StyleProperty::StrokeDashOffset => "strokeDashOffset",
+            sm::StyleProperty::StrokeOpacity => "strokeOpacity",
+            sm::StyleProperty::TableLayout => "tableLayout",
+            sm::StyleProperty::BorderSpacing => "borderSpacing",
+            sm::StyleProperty::ReplacedContentFit => "replacedContentFit",
+            sm::StyleProperty::ReplacedContentPosition => "replacedContentPosition",
+            sm::StyleProperty::InlineTruncation => "inlineTruncation",
+            sm::StyleProperty::OutlineColor => "outlineColor",
+            sm::StyleProperty::OutlineStyle => "outlineStyle",
+            sm::StyleProperty::OutlineWidth => "outlineWidth",
+            sm::StyleProperty::OutlineOffset => "outlineOffset",
         }
     }
 }
@@ -508,6 +839,12 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BorderLeftColor
         | sm::StyleProperty::Opacity
         | sm::StyleProperty::TextDecorationLine
+        | sm::StyleProperty::TextDecorationColor
+        | sm::StyleProperty::TextDecorationStyle
+        | sm::StyleProperty::TextDecorationThickness
+        | sm::StyleProperty::TextUnderlineOffset
+        | sm::StyleProperty::TextUnderlinePosition
+        | sm::StyleProperty::TextDecorationSkipInk
         | sm::StyleProperty::BackdropBlur
         | sm::StyleProperty::ZIndex
         | sm::StyleProperty::DotRadius
@@ -528,12 +865,35 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Isolation
         | sm::StyleProperty::ColorScheme
         | sm::StyleProperty::ClipShape
+        // CSS Scrollbars 1 §2: scrollbar-color only affects scrollbar paint.
+        | sm::StyleProperty::ScrollbarColor
+        // CSS Basic User Interface 4 §5: outlines are drawn outside the border box and
+        // do not affect the size or position of any box.
+        | sm::StyleProperty::OutlineColor
+        | sm::StyleProperty::OutlineStyle
+        | sm::StyleProperty::OutlineWidth
+        | sm::StyleProperty::OutlineOffset
+        | sm::StyleProperty::FillPaint
+        | sm::StyleProperty::FillOpacity
+        | sm::StyleProperty::StrokePaint
+        | sm::StyleProperty::StrokeWidth
+        | sm::StyleProperty::StrokeLineCap
+        | sm::StyleProperty::StrokeLineJoin
+        | sm::StyleProperty::StrokeMiterlimit
+        | sm::StyleProperty::StrokeDashArray
+        | sm::StyleProperty::StrokeDashOffset
+        | sm::StyleProperty::StrokeOpacity
         | sm::StyleProperty::FillLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
+        | sm::StyleProperty::ReplacedContentFit
+        | sm::StyleProperty::ReplacedContentPosition
         // CSS Overflow 4 §block-ellipsis: the ellipsis displaces content inside the last
         // line box before the clamp point; it never changes a line count or a box size.
-        | sm::StyleProperty::BlockEllipsis => false,
+        | sm::StyleProperty::BlockEllipsis
+        // CSS Overflow 3 §text-overflow: ellipsing affects only rendering inside a line
+        // box; it never changes inline layout, line counts or box sizes.
+        | sm::StyleProperty::InlineTruncation => false,
         sm::StyleProperty::Display
         | sm::StyleProperty::MaxLines
         | sm::StyleProperty::ListStyleType
@@ -583,6 +943,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::LetterSpacing
         | sm::StyleProperty::TextAlign
         | sm::StyleProperty::BorderCollapse
+        | sm::StyleProperty::TableLayout
+        | sm::StyleProperty::BorderSpacing
         | sm::StyleProperty::CaptionSide
         | sm::StyleProperty::VerticalAlign
         | sm::StyleProperty::TextTransform
@@ -609,6 +971,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ContainerType
         | sm::StyleProperty::GridTemplateColumns
         | sm::StyleProperty::GridTemplateRows
+        | sm::StyleProperty::GridTemplateAreas
         | sm::StyleProperty::GridAutoFlow
         | sm::StyleProperty::GridAutoColumns
         | sm::StyleProperty::GridAutoRows
@@ -622,6 +985,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize
+        | sm::StyleProperty::FontFeatures
+        | sm::StyleProperty::FontVariationAxes
         | sm::StyleProperty::LineSpacing
         | sm::StyleProperty::JustifyItems
         | sm::StyleProperty::JustifySelf
@@ -632,6 +997,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::TextIndent
         | sm::StyleProperty::LineBreakStrategy
         | sm::StyleProperty::FieldSizing
+        // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.2: these values can reserve
+        // classic-scrollbar gutter space inside a scroll container.
+        | sm::StyleProperty::ScrollbarWidth
+        | sm::StyleProperty::ScrollbarGutter
         | sm::StyleProperty::Zoom => true,
     }
 }
@@ -685,6 +1054,22 @@ mod geometry_tests {
     fn paint_only_properties_do_not_affect_geometry() {
         assert!(!property_affects_geometry(sm::StyleProperty::BorderColor));
         assert!(!property_affects_geometry(sm::StyleProperty::Background));
+        for property in [
+            sm::StyleProperty::TextDecorationColor,
+            sm::StyleProperty::TextDecorationStyle,
+            sm::StyleProperty::TextDecorationThickness,
+            sm::StyleProperty::TextUnderlineOffset,
+            sm::StyleProperty::TextUnderlinePosition,
+            sm::StyleProperty::TextDecorationSkipInk,
+        ] {
+            assert!(!property_affects_geometry(property), "{property:?}");
+        }
+        assert!(inherited(sm::StyleProperty::TextUnderlineOffset));
+        assert!(inherited(sm::StyleProperty::TextUnderlinePosition));
+        assert!(inherited(sm::StyleProperty::TextDecorationSkipInk));
+        assert!(!inherited(sm::StyleProperty::TextDecorationColor));
+        assert!(!inherited(sm::StyleProperty::TextDecorationStyle));
+        assert!(!inherited(sm::StyleProperty::TextDecorationThickness));
         assert!(property_affects_geometry(sm::StyleProperty::Display));
         assert!(property_affects_geometry(sm::StyleProperty::BorderTopWidth));
         assert!(property_affects_geometry(sm::StyleProperty::Transform));

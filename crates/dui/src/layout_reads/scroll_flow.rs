@@ -84,7 +84,11 @@ impl Context<'_> {
                 || fact.inline_item.is_some()
                 || !horizontal_axis(&self.elements, &id)
                 || self.style_keyword(&id, P::WritingDirection) == Some("rtl")
-                || entry.element.style.iter().any(|s| s.when.is_some())
+                || entry
+                    .element
+                    .style
+                    .iter()
+                    .any(|s| s.when.is_some() && dui_layout::property_affects_geometry(s.property))
                 || [
                     P::AspectRatio,
                     P::ColumnWidth,
