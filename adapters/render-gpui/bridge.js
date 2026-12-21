@@ -54,6 +54,14 @@ export function connect(dispatch) {
   search.addEventListener("input", () => filter(search.value));
   document.addEventListener("keydown", (event) => {
     if (event.isComposing || composition || event.ctrlKey || event.metaKey || event.altKey) return;
+    // Keep Tab in the GPUI inspector while the canvas owns keyboard input.
+    // Escape closes the inspector and restores native traversal.
+    if (event.key === "Tab" && state.tab === "inspect" && state.selected != null &&
+        (state.slotDetails?.length || state.lists?.length || state.states?.length || state.overlays?.length) &&
+        (event.target === map || event.target === document.body || event.target.matches?.("canvas"))) {
+      event.preventDefault();
+      return;
+    }
     // Other native fields keep every key, including "/" and digits.
     const editing = event.target !== search && event.target.matches?.("input, select");
     if (editing) {
@@ -230,7 +238,11 @@ export function connect(dispatch) {
 
   function sync() {
     state = JSON.parse(root.dataset.duiGpui);
+    root.style.setProperty("--rail", (state.railWidth ?? 48) + "px");
+    root.dataset.focused = String(state.selected != null);
     if (!state.ready) {
+      inspector.hidden = true;
+      composer.hidden = true;
       status.textContent = state.error ?? "Loading map";
       return;
     }
@@ -243,7 +255,7 @@ export function connect(dispatch) {
     theme.textContent = state.theme === "dark" ? "Light" : "Dark";
     theme.setAttribute("aria-label", "Switch to " + theme.textContent + " theme");
     const next = state.selection;
-    inspector.hidden = !next?.source && !next?.text;
+    inspector.hidden = !state.inspectorOpen || (!next?.source && !next?.text);
     if (inspector.hidden) selection = undefined;
     else if (selection?.source !== next.source || selection?.text !== next.text) {
       selection = next;
@@ -253,7 +265,7 @@ export function connect(dispatch) {
       showValue();
     }
     if (state.writableComments) startLive();
-    const commenting = Boolean(state.writableComments && next?.route && state.tab === "comments");
+    const commenting = Boolean(state.inspectorOpen && state.writableComments && next?.route && state.tab === "comments");
     if (composer.hidden === commenting) {
       if (!commenting && composer.contains(document.activeElement)) map.focus();
       composer.hidden = !commenting;
@@ -273,6 +285,7 @@ export function connect(dispatch) {
       state.activeProject,
       next?.state,
       next?.overlay,
+      state.activeValueSet ? "set " + state.activeValueSet : "",
       state.tab,
       state.tab === "comments" && next ? state.screenComments + " comments on this screen" : "",
     ].filter(Boolean).join(", ");

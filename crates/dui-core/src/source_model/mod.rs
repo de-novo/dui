@@ -1505,7 +1505,12 @@ pub enum BindingPattern {
         defaults: BTreeMap<String, Value>,
         /// Properties whose default initializer is outside the closed literal subset. When
         /// such a property is absent or `undefined`, its binding stays unknown.
-        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        #[serde(
+            rename = "unsupportedDefaults",
+            alias = "unsupported_defaults",
+            default,
+            skip_serializing_if = "BTreeSet::is_empty"
+        )]
         unsupported_defaults: BTreeSet<String>,
     },
     /// One-level array destructuring. Missing elements bind `undefined`; `rest` receives
@@ -4405,13 +4410,17 @@ impl SourceModel {
     }
 
     /// Screen-to-screen relations: for each screen, the edges whose trigger node is drawn
-    /// on it, following component instances. Pairs are sorted and unique.
+    /// on it, following component instances and enclosing `layout_chain` components.
+    /// Pairs are sorted and unique.
     pub fn screen_edges(&self) -> Vec<ScreenEdge> {
         let mut out = BTreeSet::new();
         for screen in &self.screens {
             let mut nodes = BTreeSet::new();
             let mut seen = BTreeSet::new();
             self.collect_nodes(&screen.component, &mut seen, &mut nodes);
+            for layout in &screen.layout_chain {
+                self.collect_nodes(layout, &mut seen, &mut nodes);
+            }
             for edge in &self.edges {
                 if nodes.contains(edge.from.as_str()) {
                     out.insert(ScreenEdge {

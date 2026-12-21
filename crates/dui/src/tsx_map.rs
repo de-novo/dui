@@ -1745,6 +1745,10 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
             EdgeTarget::Route { .. } | EdgeTarget::Opaque { .. } => unresolved.push(relation),
         }
     }
+    let resolved_links = edges.len();
+    let redirect_edges = crate::route_inventory::redirect_graph_edges(model);
+    let redirect_count = redirect_edges.len();
+    edges.extend(redirect_edges);
     let mut limitations = vec![
         "Only navigation declared in supported TSX syntax is mapped. Runtime-only navigation is unknown.",
         "Declarative object route tables are read when statically resolvable arrays flow into a call or JSX prop imported from outside the project. React Router object routes are additionally read by bundling the router module graph with the project's own detected build tool through its public API and configuration, then executing the temporary artifact in the confined browserless sandbox. When no supported build tool is installed or the build or execution fails, statically resolvable paths, nested children, element components and literal lazy imports remain as fallback. Wildcard routes are not named screens; components proven to render no UI remain unresolved with a reason; unresolvable executed routes stay visible as placeholders with reasons.",
@@ -1756,8 +1760,11 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
             "No supported route declaration or unambiguous root component was found at the entry.",
         );
     }
-    let mut discovery = json!({"kind":"tsx-source","declared":nodes.len(),"resolvedRelations":edges.len(),
+    let mut discovery = json!({"kind":"tsx-source","declared":nodes.len(),"resolvedRelations":resolved_links,
         "unresolvedRelations":unresolved,"limitations":limitations,"diagnostics":model.diagnostics});
+    if redirect_count != 0 {
+        discovery["redirects"] = json!(redirect_count);
+    }
     let templates = model
         .screens
         .iter()
@@ -2067,18 +2074,45 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
         "serviceStartMs":semantic_service_started.elapsed().as_secs_f64()*1000.0,
         "started":semantic_service.is_some(),
     }));
-    let mut cache = dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
+    let next_app =
+        crate::nextjs::discover_for_layout_entry(&project_dir, &source_root, &member_entry);
     let extraction_started = std::time::Instant::now();
-    let (model, _) = dui_lang_typescript::extract_incremental_watched_with_oracle(
-        &source_root,
-        Path::new(&source_entry),
-        &mut cache,
-        true,
-        semantic_service.as_deref_mut(),
-        &[],
-        false,
-    )
-    .map_err(|e| failure(2, &e))?;
+    let (model, next_entries) = if let Some(discovery) = &next_app {
+        let (extracted, defaults) = dui_lang_typescript::extract_entries_with_oracle_and_defaults(
+            &source_root,
+            &discovery.entries,
+            semantic_service.as_deref_mut(),
+        )
+        .map_err(|e| failure(2, &e))?;
+        let attached = crate::nextjs::attach_route_model_for_app(
+            &source_root,
+            &discovery.app_dir,
+            extracted,
+            &discovery.routes,
+            &defaults,
+        )
+        .map_err(|e| failure(2, &e))?;
+        let entry_strings: Vec<String> = discovery
+            .entries
+            .iter()
+            .filter_map(|p| p.to_str().map(str::to_owned))
+            .collect();
+        (attached, Some(entry_strings))
+    } else {
+        let mut cache =
+            dui_lang_typescript::ParseCache::for_source_root(&source_root, &project_dir);
+        let (extracted, _) = dui_lang_typescript::extract_incremental_watched_with_oracle(
+            &source_root,
+            Path::new(&source_entry),
+            &mut cache,
+            true,
+            semantic_service.as_deref_mut(),
+            &[],
+            false,
+        )
+        .map_err(|e| failure(2, &e))?;
+        (extracted, None)
+    };
     log_map_timing(json!({
         "kind":"map-extraction",
         "extractionMs":extraction_started.elapsed().as_secs_f64()*1000.0,
@@ -2087,8 +2121,11 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
     let mut model = model;
     let oracle = apply_semantic_overlay_with_service(semantic_service, &source_root, &mut model);
     let executed_routes_started = std::time::Instant::now();
-    let executed_routes =
-        crate::executed_routes::apply(&project_dir, &source_root, entry, &mut model);
+    let executed_routes = if next_app.is_some() {
+        crate::executed_routes::ExecutedRouteReport::default()
+    } else {
+        crate::executed_routes::apply(&project_dir, &source_root, entry, &mut model)
+    };
     log_map_timing(json!({
         "kind":"map-executed-routes",
         "executedRoutesMs":executed_routes_started.elapsed().as_secs_f64()*1000.0,
@@ -2142,11 +2179,19 @@ pub(crate) fn publish(project: &Path, entry: &Path) -> Reply {
             );
         }
     }
+    if let Some(entries) = &next_entries {
+        projection.discovery["kind"] = json!("next-app-router");
+        projection.discovery["sourceEntries"] = json!(entries);
+    }
     let mut graph = json!({"nodes":projection.nodes,"edges":projection.edges,"cells":[],"overview":[],"screenDiscovery":projection.discovery,
          "sourceModel":"source-model.json","sourceEntry":source_entry});
     let mut report = json!({"screenDiscovery":projection.discovery,"sourceModel":"source-model.json","sourceEntry":source_entry,"browser":null,
         "sourceFiles":model.files.iter().map(|f| &f.path).collect::<Vec<_>>(),"cells":[],
         "coverage":crate::coverage::base(&[])});
+    if let Some(entries) = &next_entries {
+        graph["sourceEntries"] = json!(entries);
+        report["sourceEntries"] = json!(entries);
+    }
     let (language, language_source) = crate::os_language::report_language();
     report["language"] = json!(language);
     report["languageSource"] = json!(language_source);
@@ -2953,5 +2998,78 @@ export default function App(_props: { config?: PanelConfig }) {
             "export function App(){return <main/>;}",
         );
         assert_eq!(rel_entry(ts_conflict.path()), None);
+    }
+
+    #[test]
+    fn project_model_surfaces_bootstrap_mounted_screens_and_keeps_dynamic_unknown() {
+        let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("workspace root");
+
+        // 1. `fixtures/typed-api` with `--entry main.tsx` discovers `Shelf`.
+        let typed_api = workspace_root.join("fixtures/typed-api");
+        let typed_model =
+            dui_lang_typescript::extract(&typed_api, Path::new("main.tsx")).expect("typed-api");
+        let typed_proj = project_model(&typed_model);
+        assert_eq!(typed_proj.discovery["declared"], 1);
+        assert_eq!(typed_proj.nodes.len(), 1);
+        assert_eq!(typed_proj.nodes[0]["name"], "Shelf");
+        assert_eq!(typed_proj.nodes[0]["component"], "main.tsx#Shelf");
+
+        // 2. Vite-style `src/main.tsx` mounting imported `<App />` inside `<StrictMode>`.
+        let vite = tempfile::tempdir().expect("vite project");
+        write_file(
+            vite.path(),
+            "index.html",
+            r#"<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>"#,
+        );
+        write_file(
+            vite.path(),
+            "src/App.tsx",
+            "export default function App() { return <main><h1>Hello</h1></main>; }",
+        );
+        write_file(
+            vite.path(),
+            "src/main.tsx",
+            r#"import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+"#,
+        );
+        assert_eq!(rel_entry(vite.path()).as_deref(), Some("src/main.tsx"));
+        let vite_model =
+            dui_lang_typescript::extract(vite.path(), Path::new("src/main.tsx")).expect("vite");
+        let vite_proj = project_model(&vite_model);
+        assert_eq!(vite_proj.discovery["declared"], 1);
+        assert_eq!(vite_proj.nodes.len(), 1);
+        assert_eq!(vite_proj.nodes[0]["name"], "App");
+        assert_eq!(vite_proj.nodes[0]["component"], "src/App.tsx#App");
+
+        // 3. Dynamic mount stays unknown without inventing screens.
+        let dynamic = tempfile::tempdir().expect("dynamic project");
+        write_file(
+            dynamic.path(),
+            "src/App.tsx",
+            "export default function App() { return <main><h1>Hello</h1></main>; }",
+        );
+        write_file(
+            dynamic.path(),
+            "src/main.tsx",
+            r#"import { createRoot } from "react-dom/client";
+declare function chooseRoot(): JSX.Element;
+createRoot(document.getElementById("root")!).render(chooseRoot());
+"#,
+        );
+        let dynamic_model = dui_lang_typescript::extract(dynamic.path(), Path::new("src/main.tsx"))
+            .expect("dynamic");
+        let dynamic_proj = project_model(&dynamic_model);
+        assert_eq!(dynamic_proj.discovery["declared"], 0);
+        assert!(dynamic_proj.nodes.is_empty());
     }
 }

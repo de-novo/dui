@@ -316,6 +316,112 @@ fn failed_execution_summary(reason: &str, evidence: Option<&Value>, fallback: &s
 }
 
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
+    if tail.first().is_some_and(|arg| arg == "--all-screens") {
+        let [_, input, w, width, h, height, out, output, flags @ ..] = tail else {
+            return Err(failure(
+                2,
+                "expected expand --all-screens MODEL --width PX --height PX --out FILE",
+            ));
+        };
+        if w != "--width" || h != "--height" || out != "--out" || input == output {
+            return Err(failure(
+                2,
+                "expected --width PX --height PX --out FILE distinct from input",
+            ));
+        }
+        let mut execute = false;
+        let mut scrollbar = None;
+        let mut rest = flags;
+        while !rest.is_empty() {
+            rest = match rest {
+                [flag, tail @ ..] if flag == "--execute" && !execute => {
+                    execute = true;
+                    tail
+                }
+                [flag, mode, tail @ ..]
+                    if flag == "--scrollbar" && mode == "overlay" && scrollbar.is_none() =>
+                {
+                    scrollbar = Some(dui_core::source_model::ScrollbarEnvironment {
+                        kind: dui_core::source_model::ScrollbarType::Overlay,
+                        auto_thickness: None,
+                        thin_thickness: None,
+                    });
+                    tail
+                }
+                _ => {
+                    return Err(failure(
+                        2,
+                        "expected optional --scrollbar overlay and --execute once each",
+                    ));
+                }
+            };
+        }
+        let dimension = |raw: &std::ffi::OsString| {
+            raw.to_str()
+                .and_then(|s| s.parse::<u32>().ok())
+                .filter(|n| *n > 0)
+                .map(f64::from)
+                .ok_or_else(|| failure(2, "expected positive viewport dimension"))
+        };
+        let viewport = dui_expand::Viewport {
+            width: dimension(width)?,
+            height: Some(dimension(height)?),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: Default::default(),
+        };
+        let path = Path::new(input);
+        let text = fs::read_to_string(path).map_err(|e| failure(2, &e.to_string()))?;
+        let mut execution = if execute {
+            let absolute = std::path::absolute(path).map_err(|e| failure(2, &e.to_string()))?;
+            Some(expanded_archive::ArchiveExecution::new(
+                absolute,
+                format!("{:x}", sha2::Sha256::digest(text.as_bytes())),
+            ))
+        } else {
+            None
+        };
+        let mut model = dui_core::source_model::SourceModel::from_json(&text)
+            .map_err(|errors| failure(2, &format!("invalid source model: {errors:?}")))?;
+        let sibling = path.with_file_name(source_inputs::ARCHIVE_FILE);
+        let inputs = if sibling.is_file() {
+            let mut inputs: Value = serde_json::from_slice(
+                &fs::read(&sibling).map_err(|e| failure(2, &e.to_string()))?,
+            )
+            .map_err(|e| failure(2, &e.to_string()))?;
+            source_inputs::hydrate_archive_assets(&sibling, &mut inputs)?;
+            source_inputs::selected_values(Some(&inputs), None).map_err(|e| failure(2, &e))?;
+            Some(inputs)
+        } else {
+            None
+        };
+        document_ancestry::verify_archived_proofs(
+            &mut model,
+            path.parent().unwrap_or_else(|| Path::new(".")),
+            inputs.as_ref(),
+        );
+        let fonts = archive_text::FontSession::executing(path);
+        drop(text);
+        let expanded = expanded_archive::build_for_viewport(
+            &model,
+            inputs.as_ref(),
+            Some((viewport, fonts)),
+            scrollbar,
+            execution.as_mut(),
+        )
+        .map_err(|e| failure(3, &e))?
+        .ok_or_else(|| failure(3, "no screen components"))?;
+        let mut writer = std::io::BufWriter::new(
+            fs::File::create(output).map_err(|e| failure(3, &e.to_string()))?,
+        );
+        serde_json::to_writer(&mut writer, &expanded).map_err(|e| failure(3, &e.to_string()))?;
+        std::io::Write::flush(&mut writer).map_err(|e| failure(3, &e.to_string()))?;
+        let mut reply = json!({"status":"ok","screens":expanded.screens.len()});
+        if let Some(execution) = execution {
+            reply["execution"] = execution.summary();
+        }
+        return Ok(reply);
+    }
     expand_command_with_os_language(tail, os_language::preferred_language)
 }
 
@@ -1076,6 +1182,7 @@ dui — real UI state capture, screen map, and diff
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
+  dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay] [--execute]  Expand screens for one viewport
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
@@ -1223,7 +1330,10 @@ fn run() -> Reply {
 fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
     // `--offline` applies to every command that reads remote resources: only
     // cached copies are replayed, and nothing is requested from the network (#935).
-    if args.iter().any(|arg| arg == "--offline") {
+    if args.iter().any(|arg| arg == "--offline")
+        || (args.iter().any(|arg| arg == "--all-screens")
+            && args.iter().any(|arg| arg == "--execute"))
+    {
         dui_built_css::remote::set_offline(true);
         args.retain(|arg| arg != "--offline");
     }
@@ -1882,7 +1992,15 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
         let root = root_buf.as_path();
         let spec = spec_buf.as_path();
         let output = output_buf.as_deref();
-        let mut result = archive::capture(root, spec, output, Capture::Run { force });
+        let mut result = archive::capture(
+            root,
+            spec,
+            output,
+            Capture::Run {
+                force,
+                inventory: None,
+            },
+        );
         if let Some(base_ref) = changed_since {
             let reply_ref = match &mut result {
                 Ok(body) | Err((5, body)) => Some(body),
@@ -2306,6 +2424,56 @@ export default function Screen({flag}: any) {
         std::fs::write(&model_path, serde_json::to_vec(&model).expect("model")).expect("write");
         let inputs_path = dir.join("inputs.json");
         (model_path, inputs_path)
+    }
+
+    #[test]
+    fn all_screens_environment_and_execution_are_independent() {
+        let dir = tempfile::tempdir().expect("temporary fixture");
+        let (model, _) = write_minimal_language_fixture(dir.path());
+        let mut source: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&model).expect("read")).expect("model");
+        source["screens"] = serde_json::json!([{"id":"home","name":"Home","component":"root","route":"/","origin":"syntax","location":source["components"][0]["location"]}]);
+        std::fs::write(&model, source.to_string()).expect("fixture");
+        let out = dir.path().join("all.json");
+        let run = |flags: &[&str]| {
+            let mut args = vec![
+                "--all-screens".into(),
+                model.clone().into_os_string(),
+                "--width".into(),
+                "390".into(),
+                "--height".into(),
+                "844".into(),
+                "--out".into(),
+                out.clone().into_os_string(),
+            ];
+            args.extend(flags.iter().map(std::ffi::OsString::from));
+            crate::expand_command(&args)
+        };
+        let read = || {
+            serde_json::from_slice::<serde_json::Value>(&std::fs::read(&out).expect("archive"))
+                .expect("model")
+        };
+        assert_eq!(
+            run(&[]).expect("legacy"),
+            serde_json::json!({"status":"ok","screens":1})
+        );
+        assert!(read()["environment"]["scrollbar"].is_null());
+        assert!(
+            run(&["--scrollbar", "overlay"])
+                .expect("overlay")
+                .get("execution")
+                .is_none()
+        );
+        assert_eq!(read()["environment"]["scrollbar"]["type"], "overlay");
+        assert_eq!(
+            run(&["--execute"]).expect("fallback")["execution"]["staticFallback"],
+            1
+        );
+        assert!(read()["environment"]["scrollbar"].is_null());
+        assert_eq!(read()["diagnostics"][0]["code"], "execution-failed");
+        assert!(run(&["--execute", "--execute"]).is_err());
+        assert!(run(&["--scrollbar", "classic"]).is_err());
+        assert!(run(&["--scrollbar", "overlay", "--scrollbar", "overlay"]).is_err());
     }
 
     fn expand_language_fixture(

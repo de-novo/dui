@@ -144,8 +144,7 @@ struct ViewerState {
     diff_overlay_dirs: BTreeMap<String, PathBuf>,
     run_roots: BTreeMap<String, PathBuf>,
     default_run_key: Option<String>,
-    archive_images: BTreeMap<String, Arc<BTreeSet<String>>>,
-    archive_graphs: BTreeMap<String, Arc<ArchiveGraph>>,
+    archives: BTreeMap<String, Arc<OpenedArchive>>,
     audit_cache: BTreeMap<String, Value>,
     hot_sessions: HotSessions,
     execution_enabled: bool,
@@ -440,6 +439,13 @@ enum ArchiveGraph {
     SourcePreviews(Value),
 }
 
+struct OpenedArchive {
+    graph: ArchiveGraph,
+    images: BTreeSet<String>,
+    split_trees: BTreeSet<usize>,
+    render_trees: BTreeMap<usize, Vec<u8>>,
+}
+
 impl ArchiveGraph {
     fn response(&self) -> serde_json::Result<Cow<'_, [u8]>> {
         match self {
@@ -453,7 +459,55 @@ impl ArchiveGraph {
     }
 }
 
-fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String> {
+fn extract_link_anchors(tree: &[Value]) -> Vec<Value> {
+    tree.iter()
+        .filter_map(|node| {
+            if !node["tag"]
+                .as_str()
+                .is_some_and(|tag| tag.eq_ignore_ascii_case("a"))
+            {
+                return None;
+            }
+            let href = node["attributes"]["href"]
+                .as_str()
+                .or_else(|| node["href"].as_str())
+                .filter(|href| !href.is_empty())?;
+            let rect = node.get("rect")?.as_object()?;
+            let x = rect.get("x").and_then(Value::as_f64)?;
+            let y = rect.get("y").and_then(Value::as_f64)?;
+            let width = rect.get("width").and_then(Value::as_f64)?;
+            let height = rect.get("height").and_then(Value::as_f64)?;
+            if !x.is_finite()
+                || !y.is_finite()
+                || !width.is_finite()
+                || !height.is_finite()
+                || width <= 0.0
+                || height <= 0.0
+            {
+                return None;
+            }
+            Some(json!({
+                "href": href,
+                "rect": { "x": x, "y": y, "width": width, "height": height },
+            }))
+        })
+        .collect()
+}
+
+fn parse_render_tree_index(archive_name: &str) -> Option<usize> {
+    let index = archive_name
+        .strip_prefix("render-trees/")?
+        .strip_suffix(".json")?;
+    if index.is_empty()
+        || !index.bytes().all(|b| b.is_ascii_digit())
+        || (index.len() > 1 && index.starts_with('0'))
+    {
+        return None;
+    }
+    index.parse().ok()
+}
+
+fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
     let mut graph: Value =
         serde_json::from_slice(&fs::read(root.join("graph.json")).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
@@ -489,10 +543,18 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         .and_then(Value::as_array_mut)
         .map(std::mem::take);
     drop(report);
-    let captures =
-        captures.unwrap_or_else(|| graph["overview"].as_array().cloned().unwrap_or_default());
+    let captures = captures.unwrap_or_else(|| {
+        graph
+            .get("cells")
+            .and_then(Value::as_array)
+            .or_else(|| graph.get("overview").and_then(Value::as_array))
+            .cloned()
+            .unwrap_or_default()
+    });
     let mut cells = Vec::with_capacity(captures.len());
     let mut images = BTreeSet::new();
+    let mut split_trees = BTreeSet::new();
+    let mut render_trees = BTreeMap::new();
     let mut dims_cache: BTreeMap<String, Option<(u32, u32)>> = BTreeMap::new();
     let mut png_dims = |img: &str| -> Option<(u32, u32)> {
         if let Some(cached) = dims_cache.get(img) {
@@ -502,7 +564,7 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         dims_cache.insert(img.to_owned(), found);
         found
     };
-    for mut item in captures {
+    for (cell_index, mut item) in captures.into_iter().enumerate() {
         let mut cell = json!({
             "path": item["path"],
             "width": item["width"],
@@ -518,13 +580,47 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
         if let Some(audit) = item.get_mut("localeAudit").filter(|v| v.is_object()) {
             cell["localeAudit"] = audit.take();
         }
-        if let Some(observation) = item.get_mut("observation") {
-            if let Some(evidence) = observation.get_mut("screenEvidence") {
-                cell["screenEvidence"] = evidence.take();
+        if let Some(observation) = item.get_mut("observation")
+            && let Some(evidence) = observation.get_mut("screenEvidence")
+        {
+            cell["screenEvidence"] = evidence.take();
+        }
+        let raw_tree = item
+            .get_mut("observation")
+            .and_then(|obs| obs.get_mut("renderTree"))
+            .filter(|v| v.is_array())
+            .map(Value::take)
+            .or_else(|| {
+                item.get_mut("renderTree")
+                    .filter(|v| v.is_array())
+                    .map(Value::take)
+            });
+        if let Some(tree) = raw_tree {
+            if let Some(nodes) = tree.as_array() {
+                let anchors = extract_link_anchors(nodes);
+                if !anchors.is_empty() {
+                    cell["linkAnchors"] = Value::Array(anchors);
+                }
+                cell["renderTreePath"] = json!(format!("render-trees/{cell_index}.json"));
+                cell["renderTreeCount"] = json!(nodes.len());
+                render_trees.insert(
+                    cell_index,
+                    serde_json::to_vec(&tree).map_err(|e| e.to_string())?,
+                );
             }
-            if let Some(tree) = observation.get_mut("renderTree").filter(|v| v.is_array()) {
-                cell["renderTree"] = tree.take();
+        } else if let Some(path) = item.get("renderTreePath").and_then(Value::as_str)
+            && parse_render_tree_index(path) == Some(cell_index)
+        {
+            split_trees.insert(cell_index);
+            cell["renderTreePath"] = json!(path);
+            if let Some(count) = item.get("renderTreeCount").filter(|v| v.is_u64()) {
+                cell["renderTreeCount"] = count.clone();
             }
+        }
+        if cell.get("linkAnchors").is_none()
+            && let Some(anchors) = item.get_mut("linkAnchors").filter(|v| v.is_array())
+        {
+            cell["linkAnchors"] = anchors.take();
         }
         if let Some(path) = item["observation"]["redirectedTo"].as_str() {
             cell["redirectedTo"] = json!(path);
@@ -641,7 +737,12 @@ fn open_archive(root: &Path) -> Result<(ArchiveGraph, BTreeSet<String>), String>
     } else {
         ArchiveGraph::Static(serde_json::to_vec(&graph).map_err(|e| e.to_string())?)
     };
-    Ok((body, images))
+    Ok(OpenedArchive {
+        graph: body,
+        images,
+        render_trees,
+        split_trees,
+    })
 }
 
 fn is_safe_png_name(name: &str) -> bool {
@@ -723,14 +824,106 @@ fn is_same_origin(headers: &BTreeMap<String, String>) -> bool {
     origin == &format!("http://{host}")
 }
 
-fn send_response(
-    stream: &mut TcpStream,
-    status: u16,
-    content_type: &str,
-    cache_control: &str,
-    body: &[u8],
-) {
-    send_response_with(stream, status, content_type, cache_control, "", body);
+const GZIP_MIN_BYTES: usize = 512;
+
+fn parse_q_value<'a>(params: impl Iterator<Item = &'a str>) -> Option<f64> {
+    let mut weight = 1.0;
+    for param in params {
+        let Some((key, val)) = param.split_once('=') else {
+            continue;
+        };
+        if key.trim().eq_ignore_ascii_case("q") {
+            let parsed = val.trim().parse::<f64>().ok()?;
+            if !parsed.is_finite() || !(0.0..=1.0).contains(&parsed) {
+                return None;
+            }
+            weight = parsed;
+        }
+    }
+    Some(weight)
+}
+
+fn accepts_gzip(headers: &BTreeMap<String, String>) -> bool {
+    let Some(header) = headers.get("accept-encoding") else {
+        return false;
+    };
+    let mut gzip_q: Option<f64> = None;
+    let mut wildcard_q: Option<f64> = None;
+    for item in header.split(',') {
+        let mut parts = item.split(';');
+        let Some(coding) = parts.next().map(str::trim).filter(|c| !c.is_empty()) else {
+            continue;
+        };
+        let q = parse_q_value(parts).unwrap_or(0.0);
+        if coding.eq_ignore_ascii_case("gzip") || coding.eq_ignore_ascii_case("x-gzip") {
+            gzip_q = Some(gzip_q.map_or(q, |prev| prev.max(q)));
+        } else if coding == "*" {
+            wildcard_q = Some(wildcard_q.map_or(q, |prev| prev.max(q)));
+        }
+    }
+    gzip_q.or(wildcard_q).is_some_and(|q| q > 0.0)
+}
+
+fn is_compressible_content_type(content_type: &str) -> bool {
+    let media = content_type
+        .split(';')
+        .next()
+        .map(str::trim)
+        .unwrap_or_default();
+    media.eq_ignore_ascii_case("application/json")
+        || media.eq_ignore_ascii_case("text/html")
+        || media.eq_ignore_ascii_case("application/javascript")
+        || media.eq_ignore_ascii_case("text/javascript")
+        || media.eq_ignore_ascii_case("text/css")
+        || media.eq_ignore_ascii_case("application/wasm")
+        || media.eq_ignore_ascii_case("image/svg+xml")
+}
+
+fn gzip_compress(body: &[u8]) -> Option<Vec<u8>> {
+    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(body).ok()?;
+    let compressed = encoder.finish().ok()?;
+    (compressed.len() < body.len()).then_some(compressed)
+}
+
+struct Responder<'a> {
+    stream: &'a mut TcpStream,
+    accept_gzip: bool,
+}
+
+impl<'a> Responder<'a> {
+    fn send(&mut self, status: u16, content_type: &str, cache_control: &str, body: &[u8]) {
+        self.send_with(status, content_type, cache_control, "", body);
+    }
+
+    fn send_with(
+        &mut self,
+        status: u16,
+        content_type: &str,
+        cache_control: &str,
+        extra_headers: &str,
+        body: &[u8],
+    ) {
+        send_response_with(
+            self.stream,
+            self.accept_gzip,
+            status,
+            content_type,
+            cache_control,
+            extra_headers,
+            body,
+        );
+    }
+
+    fn json(&mut self, status: u16, body: &impl serde::Serialize) {
+        let bytes = serde_json::to_vec(body).unwrap_or_else(|_| b"{}".to_vec());
+        self.send(
+            status,
+            "application/json; charset=utf-8",
+            "no-store",
+            &bytes,
+        );
+    }
 }
 
 /// The policy an HTML snapshot is served with: no scripts, only inline styles, images and fonts
@@ -773,6 +966,7 @@ fn percent_encode_segment(text: &str) -> String {
 
 fn send_response_with(
     stream: &mut TcpStream,
+    accept_gzip: bool,
     status: u16,
     content_type: &str,
     cache_control: &str,
@@ -789,24 +983,22 @@ fn send_response_with(
         413 => "Payload Too Large",
         _ => "Internal Server Error",
     };
+    let compressible = is_compressible_content_type(content_type) && body.len() >= GZIP_MIN_BYTES;
+    let compressed = (compressible && accept_gzip)
+        .then(|| gzip_compress(body))
+        .flatten();
+    let (encoding_headers, payload): (&str, &[u8]) = match compressed.as_deref() {
+        Some(gz) => ("Content-Encoding: gzip\r\nVary: Accept-Encoding\r\n", gz),
+        None if compressible => ("Vary: Accept-Encoding\r\n", body),
+        None => ("", body),
+    };
     let header = format!(
-        "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: {cache_control}\r\n{extra_headers}Connection: close\r\n\r\n",
-        body.len()
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nCache-Control: {cache_control}\r\n{encoding_headers}{extra_headers}Connection: close\r\n\r\n",
+        payload.len()
     );
     let _ = stream.write_all(header.as_bytes());
-    let _ = stream.write_all(body);
+    let _ = stream.write_all(payload);
     let _ = stream.flush();
-}
-
-fn send_json(stream: &mut TcpStream, status: u16, body: &impl serde::Serialize) {
-    let bytes = serde_json::to_vec(body).unwrap_or_else(|_| b"{}".to_vec());
-    send_response(
-        stream,
-        status,
-        "application/json; charset=utf-8",
-        "no-store",
-        &bytes,
-    );
 }
 
 type SessionResult = Result<hot_reload::HotSession, (u16, &'static str)>;
@@ -946,29 +1138,41 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             break;
         }
         if let Some((name, value)) = trimmed.split_once(':') {
-            headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_owned());
+            let key = name.trim().to_ascii_lowercase();
+            let val = value.trim();
+            if key == "accept-encoding" {
+                headers
+                    .entry(key)
+                    .and_modify(|existing: &mut String| {
+                        if !existing.is_empty() && !val.is_empty() {
+                            existing.push_str(", ");
+                        }
+                        existing.push_str(val);
+                    })
+                    .or_insert_with(|| val.to_owned());
+            } else {
+                headers.insert(key, val.to_owned());
+            }
         }
     }
+
+    let local_addr = stream.local_addr().ok();
+    let mut http = Responder {
+        stream: &mut stream,
+        accept_gzip: accepts_gzip(&headers),
+    };
 
     let content_length: usize = headers
         .get("content-length")
         .and_then(|v| v.parse().ok())
         .unwrap_or(0);
     if content_length > 65536 {
-        send_json(
-            &mut stream,
-            413,
-            &json!({"status":"error","reason":"request-too-large"}),
-        );
+        http.json(413, &json!({"status":"error","reason":"request-too-large"}));
         return;
     }
     let mut body_bytes = vec![0u8; content_length];
     if content_length > 0 && reader.read_exact(&mut body_bytes).is_err() {
-        send_json(
-            &mut stream,
-            400,
-            &json!({"status":"error","reason":"incomplete-body"}),
-        );
+        http.json(400, &json!({"status":"error","reason":"incomplete-body"}));
         return;
     }
 
@@ -978,7 +1182,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
 
     if path == "/api/responsive" {
         let host = headers.get("host").map(String::as_str).unwrap_or_default();
-        let loopback = stream.local_addr().is_ok_and(|addr| {
+        let loopback = local_addr.is_some_and(|addr| {
             host == addr.to_string() || host == format!("localhost:{}", addr.port())
         });
         if method != "POST"
@@ -986,35 +1190,31 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             || headers.get("origin") != Some(&format!("http://{host}"))
             || headers.get("content-type").map(String::as_str) != Some("application/json")
         {
-            send_json(&mut stream, 403, &json!({"reason":"forbidden-origin"}));
+            http.json(403, &json!({"reason":"forbidden-origin"}));
             return;
         }
         let result = serde_json::from_slice(&body_bytes)
             .map_err(|_| failure(2, "invalid-json"))
             .and_then(|body| responsive::command(&state, &body));
         match result {
-            Ok(body) => send_json(&mut stream, 200, &body),
-            Err((code, body)) => send_json(&mut stream, if code == 2 { 400 } else { 500 }, &body),
+            Ok(body) => http.json(200, &body),
+            Err((code, body)) => http.json(if code == 2 { 400 } else { 500 }, &body),
         }
         return;
     }
     if path == "/api/source-model" || path == "/api/source-model/" {
         if !is_same_origin(&headers) {
-            send_json(
-                &mut stream,
-                403,
-                &json!({"status":"error","reason":"forbidden-origin"}),
-            );
+            http.json(403, &json!({"status":"error","reason":"forbidden-origin"}));
             return;
         }
         if method != "GET" {
-            send_response(&mut stream, 405, "text/plain", "no-store", b"");
+            http.send(405, "text/plain", "no-store", b"");
             return;
         }
         let requested_key = query.get("run").map(String::as_str);
         let resolved = {
             let Ok(mut guard) = state.lock() else {
-                send_json(&mut stream, 500, &json!({"status":"error"}));
+                http.json(500, &json!({"status":"error"}));
                 return;
             };
             let mut key = requested_key
@@ -1048,16 +1248,12 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             key.zip(root)
         };
         let Some((run_key, root)) = resolved else {
-            send_json(
-                &mut stream,
-                404,
-                &json!({"status":"error","reason":"run-not-found"}),
-            );
+            http.json(404, &json!({"status":"error","reason":"run-not-found"}));
             return;
         };
         let slot = {
             let Ok(mut guard) = state.lock() else {
-                send_json(&mut stream, 500, &json!({"status":"error"}));
+                http.json(500, &json!({"status":"error"}));
                 return;
             };
             guard.hot_sessions.reserve(&run_key)
@@ -1070,11 +1266,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 if let Ok(mut guard) = state.lock() {
                     guard.hot_sessions.discard_failed(&run_key, &slot);
                 }
-                send_json(
-                    &mut stream,
-                    *status,
-                    &json!({"status":"error","reason":reason}),
-                );
+                http.json(*status, &json!({"status":"error","reason":reason}));
                 return;
             }
         };
@@ -1084,7 +1276,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
         if query.get("execute").is_some_and(|value| value != "0") {
             let (execution_enabled, asset_root) = {
                 let Ok(guard) = state.lock() else {
-                    send_json(&mut stream, 500, &json!({"status":"error"}));
+                    http.json(500, &json!({"status":"error"}));
                     return;
                 };
                 (
@@ -1094,8 +1286,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             };
             let Some((current_revision, model, source_edit_ns)) = session.execution_snapshot()
             else {
-                send_json(
-                    &mut stream,
+                http.json(
                     500,
                     &json!({"status":"error","reason":"watch-state-poisoned"}),
                 );
@@ -1103,8 +1294,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             };
             let requested_revision = since.unwrap_or(current_revision);
             if requested_revision != current_revision {
-                send_json(
-                    &mut stream,
+                http.json(
                     200,
                     &json!({
                         "status":"ok",
@@ -1119,8 +1309,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 return;
             }
             if !execution_enabled {
-                send_json(
-                    &mut stream,
+                http.json(
                     200,
                     &json!({
                         "status":"ok",
@@ -1135,11 +1324,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 return;
             }
             let Some(component) = query.get("component").filter(|value| !value.is_empty()) else {
-                send_json(
-                    &mut stream,
-                    400,
-                    &json!({"status":"error","reason":"missing-component"}),
-                );
+                http.json(400, &json!({"status":"error","reason":"missing-component"}));
                 return;
             };
             let route = query
@@ -1151,8 +1336,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 .and_then(|value| value.parse::<f64>().ok())
                 .filter(|width| width.is_finite() && *width > 0.0)
             else {
-                send_json(
-                    &mut stream,
+                http.json(
                     400,
                     &json!({"status":"error","reason":"missing-or-invalid-width"}),
                 );
@@ -1169,8 +1353,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             let time = match query.get("time") {
                 Some(value) if !value.is_empty() && value != "settle" => {
                     let Ok(time_ms) = value.parse::<u64>() else {
-                        send_json(
-                            &mut stream,
+                        http.json(
                             400,
                             &json!({"status":"error","reason":"missing-or-invalid-time"}),
                         );
@@ -1201,7 +1384,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     width,
                     height,
                 });
-            send_json(&mut stream, 200, &body);
+            http.json(200, &body);
             return;
         }
         let status_since = query
@@ -1209,7 +1392,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             .and_then(|value| value.parse::<u64>().ok());
         let wait = query.get("wait").is_some_and(|value| value != "0");
         let body = session.response(since, status_since, wait);
-        send_json(&mut stream, 200, &body);
+        http.json(200, &body);
         return;
     }
 
@@ -1218,8 +1401,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
         if method == "GET"
             && let Some(api) = review_api(archive_name)
         {
-            send_response_with(
-                &mut stream,
+            http.send_with(
                 307,
                 "text/plain",
                 "no-store",
@@ -1239,7 +1421,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             archive_name = name;
         }
         if method != "GET" {
-            send_response(&mut stream, 405, "text/plain", "no-store", b"");
+            http.send(405, "text/plain", "no-store", b"");
             return;
         }
         if archive_name == "runs.json" {
@@ -1258,26 +1440,25 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     listed
                 }
                 Err(_) => {
-                    send_json(&mut stream, 500, &json!({"status":"error"}));
+                    http.json(500, &json!({"status":"error"}));
                     return;
                 }
             };
             let runs = run_manifest(archives);
-            send_json(&mut stream, 200, &Value::Array(runs));
+            http.json(200, &Value::Array(runs));
             return;
         }
 
         struct ResolvedArchive {
             run_key: String,
             root: PathBuf,
-            cached_graph: Option<Arc<ArchiveGraph>>,
-            cached_images: Option<Arc<BTreeSet<String>>>,
+            cached: Option<Arc<OpenedArchive>>,
         }
         let requested_key = path_key.or_else(|| query.get("run").map(String::as_str));
         // Fast O(1) lookup for cached run root + image manifest without holding the mutex during disk I/O.
         let resolved: Option<ResolvedArchive> = {
             let Ok(mut guard) = state.lock() else {
-                send_json(&mut stream, 500, &json!({"status":"error"}));
+                http.json(500, &json!({"status":"error"}));
                 return;
             };
             let key_opt = match requested_key {
@@ -1312,13 +1493,11 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             }
             match (final_key, root_opt) {
                 (Some(run_key), Some(root)) => {
-                    let cached_graph = guard.archive_graphs.get(&run_key).cloned();
-                    let cached_images = guard.archive_images.get(&run_key).cloned();
+                    let cached = guard.archives.get(&run_key).cloned();
                     Some(ResolvedArchive {
                         run_key,
                         root,
-                        cached_graph,
-                        cached_images,
+                        cached,
                     })
                 }
                 _ => None,
@@ -1328,44 +1507,62 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
         let Some(ResolvedArchive {
             run_key,
             root,
-            cached_graph,
-            cached_images,
+            cached,
         }) = resolved
         else {
-            send_response(&mut stream, 404, "text/plain", "no-store", b"");
+            http.send(404, "text/plain", "no-store", b"");
             return;
         };
         let run_key_for_base = run_key.clone();
 
-        let (graph, images) = match (cached_graph, cached_images) {
-            (Some(g), Some(imgs)) => (g, imgs),
-            _ => {
-                let Ok((g, imgs)) = open_archive(&root) else {
-                    send_response(&mut stream, 404, "text/plain", "no-store", b"");
+        let opened = match cached {
+            Some(archive) => archive,
+            None => {
+                let Ok(archive) = open_archive(&root) else {
+                    http.send(404, "text/plain", "no-store", b"");
                     return;
                 };
-                let g = Arc::new(g);
-                let imgs = Arc::new(imgs);
+                let archive = Arc::new(archive);
                 if let Ok(mut guard) = state.lock() {
-                    guard.archive_graphs.insert(run_key.clone(), Arc::clone(&g));
-                    guard.archive_images.insert(run_key, Arc::clone(&imgs));
+                    guard.archives.insert(run_key, Arc::clone(&archive));
                 }
-                (g, imgs)
+                archive
             }
         };
+        let graph = &opened.graph;
+        let images = &opened.images;
 
         if archive_name == "graph.json" {
             let Ok(graph_bytes) = graph.response() else {
-                send_response(&mut stream, 500, "text/plain", "no-store", b"");
+                http.send(500, "text/plain", "no-store", b"");
                 return;
             };
-            send_response(
-                &mut stream,
+            http.send(
                 200,
                 "application/json; charset=utf-8",
                 "no-store",
                 &graph_bytes,
             );
+            return;
+        }
+        if let Some(index) = parse_render_tree_index(archive_name) {
+            let cache = if requested_key.is_some() {
+                "public, max-age=31536000, immutable"
+            } else {
+                "no-store"
+            };
+            if let Some(tree_bytes) = opened.render_trees.get(&index) {
+                http.send(200, "application/json; charset=utf-8", cache, tree_bytes);
+            } else if opened.split_trees.contains(&index)
+                && let Ok(root) = root.canonicalize()
+                && let Ok(path) = root.join(archive_name).canonicalize()
+                && path == root.join(archive_name)
+                && let Ok(tree_bytes) = fs::read(path)
+            {
+                http.send(200, "application/json; charset=utf-8", cache, &tree_bytes);
+            } else {
+                http.send(404, "text/plain", "no-store", b"");
+            }
             return;
         }
         if (archive_name == "source-model.json"
@@ -1374,8 +1571,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             && images.contains(archive_name)
             && let Ok(bytes) = fs::read(root.join(archive_name))
         {
-            send_response(
-                &mut stream,
+            http.send(
                 200,
                 "application/json; charset=utf-8",
                 "public, max-age=31536000, immutable",
@@ -1391,8 +1587,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             // Saved archive files are content-immutable per run directory.
             if is_safe_snapshot_name(archive_name) {
                 let host = headers.get("host").map(String::as_str).unwrap_or_default();
-                send_response_with(
-                    &mut stream,
+                http.send_with(
                     200,
                     "text/html; charset=utf-8",
                     "public, max-age=31536000, immutable",
@@ -1403,8 +1598,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 .filter(|_| crate::snapshot_assets::is_asset_name(archive_name))
             {
                 // Fonts load in CORS mode from the sandboxed (opaque-origin) snapshot.
-                send_response_with(
-                    &mut stream,
+                http.send_with(
                     200,
                     media,
                     "public, max-age=31536000, immutable",
@@ -1412,8 +1606,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     &bytes,
                 );
             } else {
-                send_response(
-                    &mut stream,
+                http.send(
                     200,
                     "image/png",
                     "public, max-age=31536000, immutable",
@@ -1430,8 +1623,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             .as_deref()
             .and_then(|root| execution_asset(root, archive_name))
         {
-            send_response_with(
-                &mut stream,
+            http.send_with(
                 200,
                 media,
                 "public, max-age=31536000, immutable",
@@ -1440,28 +1632,24 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             );
             return;
         }
-        send_response(&mut stream, 404, "text/plain", "no-store", b"");
+        http.send(404, "text/plain", "no-store", b"");
         return;
     }
 
     if path == "/api/audit" || path == "/api/audit/" {
         if !is_same_origin(&headers) {
-            send_json(
-                &mut stream,
-                403,
-                &json!({"status":"error","reason":"forbidden-origin"}),
-            );
+            http.json(403, &json!({"status":"error","reason":"forbidden-origin"}));
             return;
         }
         if method != "GET" {
-            send_response(&mut stream, 405, "text/plain", "no-store", b"");
+            http.send(405, "text/plain", "no-store", b"");
             return;
         }
         let run_key = query.get("run").map(String::as_str);
         let goal = query.get("goal").and_then(|g| g.parse::<f64>().ok());
         let (resolved_key, root, cached_audit) = {
             let Ok(mut guard) = state.lock() else {
-                send_json(&mut stream, 500, &json!({"status":"error"}));
+                http.json(500, &json!({"status":"error"}));
                 return;
             };
             let requested = run_key.filter(|s| !s.is_empty());
@@ -1494,19 +1682,11 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 }
             }
             let Some(k) = key_opt else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"run-not-found"}),
-                );
+                http.json(404, &json!({"status":"error","reason":"run-not-found"}));
                 return;
             };
             let Some(r) = root_opt else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"run-not-found"}),
-                );
+                http.json(404, &json!({"status":"error","reason":"run-not-found"}));
                 return;
             };
             let cache_k = format!(
@@ -1517,7 +1697,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             (k, r, cached)
         };
         if let Some(reply) = cached_audit {
-            send_json(&mut stream, 200, &reply);
+            http.json(200, &reply);
             return;
         }
         match audit::audit_run(&root, goal) {
@@ -1533,10 +1713,10 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 if let Ok(mut guard) = state.lock() {
                     guard.audit_cache.insert(cache_k, reply.clone());
                 }
-                send_json(&mut stream, 200, &reply);
+                http.json(200, &reply);
             }
             Err((code, err)) => {
-                send_json(&mut stream, if code == 2 { 400 } else { 500 }, &err);
+                http.json(if code == 2 { 400 } else { 500 }, &err);
             }
         }
         return;
@@ -1544,11 +1724,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
 
     if path == "/api/comments" || path == "/api/comments/" {
         if !is_same_origin(&headers) {
-            send_json(
-                &mut stream,
-                403,
-                &json!({"status":"error","reason":"forbidden-origin"}),
-            );
+            http.json(403, &json!({"status":"error","reason":"forbidden-origin"}));
             return;
         }
         if method == "GET" {
@@ -1562,11 +1738,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     .ok()
                     .and_then(|guard| review_root(&guard, run_key))
                 else {
-                    send_json(
-                        &mut stream,
-                        404,
-                        &json!({"status":"error","reason":"run-not-found"}),
-                    );
+                    http.json(404, &json!({"status":"error","reason":"run-not-found"}));
                     return;
                 };
                 args.insert("run".into(), json!(root));
@@ -1581,31 +1753,23 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 args.insert("width".into(), json!(w));
             }
             match comments::list(&Value::Object(args)) {
-                Ok(reply) => send_json(&mut stream, 200, &reply),
+                Ok(reply) => http.json(200, &reply),
                 Err((code, err)) => {
-                    send_json(&mut stream, if code == 2 { 400 } else { 500 }, &err);
+                    http.json(if code == 2 { 400 } else { 500 }, &err);
                 }
             }
             return;
         }
         if method != "POST" {
-            send_response(&mut stream, 405, "text/plain", "no-store", b"");
+            http.send(405, "text/plain", "no-store", b"");
             return;
         }
         let Ok(mut body) = serde_json::from_slice::<Value>(&body_bytes) else {
-            send_json(
-                &mut stream,
-                400,
-                &json!({"status":"error","reason":"invalid-json"}),
-            );
+            http.json(400, &json!({"status":"error","reason":"invalid-json"}));
             return;
         };
         if !body.is_object() {
-            send_json(
-                &mut stream,
-                400,
-                &json!({"status":"error","reason":"invalid-json"}),
-            );
+            http.json(400, &json!({"status":"error","reason":"invalid-json"}));
             return;
         }
         let op = body["op"].as_str().unwrap_or("").to_owned();
@@ -1620,11 +1784,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                             .find(|a| a.run["key"].as_str() == Some(run_key))
                     });
                 let Some(entry) = archive else {
-                    send_json(
-                        &mut stream,
-                        404,
-                        &json!({"status":"error","reason":"run-not-found"}),
-                    );
+                    http.json(404, &json!({"status":"error","reason":"run-not-found"}));
                     return;
                 };
                 if let Some(obj) = body.as_object_mut() {
@@ -1636,10 +1796,10 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     if let Ok(mut guard) = state.lock() {
                         guard.audit_cache.clear();
                     }
-                    send_json(&mut stream, 200, &reply);
+                    http.json(200, &reply);
                 }
                 Err((code, err)) => {
-                    send_json(&mut stream, if code == 2 { 400 } else { 500 }, &err);
+                    http.json(if code == 2 { 400 } else { 500 }, &err);
                 }
             }
             return;
@@ -1650,10 +1810,10 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     if let Ok(mut guard) = state.lock() {
                         guard.audit_cache.clear();
                     }
-                    send_json(&mut stream, 200, &reply);
+                    http.json(200, &reply);
                 }
                 Err((code, err)) => {
-                    send_json(&mut stream, if code == 2 { 400 } else { 500 }, &err);
+                    http.json(if code == 2 { 400 } else { 500 }, &err);
                 }
             }
             return;
@@ -1664,46 +1824,36 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                     if let Ok(mut guard) = state.lock() {
                         guard.audit_cache.clear();
                     }
-                    send_json(&mut stream, 200, &reply);
+                    http.json(200, &reply);
                 }
                 Err((code, err)) => {
-                    send_json(&mut stream, if code == 2 { 400 } else { 500 }, &err);
+                    http.json(if code == 2 { 400 } else { 500 }, &err);
                 }
             }
             return;
         }
-        send_json(
-            &mut stream,
-            400,
-            &json!({"status":"error","reason":"unknown-operation"}),
-        );
+        http.json(400, &json!({"status":"error","reason":"unknown-operation"}));
         return;
     }
 
     if path == "/api/diff" || path == "/api/diff/" || path == "/api/diff/overlay" {
         if !is_same_origin(&headers) {
-            send_json(
-                &mut stream,
-                403,
-                &json!({"status":"error","reason":"forbidden-origin"}),
-            );
+            http.json(403, &json!({"status":"error","reason":"forbidden-origin"}));
             return;
         }
         if method != "GET" {
-            send_response(&mut stream, 405, "text/plain", "no-store", b"");
+            http.send(405, "text/plain", "no-store", b"");
             return;
         }
         let Some(before_key) = query.get("before").filter(|s| !s.is_empty()) else {
-            send_json(
-                &mut stream,
+            http.json(
                 400,
                 &json!({"status":"error","reason":"missing-before-or-after"}),
             );
             return;
         };
         let Some(after_key) = query.get("after").filter(|s| !s.is_empty()) else {
-            send_json(
-                &mut stream,
+            http.json(
                 400,
                 &json!({"status":"error","reason":"missing-before-or-after"}),
             );
@@ -1713,7 +1863,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
 
         if path == "/api/diff/overlay" {
             let Some(file) = query.get("file").filter(|f| is_valid_overlay_name(f)) else {
-                send_response(&mut stream, 404, "text/plain", "no-store", b"");
+                http.send(404, "text/plain", "no-store", b"");
                 return;
             };
             let dir = state
@@ -1726,26 +1876,22 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 && target.parent() == Some(dir_canon.as_path())
                 && let Ok(png) = fs::read(&target)
             {
-                send_response(&mut stream, 200, "image/png", "no-store", &png);
+                http.send(200, "image/png", "no-store", &png);
                 return;
             }
-            send_response(&mut stream, 404, "text/plain", "no-store", b"");
+            http.send(404, "text/plain", "no-store", b"");
             return;
         }
 
         let (before_root, after_root, overlay_dir) = {
             let Ok(mut guard) = state.lock() else {
-                send_json(&mut stream, 500, &json!({"status":"error"}));
+                http.json(500, &json!({"status":"error"}));
                 return;
             };
             let before = review_root(&guard, before_key);
             let after = review_root(&guard, after_key);
             let (Some(b), Some(a)) = (before, after) else {
-                send_json(
-                    &mut stream,
-                    404,
-                    &json!({"status":"error","reason":"run-not-found"}),
-                );
+                http.json(404, &json!({"status":"error","reason":"run-not-found"}));
                 return;
             };
             let dir = guard
@@ -1767,8 +1913,7 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
         match diff::compare_with_options(&before_root, &after_root, overlay_target, include_pixels)
         {
             Ok(parsed) => {
-                send_json(
-                    &mut stream,
+                http.json(
                     200,
                     &json!({
                         "beforeRunKey": before_key,
@@ -1779,23 +1924,23 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
                 );
             }
             Err((code, err)) => {
-                send_json(&mut stream, if code == 2 { 400 } else { 500 }, &err);
+                http.json(if code == 2 { 400 } else { 500 }, &err);
             }
         }
         return;
     }
 
     if method != "GET" {
-        send_response(&mut stream, 405, "text/plain", "no-store", b"");
+        http.send(405, "text/plain", "no-store", b"");
         return;
     }
 
     if let Some((bytes, mime)) = assets.asset(&path) {
-        send_response(&mut stream, 200, mime, "no-store", &bytes);
+        http.send(200, mime, "no-store", &bytes);
         return;
     }
 
-    send_response(&mut stream, 404, "text/plain", "no-store", b"Not Found");
+    http.send(404, "text/plain", "no-store", b"Not Found");
 }
 
 pub fn serve(
@@ -1860,8 +2005,7 @@ fn new_state(
         diff_overlay_dirs: BTreeMap::new(),
         run_roots: BTreeMap::new(),
         default_run_key: None,
-        archive_images: BTreeMap::new(),
-        archive_graphs: BTreeMap::new(),
+        archives: BTreeMap::new(),
         audit_cache: BTreeMap::new(),
         hot_sessions: HotSessions::default(),
         execution_enabled,
@@ -1961,9 +2105,8 @@ mod tests {
                 && !gpui_only_canvas.contains("DUI_EMBED_CANVAS"),
             "{gpui_only_canvas}"
         );
-        let no_assets_canvas =
-            ViewerAssets::select(Preference::Canvas, std::iter::empty(), false)
-                .expect_err("canvas request without embedded canvas must error");
+        let no_assets_canvas = ViewerAssets::select(Preference::Canvas, std::iter::empty(), false)
+            .expect_err("canvas request without embedded canvas must error");
         assert!(
             no_assets_canvas.contains("Canvas viewer is not embedded")
                 && no_assets_canvas.contains("GPUI WebAssembly viewer")
@@ -2098,7 +2241,11 @@ mod tests {
             {"asset": font}, {"asset": missing}, {"asset": "private.woff2"}
         ]}]}});
         fs::write(root.join("source-model.json"), model.to_string()).expect("model");
-        let (graph, assets) = open_archive(root).expect("open");
+        let OpenedArchive {
+            graph,
+            images: assets,
+            ..
+        } = open_archive(root).expect("open");
         let graph: Value = serde_json::from_slice(&graph.response().expect("body")).expect("json");
         assert_eq!(graph["sourceModel"], "source-model.json");
         assert!(graph.get("expandedModel").is_none());
@@ -2112,8 +2259,11 @@ mod tests {
             model.to_string(),
         )
         .expect("expanded model");
-        let (graph_with_expanded, assets_with_expanded) =
-            open_archive(root).expect("open with expanded model");
+        let OpenedArchive {
+            graph: graph_with_expanded,
+            images: assets_with_expanded,
+            ..
+        } = open_archive(root).expect("open with expanded model");
         let graph_with_expanded: Value =
             serde_json::from_slice(&graph_with_expanded.response().expect("expanded body"))
                 .expect("expanded json");
@@ -2146,7 +2296,19 @@ mod tests {
             br#"{"overview":[{"image":"first.png"}]}"#,
         )
         .expect("graph");
-        let tree: Vec<_> = (0..1024).map(|i| json!({"tag":"div", "id":i})).collect();
+        let mut tree: Vec<_> = (0..1024).map(|i| json!({"tag":"div", "id":i})).collect();
+        tree.push(json!({
+            "tag": "a",
+            "id": "nav-pricing",
+            "attributes": { "href": "/pricing" },
+            "rect": { "x": 16, "y": 24, "width": 88, "height": 32 }
+        }));
+        tree.push(json!({
+            "tag": "a",
+            "id": "zero-size",
+            "attributes": { "href": "/hidden" },
+            "rect": { "x": 0, "y": 0, "width": 0, "height": 20 }
+        }));
         let report = json!({
             "cells": [
                 {
@@ -2165,17 +2327,40 @@ mod tests {
             "htmlReflow":{"pairs":[{"path":"/home", "locale":"ko", "from":390, "to":1440, "mismatch":0.25}]}
         });
         fs::write(root.join("report.json"), report.to_string()).expect("report");
-        let (body, images) = open_archive(root).expect("open archive");
+        let OpenedArchive {
+            graph: body,
+            images,
+            render_trees,
+            ..
+        } = open_archive(root).expect("open archive");
         let graph: Value =
             serde_json::from_slice(&body.response().expect("response")).expect("graph");
         let first = &graph["cells"][0];
-        assert_eq!(first["renderTree"], Value::Array(tree));
+        assert!(first.get("renderTree").is_none());
+        assert_eq!(first["renderTreePath"], "render-trees/0.json");
+        assert_eq!(first["renderTreeCount"], 1026);
+        assert_eq!(
+            first["linkAnchors"],
+            json!([{"href":"/pricing","rect":{"x":16.0,"y":24.0,"width":88.0,"height":32.0}}])
+        );
+        assert_eq!(
+            serde_json::from_slice::<Value>(render_trees.get(&0).expect("tree 0")).expect("json"),
+            Value::Array(tree)
+        );
         assert_eq!(first["screenEvidence"], json!({"ready":true}));
         assert_eq!(first["localeAudit"], json!({"matched":true}));
         assert_eq!(first["redirectedTo"], "/next");
         assert!(first.get("observation").is_none());
-        assert_eq!(graph["cells"][1]["renderTree"], json!([]));
+        assert!(graph["cells"][1].get("renderTree").is_none());
+        assert_eq!(graph["cells"][1]["renderTreePath"], "render-trees/1.json");
+        assert_eq!(graph["cells"][1]["renderTreeCount"], 0);
+        assert_eq!(
+            serde_json::from_slice::<Value>(render_trees.get(&1).expect("tree 1")).expect("json"),
+            json!([])
+        );
         assert!(graph["cells"][2].get("renderTree").is_none());
+        assert!(graph["cells"][2].get("renderTreePath").is_none());
+        assert!(!render_trees.contains_key(&2));
         assert_eq!(first["snapshot"], graph["overview"][0]["snapshot"]);
         assert_eq!(
             first["snapshot"]["reflow"],
@@ -2194,22 +2379,479 @@ mod tests {
             json!({"overview":overview}).to_string(),
         )
         .expect("graph");
-        let read_graph = || {
-            let (body, _) = open_archive(root).expect("open archive");
-            serde_json::from_slice::<Value>(&body.response().expect("response")).expect("graph")
+        let read_archive = || {
+            let opened = open_archive(root).expect("open archive");
+            let graph =
+                serde_json::from_slice::<Value>(&opened.graph.response().expect("response"))
+                    .expect("graph");
+            (graph, opened.render_trees)
         };
-        let legacy = read_graph();
+        let (legacy, trees) = read_archive();
         assert_eq!(legacy["overview"], overview);
+        assert!(legacy["cells"][0].get("renderTree").is_none());
+        assert_eq!(legacy["cells"][0]["renderTreePath"], "render-trees/0.json");
+        assert_eq!(legacy["cells"][0]["renderTreeCount"], 1);
         assert_eq!(
-            legacy["cells"][0]["renderTree"],
+            serde_json::from_slice::<Value>(trees.get(&0).expect("legacy tree")).expect("json"),
             overview[0]["observation"]["renderTree"]
         );
         fs::write(root.join("report.json"), br#"{"cells":null}"#).expect("missing cells");
-        assert_eq!(read_graph(), legacy);
+        assert_eq!(read_archive().0, legacy);
         fs::write(root.join("report.json"), br#"{"cells":[]}"#).expect("empty cells");
-        let empty = read_graph();
+        let (empty, empty_trees) = read_archive();
         assert_eq!(empty["overview"], overview);
         assert_eq!(empty["cells"], json!([]));
+        assert!(empty_trees.is_empty());
+    }
+
+    struct TestResponse {
+        status: u16,
+        headers: BTreeMap<String, String>,
+        body: Vec<u8>,
+    }
+
+    fn send_test_request(
+        state: &Arc<Mutex<ViewerState>>,
+        request_target: &str,
+        extra_headers: &[(&str, &str)],
+    ) -> TestResponse {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("bind loopback");
+        let addr = listener.local_addr().expect("local addr");
+        let state = Arc::clone(state);
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().expect("accept");
+            handle_connection(stream, state, ViewerAssets::Directory(PathBuf::new()));
+        });
+        let mut client = TcpStream::connect(addr).expect("connect");
+        let mut raw_req = format!("GET {request_target} HTTP/1.1\r\nHost: {addr}\r\n");
+        for (name, value) in extra_headers {
+            raw_req.push_str(&format!("{name}: {value}\r\n"));
+        }
+        raw_req.push_str("\r\n");
+        client.write_all(raw_req.as_bytes()).expect("write request");
+        let mut raw_res = Vec::new();
+        client.read_to_end(&mut raw_res).expect("read response");
+        server.join().expect("server thread");
+
+        let split = raw_res
+            .windows(4)
+            .position(|w| w == b"\r\n\r\n")
+            .expect("http header separator");
+        let head = std::str::from_utf8(&raw_res[..split]).expect("utf8 headers");
+        let body = raw_res[split + 4..].to_vec();
+        let mut lines = head.split("\r\n");
+        let status_line = lines.next().expect("status line");
+        let status = status_line
+            .split_whitespace()
+            .nth(1)
+            .expect("status code")
+            .parse::<u16>()
+            .expect("u16 status");
+        let mut headers = BTreeMap::new();
+        for line in lines {
+            if let Some((name, value)) = line.split_once(':') {
+                headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_owned());
+            }
+        }
+        TestResponse {
+            status,
+            headers,
+            body,
+        }
+    }
+
+    fn gunzip(bytes: &[u8]) -> Vec<u8> {
+        let mut decoder = flate2::read::GzDecoder::new(bytes);
+        let mut out = Vec::new();
+        decoder.read_to_end(&mut out).expect("valid gzip stream");
+        out
+    }
+
+    #[test]
+    fn accept_encoding_negotiation_handles_q_values_and_wildcards() {
+        let check = |value: Option<&str>| {
+            let mut headers = BTreeMap::new();
+            if let Some(v) = value {
+                headers.insert("accept-encoding".to_owned(), v.to_owned());
+            }
+            accepts_gzip(&headers)
+        };
+        assert!(!check(None));
+        assert!(!check(Some("")));
+        assert!(!check(Some("deflate, br")));
+        assert!(check(Some("gzip")));
+        assert!(check(Some("GZIP, deflate, br")));
+        assert!(check(Some("x-gzip")));
+        assert!(check(Some("br, gzip;q=0.5")));
+        assert!(!check(Some("gzip;q=0")));
+        assert!(!check(Some("gzip; q=0.000")));
+        assert!(!check(Some("gzip;q=0, *;q=1")));
+        assert!(check(Some("*")));
+        assert!(check(Some("*;q=0.8")));
+        assert!(!check(Some("*;q=0")));
+        assert!(!check(Some("gzip;q=1.5")));
+        assert!(!check(Some("gzip;q=abc")));
+    }
+
+    #[test]
+    fn parse_render_tree_index_rejects_malformed_paths() {
+        assert_eq!(parse_render_tree_index("render-trees/0.json"), Some(0));
+        assert_eq!(parse_render_tree_index("render-trees/42.json"), Some(42));
+        assert_eq!(parse_render_tree_index("render-trees/01.json"), None);
+        assert_eq!(parse_render_tree_index("render-trees/-1.json"), None);
+        assert_eq!(parse_render_tree_index("render-trees/.json"), None);
+        assert_eq!(parse_render_tree_index("render-trees/0.txt"), None);
+        assert_eq!(parse_render_tree_index("render-trees/../0.json"), None);
+        assert_eq!(parse_render_tree_index("0.json"), None);
+    }
+
+    #[test]
+    fn tree_alias_tracks_default_and_only_serves_referenced_files() {
+        let first = tempfile::tempdir().expect("first");
+        let second = tempfile::tempdir().expect("second");
+        let state = Arc::new(Mutex::new(new_state(
+            vec![],
+            false,
+            tempfile::tempdir().expect("assets"),
+        )));
+        let first_key = "a".repeat(64);
+        let second_key = "b".repeat(64);
+        for (key, dir) in [(first_key.as_str(), &first), (second_key.as_str(), &second)] {
+            let root = dir.path();
+            fs::write(root.join("graph.json"), r#"{"cells":[{"renderTreePath":"render-trees/0.json"},{},{"renderTreePath":"render-trees/1.json"}]}"#).expect("graph");
+            let trees = root.join("render-trees");
+            fs::create_dir(&trees).expect("trees");
+            let body = json!([key]).to_string();
+            fs::write(trees.join("0.json"), &body).expect("tree");
+            fs::write(trees.join("1.json"), "[]").expect("stale");
+            {
+                let mut guard = state.lock().expect("lock");
+                guard.run_roots.insert(key.into(), root.to_owned());
+                guard.default_run_key = Some(key.into());
+            }
+            let response = send_test_request(&state, "/archive/render-trees/0.json", &[]);
+            assert_eq!(response.status, 200);
+            assert_eq!(response.headers["cache-control"], "no-store");
+            assert_eq!(response.body, body.as_bytes());
+            assert_eq!(
+                send_test_request(&state, "/archive/render-trees/1.json", &[]).status,
+                404
+            );
+        }
+        for prefix in ["/archive", "/archive/r"] {
+            let path = format!("{prefix}/{first_key}/render-trees/0.json");
+            let keyed = send_test_request(&state, &path, &[]);
+            assert_eq!(keyed.status, 200);
+            assert_eq!(
+                keyed.headers["cache-control"],
+                "public, max-age=31536000, immutable"
+            );
+            assert_eq!(keyed.body, json!([first_key]).to_string().as_bytes());
+        }
+        #[cfg(unix)]
+        {
+            let trees = second.path().join("render-trees");
+            fs::rename(&trees, second.path().join("saved")).expect("move trees");
+            std::os::unix::fs::symlink(first.path().join("render-trees"), trees).expect("link");
+            assert_eq!(
+                send_test_request(&state, "/archive/render-trees/0.json", &[]).status,
+                404
+            );
+        }
+    }
+
+    #[test]
+    fn http_viewer_compresses_compressible_responses_and_serves_render_trees_on_demand() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        let snapshot_name = format!("{}-1440.html", "c".repeat(64));
+        let snapshot_html = format!(
+            "<!doctype html><html><head><title>Snap</title></head><body>{}</body></html>",
+            "<section><p>Repeated snapshot markup for compression.</p></section>".repeat(32)
+        );
+        fs::write(root.join(&snapshot_name), &snapshot_html).expect("snapshot html");
+        let png_bytes = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0u8].repeat(120);
+        fs::write(root.join("shot.png"), &png_bytes).expect("png");
+
+        let mut tree_0: Vec<Value> = (0..64)
+            .map(|i| {
+                json!({
+                    "id": format!("div#{i}"),
+                    "tag": "div",
+                    "text": format!("Card section number {i} with repeated layout properties"),
+                    "rect": { "x": 16, "y": i * 24, "width": 320, "height": 20 },
+                    "style": { "display": "flex", "color": "rgb(17, 24, 39)", "fontSize": "14px" }
+                })
+            })
+            .collect();
+        tree_0.push(json!({
+            "id": "a#pricing",
+            "tag": "a",
+            "text": "Pricing",
+            "rect": { "x": 20, "y": 12, "width": 96, "height": 32 },
+            "attributes": { "href": "/pricing" },
+            "style": { "display": "inline-flex" }
+        }));
+        let tree_1 = vec![json!({
+            "id": "h1#title",
+            "tag": "h1",
+            "text": "Pricing plans",
+            "rect": { "x": 24, "y": 40, "width": 400, "height": 48 },
+            "style": { "fontSize": "32px" }
+        })];
+
+        let graph_disk = json!({
+            "nodes": [
+                {"id": "screen:/", "kind": "screen", "label": "/"},
+                {"id": "screen:/pricing", "kind": "screen", "label": "/pricing"}
+            ],
+            "edges": [
+                {"kind": "linksTo", "source": "screen:/", "target": "screen:/pricing"}
+            ]
+        });
+        fs::write(root.join("graph.json"), graph_disk.to_string()).expect("graph");
+        let report_disk = json!({
+            "cells": [
+                {
+                    "path": "/",
+                    "width": 1440,
+                    "image": "shot.png",
+                    "status": "verified",
+                    "observation": {
+                        "renderTree": tree_0,
+                        "htmlSnapshot": {
+                            "file": snapshot_name,
+                            "assets": [],
+                            "fidelity": "full",
+                            "omitted": []
+                        }
+                    }
+                },
+                {
+                    "path": "/pricing",
+                    "width": 1440,
+                    "status": "verified",
+                    "observation": {
+                        "renderTree": tree_1
+                    }
+                }
+            ]
+        });
+        fs::write(root.join("report.json"), report_disk.to_string()).expect("report");
+
+        let exec_assets = tempfile::tempdir().expect("exec assets");
+        let state = Arc::new(Mutex::new(new_state(
+            vec![root.to_path_buf()],
+            false,
+            exec_assets,
+        )));
+
+        // Fetch runs.json to resolve the exact run key.
+        let runs_res = send_test_request(&state, "/archive/runs.json", &[]);
+        assert_eq!(runs_res.status, 200);
+        let runs: Value = serde_json::from_slice(&runs_res.body).expect("runs json");
+        let run_key = runs[0]["key"].as_str().expect("run key").to_owned();
+
+        // 1. Uncompressed graph.json (no Accept-Encoding).
+        let plain_graph = send_test_request(&state, "/archive/graph.json", &[]);
+        assert_eq!(plain_graph.status, 200);
+        assert!(!plain_graph.headers.contains_key("content-encoding"));
+        assert_eq!(
+            plain_graph.headers.get("vary").map(String::as_str),
+            Some("Accept-Encoding")
+        );
+        assert_eq!(
+            plain_graph
+                .headers
+                .get("content-length")
+                .map(String::as_str),
+            Some(plain_graph.body.len().to_string().as_str())
+        );
+
+        // 2. Rejected gzip (Accept-Encoding: gzip;q=0) returns uncompressed body cleanly.
+        let rejected_gzip = send_test_request(
+            &state,
+            "/archive/graph.json",
+            &[("Accept-Encoding", "gzip;q=0")],
+        );
+        assert_eq!(rejected_gzip.status, 200);
+        assert!(!rejected_gzip.headers.contains_key("content-encoding"));
+        assert_eq!(rejected_gzip.body, plain_graph.body);
+
+        // 3. Accepted gzip compresses JSON, sets headers, and decodes to exact plain JSON.
+        let gzip_graph = send_test_request(
+            &state,
+            "/archive/graph.json",
+            &[("Accept-Encoding", "gzip, deflate, br")],
+        );
+        assert_eq!(gzip_graph.status, 200);
+        assert_eq!(
+            gzip_graph
+                .headers
+                .get("content-encoding")
+                .map(String::as_str),
+            Some("gzip")
+        );
+        assert_eq!(
+            gzip_graph.headers.get("vary").map(String::as_str),
+            Some("Accept-Encoding")
+        );
+        assert_eq!(
+            gzip_graph.headers.get("content-length").map(String::as_str),
+            Some(gzip_graph.body.len().to_string().as_str())
+        );
+        assert!(
+            gzip_graph.body.len() < plain_graph.body.len(),
+            "expected gzip body ({}) < plain body ({})",
+            gzip_graph.body.len(),
+            plain_graph.body.len()
+        );
+        assert_eq!(gunzip(&gzip_graph.body), plain_graph.body);
+
+        // 4. Initial graph omits inline renderTree, preserves linkAnchors, and shrinks drastically.
+        let parsed_graph: Value = serde_json::from_slice(&plain_graph.body).expect("graph json");
+        let cell0 = &parsed_graph["cells"][0];
+        assert!(cell0.get("renderTree").is_none());
+        assert_eq!(cell0["renderTreePath"], "render-trees/0.json");
+        assert_eq!(cell0["renderTreeCount"], tree_0.len());
+        assert_eq!(
+            cell0["linkAnchors"],
+            json!([{"href":"/pricing","rect":{"x":20.0,"y":12.0,"width":96.0,"height":32.0}}])
+        );
+        let inline_baseline = serde_json::to_vec(&json!({
+            "nodes": graph_disk["nodes"],
+            "edges": graph_disk["edges"],
+            "cells": [
+                {"path": "/", "width": 1440, "image": "shot.png", "status": "verified", "renderTree": tree_0},
+                {"path": "/pricing", "width": 1440, "status": "verified", "renderTree": tree_1}
+            ]
+        }))
+        .expect("baseline json");
+        assert!(
+            plain_graph.body.len() * 5 < inline_baseline.len(),
+            "expected >80% reduction: plain={} baseline={}",
+            plain_graph.body.len(),
+            inline_baseline.len()
+        );
+
+        // 5. On-demand render-tree endpoint serves exact cell tree (gzipped & plain, all route forms).
+        let tree0_gzip = send_test_request(
+            &state,
+            &format!("/archive/{run_key}/render-trees/0.json"),
+            &[("Accept-Encoding", "gzip")],
+        );
+        assert_eq!(tree0_gzip.status, 200);
+        assert_eq!(
+            tree0_gzip
+                .headers
+                .get("content-encoding")
+                .map(String::as_str),
+            Some("gzip")
+        );
+        assert_eq!(
+            tree0_gzip.headers.get("vary").map(String::as_str),
+            Some("Accept-Encoding")
+        );
+        assert_eq!(
+            serde_json::from_slice::<Value>(&gunzip(&tree0_gzip.body)).expect("decoded tree 0"),
+            Value::Array(tree_0)
+        );
+
+        let tree1_plain = send_test_request(
+            &state,
+            &format!("/archive/r/{run_key}/render-trees/1.json"),
+            &[("Accept-Encoding", "gzip")],
+        );
+        assert_eq!(tree1_plain.status, 200);
+        // Small JSON payload (< GZIP_MIN_BYTES) stays uncompressed.
+        assert!(!tree1_plain.headers.contains_key("content-encoding"));
+        assert_eq!(
+            serde_json::from_slice::<Value>(&tree1_plain.body).expect("tree 1"),
+            Value::Array(tree_1)
+        );
+
+        // Out-of-range and malformed render-tree paths return 404.
+        assert_eq!(
+            send_test_request(&state, "/archive/render-trees/99.json", &[]).status,
+            404
+        );
+        assert_eq!(
+            send_test_request(&state, "/archive/render-trees/01.json", &[]).status,
+            404
+        );
+
+        // 6. HTML snapshots are also gzipped when accepted and decode back to exact HTML.
+        let snap_plain = send_test_request(&state, &format!("/archive/{snapshot_name}"), &[]);
+        let snap_gzip = send_test_request(
+            &state,
+            &format!("/archive/{snapshot_name}"),
+            &[("Accept-Encoding", "gzip")],
+        );
+        assert_eq!(snap_plain.status, 200);
+        assert_eq!(snap_gzip.status, 200);
+        assert_eq!(
+            snap_gzip
+                .headers
+                .get("content-encoding")
+                .map(String::as_str),
+            Some("gzip")
+        );
+        assert_eq!(gunzip(&snap_gzip.body), snap_plain.body);
+
+        // 7. Binary PNG assets are never gzipped.
+        let png_res =
+            send_test_request(&state, "/archive/shot.png", &[("Accept-Encoding", "gzip")]);
+        assert_eq!(png_res.status, 200);
+        assert!(!png_res.headers.contains_key("content-encoding"));
+        assert!(!png_res.headers.contains_key("vary"));
+        assert_eq!(png_res.body, png_bytes);
+    }
+
+    #[test]
+    fn showcase_archive_without_report_offloads_inline_cell_render_trees() {
+        let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(Path::parent)
+            .expect("workspace root");
+        for name in ["excalidraw", "hoppscotch"] {
+            let root = repo_root.join("fixtures/showcase").join(name);
+            let raw_bytes = fs::read(root.join("graph.json")).expect("fixture graph.json");
+            let opened = open_archive(&root).expect("open showcase fixture");
+            let served_plain = opened.graph.response().expect("served graph");
+            let served_gzip = gzip_compress(&served_plain).expect("gzipped graph");
+            let parsed: Value = serde_json::from_slice(&served_plain).expect("parsed graph");
+            let cells = parsed["cells"].as_array().expect("cells");
+            assert!(!cells.is_empty(), "{name} has cells");
+            for (idx, cell) in cells.iter().enumerate() {
+                assert!(cell.get("renderTree").is_none(), "{name} cell {idx}");
+                assert_eq!(
+                    cell["renderTreePath"],
+                    format!("render-trees/{idx}.json"),
+                    "{name} cell {idx}"
+                );
+                assert!(opened.render_trees.contains_key(&idx), "{name} tree {idx}");
+            }
+            assert!(
+                served_plain.len() * 10 < raw_bytes.len(),
+                "{name}: expected >90% plain reduction, got {} -> {}",
+                raw_bytes.len(),
+                served_plain.len()
+            );
+            assert!(
+                served_gzip.len() < served_plain.len(),
+                "{name}: expected gzip ({}) < plain ({})",
+                served_gzip.len(),
+                served_plain.len()
+            );
+            eprintln!(
+                "[measure] fixture={name} inline={}B plain={}B ({:.1}% smaller) gzip={}B ({:.1}% smaller)",
+                raw_bytes.len(),
+                served_plain.len(),
+                (1.0 - served_plain.len() as f64 / raw_bytes.len() as f64) * 100.0,
+                served_gzip.len(),
+                (1.0 - served_gzip.len() as f64 / raw_bytes.len() as f64) * 100.0,
+            );
+        }
     }
 
     #[test]

@@ -409,13 +409,30 @@ type SourceScan = BTreeMap<String, (u64, u128)>;
 // In-place saves can truncate a file before writing it. A build can also
 // replace a related set of outputs. Diff against the last published scan
 // only after a quiet sample, without starving a continuously busy project.
-fn settle_changes(mut current: SourceScan, mut sample: impl FnMut() -> SourceScan) -> SourceScan {
-    for _ in 0..3 {
+fn settle_changes(
+    published: &SourceScan,
+    mut current: SourceScan,
+    mut sample: impl FnMut() -> SourceScan,
+) -> SourceScan {
+    // A quiet zero-length sample can still be the gap between truncate and
+    // write. Allow four extra 20 ms samples only for that transition. Share
+    // the budget across the batch so intentional empty saves still publish.
+    let mut grace = 4;
+    let mut changes = 0;
+    while changes < 3 {
         let next = sample();
-        if next == current {
+        if next != current {
+            current = next;
+            changes += 1;
+        } else if grace > 0
+            && current.iter().any(|(path, (len, _))| {
+                *len == 0 && published.get(path).is_some_and(|(old, _)| *old > 0)
+            })
+        {
+            grace -= 1;
+        } else {
             break;
         }
-        current = next;
     }
     current
 }
@@ -1145,7 +1162,7 @@ fn watch_loop(
                 continue;
             }
             inner.executions.cancel_stale();
-            let next = settle_changes(first, || {
+            let next = settle_changes(&scan, first, || {
                 thread::sleep(ACTIVE_POLL_INTERVAL * 2);
                 scan_sources(&source_root)
             });
@@ -1571,7 +1588,9 @@ mod tests {
         let mut built = written.clone();
         built.insert("dist/client.js".into(), (500, 4));
         let mut samples = [written, built.clone(), built.clone()].into_iter();
-        let next = settle_changes(truncated, || samples.next().expect("bounded rescan"));
+        let next = settle_changes(&before, truncated, || {
+            samples.next().expect("bounded rescan")
+        });
         assert_eq!(next, built);
         let changed = scan_changed(&before, &next);
         assert_eq!(changed, ["dist/client.js", "src/page.tsx"]);
@@ -1586,7 +1605,7 @@ mod tests {
         ] {
             let mut calls = 0;
             assert_eq!(
-                settle_changes(scan.clone(), || {
+                settle_changes(&SourceScan::new(), scan.clone(), || {
                     calls += 1;
                     scan.clone()
                 }),
@@ -1597,9 +1616,59 @@ mod tests {
     }
 
     #[test]
+    fn quiet_truncation_waits_for_the_writer_but_publishes_an_empty_save() {
+        let file = |len, time| SourceScan::from([("page.tsx".into(), (len, time))]);
+        let before = file(80, 1);
+        let empty = file(0, 2);
+        let written = file(91, 3);
+        let mut samples = [
+            empty.clone(),
+            empty.clone(),
+            empty.clone(),
+            written.clone(),
+            written.clone(),
+        ]
+        .into_iter();
+        assert_eq!(
+            settle_changes(&before, empty.clone(), || samples
+                .next()
+                .expect("bounded samples")),
+            written
+        );
+        assert_eq!(samples.len(), 0);
+        let mut calls = 0;
+        assert_eq!(
+            settle_changes(&before, empty.clone(), || {
+                calls += 1;
+                empty.clone()
+            }),
+            empty
+        );
+        assert_eq!(calls, 5);
+    }
+
+    #[test]
+    fn ordinary_saves_and_deletions_do_not_wait_for_truncation_grace() {
+        let before = SourceScan::from([("page.tsx".into(), (80, 1)), ("empty.ts".into(), (0, 1))]);
+        let mut written = before.clone();
+        written.insert("page.tsx".into(), (91, 2));
+        for next in [written, SourceScan::new()] {
+            let mut calls = 0;
+            assert_eq!(
+                settle_changes(&before, next.clone(), || {
+                    calls += 1;
+                    next.clone()
+                }),
+                next
+            );
+            assert_eq!(calls, 1);
+        }
+    }
+
+    #[test]
     fn continuously_changing_output_cannot_starve_updates() {
         let mut calls = 0;
-        let next = settle_changes(SourceScan::new(), || {
+        let next = settle_changes(&SourceScan::new(), SourceScan::new(), || {
             calls += 1;
             SourceScan::from([("dist/client.js".into(), (10, calls))])
         });

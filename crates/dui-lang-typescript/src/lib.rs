@@ -1,4 +1,5 @@
 //! Extract schema-v1 models from a TSX entry and its reachable imports.
+pub mod bootstrap;
 mod built_css;
 mod canvas_camera;
 mod catalog;
@@ -43,7 +44,7 @@ mod workspace_package;
 mod workspace_scope;
 use dui_core::source_model as m;
 pub use fonts::cached_font_bytes;
-pub use module_exports::{ModuleDefaultExport, ModuleDefaultExports};
+pub use module_exports::{ModuleDefaultExport, ModuleDefaultExports, ModuleDefaultRedirect};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -4381,9 +4382,12 @@ pub fn extract_entries_watched_with_oracle_and_defaults<'a>(
 ) -> Result<(m::SourceModel, LoadStats, ModuleDefaultExports), String> {
     if dependency_structure_changed
         || changed.is_empty()
-        || changed
-            .iter()
-            .any(|p| !(p.ends_with(".ts") || p.ends_with(".tsx")))
+        || changed.iter().any(|p| {
+            !(p.ends_with(".ts")
+                || p.ends_with(".tsx")
+                || p.ends_with(".js")
+                || p.ends_with(".jsx"))
+        })
     {
         previous.models.clear();
         previous.default_exports.clear();
@@ -5061,7 +5065,7 @@ fn extract_in_context_impl<'a>(
                         }
                     }
                 }
-                if file.path.ends_with(".tsx") {
+                if file.path.ends_with(".tsx") || file.path.ends_with(".jsx") {
                     for (name, f) in component_functions_with_defaults(file, &default_candidates) {
                         let id = format!("{}#{name}", file.path);
                         let mut public_names = BTreeMap::new();
@@ -5206,7 +5210,10 @@ fn extract_in_context_impl<'a>(
     let component_render_start = Instant::now();
     let mut render_reused: u64 = 0;
     let mut render_fresh: u64 = 0;
-    for file in files.values().filter(|f| f.path.ends_with(".tsx")) {
+    for file in files
+        .values()
+        .filter(|f| f.path.ends_with(".tsx") || f.path.ends_with(".jsx"))
+    {
         let file_render_start = Instant::now();
         let preview = catalog_preview.as_ref().filter(|p| p.applies(file));
         let messages = message_namespace::Catalog::for_file(&message_catalogs, &files, file);
@@ -5450,65 +5457,157 @@ fn extract_in_context_impl<'a>(
     routes::discover(&files, &mut model);
     log_extract_phase("route_discovery", route_discovery_start);
     let route_postprocess_start = Instant::now();
+    let mut pending_bootstrap_diag: Option<m::Diagnostic> = None;
     if model.screens.is_empty() {
-        let candidates: Vec<_> = model
-            .components
-            .iter()
-            .filter(|c| c.location.file == entry)
-            .collect();
-        let default_resolution = module_exports::resolve_default_export(&files, &files[&entry]);
-        if let Err(error) = &default_resolution
-            && error.reason != "module does not declare a default export"
-        {
-            model.diagnostics.push(m::Diagnostic {
-                code: "unresolved-default-export".into(),
-                message: format!("{}: {}", entry, error.reason),
-                location: error.location.clone(),
-            });
-        }
-        let default_resolution = default_resolution.ok();
-        let explicit_nonrenderable = default_resolution
-            .as_ref()
-            .is_some_and(|(target, name)| target.renderable_component_declaration(name).is_none());
-        let default = default_resolution.and_then(|(target, name)| {
-            target.renderable_component_declaration(name)?;
-            let id = format!("{}#{name}", target.path);
-            model.components.iter().find(|c| c.id == id)
-        });
-        let exported: Vec<_> = files[&entry]
-            .exported_names()
-            .into_iter()
-            .filter_map(|exported| candidates.iter().find(|c| c.name == exported).copied())
-            .collect();
-        let root = if explicit_nonrenderable {
-            None
-        } else {
-            default
-                .or(match candidates.as_slice() {
-                    [root] => Some(*root),
-                    _ => None,
-                })
-                .or(match exported.as_slice() {
-                    [root] => Some(*root),
-                    _ => None,
-                })
-        };
-        if let Some(c) = root {
-            model.screens.push(m::Screen {
-                route_template: None,
-                id: c.id.clone(),
-                name: c.name.clone(),
-                route: None,
-                component: c.id.clone(),
-                layout_chain: Vec::new(),
-                origin: m::Origin::Syntax,
-                location: c.location.clone(),
-            })
+        let entry_file = &files[&entry];
+        match bootstrap::discover_mounted_root(&files, entry_file, &model) {
+            bootstrap::Discovery::Component(id) => {
+                if let Some(c) = model.components.iter().find(|c| c.id == id) {
+                    model.screens.push(m::Screen {
+                        route_template: None,
+                        id: c.id.clone(),
+                        name: c.name.clone(),
+                        route: None,
+                        component: c.id.clone(),
+                        layout_chain: Vec::new(),
+                        origin: m::Origin::Syntax,
+                        location: c.location.clone(),
+                    });
+                }
+            }
+            bootstrap::Discovery::InlineJsx { node, name } => {
+                let base_id = format!("{}#{name}", entry_file.path);
+                let id = if model.components.iter().any(|c| c.id == base_id) {
+                    format!("{base_id}@mount@{}", node.start_byte())
+                } else {
+                    base_id
+                };
+                let preview = catalog_preview.as_ref().filter(|p| p.applies(entry_file));
+                let messages =
+                    message_namespace::Catalog::for_file(&message_catalogs, &files, entry_file);
+                let mut cx = render::Context {
+                    catalog_preview: preview,
+                    message_catalog: messages,
+                    file: entry_file,
+                    component: None,
+                    files: &files,
+                    slots: &[],
+                    props_object: None,
+                    class_render: false,
+                    stylesheet_needs_build,
+                    built,
+                    sources: &source_sheets,
+                    modules: modules.bindings(entry_file, node),
+                    signatures: &signatures,
+                    items: vec![],
+                    item_types: BTreeMap::new(),
+                    table_template: false,
+                    bindings: vec![],
+                    constants: BTreeMap::new(),
+                    jsx_const_uses: Vec::new(),
+                    model: &mut model,
+                    pending_diagnostics: std::cell::RefCell::new(Vec::new()),
+                    registry: Some(&registry_packages),
+                    use_render_rule: registry_packages
+                        .render_rule(&entry_file.path)
+                        .map(|(rule, _)| rule.to_owned()),
+                };
+                let root = cx.node(node, format!("{id}@0"));
+                let pending = cx.pending_diagnostics.into_inner();
+                push_unique_diagnostics(&mut model.diagnostics, pending);
+                let location = entry_file.loc(node);
+                model.components.push(m::Component {
+                    id: id.clone(),
+                    name: name.clone(),
+                    location: location.clone(),
+                    slots: Vec::new(),
+                    root,
+                });
+                model.screens.push(m::Screen {
+                    route_template: None,
+                    id: id.clone(),
+                    name,
+                    route: None,
+                    component: id,
+                    layout_chain: Vec::new(),
+                    origin: m::Origin::Syntax,
+                    location,
+                });
+            }
+            bootstrap::Discovery::Unresolved { reason, location } => {
+                pending_bootstrap_diag = Some(m::Diagnostic {
+                    code: "unresolved-bootstrap-mount".into(),
+                    message: format!("{entry}: {reason}"),
+                    location: Some(location),
+                });
+            }
+            bootstrap::Discovery::None => {
+                let candidates: Vec<_> = model
+                    .components
+                    .iter()
+                    .filter(|c| c.location.file == entry)
+                    .collect();
+                let default_resolution = module_exports::resolve_default_export(&files, entry_file);
+                if let Err(error) = &default_resolution
+                    && error.reason != "module does not declare a default export"
+                {
+                    model.diagnostics.push(m::Diagnostic {
+                        code: "unresolved-default-export".into(),
+                        message: format!("{}: {}", entry, error.reason),
+                        location: error.location.clone(),
+                    });
+                }
+                let default_resolution = default_resolution.ok();
+                let explicit_nonrenderable =
+                    default_resolution.as_ref().is_some_and(|(target, name)| {
+                        target.renderable_component_declaration(name).is_none()
+                    });
+                let default = default_resolution.and_then(|(target, name)| {
+                    target.renderable_component_declaration(name)?;
+                    let id = format!("{}#{name}", target.path);
+                    model.components.iter().find(|c| c.id == id)
+                });
+                let exported: Vec<_> = entry_file
+                    .exported_names()
+                    .into_iter()
+                    .filter_map(|exported| candidates.iter().find(|c| c.name == exported).copied())
+                    .collect();
+                let root = if explicit_nonrenderable {
+                    None
+                } else {
+                    default
+                        .or(match candidates.as_slice() {
+                            [root] => Some(*root),
+                            _ => None,
+                        })
+                        .or(match exported.as_slice() {
+                            [root] => Some(*root),
+                            _ => None,
+                        })
+                };
+                if let Some(c) = root {
+                    model.screens.push(m::Screen {
+                        route_template: None,
+                        id: c.id.clone(),
+                        name: c.name.clone(),
+                        route: None,
+                        component: c.id.clone(),
+                        layout_chain: Vec::new(),
+                        origin: m::Origin::Syntax,
+                        location: c.location.clone(),
+                    })
+                }
+            }
         }
     }
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     hash_routes::apply(&files[&entry], &mut model);
     query_views::apply(&files, &entry, &mut model);
+    if model.screens.is_empty()
+        && let Some(diag) = pending_bootstrap_diag
+    {
+        model.diagnostics.push(diag);
+    }
     for e in &mut model.edges {
         if let m::EdgeTarget::Route { route } = &e.to
             && model

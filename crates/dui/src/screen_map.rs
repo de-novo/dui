@@ -46,6 +46,11 @@ pub(crate) fn capture_target(
         if !non_tsx_framework && let Some(entry) = crate::tsx_map::entry(&project)? {
             return crate::tsx_map::publish(&project, &entry);
         }
+        if !non_tsx_framework
+            && let Some(entry) = crate::nextjs::discover_root_layout_entry(&project)
+        {
+            return crate::tsx_map::publish(&project, &entry);
+        }
         if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(&project) {
             return crate::html_map::publish(&project, &entry);
         }
@@ -53,7 +58,7 @@ pub(crate) fn capture_target(
     let work = tempfile::tempdir().map_err(io)?;
     let manifest = work.path().join("map.json");
     let explicit = target.is_some();
-    match target {
+    let framework_inventory = match target {
         None => {
             if !capture
                 && !project.join("dui.json").exists()
@@ -64,16 +69,23 @@ pub(crate) fn capture_target(
             {
                 return Err(err);
             }
-            discover(&project, &manifest)?
+            discover_with_inventory(&project, &manifest)?
         }
         Some(target) => {
-            let profile = match target {
-                WebTarget::Url(url) if is_vite_project(&project) => url_with_router(&project, url)?,
+            let mut profile = match target {
+                WebTarget::Url(url)
+                    if is_vite_project(&project)
+                        && !crate::route_inventory::is_supported_project(&project) =>
+                {
+                    url_with_router(&project, url)?
+                }
                 target => web_manifest(&project, target)?,
             };
+            let inventory = try_enrich_framework_inventory(&project, &mut profile);
             fs::write(&manifest, serde_json::to_vec(&profile).map_err(io)?).map_err(io)?;
+            inventory
         }
-    }
+    };
     if !capture {
         plan_only(&manifest)?;
     }
@@ -81,7 +93,10 @@ pub(crate) fn capture_target(
         &project,
         &manifest,
         None,
-        archive::Capture::Run { force: explicit },
+        archive::Capture::Run {
+            force: explicit,
+            inventory: framework_inventory.as_ref(),
+        },
     );
     if let Ok(report) | Err((5, report)) = &result
         && let Some(line) = summary_line(report)
@@ -288,22 +303,79 @@ fn apply_discovery_defaults(manifest: &mut Value) {
     }
 }
 
+fn try_enrich_framework_inventory(
+    project: &Path,
+    profile: &mut Value,
+) -> Option<crate::route_inventory::RouteInventory> {
+    match crate::route_inventory::extract_for_project(project) {
+        Ok(Some(inventory)) => {
+            crate::route_inventory::enrich_web_manifest(profile, &inventory);
+            Some(inventory)
+        }
+        Ok(None) => None,
+        Err((_, detail)) => {
+            let reason = detail["error"]
+                .as_str()
+                .unwrap_or("framework route inventory unavailable");
+            let note = format!(
+                "Framework route inventory was unavailable ({reason}); using explicit runtime profile discovery."
+            );
+            if let Some(discovery) = profile
+                .get_mut("screenDiscovery")
+                .and_then(Value::as_object_mut)
+            {
+                match discovery
+                    .get_mut("limitations")
+                    .and_then(Value::as_array_mut)
+                {
+                    Some(limits) => limits.push(json!(note)),
+                    None => {
+                        discovery.insert("limitations".into(), json!([note]));
+                    }
+                }
+            }
+            None
+        }
+    }
+}
+
 pub(crate) fn discover(project: &Path, manifest: &Path) -> Result<(), (u8, serde_json::Value)> {
+    discover_with_inventory(project, manifest).map(|_| ())
+}
+
+fn discover_with_inventory(
+    project: &Path,
+    manifest: &Path,
+) -> Result<Option<crate::route_inventory::RouteInventory>, (u8, serde_json::Value)> {
     if let Some(non_vite) = crate::surface::detect_map_surface(project)? {
         // `"host": "url"` on a Vite project: read the router, then capture the running app.
         let mut profile = match non_vite["url"].as_str() {
-            Some(url) if non_vite["host"] == "url" && is_vite_project(project) => {
+            Some(url)
+                if non_vite["host"] == "url"
+                    && is_vite_project(project)
+                    && !crate::route_inventory::is_supported_project(project) =>
+            {
                 url_with_router(project, url)?
             }
             _ => non_vite,
         };
+        let inventory = try_enrich_framework_inventory(project, &mut profile);
         resolve_profile_paths(project, &mut profile);
         let bytes = serde_json::to_vec_pretty(&profile).map_err(io)?;
-        return fs::write(manifest, bytes).map_err(io);
+        fs::write(manifest, bytes).map_err(io)?;
+        return Ok(inventory);
+    }
+    if crate::route_inventory::is_supported_project(project) && !is_vite_project(project) {
+        return Err(failure(
+            2,
+            "framework route-inventory capture requires a runtime target (--url URL, --build-dir DIR, or a dui.json web host profile)",
+        ));
     }
     let mut routed = vite_discovery(project)?;
+    let inventory = try_enrich_framework_inventory(project, &mut routed);
     resolve_profile_paths(project, &mut routed);
-    fs::write(manifest, serde_json::to_vec(&routed).map_err(io)?).map_err(io)
+    fs::write(manifest, serde_json::to_vec(&routed).map_err(io)?).map_err(io)?;
+    Ok(inventory)
 }
 
 /// A Vite project: `vite` in the app's package.json or a `vite.config.*` file.

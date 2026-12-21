@@ -1168,6 +1168,50 @@ fn shared_component_edges_start_on_every_screen_that_uses_it() {
     assert!(pairs.contains(&("route:/settings".to_owned(), shared)));
 }
 
+#[test]
+fn layout_chain_edges_start_on_every_wrapped_screen() {
+    let mut document = reference();
+    let location = document["edges"][0]["location"].clone();
+    document["components"]
+        .as_array_mut()
+        .expect("components")
+        .push(json!({
+            "id": "src/Settings.tsx#ZShell",
+            "name": "ZShell",
+            "location": location,
+            "slots": [],
+            "root": {
+                "kind": "placeholder",
+                "id": "src/Settings.tsx#ZShell@0",
+                "reason": "layout placeholder",
+                "subject": "unexpanded component",
+                "location": location
+            }
+        }));
+    document["screens"][0]["layoutChain"] = json!(["src/Settings.tsx#ZShell"]);
+    document["screens"][1]["layoutChain"] = json!(["src/Settings.tsx#ZShell"]);
+    document["edges"]
+        .as_array_mut()
+        .expect("edges")
+        .push(json!({
+            "id": "src/Settings.tsx#ZShell@0:link.1",
+            "from": "src/Settings.tsx#ZShell@0",
+            "kind": "link",
+            "to": { "kind": "screen", "screen": "route:/settings" },
+            "origin": "syntax",
+            "location": location
+        }));
+    let model = SourceModel::from_json(&document.to_string()).expect("valid");
+    let pairs: Vec<(String, String)> = model
+        .screen_edges()
+        .into_iter()
+        .map(|edge| (edge.from, edge.edge))
+        .collect();
+    let shared = "src/Settings.tsx#ZShell@0:link.1".to_owned();
+    assert!(pairs.contains(&("route:/".to_owned(), shared.clone())));
+    assert!(pairs.contains(&("route:/settings".to_owned(), shared)));
+}
+
 /// Shapes the JSON Schema also rejects (`scripts/check-source-model.mts`).
 #[test]
 fn reader_rejects_bad_shapes() {
@@ -2170,5 +2214,85 @@ fn executed_document_determinism_validates_and_rejects_malformed_inputs() {
             !rust_errors(&invalid).is_empty(),
             "invalid executedDocument.determinism ({label}) must fail validation"
         );
+    }
+}
+
+#[test]
+fn object_binding_defaults_emit_only_the_schema_spelling() {
+    let canonical = json!({
+        "kind": "object",
+        "properties": {"label": "title"},
+        "unsupportedDefaults": ["label"]
+    });
+    for key in ["unsupportedDefaults", "unsupported_defaults"] {
+        let input = json!({"kind":"object", "properties":{"label":"title"}, (key):["label"]});
+        let binding: BindingPattern = serde_json::from_value(input).expect("valid object binding");
+        assert_eq!(serde_json::to_value(binding).expect("serialize"), canonical);
+    }
+    let mut duplicate = canonical;
+    duplicate["unsupported_defaults"] = json!([]);
+    assert!(serde_json::from_value::<BindingPattern>(duplicate).is_err());
+}
+
+#[test]
+fn object_binding_defaults_omit_missing_and_empty_sets() {
+    let minimal = json!({"kind":"object", "properties":{}});
+    for input in [
+        minimal.clone(),
+        json!({"kind":"object", "properties":{}, "unsupportedDefaults":[]}),
+        json!({"kind":"object", "properties":{}, "unsupported_defaults":[]}),
+    ] {
+        let binding: BindingPattern = serde_json::from_value(input).expect("valid object binding");
+        assert_eq!(serde_json::to_value(binding).expect("serialize"), minimal);
+    }
+}
+
+#[test]
+fn schema_accepts_supported_expression_operators_and_string_builtins() {
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../../schemas/source-model.v1.schema.json"
+    ))
+    .expect("v1 schema");
+    let variants = schema["$defs"]["expr"]["oneOf"]
+        .as_array()
+        .expect("expression variants");
+    for (kind, field, supported, unsupported) in [
+        ("unary", "operator", &["!", "-", "typeof"][..], "void"),
+        ("binary", "operator", &["-", "*", "/", "%"][..], "**"),
+        ("builtin", "name", &["indexOf", "split"][..], "eval"),
+    ] {
+        let mut allowed = std::collections::BTreeSet::new();
+        for variant in variants {
+            let mut variant = variant;
+            let mut seen = std::collections::BTreeSet::new();
+            while let Some(reference) = variant.get("$ref") {
+                let path = reference
+                    .as_str()
+                    .and_then(|r| r.strip_prefix('#'))
+                    .expect("local expression reference");
+                assert!(seen.insert(path), "cyclic expression reference: {path}");
+                variant = schema.pointer(path).expect("dangling expression reference");
+            }
+            if variant["properties"]["kind"]["const"] != kind {
+                continue;
+            }
+            let vocabulary = &variant["properties"][field];
+            let values = match (vocabulary.get("const"), vocabulary.get("enum")) {
+                (Some(value), None) => std::slice::from_ref(value),
+                (None, Some(values)) => values.as_array().expect("enum array").as_slice(),
+                _ => panic!("expected closed vocabulary for {kind}.{field}"),
+            };
+            for value in values {
+                let value = value.as_str().expect("string vocabulary");
+                assert!(allowed.insert(value), "duplicate {kind}.{field}: {value}");
+            }
+        }
+        for &value in supported {
+            assert!(allowed.contains(value), "{kind}: {value}");
+        }
+        assert!(!allowed.contains(unsupported), "{kind}: {unsupported}");
+        if kind == "unary" {
+            assert_eq!(allowed, supported.iter().copied().collect());
+        }
     }
 }

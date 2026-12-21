@@ -27,7 +27,7 @@ install -m 755 "${archive%.tar.gz}/dui" "$HOME/.local/bin/dui"
 "$HOME/.local/bin/dui" --version
 ```
 
-On Linux, use `sha256sum -c "$archive.sha256"` to verify the checksum. Add `$HOME/.local/bin` to your shell's `PATH` to invoke the binary as `dui`.
+On Linux, use `sha256sum -c "$archive.sha256"` to verify the checksum. Add `$HOME/.local/bin` to your shell's `PATH` to invoke the binary as `dui`. On macOS, release archives also bundle `dui-desktop`; `install.sh` installs it beside `dui` automatically, and manual installs can copy `${archive%.tar.gz}/dui-desktop` into the same directory so `dui desktop` finds it directly.
 
 ## Capture an application
 

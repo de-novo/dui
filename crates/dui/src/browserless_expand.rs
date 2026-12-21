@@ -10985,6 +10985,7 @@ fn measurement_feedback(
                 .flatten()
                 .filter_map(unknown_read_target)
                 .collect(),
+            |text, node, slack| measurer.proves_wrapped_text(text, node, slack),
         );
     let mut canvas_sizes = std::collections::BTreeMap::new();
     collect_canvas_laid_out_sizes(&tree.root, &xpaths, &facts, &mut canvas_sizes);

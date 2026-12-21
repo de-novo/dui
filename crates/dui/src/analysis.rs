@@ -1701,9 +1701,11 @@ fn execute_with_locales(
     }
     if let Some(discovery) = spec.get("screenDiscovery") {
         let mut discovered = discovery.clone();
-        // Router routes, with link crawl on top.
+        // Router or framework route-inventory routes, with link crawl on top.
         if discovered["mode"] == "router" && spec["routeSelector"].is_string() {
             discovered["mode"] = json!("router+links");
+        } else if discovered["mode"] == "route-inventory" && spec["routeSelector"].is_string() {
+            discovered["mode"] = json!("route-inventory+links");
         }
         // The built-in host serves a production build, without the dev server's middleware
         // or proxy. When the app relies on them and screens came out blank, say so.

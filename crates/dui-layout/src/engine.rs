@@ -409,8 +409,7 @@ struct LeafContext {
     measure_insets: Size<f64>,
     inline_tokens: Vec<InlineToken>,
     text_indent: Option<TextIndent>,
-    /// The element has no content at all and lays out no line box: its content size is
-    /// zero rather than one empty line.
+    /// No in-flow line box. Only the fixed insets contribute to intrinsic size.
     no_content: bool,
     /// Line clamp of a line-clamp container: content after this many line boxes does
     /// not count toward the automatic block size (CSS Overflow 4 §line-clamp-containers).
@@ -2844,7 +2843,12 @@ fn grid_track(
             min_grid_track(&minmax_track.min, env, font_size)?,
             max_grid_track(&minmax_track.max, env, font_size)?,
         ),
-        sm::GridTrack::Fraction(fraction) => flex(fraction.fr),
+        // CSS Grid §7.2: a bare flexible track has an automatic minimum.
+        // The flex() helper instead gives it a fixed zero minimum.
+        sm::GridTrack::Fraction(fraction) => minmax(
+            MinTrackSizingFunction::AUTO,
+            MaxTrackSizingFunction::from_fr(fraction.fr),
+        ),
         sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto) => TrackSizingFunction::AUTO,
         sm::GridTrack::Keyword(sm::GridTrackKeyword::MinContent) => {
             TrackSizingFunction::MIN_CONTENT
@@ -7399,6 +7403,35 @@ fn measure_table_cell_column(
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
 ) -> TableColumnMeasure {
+    use sm::StyleProperty as P;
+    let mut measured = measure_table_cell_content(cell, cell_style, env, measurer);
+    // CSS 2 §17.5.2.2: a definite cell width contributes to the minimum
+    // of the entire column. Percentages still depend on the table basis.
+    let font = specified_font_size_of(cell_style, env, env.root_font_size);
+    let length = |prop| non_percent_style_length_px(cell_style.values.get(&prop), env, font);
+    let width = length(P::Width)
+        .unwrap_or_default()
+        .min(length(P::MaxWidth).unwrap_or(f64::INFINITY))
+        .max(length(P::MinWidth).unwrap_or_default());
+    if width > 0. {
+        let extras = cell_horizontal_extras(cell_style, env);
+        let outer = if keyword(&cell_style.values, P::BoxSizing) == Some("border-box") {
+            width.max(extras)
+        } else {
+            width + extras
+        };
+        measured.min_content = measured.min_content.max(outer);
+        measured.max_content = measured.max_content.max(outer);
+    }
+    measured
+}
+
+fn measure_table_cell_content(
+    cell: &sm::Element,
+    cell_style: &ComputedStyle,
+    env: LayoutEnvironment,
+    measurer: &mut dyn TextMeasurer,
+) -> TableColumnMeasure {
     // Block children need the built formatting context, including flex and grid.
     if !cell
         .children
@@ -7412,11 +7445,11 @@ fn measure_table_cell_column(
     }
     let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
     let extras = cell_horizontal_extras(cell_style, env);
-    if tokens.iter().any(|token| token.tab.is_some()) {
-        let no_wrap = matches!(
-            keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
-            Some("pre" | "nowrap")
-        );
+    let no_wrap = matches!(
+        keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
+        Some("pre" | "nowrap")
+    );
+    if no_wrap || tokens.iter().any(|token| token.tab.is_some()) {
         let column = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0 + extras;
         return TableColumnMeasure {
             min_content: column(true).max(1.0),
@@ -7843,7 +7876,7 @@ impl<'a> Builder<'a> {
             measure_insets,
             inline_tokens: inline_tokens.clone(),
             text_indent: text_indent.clone(),
-            no_content: false,
+            no_content: kind == "placeholder",
             max_lines: leaf_max_lines,
         };
         let node = self
@@ -8062,7 +8095,8 @@ impl<'a> Builder<'a> {
                     parent,
                     measure_insets: Size {
                         width: 10.0,
-                        height: 4.0,
+                        // Include the overlay line in the fixed strip height.
+                        height: 16.0,
                     },
                 })]
             }
@@ -10862,6 +10896,7 @@ fn automatic_table_column_widths(
 fn apply_table_widths(
     tree: &mut TaffyTree<LeafContext>,
     plans: &[TableLayoutPlan],
+    roles: &BTreeMap<u64, TableRole>,
 ) -> Result<(), LayoutError> {
     for plan in plans {
         let table_layout = tree
@@ -10894,6 +10929,21 @@ fn apply_table_widths(
             None => automatic_table_column_widths(&plan.columns, assignable_width),
         };
         for row in &plan.rows {
+            // Cell constraints participate in intrinsic sizing. Once the tracks
+            // are assigned, the cell occupies its column. Applying max-width
+            // again as a grid-item cap can clip content at the padding edge.
+            if plan.fixed.is_none() {
+                for cell in tree.children(*row)? {
+                    if roles.get(&u64::from(cell)) == Some(&TableRole::Cell) {
+                        let mut style = tree.style(cell)?.clone();
+                        if style.size.width.into_option().is_some() {
+                            style.size.width = Dimension::auto();
+                        }
+                        style.max_size.width = LengthPercentageAuto::auto();
+                        tree.set_style(cell, style)?;
+                    }
+                }
+            }
             let mut style = tree
                 .style(*row)
                 .cloned()
@@ -12503,6 +12553,47 @@ fn container_flex_basis_override(
     }
 }
 
+/// Flexbox §§4.5, 9.4: a single line takes the definite cross size of its
+/// container. Stretch fills that line minus fixed margins, clamped by the
+/// item's limits. The content-based automatic minimum applies only on the
+/// main axis. Never use the measured line itself to prove its input.
+fn column_item_stretches_inline(
+    record: &Record,
+    style: &Style,
+    parent: &Record,
+    flex: &Style,
+) -> bool {
+    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
+    matches!(
+        flex.flex_direction,
+        FlexDirection::Column | FlexDirection::ColumnReverse
+    ) && flex.flex_wrap == FlexWrap::NoWrap
+        && matches!(
+            style.align_self.unwrap_or(flex.align_items).keyword(),
+            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
+        )
+        && [style.margin.left, style.margin.right]
+            .into_iter()
+            .all(|v| matches!(v.expand(), Auto::Length(_)))
+        && [style.min_size.width, style.max_size.width]
+            .into_iter()
+            .all(|v| matches!(v.expand(), Auto::Auto | Auto::Length(_)))
+        // With no ratio or inline gutter feedback, the item's block limits
+        // cannot change the single line's definite cross size (Flexbox §9.4).
+        // The caller has already rejected inline scrollbar risk.
+        && !record.unresolved.iter().any(|entry| {
+            use sm::StyleProperty as P;
+            match crate::unresolved_entry_property(entry) {
+                Some(P::Height | P::MinHeight | P::MaxHeight) if style.aspect_ratio.is_none() => false,
+                property => property.is_none_or(crate::property_affects_geometry),
+            }
+        })
+        && !record_geometry_unproven(parent)
+        && !atomic_parent_context_unproven(parent)
+        && parent.display.as_deref() == Some("flex")
+        && flex.aspect_ratio.is_none()
+}
+
 fn container_axis_input_independent(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
@@ -12583,7 +12674,8 @@ fn container_axis_input_independent(
             // CSS2 §10.3.3: an in-flow block-level box with inline size auto fills the
             // containing block. That used width does not intrinsically depend on the
             // box's own contents. The same is not true for floats, atomic inlines,
-            // out-of-flow boxes, tables, or flex/grid items.
+            // out-of-flow boxes, tables, or grid items. Column flex items have
+            // a separate stretch proof below.
             let mut multicol_ancestor = false;
             let mut ancestor = record.parent;
             while let Some(taffy) = ancestor {
@@ -12603,7 +12695,6 @@ fn container_axis_input_independent(
                 || multicol_ancestor
                 || style.aspect_ratio.is_some()
                 || !container_fill_margins_absolute_or_auto(style)
-                || !container_definite_input_proven(builder, record, style, axis)
                 || (record.parent.is_some()
                     && builder
                         .records
@@ -12621,7 +12712,7 @@ fn container_axis_input_independent(
                 return false;
             }
             let Some(parent) = record.parent else {
-                return true;
+                return container_definite_input_proven(builder, record, style, axis);
             };
             let Some(&parent_index) = indices.get(&u64::from(parent)) else {
                 return false;
@@ -12629,7 +12720,17 @@ fn container_axis_input_independent(
             let Ok(parent_style) = builder.tree.style(parent) else {
                 return false;
             };
-            if matches!(parent_style.display, Display::Flex | Display::Grid)
+            if parent_style.display == Display::Flex {
+                if !column_item_stretches_inline(
+                    record,
+                    style,
+                    &builder.records[parent_index],
+                    parent_style,
+                ) {
+                    return false;
+                }
+            } else if !container_definite_input_proven(builder, record, style, axis)
+                || parent_style.display == Display::Grid
                 || matches!(
                     builder.records[parent_index].display.as_deref(),
                     Some("inline")
@@ -15740,7 +15841,7 @@ fn layout_impl(
     builder.compute_layout(root, available)?;
     if !builder.tables.is_empty() {
         let plans = builder.tables.clone();
-        apply_table_widths(&mut builder.tree, &plans)?;
+        apply_table_widths(&mut builder.tree, &plans, &builder.table_roles)?;
         builder.compute_layout(root, available)?;
     }
     resolve_container_query_lengths(&mut builder, root, available)?;
@@ -18505,6 +18606,99 @@ mod tests {
             "{:?}",
             mixed_facts["scroller"]
         );
+    }
+
+    #[test]
+    fn column_stretch_requires_a_definite_single_line_cross_size() {
+        use sm::StyleProperty as P;
+        let case = |parent_rules: Vec<_>, item_rules: Vec<_>| {
+            let mut content = element("wide", "div", vec![]);
+            content.style.push(declaration(P::Width, px(900.)));
+            let mut item = element("item", "div", vec![sm::Node::Element(content)]);
+            item.style
+                .push(declaration(P::ContainerType, keyword("inline-size")));
+            item.style.extend(item_rules);
+            let mut parent = element("column", "div", vec![sm::Node::Element(item)]);
+            parent.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("column")),
+                declaration(P::Width, px(300.)),
+            ]);
+            parent.style.extend(parent_rules);
+            let root = element("root", "div", vec![sm::Node::Element(parent)]);
+            let (tree, facts) = layout_test_tree_facts(root);
+            (
+                facts["item"].inline_size_input_proven,
+                box_by_id(&tree, "item").width,
+            )
+        };
+        assert_eq!(case(vec![], vec![]), (true, 300.));
+        assert_eq!(
+            case(
+                vec![declaration(P::AlignItems, keyword("center"))],
+                vec![
+                    declaration(P::AlignSelf, keyword("stretch")),
+                    declaration(P::MarginStart, px(10.)),
+                    declaration(P::MaxWidth, px(275.))
+                ]
+            ),
+            (true, 275.)
+        );
+        for property in [P::Height, P::MinHeight, P::MaxHeight] {
+            let unknown = || declaration(property, unproven_test_length("unknown"));
+            assert_eq!(case(vec![], vec![unknown()]), (true, 300.));
+            assert!(
+                !case(
+                    vec![],
+                    vec![unknown(), declaration(P::OverflowY, keyword("scroll"))]
+                )
+                .0
+            );
+        }
+        for property in [P::Width, P::Direction, P::AlignItems, P::Wrap] {
+            assert!(
+                !case(
+                    vec![declaration(property, unproven_test_length("unknown"))],
+                    vec![]
+                )
+                .0,
+                "{property:?}"
+            );
+        }
+        assert!(
+            !case(
+                vec![
+                    declaration(P::Width, keyword("auto")),
+                    declaration(P::Display, keyword("inline-flex"))
+                ],
+                vec![]
+            )
+            .0
+        );
+        for (property, value) in [
+            (P::Direction, "row"),
+            (P::Wrap, "wrap"),
+            (P::AlignItems, "center"),
+            (P::OverflowY, "scroll"),
+        ] {
+            assert!(
+                !case(vec![declaration(property, keyword(value))], vec![]).0,
+                "{property:?}"
+            );
+        }
+        for (property, value) in [
+            (P::AlignSelf, keyword("center")),
+            (P::MarginStart, keyword("auto")),
+            (P::Position, keyword("absolute")),
+            (P::MinWidth, length(10., sm::LengthUnit::Percent)),
+            (P::PaddingStart, length(5., sm::LengthUnit::Percent)),
+            (P::OverflowY, keyword("scroll")),
+        ] {
+            assert!(
+                !case(vec![], vec![declaration(property, value)]).0,
+                "{property:?}"
+            );
+        }
     }
 
     #[test]
@@ -22822,6 +23016,111 @@ mod tests {
     }
 
     #[test]
+    fn nowrap_cell_keeps_its_entire_line_in_the_table_minimum() {
+        let mut cell = table_cell("value", "td", "alpha beta gamma");
+        cell.style.push(declaration(
+            sm::StyleProperty::WhiteSpace,
+            keyword("nowrap"),
+        ));
+        let mut table = displayed(
+            element(
+                "table",
+                "table",
+                vec![sm::Node::Element(table_row("row", vec![cell]))],
+            ),
+            "table",
+        );
+        table
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(32.)));
+        let tree = layout_test_tree(table);
+        let value = box_by_id(&tree, "value");
+        assert_eq!(value.text_lines.len(), 1);
+        assert!(value.width + 0.01 >= value.text_lines[0].width);
+        assert!(value.width > 32.);
+    }
+
+    #[test]
+    fn auto_tracks_respect_definite_cell_widths_and_align_both_rows() {
+        use sm::StyleProperty as P;
+        for width in [120., 500.] {
+            let mut a = table_cell("a", "th", "A");
+            let mut b = table_cell("b", "th", "B");
+            for (cell, sizing) in [(&mut a, "border-box"), (&mut b, "content-box")] {
+                cell.style.extend([
+                    declaration(P::Width, px(80.)),
+                    declaration(P::PaddingStart, px(8.)),
+                    declaration(P::PaddingEnd, px(8.)),
+                    declaration(P::BoxSizing, keyword(sizing)),
+                    declaration(P::TextAlign, keyword("right")),
+                ]);
+            }
+            let mut table = displayed(
+                element(
+                    "table",
+                    "table",
+                    vec![
+                        sm::Node::Element(table_row("head", vec![a, b])),
+                        sm::Node::Element(table_row(
+                            "body",
+                            vec![table_cell("c", "td", "1"), table_cell("d", "td", "2")],
+                        )),
+                    ],
+                ),
+                "table",
+            );
+            table.style.push(declaration(P::Width, px(width)));
+            let tree = layout_test_tree(table);
+            let a = box_by_id(&tree, "a");
+            let b = box_by_id(&tree, "b");
+            assert!(a.width >= 80. && b.width >= 96.);
+            assert!(a.x + a.width <= b.x + 0.01);
+            assert_eq!(a.width, box_by_id(&tree, "c").width);
+            assert_eq!(b.width, box_by_id(&tree, "d").width);
+            assert!((a.width + b.width - width.max(176.)).abs() < 0.01);
+        }
+    }
+
+    #[test]
+    fn auto_cell_fills_its_assigned_column_after_intrinsic_sizing() {
+        let mut cell = table_cell("value", "td", "/");
+        cell.style.extend([
+            declaration(sm::StyleProperty::MaxWidth, px(0.)),
+            declaration(sm::StyleProperty::PaddingStart, px(16.)),
+            declaration(sm::StyleProperty::OverflowX, keyword("hidden")),
+        ]);
+        let mut table = displayed(
+            element(
+                "table",
+                "table",
+                vec![
+                    sm::Node::Element(table_row(
+                        "head",
+                        vec![
+                            table_cell("label", "th", "Page"),
+                            table_cell("count", "th", "Views"),
+                        ],
+                    )),
+                    sm::Node::Element(table_row(
+                        "body",
+                        vec![cell, table_cell("number", "td", "42")],
+                    )),
+                ],
+            ),
+            "table",
+        );
+        table
+            .style
+            .push(declaration(sm::StyleProperty::Width, px(380.)));
+        let tree = layout_test_tree(table);
+        let value = box_by_id(&tree, "value");
+        let label = box_by_id(&tree, "label");
+        assert_eq!(value.width, label.width);
+        assert!(value.width > 16.);
+        assert_eq!(value.x + value.width, box_by_id(&tree, "number").x);
+    }
+
+    #[test]
     fn explicit_table_cells_wrap_text_and_share_row_height() {
         let mut table = displayed(
             element(
@@ -24241,6 +24540,57 @@ mod tests {
         let first_y = bounds[0].expect("first").1;
         let second_y = bounds[1].expect("second").1;
         assert_eq!(second_y - first_y, 12.0);
+    }
+
+    #[test]
+    fn bare_grid_fractions_preserve_intrinsic_minima_on_both_axes() {
+        use sm::StyleProperty as P;
+        let fraction = sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 });
+        let explicit = |min| {
+            sm::GridTrack::MinMax(sm::MinMaxTrack {
+                min: Box::new(min),
+                max: Box::new(fraction.clone()),
+            })
+        };
+        let zero = sm::GridTrack::Length(sm::Length {
+            value: 0.,
+            unit: sm::LengthUnit::Px,
+        });
+        for (axis, size) in [
+            (P::GridTemplateColumns, P::Width),
+            (P::GridTemplateRows, P::Height),
+        ] {
+            let coordinate = |track| {
+                let mut first = element("first", "div", vec![]);
+                first.style.push(declaration(size, px(80.)));
+                let mut second = element("second", "div", vec![]);
+                second.style.push(declaration(size, px(60.)));
+                let mut grid = element(
+                    "root",
+                    "div",
+                    vec![sm::Node::Element(first), sm::Node::Element(second)],
+                );
+                grid.style.extend([
+                    declaration(P::Display, keyword("grid")),
+                    declaration(size, px(100.)),
+                    declaration(
+                        axis,
+                        sm::StyleValue::Tracks {
+                            tracks: vec![track, sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
+                        },
+                    ),
+                ]);
+                let tree = layout_test_tree(grid);
+                let second = box_by_id(&tree, "second");
+                if size == P::Width { second.x } else { second.y }
+            };
+            assert_eq!(coordinate(fraction.clone()), 80.);
+            assert_eq!(
+                coordinate(explicit(sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto))),
+                80.
+            );
+            assert_eq!(coordinate(explicit(zero.clone())), 40.);
+        }
     }
 
     #[test]
@@ -26973,6 +27323,73 @@ mod tests {
         assert!((frame_box.height - 100.0).abs() < 0.01, "{frame_box:?}");
         assert!((image_box.width - 200.0).abs() < 0.01, "{image_box:?}");
         assert!((image_box.height - 100.0).abs() < 0.01, "{image_box:?}");
+    }
+
+    #[test]
+    fn diagnostic_width_does_not_displace_flex_sibling() {
+        for width in [390.0, 1440.0] {
+            for wrapped in [false, true] {
+                let measure = |reason: &str| {
+                    let mut child = sm::Node::Placeholder(sm::Placeholder {
+                        id: "unknown".into(),
+                        reason: reason.into(),
+                        subject: Some("state".into()),
+                        location: location(),
+                    });
+                    if wrapped {
+                        child = sm::Node::Element(element(
+                            "wrapper",
+                            "div",
+                            vec![text("prefix", "A"), child],
+                        ));
+                    }
+                    let mut main = element("main", "main", vec![text("content", "Content")]);
+                    main.style.extend([
+                        declaration(
+                            sm::StyleProperty::Grow,
+                            sm::StyleValue::Number { value: 1.0 },
+                        ),
+                        declaration(sm::StyleProperty::MinWidth, px(0.0)),
+                    ]);
+                    let mut row = element("row", "div", vec![child, sm::Node::Element(main)]);
+                    row.style.extend([
+                        declaration(sm::StyleProperty::Display, keyword("flex")),
+                        declaration(sm::StyleProperty::Width, px(width)),
+                    ]);
+                    let tree = layout_test_tree(row);
+                    let b = box_by_id(&tree, "main");
+                    (b.x, b.width)
+                };
+                let short = measure("?");
+                let long = measure(&"unknown ".repeat(80));
+                assert_eq!(short, long);
+                assert_eq!(long, (10.0, width - 10.0));
+            }
+        }
+    }
+
+    #[test]
+    fn authored_nowrap_still_overflows_a_flex_row() {
+        for width in [390.0, 1440.0] {
+            let mut label = element("label", "div", vec![text("author", &"word ".repeat(200))]);
+            label.style.push(declaration(
+                sm::StyleProperty::WhiteSpace,
+                keyword("nowrap"),
+            ));
+            let mut row = element(
+                "row",
+                "div",
+                vec![
+                    sm::Node::Element(label),
+                    sm::Node::Element(element("main", "main", vec![])),
+                ],
+            );
+            row.style.extend([
+                declaration(sm::StyleProperty::Display, keyword("flex")),
+                declaration(sm::StyleProperty::Width, px(width)),
+            ]);
+            assert!(box_by_id(&layout_test_tree(row), "main").x > width);
+        }
     }
 
     #[test]

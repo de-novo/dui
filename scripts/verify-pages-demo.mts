@@ -1,4 +1,6 @@
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
+import { assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
 import { projects } from "./prepare-showcase.mts";
 import { checkCanvas } from "./showcase-canvas.mts";
@@ -14,18 +16,28 @@ import { launchChrome } from "../adapters/render-gpui/scripts/chromium.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 
 const root = process.cwd();
+const validateModel = new Ajv2020({ strict: false }).compile(
+  JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
+);
 const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
 
-type Entry = { key: string; comparison?: Comparison; comparisonOnly?: boolean };
+type Entry = {
+  key: string;
+  comparison?: Comparison;
+  comparisonOnly?: boolean;
+  captureOnly?: boolean;
+};
 type Summary = {
   key: string;
   cells: number;
   populated: number;
   readyPreviews: number;
+  modelScreens?: number;
   comparison?: boolean;
   comparisonOnly?: boolean;
+  captureOnly?: boolean;
 };
 function verifyArchives(): Summary[] {
   const runsPath = path.join(archiveDir, "runs.json");
@@ -41,11 +53,15 @@ function verifyArchives(): Summary[] {
     const dir = path.join(archiveDir, run.key);
     const spec = projects.find((p) => p.key === run.key);
     if (spec?.canvasSha256) {
-      assert(!run.comparisonOnly && !run.comparison);
+      assert(
+        !run.comparisonOnly && !run.comparison && run.captureOnly,
+        run.key + " must be captureOnly",
+      );
       checkCanvas(spec, dir);
     } else if (spec) {
       assert.deepEqual(run.comparison, checkPack(spec, dir), run.key + " invalid comparison");
       assert.equal(Boolean(run.comparisonOnly), !spec.archive);
+      assert(!run.captureOnly, run.key + " must provide model artifacts");
       if (run.comparisonOnly) {
         summary.push({
           key: run.key,
@@ -78,18 +94,65 @@ function verifyArchives(): Summary[] {
         status?: string;
       }>;
     };
-    const cells: NonNullable<typeof graph.cells> =
-      run.key === "dui-site" || run.key === "dui-site-baseline"
-        ? JSON.parse(fs.readFileSync(path.join(dir, "capture.json"), "utf8")).cells
-        : (graph.cells ?? []);
-    if (["workspace", "dispatch", "dui-site", "dui-site-baseline"].includes(run.key)) {
-      for (const name of ["source-model.json", "expanded-model.json"]) {
-        const model = JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
-        assert(model.screens.length > 0 && model.components.length > 0, run.key + "/" + name);
+    const capturePath = path.join(dir, "capture.json");
+    assertPublicModel(graph, [root, os.homedir()]);
+    for (const name of ["capture.json", "audit.json", "overview.json"]) {
+      const file = path.join(dir, name);
+      if (fs.existsSync(file))
+        assertPublicModel(JSON.parse(fs.readFileSync(file, "utf8")), [root, os.homedir()]);
+    }
+    for (const name of [
+      "snapshot.json",
+      "browserless-next",
+      "browserless-dom.json",
+      "executed-document.json",
+    ])
+      assert(!fs.existsSync(path.join(dir, name)), run.key + "/" + name);
+    const inputs = path.join(dir, "source-inputs.json");
+    if (run.key === "workspace")
+      assert.deepEqual(
+        fs.readFileSync(inputs),
+        fs.readFileSync(
+          path.join(root, "adapters/render-gpui/fixtures/showcase/workspace/source-inputs.json"),
+        ),
+      );
+    else assert(!fs.existsSync(inputs), run.key);
+    const cells: NonNullable<typeof graph.cells> = fs.existsSync(capturePath)
+      ? JSON.parse(fs.readFileSync(capturePath, "utf8")).cells
+      : (graph.cells ?? []);
+    let modelScreens: number | undefined;
+    if (!run.captureOnly) {
+      for (const name of [
+        "source-model.json",
+        "expanded-model.json",
+        "expanded-model-1440x920.json",
+      ]) {
+        const modelPath = path.join(dir, name);
+        assert(fs.existsSync(modelPath), `Missing ${name} for GPUI project ${run.key}`);
+        const model = JSON.parse(fs.readFileSync(modelPath, "utf8")) as {
+          environment?: { scrollbar?: { type: string } };
+          screens?: unknown[];
+          components?: unknown[];
+        };
+        assert(
+          Array.isArray(model.screens) &&
+            model.screens.length > 0 &&
+            Array.isArray(model.components) &&
+            model.components.length > 0,
+          run.key + "/" + name,
+        );
+        assertPublicModel(model, [root, os.homedir()]);
+        assert(
+          validateModel(model),
+          run.key + "/" + name + " " + JSON.stringify(validateModel.errors?.slice(0, 2)),
+        );
+        if (name !== "source-model.json")
+          assert.equal(model.environment?.scrollbar?.type, "overlay", run.key + "/" + name);
+        if (name === "expanded-model.json") modelScreens = model.screens.length;
       }
       if (run.key === "workspace" || run.key === "dispatch") {
         assert.equal(cells.length, 0);
-        summary.push({ key: run.key, cells: 0, populated: 0, readyPreviews: 0 });
+        summary.push({ key: run.key, cells: 0, populated: 0, readyPreviews: 0, modelScreens });
         continue;
       }
     }
@@ -124,6 +187,7 @@ function verifyArchives(): Summary[] {
       }
     }
     if (run.key === "native-source-preview") {
+      assert(run.captureOnly, "native-source-preview must be captureOnly");
       // An attached recording keeps its runtime as the cell scenario.
       const runtimes = cells.map((cell) => `${cell.scenario}:${cell.status}`).sort();
       if (runtimes.join() !== "android:unverified,ios:unverified")
@@ -151,6 +215,7 @@ function verifyArchives(): Summary[] {
       (node) => (node as { nativeSource?: unknown }).nativeSource,
     ).length;
     if (run.key === "home-assistant-ios") {
+      assert(run.captureOnly, "home-assistant-ios must be captureOnly");
       const shots = cells.filter((cell) => cell.scenario === "ios" && cell.status === "unverified");
       if (nativeDeclarations < 200 || shots.length < 1 || shots.length !== cells.length)
         throw new Error(
@@ -167,7 +232,9 @@ function verifyArchives(): Summary[] {
       cells: cells.length,
       populated,
       readyPreviews,
+      ...(modelScreens !== undefined ? { modelScreens } : {}),
       comparison: !!run.comparison,
+      ...(run.captureOnly ? { captureOnly: true } : {}),
     });
   }
   return summary;
@@ -468,9 +535,12 @@ async function verifyContent(port: number, layoutOnly: boolean) {
 }
 
 type State = {
+  viewport: [number, number];
   ready: boolean;
+  loading?: boolean;
   renderer: string;
   error?: string;
+  pan: [number, number];
   activeProject: string;
   cards: number;
   painted: number;
@@ -490,10 +560,12 @@ async function verifyDemo(port: number, width: number, height: number) {
   try {
     const errors = page.errors;
     const requests = new Set<string>();
+    let archiveRequests = 0;
     page.ws.addEventListener("message", (event) => {
       const { method, params } = JSON.parse(String(event.data));
       if (method === "Network.requestWillBeSent") {
         const file = new URL(params.request.url).pathname;
+        if (file.startsWith("/demo/archive/")) archiveRequests++;
         requests.add(file);
         if (/\.png$/i.test(file)) errors.push(file);
       }
@@ -523,7 +595,7 @@ async function verifyDemo(port: number, width: number, height: number) {
           'JSON.parse(document.documentElement?.dataset?.duiGpui || "{}")',
         );
         if (state.error) throw Error(state.error);
-        if (state.ready && check(state)) return state;
+        if (state.ready && !state.loading && check(state)) return state;
         await pause(80);
       } while (Date.now() < end);
       throw Error("GPUI state timeout: " + check.toString() + " " + JSON.stringify(state));
@@ -537,26 +609,48 @@ async function verifyDemo(port: number, width: number, height: number) {
       });
       await page.call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
     }
+    async function clickControl(id: "find" | "viewport" | "theme") {
+      const point = await evaluate<{ x: number; y: number }>(
+        page,
+        `(() => {
+        const control = document.getElementById("${id}");
+        const box = control.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        if(document.elementFromPoint(x,y)!==control) throw Error("Obscured control: " + control.id);
+        return {x,y};
+      })()`,
+      );
+      for (const type of ["mousePressed", "mouseReleased"])
+        await page.call("Input.dispatchMouseEvent", {
+          type,
+          ...point,
+          button: "left",
+          clickCount: 1,
+        });
+    }
     const initial = await waitFor((s) => s.painted > 0);
     assert.equal(initial.renderer, "gpui");
     assert.equal(initial.activeProject, "workspace");
     assert.equal(initial.cards, 4);
     assert.equal(initial.painted, initial.cards);
     const runs: Entry[] = JSON.parse(fs.readFileSync(path.join(archiveDir, "runs.json"), "utf8"));
+    const expectedProjects = runs
+      .filter((r) => !r.comparisonOnly && !r.captureOnly)
+      .map((r) => r.key);
     assert.deepEqual(
       initial.projects.map((p) => p.key),
-      runs.filter((r) => !r.comparisonOnly).map((r) => r.key),
+      expectedProjects,
     );
-    for (const run of runs.filter((r) => r.comparisonOnly)) {
+    for (const run of runs.filter((r) => r.comparisonOnly || r.captureOnly)) {
       assert(!requests.has("/demo/archive/" + run.key + "/graph.json"));
     }
     assert(initial.hasDiff && initial.commentCount > 0);
     assert(requests.has("/demo/archive/runs.json"));
     for (const project of ["workspace", "dispatch", "dui-site"]) {
       assert(initial.projects.some((p) => p.key === project));
-      assert(requests.has("/demo/archive/" + project + "/expanded-model.json"), project);
-      assert(!requests.has("/demo/archive/" + project + "/source-model.json"), project);
     }
+    assert(requests.has("/demo/archive/workspace/expanded-model.json"), "workspace");
+    assert(!requests.has("/demo/archive/workspace/source-model.json"), "workspace");
     const metrics = await evaluate(
       page,
       `(() => {
@@ -578,14 +672,15 @@ async function verifyDemo(port: number, width: number, height: number) {
       height,
     });
     const evidence = process.env.DUI_DEMO_FRAMES;
-    async function capture(name: string) {
-      if (!evidence && name !== "map") return;
+    const ossKeys = new Set(projects.filter((p) => p.archive).map((p) => p.key));
+    async function capture(name: string, checkNonBlank = false) {
+      if (!evidence && !checkNonBlank) return;
       await pause(320);
       const { data } = await page.call("Page.captureScreenshot", {
         format: "png",
         captureBeyondViewport: false,
       });
-      if (name === "map") {
+      if (checkNonBlank) {
         // Sample the composited map below the toolbar. A cleared GPU back buffer
         // cannot be reliably read through canvas.toDataURL().
         const colors = await evaluate<number>(
@@ -598,7 +693,7 @@ async function verifyDemo(port: number, width: number, height: number) {
           return new Set(new Uint32Array(ctx.getImageData(0,0,200,200).data.buffer)).size;
         })()`,
         );
-        assert(colors > 40, "Blank GPUI map: " + colors + " colors");
+        assert(colors > 40, `Blank GPUI map for ${name}: ${colors} colors`);
       }
       if (evidence)
         fs.writeFileSync(
@@ -606,15 +701,64 @@ async function verifyDemo(port: number, width: number, height: number) {
           Buffer.from(String(data), "base64"),
         );
     }
-    await capture("map");
-    await evaluate(page, 'document.querySelector("#find").focus()');
+    await capture("map", true);
+    await clickControl("find");
     await page.call("Input.insertText", { text: "overview" });
     await waitFor((s) => s.filter === "overview" && s.visible === 1);
     await capture("search");
     await key("Escape", "Escape");
     await waitFor((s) => !s.filter && s.visible === initial.cards);
     await key("ArrowRight", "ArrowRight");
-    await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    const focused = await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    const center = { x: width / 2, y: height / 2 };
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      ...center,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    const end = { ...center, y: center.y - 64 };
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      ...end,
+      button: "left",
+      buttons: 1,
+    });
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      ...end,
+      button: "left",
+      clickCount: 1,
+    });
+    await waitFor((s) => s.selection?.route === "/orders" && s.pan[1] < focused.pan[1]);
+    async function checkViewports(projectKey: string, loaded: State, route?: string) {
+      const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
+      assert(requests.has(companion), projectKey + " must preload both viewport models");
+      const before = archiveRequests;
+      assert.deepEqual(loaded.viewport, [390, 844]);
+      for (const [w, h] of [
+        [1440, 920],
+        [390, 844],
+      ]) {
+        await clickControl("viewport");
+        await waitFor(
+          (s) =>
+            s.activeProject === projectKey &&
+            s.viewport[0] === w &&
+            s.viewport[1] === h &&
+            s.painted > 0 &&
+            (!route || (s.selection?.route === route && !s.selection.error)),
+        );
+        if (w === 1440 && ossKeys.has(projectKey)) await capture(projectKey + "-wide");
+        assert.equal(
+          archiveRequests,
+          before,
+          projectKey + " fetched an archive during a viewport switch",
+        );
+      }
+    }
+    await checkViewports("workspace", initial, "/orders");
     await capture("inspect");
     for (const [code, tab] of [
       ["2", "diff"],
@@ -631,18 +775,41 @@ async function verifyDemo(port: number, width: number, height: number) {
     await evaluate(page, 'window.__duiGpuiDispatch("project","dui-site")');
     await waitFor((s) => s.activeProject === "dui-site" && s.cards >= 7 && s.painted === s.cards);
     await capture("site");
-    await evaluate(page, 'document.querySelector("#theme").click()');
-    await waitFor((s) => s.theme !== initial.theme);
-    const captureOnly = projects.find((p) => p.canvasSha256 && runs.some((r) => r.key === p.key));
-    if (captureOnly) {
-      await evaluate(
-        page,
-        `window.__duiGpuiDispatch("project", ${JSON.stringify(captureOnly.key)})`,
+
+    // Hard CI gate: EVERY project exposed in the GPUI project switcher must load
+    // expanded-model.json (never source-model.json fallback) and paint >= 1 real
+    // non-error model screen (never 100% blank unverified · not-rendered cards).
+    const projectStates: Record<string, { cards: number; painted: number }> = {
+      workspace: { cards: initial.cards, painted: initial.painted },
+    };
+    let checkedOssScreenshot = false;
+    for (const projectKey of expectedProjects) {
+      if (projectKey === "workspace") continue;
+      await evaluate(page, `window.__duiGpuiDispatch("project", ${JSON.stringify(projectKey)})`);
+      const loaded = await waitFor(
+        (s) => s.activeProject === projectKey && s.cards > 0 && s.painted > 0,
       );
-      await waitFor((s) => s.activeProject === captureOnly.key && s.cards > 0 && s.painted === 0);
-      await key("ArrowRight", "ArrowRight");
-      await waitFor((s) => !!s.selection?.error?.includes("unverified · not-rendered"));
+      assert(
+        loaded.painted >= 1,
+        `GPUI project ${projectKey} painted 0/${loaded.cards} model screens`,
+      );
+      assert(
+        requests.has("/demo/archive/" + projectKey + "/expanded-model.json"),
+        `${projectKey} must request expanded-model.json`,
+      );
+      assert(
+        !requests.has("/demo/archive/" + projectKey + "/source-model.json"),
+        `${projectKey} must not fall back to source-model.json`,
+      );
+      await checkViewports(projectKey, loaded);
+      projectStates[projectKey] = { cards: loaded.cards, painted: loaded.painted };
+      if (ossKeys.has(projectKey) && (!checkedOssScreenshot || evidence)) {
+        await capture(projectKey, !checkedOssScreenshot);
+        checkedOssScreenshot = true;
+      }
     }
+    await clickControl("theme");
+    await waitFor((s) => s.theme !== initial.theme);
     assert.deepEqual(errors, []);
     return {
       width,
@@ -650,6 +817,7 @@ async function verifyDemo(port: number, width: number, height: number) {
       metrics,
       projects: initial.projects.length,
       painted: initial.painted,
+      projectStates,
       errors,
     };
   } finally {
