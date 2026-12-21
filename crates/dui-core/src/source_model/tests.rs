@@ -2216,3 +2216,64 @@ fn executed_document_determinism_validates_and_rejects_malformed_inputs() {
         );
     }
 }
+
+#[test]
+fn object_binding_defaults_emit_only_the_schema_spelling() {
+    let canonical = json!({
+        "kind": "object",
+        "properties": {"label": "title"},
+        "unsupportedDefaults": ["label"]
+    });
+    for key in ["unsupportedDefaults", "unsupported_defaults"] {
+        let input = json!({"kind":"object", "properties":{"label":"title"}, (key):["label"]});
+        let binding: BindingPattern = serde_json::from_value(input).expect("valid object binding");
+        assert_eq!(serde_json::to_value(binding).expect("serialize"), canonical);
+    }
+    let mut duplicate = canonical;
+    duplicate["unsupported_defaults"] = json!([]);
+    assert!(serde_json::from_value::<BindingPattern>(duplicate).is_err());
+}
+
+#[test]
+fn object_binding_defaults_omit_missing_and_empty_sets() {
+    let minimal = json!({"kind":"object", "properties":{}});
+    for input in [
+        minimal.clone(),
+        json!({"kind":"object", "properties":{}, "unsupportedDefaults":[]}),
+        json!({"kind":"object", "properties":{}, "unsupported_defaults":[]}),
+    ] {
+        let binding: BindingPattern = serde_json::from_value(input).expect("valid object binding");
+        assert_eq!(serde_json::to_value(binding).expect("serialize"), minimal);
+    }
+}
+
+#[test]
+fn schema_accepts_supported_expression_operators_and_string_builtins() {
+    let schema: Value = serde_json::from_str(include_str!(
+        "../../../../schemas/source-model.v1.schema.json"
+    ))
+    .expect("v1 schema");
+    let variants = schema["$defs"]["expr"]["oneOf"]
+        .as_array()
+        .expect("expression variants");
+    for (kind, field, supported, unsupported) in [
+        ("unary", "operator", &["!", "-", "typeof"][..], "void"),
+        ("binary", "operator", &["-", "*", "/", "%"][..], "**"),
+        ("builtin", "name", &["indexOf", "split"][..], "eval"),
+    ] {
+        let variant = variants
+            .iter()
+            .find(|v| v["properties"]["kind"]["const"] == kind)
+            .expect("variant");
+        let allowed = variant["properties"][field]["enum"]
+            .as_array()
+            .expect("closed vocabulary");
+        for value in supported {
+            assert!(allowed.contains(&json!(value)), "{kind}: {value}");
+        }
+        assert!(
+            !allowed.contains(&json!(unsupported)),
+            "{kind}: {unsupported}"
+        );
+    }
+}
