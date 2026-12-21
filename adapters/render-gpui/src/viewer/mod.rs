@@ -9,17 +9,19 @@ mod load;
 pub mod manifest;
 mod paint;
 mod ui;
+pub mod value_sets;
 pub use fixture::demo;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, SourceInputs};
+pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};
 pub use manifest::{ProjectEntry, ProjectManifest, validate_relative_path};
 use serde_json::Value;
 use std::collections::BTreeMap;
+pub use value_sets::{ListCount, SavedValueSet, ValueSetStore};
 
 const BAR: f32 = 64.;
 const PROJECT_BAR: f32 = 40.;
@@ -148,6 +150,11 @@ enum Action {
     Filter,
     Close,
     Slot(usize),
+    SlotValue(usize, usize),
+    ListCount(usize, ListCount),
+    SaveValueSet(Option<String>),
+    ApplyValueSet(String),
+    DeleteValueSet(String),
     Step(isize),
     Project(usize),
     Tab(InspectorTab),
@@ -161,6 +168,7 @@ pub struct Viewer {
     projects: Vec<ProjectBundle>,
     active_project: usize,
     archive: Archive,
+    value_sets: ValueSetStore,
     error: Option<String>,
     env: RenderEnv,
     focus: FocusHandle,
@@ -243,6 +251,7 @@ impl Viewer {
             projects,
             active_project,
             archive,
+            value_sets: ValueSetStore::load_default(),
             error,
             env,
             focus,
@@ -373,8 +382,79 @@ impl Viewer {
                     self.action(Action::SelectScreen(idx), window, cx);
                 }
             }
+            "slot" => {
+                if let Some(i) = self.selected {
+                    if let Some((slot_key, raw_val)) = value.split_once('=') {
+                        let key = slot_key.trim();
+                        let target = self.archive.cards[i]
+                            .choices
+                            .iter()
+                            .position(|c| c.id == key || c.name == key)
+                            .or_else(|| key.parse::<usize>().ok());
+                        if let Some(slot_idx) = target
+                            && self.archive.cards[i].choices[slot_idx].set_str(raw_val)
+                        {
+                            self.archive.layout(&self.env, window, Some(i));
+                            cx.notify();
+                        }
+                    } else {
+                        let key = value.trim();
+                        let target = self.archive.cards[i]
+                            .choices
+                            .iter()
+                            .position(|c| c.id == key || c.name == key)
+                            .or_else(|| key.parse::<usize>().ok());
+                        if let Some(slot_idx) = target {
+                            self.action(Action::Slot(slot_idx), window, cx);
+                        }
+                    }
+                }
+            }
+            "list" => {
+                if let Some(i) = self.selected
+                    && let Some((list_key, raw_count)) = value.split_once('=')
+                    && let Some(count) = ListCount::parse(raw_count)
+                {
+                    let key = list_key.trim();
+                    let target = self.archive.cards[i]
+                        .lists
+                        .iter()
+                        .position(|l| l.id == key || l.name == key)
+                        .or_else(|| key.parse::<usize>().ok());
+                    if let Some(list_idx) = target {
+                        self.action(Action::ListCount(list_idx, count), window, cx);
+                    }
+                }
+            }
+            "saveSet" => {
+                let name = (!value.trim().is_empty()).then_some(value);
+                self.action(Action::SaveValueSet(name), window, cx);
+            }
+            "applySet" => {
+                if !value.trim().is_empty() {
+                    self.action(Action::ApplyValueSet(value), window, cx);
+                }
+            }
+            "deleteSet" => {
+                if !value.trim().is_empty() {
+                    self.action(Action::DeleteValueSet(value), window, cx);
+                }
+            }
+            "reloadSets" => {
+                self.value_sets = ValueSetStore::load_default();
+                cx.notify();
+            }
             _ => {}
         }
+    }
+
+    pub(super) fn active_project_key(&self) -> &str {
+        &self.projects[self.active_project].entry.key
+    }
+
+    pub(super) fn screen_value_sets(&self, i: usize) -> &[SavedValueSet] {
+        self.value_sets
+            .for_screen(self.active_project_key(), &self.archive.cards[i].route)
     }
 
     fn has_projects(&self) -> bool {
@@ -572,6 +652,57 @@ impl Viewer {
                 {
                     choice.cycle();
                     self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::SlotValue(slot_index, value_index) => {
+                if let Some(i) = self.selected
+                    && let Some(choice) = self.archive.cards[i].choices.get_mut(slot_index)
+                {
+                    choice.set_index(value_index);
+                    self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::ListCount(list_index, count) => {
+                if let Some(i) = self.selected
+                    && self.archive.cards[i].set_list_count(list_index, count)
+                {
+                    self.archive.layout(&self.env, window, Some(i));
+                }
+            }
+            Action::SaveValueSet(name) => {
+                if let Some(i) = self.selected {
+                    let project = self.active_project_key().to_owned();
+                    let route = self.archive.cards[i].route.clone();
+                    let mut next_index = 1;
+                    while self
+                        .value_sets
+                        .get(&project, &route, &format!("set-{next_index}"))
+                        .is_some()
+                    {
+                        next_index += 1;
+                    }
+                    let set = self.archive.cards[i].capture_value_set(name.as_deref(), next_index);
+                    self.value_sets.save(&project, &route, set);
+                    self.value_sets.persist_default();
+                }
+            }
+            Action::ApplyValueSet(id_or_name) => {
+                if let Some(i) = self.selected {
+                    let project = self.active_project_key();
+                    let route = &self.archive.cards[i].route;
+                    if let Some(set) = self.value_sets.get(project, route, &id_or_name).cloned() {
+                        self.archive.cards[i].apply_value_set(&set);
+                        self.archive.layout(&self.env, window, Some(i));
+                    }
+                }
+            }
+            Action::DeleteValueSet(id_or_name) => {
+                if let Some(i) = self.selected {
+                    let project = self.active_project_key().to_owned();
+                    let route = self.archive.cards[i].route.clone();
+                    if self.value_sets.delete(&project, &route, &id_or_name) {
+                        self.value_sets.persist_default();
+                    }
                 }
             }
             Action::State(index) => {

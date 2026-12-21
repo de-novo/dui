@@ -273,6 +273,7 @@ export function connect(dispatch) {
       state.activeProject,
       next?.state,
       next?.overlay,
+      state.activeValueSet ? "set " + state.activeValueSet : "",
       state.tab,
       state.tab === "comments" && next ? state.screenComments + " comments on this screen" : "",
     ].filter(Boolean).join(", ");

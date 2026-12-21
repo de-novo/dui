@@ -1,8 +1,9 @@
 use super::{
     Action, BAR, InspectorTab, PANEL, PROJECT_BAR, Viewer,
-    archive::location,
+    archive::{Choice, location},
     evidence::{CommentStatus, DiffKind},
     paint::find,
+    value_sets::ListCount,
 };
 use crate::{LengthValue, RValue};
 use gpui::{prelude::*, *};
@@ -338,20 +339,162 @@ impl Viewer {
                 .child(pills);
         }
 
-        for (index, choice) in card.choices.iter().enumerate() {
-            let label = choice.current.as_ref().map_or_else(
-                || "Unknown".into(),
-                |v| v.as_str().map_or_else(|| v.to_string(), str::to_owned),
-            );
+        if !card.choices.is_empty() {
             body = body.child(
-                self.button(
-                    ("slot", index),
-                    format!("{}   /   {label}   ›", choice.name),
-                    Action::Slot(index),
-                    cx,
-                )
-                .flex_none(),
+                div()
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(rgb(p.secondary))
+                    .child("Slots & state"),
             );
+            for (index, choice) in card.choices.iter().enumerate() {
+                let mut pills = div().flex().flex_wrap().gap(px(6.));
+                for (val_idx, value) in choice.values().iter().enumerate() {
+                    let active = choice.current.as_ref() == Some(value);
+                    pills = pills.child(self.pill(
+                        ("slot-val", index * 100 + val_idx),
+                        Choice::display_value(value),
+                        active,
+                        Action::SlotValue(index, val_idx),
+                        cx,
+                    ));
+                }
+                let kind_badge = if choice.current.is_none() {
+                    "unproven"
+                } else {
+                    choice.kind.as_str()
+                };
+                body = body.child(
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap(px(4.))
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .justify_between()
+                                .gap(px(8.))
+                                .child(
+                                    div()
+                                        .text_size(px(12.))
+                                        .font_weight(FontWeight::MEDIUM)
+                                        .child(choice.name.clone()),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(px(11.))
+                                        .text_color(rgb(p.secondary))
+                                        .child(kind_badge),
+                                ),
+                        )
+                        .child(pills),
+                );
+            }
+        }
+
+        if !card.lists.is_empty() {
+            body = body.child(
+                div()
+                    .text_size(px(12.))
+                    .font_weight(FontWeight::BOLD)
+                    .text_color(rgb(p.secondary))
+                    .child("List counts"),
+            );
+            for (index, list) in card.lists.iter().enumerate() {
+                let mut counts = div().flex().gap(px(6.));
+                for (ci, count) in ListCount::ALL.iter().copied().enumerate() {
+                    counts = counts.child(self.pill(
+                        ("list-count", index * 4 + ci),
+                        count.label(),
+                        list.count == count,
+                        Action::ListCount(index, count),
+                        cx,
+                    ));
+                }
+                let label = if list.schema_known {
+                    list.name.clone()
+                } else {
+                    format!("{} · placeholder", list.name)
+                };
+                body = body.child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .gap(px(8.))
+                        .child(
+                            div()
+                                .text_size(px(12.))
+                                .font_weight(FontWeight::MEDIUM)
+                                .child(label),
+                        )
+                        .child(counts),
+                );
+            }
+        }
+
+        if card.has_interactive_controls() {
+            let saved_sets = self.screen_value_sets(i);
+            body = body.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .text_size(px(12.))
+                            .font_weight(FontWeight::BOLD)
+                            .text_color(rgb(p.secondary))
+                            .child("Saved value sets"),
+                    )
+                    .child(self.pill(
+                        "save-value-set",
+                        "+ Save set",
+                        false,
+                        Action::SaveValueSet(None),
+                        cx,
+                    )),
+            );
+            if saved_sets.is_empty() {
+                body = body.child(
+                    div()
+                        .text_size(px(11.))
+                        .text_color(rgb(p.secondary))
+                        .child("Save toggles as reusable sets (local only)"),
+                );
+            } else {
+                let mut set_list = div().flex().flex_col().gap(px(6.));
+                for (set_idx, set) in saved_sets.iter().enumerate() {
+                    let active = card.matches_value_set(set);
+                    set_list = set_list.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .child(
+                                self.pill(
+                                    ("value-set", set_idx),
+                                    set.name.clone(),
+                                    active,
+                                    Action::ApplyValueSet(set.id.clone()),
+                                    cx,
+                                )
+                                .flex_1()
+                                .min_w_0(),
+                            )
+                            .child(self.pill(
+                                ("value-set-del", set_idx),
+                                "×",
+                                false,
+                                Action::DeleteValueSet(set.id.clone()),
+                                cx,
+                            )),
+                    );
+                }
+                body = body.child(set_list);
+            }
         }
 
         if !card.has_controls() {
@@ -362,7 +505,7 @@ impl Viewer {
                     .p(px(8.))
                     .rounded(px(6.))
                     .bg(rgb(p.muted))
-                    .child("No declared states or overlays"),
+                    .child("No declared states, slots, lists, or overlays"),
             );
         }
 

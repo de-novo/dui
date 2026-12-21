@@ -502,6 +502,14 @@ try {
     fs.cpSync(dist, fixtureDir, { recursive: true });
     fs.writeFileSync(path.join(fixtureDir, "dashboard.json"), JSON.stringify(dashboard(dashboardCards)));
   }
+  if (process.argv.includes("--value-sets")) {
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-value-sets-"));
+    fs.cpSync(dist, fixtureDir, { recursive: true });
+    fs.mkdirSync(path.join(fixtureDir, "archive"), { recursive: true });
+    fs.writeFileSync(path.join(fixtureDir, "archive/runs.json"), JSON.stringify({
+      projects: [{ id: "guide", name: "City Guide", builtin: "demo" }],
+    }));
+  }
   server = await startStaticServer(fixtureDir ?? dist);
   if (dashboardCards) server.url += "?archive=dashboard.json";
   chromeSession = await startChrome();
@@ -590,6 +598,61 @@ try {
     }))()`,
   );
   fs.mkdirSync(path.dirname(output), { recursive: true });
+  if (process.argv.includes("--value-sets")) {
+    const status = () => evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
+    const dispatch = async (command, value) => {
+      await evaluate(call, `window.__duiGpuiDispatch(${JSON.stringify(command)}, ${JSON.stringify(value)})`);
+      await delay(400);
+      return status();
+    };
+    const frame = async (index) => {
+      const result = await call("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(output.replace(/\.png$/, `-${index}.png`), Buffer.from(result.data, "base64"));
+    };
+    await dispatch("select", "0");
+    await frame(0);
+    const requests = await evaluate(call, "performance.getEntriesByType('resource').length");
+    const opened = await dispatch("slot", "isOpen=true");
+    assert.equal(opened.slotDetails.find((slot) => slot.name === "isOpen").current, true);
+    await frame(1);
+    await dispatch("slot", "Pass=Weekend pass");
+    await frame(2);
+    for (const [index, count] of ["0", "1", "many"].entries()) {
+      const changed = await dispatch("list", "0=" + count);
+      assert.equal(changed.lists[0].count, count);
+      await frame(3 + index);
+    }
+    const saved = await dispatch("saveSet", "Weekend");
+    assert.equal(saved.activeValueSet, "weekend");
+    await frame(6);
+    await dispatch("slot", "isOpen=false");
+    await dispatch("list", "0=0");
+    await frame(7);
+    assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), requests);
+    await call("Page.reload");
+    await delay(500);
+    const reloadDeadline = Date.now() + 30000;
+    while (!(await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui || '{}').ready"))) {
+      if (Date.now() > reloadDeadline) throw new Error("viewer reload timed out");
+      await delay(100);
+    }
+    const reloaded = await dispatch("select", "0");
+    assert.equal(reloaded.savedValueSets[0].id, "weekend");
+    const beforeApply = await evaluate(call, "performance.getEntriesByType('resource').length");
+    const restored = await dispatch("applySet", "weekend");
+    assert.equal(restored.activeValueSet, "weekend");
+    assert.equal(restored.lists[0].itemCount, 3);
+    assert.equal(restored.slotDetails.find((slot) => slot.name === "isOpen").current, true);
+    assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), beforeApply);
+    await frame(8);
+    state.valueSetVerification = restored;
+    if (width < 760) {
+      await call("Input.dispatchMouseEvent", {
+        type: "mouseWheel", x: 185, y: 640, deltaX: 0, deltaY: 130,
+      });
+      await delay(400);
+    }
+  }
   const screenshot = await call("Page.captureScreenshot", {
     format: "png",
     captureBeyondViewport: false,
