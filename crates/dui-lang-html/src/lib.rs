@@ -358,6 +358,14 @@ fn asset_for(
         });
         return None;
     }
+    if !image_magic_matches(extension, &bytes) {
+        diagnostics.push(m::Diagnostic {
+            code: "invalid-image".into(),
+            message: format!("local image `{src}` does not match `{extension}` header bytes"),
+            location: Some(location),
+        });
+        return None;
+    }
     let sha256 = sha256(&bytes);
     let asset = format!("asset-{sha256}.{extension}");
     assets.insert(
@@ -370,6 +378,25 @@ fn asset_for(
         },
     );
     Some(asset)
+}
+
+fn image_magic_matches(ext: &str, bytes: &[u8]) -> bool {
+    match ext {
+        "png" => bytes.starts_with(b"\x89PNG\r\n\x1a\n"),
+        "jpg" => bytes.starts_with(&[0xff, 0xd8, 0xff]),
+        "gif" => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
+        "webp" => bytes.len() >= 12 && bytes.starts_with(b"RIFF") && &bytes[8..12] == b"WEBP",
+        "avif" => bytes.len() >= 12 && bytes[4..12].starts_with(b"ftypavif"),
+        "svg" => {
+            let trimmed = bytes
+                .iter()
+                .position(|b| !b.is_ascii_whitespace())
+                .map(|i| &bytes[i..])
+                .unwrap_or(&[]);
+            trimmed.starts_with(b"<svg") || trimmed.starts_with(b"<?xml")
+        }
+        _ => false,
+    }
 }
 
 fn element_children(dom: &Dom, index: usize) -> Vec<usize> {
@@ -783,8 +810,22 @@ impl Build<'_> {
                 }
             }
         }
+        let effective_src = match props.get("src") {
+            Some(m::Expr::Literal {
+                value: Value::String(src),
+            }) => Some(src.clone()),
+            _ => None,
+        };
         if tag == "img"
-            && let Some(src) = node.attrs.get("src").and_then(Value::as_str)
+            // Keep unchanged markup assets in the project inventory, but only
+            // bind an asset to the element when its final source is literal.
+            && let Some(src) = effective_src.as_deref().or_else(|| {
+                if self.script_facts.has_unproven_effects && !self.script_facts.changed_sources.contains(&index) {
+                    node.attrs.get("src").and_then(Value::as_str)
+                } else {
+                    None
+                }
+            })
             && let Some(asset) = asset_for(
                 self.site_root,
                 self.site_prefix,
@@ -794,6 +835,7 @@ impl Build<'_> {
                 self.diagnostics,
                 node.location.clone(),
             )
+            && effective_src.is_some()
         {
             props.insert("assetSrc".into(), literal(&Value::String(asset)));
         }
@@ -4459,5 +4501,439 @@ if ({"##,
                             .any(|longhand| longhand.css_property == css_property)
                 })
         })
+    }
+
+    #[test]
+    fn first_visit_scripts_prove_entries_destructuring_tabindex_url_and_match_media_without_tainting_dom()
+     {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        fs::write(
+            root.join("app.js"),
+            r##"
+const tabs = Array.from(document.querySelectorAll(".tab"));
+for (const [index, tab] of tabs.entries()) {
+  tab.id = "tab-" + index;
+  tab.tabIndex = index === 0 ? 0 : -1;
+}
+const [firstTab, secondTab] = tabs;
+firstTab.setAttribute("aria-selected", "true");
+secondTab.setAttribute("aria-selected", "false");
+
+const compare = document.querySelector("#compare");
+const key = new URL(compare.href).searchParams.get("run");
+if (key) {
+  compare.href = "https://example.com/fixtures/" + encodeURIComponent(key);
+}
+
+const guide = document.querySelector("#guide");
+guide.href = new URL("README.ko.md" + guide.hash, guide.href).href;
+
+const phone = matchMedia("(max-width: 768px)");
+const responsive = document.querySelector("#responsive");
+const original = responsive.getAttribute("href");
+const mobile = new URL(original, document.baseURI);
+mobile.searchParams.set("width", responsive.dataset.phoneWidth);
+const update = () => {
+  responsive.setAttribute("href", phone.matches ? mobile.href : original);
+};
+update();
+phone.addEventListener("change", update);
+"##,
+        )
+        .expect("app.js");
+        fs::write(
+            root.join("index.html"),
+            concat!(
+                "<!doctype html><html><head><title>App</title><script src=\"./app.js\" defer></script></head>",
+                "<body><main class=\"wrap\">",
+                "<button class=\"tab\">One</button><button class=\"tab\">Two</button>",
+                "<a id=\"compare\" class=\"link\" href=\"./demo/?run=coreui%20charts&view=compare\">Compare</a>",
+                "<a id=\"guide\" class=\"link\" href=\"https://example.com/repo/README.md#start\">Guide</a>",
+                "<a id=\"responsive\" class=\"btn\" href=\"./demo/?run=excalidraw\" data-phone-width=\"390\">Open</a>",
+                "</main></body></html>"
+            ),
+        )
+        .expect("index.html");
+
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        m::validate(&extraction.model).expect("valid model");
+        assert!(
+            extraction.model.diagnostics.is_empty(),
+            "clean script must produce no diagnostics: {:#?}",
+            extraction.model.diagnostics
+        );
+        let evidence = &extraction
+            .model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        assert!(
+            evidence.iter().all(|entry| !entry
+                .observed
+                .contains(&m::StyleEvidenceKind::UnprovenScript)),
+            "supported first-visit APIs must not mark the whole document unproven: {evidence:#?}"
+        );
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document");
+        let main = find_class(&component.root, "wrap").expect("main.wrap class preserved");
+        assert_eq!(main.tag, "main");
+        let tab0 = find_element_by_id(&component.root, "tab-0").expect("tab-0");
+        assert_eq!(tab0.props.get("tabindex").and_then(literal_str), Some("0"));
+        assert_eq!(
+            tab0.props.get("aria-selected").and_then(literal_str),
+            Some("true")
+        );
+        let tab1 = find_element_by_id(&component.root, "tab-1").expect("tab-1");
+        assert_eq!(tab1.props.get("tabindex").and_then(literal_str), Some("-1"));
+        assert_eq!(
+            tab1.props.get("aria-selected").and_then(literal_str),
+            Some("false")
+        );
+        let compare = find_element_by_id(&component.root, "compare").expect("compare");
+        assert_eq!(
+            compare.props.get("href").and_then(literal_str),
+            Some("https://example.com/fixtures/coreui%20charts")
+        );
+        let guide = find_element_by_id(&component.root, "guide").expect("guide");
+        assert_eq!(
+            guide.props.get("href").and_then(literal_str),
+            Some("https://example.com/repo/README.ko.md#start")
+        );
+        let responsive = find_element_by_id(&component.root, "responsive").expect("responsive");
+        assert_eq!(
+            responsive.props.get("class").and_then(literal_str),
+            Some("btn")
+        );
+        assert!(
+            matches!(responsive.props.get("href"), Some(m::Expr::Opaque { .. })),
+            "matchMedia().matches-dependent href must stay explicitly opaque: {:#?}",
+            responsive.props.get("href")
+        );
+
+        let negative = script_fixture(
+            Some(
+                "const [head, ...rest] = [1, 2, 3]; document.querySelector('#tab').id = String(head);",
+            ),
+            true,
+        );
+        assert!(
+            matches!(negative.props.get("class"), Some(m::Expr::Opaque { .. })),
+            "unsupported rest destructuring must remain conservatively unproven"
+        );
+    }
+
+    #[test]
+    fn local_image_assets_resolve_positive_and_keep_missing_external_corrupt_and_unproven_honest() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        fs::create_dir_all(root.join("assets")).expect("assets");
+        fs::write(root.join("assets/logo.png"), b"\x89PNG\r\n\x1a\nlogo-bytes").expect("logo.png");
+        fs::write(
+            root.join("assets/swapped.png"),
+            b"\x89PNG\r\n\x1a\nswapped-bytes",
+        )
+        .expect("swapped.png");
+        fs::write(root.join("assets/corrupt.png"), b"not a png file").expect("corrupt.png");
+        fs::write(
+            root.join("swap.js"),
+            concat!(
+                "document.querySelector('#swapped').src = './assets/swapped.png';",
+                "document.querySelector('#removed').removeAttribute('src');",
+                "document.querySelector('#unproven').src = location.href;"
+            ),
+        )
+        .expect("swap.js");
+        fs::write(
+            root.join("index.html"),
+            concat!(
+                "<!doctype html><html><head><title>Images</title><script src=\"./swap.js\" defer></script></head><body>",
+                "<img id=\"rel\" src=\"assets/logo.png\" alt=\"Relative\">",
+                "<img id=\"dot\" src=\"./assets/logo.png\" alt=\"DotRelative\">",
+                "<img id=\"swapped\" src=\"./assets/logo.png\" alt=\"Swapped\">",
+                "<img id=\"missing\" src=\"./assets/missing.png\" alt=\"Missing\">",
+                "<img id=\"escape\" src=\"../outside.png\" alt=\"Escape\">",
+                "<img id=\"external\" src=\"https://example.com/pic.png\" alt=\"External\">",
+                "<img id=\"data\" src=\"data:image/png;base64,AAAA\" alt=\"Data\">",
+                "<img id=\"corrupt\" src=\"./assets/corrupt.png\" alt=\"Corrupt\">",
+                "<img id=\"removed\" src=\"./assets/logo.png\" alt=\"Removed\">",
+                "<img id=\"unproven\" src=\"./assets/logo.png\" alt=\"Unproven\">",
+                "</body></html>"
+            ),
+        )
+        .expect("index.html");
+
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        m::validate(&extraction.model).expect("valid model");
+        let component = extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("document");
+
+        let rel = find_element_by_id(&component.root, "rel").expect("rel");
+        let dot = find_element_by_id(&component.root, "dot").expect("dot");
+        let swapped = find_element_by_id(&component.root, "swapped").expect("swapped");
+        let rel_asset = rel
+            .props
+            .get("assetSrc")
+            .and_then(literal_str)
+            .expect("rel assetSrc");
+        assert!(rel_asset.starts_with("asset-") && rel_asset.ends_with(".png"));
+        assert_eq!(
+            dot.props.get("assetSrc").and_then(literal_str),
+            Some(rel_asset)
+        );
+        let swapped_asset = swapped
+            .props
+            .get("assetSrc")
+            .and_then(literal_str)
+            .expect("swapped assetSrc");
+        assert_ne!(swapped_asset, rel_asset);
+        let asset_paths: Vec<&str> = extraction
+            .assets
+            .iter()
+            .map(|asset| asset.path.as_str())
+            .collect();
+        assert_eq!(asset_paths, vec!["assets/logo.png", "assets/swapped.png"]);
+
+        for id in [
+            "missing", "escape", "external", "data", "corrupt", "removed", "unproven",
+        ] {
+            let img = find_element_by_id(&component.root, id).expect(id);
+            assert!(
+                !img.props.contains_key("assetSrc"),
+                "image `{id}` must not fabricate assetSrc: {:#?}",
+                img.props
+            );
+        }
+        assert!(
+            extraction
+                .model
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "missing-image")
+        );
+        assert!(
+            extraction
+                .model
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "invalid-image")
+        );
+    }
+
+    #[test]
+    fn search_params_filter_duplicate_keys_by_optional_value() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        fs::write(
+            root.join("index.html"),
+            r#"<script defer src="./test.js"></script><img id="probe">"#,
+        )
+        .expect("html");
+        fs::write(
+            root.join("test.js"),
+            r#"
+            const p = new URLSearchParams('a=1&a=2&a=1&b=3');
+            const x = document.querySelector('#probe');
+            x.setAttribute('data-has', p.has('a','3') ? 'yes' : 'no');
+            p.delete('a','1');
+            x.setAttribute('data-left', p.toString());
+            x.setAttribute('data-any', p.has('a', undefined) ? 'yes' : 'no');
+            p.delete('a', undefined);
+            x.setAttribute('data-rest', p.toString());
+            x.setAttribute('data-unknown', p.has('b', location.href));
+            p.delete('b', location.href);
+            x.setAttribute('data-final', p.toString());
+        "#,
+        )
+        .expect("script");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let img = find_element_by_id(&extraction.model.components[0].root, "probe").expect("img");
+        for (name, value) in [
+            ("data-has", "no"),
+            ("data-left", "a=2&b=3"),
+            ("data-any", "yes"),
+            ("data-rest", "b=3"),
+        ] {
+            assert_eq!(
+                img.props.get(name).and_then(literal_str),
+                Some(value),
+                "{name}"
+            );
+        }
+        for name in ["data-unknown", "data-final"] {
+            assert!(
+                matches!(img.props.get(name), Some(m::Expr::Opaque { .. })),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn global_unknown_effects_do_not_restore_stale_image_assets() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        fs::write(root.join("a.png"), b"\x89PNG\r\n\x1a\nlogo-bytes").expect("png");
+        fs::write(
+            root.join("index.html"),
+            r#"<script defer src="./test.js"></script><img id="probe" src="./a.png">"#,
+        )
+        .expect("html");
+        for mutation in ["removeAttribute('src')", "src = location.href"] {
+            fs::write(
+                root.join("test.js"),
+                format!("document.querySelector('#probe').{mutation}; unknownCall();"),
+            )
+            .expect("script");
+            let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+            let json = extraction.model.to_json().expect("json");
+            assert!(!json.contains("assetSrc"), "{mutation}");
+            assert!(extraction.assets.is_empty());
+        }
+    }
+
+    #[test]
+    fn static_site_extracts_modern_css_local_assets_and_proven_classes_deterministically() {
+        let site = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../site")
+            .canonicalize()
+            .expect("site directory");
+        let first = extract_with_assets(&site, Path::new("index.html")).expect("first extract");
+        let second = extract_with_assets(&site, Path::new("index.html")).expect("second extract");
+        m::validate(&first.model).expect("valid site source model");
+        assert_eq!(
+            serde_json::to_vec(&first.model).expect("first json"),
+            serde_json::to_vec(&second.model).expect("second json"),
+            "site extraction must be deterministic"
+        );
+        assert!(
+            first.model.diagnostics.is_empty(),
+            "site extraction must have zero diagnostics: {:#?}",
+            first.model.diagnostics
+        );
+        let evidence = &first
+            .model
+            .document_style
+            .as_ref()
+            .expect("document style")
+            .style_evidence;
+        assert!(
+            evidence.iter().all(|entry| !entry
+                .observed
+                .contains(&m::StyleEvidenceKind::UnprovenScript)),
+            "site scripts must not mark static screens unproven: {evidence:#?}"
+        );
+        let cascade = first
+            .model
+            .built_css_cascade
+            .as_ref()
+            .expect("site built css cascade");
+        assert!(cascade_has_css_property(cascade, ".wrap", "max-width"));
+        assert!(cascade_has_css_property(cascade, ".wrap", "padding-inline"));
+        assert!(cascade_has_css_property(
+            cascade,
+            ".grid-3",
+            "grid-template-columns"
+        ));
+        assert!(cascade_has_css_property(cascade, ".grid-3", "gap"));
+        assert!(cascade_has_css_property(cascade, ".eyebrow", "width"));
+        assert!(cascade_has_css_property(
+            cascade,
+            ".site-header",
+            "background"
+        ));
+
+        let index = first
+            .model
+            .components
+            .iter()
+            .find(|component| component.id == "index.html#document")
+            .expect("index document");
+        fn collect_stats(
+            node: &m::Node,
+            lit_classes: &mut usize,
+            opaque_classes: &mut usize,
+            imgs: &mut usize,
+            asset_imgs: &mut usize,
+            opaque_hrefs: &mut usize,
+        ) {
+            let m::Node::Element(element) = node else {
+                return;
+            };
+            match element.props.get("class") {
+                Some(m::Expr::Literal { .. }) => *lit_classes += 1,
+                Some(m::Expr::Opaque { .. }) => *opaque_classes += 1,
+                _ => {}
+            }
+            if element.tag == "img" {
+                *imgs += 1;
+                if element
+                    .props
+                    .get("assetSrc")
+                    .and_then(literal_str)
+                    .is_some_and(|asset| asset.starts_with("asset-"))
+                {
+                    *asset_imgs += 1;
+                }
+            }
+            if element.tag == "a"
+                && matches!(element.props.get("href"), Some(m::Expr::Opaque { .. }))
+            {
+                *opaque_hrefs += 1;
+            }
+            for child in &element.children {
+                collect_stats(
+                    child,
+                    lit_classes,
+                    opaque_classes,
+                    imgs,
+                    asset_imgs,
+                    opaque_hrefs,
+                );
+            }
+        }
+        let (mut lit_classes, mut opaque_classes, mut imgs, mut asset_imgs, mut opaque_hrefs) =
+            (0, 0, 0, 0, 0);
+        collect_stats(
+            &index.root,
+            &mut lit_classes,
+            &mut opaque_classes,
+            &mut imgs,
+            &mut asset_imgs,
+            &mut opaque_hrefs,
+        );
+        assert!(
+            lit_classes >= 150,
+            "expected proven classes on site/index.html, got {lit_classes}"
+        );
+        assert_eq!(
+            opaque_classes, 0,
+            "no class on site/index.html should be falsely tainted"
+        );
+        assert!(
+            imgs >= 6,
+            "expected local showcase images on site/index.html, got {imgs}"
+        );
+        assert_eq!(
+            asset_imgs, imgs,
+            "every local <img> on site/index.html must resolve assetSrc"
+        );
+        assert_eq!(
+            first.assets.len(),
+            imgs,
+            "every resolved <img> on site/index.html must be recorded in extraction.assets"
+        );
+        assert_eq!(
+            opaque_hrefs, 2,
+            "only the two matchMedia-dependent demo links should keep opaque href"
+        );
     }
 }

@@ -52,7 +52,7 @@ jobs:
       - run: npm run check:deps
       - run: npm ci
       - run: npm run check:style
-      - run: node --test scripts/viewer-coverage.test.mts scripts/install-viewer.test.mts scripts/pr-verification-policy.test.mts
+      - run: node --test scripts/viewer-coverage.test.mts scripts/install-viewer.test.mts scripts/pr-verification-policy.test.mts scripts/generate-homebrew-formula.test.mts
       - run: node scripts/support-matrix.mts --check
       - name: Validate the versioned source model
         run: npm run check:source-model

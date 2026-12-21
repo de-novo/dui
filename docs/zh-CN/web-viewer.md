@@ -1,5 +1,6 @@
 # Web 查看器架构
 > 2026-12-21：英文版新增 GPUI 查看器交互式画布切换说明（声明状态、槽位值、列表数量 `0`/`1`/`many` 及基于 schema 的确定性 mock 项生成、未证明类型保留占位符）与已保存值集合（Web 端 `localStorage`、桌面端本地 JSON 持久化及 `data-dui-gpui` 状态暴露，#359）。本译文尚未同步。
+> 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单与显式 `--capture`/`--url`/`--build-dir`/`dui.json` Web 配置集成说明（`screenDiscovery.mode: "route-inventory+links"`）：复用具体路由而非仅从根页爬取链接，将可证明的静态导航（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、声明重定向）提取为带源位置证据的 `linksTo`/`redirectsTo` 边（包含 `layoutChain`），并将动态、参数化或仅脚本导航（`goto(...)`、`router.navigate(...)` 等）明确保留在 `unresolvedRelations` 中（#877）。本译文尚未同步。
 > 2026-12-21：英文版 Reference comparison provenance 小节新增可选 Chrome 参考捕获的确定性环境注入（`fixedNow`、`seed`、`locale`、`timezone`、`Accept-Language` 以及浏览器 `uiLanguage`/`fontMinimums` 记录并传递给 `dui expand`）、旧版未播种参考中时钟或随机数依赖行的 `unverified`（`legacy-unseeded-reference`）排除计数与重新捕获命令（#998）。本译文尚未同步。
 > 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
 > 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
@@ -50,6 +51,8 @@
 在桌面端，`dui desktop`（`apps/desktop`）使用共享 `dui-layout` 多根几何与 GPUI 绘制器渲染 `expanded-model.json`，缺少展开模型时回退到 `source-model.json`。捕获 PNG 仅作为可选验证证据保留。
 
 GPUI 客户端读取 `/archive/runs.json` 数组。每个条目包含稳定的运行键、项目名、版本以及指向 `<key>/graph.json` 的相对 `archive` 路径。图中的 `expandedModel`、`sourceModel` 和可选 `sourceInputs` 在 `/archive/<key>/` 下解析。既有的 `?run=<key>` 与 `/archive/r/<key>/` 归档路由仍然可用。
+
+为保持初始归档加载轻量化，`dui open` 会在所提供的 `graph.json` 的 `cells[]` 中省略体积较大的内联 `renderTree` 数组，将链接锚点几何信息（`href` 与 `rect`）以内联 `linkAnchors` 保留，并在包含渲染树的每个格子上记录 `renderTreePath`（`render-trees/<index>.json`）和 `renderTreeCount`。服务器通过 `/archive/<key>/render-trees/<index>.json`, `/archive/r/<key>/render-trees/<index>.json`, `/archive/render-trees/<index>.json` 提供每个格子的渲染树。显式指定运行键时可使用不可变缓存。默认运行可能改变，因此其别名使用 `Cache-Control: no-store`。GPUI 尚未获取这些渲染树，首张卡片的显示时间也尚未测量。当客户端在 `Accept-Encoding` 中声明支持 `gzip`（且未以 `q=0` 拒绝）时，查看器会对至少 512 字节的 JSON、HTML、JavaScript、CSS、WebAssembly 和 SVG 响应启用压缩，并返回 `Content-Encoding: gzip` 与 `Vary: Accept-Encoding`。仍保留内联 `renderTree` 的静态 Pages 归档继续保持兼容。
 
 对于已保存的项目，清单中的 `comments` 成员解析为 `<key>/comments.json`。当按时间戳保存的多份报告属于同一项目时，`diffWith` 指向前一份报告的键。服务器将这些相对评审成员重定向到 `/api/comments?run=<key>` 和 `/api/diff?before=<before>&after=<key>&pixels=0`。检查器将两者作为可选证据读取。静态 Pages 直接读取导出的文件，不需要回环 API。相同条目带有 `"writableComments": true`。仅对这些运行，GPUI 的 Comments 标签页提供原生评论框，并通过 `POST /api/comments` 支持解决和重新打开。标签页可见时，查看器轮询 `/archive/runs.json` 和当前运行的评论，运行列表变化时提供 `Archive updated · Reload`。`?compare=<beforeKey>` 会请求 `/api/diff?before=<beforeKey>&after=<activeKey>&pixels=0` 并打开 Diff 标签页（[约定](render-gpui.md#deep-links-and-live-comments)）。
 

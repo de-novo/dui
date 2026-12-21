@@ -59,11 +59,25 @@ fn app_root(project: &Path) -> Result<PathBuf, String> {
     Ok(selected)
 }
 
+fn layout_file_in_dir(project: &Path, dir: &str) -> Option<String> {
+    for ext in dui_core::nextjs::APP_ROUTER_EXTENSIONS {
+        let candidate = format!("{dir}/layout.{ext}");
+        let path = project.join(&candidate);
+        if path.is_file() && !path.is_symlink() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
 fn layout_chain(project: &Path, page_file: &str, app: &Path) -> Vec<String> {
     let Some(root) = project.canonicalize().ok() else {
         return Vec::new();
     };
-    let Some(prefix) = app.strip_prefix(root).ok() else {
+    let Some(selected) = app.canonicalize().ok() else {
+        return Vec::new();
+    };
+    let Some(prefix) = selected.strip_prefix(&root).ok() else {
         return Vec::new();
     };
     let Some(relative) = Path::new(page_file)
@@ -90,25 +104,27 @@ fn layout_chain(project: &Path, page_file: &str, app: &Path) -> Vec<String> {
         dirs.push(current.clone());
     }
     dirs.into_iter()
-        .map(|dir| format!("{dir}/layout.tsx"))
-        .filter(|file| project.join(file).is_file())
+        .filter_map(|dir| layout_file_in_dir(project, &dir))
         .collect()
 }
 
-fn route_entries(
+fn route_entries_for_app(
     project: &Path,
+    app: &Path,
     routes: &[NextAppRoute],
 ) -> (Vec<PathBuf>, BTreeMap<String, Vec<String>>) {
     let mut entries = BTreeSet::new();
     let mut chains = BTreeMap::new();
-    let Ok(app) = app_root(project) else {
-        return (Vec::new(), chains);
-    };
     for route in routes {
-        if !route.file.ends_with(".tsx") || chains.contains_key(&route.file) {
+        let file_name = Path::new(&route.file)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
+        if !dui_core::nextjs::is_app_router_page_file(file_name) || chains.contains_key(&route.file)
+        {
             continue;
         }
-        let layouts = layout_chain(project, &route.file, &app);
+        let layouts = layout_chain(project, &route.file, app);
         for file in layouts.iter().chain(std::iter::once(&route.file)) {
             entries.insert(file.clone());
         }
@@ -123,23 +139,50 @@ fn route_entries(
     (entries.into_iter().map(PathBuf::from).collect(), chains)
 }
 
-fn default_component_id(
+fn route_entries(
+    project: &Path,
+    routes: &[NextAppRoute],
+) -> (Vec<PathBuf>, BTreeMap<String, Vec<String>>) {
+    let Ok(app) = app_root(project) else {
+        return (Vec::new(), BTreeMap::new());
+    };
+    route_entries_for_app(project, &app, routes)
+}
+
+enum DefaultPageResolution {
+    Component(String),
+    Redirect(dui_lang_typescript::ModuleDefaultRedirect),
+    NonRenderable,
+}
+
+fn resolve_default_page(
     model: &sm::SourceModel,
     defaults: &dui_lang_typescript::ModuleDefaultExports,
     file: &str,
-) -> Result<Option<String>, sm::Diagnostic> {
+) -> Result<DefaultPageResolution, sm::Diagnostic> {
     match defaults.get(file) {
         Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
             file,
             name,
             renderable: true,
+            ..
         }) => {
             let id = format!("{file}#{name}");
-            Ok(model.component(&id).is_some().then_some(id))
+            Ok(model
+                .component(&id)
+                .map(|_| DefaultPageResolution::Component(id))
+                .unwrap_or(DefaultPageResolution::NonRenderable))
         }
         Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
-            renderable: false, ..
-        }) => Ok(None),
+            renderable: false,
+            redirect: Some(redirect),
+            ..
+        }) => Ok(DefaultPageResolution::Redirect(redirect.clone())),
+        Some(dui_lang_typescript::ModuleDefaultExport::Resolved {
+            renderable: false,
+            redirect: None,
+            ..
+        }) => Ok(DefaultPageResolution::NonRenderable),
         Some(dui_lang_typescript::ModuleDefaultExport::Unresolved { reason, location }) => {
             Err(sm::Diagnostic {
                 code: "unresolved-default-export".into(),
@@ -152,6 +195,17 @@ fn default_component_id(
             message: format!("{file}: parsed module export evidence is missing"),
             location: None,
         }),
+    }
+}
+
+fn default_component_id(
+    model: &sm::SourceModel,
+    defaults: &dui_lang_typescript::ModuleDefaultExports,
+    file: &str,
+) -> Result<Option<String>, sm::Diagnostic> {
+    match resolve_default_page(model, defaults, file)? {
+        DefaultPageResolution::Component(id) => Ok(Some(id)),
+        DefaultPageResolution::Redirect(_) | DefaultPageResolution::NonRenderable => Ok(None),
     }
 }
 
@@ -213,9 +267,21 @@ fn copy_screen_style_evidence(
 }
 
 /// Attach Next.js App Router page modules and their nested layout chain as explicit route screens.
+/// Redirect-only page entries are recorded as `RedirectEdge` declarations rather than screens.
 /// Unsupported default-export shapes simply produce no composed route rather than invented UI.
 pub(crate) fn attach_route_model(
     project: &Path,
+    model: sm::SourceModel,
+    routes: &[NextAppRoute],
+    default_exports: &dui_lang_typescript::ModuleDefaultExports,
+) -> Result<sm::SourceModel, String> {
+    let app = app_root(project)?;
+    attach_route_model_for_app(project, &app, model, routes, default_exports)
+}
+
+pub(crate) fn attach_route_model_for_app(
+    project: &Path,
+    app: &Path,
     mut model: sm::SourceModel,
     routes: &[NextAppRoute],
     default_exports: &dui_lang_typescript::ModuleDefaultExports,
@@ -232,11 +298,72 @@ pub(crate) fn attach_route_model(
     // component() uses sorted IDs. Keep synthetic roots separate until every
     // page (including repeated instances of the same page) has been resolved.
     let mut route_components = Vec::new();
-    let (_, chains) = route_entries(project, routes);
+    let mut seen_screens = BTreeSet::new();
+    let mut seen_redirects = BTreeSet::new();
+    let (_, chains) = route_entries_for_app(project, app, routes);
     for route in routes {
-        let page = match default_component_id(&model, default_exports, &route.file) {
-            Ok(Some(page)) => page,
-            Ok(None) => {
+        let page = match resolve_default_page(&model, default_exports, &route.file) {
+            Ok(DefaultPageResolution::Component(page)) => page,
+            Ok(DefaultPageResolution::Redirect(redirect)) => {
+                let (to, evidence, location) = match redirect {
+                    dui_lang_typescript::ModuleDefaultRedirect::Route {
+                        route: target,
+                        evidence,
+                        location,
+                    } => (
+                        sm::RedirectTarget::Route { route: target },
+                        evidence,
+                        location,
+                    ),
+                    dui_lang_typescript::ModuleDefaultRedirect::Unresolved {
+                        reason,
+                        evidence,
+                        location,
+                    } => (
+                        sm::RedirectTarget::Unresolved { reason },
+                        evidence,
+                        location,
+                    ),
+                };
+                if route.is_dynamic {
+                    push_unique_diagnostic(
+                        &mut model,
+                        sm::Diagnostic {
+                            code: "dynamic-redirect-page".into(),
+                            message: format!(
+                                "{}: dynamic route template {} redirects via {evidence}; concrete redirect source paths are not invented",
+                                route.file, route.path
+                            ),
+                            location: Some(location),
+                        },
+                    );
+                    continue;
+                }
+                let redirect_id = format!("redirect:{}", route.path);
+                if !seen_redirects.insert(redirect_id.clone())
+                    || seen_screens.contains(&format!("route:{}", route.path))
+                {
+                    push_unique_diagnostic(
+                        &mut model,
+                        sm::Diagnostic {
+                            code: "duplicate-route".into(),
+                            message: route.path.clone(),
+                            location: Some(location),
+                        },
+                    );
+                    continue;
+                }
+                model.redirect_edges.push(sm::RedirectEdge {
+                    id: redirect_id,
+                    from: route.path.clone(),
+                    to,
+                    origin: sm::Origin::Syntax,
+                    evidence,
+                    location,
+                });
+                continue;
+            }
+            Ok(DefaultPageResolution::NonRenderable) => {
                 push_unique_diagnostic(
                     &mut model,
                     sm::Diagnostic {
@@ -252,10 +379,25 @@ pub(crate) fn attach_route_model(
                 continue;
             }
         };
-        let mut chain = Vec::new();
+        let screen_id = format!("route:{}", route.path);
+        if !seen_screens.insert(screen_id.clone())
+            || seen_redirects.contains(&format!("redirect:{}", route.path))
+        {
+            let location = model.component(&page).map(|c| c.location.clone());
+            push_unique_diagnostic(
+                &mut model,
+                sm::Diagnostic {
+                    code: "duplicate-route".into(),
+                    message: route.path.clone(),
+                    location,
+                },
+            );
+            continue;
+        }
+        let mut layout_ids = Vec::new();
         for layout in chains.get(&route.file).into_iter().flatten() {
             match default_component_id(&model, default_exports, layout) {
-                Ok(Some(component)) => chain.push(component),
+                Ok(Some(component)) => layout_ids.push(component),
                 Ok(None) => push_unique_diagnostic(
                     &mut model,
                     sm::Diagnostic {
@@ -267,6 +409,7 @@ pub(crate) fn attach_route_model(
                 Err(diagnostic) => push_unique_diagnostic(&mut model, diagnostic),
             }
         }
+        let mut chain = layout_ids.clone();
         chain.push(page.clone());
         let (page_name, page_location) = model
             .component(&page)
@@ -281,14 +424,13 @@ pub(crate) fn attach_route_model(
             slots: vec![],
             root,
         });
-        let screen_id = format!("route:{}", route.path);
         model.screens.push(sm::Screen {
             route_template: route.is_dynamic.then(|| route.path.clone()),
             id: screen_id.clone(),
             name: page_name,
             route: (!route.is_dynamic).then(|| route.path.clone()),
             component: component_id,
-            layout_chain: Vec::new(),
+            layout_chain: layout_ids,
             origin: sm::Origin::Syntax,
             location: page_location,
         });
@@ -305,21 +447,33 @@ pub(crate) fn attach_route_model(
             );
         }
     }
+    let concrete_screens: BTreeMap<&str, String> = model
+        .screens
+        .iter()
+        .filter_map(|screen| {
+            screen
+                .route
+                .as_deref()
+                .map(|route| (sm::normalize_route(route), screen.id.clone()))
+        })
+        .collect();
     for edge in &mut model.edges {
         if let sm::EdgeTarget::Route { route } = &edge.to
-            && model
-                .screens
-                .iter()
-                .any(|screen| screen.route.as_ref() == Some(route))
+            && let Some(screen) = concrete_screens.get(sm::normalize_route(route))
         {
             edge.to = sm::EdgeTarget::Screen {
-                screen: format!("route:{route}"),
+                screen: screen.clone(),
             };
         }
     }
     model.components.extend(route_components);
     model.components.sort_by(|a, b| a.id.cmp(&b.id));
     model.screens.sort_by(|a, b| a.id.cmp(&b.id));
+    model.edges.sort_by(|a, b| a.id.cmp(&b.id));
+    model.redirect_edges.sort_by(|a, b| a.id.cmp(&b.id));
+    model
+        .diagnostics
+        .sort_by(|a, b| a.code.cmp(&b.code).then(a.message.cmp(&b.message)));
     dui_lang_typescript::attach_next_display_styles(project, &mut model);
     sm::validate(&model).map_err(|errs| format!("invalid Next.js route source model: {errs:?}"))?;
     Ok(model)
@@ -392,13 +546,15 @@ fn merge_model_nodes(graph_nodes: &mut Vec<Value>, projected: Vec<Value>) {
 }
 
 fn merge_model_edges(graph_edges: &mut Vec<Value>, projected: Vec<Value>) {
-    graph_edges.retain(|edge| edge.get("modelEdge").is_none());
+    graph_edges
+        .retain(|edge| edge.get("modelEdge").is_none() && edge.get("modelRedirect").is_none());
     for edge in projected {
         let duplicate = graph_edges.iter().any(|existing| {
             existing["source"] == edge["source"]
                 && existing["target"] == edge["target"]
                 && existing["kind"] == edge["kind"]
-                && existing.get("modelEdge").is_some() == edge.get("modelEdge").is_some()
+                && existing.get("modelEdge") == edge.get("modelEdge")
+                && existing.get("modelRedirect") == edge.get("modelRedirect")
         });
         if !duplicate {
             graph_edges.push(edge);
@@ -412,7 +568,20 @@ pub(crate) fn merge_projected_graph(
     model: &sm::SourceModel,
 ) -> (Vec<Value>, Vec<Value>) {
     let projection = crate::tsx_map::project_model(model);
-    let mut nodes = nodes.to_vec();
+    let redirect_node_ids: BTreeSet<String> = model
+        .redirect_edges
+        .iter()
+        .map(|edge| format!("route:{}", edge.from))
+        .collect();
+    let mut nodes: Vec<Value> = nodes
+        .iter()
+        .filter(|node| {
+            node["id"]
+                .as_str()
+                .is_none_or(|id| !redirect_node_ids.contains(id))
+        })
+        .cloned()
+        .collect();
     let mut edges = edges.to_vec();
     merge_model_nodes(&mut nodes, projection.nodes);
     merge_model_edges(&mut edges, projection.edges);
@@ -738,12 +907,25 @@ fn integrate_archive_model(
     if out.join(crate::source_inputs::ARCHIVE_FILE).is_file() {
         graph["sourceInputs"] = json!(crate::source_inputs::ARCHIVE_FILE);
     }
+    let projection = crate::tsx_map::project_model(&model);
     graph["screenDiscovery"] = report["screenDiscovery"].clone();
-    graph["screenDiscovery"]["sourceModel"] = json!({
+    let mut source_model_discovery = json!({
         "kind":"next-app-router",
         "declared":model.screens.len(),
+        "resolvedRelations":projection.discovery["resolvedRelations"],
+        "unresolvedRelations":projection.discovery["unresolvedRelations"],
         "diagnostics":model.diagnostics,
     });
+    if let Some(redirects) = projection.discovery.get("redirects") {
+        source_model_discovery["redirects"] = redirects.clone();
+    }
+    if let Some(templates) = projection.discovery.get("routeTemplates") {
+        source_model_discovery["routeTemplates"] = templates.clone();
+    }
+    if let Some(concrete) = projection.discovery.get("concreteRoutes") {
+        source_model_discovery["concreteRoutes"] = concrete.clone();
+    }
+    graph["screenDiscovery"]["sourceModel"] = source_model_discovery;
     report["screenDiscovery"] = graph["screenDiscovery"].clone();
     report["sourceModel"] = graph["sourceModel"].clone();
     report["sourceEntries"] = graph["sourceEntries"].clone();
@@ -787,58 +969,126 @@ pub(crate) fn discover_app_routes(project: &Path) -> Vec<NextAppRoute> {
     app_root(project).map_or_else(|_| Vec::new(), |app| discover_in_app(project, &app))
 }
 
-fn discover_in_app(project: &Path, app: &Path) -> Vec<NextAppRoute> {
-    let Ok(project_root) = project.canonicalize() else {
+pub(crate) struct LayoutAppDiscovery {
+    pub app_dir: PathBuf,
+    pub routes: Vec<NextAppRoute>,
+    pub entries: Vec<PathBuf>,
+}
+
+pub(crate) fn discover_for_layout_entry(
+    project_dir: &Path,
+    source_root: &Path,
+    member_entry: &str,
+) -> Option<LayoutAppDiscovery> {
+    let (app_subpath, router_subpath) =
+        dui_core::nextjs::parse_app_router_root_layout(member_entry)?;
+    let app_dir = if app_subpath.is_empty() {
+        project_dir.to_path_buf()
+    } else {
+        project_dir.join(&app_subpath)
+    };
+    let router_dir = project_dir.join(&router_subpath);
+    let routes = discover_in_router_dir(source_root, &app_dir, &router_dir);
+    if routes.is_empty() {
+        return None;
+    }
+    let (entries, _) = route_entries_for_app(source_root, &app_dir, &routes);
+    if entries.is_empty() {
+        return None;
+    }
+    Some(LayoutAppDiscovery {
+        app_dir,
+        routes,
+        entries,
+    })
+}
+
+pub(crate) fn discover_root_layout_entry(project: &Path) -> Option<PathBuf> {
+    let root = project.canonicalize().ok()?;
+    for router_dir_name in ["app", "src/app"] {
+        let router_dir = root.join(router_dir_name);
+        if !router_dir.is_dir() {
+            continue;
+        }
+        let Ok(canonical_router) = router_dir.canonicalize() else {
+            continue;
+        };
+        if !canonical_router.starts_with(&root) {
+            continue;
+        }
+        let Some(layout_rel) = layout_file_in_dir(&root, router_dir_name) else {
+            continue;
+        };
+        let routes = discover_in_router_dir(&root, &root, &router_dir);
+        if !routes.is_empty() {
+            return Some(PathBuf::from(layout_rel));
+        }
+    }
+    None
+}
+
+fn discover_in_router_dir(source_root: &Path, app: &Path, router_dir: &Path) -> Vec<NextAppRoute> {
+    let Ok(project_root) = source_root.canonicalize() else {
         return Vec::new();
     };
     let Ok(selected) = app.canonicalize() else {
         return Vec::new();
     };
+    if !selected.starts_with(&project_root) || !router_dir.is_dir() {
+        return Vec::new();
+    }
+    // Nested symlinks are skipped below. This initial directory is enqueued
+    // first, so a link that resolves outside the selection must not be walked.
+    let Ok(canonical) = router_dir.canonicalize() else {
+        return Vec::new();
+    };
+    if !canonical.starts_with(&selected) {
+        return Vec::new();
+    }
     let mut routes = Vec::new();
-    for candidate in ["app", "src/app"] {
-        let dir = app.join(candidate);
-        if !dir.is_dir() {
-            continue;
-        }
-        // Nested symlinks are skipped below. This initial directory is enqueued
-        // first, so a link that resolves outside the selection must not be walked.
-        let Ok(canonical) = dir.canonicalize() else {
+    let mut stack = vec![router_dir.to_path_buf()];
+    while let Some(cur) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&cur) else {
             continue;
         };
-        if !canonical.starts_with(&selected) {
-            continue;
-        }
-        let mut stack = vec![dir];
-        while let Some(cur) = stack.pop() {
-            let Ok(entries) = fs::read_dir(&cur) else {
+        let mut children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
+        children.sort();
+        for path in children {
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if name.starts_with('.') || name == "node_modules" {
                 continue;
-            };
-            let mut children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
-            children.sort();
-            for path in children {
-                let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                if name.starts_with('.') || name == "node_modules" {
-                    continue;
-                }
-                if path.is_symlink() {
-                    continue;
-                }
-                if path.is_dir() {
-                    stack.push(path);
-                } else if path.is_file()
-                    && let Ok(rel) = path.strip_prefix(app)
+            }
+            if path.is_symlink() {
+                continue;
+            }
+            if path.is_dir() {
+                stack.push(path);
+            } else if path.is_file()
+                && let Ok(rel) = path.strip_prefix(&selected)
+            {
+                let rel_str = rel.to_string_lossy().replace('\\', "/");
+                if let Ok(source) = fs::read_to_string(&path)
+                    && let Some(mut route) = build_next_route(&rel_str, &source)
+                    && let Ok(workspace_file) = path.strip_prefix(&project_root)
                 {
-                    let rel_str = rel.to_string_lossy().replace('\\', "/");
-                    if let Ok(source) = fs::read_to_string(&path)
-                        && let Some(mut route) = build_next_route(&rel_str, &source)
-                        && let Ok(workspace_file) = path.strip_prefix(&project_root)
-                    {
-                        route.file = workspace_file.to_string_lossy().replace('\\', "/");
-                        routes.push(route);
-                    }
+                    route.file = workspace_file.to_string_lossy().replace('\\', "/");
+                    routes.push(route);
                 }
             }
         }
+    }
+    routes.sort_by(|a, b| a.path.cmp(&b.path).then(a.file.cmp(&b.file)));
+    routes
+}
+
+fn discover_in_app(project: &Path, app: &Path) -> Vec<NextAppRoute> {
+    let Ok(selected) = app.canonicalize() else {
+        return Vec::new();
+    };
+    let mut routes = Vec::new();
+    for candidate in ["app", "src/app"] {
+        let dir = selected.join(candidate);
+        routes.extend(discover_in_router_dir(project, &selected, &dir));
     }
     routes.sort_by(|a, b| a.path.cmp(&b.path).then(a.file.cmp(&b.file)));
     routes
@@ -984,6 +1234,21 @@ impl SurfaceAdapter for NextJsWebSurface {
         };
         let facts = analysis::analyze_with_oracle(self.oracle(), project, spec)?;
 
+        let mut source_discovery_notes = json!({});
+        let extracted = extract_inventory(project, &inventory.routes, &mut source_discovery_notes);
+        let redirect_routes: BTreeSet<String> = extracted
+            .as_ref()
+            .ok()
+            .and_then(|opt| opt.as_ref())
+            .map(|(model, _)| {
+                model
+                    .redirect_edges
+                    .iter()
+                    .map(|edge| edge.from.clone())
+                    .collect()
+            })
+            .unwrap_or_default();
+
         let mut effective_spec = manifest_spec;
         let locale_evidence = analysis::resolve_locales(&effective_spec, Some(&inventory.app));
         analysis::plan_routes(
@@ -991,7 +1256,7 @@ impl SurfaceAdapter for NextJsWebSurface {
             inventory
                 .declared
                 .iter()
-                .filter(|r| !r.is_dynamic)
+                .filter(|r| !r.is_dynamic && !redirect_routes.contains(&r.path))
                 .map(|r| r.path.as_str()),
             &inventory.states,
             &locale_evidence.0,
@@ -1035,7 +1300,14 @@ impl SurfaceAdapter for NextJsWebSurface {
             obj.insert("serverComponentBoundaries".into(), json!(server_boundaries));
         }
         inventory.record(&mut report["screenDiscovery"]);
-        match extract_inventory(project, &inventory.routes, &mut report["screenDiscovery"]) {
+        if let Some(notes) = source_discovery_notes.as_object()
+            && let Some(target) = report["screenDiscovery"].as_object_mut()
+        {
+            for (key, value) in notes {
+                target.insert(key.clone(), value.clone());
+            }
+        }
+        match extracted {
             Ok(Some((model, entries))) => {
                 if let Err(error) =
                     integrate_archive_model(&mut report, project, out, model, &entries)
@@ -1218,5 +1490,189 @@ mod workspace_route_tests {
         assert_eq!(routes.len(), 1);
         assert_eq!(routes[0].path, "/orders");
         assert_eq!(routes[0].file, "products/library/src/app/orders/page.tsx");
+    }
+
+    #[test]
+    fn app_router_source_model_records_layout_chain_redirects_templates_and_shared_links() {
+        let tmp = tempfile::tempdir().expect("workspace");
+        let root = tmp.path();
+        let write = |file: &str, source: &str| {
+            let path = root.join(file);
+            fs::create_dir_all(path.parent().expect("parent")).expect("dirs");
+            fs::write(path, source).expect("source");
+        };
+        write(
+            "src/app/layout.tsx",
+            r#"import Link from "next/link";
+export default function RootLayout({ children }) {
+  return (
+    <div>
+      <nav>
+        <Link href="/dashboard">Dashboard</Link>
+        <Link href="/pricing">Pricing</Link>
+      </nav>
+      {children}
+    </div>
+  );
+}
+"#,
+        );
+        write(
+            "src/app/page.tsx",
+            r#"import { redirect } from "next/navigation";
+export default function Home() {
+  redirect("/dashboard");
+}
+"#,
+        );
+        write(
+            "src/app/(marketing)/layout.jsx",
+            r#"import Link from "next/link";
+export default function MarketingLayout({ children }) {
+  return (
+    <section>
+      <Link href="/about">About</Link>
+      {children}
+    </section>
+  );
+}
+"#,
+        );
+        write(
+            "src/app/(marketing)/pricing/page.tsx",
+            r#"import Link from "next/link";
+export default function PricingPage({ id }: { id: string }) {
+  return (
+    <main>
+      <a href="/dashboard">Go</a>
+      <Link href={`/orders/${id}`}>Order</Link>
+    </main>
+  );
+}
+"#,
+        );
+        write(
+            "src/app/(marketing)/about/page.tsx",
+            "export default function AboutPage() { return <main>About</main>; }\n",
+        );
+        write(
+            "src/app/dashboard/page.tsx",
+            "export default function DashboardPage() { return <main>Dashboard</main>; }\n",
+        );
+        write(
+            "src/app/orders/[id]/page.tsx",
+            "export default function OrderPage() { return <main>Order</main>; }\n",
+        );
+        write(
+            "src/app/docs/[...slug]/page.tsx",
+            "export default function DocsPage() { return <main>Docs</main>; }\n",
+        );
+        write(
+            "src/app/help/[[...slug]]/page.tsx",
+            "export default function HelpPage() { return <main>Help</main>; }\n",
+        );
+        write(
+            "src/app/_components/page.tsx",
+            "export default function PrivatePage() { return <main>Private</main>; }\n",
+        );
+        write(
+            "src/app/@modal/login/page.tsx",
+            "export default function ModalLogin() { return <main>Modal</main>; }\n",
+        );
+
+        let (model, _) = extracted_route_model(root)
+            .expect("extract")
+            .expect("entry model");
+
+        let screen_ids: Vec<&str> = model.screens.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(
+            screen_ids,
+            [
+                "route:/about",
+                "route:/dashboard",
+                "route:/docs/*slug",
+                "route:/help/*slug?",
+                "route:/orders/:id",
+                "route:/pricing",
+            ]
+        );
+
+        let pricing = model
+            .screens
+            .iter()
+            .find(|s| s.id == "route:/pricing")
+            .expect("pricing screen");
+        assert_eq!(pricing.route.as_deref(), Some("/pricing"));
+        assert_eq!(pricing.route_template, None);
+        assert_eq!(
+            pricing.layout_chain,
+            [
+                "src/app/layout.tsx#RootLayout",
+                "src/app/(marketing)/layout.jsx#MarketingLayout",
+            ]
+        );
+
+        let dashboard = model
+            .screens
+            .iter()
+            .find(|s| s.id == "route:/dashboard")
+            .expect("dashboard screen");
+        assert_eq!(dashboard.layout_chain, ["src/app/layout.tsx#RootLayout"]);
+
+        let order = model
+            .screens
+            .iter()
+            .find(|s| s.id == "route:/orders/:id")
+            .expect("order template");
+        assert_eq!(order.route, None);
+        assert_eq!(order.route_template.as_deref(), Some("/orders/:id"));
+
+        let docs = model
+            .screens
+            .iter()
+            .find(|s| s.id == "route:/docs/*slug")
+            .expect("docs template");
+        assert_eq!(docs.route, None);
+        assert_eq!(docs.route_template.as_deref(), Some("/docs/*slug"));
+
+        assert_eq!(model.redirect_edges.len(), 1);
+        assert_eq!(model.redirect_edges[0].id, "redirect:/");
+        assert_eq!(model.redirect_edges[0].from, "/");
+        assert_eq!(
+            model.redirect_edges[0].to,
+            sm::RedirectTarget::Route {
+                route: "/dashboard".into(),
+            }
+        );
+
+        let screen_edges = model.screen_edges();
+        let edge_by_id: BTreeMap<&str, &sm::Edge> =
+            model.edges.iter().map(|e| (e.id.as_str(), e)).collect();
+        let targets_for = |screen_id: &str| -> BTreeSet<String> {
+            screen_edges
+                .iter()
+                .filter(|rel| rel.from == screen_id)
+                .filter_map(|rel| match &edge_by_id[rel.edge.as_str()].to {
+                    sm::EdgeTarget::Screen { screen } => Some(screen.clone()),
+                    sm::EdgeTarget::Route { .. } | sm::EdgeTarget::Opaque { .. } => None,
+                })
+                .collect()
+        };
+        assert!(targets_for("route:/pricing").contains("route:/about"));
+        assert!(targets_for("route:/pricing").contains("route:/dashboard"));
+        assert!(targets_for("route:/about").contains("route:/dashboard"));
+        assert!(!targets_for("route:/dashboard").contains("route:/about"));
+        assert!(targets_for("route:/dashboard").contains("route:/pricing"));
+
+        let pricing_opaque = screen_edges
+            .iter()
+            .filter(|rel| rel.from == "route:/pricing")
+            .any(|rel| {
+                matches!(
+                    edge_by_id[rel.edge.as_str()].to,
+                    sm::EdgeTarget::Opaque { .. }
+                )
+            });
+        assert!(pricing_opaque);
     }
 }

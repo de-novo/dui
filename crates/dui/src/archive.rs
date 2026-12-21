@@ -15,7 +15,10 @@ use std::{
 };
 
 pub(crate) enum Capture<'a> {
-    Run { force: bool },
+    Run {
+        force: bool,
+        inventory: Option<&'a crate::route_inventory::RouteInventory>,
+    },
     Replay(&'a Path, Option<u16>),
     Exercise(u16),
 }
@@ -208,7 +211,28 @@ pub(crate) fn capture(
         }
     }
     let result = publish(metadata, |staged| match action {
-        Capture::Run { force } => host::run_with_options(project, manifest, staged, force),
+        Capture::Run { force, inventory } => {
+            let reply = host::run_with_options(project, manifest, staged, force);
+            match (reply, inventory) {
+                (Ok(mut report), Some(inventory)) => {
+                    crate::route_inventory::attach_to_runtime_archive(
+                        staged,
+                        inventory,
+                        &mut report,
+                    )?;
+                    Ok(report)
+                }
+                (Err((5, mut report)), Some(inventory)) => {
+                    crate::route_inventory::attach_to_runtime_archive(
+                        staged,
+                        inventory,
+                        &mut report,
+                    )?;
+                    Err((5, report))
+                }
+                (reply, _) => reply,
+            }
+        }
         Capture::Replay(plan, port) => replay::run(project, manifest, plan, staged, port),
         Capture::Exercise(port) => analysis::exercise(project, manifest, staged, port),
     });

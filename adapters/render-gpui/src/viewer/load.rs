@@ -236,4 +236,37 @@ mod tests {
             assert!(archive.cards.iter().all(|card| card.name == "App"));
         }
     }
+
+    #[test]
+    fn loads_graph_with_ondemand_render_tree_paths_without_eager_fetches() {
+        let mut requests = Vec::new();
+        let archive = gpui::block_on(Archive::load("graph.json", async |path| {
+            requests.push(path.to_owned());
+            match path {
+                "graph.json" => Ok(json!({
+                    "sourceModel": "source-model.json",
+                    "nodes": [{"kind":"screen","label":"/","id":"a","component":"component:App"}],
+                    "edges": [],
+                    "cells": [{
+                        "path": "/",
+                        "width": 1440,
+                        "status": "verified",
+                        "renderTreePath": "render-trees/0.json",
+                        "renderTreeCount": 64,
+                        "linkAnchors": [{"href": "/pricing", "rect": {"x": 20, "y": 12, "width": 96, "height": 32}}]
+                    }]
+                })
+                .to_string()),
+                "expanded-model.json" => Err("404".into()),
+                "source-model.json" => Ok(BASIC.into()),
+                _ => panic!("unexpected member {path}"),
+            }
+        }))
+        .expect("graph with on-demand render tree paths");
+        assert_eq!(
+            requests,
+            ["graph.json", "expanded-model.json", "source-model.json"]
+        );
+        assert_eq!(archive.cards[0].name, "App");
+    }
 }

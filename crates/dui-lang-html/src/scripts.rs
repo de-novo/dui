@@ -33,6 +33,7 @@ pub(crate) enum TextFact {
 pub(crate) struct ScriptFacts {
     pub(crate) attrs: BTreeMap<usize, BTreeMap<String, AttrFact>>,
     pub(crate) text: BTreeMap<usize, TextFact>,
+    pub(crate) changed_sources: BTreeSet<usize>,
     pub(crate) has_unproven_effects: bool,
 }
 
@@ -59,16 +60,115 @@ struct DomState {
 }
 
 #[derive(Clone, Debug)]
+enum SearchParamsData {
+    Known(Vec<(String, String)>),
+    Unknown(String),
+}
+
+#[derive(Clone, Debug)]
+struct UrlData {
+    absolute: Option<url::Url>,
+    params: Rc<RefCell<SearchParamsData>>,
+    hash: Option<String>,
+}
+
+impl UrlData {
+    fn from_absolute(parsed: url::Url) -> Self {
+        let pairs: Vec<(String, String)> = parsed
+            .query_pairs()
+            .map(|(k, v)| (k.into_owned(), v.into_owned()))
+            .collect();
+        let hash = Some(
+            parsed
+                .fragment()
+                .map(|fragment| format!("#{fragment}"))
+                .unwrap_or_default(),
+        );
+        Self {
+            absolute: Some(parsed),
+            params: Rc::new(RefCell::new(SearchParamsData::Known(pairs))),
+            hash,
+        }
+    }
+
+    fn from_relative_to_document_base(raw: &str, base_query_known_empty: bool) -> Option<Self> {
+        let dummy_base = url::Url::parse("https://dui.invalid/dir/page").ok()?;
+        let parsed = dummy_base.join(raw).ok()?;
+        let before_hash = raw.split('#').next().unwrap_or(raw);
+        // RFC 3986 §5.2.2: when the reference carries a non-empty path or explicit query, the
+        // target query is completely independent of the base URL's query.
+        let params = if !before_hash.is_empty() || base_query_known_empty {
+            let pairs: Vec<(String, String)> = parsed
+                .query_pairs()
+                .map(|(k, v)| (k.into_owned(), v.into_owned()))
+                .collect();
+            SearchParamsData::Known(pairs)
+        } else {
+            SearchParamsData::Unknown("query inherits from unproven base URL".into())
+        };
+        let hash = Some(
+            parsed
+                .fragment()
+                .map(|fragment| format!("#{fragment}"))
+                .unwrap_or_default(),
+        );
+        Some(Self {
+            absolute: None,
+            params: Rc::new(RefCell::new(params)),
+            hash,
+        })
+    }
+
+    fn href<'a>(&self) -> V<'a> {
+        let Some(mut parsed) = self.absolute.clone() else {
+            return V::unknown("resolved URL depends on document base URI");
+        };
+        match &*self.params.borrow() {
+            SearchParamsData::Known(pairs) => {
+                if pairs.is_empty() {
+                    parsed.set_query(None);
+                } else {
+                    parsed.query_pairs_mut().clear().extend_pairs(pairs.iter());
+                }
+                V::String(parsed.into())
+            }
+            SearchParamsData::Unknown(reason) => V::unknown(reason.clone()),
+        }
+    }
+
+    fn search<'a>(&self) -> V<'a> {
+        match &*self.params.borrow() {
+            SearchParamsData::Known(pairs) => {
+                if pairs.is_empty() {
+                    V::String(String::new())
+                } else {
+                    let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+                    serializer.extend_pairs(pairs.iter());
+                    V::String(format!("?{}", serializer.finish()))
+                }
+            }
+            SearchParamsData::Unknown(reason) => V::unknown(reason.clone()),
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
 enum Host {
     Document,
+    DocumentBaseUri,
+    DocumentResolvedUrl(String),
     Window,
     LocalStorage,
     Location,
     Navigator,
     Dataset(usize),
     ClassList(usize),
-    UrlSearchParams,
-    Url(String),
+    UrlSearchParams(Rc<RefCell<SearchParamsData>>),
+    Url(Rc<RefCell<UrlData>>),
+    MatchMedia,
+    MediaQueryList(String),
+    EncodeUriComponent,
+    DecodeUriComponent,
     ArrayConstructor,
     ObjectConstructor,
     StringConstructor,
@@ -124,13 +224,36 @@ impl<'a> V<'a> {
             Self::Null => "object",
             Self::Bool(_) => "boolean",
             Self::Number(_) => "number",
-            Self::String(_) => "string",
+            Self::String(_) | Self::Host(Host::DocumentBaseUri | Host::DocumentResolvedUrl(_)) => {
+                "string"
+            }
+            Self::Host(
+                Host::MatchMedia
+                | Host::EncodeUriComponent
+                | Host::DecodeUriComponent
+                | Host::ArrayConstructor
+                | Host::ObjectConstructor
+                | Host::StringConstructor
+                | Host::NumberConstructor
+                | Host::BooleanConstructor,
+            )
+            | Self::Function(_) => "function",
             Self::Object(_)
             | Self::Array(_)
             | Self::Element(_)
             | Self::ElementList(_)
-            | Self::Host(_) => "object",
-            Self::Function(_) => "function",
+            | Self::Host(
+                Host::Document
+                | Host::Window
+                | Host::LocalStorage
+                | Host::Location
+                | Host::Navigator
+                | Host::Dataset(_)
+                | Host::ClassList(_)
+                | Host::UrlSearchParams(_)
+                | Host::Url(_)
+                | Host::MediaQueryList(_),
+            ) => "object",
             Self::Unknown(_) => "unknown",
         }
     }
@@ -359,12 +482,32 @@ fn js_string_value(value: &V<'_>) -> Option<String> {
             }
             Some(parts.join(","))
         }
+        V::Host(Host::DocumentBaseUri | Host::DocumentResolvedUrl(_)) => None,
+        V::Host(Host::Url(url)) => match url.borrow().href() {
+            V::String(text) => Some(text),
+            _ => None,
+        },
+        V::Host(Host::UrlSearchParams(params)) => match &*params.borrow() {
+            SearchParamsData::Known(pairs) => {
+                let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+                serializer.extend_pairs(pairs.iter());
+                Some(serializer.finish())
+            }
+            SearchParamsData::Unknown(_) => None,
+        },
         V::Object(_) | V::Element(_) | V::ElementList(_) | V::Host(_) => {
             Some("[object Object]".into())
         }
         V::Function(_) => Some("function".into()),
         V::Unknown(_) => None,
     }
+}
+
+fn is_unproven_string(value: &V<'_>) -> bool {
+    matches!(
+        value,
+        V::Host(Host::DocumentBaseUri | Host::DocumentResolvedUrl(_))
+    )
 }
 
 fn strict_equal<'x>(left: &V<'x>, right: &V<'x>) -> Option<bool> {
@@ -378,6 +521,7 @@ fn strict_equal<'x>(left: &V<'x>, right: &V<'x>) -> Option<bool> {
         (V::Array(a), V::Array(b)) => Some(Rc::ptr_eq(a, b)),
         (V::Function(a), V::Function(b)) => Some(Rc::ptr_eq(a, b)),
         (V::Unknown(_), _) | (_, V::Unknown(_)) => None,
+        (a, b) if is_unproven_string(a) || is_unproven_string(b) => None,
         _ => Some(false),
     }
 }
@@ -389,6 +533,7 @@ fn loose_equal<'x>(left: &V<'x>, right: &V<'x>) -> Option<bool> {
     match (left, right) {
         (V::Null, V::Undefined) | (V::Undefined, V::Null) => Some(true),
         (V::Unknown(_), _) | (_, V::Unknown(_)) => None,
+        (a, b) if is_unproven_string(a) || is_unproven_string(b) => None,
         _ => Some(false),
     }
 }
@@ -842,6 +987,9 @@ impl<'a> Interpreter<'a> {
             "localStorage" => V::Host(Host::LocalStorage),
             "navigator" => V::Host(Host::Navigator),
             "location" => V::Host(Host::Location),
+            "matchMedia" => V::Host(Host::MatchMedia),
+            "encodeURIComponent" => V::Host(Host::EncodeUriComponent),
+            "decodeURIComponent" => V::Host(Host::DecodeUriComponent),
             "Array" => V::Host(Host::ArrayConstructor),
             "Object" => V::Host(Host::ObjectConstructor),
             "String" => V::Host(Host::StringConstructor),
@@ -898,6 +1046,7 @@ impl<'a> Interpreter<'a> {
                     .map(V::Element)
                     .unwrap_or(V::Null),
                 "hidden" => V::Bool(false),
+                "baseURI" => V::Host(Host::DocumentBaseUri),
                 _ => V::unknown(format!("unsupported document property {property}")),
             },
             V::Host(Host::Window) => match property {
@@ -905,6 +1054,9 @@ impl<'a> Interpreter<'a> {
                 "localStorage" => V::Host(Host::LocalStorage),
                 "navigator" => V::Host(Host::Navigator),
                 "location" => V::Host(Host::Location),
+                "matchMedia" => V::Host(Host::MatchMedia),
+                "encodeURIComponent" => V::Host(Host::EncodeUriComponent),
+                "decodeURIComponent" => V::Host(Host::DecodeUriComponent),
                 _ => V::unknown(format!("unsupported window property {property}")),
             },
             V::Host(Host::Location) => match property {
@@ -921,19 +1073,73 @@ impl<'a> Interpreter<'a> {
             },
             V::Host(Host::Dataset(index)) => {
                 let name = dataset_name(property);
-                self.attr(*index, &name)
-                    .and_then(|value| value.text().map(str::to_owned))
-                    .map(V::String)
-                    .unwrap_or(V::Undefined)
+                match self.attr(*index, &name) {
+                    Some(AttrRuntime::Present(text)) => V::String(text.clone()),
+                    Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+                    Some(AttrRuntime::Absent) | None => V::Undefined,
+                }
             }
-            V::Host(Host::Url(url)) => match property {
-                "href" => V::String(url.clone()),
-                "hash" => V::String(
-                    url.split_once('#')
-                        .map(|(_, hash)| format!("#{hash}"))
-                        .unwrap_or_default(),
-                ),
-                _ => V::unknown(format!("unsupported URL property {property}")),
+            V::Host(Host::Url(url)) => {
+                let data = url.borrow();
+                match property {
+                    "href" => data.href(),
+                    "search" => data.search(),
+                    "searchParams" => V::Host(Host::UrlSearchParams(data.params.clone())),
+                    "hash" => data
+                        .hash
+                        .clone()
+                        .map(V::String)
+                        .unwrap_or_else(|| V::unknown("unproven URL hash")),
+                    "pathname" => data
+                        .absolute
+                        .as_ref()
+                        .map(|parsed| V::String(parsed.path().to_owned()))
+                        .unwrap_or_else(|| {
+                            V::unknown("resolved URL pathname depends on document base URI")
+                        }),
+                    "origin" => data
+                        .absolute
+                        .as_ref()
+                        .map(|parsed| V::String(parsed.origin().ascii_serialization()))
+                        .unwrap_or_else(|| {
+                            V::unknown("resolved URL origin depends on document base URI")
+                        }),
+                    "protocol" => data
+                        .absolute
+                        .as_ref()
+                        .map(|parsed| V::String(format!("{}:", parsed.scheme())))
+                        .unwrap_or_else(|| {
+                            V::unknown("resolved URL protocol depends on document base URI")
+                        }),
+                    "host" => data
+                        .absolute
+                        .as_ref()
+                        .map(|parsed| {
+                            let host = parsed.host_str().unwrap_or_default();
+                            match parsed.port() {
+                                Some(port) => V::String(format!("{host}:{port}")),
+                                None => V::String(host.to_owned()),
+                            }
+                        })
+                        .unwrap_or_else(|| {
+                            V::unknown("resolved URL host depends on document base URI")
+                        }),
+                    "hostname" => data
+                        .absolute
+                        .as_ref()
+                        .map(|parsed| V::String(parsed.host_str().unwrap_or_default().to_owned()))
+                        .unwrap_or_else(|| {
+                            V::unknown("resolved URL hostname depends on document base URI")
+                        }),
+                    _ => V::unknown(format!("unsupported URL property {property}")),
+                }
+            }
+            V::Host(Host::MediaQueryList(query)) => match property {
+                "media" => V::String(query.clone()),
+                "matches" => {
+                    V::unknown("matchMedia().matches depends on the viewport and media environment")
+                }
+                _ => V::unknown(format!("unsupported MediaQueryList property {property}")),
             },
             _ => V::unknown(format!(
                 "unsupported property {property} on {}",
@@ -947,28 +1153,52 @@ impl<'a> Interpreter<'a> {
             "textContent" => V::String(self.element_text(index)),
             "dataset" => V::Host(Host::Dataset(index)),
             "classList" => V::Host(Host::ClassList(index)),
-            "className" => self
-                .attr(index, "class")
-                .and_then(|value| value.text().map(str::to_owned))
-                .map(V::String)
-                .unwrap_or(V::String(String::new())),
-            "lang" | "href" | "alt" | "src" | "id" | "title" | "type" => self
-                .attr(index, property)
-                .and_then(|value| value.text().map(str::to_owned))
-                .map(V::String)
-                .unwrap_or(V::String(String::new())),
+            "className" => match self.attr(index, "class") {
+                Some(AttrRuntime::Present(text)) => V::String(text.clone()),
+                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+                Some(AttrRuntime::Absent) | None => V::String(String::new()),
+            },
+            "href" => match self.attr(index, "href") {
+                Some(AttrRuntime::Present(text)) => {
+                    if url::Url::parse(text).is_ok() {
+                        V::String(text.clone())
+                    } else {
+                        // HTMLHyperlinkElementUtils.href resolves relative URLs against
+                        // document.baseURI; keep the relative reference so `new URL(link.href)`
+                        // can prove RFC 3986 §5.2.2 query/hash parts while base-dependent parts
+                        // stay unresolved.
+                        V::Host(Host::DocumentResolvedUrl(text.clone()))
+                    }
+                }
+                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+                Some(AttrRuntime::Absent) | None => V::String(String::new()),
+            },
+            "lang" | "alt" | "src" | "id" | "title" | "type" => match self.attr(index, property) {
+                Some(AttrRuntime::Present(text)) => V::String(text.clone()),
+                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+                Some(AttrRuntime::Absent) | None => V::String(String::new()),
+            },
+            "tabIndex" => match self.attr(index, "tabindex") {
+                Some(AttrRuntime::Present(text)) => text
+                    .trim()
+                    .parse::<i64>()
+                    .map(|value| V::Number(value as f64))
+                    .unwrap_or_else(|_| V::unknown("non-numeric tabindex attribute")),
+                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+                Some(AttrRuntime::Absent) | None => {
+                    V::unknown("default tabIndex depends on element focusability")
+                }
+            },
             "value" => self.element_value(index),
-            "hash" => {
-                let href = self
-                    .attr(index, "href")
-                    .and_then(|value| value.text().map(str::to_owned))
-                    .unwrap_or_default();
-                V::String(
+            "hash" => match self.attr(index, "href") {
+                Some(AttrRuntime::Present(href)) => V::String(
                     href.split_once('#')
                         .map(|(_, hash)| format!("#{hash}"))
                         .unwrap_or_default(),
-                )
-            }
+                ),
+                Some(AttrRuntime::Unknown(reason)) => V::unknown(reason.clone()),
+                Some(AttrRuntime::Absent) | None => V::String(String::new()),
+            },
             "open" => V::Bool(matches!(
                 self.attr(index, "open"),
                 Some(AttrRuntime::Present(_))
@@ -1169,6 +1399,10 @@ impl<'a> Interpreter<'a> {
             }
             "className" => {
                 self.assign_reflected_attr(index, "class", value);
+                true
+            }
+            "tabIndex" => {
+                self.assign_reflected_attr(index, "tabindex", value);
                 true
             }
             "lang" | "href" | "alt" | "src" | "id" | "title" | "type" | "value" => {
@@ -1577,6 +1811,96 @@ impl<'a> Interpreter<'a> {
             .collect()
     }
 
+    fn construct_url_search_params(&self, arg: Option<&V<'a>>) -> V<'a> {
+        let data = match arg {
+            None | Some(V::Undefined | V::Null) => SearchParamsData::Known(Vec::new()),
+            Some(V::String(text)) => {
+                let query = text.strip_prefix('?').unwrap_or(text);
+                let pairs = url::form_urlencoded::parse(query.as_bytes())
+                    .map(|(k, v)| (k.into_owned(), v.into_owned()))
+                    .collect();
+                SearchParamsData::Known(pairs)
+            }
+            Some(V::Object(fields)) => {
+                let mut pairs = Vec::new();
+                let mut unknown = None;
+                for (key, value) in fields.borrow().iter() {
+                    match js_string_value(value) {
+                        Some(text) => pairs.push((key.clone(), text)),
+                        None => {
+                            unknown = Some(format!("unproven URLSearchParams value for `{key}`"));
+                            break;
+                        }
+                    }
+                }
+                match unknown {
+                    Some(reason) => SearchParamsData::Unknown(reason),
+                    None => SearchParamsData::Known(pairs),
+                }
+            }
+            Some(V::Host(Host::UrlSearchParams(other))) => other.borrow().clone(),
+            Some(V::Unknown(reason)) => SearchParamsData::Unknown(reason.clone()),
+            Some(_) => SearchParamsData::Unknown("unsupported URLSearchParams input".into()),
+        };
+        V::Host(Host::UrlSearchParams(Rc::new(RefCell::new(data))))
+    }
+
+    fn construct_url(&self, args: &[V<'a>]) -> V<'a> {
+        let Some(first) = args.first() else {
+            return V::unknown("URL constructor missing its input");
+        };
+        let second = args.get(1);
+        match (first, second) {
+            (V::Host(Host::DocumentResolvedUrl(raw)), None) => {
+                if let Ok(parsed) = url::Url::parse(raw) {
+                    return V::Host(Host::Url(Rc::new(RefCell::new(UrlData::from_absolute(
+                        parsed,
+                    )))));
+                }
+                UrlData::from_relative_to_document_base(raw, true)
+                    .map(|data| V::Host(Host::Url(Rc::new(RefCell::new(data)))))
+                    .unwrap_or_else(|| V::unknown("invalid relative URL input"))
+            }
+            (input, base) => {
+                let Some(raw) = js_string_value(input) else {
+                    return V::unknown("unproven URL input");
+                };
+                if let Ok(parsed) = url::Url::parse(&raw) {
+                    return V::Host(Host::Url(Rc::new(RefCell::new(UrlData::from_absolute(
+                        parsed,
+                    )))));
+                }
+                match base {
+                    None => V::unknown("relative URL requires a base URL"),
+                    Some(V::Host(Host::DocumentBaseUri)) => {
+                        UrlData::from_relative_to_document_base(&raw, true)
+                            .map(|data| V::Host(Host::Url(Rc::new(RefCell::new(data)))))
+                            .unwrap_or_else(|| V::unknown("invalid URL relative to document base"))
+                    }
+                    Some(V::Host(Host::DocumentResolvedUrl(_))) => {
+                        UrlData::from_relative_to_document_base(&raw, false)
+                            .map(|data| V::Host(Host::Url(Rc::new(RefCell::new(data)))))
+                            .unwrap_or_else(|| {
+                                V::unknown("invalid URL relative to document-resolved base")
+                            })
+                    }
+                    Some(base_val) => {
+                        if let Some(base_str) = js_string_value(base_val)
+                            && let Ok(parsed) =
+                                url::Url::parse(&base_str).and_then(|base_url| base_url.join(&raw))
+                        {
+                            V::Host(Host::Url(Rc::new(RefCell::new(UrlData::from_absolute(
+                                parsed,
+                            )))))
+                        } else {
+                            V::unknown("unproven URL base")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     fn eval_new(&mut self, node: Ast<'a>, env: &EnvRef<'a>, src: &'a str) -> V<'a> {
         let Some(constructor) = field(node, "constructor") else {
             return self.unknown(node, src);
@@ -1585,25 +1909,9 @@ impl<'a> Interpreter<'a> {
         let args = self.arguments(field(node, "arguments"), env, src);
         match name {
             "URLSearchParams" | "window.URLSearchParams" => {
-                if args
-                    .first()
-                    .is_none_or(|value| matches!(value, V::String(_) | V::Object(_)))
-                {
-                    V::Host(Host::UrlSearchParams)
-                } else {
-                    V::unknown("unsupported URLSearchParams input")
-                }
+                self.construct_url_search_params(args.first())
             }
-            "URL" | "window.URL" => {
-                let Some(first) = args.first() else {
-                    return V::unknown("URL constructor missing its input");
-                };
-                let Some(raw) = js_string_value(first) else {
-                    return V::unknown("unproven URL input");
-                };
-                let base = args.get(1).and_then(js_string_value);
-                V::Host(Host::Url(resolve_url(&raw, base.as_deref())))
-            }
+            "URL" | "window.URL" => self.construct_url(&args),
             "Object" => V::Object(Rc::new(RefCell::new(BTreeMap::new()))),
             "Array" => V::Array(Rc::new(RefCell::new(vec![]))),
             _ => V::unknown(format!("unsupported constructor {name}")),
@@ -1659,6 +1967,20 @@ impl<'a> Interpreter<'a> {
                 .and_then(truthiness)
                 .map(V::Bool)
                 .unwrap_or_else(|| V::unknown("unproven Boolean conversion")),
+            V::Host(Host::MatchMedia) => V::Host(Host::MediaQueryList(
+                args.first().and_then(js_string_value).unwrap_or_default(),
+            )),
+            V::Host(Host::EncodeUriComponent) => args
+                .first()
+                .and_then(js_string_value)
+                .map(|text| V::String(encode_uri_component(&text)))
+                .unwrap_or_else(|| V::unknown("unproven encodeURIComponent input")),
+            V::Host(Host::DecodeUriComponent) => args
+                .first()
+                .and_then(js_string_value)
+                .and_then(|text| decode_uri_component(&text))
+                .map(V::String)
+                .unwrap_or_else(|| V::unknown("unproven decodeURIComponent input")),
             V::Unknown(reason) => {
                 self.global_unknown_effect(format!(
                     "unproven callable may mutate the document: {reason}"
@@ -1695,6 +2017,16 @@ impl<'a> Interpreter<'a> {
         let args = self.arguments(field(node, "arguments"), env, src);
         let string_arg =
             |index: usize| -> Option<String> { args.get(index).and_then(js_string_value) };
+        let search_filter = || {
+            let key = string_arg(0)?;
+            let value = match args.get(1) {
+                None | Some(V::Undefined) => None,
+                Some(value) => Some(js_string_value(value)?),
+            };
+            Some(move |(name, item): &(String, String)| {
+                name == &key && value.as_ref().is_none_or(|expected| item == expected)
+            })
+        };
         let value = match (&object, method) {
             (V::Host(Host::Document), "querySelector") => self.query_one(&string_arg(0)?, None),
             (V::Host(Host::Document), "querySelectorAll") => self.query_all(&string_arg(0)?, None),
@@ -1719,13 +2051,116 @@ impl<'a> Interpreter<'a> {
                 }
                 V::Undefined
             }
+            (V::Host(Host::Window), "matchMedia") => V::Host(Host::MediaQueryList(
+                args.first().and_then(js_string_value).unwrap_or_default(),
+            )),
+            (V::Host(Host::Window), "encodeURIComponent") => args
+                .first()
+                .and_then(js_string_value)
+                .map(|text| V::String(encode_uri_component(&text)))
+                .unwrap_or_else(|| V::unknown("unproven encodeURIComponent input")),
+            (V::Host(Host::Window), "decodeURIComponent") => args
+                .first()
+                .and_then(js_string_value)
+                .and_then(|text| decode_uri_component(&text))
+                .map(V::String)
+                .unwrap_or_else(|| V::unknown("unproven decodeURIComponent input")),
+            (
+                V::Host(Host::MediaQueryList(_)),
+                "addEventListener" | "removeEventListener" | "addListener" | "removeListener",
+            ) => V::Undefined,
             (V::Host(Host::ClassList(index)), method) => {
                 self.class_list_method(*index, method, &args)
             }
             (V::Host(Host::LocalStorage), "getItem") => V::Null,
             (V::Host(Host::LocalStorage), "setItem" | "removeItem" | "clear") => V::Undefined,
-            (V::Host(Host::UrlSearchParams), "get") => V::Null,
-            (V::Host(Host::UrlSearchParams), "set" | "append" | "delete") => V::Undefined,
+            (V::Host(Host::Url(url)), "toString") => url.borrow().href(),
+            (V::Host(Host::UrlSearchParams(params)), "get") => match string_arg(0) {
+                Some(key) => match &*params.borrow() {
+                    SearchParamsData::Known(pairs) => pairs
+                        .iter()
+                        .find(|(name, _)| *name == key)
+                        .map(|(_, value)| V::String(value.clone()))
+                        .unwrap_or(V::Null),
+                    SearchParamsData::Unknown(reason) => V::unknown(reason.clone()),
+                },
+                None => V::unknown("unproven URLSearchParams.get key"),
+            },
+            (V::Host(Host::UrlSearchParams(params)), "has") => match search_filter() {
+                Some(matches_pair) => match &*params.borrow() {
+                    SearchParamsData::Known(pairs) => V::Bool(pairs.iter().any(matches_pair)),
+                    SearchParamsData::Unknown(reason) => V::unknown(reason.clone()),
+                },
+                None => V::unknown("unproven URLSearchParams.has input"),
+            },
+            (V::Host(Host::UrlSearchParams(params)), "set") => {
+                match (string_arg(0), string_arg(1)) {
+                    (Some(key), Some(val)) => {
+                        if let SearchParamsData::Known(pairs) = &mut *params.borrow_mut() {
+                            let mut replaced = false;
+                            pairs.retain_mut(|(name, existing)| {
+                                if *name == key {
+                                    if !replaced {
+                                        *existing = val.clone();
+                                        replaced = true;
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                } else {
+                                    true
+                                }
+                            });
+                            if !replaced {
+                                pairs.push((key, val));
+                            }
+                        }
+                    }
+                    _ => {
+                        *params.borrow_mut() =
+                            SearchParamsData::Unknown("unproven URLSearchParams.set input".into());
+                    }
+                }
+                V::Undefined
+            }
+            (V::Host(Host::UrlSearchParams(params)), "append") => {
+                match (string_arg(0), string_arg(1)) {
+                    (Some(key), Some(val)) => {
+                        if let SearchParamsData::Known(pairs) = &mut *params.borrow_mut() {
+                            pairs.push((key, val));
+                        }
+                    }
+                    _ => {
+                        *params.borrow_mut() = SearchParamsData::Unknown(
+                            "unproven URLSearchParams.append input".into(),
+                        );
+                    }
+                }
+                V::Undefined
+            }
+            (V::Host(Host::UrlSearchParams(params)), "delete") => {
+                match search_filter() {
+                    Some(matches_pair) => {
+                        if let SearchParamsData::Known(pairs) = &mut *params.borrow_mut() {
+                            pairs.retain(|pair| !matches_pair(pair));
+                        }
+                    }
+                    None => {
+                        *params.borrow_mut() = SearchParamsData::Unknown(
+                            "unproven URLSearchParams.delete input".into(),
+                        );
+                    }
+                }
+                V::Undefined
+            }
+            (V::Host(Host::UrlSearchParams(params)), "toString") => match &*params.borrow() {
+                SearchParamsData::Known(pairs) => {
+                    let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+                    serializer.extend_pairs(pairs.iter());
+                    V::String(serializer.finish())
+                }
+                SearchParamsData::Unknown(reason) => V::unknown(reason.clone()),
+            },
             (V::Host(Host::ArrayConstructor), "from") => match args.first().cloned() {
                 Some(value) => self
                     .element_list_values(value)
@@ -1785,6 +2220,49 @@ impl<'a> Interpreter<'a> {
                 }
                 answer
             }
+            (V::Array(items), "entries") => {
+                let entries = items
+                    .borrow()
+                    .iter()
+                    .enumerate()
+                    .map(|(index, item)| {
+                        V::Array(Rc::new(RefCell::new(vec![
+                            V::Number(index as f64),
+                            item.clone(),
+                        ])))
+                    })
+                    .collect();
+                V::Array(Rc::new(RefCell::new(entries)))
+            }
+            (V::Array(items), "keys") => {
+                let keys = (0..items.borrow().len())
+                    .map(|index| V::Number(index as f64))
+                    .collect();
+                V::Array(Rc::new(RefCell::new(keys)))
+            }
+            (V::Array(items), "values") => V::Array(Rc::new(RefCell::new(items.borrow().clone()))),
+            (V::ElementList(items), "entries") => {
+                let entries = items
+                    .iter()
+                    .enumerate()
+                    .map(|(index, element)| {
+                        V::Array(Rc::new(RefCell::new(vec![
+                            V::Number(index as f64),
+                            V::Element(*element),
+                        ])))
+                    })
+                    .collect();
+                V::Array(Rc::new(RefCell::new(entries)))
+            }
+            (V::ElementList(items), "keys") => {
+                let keys = (0..items.len())
+                    .map(|index| V::Number(index as f64))
+                    .collect();
+                V::Array(Rc::new(RefCell::new(keys)))
+            }
+            (V::ElementList(items), "values") => V::Array(Rc::new(RefCell::new(
+                items.iter().copied().map(V::Element).collect(),
+            ))),
             (V::Array(items), "push") => {
                 items.borrow_mut().extend(args);
                 V::Number(items.borrow().len() as f64)
@@ -2041,6 +2519,53 @@ impl<'a> Interpreter<'a> {
         }
     }
 
+    fn bind_pattern(
+        &mut self,
+        pattern: Ast<'a>,
+        value: V<'a>,
+        env: &EnvRef<'a>,
+        src: &'a str,
+        assign_existing: bool,
+    ) -> bool {
+        let bind_name = |name: &str, bound: V<'a>| {
+            if !assign_existing || !Env::assign(env, name, bound.clone()) {
+                Env::define(env, name, bound);
+            }
+        };
+        match pattern.kind() {
+            "identifier" => {
+                bind_name(node_text(src, pattern), value);
+                true
+            }
+            "array_pattern" => {
+                let items = match &value {
+                    V::Unknown(reason) => Err(reason.clone()),
+                    _ => match self.element_list_values(value) {
+                        Some(items) => Ok(items),
+                        None => return false,
+                    },
+                };
+                let mut slot = 0usize;
+                for child in children(pattern) {
+                    match child.kind() {
+                        "[" | "]" | "comment" => {}
+                        "," => slot += 1,
+                        "identifier" => {
+                            let bound = match &items {
+                                Ok(values) => values.get(slot).cloned().unwrap_or(V::Undefined),
+                                Err(reason) => V::unknown(reason.clone()),
+                            };
+                            bind_name(node_text(src, child), bound);
+                        }
+                        _ => return false,
+                    }
+                }
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn declare(&mut self, node: Ast<'a>, env: &EnvRef<'a>, src: &'a str) {
         for declarator in named_children(node) {
             if declarator.kind() != "variable_declarator" {
@@ -2049,16 +2574,14 @@ impl<'a> Interpreter<'a> {
             let Some(name_node) = field(declarator, "name") else {
                 continue;
             };
-            if name_node.kind() != "identifier" {
-                self.global_unknown_effect(
-                    "destructuring declaration is outside bounded first-visit analysis",
-                );
-                continue;
-            }
             let value = field(declarator, "value")
                 .map(|value| self.eval(value, env, src))
                 .unwrap_or(V::Undefined);
-            Env::define(env, node_text(src, name_node), value);
+            if !self.bind_pattern(name_node, value, env, src, false) {
+                self.global_unknown_effect(
+                    "destructuring declaration is outside bounded first-visit analysis",
+                );
+            }
         }
     }
 
@@ -2126,7 +2649,7 @@ impl<'a> Interpreter<'a> {
             self.global_unknown_effect("malformed for-of statement");
             return Flow::Normal;
         };
-        if left.kind() != "identifier" {
+        if !matches!(left.kind(), "identifier" | "array_pattern") {
             self.global_unknown_effect(
                 "destructuring for-of is outside bounded first-visit analysis",
             );
@@ -2141,13 +2664,23 @@ impl<'a> Interpreter<'a> {
             self.global_unknown_effect("for-of iteration exceeds the bounded analysis limit");
             return Flow::Normal;
         }
-        let name = node_text(src, left).to_owned();
+        let lexical_binding = children(node)
+            .iter()
+            .any(|child| matches!(child.kind(), "const" | "let"));
         for value in values {
-            if !Env::assign(env, &name, value.clone()) {
-                Env::define(env, name.clone(), value);
+            let iter_env = if lexical_binding {
+                Env::new(Some(env.clone()))
+            } else {
+                env.clone()
+            };
+            if !self.bind_pattern(left, value, &iter_env, src, !lexical_binding) {
+                self.global_unknown_effect(
+                    "destructuring for-of is outside bounded first-visit analysis",
+                );
+                return Flow::Normal;
             }
             if let Some(body) = field(node, "body") {
-                match self.exec_statement(body, env, src) {
+                match self.exec_statement(body, &iter_env, src) {
                     Flow::Normal => {}
                     Flow::Break => break,
                     Flow::Continue => continue,
@@ -2330,6 +2863,7 @@ impl<'a> Interpreter<'a> {
 
     fn facts(self) -> ScriptFacts {
         let mut attrs: BTreeMap<usize, BTreeMap<String, AttrFact>> = BTreeMap::new();
+        let mut changed_sources = BTreeSet::new();
         let unknown_all = !self.unproven_effects.is_empty();
         let unknown_reason = self
             .unproven_effects
@@ -2346,6 +2880,9 @@ impl<'a> Interpreter<'a> {
             for name in names {
                 let before = initial.get(&name).cloned().unwrap_or(AttrRuntime::Absent);
                 let after = runtime.get(&name).cloned().unwrap_or(AttrRuntime::Absent);
+                if name == "src" && before != after {
+                    changed_sources.insert(index);
+                }
                 if before == after && !unknown_all {
                     continue;
                 }
@@ -2385,6 +2922,7 @@ impl<'a> Interpreter<'a> {
         ScriptFacts {
             attrs,
             text,
+            changed_sources,
             has_unproven_effects: unknown_all,
         }
     }
@@ -2420,37 +2958,45 @@ fn dataset_name(property: &str) -> String {
     out
 }
 
-fn resolve_url(raw: &str, base: Option<&str>) -> String {
-    if raw.contains("://") || raw.starts_with("//") || base.is_none() {
-        return raw.to_owned();
+fn encode_uri_component(text: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(text.len());
+    for byte in text.as_bytes() {
+        let unescaped = byte.is_ascii_alphanumeric()
+            || matches!(
+                byte,
+                b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')'
+            );
+        if unescaped {
+            out.push(*byte as char);
+        } else {
+            out.push('%');
+            out.push(HEX[(byte >> 4) as usize] as char);
+            out.push(HEX[(byte & 0x0f) as usize] as char);
+        }
     }
-    let Some(base) = base else {
-        return raw.to_owned();
-    };
-    if raw.starts_with('#') {
-        return format!("{}{raw}", base.split('#').next().unwrap_or(base));
+    out
+}
+
+fn decode_uri_component(text: &str) -> Option<String> {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return None;
+            }
+            let hi = (bytes[i + 1] as char).to_digit(16)?;
+            let lo = (bytes[i + 2] as char).to_digit(16)?;
+            out.push(((hi << 4) | lo) as u8);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
     }
-    let Some(scheme_end) = base.find("://") else {
-        return raw.to_owned();
-    };
-    let after_scheme = scheme_end + 3;
-    let Some(path_start) = base[after_scheme..]
-        .find('/')
-        .map(|index| after_scheme + index)
-    else {
-        return format!("{base}/{raw}");
-    };
-    let origin_end = path_start;
-    if raw.starts_with('/') {
-        return format!("{}{raw}", &base[..origin_end]);
-    }
-    let path_end = base[origin_end..]
-        .find('#')
-        .map(|index| origin_end + index)
-        .unwrap_or(base.len());
-    let path = &base[origin_end..path_end];
-    let directory = path.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("/");
-    format!("{}{}/{}", &base[..origin_end], directory, raw)
+    String::from_utf8(out).ok()
 }
 
 fn script_type(attrs: &BTreeMap<String, Value>) -> bool {
