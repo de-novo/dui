@@ -2514,7 +2514,9 @@ mod tests {
             false,
             tempfile::tempdir().expect("assets"),
         )));
-        for (key, dir) in [("first", &first), ("second", &second)] {
+        let first_key = "a".repeat(64);
+        let second_key = "b".repeat(64);
+        for (key, dir) in [(first_key.as_str(), &first), (second_key.as_str(), &second)] {
             let root = dir.path();
             fs::write(root.join("graph.json"), r#"{"cells":[{"renderTreePath":"render-trees/0.json"},{},{"renderTreePath":"render-trees/1.json"}]}"#).expect("graph");
             let trees = root.join("render-trees");
@@ -2528,6 +2530,7 @@ mod tests {
                 guard.default_run_key = Some(key.into());
             }
             let response = send_test_request(&state, "/archive/render-trees/0.json", &[]);
+            assert_eq!(response.status, 200);
             assert_eq!(response.headers["cache-control"], "no-store");
             assert_eq!(response.body, body.as_bytes());
             assert_eq!(
@@ -2535,12 +2538,16 @@ mod tests {
                 404
             );
         }
-        let keyed = send_test_request(&state, "/archive/first/render-trees/0.json", &[]);
-        assert_eq!(
-            keyed.headers["cache-control"],
-            "public, max-age=31536000, immutable"
-        );
-        assert_eq!(keyed.body, br#"["first"]"#);
+        for prefix in ["/archive", "/archive/r"] {
+            let path = format!("{prefix}/{first_key}/render-trees/0.json");
+            let keyed = send_test_request(&state, &path, &[]);
+            assert_eq!(keyed.status, 200);
+            assert_eq!(
+                keyed.headers["cache-control"],
+                "public, max-age=31536000, immutable"
+            );
+            assert_eq!(keyed.body, json!([first_key]).to_string().as_bytes());
+        }
         #[cfg(unix)]
         {
             let trees = second.path().join("render-trees");
