@@ -2843,7 +2843,12 @@ fn grid_track(
             min_grid_track(&minmax_track.min, env, font_size)?,
             max_grid_track(&minmax_track.max, env, font_size)?,
         ),
-        sm::GridTrack::Fraction(fraction) => flex(fraction.fr),
+        // CSS Grid §7.2: a bare flexible track has an automatic minimum.
+        // The flex() helper instead gives it a fixed zero minimum.
+        sm::GridTrack::Fraction(fraction) => minmax(
+            MinTrackSizingFunction::AUTO,
+            MaxTrackSizingFunction::from_fr(fraction.fr),
+        ),
         sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto) => TrackSizingFunction::AUTO,
         sm::GridTrack::Keyword(sm::GridTrackKeyword::MinContent) => {
             TrackSizingFunction::MIN_CONTENT
@@ -24293,6 +24298,57 @@ mod tests {
         let first_y = bounds[0].expect("first").1;
         let second_y = bounds[1].expect("second").1;
         assert_eq!(second_y - first_y, 12.0);
+    }
+
+    #[test]
+    fn bare_grid_fractions_preserve_intrinsic_minima_on_both_axes() {
+        use sm::StyleProperty as P;
+        let fraction = sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 });
+        let explicit = |min| {
+            sm::GridTrack::MinMax(sm::MinMaxTrack {
+                min: Box::new(min),
+                max: Box::new(fraction.clone()),
+            })
+        };
+        let zero = sm::GridTrack::Length(sm::Length {
+            value: 0.,
+            unit: sm::LengthUnit::Px,
+        });
+        for (axis, size) in [
+            (P::GridTemplateColumns, P::Width),
+            (P::GridTemplateRows, P::Height),
+        ] {
+            let coordinate = |track| {
+                let mut first = element("first", "div", vec![]);
+                first.style.push(declaration(size, px(80.)));
+                let mut second = element("second", "div", vec![]);
+                second.style.push(declaration(size, px(60.)));
+                let mut grid = element(
+                    "root",
+                    "div",
+                    vec![sm::Node::Element(first), sm::Node::Element(second)],
+                );
+                grid.style.extend([
+                    declaration(P::Display, keyword("grid")),
+                    declaration(size, px(100.)),
+                    declaration(
+                        axis,
+                        sm::StyleValue::Tracks {
+                            tracks: vec![track, sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto)],
+                        },
+                    ),
+                ]);
+                let tree = layout_test_tree(grid);
+                let second = box_by_id(&tree, "second");
+                if size == P::Width { second.x } else { second.y }
+            };
+            assert_eq!(coordinate(fraction.clone()), 80.);
+            assert_eq!(
+                coordinate(explicit(sm::GridTrack::Keyword(sm::GridTrackKeyword::Auto))),
+                80.
+            );
+            assert_eq!(coordinate(explicit(zero.clone())), 40.);
+        }
     }
 
     #[test]
