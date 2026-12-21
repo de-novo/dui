@@ -2740,9 +2740,12 @@ function measurementBoxFor(element, allowSizeOnly = false, readApi, registration
     const live = liveResizeEnabled && currentRectangle(element, key, 'flow');
     return { key, box: live?.scrollFlow ? live : null, lookupIndex: index, flowRead: true };
   }
-  // Partial size evidence has no origin. Never expose it to rect, scroll or intersection reads.
+  // Only aligned lookups may carry independent border dimensions. The
+  // rectangle itself remains unknown for diagnostics and repeated reads.
+  const rectSize = box?.sizeOnly === true && boxLookupsAligned &&
+    readApi === 'getBoundingClientRect' ? box.rectSize : undefined;
   const usable = box?.sizeOnly === true ? allowSizeOnly && boxLookupsAligned : finiteMeasurement(box);
-  return { key, box: usable ? box : null, lookupIndex: index, repeatable: repeatable && boxLookupsAligned };
+  return { key, box: usable ? box : null, rectSize, lookupIndex: index, repeatable: repeatable && boxLookupsAligned };
 }
 function rememberRectangle(element, api, found) {
   const { key, box } = found;
@@ -3309,6 +3312,11 @@ function measuredRectFrom(element, api, found) {
   if (!box) {
     recordMeasurementRead(element, api, { ...found, box });
     noteNonFiniteLayoutAnswer(element, api);
+    const size = found.rectSize;
+    if (size && !found.box && api === 'getBoundingClientRect' && !transformNeedsVisualRect(element) &&
+        [size.width, size.height].every(value => Number.isFinite(value) && value >= 0)) {
+      return rectObject(NaN, NaN, size.width, size.height);
+    }
     return unknownRect();
   }
   const visual = useVisual && box.visualStatus !== 'unresolved';

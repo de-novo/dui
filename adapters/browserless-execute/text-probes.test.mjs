@@ -33,8 +33,9 @@ function runWorker(script, feedback) {
   if (feedback) {
     const measurements = path.join(temp, 'measurements.json');
     writeFileSync(measurements, JSON.stringify(feedback.measurements));
-    args.push('--measurements', measurements, '--resize-measurement');
-    const reply = Buffer.from(JSON.stringify(feedback.reply));
+    args.push('--measurements', measurements);
+    if (feedback.reply) args.push('--resize-measurement');
+    const reply = Buffer.from(JSON.stringify(feedback.reply ?? {}));
     input = Buffer.alloc(reply.length + 4);
     input.writeUInt32BE(reply.length);
     reply.copy(input, 4);
@@ -42,7 +43,7 @@ function runWorker(script, feedback) {
   try {
     const run = spawnSync(process.execPath, args, { input, timeout: 30_000 });
     assert.equal(run.status, 0, `worker failed\nstdout:\n${run.stdout}\nstderr:\n${run.stderr}`);
-    if (feedback) feedback.request = JSON.parse(run.stdout.subarray(4, 4 + run.stdout.readUInt32BE()).toString());
+    if (feedback?.reply) feedback.request = JSON.parse(run.stdout.subarray(4, 4 + run.stdout.readUInt32BE()).toString());
     return JSON.parse(readFileSync(out, 'utf8'));
   } finally {
     rmSync(temp, { recursive: true, force: true });
@@ -100,4 +101,23 @@ test('a saturated replay batch asks layout for the live string and shared separa
   assert.equal(runs.length, 256);
   for (const run of ['new phrase', ' ', '\u00a0', 'late']) assert.ok(runs.includes(run));
   assert.deepEqual(output.measurementReads.reads.map(read => read.answer?.width), [55, 3.5, undefined]);
+});
+
+test('aligned partial rectangles retain unknown coordinates and diagnostics', () => {
+  const xpath = '/html[1]/body[1]/div[1]';
+  for (const [prior, size, expected] of [
+    [xpath, { width: 110, height: 43 }, '110/43'],
+    [xpath, { width: 110 }, 'NaN/NaN'],
+    ['/different', { width: 110, height: 43 }, 'NaN/NaN'],
+  ]) {
+    const output = runWorker(`
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      const r = el.getBoundingClientRect();
+      el.textContent = 'read=' + [r.width,r.height,r.x,r.y,r.top,r.left,r.bottom,r.right].join('/');
+    `, { measurements: { round: 1, lookups: [{ xpath: prior, settledXpath: xpath }],
+      boxes: { [xpath]: { sizeOnly: true, rectSize: size } } } });
+    assert.ok(JSON.stringify(output).includes('read=' + expected + '/NaN/NaN/NaN/NaN/NaN/NaN'));
+    assert.equal(output.measurementReads.reads[0].status, 'unknown');
+  }
 });

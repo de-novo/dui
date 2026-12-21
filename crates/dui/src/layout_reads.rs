@@ -4413,6 +4413,108 @@ impl<'a> Context<'a> {
         inherited(Proof::Proven)
     }
 
+    /// An absolutely positioned block with definite inline size and auto
+    /// block size establishes its own formatting context. Its normal-flow
+    /// contents determine height independently of the containing block's
+    /// origin (CSS 2.1 §10.6.4). Never infer the origin from this proof.
+    fn independent_rect_size(
+        &self,
+        id: &str,
+        verify: &mut impl FnMut(&str, &BoxNode) -> bool,
+    ) -> Option<Value> {
+        use sm::{LengthUnit as U, StyleProperty as P, StyleValue as V};
+        let root = *self.boxes.get(id)?;
+        let el = self.elements.get(id)?.element;
+        if self.position(id) != "absolute"
+            || self.display(id) != Some("block")
+            || !matches!(style_value(el, P::Width), Some(V::Length { value, unit: U::Px })
+                if *value > 0.0 && (*value - root.width).abs() <= EPSILON)
+            || !keyword_is_auto(style_value(el, P::Height))
+            || !keyword_is_auto(style_value(el, P::Bottom))
+            || el.style.iter().any(|d| {
+                matches!(
+                    d.value,
+                    V::Length {
+                        unit: U::Percent,
+                        ..
+                    }
+                )
+            })
+            || self.chain(id).iter().any(|key| {
+                self.local_proofs.get(key).is_none_or(|local| {
+                    matches!(local.taints, Taint::Subtree | Taint::ScrollContents)
+                }) || self.animation_effects.get(key)
+                    == Some(&animation::AnimationLayoutEffect::Transform)
+            })
+            || !horizontal_axis(&self.elements, id)
+            || self
+                .chain(id)
+                .iter()
+                .any(|key| may_transform_overflow(self.elements[key].element))
+        {
+            return None;
+        }
+        let mut pending = vec![root];
+        let mut budget = 128usize;
+        while let Some(node) = pending.pop() {
+            budget = budget.checked_sub(1)?;
+            let key = node.id.as_str();
+            let element = self.elements.get(key)?.element;
+            if self.local_proofs.get(key)?.proof != Proof::Proven
+                || !finite(node)
+                || !matches!(self.display(key), Some("block" | "flex"))
+                || !matches!(
+                    element.tag.as_str(),
+                    "div" | "section" | "aside" | "header" | "footer" | "article" | "main"
+                )
+                || (key != id && !self.in_flow(key))
+                || self.may_float(key)
+                || self.may_scroll(key)
+                || self.effective_zoom(key)? != 1.
+                || may_transform_overflow(element)
+                || self.query_containers.contains(key)
+                || !node.text_lines.is_empty()
+                || element.generated_text.is_some()
+                || !keyword_is_auto(style_value(element, P::AspectRatio))
+                || element.style.iter().any(|d| {
+                    d.when.is_some()
+                        || matches!(d.property, P::MinHeight | P::MaxHeight | P::MaxWidth)
+                        || matches!(d.property, P::Width | P::Height)
+                            && !keyword_is_auto(Some(&d.value))
+                            && !matches!(d.value, V::Length { unit: U::Px, .. })
+                })
+                || element.children.len() != node.children.len()
+                || node.children.len() > budget
+            {
+                return None;
+            }
+            for child in &node.children {
+                if child.kind == "text" {
+                    let text = element.children.iter().find_map(|n| match n {
+                        sm::Node::Text(t) if t.id == child.id => literal_text(&t.parts),
+                        _ => None,
+                    })?;
+                    if child.text_lines.is_empty()
+                        || child.unresolved.iter().any(|reason| {
+                            dui_layout::unresolved_entry_property(reason)
+                                .is_none_or(dui_layout::property_affects_geometry)
+                        })
+                        || !finite(child)
+                        || !verify(&text, child)
+                    {
+                        return None;
+                    }
+                } else {
+                    if self.box_parents.get(&child.id)? != key {
+                        return None;
+                    }
+                    pending.push(child);
+                }
+            }
+        }
+        Some(json!({"sizeOnly":true,"rectSize":{"width":root.width,"height":root.height}}))
+    }
+
     /// A lone, full-size row item with a zero main-axis minimum cannot shrink
     /// below its basis when the basis exactly fills the row (Flexbox §9.7).
     /// A fixed row height also resolves the cross-axis percentage. Only prove
@@ -5896,6 +5998,7 @@ pub(crate) fn proven_container_inline_sizes(
 
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are
 /// proven (or proven hidden), plus the unproven elements with their reason.
+#[cfg(test)]
 pub(crate) fn measurement_boxes(
     index: MeasurementElements<'_>,
     tree: &BoxTree,
@@ -5904,6 +6007,29 @@ pub(crate) fn measurement_boxes(
     estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
     read_targets: &std::collections::BTreeSet<&str>,
+) -> (Map<String, Value>, Vec<Value>) {
+    measurement_boxes_with_text(
+        index,
+        tree,
+        facts,
+        visuals,
+        estimated_advances_only,
+        cascade,
+        read_targets,
+        |_, _| false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn measurement_boxes_with_text(
+    index: MeasurementElements<'_>,
+    tree: &BoxTree,
+    facts: &LayoutFacts,
+    visuals: &BTreeMap<String, Option<VisualRect>>,
+    estimated_advances_only: bool,
+    cascade: Option<&sm::BuiltCssCascade>,
+    read_targets: &std::collections::BTreeSet<&str>,
+    mut verify: impl FnMut(&str, &BoxNode) -> bool,
 ) -> (Map<String, Value>, Vec<Value>) {
     let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
@@ -5979,6 +6105,13 @@ pub(crate) fn measurement_boxes(
                     .independent_size(&id)
                     .or_else(|| ctx.control_height_size(&id))
                     .or_else(|| ctx.independent_row_resize(&id))
+                    .or_else(|| {
+                        if read_targets.contains(xpath.as_str()) {
+                            ctx.independent_rect_size(&id, &mut verify)
+                        } else {
+                            None
+                        }
+                    })
                 {
                     boxes.insert(xpath.clone(), size);
                     row["sizeOnly"] = json!(true);
@@ -7133,6 +7266,68 @@ mod tests {
         assert_eq!(metric(resize, "contentWidth"), 44.0);
         assert_eq!(metric(resize, "paddingLeft"), 2.0);
         assert_eq!(metric(resize, "borderWidth"), 50.0);
+    }
+
+    #[test]
+    fn absolute_rect_dimensions_require_verified_text_and_local_geometry() {
+        use sm::StyleProperty as P;
+        for (width, transform, geometry, verified, expected) in [
+            (40., false, false, true, true),
+            (40., false, false, false, false),
+            (39., false, false, true, false),
+            (40., true, false, true, false),
+            (40., false, true, true, false),
+        ] {
+            let mut panel = element(
+                "panel",
+                "div",
+                vec![sm::Node::Text(sm::Text {
+                    id: "run".into(),
+                    parts: vec![literal("fits")],
+                    location: location(),
+                })],
+            );
+            px_style(&mut panel, P::Width, width);
+            keyword_style(&mut panel, P::Position, "position", "absolute");
+            let mut parent = element(
+                "parent",
+                "main",
+                vec![
+                    sm::Node::Element(panel),
+                    sm::Node::Element(element("other", "input", vec![])),
+                ],
+            );
+            if transform {
+                keyword_style(&mut parent, P::Transform, "transform", "scale(2)");
+            }
+            let root = sm::Node::Element(parent);
+            let mut run = measured_line_box();
+            run.id = "run".into();
+            run.kind = "text".into();
+            if geometry {
+                run.unresolved.push("fontSize: unknown".into());
+            }
+            let panel = test_box("panel", "div", 0., 0., 40., 10., vec![run]);
+            let mut other = test_box("other", "input", 0., 0., 0., 0., vec![]);
+            other.unresolved.push("width: unknown".into());
+            let tree = test_box("parent", "main", 0., 0., 100., 100., vec![panel, other]);
+            let mut abs = fact("block");
+            abs.position = Some("absolute".into());
+            let facts = LayoutFacts::from([
+                ("parent".into(), fact("block")),
+                ("panel".into(), abs),
+                ("other".into(), fact("block")),
+            ]);
+            let mut ctx = dependency_context(&root, &facts);
+            collect_boxes(&tree, None, &mut ctx.boxes, &mut ctx.box_parents);
+            ctx.collect_unknowns();
+            let result =
+                ctx.independent_rect_size("panel", &mut |text, _| verified && text == "fits");
+            assert_eq!(
+                result,
+                expected.then(|| json!({"sizeOnly":true,"rectSize":{"width":40.,"height":10.}}))
+            );
+        }
     }
 
     #[test]
