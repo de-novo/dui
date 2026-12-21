@@ -154,5 +154,5 @@ Both `DuiSwiftUIRenderer` and `DuiAppKitRenderer` support `justifyItems` (`start
 Unsupported values are never guessed or silently approximated:
 
 - `baseline` is recorded as `unsupported` with reason `platform-lacks` in `rules/render/macos-swiftui.json` and `rules/render/macos-appkit.json` and emits an explicit `unrenderable` diagnostic.
-- Unknown keywords and non-applicable native containers (such as `justifyItems`/`justifySelf` on non-grid flex/block/overlay containers or `alignContent` on non-wrapped containers) emit explicit `unrenderable` diagnostics and dashed orange fallback outlines.
+- Unknown keywords and non-applicable native containers (such as `justifyItems`/`justifySelf` on non-grid flex/block/overlay containers or `alignContent` on non-flex containers) emit explicit `unrenderable` diagnostics and dashed orange fallback outlines.
 - `unresolved` declarations remain `placeholder-only` in the rule columns and emit explicit `unresolved` diagnostics without changing layout geometry.

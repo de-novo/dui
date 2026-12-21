@@ -133,5 +133,5 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 지원하지 않는 값은 추측하거나 조용히 근사하지 않습니다.
 
 - `baseline`은 `rules/render/macos-swiftui.json`과 `rules/render/macos-appkit.json`에서 `platform-lacks` 사유의 `unsupported`로 기록되며 명시적 `unrenderable` 진단을 출력합니다.
-- 알 수 없는 키워드와 적용 불가한 네이티브 컨테이너(예: 비그리드 컨테이너의 `justifyItems`/`justifySelf` 또는 줄바꿈 없는 컨테이너의 `alignContent`)는 명시적 `unrenderable` 진단과 주황색 점선 폴백 윤곽선을 표시합니다.
+- 알 수 없는 키워드와 적용 불가한 네이티브 컨테이너(예: 비그리드 컨테이너의 `justifyItems`/`justifySelf` 또는 플렉스가 아닌 컨테이너의 `alignContent`)는 명시적 `unrenderable` 진단과 주황색 점선 폴백 윤곽선을 표시합니다.
 - `unresolved` 선언은 규칙 열에서 `placeholder-only`로 유지되며 레이아웃 기하를 바꾸지 않고 명시적 `unresolved` 진단을 출력합니다.

@@ -133,5 +133,5 @@ python3 adapters/render-macos/tools/generate_column.py --renderer appkit
 不支持的值绝不猜测或静默近似：
 
 - `baseline` 在 `rules/render/macos-swiftui.json` 与 `rules/render/macos-appkit.json` 中以 `platform-lacks` 原因记录为 `unsupported`，并发出显式 `unrenderable` 诊断。
-- 未知关键字与不适用的原生容器（例如非网格容器上的 `justifyItems`/`justifySelf` 或未换行容器上的 `alignContent`）发出显式 `unrenderable` 诊断并显示橙色虚线回退轮廓。
+- 未知关键字与不适用的原生容器（例如非网格容器上的 `justifyItems`/`justifySelf` 或非弹性容器上的 `alignContent`）发出显式 `unrenderable` 诊断并显示橙色虚线回退轮廓。
 - `unresolved` 声明在规则列中保持 `placeholder-only`，并在不改变布局几何的前提下发出显式 `unresolved` 诊断。

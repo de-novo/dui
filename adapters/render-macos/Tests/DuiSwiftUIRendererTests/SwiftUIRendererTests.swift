@@ -6,6 +6,14 @@ import SwiftUI
 
 @MainActor
 final class SwiftUIRendererTests: XCTestCase {
+    func testBorderSpacingDecodesAsUnresolved() throws {
+        let data = Data(#"{"kind":"borderSpacing","horizontal":{"value":2,"unit":"px"},"vertical":{"value":2,"unit":"px"}}"#.utf8)
+        guard case .unresolved(let text, _, nil) = try JSONDecoder().decode(StyleValue.self, from: data) else {
+            return XCTFail("Expected unresolved table spacing")
+        }
+        XCTAssertEqual(text, "borderSpacing")
+    }
+
     private let emptyModelJSON = """
     {"schemaVersion":1,"files":[],"components":[],"tokens":[],"documentStyle":null}
     """
@@ -631,6 +639,18 @@ final class SwiftUIRendererTests: XCTestCase {
         let autoCenter = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "center", alignSelf: "auto", explicitHeight: true))
         XCTAssertEqual(try XCTUnwrap(autoCenter.frames["target"]).y, 40, accuracy: 1)
         XCTAssertTrue(autoCenter.diagnostics.isEmpty)
+
+        let plain = flexRoot(alignItems: "center", alignSelf: "auto", explicitHeight: true)
+            .replacingOccurrences(of: #"{"property":"alignSelf","value":{"kind":"keyword","value":"auto"}},"#, with: "")
+        let reference = try renderWithDiagnostics(rootJSON: plain)
+        XCTAssertEqual(autoCenter.frames, reference.frames)
+        let nowrap = plain.replacingOccurrences(
+            of: #"{"property":"alignItems""#,
+            with: #"{"property":"alignContent","value":{"kind":"keyword","value":"end"}},{"property":"alignItems""#
+        )
+        let singleLine = try renderWithDiagnostics(rootJSON: nowrap)
+        XCTAssertEqual(singleLine.frames, reference.frames)
+        XCTAssertTrue(singleLine.diagnostics.isEmpty)
 
         let start = try renderWithDiagnostics(rootJSON: flexRoot(alignItems: "end", alignSelf: "start", explicitHeight: true))
         XCTAssertEqual(try XCTUnwrap(start.frames["target"]).y, 0, accuracy: 1)

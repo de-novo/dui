@@ -498,7 +498,13 @@ public struct SwiftUINativeModelView: View {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
-        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
+        // Native stacks share one cross-axis alignment. Only an effective
+        // child override needs independent placement on a single line.
+        let alignment = style.keyword("alignItems", default: "stretch")
+        if childStyles.contains(where: { child in
+            let own = child.keyword("alignSelf", default: "auto")
+            return own != "auto" && own != alignment && secondaryAlignSelfSupported.contains(own)
+        }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
@@ -765,17 +771,27 @@ public struct SwiftUINativeModelView: View {
         let autoFillWidth = intrinsicContentWidth == nil && !style.has("width") && displayFills && (!placement.inGrid || placement.stretchHorizontal)
         let fillWidth = widthPercentIsFill || style.keyword("width", default: "") == "fill" || autoFillWidth
         let fillHeight = style.keyword("height", default: "") == "fill"
+        // Stack alignment positions siblings within their intrinsic bounds.
+        // Position the stack itself in the remaining cross-axis space too.
+        var frameAlignment = Alignment.topLeading
+        switch (layoutDirection(style), style.keyword("alignItems", default: "stretch")) {
+        case ("row", "center"): frameAlignment = .leading
+        case ("row", "end"): frameAlignment = .bottomLeading
+        case ("column", "center"): frameAlignment = .top
+        case ("column", "end"): frameAlignment = .topTrailing
+        default: break
+        }
         // Establish flexible block/fill sizing first. Exact and minimum/maximum frames then
         // clamp it; putting the infinite fill frame last would erase a finite max-width.
         if fillWidth || fillHeight || placement.stretchHorizontal || placement.stretchVertical {
             view = AnyView(view.frame(
                 maxWidth: fillWidth || placement.stretchHorizontal ? .infinity : nil,
                 maxHeight: fillHeight || placement.stretchVertical ? .infinity : nil,
-                alignment: .topLeading
+                alignment: frameAlignment
             ))
         }
         if width != nil || height != nil {
-            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: .topLeading))
+            view = AnyView(view.frame(width: width.map { CGFloat($0) }, height: height.map { CGFloat($0) }, alignment: frameAlignment))
         }
         if minWidth != nil || maxWidth != nil || minHeight != nil || maxHeight != nil {
             view = AnyView(view.frame(
@@ -783,7 +799,7 @@ public struct SwiftUINativeModelView: View {
                 maxWidth: maxWidth.map { CGFloat($0) },
                 minHeight: minHeight.map { CGFloat($0) },
                 maxHeight: maxHeight.map { CGFloat($0) },
-                alignment: .topLeading
+                alignment: frameAlignment
             ))
         }
         if style.keyword("width", default: "") == "fit" || style.keyword("height", default: "") == "fit" {

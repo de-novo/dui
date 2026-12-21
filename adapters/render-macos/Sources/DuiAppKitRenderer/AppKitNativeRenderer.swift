@@ -1054,7 +1054,13 @@ public final class AppKitNativeModelView: NSView {
         let direction = layoutDirection(style)
         guard direction == "row" || direction == "column" else { return false }
         if style.keyword("wrap", default: "nowrap") == "wrap" { return true }
-        if style.has("alignContent") || childStyles.contains(where: { $0.has("alignSelf") }) { return true }
+        // Native stacks share one cross-axis alignment. Only an effective
+        // child override needs independent placement on a single line.
+        let alignment = style.keyword("alignItems", default: "stretch")
+        if childStyles.contains(where: { child in
+            let own = child.keyword("alignSelf", default: "auto")
+            return own != "auto" && own != alignment && secondaryAlignSelfSupported.contains(own)
+        }) { return true }
         return childStyles.contains { child in
             child.number("grow", default: 0) != 0
                 || child.number("shrink", default: 1) != 1
