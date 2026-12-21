@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-21: 英文版新增静态 CSS 的 `defaultHost` 规则，仅在确认所有覆盖属性均未定义或为假时使用。
 > 2026-12-21: 英文版新增静态模型的 `selectionDisplay` 规则，区分选中项文本和空选择的占位文本。
 > 2026-12-21: 英文版新增透明的 `forceMountProvider` 角色，传递强制挂载设置，同时保留所有子节点。
 > 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单静态导航提取规则（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、`templateUrl` 与声明重定向进入 schema-v1 `edges`，动态/参数化/相对路径与 `goto(...)`/`router.navigate(...)` 保持 `opaque`）、`SourceModel::screen_edges()` 包含 `layoutChain` 组件，以及显式 `--url`/`--build-dir`/`--capture`/`dui.json` 运行复用路由清单具体路由并附带源模型与导航证据的说明（#877）。本译文尚未同步。

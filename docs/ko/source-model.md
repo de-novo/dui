@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-21: 영어판에 모든 재정의 속성이 없거나 거짓임이 확인된 경우에만 적용하는 정적 CSS의 `defaultHost` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 선택한 항목의 텍스트와 빈 선택의 자리표시자를 구분하는 정적 모델의 `selectionDisplay` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 자식을 조건 없이 유지하고 마운트 설정을 전달하는 투명한 `forceMountProvider` 역할이 추가되었다.
 > 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리의 정적 내비게이션 추출 규칙(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, `templateUrl`, 선언된 리디렉션은 schema-v1 `edges`로, 동적/매개변수/상대/`goto(...)`/`router.navigate(...)` 호출은 `opaque`로 유지), `SourceModel::screen_edges()`의 `layoutChain` 포함, 그리고 명시적 `--url`/`--build-dir`/`--capture`/`dui.json` 실행 시 라우트 인벤토리 재사용 규칙이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
