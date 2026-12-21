@@ -45,7 +45,10 @@ impl InspectorTab {
 pub struct ProjectBundle {
     pub entry: ProjectEntry,
     pub archive: Result<Archive, String>,
+    pub loaded: bool,
 }
+
+type ProjectLoader = Box<dyn Fn(usize, ProjectEntry, &mut Window, &mut Context<Viewer>)>;
 
 /// Built-in multi-project showcase bundled for default web and desktop `--map` launches:
 /// 1. City Guide (40-screen multi-locale stress map — active by default)
@@ -65,6 +68,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             writable_comments: false,
         },
         archive: Archive::read(&demo()),
+        loaded: true,
     };
 
     let workspace_archive = (|| -> Result<Archive, String> {
@@ -102,6 +106,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             writable_comments: false,
         },
         archive: workspace_archive,
+        loaded: true,
     };
 
     let dispatch_archive = (|| -> Result<Archive, String> {
@@ -134,6 +139,7 @@ pub fn builtin_showcase() -> Vec<ProjectBundle> {
             writable_comments: false,
         },
         archive: dispatch_archive,
+        loaded: true,
     };
 
     vec![city, workspace, dispatch]
@@ -160,6 +166,8 @@ enum Action {
 pub struct Viewer {
     projects: Vec<ProjectBundle>,
     active_project: usize,
+    loading_project: Option<usize>,
+    project_loader: Option<ProjectLoader>,
     archive: Archive,
     error: Option<String>,
     env: RenderEnv,
@@ -198,6 +206,7 @@ impl Viewer {
                 writable_comments: false,
             },
             archive: input,
+            loaded: true,
         };
         Self::new_workspace(vec![single], 0, status, window, cx)
     }
@@ -223,6 +232,7 @@ impl Viewer {
                     writable_comments: false,
                 },
                 archive: Err("No projects in manifest".into()),
+                loaded: true,
             });
         }
         let active_project = active.min(projects.len() - 1);
@@ -242,6 +252,8 @@ impl Viewer {
             visible: (0..archive.cards.len()).collect(),
             projects,
             active_project,
+            loading_project: None,
+            project_loader: None,
             archive,
             error,
             env,
@@ -435,16 +447,89 @@ impl Viewer {
         self.camera = Camera::fit(self.area, self.viewport(), self.visible.len(), &linked);
     }
 
-    fn switch_project(&mut self, index: usize, window: &Window) {
+    pub fn set_project_loader(
+        &mut self,
+        loader: impl Fn(usize, ProjectEntry, &mut Window, &mut Context<Self>) + 'static,
+    ) {
+        self.project_loader = Some(Box::new(loader));
+    }
+
+    pub fn finish_project_load(
+        &mut self,
+        index: usize,
+        result: Result<Archive, String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if index >= self.projects.len() || self.active_project != index {
+            return;
+        }
+        self.loading_project = None;
+        self.projects[index].loaded = true;
+        match result {
+            Ok(mut archive) => {
+                archive.layout(&self.env, window, None);
+                self.archive = archive;
+                self.error = None;
+            }
+            Err(err) => {
+                self.archive = Archive::default();
+                self.error = Some(err);
+            }
+        }
+        self.visible = (0..self.archive.cards.len()).collect();
+        self.fit(window);
+        cx.notify();
+    }
+
+    fn switch_project(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
         if index >= self.projects.len() || index == self.active_project {
             return;
         }
-        let prev = match self.error.take() {
-            Some(err) => Err(err),
-            None => Ok(std::mem::take(&mut self.archive)),
-        };
-        self.projects[self.active_project].archive = prev;
+        if self.loading_project != Some(self.active_project) {
+            let evict = self.project_loader.is_some()
+                && self.projects[self.active_project].entry.archive != "builtin:demo"
+                && self.archive.cards.len() > 8;
+            if evict {
+                self.archive = Archive::default();
+                self.error = None;
+                self.projects[self.active_project].archive = Ok(Archive::default());
+                self.projects[self.active_project].loaded = false;
+            } else {
+                let prev = match self.error.take() {
+                    Some(err) => Err(err),
+                    None => Ok(std::mem::take(&mut self.archive)),
+                };
+                self.projects[self.active_project].archive = prev;
+                self.projects[self.active_project].loaded = true;
+            }
+        } else {
+            self.archive = Archive::default();
+            self.error = None;
+        }
         self.active_project = index;
+        self.loading_project = None;
+        self.filter.clear();
+        self.searching = false;
+        self.selected = None;
+        self.node = None;
+        self.comment_source = None;
+        self.overview = None;
+        self.tab = InspectorTab::Inspect;
+        if !self.projects[index].loaded {
+            self.archive = Archive::default();
+            self.error = None;
+            self.visible.clear();
+            if let Some(loader) = self.project_loader.take() {
+                self.loading_project = Some(index);
+                let entry = self.projects[index].entry.clone();
+                loader(index, entry, window, cx);
+                self.project_loader = Some(loader);
+            } else {
+                self.error = Some("Project archive not loaded".into());
+            }
+            return;
+        }
         let next = std::mem::replace(
             &mut self.projects[self.active_project].archive,
             Ok(Archive::default()),
@@ -460,13 +545,6 @@ impl Viewer {
                 self.error = Some(err);
             }
         }
-        self.filter.clear();
-        self.searching = false;
-        self.selected = None;
-        self.node = None;
-        self.comment_source = None;
-        self.overview = None;
-        self.tab = InspectorTab::Inspect;
         self.visible = (0..self.archive.cards.len()).collect();
         self.fit(window);
     }
@@ -586,7 +664,7 @@ impl Viewer {
                     self.archive.layout(&self.env, window, Some(i));
                 }
             }
-            Action::Project(index) => self.switch_project(index, window),
+            Action::Project(index) => self.switch_project(index, window, cx),
             Action::Tab(tab) => {
                 self.tab = tab;
                 self.comment_source = None;

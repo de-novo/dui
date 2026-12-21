@@ -38,7 +38,7 @@
 
 정적 랜딩 페이지(`site/index.html`, `site/ko.html`, `site/zh-CN.html`)는 실제 GPUI 캡처를 표시하며 `./demo/`로 [GPUI 데모](https://dui.sh/demo/)에 연결된다. 데모는 단일 스레드 GPUI WebAssembly 뷰어(`adapters/render-gpui`)를 실행하고 `./archive/runs.json`을 읽어 Workspace로 시작한다. `?project=dispatch` 또는 기존 `?run=dispatch` 링크로 프로젝트 키를 선택한다. `?view=compare`(예: `?run=workspace&view=compare`)를 붙이면 첫 화면을 Diff 탭으로 연다. 데모는 읽기 전용이다. `/api` 요청을 보내지 않으며 폴링도 하지 않는다([딥 링크](render-gpui.md#deep-links-and-live-comments)). 프로젝트 목록이 길면 프로젝트 막대가 Previous와 Next로 전환된다. `P`로 프로젝트를 순환하고, `/`로 검색하며, 방향키로 화면을 선택하고, `1`, `2`, `3`으로 화면·diff·코멘트를 검사한다.
 
-[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch와 사이트 소스를 매핑한다. 두 모델 파일과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 사이트 캡처와 기준선은 독립된 캡처 ID를 가지므로 브라우저 근거는 `capture.json`에, 모델 그래프는 `graph.json`에 남는다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩은 프로젝트 목록에서 건너뛴다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
+[Pages 빌드](../../scripts/build-pages-demo.mts)는 TSX Workspace, HTML Dispatch, 고정된 웹 쇼케이스 저장소와 사이트 소스를 매핑한다. 두 모델 파일(`source-model.json`, `expanded-model.json`)과 그래프를 모두 내보낸다. Workspace는 선언된 입력도 함께 담는다. 두 예제는 검토된 diff·코멘트 픽스처를 사용한다. 브라우저 근거도 함께 캡처하는 실행은 독립된 캡처 ID를 `capture.json`에, 모델 그래프를 `graph.json`에 남긴다. 사이트 diff는 캡처에서 계산한다. 비교 전용 팩(`comparisonOnly: true`)과 v1 소스 모델이 없는 캡처 전용 아카이브(`captureOnly: true`)는 정적 갤러리용 아카이브 파일을 유지한 채 GPUI 프로젝트 전환기에서 건너뛴다. 활성 상태가 아닌 매니페스트 프로젝트는 선택 시 지연 로드된다. 일치하는 모델이 없는 화면은 `unverified · not-rendered`를 표시한다. 캡처 PNG는 GPUI 카드에 쓰이지 않는다. [아카이브 선택 및 빌드 명령](render-gpui.md#pages-and-local-archives)을 본다.
 
 <a id="local-viewer"></a>
 ### 로컬 뷰어
