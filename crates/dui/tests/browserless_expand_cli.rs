@@ -24763,6 +24763,7 @@ fn observer_sweep_reuses_live_layout_across_contained_counter_and_entrance_anima
 const style=document.createElement('style');
 style.textContent=`
   body { margin: 0; }
+  main[class] { padding-top: 1px; }
   @keyframes fadeInUp {
     0% { opacity: 0; transform: translateY(24px); }
     100% { opacity: 1; transform: translateY(0); }
@@ -24773,6 +24774,10 @@ style.textContent=`
 document.head.appendChild(style);
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+// Rewriting exactly the same class string on each scroll leaves even
+// attribute selectors unchanged. One snapshot should cover the entire sweep.
+host.className='stable';
+window.addEventListener('scroll',()=>host.setAttribute('class','stable'));
 host.innerHTML=
   '<section class="proof-panel" style="box-sizing:border-box;display:block;width:220px;height:96px;contain:content;overflow:hidden"><span>0</span></section>'+
   '<div style="height:260px"></div>'+
@@ -24881,12 +24886,7 @@ for(const el of reveals) observer.observe(el);
         assert_eq!(checks["unknownTargets"], 0, "{width}x{height}: {checks}");
         assert_eq!(checks["mixedTargets"], 0, "{width}x{height}: {checks}");
         let live = &checks["liveLayout"];
-        assert!(
-            live["snapshots"]
-                .as_u64()
-                .is_some_and(|n| (1..=6).contains(&n)),
-            "{width}x{height}: {checks}"
-        );
+        assert_eq!(live["snapshots"], 1, "{width}x{height}: {checks}");
         assert!(
             live["shared"].as_u64().is_some_and(|n| n > 0),
             "{width}x{height}: expected shared live intersection checks: {checks}"
@@ -27360,4 +27360,50 @@ new IntersectionObserver(entries=>{{
             "{tag} {declaration}: {checks}"
         );
     }
+}
+
+#[test]
+fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
+    // A zero-duration animation can retain a transform. The descendant
+    // has a layout box, but its visual position needs keyframe evidence.
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    write_fixture(
+        root,
+        r#"
+const host=document.body.appendChild(document.createElement('main'));
+host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+document.head.appendChild(document.createElement('style')).textContent=`
+  @keyframes shift { from { transform: translateY(20px) } to { transform: translateY(2000px) } }
+  .panel { animation: shift 500ms both }
+  a { display:block; width:80px; height:20px }
+`;
+host.innerHTML='<section class="panel" style="animation-duration:0s"><a id="child">A</a></section>'+
+  '<a id="sibling">B</a><div style="height:2400px"></div>';
+const calls=[];
+const observer=new IntersectionObserver(entries=>{
+  calls.push(entries.map(e=>e.target.id+':'+Number(e.isIntersecting)).join(','));
+  host.dataset.calls=calls.join('|');
+});
+observer.observe(host.querySelector('#child'));
+observer.observe(host.querySelector('#sibling'));
+"#,
+    );
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+    let report = report_json(&path);
+    let html = report["html"].as_str().expect("document");
+    assert!(
+        html.contains(r#"data-calls="sibling:1|sibling:0|sibling:1""#),
+        "{html}"
+    );
+    let checks = &report["measurementReads"]["intersections"];
+    assert_eq!(checks["targets"], 2, "{checks}");
+    assert_eq!(checks["unknownTargets"], 1, "{checks}");
+    assert_eq!(checks["mixedTargets"], 0, "{checks}");
+    assert!(
+        checks["unknownChecks"].as_u64().is_some_and(|n| n > 1),
+        "{checks}"
+    );
 }

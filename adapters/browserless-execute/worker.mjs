@@ -3040,7 +3040,12 @@ function processEquivalentRecords(state, records) {
       const target = record.target;
       if (!(target instanceof window.HTMLElement)) return false;
       const attr = String(record.attributeName ?? '').toLowerCase();
-      if (record.attributeNamespace || layoutAttributes.has(attr)) return false;
+      if (record.attributeNamespace) return false;
+      // Scroll handlers may rewrite the same class on every tick. Check
+      // each old value against the exact string, including whitespace and
+      // order, before invalidating for selectors such as [class].
+      if (attr === 'class' && record.oldValue === target.getAttribute('class')) continue;
+      if (layoutAttributes.has(attr)) return false;
       if (subtreeVisualAttributes.has(attr)) invalidatedSubtrees.add(target);
       if (attr === 'class') {
         const oldTokens = classTokens(record.oldValue);
