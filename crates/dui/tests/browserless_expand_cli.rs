@@ -24906,13 +24906,22 @@ for(const el of reveals) observer.observe(el);
 #[test]
 fn observer_reuse_invalidates_on_layout_selector_mutated_subtree_and_uncontained_text() {
     // 1. Attribute selector shifting a later sibling must invalidate reuse and report true shifted y.
-    for (selector, mutation) in [
+    // Compare a fresh [style] match with the same attribute added after a proven read.
+    let delay = "host.style.animationDelay='40ms';";
+    let sibling_delay = "first.style.animationDelay='40ms';";
+    for (selector, setup, mutation) in [
+        ("#first[style] ~", sibling_delay, ""),
+        ("#first[style] ~", "", sibling_delay),
+        ("[style]", delay, ""),
+        ("[style]", "", delay),
         (
             r#"[data-shift="on"]"#,
+            "",
             "host.setAttribute('data-shift','on');",
         ),
         (
             ".unused",
+            "",
             "first.style.animationDelay='40ms';first.style.height='300px';",
         ),
     ] {
@@ -24925,17 +24934,19 @@ style.textContent=`
   @keyframes fadeIn { 0% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: translateY(0); } }
   .anim { animation: fadeIn 500ms infinite; }
   [no-intersect] { animation: none; opacity: 0; }
+  #first { display:block; width:140px; height:60px; }
   SELECTOR .later { margin-top: 240px; }
 `;
 document.head.appendChild(style);
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
 host.innerHTML=
-  '<section id="first" class="anim" no-intersect style="display:block;width:140px;height:60px"></section>'+
+  '<section id="first" class="anim" no-intersect></section>'+
   '<div style="height:820px"></div>'+
   '<section id="second" class="later anim" no-intersect style="display:block;width:140px;height:60px"></section>'+
   '<footer style="height:1200px"></footer>';
 const first=host.querySelector('#first');
+SETUP
 const second=host.querySelector('#second');
 const obs=new IntersectionObserver(entries=>{
   for(const e of entries){
@@ -24952,7 +24963,7 @@ const obs=new IntersectionObserver(entries=>{
 });
 obs.observe(first);
 obs.observe(second);
-"#.replace("SELECTOR", selector).replace("MUTATION", mutation);
+"#.replace("SETUP", setup).replace("SELECTOR", selector).replace("MUTATION", mutation);
         write_fixture(root, &script);
         let path = root.join("report.json");
         let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
@@ -24962,7 +24973,7 @@ obs.observe(second);
         // Each mutation moves the second target from 880 to 1120.
         assert!(
             html.contains(r#"data-second-page-top="1120""#),
-            "shifted target must not reuse pre-shift geometry: {html}"
+            "shifted target must not reuse pre-shift geometry ({selector}, setup={setup}): {html}"
         );
         assert_eq!(report["layoutBridge"]["converged"], true);
     }
