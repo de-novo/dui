@@ -17,19 +17,39 @@ export function preparePublicModel(value: unknown) {
   for (const child of Object.values(node)) preparePublicModel(child);
 }
 
+// Object keys can themselves be private data. Only report known structural fields.
+const publicFields = new Set([
+  "cells",
+  "renderTree",
+  "text",
+  "attributes",
+  "nodes",
+  "components",
+  "root",
+  "children",
+  "props",
+  "propSources",
+  "parts",
+  "value",
+  "tag",
+  "location",
+  "file",
+]);
+
 export function assertPublicModel(value: unknown, privateRoots: string[] = []) {
-  function check(item: unknown) {
+  function check(item: unknown, path: string, codeToken = false) {
     if (typeof item === "string") {
       if (
-        /(?:file:\/\/\/|<script\b|^\/(?:private|tmp|var\/folders)\/)/i.test(item) ||
+        /(?:file:\/\/\/|^\/(?:private|tmp|var\/folders)\/)/i.test(item) ||
+        (!codeToken && /<script\b/i.test(item)) ||
         privateRoots.some((root) => root.length > 1 && item.includes(root))
       )
-        throw Error("Private path or script in Pages model");
+        throw Error("Private path or script in Pages model at " + path);
       return;
     }
     if (!item || typeof item !== "object") return;
     if (Array.isArray(item)) {
-      for (const child of item) check(child);
+      for (const child of item) check(child, path + "[]");
       return;
     }
     const node = item as Record<string, unknown>;
@@ -38,7 +58,7 @@ export function assertPublicModel(value: unknown, privateRoots: string[] = []) {
       node.tag.toLowerCase() === "script" &&
       ["props", "propSources", "children", "attributes", "text"].some((key) => key in node)
     )
-      throw Error("Script payload in Pages model");
+      throw Error("Script payload in Pages model at " + path);
     for (const [key, child] of Object.entries(node)) {
       if (
         [
@@ -50,9 +70,15 @@ export function assertPublicModel(value: unknown, privateRoots: string[] = []) {
           "routeShells",
         ].includes(key)
       )
-        throw Error("Execution payload in Pages model: " + key);
-      check(child);
+        throw Error("Execution payload in Pages model at " + path + "." + key);
+      // Captured code examples may display a literal opening tag as inert text.
+      const literalTag =
+        child === "<script>" &&
+        key === "text" &&
+        node.tag === "code" &&
+        path === "$.cells[].renderTree[]";
+      check(child, path + "." + (publicFields.has(key) ? key : "*"), literalTag);
     }
   }
-  check(value);
+  check(value, "$");
 }
