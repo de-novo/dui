@@ -360,6 +360,14 @@ impl Viewer {
             "tab": self.tab.as_str(),
             "state": selected_card.and_then(|c| c.active_state_label()),
             "states": selected_card.map(|c| c.states.iter().map(|s| &s.id).collect::<Vec<_>>()),
+            "stateBudgetTruncated": selected_card
+                .and_then(|c| c.state_truncation.as_ref())
+                .or(self.archive.source_inputs_truncation.as_ref())
+                .is_some(),
+            "omittedStateCount": selected_card
+                .and_then(|c| c.state_truncation.as_ref())
+                .or(self.archive.source_inputs_truncation.as_ref())
+                .map_or(0, |t| t.omitted_count),
             "overlay": selected_card.and_then(|c| c.active_overlay_name()),
             "overlays": selected_card.map(|c| c.overlays.iter().map(|o| &o.name).collect::<Vec<_>>()),
             "hasDiff": self.archive.diff.is_some(),

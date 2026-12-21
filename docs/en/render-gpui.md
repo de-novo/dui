@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> Status: dui 0.4 G3 experimental implementation for the cell-proof column (368 of 1983 cells have official-renderer proof; 1615 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
+> Status: dui 0.4 G3 experimental implementation for the cell-proof column (377 of 2285 cells have official-renderer proof; 1908 remain unsupported) and the shipped GPUI WebAssembly viewer (`dui.sh/demo/`, `dui open`).
 >
 > Shipped viewer role (decided 2026-12-18; shipped 2026-12-20): this adapter builds the single-threaded GPUI WebAssembly viewer used by `dui.sh/demo/` and `dui open` (and shares `dui-layout` multi-root model painting with `dui desktop` in `apps/desktop`). Release binaries (`DUI_EMBED_GPUI_WASM=1`) embed the GPUI WebAssembly viewer, and the legacy `apps/canvas` viewer has been removed from the repository. Headless GPUI PNG output (spike step 6) remains tracked as a separate follow-up ([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
@@ -129,17 +129,17 @@ On pull requests and `main` pushes, [`.github/workflows/gpui-viewer.yml`](../../
 
 ## Current cell result
 
-The complete generated inventory has **1983 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **368 supported** and **1615 unsupported** cells.
+The complete generated inventory in [`rules/render/gpui.json`](../../rules/render/gpui.json) currently has **2285 cells**. The cell identifiers use the shared Android inventory convention, including `tracks:fr`, `tracks:auto`, `tracks:min-content`, and `tracks:max-content` rather than grouped track keyword cells. [`rules/render/gpui.json`](../../rules/render/gpui.json) currently records **377 supported** and **1908 unsupported** cells.
 
 | Unsupported reason | Count |
 |---|---:|
 | `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1574 |
-| **Total unsupported** | **1615** |
+| `not-implemented` | 1867 |
+| **Total unsupported** | **1908** |
 
 Only a cell whose fixture passes at both 390×844 and 1440×920 is marked `supported`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are probe recipes materialized from the shared `dui-layout` box tree exported by the same fixture run; the fixture supplies declared facts such as node identifiers, colors, text, and non-layout paint inputs. Every asserted straight edge is bracketed exactly at the recorded backing scale factor 2: the last inside backing pixel and the first outside backing pixel are adjacent samples. Curved radius assertions solve the elliptical border-edge equation and compare normal-offset inside and outside samples far enough from the antialiased transition to remain exact.
 
-The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, simple flex container alignment/distribution/wrapping/growth, solid uniform borders, border radii including percentage radii, opacity, line-height-driven text layout, and one sRGB background-color fixture. Border-width and border-color fixtures declare `borderStyle: solid` because those cells test width or color, not absent-style behavior. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
+The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, simple flex container alignment/distribution/wrapping/growth, inline-axis `justifyItems` (`start`/`center`/`end`/`stretch`) and `justifySelf` (`auto`/`start`/`center`/`end`/`stretch`) painted at precomputed `dui-layout` geometry (inline-axis `baseline` remains explicitly unsupported, and `--layout-mode legacy` emits fallback markers because GPUI's public `Style` API does not expose `justify_items` or `justify_self`), solid uniform borders, border radii including percentage radii, opacity, line-height-driven text layout, and one sRGB background-color fixture. Border-width and border-color fixtures declare `borderStyle: solid` because those cells test width or color, not absent-style behavior. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
 
 ## Layout
 

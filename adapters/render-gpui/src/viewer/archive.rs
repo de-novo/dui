@@ -20,11 +20,32 @@ pub struct SourceInputState {
     pub expression_provenance: BTreeMap<String, String>,
 }
 
+/// One omitted generated state variant recorded in `source-inputs.json` diagnostics.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct OmittedVariant {
+    pub state: String,
+    pub slot: String,
+    pub component: String,
+    pub category: String,
+    pub reason: String,
+}
+
+/// Truncation diagnostics from `source-inputs.json` when the generated state budget was exceeded.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SourceInputTruncation {
+    pub message: String,
+    pub kept_count: usize,
+    pub omitted_count: usize,
+    pub omitted_unlisted_count: usize,
+    pub omitted: Vec<OmittedVariant>,
+}
+
 /// Decoded `source-inputs.json` archive file.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct SourceInputs {
     pub default_state: Option<String>,
     pub states: BTreeMap<String, SourceInputState>,
+    pub truncation: Option<SourceInputTruncation>,
 }
 
 impl SourceInputs {
@@ -81,9 +102,82 @@ impl SourceInputs {
         {
             return Err(format!("Invalid defaultState '{default}'"));
         }
+        let truncation = raw
+            .get("diagnostics")
+            .and_then(Value::as_object)
+            .filter(|diag| diag.get("truncated").and_then(Value::as_bool) == Some(true))
+            .and_then(|diag| {
+                let omitted = diag
+                    .get("omitted")
+                    .and_then(Value::as_array)
+                    .map(|entries| {
+                        entries
+                            .iter()
+                            .filter_map(|entry| {
+                                let obj = entry.as_object()?;
+                                Some(OmittedVariant {
+                                    state: obj.get("state")?.as_str()?.to_owned(),
+                                    slot: obj
+                                        .get("slot")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned(),
+                                    component: obj
+                                        .get("component")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned(),
+                                    category: obj
+                                        .get("category")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned(),
+                                    reason: obj
+                                        .get("reason")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned(),
+                                })
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default();
+                let counts = diag.get("counts").and_then(Value::as_object);
+                let omitted_count = counts
+                    .and_then(|c| c.get("generatedOmitted"))
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok())
+                    .unwrap_or(omitted.len());
+                let kept_count = counts
+                    .and_then(|c| c.get("generatedKept"))
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok())
+                    .unwrap_or(0);
+                let omitted_unlisted_count = diag
+                    .get("omittedUnlistedCount")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| usize::try_from(n).ok())
+                    .unwrap_or(0);
+                if omitted_count == 0 && omitted.is_empty() {
+                    return None;
+                }
+                let message = diag
+                    .get("message")
+                    .and_then(Value::as_str)
+                    .unwrap_or("Generated state budget truncated")
+                    .to_owned();
+                Some(SourceInputTruncation {
+                    message,
+                    kept_count,
+                    omitted_count,
+                    omitted_unlisted_count,
+                    omitted,
+                })
+            });
         Ok(Self {
             default_state,
             states,
+            truncation,
         })
     }
 
@@ -121,6 +215,7 @@ impl SourceInputs {
 pub struct DeclaredState {
     pub id: String,
     pub label: String,
+    pub is_measured: bool,
     pub is_mock: bool,
     pub slots: BTreeMap<String, Value>,
     pub provenance: Vec<String>,
@@ -481,6 +576,7 @@ pub struct Card {
     pub source: String,
     pub states: Vec<DeclaredState>,
     pub active_state: usize,
+    pub state_truncation: Option<SourceInputTruncation>,
     pub overlays: Vec<DeclaredOverlay>,
     pub active_overlay: Option<usize>,
     pub choices: Vec<Choice>,
@@ -500,7 +596,10 @@ pub fn location(loc: &Value) -> Option<String> {
 
 impl Card {
     pub fn has_controls(&self) -> bool {
-        !self.states.is_empty() || !self.overlays.is_empty() || !self.choices.is_empty()
+        !self.states.is_empty()
+            || !self.overlays.is_empty()
+            || !self.choices.is_empty()
+            || self.state_truncation.is_some()
     }
 
     pub fn active_state_label(&self) -> Option<&str> {
@@ -604,6 +703,7 @@ pub struct Archive {
     pub present_edges: Vec<(usize, usize)>,
     pub diff: Option<DiffReport>,
     pub comments: CommentList,
+    pub source_inputs_truncation: Option<SourceInputTruncation>,
 }
 
 impl Archive {
@@ -671,6 +771,7 @@ impl Archive {
                 source: format!("{}:{}:{}", loc.file, loc.line, loc.column),
                 states: vec![],
                 active_state: 0,
+                state_truncation: None,
                 overlays: vec![],
                 active_overlay: None,
                 choices,
@@ -685,6 +786,7 @@ impl Archive {
             present_edges,
             diff: None,
             comments: CommentList::default(),
+            source_inputs_truncation: None,
         };
         archive.link_declared_overlays();
         Ok(archive)
@@ -718,16 +820,36 @@ impl Archive {
     }
 
     pub fn attach_source_inputs(&mut self, inputs: &SourceInputs) {
+        self.source_inputs_truncation = inputs.truncation.clone();
         let default_name = inputs
             .default_state
             .as_deref()
             .unwrap_or("default")
             .to_owned();
         for card in &mut self.cards {
+            card.state_truncation = None;
             if card.slot_ids.is_empty() {
                 continue;
             }
+            if let Some(trunc) = &inputs.truncation {
+                let card_omitted: Vec<OmittedVariant> = trunc
+                    .omitted
+                    .iter()
+                    .filter(|entry| card.slot_ids.contains(&entry.slot))
+                    .cloned()
+                    .collect();
+                if !card_omitted.is_empty() {
+                    card.state_truncation = Some(SourceInputTruncation {
+                        message: trunc.message.clone(),
+                        kept_count: trunc.kept_count,
+                        omitted_count: card_omitted.len(),
+                        omitted_unlisted_count: trunc.omitted_unlisted_count,
+                        omitted: card_omitted,
+                    });
+                }
+            }
             let mut declared = Vec::new();
+            let mut measured = Vec::new();
             let mut mocks = Vec::new();
             let mut has_non_default = false;
             for (name, state) in &inputs.states {
@@ -750,15 +872,23 @@ impl Archive {
                     .map(|(_, v)| v.clone())
                     .collect();
                 let is_mock = name.starts_with("mock:");
+                let is_measured = is_mock
+                    && !name.starts_with("mock:combined-")
+                    && !provenance.is_empty()
+                    && provenance.iter().all(|p| p.starts_with("measured: "));
                 let entry = DeclaredState {
                     id: name.clone(),
                     label: name.strip_prefix("mock:").unwrap_or(name).replace('-', " "),
+                    is_measured,
                     is_mock,
                     slots: scoped_slots,
                     provenance,
                 };
                 if name == &default_name {
                     declared.insert(0, entry);
+                } else if is_measured {
+                    has_non_default = true;
+                    measured.push(entry);
                 } else if is_mock {
                     has_non_default = true;
                     mocks.push(entry);
@@ -774,11 +904,13 @@ impl Archive {
                 declared.push(DeclaredState {
                     id: default_name.clone(),
                     label: default_name.clone(),
+                    is_measured: false,
                     is_mock: false,
                     slots: BTreeMap::new(),
                     provenance: vec![],
                 });
             }
+            declared.extend(measured);
             declared.extend(mocks);
             card.states = declared;
             card.select_state(0);
@@ -890,6 +1022,7 @@ impl Archive {
                     .unwrap_or_default(),
                 states: vec![],
                 active_state: 0,
+                state_truncation: None,
                 overlays: vec![],
                 active_overlay: None,
                 frame: Err(message),
@@ -930,6 +1063,7 @@ impl Archive {
                 .filter(|v| v.is_object() || v.is_array())
                 .and_then(|v| CommentList::from_value(v).ok())
                 .unwrap_or_default(),
+            source_inputs_truncation: None,
         };
         archive.link_declared_overlays();
         if let Some(inline_inputs) = index.get("sourceInputs").filter(|v| v.is_object())
@@ -1152,5 +1286,128 @@ mod tests {
             overlaid.pointer("/components/0/root/children/1/children/0/id"),
             Some(&json!("node:modal"))
         );
+    }
+
+    #[test]
+    fn source_inputs_orders_declared_measured_mocks_and_surfaces_truncation() {
+        let loc = json!({"file":"App.tsx","line":1,"column":1,"start":0,"end":1});
+        let model = json!({
+            "schemaVersion": 1,
+            "extractor": {"name": "test", "version": "0.1.0"},
+            "files": [{"path": "App.tsx", "language": "typescript", "sha256": "0".repeat(64)}],
+            "screens": [
+                {"id": "screen:list", "name": "List", "route": "/list", "component": "comp:list", "origin": "syntax", "location": loc}
+            ],
+            "components": [
+                {
+                    "id": "comp:list",
+                    "name": "List",
+                    "location": loc,
+                    "slots": [
+                        {
+                            "id": "slot:alpha",
+                            "name": "alpha",
+                            "kind": "external",
+                            "type": {"kind": "boolean"},
+                            "origin": "syntax",
+                            "location": loc
+                        },
+                        {
+                            "id": "slot:zetaWidth",
+                            "name": "zetaWidth",
+                            "kind": "external",
+                            "type": {"kind": "enum", "values": ["wide", "mobile"]},
+                            "origin": "syntax",
+                            "location": loc
+                        },
+                        {
+                            "id": "slot:status",
+                            "name": "status",
+                            "kind": "local",
+                            "type": {"kind": "string"},
+                            "origin": "syntax",
+                            "location": loc
+                        }
+                    ],
+                    "root": {"kind": "element", "id": "node:root", "tag": "div", "role": "container", "location": loc}
+                }
+            ]
+        });
+        let mut archive = Archive::read(&model.to_string()).expect("archive");
+        let inputs = SourceInputs::parse(
+            r#"{
+              "defaultState": "review",
+              "states": {
+                "default": {"slots": {"slot:status": "init"}},
+                "review": {"slots": {"slot:status": "reviewed"}},
+                "empty": {"slots": {"slot:status": "empty"}},
+                "mock:List.alpha-true": {
+                  "slots": {"slot:alpha": true},
+                  "provenance": {"slots": {"slot:alpha": "mock: type boolean at App.tsx:1"}}
+                },
+                "mock:List.zetaWidth-mobile": {
+                  "slots": {"slot:zetaWidth": "mobile"},
+                  "provenance": {"slots": {"slot:zetaWidth": "measured: type PanelWidth at App.tsx:1"}}
+                }
+              },
+              "diagnostics": {
+                "truncated": true,
+                "code": "generated-state-budget-exceeded",
+                "message": "2 generated state variants omitted due to bounded state budget (2/4 kept)",
+                "counts": {
+                  "generatedKept": 2,
+                  "generatedOmitted": 2
+                },
+                "omitted": [
+                  {
+                    "state": "mock:List.alpha-false",
+                    "slot": "slot:alpha",
+                    "component": "comp:list",
+                    "category": "mock-legacy",
+                    "reason": "mock-budget-exceeded"
+                  },
+                  {
+                    "state": "mock:Other.hidden-value",
+                    "slot": "slot:other",
+                    "component": "comp:other",
+                    "category": "mock-legacy",
+                    "reason": "mock-budget-exceeded"
+                  }
+                ],
+                "omittedUnlistedCount": 0
+              }
+            }"#,
+        )
+        .expect("inputs");
+        archive.attach_source_inputs(&inputs);
+
+        let card = &archive.cards[0];
+        let ids: Vec<&str> = card.states.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(
+            ids,
+            vec![
+                "review",
+                "empty",
+                "mock:List.zetaWidth-mobile",
+                "mock:List.alpha-true"
+            ],
+            "state picker must order declared -> measured controls -> ordinary mocks"
+        );
+        assert!(card.states[2].is_measured);
+        assert!(!card.states[3].is_measured);
+        assert!(card.states[3].is_mock);
+
+        let card_trunc = card
+            .state_truncation
+            .as_ref()
+            .expect("card-scoped truncation notice");
+        assert_eq!(card_trunc.omitted_count, 1);
+        assert_eq!(card_trunc.omitted[0].state, "mock:List.alpha-false");
+
+        let archive_trunc = archive
+            .source_inputs_truncation
+            .as_ref()
+            .expect("archive truncation notice");
+        assert_eq!(archive_trunc.omitted_count, 2);
     }
 }

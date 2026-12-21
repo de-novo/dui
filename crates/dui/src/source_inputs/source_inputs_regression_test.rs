@@ -127,4 +127,13 @@ fn enriched_compiler_shapes_do_not_displace_existing_review_states() {
         noise_states < 12 * 65,
         "enriched-only variants are lower priority under the variant cap: {noise_states}"
     );
+    let diag = inputs["diagnostics"]
+        .as_object()
+        .expect("truncating enriched variants must emit explicit diagnostics");
+    assert_eq!(diag["truncated"], json!(true));
+    assert_eq!(diag["code"], json!("generated-state-budget-exceeded"));
+    assert_eq!(
+        diag["counts"]["mocksOmitted"].as_u64(),
+        Some((12 * 65 - noise_states) as u64)
+    );
 }

@@ -28697,4 +28697,76 @@ mod tests {
         style.padding.left = LengthPercentage::length(2000.0);
         assert!(root_stretch_fit_width(&style, 1280.0).abs() < 0.01);
     }
+
+    #[test]
+    fn grid_justify_items_aligns_children_along_inline_axis() {
+        use sm::StyleProperty as P;
+        for (value, expected_x, expected_width, explicit_width) in [
+            ("start", 0.0, 40.0, Some(40.0)),
+            ("center", 100.0, 40.0, Some(40.0)),
+            ("end", 200.0, 40.0, Some(40.0)),
+            ("stretch", 0.0, 240.0, None),
+        ] {
+            let mut child = element("child", "div", vec![]);
+            child.style.push(declaration(P::Height, px(20.0)));
+            if let Some(width) = explicit_width {
+                child.style.push(declaration(P::Width, px(width)));
+            }
+            let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+            root.style = vec![
+                declaration(P::Display, keyword("grid")),
+                declaration(P::Width, px(240.0)),
+                declaration(P::Height, px(100.0)),
+                declaration(P::JustifyItems, keyword(value)),
+            ];
+            let tree = layout_test_tree(root);
+            let box_node = box_by_id(&tree, "child");
+            assert!(
+                (box_node.x - expected_x).abs() < 0.01,
+                "justifyItems:{value} expected x={expected_x}, got {box_node:?}"
+            );
+            assert!(
+                (box_node.width - expected_width).abs() < 0.01,
+                "justifyItems:{value} expected width={expected_width}, got {box_node:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn grid_justify_self_inherits_auto_and_overrides_container_justify_items() {
+        use sm::StyleProperty as P;
+        for (container, child_value, expected_x, expected_width, explicit_width) in [
+            ("end", "auto", 200.0, 40.0, Some(40.0)),
+            ("end", "start", 0.0, 40.0, Some(40.0)),
+            ("start", "center", 100.0, 40.0, Some(40.0)),
+            ("start", "end", 200.0, 40.0, Some(40.0)),
+            ("start", "stretch", 0.0, 240.0, None),
+        ] {
+            let mut child = element("child", "div", vec![]);
+            child.style = vec![
+                declaration(P::Height, px(20.0)),
+                declaration(P::JustifySelf, keyword(child_value)),
+            ];
+            if let Some(width) = explicit_width {
+                child.style.push(declaration(P::Width, px(width)));
+            }
+            let mut root = element("root", "div", vec![sm::Node::Element(child)]);
+            root.style = vec![
+                declaration(P::Display, keyword("grid")),
+                declaration(P::Width, px(240.0)),
+                declaration(P::Height, px(100.0)),
+                declaration(P::JustifyItems, keyword(container)),
+            ];
+            let tree = layout_test_tree(root);
+            let box_node = box_by_id(&tree, "child");
+            assert!(
+                (box_node.x - expected_x).abs() < 0.01,
+                "justifyItems:{container} justifySelf:{child_value} expected x={expected_x}, got {box_node:?}"
+            );
+            assert!(
+                (box_node.width - expected_width).abs() < 0.01,
+                "justifyItems:{container} justifySelf:{child_value} expected width={expected_width}, got {box_node:?}"
+            );
+        }
+    }
 }

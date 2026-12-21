@@ -244,7 +244,9 @@ impl Viewer {
         if !card.states.is_empty() {
             let mut pills = div().flex().flex_wrap().gap(px(6.));
             for (idx, state) in card.states.iter().enumerate() {
-                let label = if state.is_mock {
+                let label = if state.is_measured {
+                    format!("measured: {}", state.label)
+                } else if state.is_mock {
                     format!("mock: {}", state.label)
                 } else {
                     state.label.clone()
@@ -266,6 +268,46 @@ impl Viewer {
                         .child("Declared states"),
                 )
                 .child(pills);
+        }
+
+        let truncation = card.state_truncation.as_ref().or_else(|| {
+            (!card.states.is_empty())
+                .then_some(self.archive.source_inputs_truncation.as_ref())
+                .flatten()
+        });
+        if let Some(truncation) = truncation {
+            let preview: Vec<&str> = truncation
+                .omitted
+                .iter()
+                .take(4)
+                .map(|entry| entry.state.as_str())
+                .collect();
+            let mut notice = format!(
+                "State budget truncated · {} variant{} omitted",
+                truncation.omitted_count,
+                if truncation.omitted_count == 1 {
+                    ""
+                } else {
+                    "s"
+                },
+            );
+            if !preview.is_empty() {
+                notice.push_str(&format!(" ({}", preview.join(", ")));
+                let extra = truncation.omitted_count.saturating_sub(preview.len());
+                if extra > 0 {
+                    notice.push_str(&format!(", +{extra} more"));
+                }
+                notice.push(')');
+            }
+            body = body.child(
+                div()
+                    .text_size(px(11.))
+                    .text_color(rgb(p.secondary))
+                    .p(px(8.))
+                    .rounded(px(6.))
+                    .bg(rgb(p.muted))
+                    .child(notice),
+            );
         }
 
         if !card.overlays.is_empty() {
