@@ -177,9 +177,9 @@ function exportRunToArchive(
   dest: string,
   homeDir: string,
   licenseSourceDir?: string,
+  enriched = enrichGraph(runDir),
 ): { cells: number; verified: number } {
   fs.mkdirSync(dest, { recursive: true });
-  const enriched = enrichGraph(runDir);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(enriched));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(enriched)));
 
@@ -197,7 +197,7 @@ function exportRunToArchive(
   if (fs.existsSync(path.join(runDir, "source-model.json"))) {
     fs.copyFileSync(path.join(runDir, "source-model.json"), path.join(dest, "source-model.json"));
   }
-  if (fs.existsSync(path.join(runDir, "expanded-model.json"))) {
+  if (!enriched.viewportModels && fs.existsSync(path.join(runDir, "expanded-model.json"))) {
     fs.copyFileSync(
       path.join(runDir, "expanded-model.json"),
       path.join(dest, "expanded-model.json"),
@@ -432,12 +432,12 @@ async function exportModel(
     string,
     unknown
   >;
-  for (const file of ["source-model.json", "expanded-model.json", "source-inputs.json"]) {
+  for (const file of ["source-model.json", "source-inputs.json"]) {
     const source = path.join(report.output, file);
     if (fs.existsSync(source)) fs.copyFileSync(source, path.join(dest, file));
   }
   const sourceModelPath = path.join(dest, "source-model.json");
-  const expandedModelPath = path.join(dest, "expanded-model.json");
+  const expandedModelPath = path.join(report.output, "expanded-model.json");
   if (!fs.existsSync(sourceModelPath) || !fs.existsSync(expandedModelPath)) {
     throw new Error(`dui map did not emit source-model.json and expanded-model.json for ${key}`);
   }
@@ -451,10 +451,10 @@ async function exportModel(
     // Browser captures have their own IDs and can include runtime-only screens.
     fs.renameSync(path.join(dest, "graph.json"), path.join(dest, "capture.json"));
   }
-  const expandedDoc = JSON.parse(fs.readFileSync(expandedModelPath, "utf8")) as SourceModelDoc;
-  const totalScreens = expandedDoc.screens?.length ?? 0;
-  if (totalScreens === 0 || (expandedDoc.components?.length ?? 0) === 0) {
-    throw new Error(`Empty expanded-model.json for ${key}`);
+  const sourceDoc = JSON.parse(fs.readFileSync(sourceModelPath, "utf8")) as SourceModelDoc;
+  const totalScreens = sourceDoc.screens?.length ?? 0;
+  if (totalScreens === 0 || (sourceDoc.components?.length ?? 0) === 0) {
+    throw new Error(`Empty source-model.json for ${key}`);
   }
   let keptScreens = totalScreens;
   if (options?.maxScreens && totalScreens > options.maxScreens) {
@@ -472,21 +472,81 @@ async function exportModel(
       }
     }
     const keepScreenIds = selectKeepScreenIds(
-      expandedDoc.screens ?? [],
+      sourceDoc.screens ?? [],
       options.maxScreens,
       preferredRoutes,
     );
-    const prunedExpanded = pruneSourceModelDoc(expandedDoc, keepScreenIds);
-    const sourceDoc = JSON.parse(fs.readFileSync(sourceModelPath, "utf8")) as SourceModelDoc;
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
-    fs.writeFileSync(expandedModelPath, JSON.stringify(prunedExpanded));
     fs.writeFileSync(sourceModelPath, JSON.stringify(prunedSource));
-    graph = pruneGraphToScreens(graph, prunedExpanded.screens ?? []);
-    keptScreens = prunedExpanded.screens?.length ?? 0;
+    graph = pruneGraphToScreens(graph, prunedSource.screens ?? []);
+    keptScreens = prunedSource.screens?.length ?? 0;
   }
+  // Keep relative input assets, fonts and ancestry proofs beside the CLI input.
+  // The map run lives in the build's private HOME, outside the published site.
+  const expansionInput = path.join(report.output, "pages-source-model.json");
+  fs.copyFileSync(sourceModelPath, expansionInput);
+  await expandViewports(key, expansionInput, dest, home, keptScreens, graph);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
+}
+
+async function expandViewports(
+  key: string,
+  expansionInput: string,
+  dest: string,
+  home: string,
+  keptScreens: number,
+  graph: Record<string, unknown>,
+) {
+  // Expand sequentially after pruning. Only a single viewport model is resident
+  // in the CLI and no expanded trees need to round-trip through JavaScript.
+  const viewportModels = [
+    { width: 390, height: 844, expandedModel: "expanded-model.json" },
+    { width: 1440, height: 920, expandedModel: "expanded-model-1440x920.json" },
+  ];
+  for (const { width, height, expandedModel } of viewportModels) {
+    const result = await runCommandAsync(
+      binary,
+      [
+        "expand",
+        "--all-screens",
+        expansionInput,
+        "--width",
+        String(width),
+        "--height",
+        String(height),
+        "--out",
+        path.join(dest, expandedModel),
+      ],
+      { env: { ...process.env, HOME: home }, timeoutMs: 300_000 },
+    );
+    if (result.status !== 0 || JSON.parse(result.stdout).screens !== keptScreens) {
+      throw Error(
+        `Failed to expand ${key} at ${width}×${height}: ${result.stderr || result.stdout}`,
+      );
+    }
+  }
+  graph.viewportModels = viewportModels;
+  graph.expandedModel = viewportModels[0]!.expandedModel;
+}
+
+// This capture already contains the bilingual source map. A second map would
+// disconnect the captured locale rows from their original screen identities.
+export async function exportCapturedModel(
+  runDir: string,
+  dest: string,
+  home: string,
+  licenseSourceDir?: string,
+) {
+  const graph = enrichGraph(runDir);
+  const input = path.join(runDir, "source-model.json");
+  const model = JSON.parse(fs.readFileSync(input, "utf8")) as SourceModelDoc;
+  const count = model.screens?.length ?? 0;
+  if (!count) throw Error("Captured model has no screens");
+  fs.mkdirSync(dest, { recursive: true });
+  await expandViewports(path.basename(dest), input, dest, home, count, graph);
+  return exportRunToArchive(runDir, dest, home, licenseSourceDir, graph);
 }
 
 async function main() {
@@ -635,7 +695,12 @@ async function main() {
       const report = JSON.parse(result.stdout);
       if (!report.output || report.sourceModelError)
         throw new Error(report.sourceModelError ?? "Missing locale product map");
-      const stats = exportRunToArchive(report.output, path.join(archiveDir, key), home, root);
+      const stats = await exportCapturedModel(
+        report.output,
+        path.join(archiveDir, key),
+        home,
+        root,
+      );
       console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
       runs.push({
         key,
@@ -921,4 +986,4 @@ async function main() {
   }
 }
 
-await main();
+if (import.meta.main) await main();

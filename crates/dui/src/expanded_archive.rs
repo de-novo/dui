@@ -185,6 +185,14 @@ pub(crate) fn build(
     model: &sm::SourceModel,
     source_inputs: Option<&Value>,
 ) -> Result<Option<sm::SourceModel>, String> {
+    build_for_viewport(model, source_inputs, None)
+}
+
+pub(crate) fn build_for_viewport(
+    model: &sm::SourceModel,
+    source_inputs: Option<&Value>,
+    mut viewport: Option<(dui_expand::Viewport, crate::archive_text::FontSession<'_>)>,
+) -> Result<Option<sm::SourceModel>, String> {
     let target_components: Vec<String> = if model.screens.is_empty() {
         model
             .components
@@ -228,13 +236,19 @@ pub(crate) fn build(
         let options = dui_expand::ExpandOptions {
             component: component_id.clone(),
             values: base_values.clone(),
-            viewport: None,
+            viewport: viewport.as_ref().map(|(size, _)| *size),
             root_font_size: None,
             settled_execution: false,
             proven_container_inline_sizes: BTreeMap::new(),
         };
-        let expanded = dui_expand::expand_model(model, &options)
-            .map_err(|error| format!("expand {component_id}: {error}"))?;
+        let expanded = match &mut viewport {
+            Some((_, fonts)) => crate::browserless_expand::expand_container_query_fixed_point(
+                fonts, model, &options,
+            )
+            .map(|result| result.expanded),
+            None => dui_expand::expand_model(model, &options),
+        }
+        .map_err(|error| format!("expand {component_id}: {error}"))?;
         let expanded_model = expanded.model;
         for file in expanded_model.files {
             files_by_path.entry(file.path.clone()).or_insert(file);

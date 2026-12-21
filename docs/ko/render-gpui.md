@@ -17,6 +17,8 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 
 화면은 자체 모델을 지정할 수 있습니다. 로더는 선언된 `expandedModel`, `source-model.json` 옆의 `expanded-model.json`, 원래 소스 모델 순으로 시도합니다. 실행 그래프는 화면의 `sourceModel`에 확장 모델 파일명을 기록할 수도 있습니다. 확장이 없거나 유효하지 않으면 실행의 원래 모델이 폴백으로 남습니다. 뷰어는 사용하기 전에 모델을 검증하고 프래그먼트 루트를 포함한 완전한 화면 컴포넌트를 `dui-layout`에 전달합니다. 데스크톱에서는 `dui desktop`(`apps/desktop`)이 같은 공유 `dui-layout` 다중 루트 기하와 GPUI 페인터로 `expanded-model.json`을 렌더링합니다. 비교 이미지는 이 선택에 관여하지 않습니다.
 
+Pages는 `dui expand --all-screens MODEL --width PX --height PX --out FILE`로 카드 크기마다 유지한 화면을 한 번씩 확장한다. 이 명령은 같은 디렉터리의 `source-inputs.json` 기본 상태를 사용한다. `graph.json`의 선택적 `viewportModels` 배열은 정확한 `width`와 `height`를 상대 경로의 `expandedModel` JSON 파일에 연결한다. 초기 390×844 모델은 `expanded-model.json`이고 1440×920 모델은 `expanded-model-1440x920.json`이다. 뷰어는 프로젝트를 열 때 둘 다 로드하므로 오프라인에서 크기를 전환해도 선택한 카드와 입력을 유지한다. 해당 크기가 없으면 렌더링 불가로 표시한다. 배열이 없는 아카이브에는 위의 선택 규칙을 적용한다.
+
 Node 26, 저장소 의존성, 빌드된 dui CLI, Chromium, Trunk 0.22.2가 설치된 상태에서 저장소 루트에서 다음 명령을 실행합니다. 전체 카탈로그를 빌드하려면 `SHOWCASE_PROJECTS`를 생략합니다.
 
 ```sh

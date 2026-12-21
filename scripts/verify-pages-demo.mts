@@ -496,6 +496,7 @@ async function verifyContent(port: number, layoutOnly: boolean) {
 }
 
 type State = {
+  viewport: [number, number];
   ready: boolean;
   loading?: boolean;
   renderer: string;
@@ -519,10 +520,12 @@ async function verifyDemo(port: number, width: number, height: number) {
   try {
     const errors = page.errors;
     const requests = new Set<string>();
+    let archiveRequests = 0;
     page.ws.addEventListener("message", (event) => {
       const { method, params } = JSON.parse(String(event.data));
       if (method === "Network.requestWillBeSent") {
         const file = new URL(params.request.url).pathname;
+        if (file.startsWith("/demo/archive/")) archiveRequests++;
         requests.add(file);
         if (/\.png$/i.test(file)) errors.push(file);
       }
@@ -648,6 +651,33 @@ async function verifyDemo(port: number, width: number, height: number) {
     await waitFor((s) => !s.filter && s.visible === initial.cards);
     await key("ArrowRight", "ArrowRight");
     await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    async function checkViewports(projectKey: string, loaded: State, route?: string) {
+      const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
+      assert(requests.has(companion), projectKey + " must preload both viewport models");
+      const before = archiveRequests;
+      assert.deepEqual(loaded.viewport, [390, 844]);
+      for (const [w, h] of [
+        [1440, 920],
+        [390, 844],
+      ]) {
+        await evaluate(page, 'window.__duiGpuiDispatch("viewport","")');
+        await waitFor(
+          (s) =>
+            s.activeProject === projectKey &&
+            s.viewport[0] === w &&
+            s.viewport[1] === h &&
+            s.painted > 0 &&
+            (!route || (s.selection?.route === route && !s.selection.error)),
+        );
+        if (w === 1440 && ossKeys.has(projectKey)) await capture(projectKey + "-wide");
+        assert.equal(
+          archiveRequests,
+          before,
+          projectKey + " fetched an archive during a viewport switch",
+        );
+      }
+    }
+    await checkViewports("workspace", initial, "/orders");
     await capture("inspect");
     for (const [code, tab] of [
       ["2", "diff"],
@@ -690,6 +720,7 @@ async function verifyDemo(port: number, width: number, height: number) {
         !requests.has("/demo/archive/" + projectKey + "/source-model.json"),
         `${projectKey} must not fall back to source-model.json`,
       );
+      await checkViewports(projectKey, loaded);
       projectStates[projectKey] = { cards: loaded.cards, painted: loaded.painted };
       if (ossKeys.has(projectKey) && (!checkedOssScreenshot || evidence)) {
         await capture(projectKey, !checkedOssScreenshot);

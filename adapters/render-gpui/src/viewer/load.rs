@@ -62,7 +62,21 @@ impl Archive {
             .flatten()
             .filter(|s| s["kind"].is_null() || s["kind"] == "screen");
         for screen in entries.chain(report.then_some(&Value::Null)) {
-            for path in model_paths(&index, screen) {
+            let paths = model_paths(&index, screen);
+            if index.get("viewportModels").is_some() {
+                let primary = index["expandedModel"]
+                    .as_str()
+                    .ok_or("Missing primary expansion")?;
+                if paths.first().map(String::as_str) != Some(primary) {
+                    return Err("Viewport graph must use a shared expansion".into());
+                }
+                member(primary)?;
+                if !models.contains_key(primary) {
+                    models.insert(primary.to_owned(), Ok(Self::read(&read(primary).await?)?));
+                }
+                continue;
+            }
+            for path in paths {
                 if !models.contains_key(&path) {
                     member(&path)?;
                     let model = read(&path).await.and_then(|s| Self::read(&s));
@@ -81,6 +95,41 @@ impl Archive {
         } else {
             Self::from_run(&index, &models)?
         };
+        drop(models);
+        if let Some(viewports) = index.get("viewportModels") {
+            let entries = viewports.as_array().ok_or("Invalid viewport models")?;
+            let primary = index["expandedModel"]
+                .as_str()
+                .ok_or("Missing primary expansion")?;
+            let mut sizes = std::collections::BTreeSet::new();
+            let mut paths = std::collections::BTreeSet::new();
+            for entry in entries {
+                let dimension = |key: &str| {
+                    entry[key]
+                        .as_u64()
+                        .and_then(|v| u32::try_from(v).ok())
+                        .filter(|v| *v > 0)
+                        .ok_or("Invalid viewport dimension")
+                };
+                let size = (dimension("width")?, dimension("height")?);
+                let path = entry["expandedModel"]
+                    .as_str()
+                    .ok_or("Missing viewport expansion")?;
+                member(path)?;
+                if !sizes.insert(size) || !paths.insert(path) {
+                    return Err("Duplicate viewport model".into());
+                }
+                let variant = if path == primary {
+                    None
+                } else {
+                    Some(Self::read(&read(path).await?)?)
+                };
+                archive.add_viewport(size, variant)?;
+            }
+            if !paths.contains(primary) {
+                return Err("Missing primary viewport".into());
+            }
+        }
         if let Some(path) = index["sourceInputs"].as_str()
             && member(path).is_ok()
             && let Ok(raw) = read(path).await
@@ -180,6 +229,49 @@ mod tests {
             Archive::open_scoped(&root.join("first/./source-model.json")).expect("reopen");
         assert!(loaded.get(&reopened, route, &id).is_some());
         std::fs::remove_dir_all(root).expect("cleanup fixture");
+    }
+
+    #[test]
+    fn switches_exact_viewports_without_reading_again() {
+        let index = json!({
+            "expandedModel":"small.json",
+            "viewportModels":[
+                {"width":390,"height":844,"expandedModel":"small.json"},
+                {"width":1440,"height":920,"expandedModel":"large.json"}
+            ],
+            "nodes":[{"kind":"screen","id":"screen:app","label":"/","component":"component:App"}],
+            "edges":[]
+        });
+        let mut large: Value = serde_json::from_str(BASIC).expect("fixture");
+        large["components"][0]["root"]["tag"] = json!("main");
+        large["extractor"]["name"] = json!("large");
+        let mut reads = Vec::new();
+        let mut archive = gpui::block_on(Archive::load("graph.json", async |path| {
+            reads.push(path.to_owned());
+            match path {
+                "graph.json" => Ok(index.to_string()),
+                "small.json" => Ok(BASIC.to_owned()),
+                "large.json" => Ok(large.to_string()),
+                _ => panic!("unexpected read"),
+            }
+        }))
+        .expect("responsive archive");
+        let mut env = crate::RenderEnv::default();
+        for (width, height, tag) in [
+            (390., 844., "div"),
+            (1440., 920., "main"),
+            (390., 844., "div"),
+        ] {
+            env.width = width;
+            env.height = height;
+            archive.select_viewport(&env).expect("exact size");
+            let model = archive.cards[0].model(&env);
+            assert_eq!(model["components"][0]["root"]["tag"], tag);
+            assert_eq!(model["extractor"]["name"] == "large", tag == "main");
+        }
+        env.height = 920.;
+        assert!(archive.select_viewport(&env).is_err());
+        assert_eq!(reads, ["graph.json", "small.json", "large.json"]);
     }
 
     #[test]

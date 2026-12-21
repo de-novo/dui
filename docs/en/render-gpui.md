@@ -17,6 +17,8 @@ The [native and web loaders](../../adapters/render-gpui/src/viewer/load.rs) shar
 
 A screen can name its own model. The loader tries the declared `expandedModel` first, then `expanded-model.json` beside `source-model.json`, then the original source model. A run graph can also put the expanded filename in a screen’s `sourceModel`. The run’s original model remains the fallback if expansion is missing or invalid. The viewer validates the model before using it and passes each complete screen component to `dui-layout`, including fragment roots. On desktop, `dui desktop` (`apps/desktop`) renders `expanded-model.json` using the same shared `dui-layout` multi-root geometry and GPUI painter. Comparison images have no role in this selection.
 
+Pages expands the retained screens once for each card size with `dui expand --all-screens MODEL --width PX --height PX --out FILE`. The command uses the sibling `source-inputs.json` default state. The optional `graph.json` array `viewportModels` associates each exact `width` and `height` with a relative `expandedModel` JSON file. The initial 390×844 model is `expanded-model.json`. The 1440×920 model is `expanded-model-1440x920.json`. The viewer loads both when opening the project. Switching sizes reuses the selected card and inputs offline. A missing size is unrenderable. Archives without the array retain the selection rules above.
+
 With Node 26, the repository dependencies, a built dui CLI, Chromium and Trunk 0.22.2 installed, run the following from the repository root. Omit `SHOWCASE_PROJECTS` for the full catalog.
 
 ```sh

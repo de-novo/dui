@@ -316,6 +316,67 @@ fn failed_execution_summary(reason: &str, evidence: Option<&Value>, fallback: &s
 }
 
 fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
+    if tail.first().is_some_and(|arg| arg == "--all-screens") {
+        let [_, input, w, width, h, height, out, output] = tail else {
+            return Err(failure(
+                2,
+                "expected expand --all-screens MODEL --width PX --height PX --out FILE",
+            ));
+        };
+        if w != "--width" || h != "--height" || out != "--out" || input == output {
+            return Err(failure(
+                2,
+                "expected --width PX --height PX --out FILE distinct from input",
+            ));
+        }
+        let dimension = |raw: &std::ffi::OsString| {
+            raw.to_str()
+                .and_then(|s| s.parse::<u32>().ok())
+                .filter(|n| *n > 0)
+                .map(f64::from)
+                .ok_or_else(|| failure(2, "expected positive viewport dimension"))
+        };
+        let viewport = dui_expand::Viewport {
+            width: dimension(width)?,
+            height: Some(dimension(height)?),
+            initial_font_size: 16.0,
+            color_scheme: None,
+            media: Default::default(),
+        };
+        let path = Path::new(input);
+        let mut model = dui_core::source_model::SourceModel::from_json(
+            &fs::read_to_string(path).map_err(|e| failure(2, &e.to_string()))?,
+        )
+        .map_err(|errors| failure(2, &format!("invalid source model: {errors:?}")))?;
+        let sibling = path.with_file_name(source_inputs::ARCHIVE_FILE);
+        let inputs = if sibling.is_file() {
+            let mut inputs: Value = serde_json::from_slice(
+                &fs::read(&sibling).map_err(|e| failure(2, &e.to_string()))?,
+            )
+            .map_err(|e| failure(2, &e.to_string()))?;
+            source_inputs::hydrate_archive_assets(&sibling, &mut inputs)?;
+            source_inputs::selected_values(Some(&inputs), None).map_err(|e| failure(2, &e))?;
+            Some(inputs)
+        } else {
+            None
+        };
+        document_ancestry::verify_archived_proofs(
+            &mut model,
+            path.parent().unwrap_or_else(|| Path::new(".")),
+            inputs.as_ref(),
+        );
+        let fonts = archive_text::FontSession::executing(path);
+        let expanded =
+            expanded_archive::build_for_viewport(&model, inputs.as_ref(), Some((viewport, fonts)))
+                .map_err(|e| failure(3, &e))?
+                .ok_or_else(|| failure(3, "no screen components"))?;
+        let mut writer = std::io::BufWriter::new(
+            fs::File::create(output).map_err(|e| failure(3, &e.to_string()))?,
+        );
+        serde_json::to_writer(&mut writer, &expanded).map_err(|e| failure(3, &e.to_string()))?;
+        std::io::Write::flush(&mut writer).map_err(|e| failure(3, &e.to_string()))?;
+        return Ok(json!({"status":"ok","screens":expanded.screens.len()}));
+    }
     expand_command_with_os_language(tail, os_language::preferred_language)
 }
 
@@ -1076,6 +1137,7 @@ dui — real UI state capture, screen map, and diff
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
+  dui expand --all-screens MODEL --width PX --height PX --out FILE  Expand static screens for one viewport
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
