@@ -15098,3 +15098,50 @@ fn conditional_border_style_requires_proven_equal_substitution() {
         }
     }
 }
+
+#[test]
+fn svg_stop_color_substitutes_only_a_proven_presentation_winner() {
+    for (attr, extra, expected) in [
+        ("stop-color", "", "#123456"),
+        ("stopColor", "stop { --ink: #abcdef }", "#abcdef"),
+        ("stop-color", "stop { stop-color: #ffffff }", "var(--ink)"),
+        (
+            "stop-color",
+            "@supports (unknown: value) { stop { stop-color: #ffffff } }",
+            "var(--ink)",
+        ),
+        ("stop-color", "stop { --ink: var(--missing) }", "var(--ink)"),
+        ("stop-color", "stop { --ink: 2px }", "var(--ink)"),
+        ("stop-color", "stop { --ink: var(--ink) }", "var(--ink)"),
+    ] {
+        let mut stop = element("stop@0", "stop", "sample", vec![], vec![]);
+        stop["props"][attr] = json!({"kind":"literal","value":"var(--ink)"});
+        let gradient = element("gradient@0", "linearGradient", "ramp", vec![stop], vec![]);
+        let svg = element("svg@0", "svg", "art", vec![gradient], vec![]);
+        let root = element("root@0", "div", "scope", vec![svg], vec![]);
+        let mut source = model(root, vec![], vec![]);
+        let sheet = dui_css::StylesheetFile::parse(
+            "styles/app.css",
+            format!(".scope {{ --base:#123456 }} .art {{ --ink:var(--base) }} {extra}"),
+        )
+        .expect("sheet");
+        source.files.push(sm::SourceFile {
+            path: "styles/app.css".into(),
+            language: sm::Language::Css,
+            sha256: "0".repeat(64),
+            imports: vec![],
+        });
+        source.files.sort_by(|a, b| a.path.cmp(&b.path));
+        source.built_css_cascade = Some(dui_css::parse_file(&sheet).model);
+        let result = expand_with_execution(&source, Some(390.), true);
+        let output = nested_target(&result.model, &[0, 0, 0]);
+        assert!(
+            matches!(&output.props[attr],sm::Expr::Literal{value} if value==expected),
+            "{extra}: {:?}",
+            output.props[attr]
+        );
+        assert!(
+            matches!(&nested_target(&source,&[0,0,0]).props[attr],sm::Expr::Literal{value} if value=="var(--ink)")
+        );
+    }
+}
