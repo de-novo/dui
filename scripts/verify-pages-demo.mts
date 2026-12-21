@@ -540,6 +540,7 @@ type State = {
   loading?: boolean;
   renderer: string;
   error?: string;
+  pan: [number, number];
   activeProject: string;
   cards: number;
   painted: number;
@@ -607,6 +608,25 @@ async function verifyDemo(port: number, width: number, height: number) {
         text: key.length === 1 ? key : "",
       });
       await page.call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+    }
+    async function clickControl(id: "find" | "viewport" | "theme") {
+      const point = await evaluate<{ x: number; y: number }>(
+        page,
+        `(() => {
+        const control = document.getElementById("${id}");
+        const box = control.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        if(document.elementFromPoint(x,y)!==control) throw Error("Obscured control: " + control.id);
+        return {x,y};
+      })()`,
+      );
+      for (const type of ["mousePressed", "mouseReleased"])
+        await page.call("Input.dispatchMouseEvent", {
+          type,
+          ...point,
+          button: "left",
+          clickCount: 1,
+        });
     }
     const initial = await waitFor((s) => s.painted > 0);
     assert.equal(initial.renderer, "gpui");
@@ -682,14 +702,36 @@ async function verifyDemo(port: number, width: number, height: number) {
         );
     }
     await capture("map", true);
-    await evaluate(page, 'document.querySelector("#find").focus()');
+    await clickControl("find");
     await page.call("Input.insertText", { text: "overview" });
     await waitFor((s) => s.filter === "overview" && s.visible === 1);
     await capture("search");
     await key("Escape", "Escape");
     await waitFor((s) => !s.filter && s.visible === initial.cards);
     await key("ArrowRight", "ArrowRight");
-    await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    const focused = await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    const center = { x: width / 2, y: height / 2 };
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      ...center,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    const end = { ...center, y: center.y - 64 };
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      ...end,
+      button: "left",
+      buttons: 1,
+    });
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      ...end,
+      button: "left",
+      clickCount: 1,
+    });
+    await waitFor((s) => s.selection?.route === "/orders" && s.pan[1] < focused.pan[1]);
     async function checkViewports(projectKey: string, loaded: State, route?: string) {
       const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
       assert(requests.has(companion), projectKey + " must preload both viewport models");
@@ -699,7 +741,7 @@ async function verifyDemo(port: number, width: number, height: number) {
         [1440, 920],
         [390, 844],
       ]) {
-        await evaluate(page, 'window.__duiGpuiDispatch("viewport","")');
+        await clickControl("viewport");
         await waitFor(
           (s) =>
             s.activeProject === projectKey &&
@@ -766,7 +808,7 @@ async function verifyDemo(port: number, width: number, height: number) {
         checkedOssScreenshot = true;
       }
     }
-    await evaluate(page, 'document.querySelector("#theme").click()');
+    await clickControl("theme");
     await waitFor((s) => s.theme !== initial.theme);
     assert.deepEqual(errors, []);
     return {
