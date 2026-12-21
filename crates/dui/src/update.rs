@@ -62,26 +62,6 @@ pub(crate) fn check(repo: &str) -> Reply {
     }))
 }
 
-fn needs_canvas_deps(
-    src_dir: &Path,
-    embed_gpui: bool,
-    embed_canvas: bool,
-    skip_canvas: bool,
-) -> bool {
-    if !src_dir.join("apps/canvas/package.json").is_file() {
-        return false;
-    }
-    if embed_canvas {
-        return true;
-    }
-    if embed_gpui || skip_canvas {
-        let build_rs = src_dir.join("crates/dui/build.rs");
-        return fs::read_to_string(&build_rs)
-            .is_ok_and(|content| !content.contains("DUI_SKIP_CANVAS"));
-    }
-    true
-}
-
 pub(crate) fn apply(repo: &str, requested_tag: Option<&str>, install_dir: Option<&Path>) -> Reply {
     let current = format!("v{VERSION}");
     let tags = fetch_remote_tags(repo)?;
@@ -122,30 +102,19 @@ pub(crate) fn apply(repo: &str, requested_tag: Option<&str>, install_dir: Option
         ));
     }
 
-    let mut npm_steps: Vec<Vec<&str>> = vec![vec!["ci", "--include=dev"]];
-    if needs_canvas_deps(
-        &src_dir,
-        env::var("DUI_EMBED_GPUI_WASM").as_deref() == Ok("1"),
-        env::var("DUI_EMBED_CANVAS").as_deref() == Ok("1"),
-        env::var("DUI_SKIP_CANVAS").as_deref() == Ok("1"),
-    ) {
-        npm_steps.push(vec!["ci", "--prefix", "apps/canvas"]);
-    }
-    for args in npm_steps {
-        let npm = Command::new("npm")
-            .args(&args)
-            .current_dir(&src_dir)
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .output()
-            .map_err(|e| failure(3, &format!("failed to invoke npm: {e}")))?;
-        if !npm.status.success() {
-            let err = String::from_utf8_lossy(&npm.stderr);
-            return Err(failure(
-                3,
-                &format!("npm {} failed: {}", args.join(" "), err.trim()),
-            ));
-        }
+    let npm = Command::new("npm")
+        .args(["ci", "--include=dev"])
+        .current_dir(&src_dir)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .output()
+        .map_err(|e| failure(3, &format!("failed to invoke npm: {e}")))?;
+    if !npm.status.success() {
+        let err = String::from_utf8_lossy(&npm.stderr);
+        return Err(failure(
+            3,
+            &format!("npm ci --include=dev failed: {}", err.trim()),
+        ));
     }
 
     let cargo = Command::new("cargo")
@@ -200,33 +169,4 @@ pub(crate) fn apply(repo: &str, requested_tag: Option<&str>, install_dir: Option
         "binary": dest_path.display().to_string(),
         "repo": repo,
     }))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn canvas_npm_ci_is_skipped_for_gpui_only_and_canvasless_trees() {
-        let dir = tempfile::tempdir().expect("tempdir");
-        let root = dir.path();
-        assert!(!needs_canvas_deps(root, false, false, false));
-
-        fs::create_dir_all(root.join("apps/canvas")).expect("canvas dir");
-        fs::write(root.join("apps/canvas/package.json"), "{}").expect("canvas pkg");
-        fs::create_dir_all(root.join("crates/dui")).expect("dui crate");
-        fs::write(
-            root.join("crates/dui/build.rs"),
-            "// supports DUI_SKIP_CANVAS",
-        )
-        .expect("build.rs");
-
-        assert!(needs_canvas_deps(root, false, false, false));
-        assert!(!needs_canvas_deps(root, true, false, false));
-        assert!(!needs_canvas_deps(root, false, false, true));
-        assert!(needs_canvas_deps(root, true, true, false));
-
-        fs::write(root.join("crates/dui/build.rs"), "// legacy build script").expect("legacy");
-        assert!(needs_canvas_deps(root, true, false, false));
-    }
 }

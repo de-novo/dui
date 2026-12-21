@@ -1,11 +1,8 @@
 // Verify multi-locale capture (screen × state × width × locale), missing translation key
 // detection, text overflow flagging with cell + selector, RTL mismatch detection, and
-// viewer language switching (en / zh-CN / ko).
-// The default viewer is apps/canvas/preview.mts. Set DUI_GPUI_WEB_DIR (or DUI_VIEWER=gpui
-// with a built Trunk bundle) to serve the GPUI WebAssembly viewer from `dui open --no-open`
-// and read `data-dui-gpui` instead. An unset DUI_GPUI_WEB_DIR keeps the canvas path.
+// GPUI WebAssembly viewer loading via `dui open --no-open`.
 import assert from "node:assert/strict";
-import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -93,18 +90,12 @@ type CdpReply = {
   data?: string;
 };
 
-// GPUI is opt-in. DUI_VIEWER=canvas always keeps the canvas preview, even when a
-// Trunk directory is present. A leftover target/web bundle does not change CI
-// unless DUI_GPUI_WEB_DIR is set or DUI_VIEWER explicitly selects GPUI.
 function gpuiWebDir(): string | undefined {
-  if (process.env.DUI_VIEWER === "canvas") return undefined;
   const explicit = process.env.DUI_GPUI_WEB_DIR?.trim();
   if (explicit) return gpuiBundle(resolve(explicit));
-  const viewer = process.env.DUI_VIEWER?.trim();
-  if (!viewer || viewer === "canvas") return undefined;
   const bundled = join(root, "adapters/render-gpui/target/web");
-  if (!existsSync(join(bundled, "index.html"))) return undefined;
-  return gpuiBundle(bundled);
+  if (existsSync(join(bundled, "index.html"))) return gpuiBundle(bundled);
+  return undefined;
 }
 
 function gpuiBundle(dir: string): string {
@@ -147,15 +138,17 @@ function waitForServerUrl(child: ReturnType<typeof spawn>): Promise<string> {
   });
 }
 
-function spawnGpuiOpen(webDir: string, home: string, runDirs: string[]) {
+function spawnGpuiOpen(webDir: string | undefined, home: string, runDirs: string[]) {
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    HOME: home,
+    DUI_VIEWER: "gpui",
+    NO_COLOR: "1",
+  };
+  if (webDir) env.DUI_GPUI_WEB_DIR = webDir;
+  else delete env.DUI_GPUI_WEB_DIR;
   return spawn(binary, ["open", "--no-open", "--viewer", "gpui", ...runDirs], {
-    env: {
-      ...process.env,
-      HOME: home,
-      DUI_GPUI_WEB_DIR: webDir,
-      DUI_VIEWER: "gpui",
-      NO_COLOR: "1",
-    },
+    env,
     stdio: ["ignore", "pipe", "pipe"],
   });
 }
@@ -509,87 +502,8 @@ try {
   assert.equal(arCell.localeAudit?.rtlMismatch?.observed, "ltr");
   assert.equal(report.locales.ar.rtlMismatches, 1);
 
-  // AC 4: Viewer switches its own UI language across en, zh-CN, and ko in real Chrome.
-  // The GPUI viewer has no canvas language menu; it must load this run's screen model.
-  const webDir = gpuiWebDir();
-  if (webDir) {
-    await verifyLocalesOnGpui(webDir, homeDir, runOut, report, deCell);
-  } else {
-    execFileSync("npm", ["--prefix", join(root, "apps/canvas"), "run", "build"], {
-      stdio: "pipe",
-    });
-    const server = spawn(process.execPath, [join(root, "apps/canvas/preview.mts"), runOut], {
-      env: { ...process.env, HOME: homeDir, PORT: "0", NO_COLOR: "1" },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    try {
-      const ansiPattern = new RegExp(`${String.fromCharCode(0x1b)}\\[[0-9;]*m`, "g");
-      const url = await new Promise<string>((resolveUrl, rejectUrl) => {
-        let buf = "";
-        let errBuf = "";
-        const timer = setTimeout(() => {
-          rejectUrl(new Error(`timed out waiting for preview URL: ${buf}\n${errBuf}`));
-        }, 30_000);
-        server.stdout.on("data", (chunk) => {
-          buf += chunk.toString();
-          const plain = buf.replaceAll(ansiPattern, "");
-          const match = plain.match(/http:\/\/127\.0\.0\.1:\d+/);
-          if (match) {
-            clearTimeout(timer);
-            resolveUrl(match[0]);
-          }
-        });
-        server.stderr.on("data", (chunk) => {
-          errBuf += chunk.toString();
-        });
-        server.on("exit", (code) => {
-          clearTimeout(timer);
-          rejectUrl(new Error(`preview exited early (${code}): ${errBuf}`));
-        });
-      });
-
-      const chrome = chromeExecutable();
-      const expectedArchiveLabel: Record<string, string> = {
-        en: "Archive",
-        "zh-CN": "归档",
-        ko: "아카이브",
-      };
-      for (const [uiLang, expectedLabel] of Object.entries(expectedArchiveLabel)) {
-        const dom = execFileSync(
-          chrome,
-          [
-            "--headless=new",
-            "--use-mock-keychain",
-            "--password-store=basic",
-            "--disable-gpu",
-            "--no-sandbox",
-            "--virtual-time-budget=3000",
-            "--dump-dom",
-            `${url}/?screen=route%3A%2F&uiLang=${encodeURIComponent(uiLang)}`,
-          ],
-          { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 30_000 },
-        );
-        assert(
-          dom.includes(`lang="${uiLang}"`),
-          `expected html lang="${uiLang}" in rendered viewer DOM`,
-        );
-        assert(
-          dom.includes(expectedLabel),
-          `expected viewer label "${expectedLabel}" for uiLang=${uiLang}`,
-        );
-      }
-
-      console.log(
-        JSON.stringify({
-          locales: report.locales,
-          deOverflowSelector: deCell.localeAudit?.overflows[0]?.selector ?? null,
-          viewerLanguagesVerified: ["en", "zh-CN", "ko"],
-        }),
-      );
-    } finally {
-      server.kill();
-    }
-  }
+  // AC 4: Verify the GPUI WebAssembly viewer loads this run's screen model.
+  await verifyLocalesOnGpui(gpuiWebDir(), homeDir, runOut, report, deCell);
 } finally {
   rmSync(stage, { recursive: true, force: true });
 }
@@ -619,7 +533,7 @@ function localeScreenModel(
 }
 
 async function verifyLocalesOnGpui(
-  webDir: string,
+  webDir: string | undefined,
   homeDir: string,
   runOut: string,
   report: I18nReport,
