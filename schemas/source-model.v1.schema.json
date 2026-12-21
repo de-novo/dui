@@ -981,11 +981,7 @@
               "const": "unary"
             },
             "operator": {
-              "enum": [
-                "!",
-                "-",
-                "typeof"
-              ]
+              "const": "!"
             },
             "value": {
               "$ref": "#/$defs/expr"
@@ -1653,6 +1649,9 @@
               }
             }
           }
+        },
+        {
+          "$ref": "#/$defs/extendedUnaryExpr"
         }
       ]
     },
@@ -7575,6 +7574,29 @@
         },
         "beyondHorizon": {
           "type": "boolean"
+        }
+      }
+    },
+    "extendedUnaryExpr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operator",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "unary"
+        },
+        "operator": {
+          "enum": [
+            "-",
+            "typeof"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/expr"
         }
       }
     }
