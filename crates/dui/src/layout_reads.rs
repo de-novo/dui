@@ -3454,6 +3454,53 @@ impl<'a> Context<'a> {
         false
     }
 
+    /// Flexbox §9.4: the cross size of a stretched item in a definite
+    /// single-line column comes from the line, not from its siblings' contents.
+    /// Restrict this to a direct query-container read. The engine's auto-width
+    /// proof checks alignment, margins, clamps and scrollbar feedback. An
+    /// unknown on the sibling itself or above the column still participates.
+    fn column_isolates_inline_read(&mut self, id: &str, unknown: &str) -> bool {
+        use sm::StyleProperty as P;
+        let Some(item) = self.elements.get(id) else {
+            return false;
+        };
+        let Some(parent) = item.parent.clone() else {
+            return false;
+        };
+        let Some(column) = self.elements.get(&parent) else {
+            return false;
+        };
+        if !self.container_width_input_proven(id)
+            || !self.container_width_input_proven(&parent)
+            || self.fact(id).is_some_and(|fact| fact.inline_size_contained)
+            || !keyword_is_auto(style_value(item.element, P::Width))
+            || self.proven_display_type(&parent).as_deref() != Some("flex")
+            || !matches!(
+                keyword_or_initial(column.element, P::Direction, "row"),
+                Some("column" | "column-reverse")
+            )
+            || keyword_or_initial(column.element, P::Wrap, "nowrap") != Some("nowrap")
+        {
+            return false;
+        }
+        let Some(sibling) = self.child_below(&self.chain(unknown), &parent) else {
+            return false;
+        };
+        let Some(node) = self.boxes.get(&parent).copied() else {
+            return false;
+        };
+        sibling != id
+            && sibling != unknown
+            && self.in_flow(&sibling)
+            && matches!(
+                self.proven_display_type(&sibling).as_deref(),
+                Some("block" | "flex" | "flow-root")
+            )
+            && node.children.iter().any(|child| child.id == sibling)
+            && node.children.iter().any(|child| child.id == id)
+            && self.container_width_own_proven(&parent, node)
+    }
+
     /// Boxes inside an inline-size container cannot change its inline size when the
     /// layout input proof holds (CSS Containment 2 §3.2). Other unknown boxes use the
     /// same dependency predicate as `knownBoxes`; a container whose own only unknown is
@@ -3476,7 +3523,9 @@ impl<'a> Context<'a> {
             {
                 continue;
             }
-            if self.unknown_affects_read_axis(&unknown, id, taint, DependencyAxis::InlineSize) {
+            if self.unknown_affects_read_axis(&unknown, id, taint, DependencyAxis::InlineSize)
+                && (taint != Taint::LayoutScope || !self.column_isolates_inline_read(id, &unknown))
+            {
                 return true;
             }
         }
@@ -6936,6 +6985,95 @@ mod tests {
         assert_eq!(metric(resize, "contentWidth"), 44.0);
         assert_eq!(metric(resize, "paddingLeft"), 2.0);
         assert_eq!(metric(resize, "borderWidth"), 50.0);
+    }
+
+    #[test]
+    fn column_query_width_isolates_only_descendants_of_distinct_items() {
+        use sm::StyleProperty as P;
+        let isolated = |layout: &str,
+                        direction: &str,
+                        wrap: &str,
+                        parent_proven: bool,
+                        item_proven: bool,
+                        unknown: &str| {
+            let mut item = element("item", "div", vec![]);
+            display(&mut item, "block");
+            keyword_style(&mut item, P::ContainerType, "container-type", "inline-size");
+            let mut sibling = element(
+                "sibling",
+                "div",
+                vec![sm::Node::Element(element("input", "input", vec![]))],
+            );
+            display(&mut sibling, "block");
+            let mut parent = element(
+                "parent",
+                "div",
+                vec![sm::Node::Element(item), sm::Node::Element(sibling)],
+            );
+            display(&mut parent, layout);
+            keyword_style(
+                &mut parent,
+                P::ContainerType,
+                "container-type",
+                "inline-size",
+            );
+            keyword_style(&mut parent, P::Direction, "flex-direction", direction);
+            if wrap == "unknown" {
+                unresolved_style(&mut parent, P::Wrap, "flex-wrap", "unknown");
+            } else {
+                keyword_style(&mut parent, P::Wrap, "flex-wrap", wrap);
+            }
+            let root = sm::Node::Element(parent);
+            let children =
+                ["item", "sibling"].map(|id| test_box(id, "div", 0., 0., 200., 50., vec![]));
+            let tree = BoxTree {
+                component: "root".into(),
+                viewport: dui_layout::Size2 {
+                    width: 200.,
+                    height: 100.,
+                },
+                root: test_box("parent", "div", 0., 0., 200., 100., children.into()),
+            };
+            let mut parent_fact = fact(layout);
+            parent_fact.inline_size_input_proven = parent_proven;
+            let mut item_fact = fact("block");
+            item_fact.inline_size_input_proven = item_proven;
+            let facts = LayoutFacts::from([
+                ("parent".into(), parent_fact),
+                ("item".into(), item_fact),
+                ("sibling".into(), fact("block")),
+            ]);
+            let mut ctx = measurement_context(
+                measurement_elements_with_report(&root, None, None, None),
+                &tree,
+                &facts,
+                false,
+                None,
+            );
+            ctx.unknowns.clear();
+            ctx.unknowns.insert(
+                unknown.into(),
+                ("unknown intrinsic size".into(), Taint::LayoutScope),
+            );
+            assert!(ctx.unknown_affects_read(unknown, "item", Taint::LayoutScope));
+            !ctx.container_width_dependency_unknown("item")
+        };
+        assert!(isolated("flex", "column", "nowrap", true, true, "input"));
+        for (layout, direction, wrap, parent, item, unknown) in [
+            ("flex", "row", "nowrap", true, true, "input"),
+            ("flex", "column", "wrap", true, true, "input"),
+            ("flex", "column", "unknown", true, true, "input"),
+            ("grid", "column", "nowrap", true, true, "input"),
+            ("table", "column", "nowrap", true, true, "input"),
+            ("flex", "column", "nowrap", false, true, "input"),
+            ("flex", "column", "nowrap", true, false, "input"),
+            ("flex", "column", "nowrap", true, true, "sibling"),
+        ] {
+            assert!(
+                !isolated(layout, direction, wrap, parent, item, unknown),
+                "{layout} {direction} {wrap} {unknown}"
+            );
+        }
     }
 
     #[test]
