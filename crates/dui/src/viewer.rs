@@ -442,6 +442,7 @@ enum ArchiveGraph {
 struct OpenedArchive {
     graph: ArchiveGraph,
     images: BTreeSet<String>,
+    split_trees: BTreeSet<usize>,
     render_trees: BTreeMap<usize, Vec<u8>>,
 }
 
@@ -552,6 +553,7 @@ fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
     });
     let mut cells = Vec::with_capacity(captures.len());
     let mut images = BTreeSet::new();
+    let mut split_trees = BTreeSet::new();
     let mut render_trees = BTreeMap::new();
     let mut dims_cache: BTreeMap<String, Option<(u32, u32)>> = BTreeMap::new();
     let mut png_dims = |img: &str| -> Option<(u32, u32)> {
@@ -606,10 +608,11 @@ fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
                     serde_json::to_vec(&tree).map_err(|e| e.to_string())?,
                 );
             }
-        } else {
-            if let Some(path) = item.get("renderTreePath").filter(|v| v.is_string()) {
-                cell["renderTreePath"] = path.clone();
-            }
+        } else if let Some(path) = item.get("renderTreePath").and_then(Value::as_str)
+            && parse_render_tree_index(path) == Some(cell_index)
+        {
+            split_trees.insert(cell_index);
+            cell["renderTreePath"] = json!(path);
             if let Some(count) = item.get("renderTreeCount").filter(|v| v.is_u64()) {
                 cell["renderTreeCount"] = count.clone();
             }
@@ -738,6 +741,7 @@ fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
         graph: body,
         images,
         render_trees,
+        split_trees,
     })
 }
 
@@ -1542,24 +1546,20 @@ fn handle_connection(mut stream: TcpStream, state: Arc<Mutex<ViewerState>>, asse
             return;
         }
         if let Some(index) = parse_render_tree_index(archive_name) {
+            let cache = if requested_key.is_some() {
+                "public, max-age=31536000, immutable"
+            } else {
+                "no-store"
+            };
             if let Some(tree_bytes) = opened.render_trees.get(&index) {
-                http.send(
-                    200,
-                    "application/json; charset=utf-8",
-                    "public, max-age=31536000, immutable",
-                    tree_bytes,
-                );
-            } else if let Ok(trees_dir) = root.join("render-trees").canonicalize()
-                && let Ok(tree_path) = trees_dir.join(format!("{index}.json")).canonicalize()
-                && tree_path.parent() == Some(trees_dir.as_path())
-                && let Ok(tree_bytes) = fs::read(&tree_path)
+                http.send(200, "application/json; charset=utf-8", cache, tree_bytes);
+            } else if opened.split_trees.contains(&index)
+                && let Ok(root) = root.canonicalize()
+                && let Ok(path) = root.join(archive_name).canonicalize()
+                && path == root.join(archive_name)
+                && let Ok(tree_bytes) = fs::read(path)
             {
-                http.send(
-                    200,
-                    "application/json; charset=utf-8",
-                    "public, max-age=31536000, immutable",
-                    &tree_bytes,
-                );
+                http.send(200, "application/json; charset=utf-8", cache, &tree_bytes);
             } else {
                 http.send(404, "text/plain", "no-store", b"");
             }
@@ -2331,6 +2331,7 @@ mod tests {
             graph: body,
             images,
             render_trees,
+            ..
         } = open_archive(root).expect("open archive");
         let graph: Value =
             serde_json::from_slice(&body.response().expect("response")).expect("graph");
@@ -2502,6 +2503,54 @@ mod tests {
         assert_eq!(parse_render_tree_index("render-trees/0.txt"), None);
         assert_eq!(parse_render_tree_index("render-trees/../0.json"), None);
         assert_eq!(parse_render_tree_index("0.json"), None);
+    }
+
+    #[test]
+    fn tree_alias_tracks_default_and_only_serves_referenced_files() {
+        let first = tempfile::tempdir().expect("first");
+        let second = tempfile::tempdir().expect("second");
+        let state = Arc::new(Mutex::new(new_state(
+            vec![],
+            false,
+            tempfile::tempdir().expect("assets"),
+        )));
+        for (key, dir) in [("first", &first), ("second", &second)] {
+            let root = dir.path();
+            fs::write(root.join("graph.json"), r#"{"cells":[{"renderTreePath":"render-trees/0.json"},{},{"renderTreePath":"render-trees/1.json"}]}"#).expect("graph");
+            let trees = root.join("render-trees");
+            fs::create_dir(&trees).expect("trees");
+            let body = json!([key]).to_string();
+            fs::write(trees.join("0.json"), &body).expect("tree");
+            fs::write(trees.join("1.json"), "[]").expect("stale");
+            {
+                let mut guard = state.lock().expect("lock");
+                guard.run_roots.insert(key.into(), root.to_owned());
+                guard.default_run_key = Some(key.into());
+            }
+            let response = send_test_request(&state, "/archive/render-trees/0.json", &[]);
+            assert_eq!(response.headers["cache-control"], "no-store");
+            assert_eq!(response.body, body.as_bytes());
+            assert_eq!(
+                send_test_request(&state, "/archive/render-trees/1.json", &[]).status,
+                404
+            );
+        }
+        let keyed = send_test_request(&state, "/archive/first/render-trees/0.json", &[]);
+        assert_eq!(
+            keyed.headers["cache-control"],
+            "public, max-age=31536000, immutable"
+        );
+        assert_eq!(keyed.body, br#"["first"]"#);
+        #[cfg(unix)]
+        {
+            let trees = second.path().join("render-trees");
+            fs::rename(&trees, second.path().join("saved")).expect("move trees");
+            std::os::unix::fs::symlink(first.path().join("render-trees"), trees).expect("link");
+            assert_eq!(
+                send_test_request(&state, "/archive/render-trees/0.json", &[]).status,
+                404
+            );
+        }
     }
 
     #[test]
