@@ -145,7 +145,7 @@ impl Expander<'_> {
             // navigation facts and placeholders from the visible expansion.
             let report = std::mem::take(&mut self.report);
             let edges = std::mem::take(&mut self.edge_target_values);
-            let attrs = std::mem::take(&mut self.dom_attrs_closed);
+            let attrs = std::mem::take(&mut self.dom_facts);
             let ids = std::mem::take(&mut self.dom_instance_source_ids);
             let display_count = self
                 .selection
@@ -158,7 +158,7 @@ impl Expander<'_> {
             self.expand_nodes(&arm.children, &isolated, stack);
             self.report = report;
             self.edge_target_values = edges;
-            self.dom_attrs_closed = attrs;
+            self.dom_facts = attrs;
             self.dom_instance_source_ids = ids;
             self.selection
                 .as_mut()
