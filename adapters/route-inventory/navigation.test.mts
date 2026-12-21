@@ -332,3 +332,56 @@ test("Angular requires the requested decorator owner and scopes script calls to 
     ],
   );
 });
+
+test("Svelte skips expression strings and raw text but retains block markup", () => {
+  const { ctx } = makeContext(".", { "/users": "users", "/home": "home" });
+  const fake = '<a href="/users">text</a>';
+  const real = '<a href="/home">real</a>';
+  const source = [
+    `{'${fake}'}`,
+    `<textarea>${fake}</textarea>`,
+    `<title>${fake}</title>`,
+    `{#if ok}${real}{/if}`,
+    real,
+  ].join("\n");
+  ctx.readText = () => source;
+  const edges = extractSvelteComponentNavigation("Home", "Home.svelte", ctx);
+  assert.deepEqual(
+    edges.map((e) => [e.location.line, e.to]),
+    [4, 5].map((line) => [line, { kind: "screen", screen: "home" }]),
+  );
+});
+
+test("Angular reads complete direct template literals only when unoverridden", () => {
+  const { ctx, registered } = makeContext(".", { "/users": "users", "/home": "home" });
+  const fake = 'template: `<a href="/users">fake</a>`';
+  const real = 'template: `한글 <a href="/home">real</a>`';
+  const url = "templateUrl: './package.json'";
+  function read(metadata: string) {
+    const source = `@Component({${metadata}}) export class Home {}`;
+    ctx.readText = () => source;
+    return extractAngularComponentNavigation("Home", "home.ts", "Home", ctx);
+  }
+  for (const metadata of [
+    `${fake}, ...settings`,
+    `${fake} + suffix`,
+    `${fake}, template: dynamic`,
+    `${url}, ...settings`,
+    `${url} + suffix`,
+    `providers: [{useValue:{${url}}}]`,
+  ]) {
+    assert.deepEqual(read(metadata), []);
+  }
+  assert.deepEqual(registered, []);
+  const edges = read(`providers:[{provide: CONFIG, useValue:{${fake}}}],\n${real}`);
+  assert.deepEqual(
+    edges.map((e) => e.to),
+    [{ kind: "screen", screen: "home" }],
+  );
+  const { start, end, line } = edges[0]!.location;
+  assert.equal(line, 2);
+  assert.equal(
+    Buffer.from(ctx.readText("home.ts")).subarray(start, end).toString(),
+    'href="/home"',
+  );
+});

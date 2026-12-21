@@ -273,6 +273,14 @@ function scanTemplate(
   const scripts: ScriptBlock[] = [];
   let i = 0;
   while (i < text.length) {
+    // Skip Svelte expressions and block delimiters, then resume in the block markup.
+    if (allowSvelteBraces) {
+      while (i < text.length && text[i] !== "<" && text[i] !== "{") i += 1;
+      if (text[i] === "{") {
+        i = skipBalancedBrace(text, i);
+        continue;
+      }
+    }
     const lt = text.indexOf("<", i);
     if (lt < 0) break;
     if (text.startsWith("<!--", lt)) {
@@ -387,7 +395,10 @@ function scanTemplate(
     }
 
     const tagEnd = j;
-    if (lowerTag === "script" || lowerTag === "style") {
+    if (
+      (!allowSvelteBraces || tagName === lowerTag) &&
+      /^(script|style|textarea|title|iframe|xmp|noembed|noframes)$/.test(lowerTag)
+    ) {
       const closeRe = new RegExp(`</${lowerTag}\\s*>`, "ig");
       closeRe.lastIndex = tagEnd;
       const closeMatch = closeRe.exec(text);
@@ -678,28 +689,39 @@ function findAngularDecoratorTemplates(
     script: { start, body: source.slice(start, skipBalancedBrace(source, start)) },
   };
 
-  const urlMatch = /\btemplateUrl\s*:/g.exec(maskedObj);
-  if (urlMatch) {
-    let pos = urlMatch.index + urlMatch[0].length;
-    while (pos < objSlice.length && /\s/.test(objSlice[pos]!)) pos += 1;
-    const literal = readStringLiteralAt(objSlice, pos);
-    if (literal) {
-      const decoded = decodeSimpleStringLiteral(literal.raw);
-      if (decoded) out.templateUrl = decoded;
+  // Split only at direct member boundaries. Masking preserves source offsets.
+  let depth = 0;
+  let memberStart = 0;
+  for (let i = 0; i <= maskedObj.length; i += 1) {
+    const ch = maskedObj[i];
+    if (ch === "(" || ch === "[" || ch === "{") depth += 1;
+    if (ch === ")" || ch === "]" || ch === "}") depth -= 1;
+    if (i !== maskedObj.length && (ch !== "," || depth !== 0)) continue;
+    const offset = memberStart;
+    memberStart = i + 1;
+    const member = objSlice.slice(offset, i);
+    const key = /^\s*(?:([\w$]+)|"([\w$]+)"|'([\w$]+)')\s*:\s*/.exec(member);
+    if (!key) {
+      if (!member.trim() || /^\s*(?!template(?:Url)?\s*$)[\w$]+\s*$/.test(member)) continue;
+      // A spread or computed key can replace either earlier value.
+      delete out.templateUrl;
+      delete out.inlineTemplate;
+      continue;
     }
-  }
-
-  const tplMatch = /\btemplate\s*:/g.exec(maskedObj);
-  if (tplMatch) {
-    let pos = tplMatch.index + tplMatch[0].length;
-    while (pos < objSlice.length && /\s/.test(objSlice[pos]!)) pos += 1;
-    const literal = readStringLiteralAt(objSlice, pos);
-    if (literal && decodeSimpleStringLiteral(literal.raw) !== undefined) {
+    const name = key[1] ?? key[2] ?? key[3];
+    if (name !== "template" && name !== "templateUrl") continue;
+    if (name === "template") delete out.inlineTemplate;
+    else delete out.templateUrl;
+    const literal = readStringLiteralAt(member, key[0].length);
+    if (!literal || member.slice(literal.end).trim()) continue;
+    const decoded = decodeSimpleStringLiteral(literal.raw);
+    if (decoded === undefined) continue;
+    if (name === "templateUrl") out.templateUrl = decoded;
+    else
       out.inlineTemplate = {
         text: literal.raw.slice(1, -1),
-        start: baseOffset + literal.start + 1,
+        start: baseOffset + offset + literal.start + 1,
       };
-    }
   }
 
   return out;
