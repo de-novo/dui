@@ -19716,10 +19716,10 @@ fn compose_grid_placement_node(node: &mut sm::Node) {
     }
 }
 
-fn inline_text_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
+fn inline_font_or_color_value(css: &str, raw: &str) -> Option<sm::StyleValue> {
     let text = raw.trim();
     match css {
-        "color" => dui_css::value::color(text),
+        "color" | "background-color" => dui_css::value::color(text),
         "font-family" => {
             normalize_font_family_list(text).map(|value| sm::StyleValue::Keyword { value })
         }
@@ -21447,6 +21447,69 @@ struct InlineCascadeCompetitionCtx<'a> {
     settled_execution: bool,
 }
 
+/// Resolve only the SVG presentation attribute itself, after selector matching
+/// has captured its source spelling. A competing or undecided declaration must
+/// never turn the losing attribute into evidence for a computed stop color.
+fn resolve_stop_color(element: &mut sm::Element, ctx: ElementCascadeCtx<'_>, settled: bool) {
+    let record = ctx.tree.element(ctx.element);
+    if !record.svg_namespace
+        || record.tag != "stop"
+        || record.opaque_component
+        || !element.prop_sources.is_empty()
+        || element.props.contains_key("style")
+        || element
+            .props
+            .contains_key("data-dui-execution-inline-style")
+        || !element.unmodeled_style.is_empty()
+        || !element.unresolved_style.is_empty()
+    {
+        return;
+    }
+    let mut attrs = element
+        .props
+        .iter_mut()
+        .filter(|(name, _)| svg_presentation_attribute_name(name) == Some("stop-color"));
+    let Some((
+        _,
+        sm::Expr::Literal {
+            value: serde_json::Value::String(raw),
+        },
+    )) = attrs.next()
+    else {
+        return;
+    };
+    if attrs.next().is_some() || !raw.to_ascii_lowercase().contains("var(") {
+        return;
+    }
+    let rules = unmodeled_candidate_rule_ids(ctx.table, ctx.tree.table_identity, "stop-color");
+    let decision = decide_simple(
+        ctx,
+        &rules,
+        &singleton_cached("stop-color"),
+        None,
+        None,
+        Some(rules.identity),
+    );
+    if !matches!(decision, Decision::Winner { rule_id, .. } if rule_id == "svg:presentation-attributes")
+        || css_animation_may_override(
+            ctx.table,
+            ctx.tree,
+            ctx.element,
+            ctx.viewport,
+            ctx.color_scheme,
+            settled,
+            "stop-color",
+        )
+    {
+        return;
+    }
+    if let Substitution::Value { text, .. } = substitute_vars(raw, ctx, &mut BTreeSet::new(), 0)
+        && let Some(sm::StyleValue::Color { value, css: None }) = dui_css::value::color(&text)
+    {
+        *raw = value;
+    }
+}
+
 fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeCompetitionCtx<'_>) {
     let InlineCascadeCompetitionCtx {
         table,
@@ -21462,6 +21525,19 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
     if let sm::Node::Element(element) = node
         && let Some(element_index) = tree.by_id.get(&element.id).copied()
     {
+        if element.tag == "stop" {
+            resolve_stop_color(
+                element,
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                settled_execution,
+            );
+        }
         // The inline declaration uses the same inherited custom-property
         // environment as a stylesheet winner. Resolve supported values
         // before the existing !important competition and unknown-sheet checks.
@@ -21484,9 +21560,17 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 continue;
             };
             let inset = matches!(css, "top" | "bottom" | "left" | "right");
-            let text_property = matches!(css, "font-weight" | "font-family" | "color");
+            // A background shorthand also projects onto Background. Its other
+            // layers and resets require the full shorthand grammar.
+            let font_or_color = matches!(css, "font-weight" | "font-family" | "color")
+                || (css == "background-color"
+                    && declaration
+                        .from
+                        .text
+                        .split_once(':')
+                        .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(css)));
             if !inset
-                && !text_property
+                && !font_or_color
                 && !matches!(
                     css,
                     "height" | "width" | "min-height" | "max-height" | "min-width" | "max-width"
@@ -21522,8 +21606,8 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
             else {
                 continue;
             };
-            if text_property {
-                if standalone && let Some(value) = inline_text_value(css, &text) {
+            if font_or_color {
+                if standalone && let Some(value) = inline_font_or_color_value(css, &text) {
                     declaration.value = value;
                 }
             } else if let Some(length) = dui_css::value::numeric_length(&text)
