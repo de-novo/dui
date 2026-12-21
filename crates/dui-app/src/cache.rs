@@ -665,10 +665,13 @@ fn observation_to_evidence(obs: &Value) -> Evidence {
         vec![],
     )
     .with_screen_evidence(obs.get("screenEvidence"))
+    .with_api_responses(dui_core::model::ApiResponseEvidence::parse_map(
+        obs.get("apiResponses"),
+    ))
 }
 
 /// Observation fields stored in `Evidence`'s own slots or as their own assertion items.
-const EVIDENCE_FIELDS: [&str; 14] = [
+const EVIDENCE_FIELDS: [&str; 15] = [
     "path",
     "width",
     "ready",
@@ -677,6 +680,7 @@ const EVIDENCE_FIELDS: [&str; 14] = [
     "hits",
     "links",
     "responses",
+    "apiResponses",
     "assertions",
     "screenEvidence",
     "redirectedTo",
@@ -727,6 +731,9 @@ fn evidence_to_observation(ev: &Evidence) -> Value {
     if let Some(value) = ev.screen_evidence() {
         obs["screenEvidence"] = value.clone();
     }
+    if !ev.api_responses().is_empty() {
+        obs["apiResponses"] = json!(ev.api_responses());
+    }
     if let Some(path) = redirected_to {
         obs["redirectedTo"] = path;
     }
@@ -757,6 +764,27 @@ mod observation_round_trip {
         let observed = json!({
             "path": "/orders", "width": 375, "ready": true, "settled": false,
             "slots": {}, "hits": [], "links": ["/"], "responses": {"/orders": 200, "/favicon.ico": 404},
+            "apiResponses": {
+                "/api/live-shelf": {
+                    "status": 200,
+                    "provenance": "live-api",
+                    "sha256": "56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73",
+                    "bytes": 54
+                },
+                "/api/banner": {
+                    "status": 200,
+                    "provenance": "mock",
+                    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "bytes": 0
+                },
+                "/api/mutate": {
+                    "provenance": "blocked-mutation"
+                },
+                "/api/redirect": {
+                    "status": 302,
+                    "provenance": "live-api"
+                }
+            },
             "responseChecks": {}, "assertions": [true],
             "apiErrors": {"/api/me": 401},
             "unsettled": [{"node": "li#3", "change": "added"}],
@@ -765,7 +793,12 @@ mod observation_round_trip {
             "visualWitness": {"slot": "visible-change"},
             "renderTree": [{"id": "h1#0", "text": "Orders"}],
         });
-        let restored = evidence_to_observation(&observation_to_evidence(&observed));
+        let evidence = observation_to_evidence(&observed);
+        assert_eq!(evidence.api_responses().len(), 4);
+        assert_eq!(evidence.api_responses()["/api/live-shelf"].bytes, Some(54));
+        assert!(evidence.api_responses()["/api/mutate"].sha256.is_none());
+        assert!(evidence.api_responses()["/api/redirect"].sha256.is_none());
+        let restored = evidence_to_observation(&evidence);
         assert_eq!(restored, observed);
     }
 }

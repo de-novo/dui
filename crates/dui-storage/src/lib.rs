@@ -727,7 +727,10 @@ impl SqliteStore {
                     raw["checks"].as_array().cloned().unwrap_or_default(),
                     live_edits,
                 )
-                .with_screen_evidence(obs.get("screenEvidence"));
+                .with_screen_evidence(obs.get("screenEvidence"))
+                .with_api_responses(
+                    dui_core::model::ApiResponseEvidence::parse_map(obs.get("apiResponses")),
+                );
                 let id = ev.id().clone();
                 evidence_list.push(ev);
                 id

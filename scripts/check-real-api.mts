@@ -10,8 +10,13 @@
 //      are requested by the browser but never labeled `live-api` or included in `liveApiRequests`.
 //    - Actual same-origin API requests (`/api/ping`, `/api/status`, `/api/banner`) remain `live-api`
 //      (or `mock` in hybrid mode), and `POST /api/mutate` stays `blocked-mutation`.
+// 5. Verify response-body SHA-256 and byte-length evidence (#451) across mock, hybrid, and live:
+//    - Exact SHA-256 + byte length matches the loopback fixture payload across all three modes.
+//    - Unavailable bodies (redirect, 204 No Content, blocked mutation, pending) omit sha256/bytes cleanly.
+//    - Raw private response bodies and auth secrets never appear in report/manifest/facts/snapshot/dui.db.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -32,6 +37,27 @@ const sameOriginFixture = join(root, "fixtures/same-origin-api");
 const binary = resolve(process.argv[2] ?? join(root, "target/debug/dui"));
 const stage = mkdtempSync(join(tmpdir(), "dui-real-api-check-"));
 const secretToken = "Bearer dui-ephemeral-secret-998123";
+const privateBodySentinel = "dui-private-response-body-sentinel-451";
+const exactFixtureBody = '{"marker":"fixture-exact-response","rune":"live-rune"}';
+const exactFixtureSha256 = "56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73";
+
+type ApiResponseEvidence = {
+  status?: number;
+  provenance?: string;
+  sha256?: string;
+  bytes?: number;
+};
+
+function digestBody(body: string | Buffer): { sha256: string; bytes: number } {
+  const buf = typeof body === "string" ? Buffer.from(body, "utf8") : body;
+  return {
+    sha256: createHash("sha256").update(buf).digest("hex"),
+    bytes: buf.byteLength,
+  };
+}
+
+assert.equal(digestBody(exactFixtureBody).sha256, exactFixtureSha256);
+assert.equal(digestBody(exactFixtureBody).bytes, 54);
 
 async function pickFreePort(): Promise<number> {
   return await new Promise<number>((resolvePort, reject) => {
@@ -142,6 +168,29 @@ const apiServer = createServer((req, res) => {
     res.end(JSON.stringify({ banner: "Live Banner" }));
     return;
   }
+  if (req.url === "/api/live-shelf" && req.method === "GET") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(exactFixtureBody);
+    return;
+  }
+  if (req.url === "/api/private" && req.method === "GET") {
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ ok: true, secret: privateBodySentinel }));
+    return;
+  }
+  if (req.url === "/api/redirect" && req.method === "GET") {
+    res.statusCode = 302;
+    res.setHeader("Location", "/api/live-shelf");
+    res.end("redirecting");
+    return;
+  }
+  if (req.url === "/api/no-content" && req.method === "GET") {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
   res.statusCode = 404;
   res.end();
 });
@@ -224,6 +273,7 @@ try {
       text: string;
       apiMode: string;
       apiProvenance: Record<string, string>;
+      apiResponses?: Record<string, ApiResponseEvidence>;
       blockedMutations: string[];
     };
   }[];
@@ -237,6 +287,19 @@ try {
   assert.equal(liveCell.observation.apiProvenance["/api/shelf"], "live-api");
   assert.equal(liveCell.observation.apiProvenance["/api/mutate"], "blocked-mutation");
   assert(liveCell.observation.blockedMutations.includes("POST /api/mutate"));
+  assert.deepEqual(liveCell.observation.apiResponses?.["/api/shelf"], {
+    status: 200,
+    provenance: "live-api",
+    ...digestBody(JSON.stringify({ title: "Live Shelf From Server" })),
+  });
+  assert.deepEqual(liveCell.observation.apiResponses?.["/api/banner"], {
+    status: 200,
+    provenance: "live-api",
+    ...digestBody(JSON.stringify({ banner: "Live Banner" })),
+  });
+  assert.deepEqual(liveCell.observation.apiResponses?.["/api/mutate"], {
+    provenance: "blocked-mutation",
+  });
 
   // Secret token must NEVER leak into archived files or SQLite database.
   const runDir = liveRun.body.output as string;
@@ -279,6 +342,19 @@ try {
   assert(hybridCell.observation.text.includes("Hybrid Mocked Banner"));
   assert.equal(hybridCell.observation.apiProvenance["/api/shelf"], "live-api");
   assert.equal(hybridCell.observation.apiProvenance["/api/banner"], "mock");
+  assert.deepEqual(hybridCell.observation.apiResponses?.["/api/shelf"], {
+    status: 200,
+    provenance: "live-api",
+    ...digestBody(JSON.stringify({ title: "Live Shelf From Server" })),
+  });
+  assert.deepEqual(hybridCell.observation.apiResponses?.["/api/banner"], {
+    status: 200,
+    provenance: "mock",
+    ...digestBody(JSON.stringify({ banner: "Hybrid Mocked Banner" })),
+  });
+  assert.deepEqual(hybridCell.observation.apiResponses?.["/api/mutate"], {
+    provenance: "blocked-mutation",
+  });
 
   // 3. The proxy does not block capture: three 1.5 s requests run together, carry the page's
   // own Authorization header, a response cookie comes back to the page, and a request that
@@ -339,6 +415,7 @@ try {
         text: string;
         apiPending?: string[];
         apiErrors?: Record<string, number>;
+        apiResponses?: Record<string, ApiResponseEvidence>;
       };
     }[]
   )[0]!;
@@ -347,6 +424,9 @@ try {
   assert.ok(slowPeak >= 3, `the three slow requests were in flight together (peak ${slowPeak})`);
   assert.deepEqual(slowCell.observation.apiErrors ?? {}, {}, "the page token reached the API");
   assert.deepEqual(slowCell.observation.apiPending, ["/api/hang"]);
+  assert.deepEqual(slowCell.observation.apiResponses?.["/api/hang"], {
+    provenance: "live-api",
+  });
   assert.ok(slowMs < 15000, `capture did not wait on the hanging request (${slowMs} ms)`);
 
   // 4. Same-origin API provenance regression (#450) against `fixtures/same-origin-api`.
@@ -586,6 +666,199 @@ try {
     "/api/status",
   ]);
 
+  // 5. Response-body SHA-256 and byte-length regression (#451) across mock, hybrid, and live.
+  writeFileSync(
+    join(appDir, "main.tsx"),
+    [
+      'import { useEffect, useState } from "react";',
+      'import { createRoot } from "react-dom/client";',
+      "",
+      "function App() {",
+      '  const [marker, setMarker] = useState("");',
+      '  const [banner, setBanner] = useState("");',
+      "  const [done, setDone] = useState(false);",
+      "  useEffect(() => {",
+      '    const shelfReq = fetch("/api/live-shelf")',
+      "      .then((r) => r.json())",
+      "      .then((d: { marker: string }) => setMarker(d.marker));",
+      '    const bannerReq = fetch("/api/banner")',
+      "      .then((r) => r.json())",
+      "      .then((d: { banner: string }) => setBanner(d.banner));",
+      "    const extraReqs = Promise.allSettled([",
+      '      fetch("/api/private").then((r) => r.json()),',
+      '      fetch("/api/redirect"),',
+      '      fetch("/api/no-content"),',
+      '      fetch("/api/mutate", { method: "POST", body: "{}" }),',
+      "    ]);",
+      "    Promise.all([shelfReq, bannerReq, extraReqs]).then(() => setDone(true));",
+      "  }, []);",
+      "  if (!done || !marker || !banner) return <div>Loading...</div>;",
+      "  return (",
+      '    <main data-testid="hash-evidence-ready">',
+      "      <h1>{marker}</h1>",
+      "      <p>{banner}</p>",
+      "    </main>",
+      "  );",
+      "}",
+      "",
+      'createRoot(document.getElementById("app")!).render(<App />);',
+      "",
+    ].join("\n"),
+  );
+
+  // 5a. Mock mode: mocked /api/live-shelf matches exact 54-byte fixture SHA-256.
+  const mockHashManifest = join(appDir, "dui.hash-mock.json");
+  const mockBannerPayload = { banner: "Mock Mode Banner" };
+  writeFileSync(
+    mockHashManifest,
+    JSON.stringify(
+      {
+        tsconfig: "tsconfig.json",
+        path: "/",
+        widths: [768],
+        readySelector: "[data-testid=hash-evidence-ready]",
+        apiMode: "mock",
+        mockResponses: {
+          "/api/live-shelf": JSON.parse(exactFixtureBody),
+          "/api/banner": mockBannerPayload,
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  const mockHashHome = join(stage, "home-hash-mock");
+  const mockHashRun = await runDui(["run", appDir, mockHashManifest], {
+    ...env,
+    HOME: mockHashHome,
+  });
+  const mockHashCell = (mockHashRun.body.cells as typeof liveCells)[0]!;
+  assert.equal(mockHashCell.status, "verified", JSON.stringify(mockHashCell));
+  assert.deepEqual(mockHashCell.observation.apiResponses?.["/api/live-shelf"], {
+    status: 200,
+    provenance: "mock",
+    sha256: exactFixtureSha256,
+    bytes: 54,
+  });
+  assert.deepEqual(mockHashCell.observation.apiResponses?.["/api/banner"], {
+    status: 200,
+    provenance: "mock",
+    ...digestBody(JSON.stringify(mockBannerPayload)),
+  });
+
+  // 5b. Hybrid mode: mocked /api/banner + live /api/live-shelf both record exact SHA-256 + bytes.
+  const hybridHashManifest = join(appDir, "dui.hash-hybrid.json");
+  const hybridBannerPayload = { banner: "Hybrid Hash Banner" };
+  writeFileSync(
+    hybridHashManifest,
+    JSON.stringify(
+      {
+        tsconfig: "tsconfig.json",
+        path: "/",
+        widths: [768],
+        readySelector: "[data-testid=hash-evidence-ready]",
+        apiMode: "hybrid",
+        apiBaseUrl,
+        apiProxyPrefix: "/api/",
+        apiHeaderEnv: { Authorization: "DUI_TEST_AUTH_HEADER" },
+        mockResponses: { "/api/banner": hybridBannerPayload },
+      },
+      null,
+      2,
+    ),
+  );
+  const hybridHashHome = join(stage, "home-hash-hybrid");
+  const hybridHashRun = await runDui(["run", appDir, hybridHashManifest], {
+    ...env,
+    HOME: hybridHashHome,
+  });
+  const hybridHashCell = (hybridHashRun.body.cells as typeof liveCells)[0]!;
+  assert.equal(hybridHashCell.status, "verified", JSON.stringify(hybridHashCell));
+  assert.deepEqual(hybridHashCell.observation.apiResponses?.["/api/live-shelf"], {
+    status: 200,
+    provenance: "live-api",
+    sha256: exactFixtureSha256,
+    bytes: 54,
+  });
+  assert.deepEqual(hybridHashCell.observation.apiResponses?.["/api/banner"], {
+    status: 200,
+    provenance: "mock",
+    ...digestBody(JSON.stringify(hybridBannerPayload)),
+  });
+
+  // 5c. Live mode: exact SHA-256 for /api/live-shelf & /api/private; unavailable bodies omit sha256/bytes;
+  // private response body and auth secret never leak into evidence files or SQLite.
+  const liveHashManifest = join(appDir, "dui.hash-live.json");
+  writeFileSync(
+    liveHashManifest,
+    JSON.stringify(
+      {
+        tsconfig: "tsconfig.json",
+        path: "/",
+        widths: [768],
+        readySelector: "[data-testid=hash-evidence-ready]",
+        apiMode: "live",
+        apiBaseUrl,
+        apiProxyPrefix: "/api/",
+        apiHeaderEnv: { Authorization: "DUI_TEST_AUTH_HEADER" },
+      },
+      null,
+      2,
+    ),
+  );
+  const liveHashHome = join(stage, "home-hash-live");
+  const liveHashRun = await runDui(["run", appDir, liveHashManifest], {
+    ...env,
+    HOME: liveHashHome,
+  });
+  const liveHashCell = (liveHashRun.body.cells as typeof liveCells)[0]!;
+  assert.equal(liveHashCell.status, "verified", JSON.stringify(liveHashCell));
+  assert.deepEqual(liveHashCell.observation.apiResponses?.["/api/live-shelf"], {
+    status: 200,
+    provenance: "live-api",
+    sha256: exactFixtureSha256,
+    bytes: 54,
+  });
+  assert.deepEqual(liveHashCell.observation.apiResponses?.["/api/banner"], {
+    status: 200,
+    provenance: "live-api",
+    ...digestBody(JSON.stringify({ banner: "Live Banner" })),
+  });
+  assert.deepEqual(liveHashCell.observation.apiResponses?.["/api/private"], {
+    status: 200,
+    provenance: "live-api",
+    ...digestBody(JSON.stringify({ ok: true, secret: privateBodySentinel })),
+  });
+  assert.equal(liveHashCell.observation.apiResponses?.["/api/redirect"]?.provenance, "live-api");
+  assert.equal(liveHashCell.observation.apiResponses?.["/api/redirect"]?.sha256, undefined);
+  assert.equal(liveHashCell.observation.apiResponses?.["/api/redirect"]?.bytes, undefined);
+  assert.deepEqual(liveHashCell.observation.apiResponses?.["/api/no-content"], {
+    status: 204,
+    provenance: "live-api",
+  });
+  assert.deepEqual(liveHashCell.observation.apiResponses?.["/api/mutate"], {
+    provenance: "blocked-mutation",
+  });
+
+  const liveHashRunDir = liveHashRun.body.output as string;
+  for (const file of ["report.json", "manifest.json", "facts.json", "snapshot.json"]) {
+    const p = join(liveHashRunDir, file);
+    if (existsSync(p)) {
+      const content = readFileSync(p, "utf8");
+      assert(!content.includes(secretToken), `secret leaked into ${file}`);
+      assert(
+        !content.includes(privateBodySentinel),
+        `raw private response body leaked into ${file}`,
+      );
+    }
+  }
+  const liveHashDbBytes = readFileSync(join(liveHashHome, ".dui", "dui.db"));
+  assert(!liveHashDbBytes.includes(Buffer.from(secretToken)), "secret leaked into dui.db");
+  assert(
+    !liveHashDbBytes.includes(Buffer.from(privateBodySentinel)),
+    "raw private response body leaked into dui.db",
+  );
+
   console.log(
     JSON.stringify({
       ok: true,
@@ -597,7 +870,13 @@ try {
       sameOriginPrefixProvenance: sameOriginPrefixCell.observation.apiProvenance,
       sameOriginHybridProvenance: sameOriginHybridCell.observation.apiProvenance,
       sameOriginNoBaseProvenance: sameOriginNoBaseCell.observation.apiProvenance,
+      responseBodyHashes: {
+        mock: mockHashCell.observation.apiResponses?.["/api/live-shelf"],
+        hybrid: hybridHashCell.observation.apiResponses?.["/api/live-shelf"],
+        live: liveHashCell.observation.apiResponses?.["/api/live-shelf"],
+      },
       secretRedacted: true,
+      privateBodyNotPersisted: true,
       slowPeak,
       slowMs,
       cookiesSeen,

@@ -58,7 +58,7 @@ erDiagram
 | **State** | 值对象（`capture`） | `StateId` — `sha256(["dui:state:v1", screen_id, scenario, locale, inputs])` | `id`、`screen_id`、`scenario`、`locale`、`inputs`、`plan_index` | 不可变；场景名不可为空 |
 | **Width** | 值对象（`capture`） | `Width(NonZeroU32)` — 正整数 CSS 像素 | `pixels` | 不可变；必须 `> 0` |
 | **Cell** | `RunAggregate` 拥有的实体（`capture`） | `CellId` — `sha256(["dui:cell:v1", run_id, screen_id, state_id, width, locale])` | `id`、`run_id`、`screen_id`、`state_id`、`width`、`locale`、`status`、`image_blob`、`evidence_id`、`cache` | 不可变；`Unrenderable` 格子禁止携带 `image_blob` |
-| **Evidence** | 值对象（`capture`） | `EvidenceId` — `sha256(["dui:evidence:v1", canonical_observation])` | `id`、`observed_path`、`observed_width`、`ready`、`settled`、`slots`、`instances`、`hits`、`links`、`responses`、`assertions`、`live_edits` | 内容寻址不可变产物 |
+| **Evidence** | 值对象（`capture`） | `EvidenceId` — `sha256(["dui:evidence:v1", canonical_observation])` | `id`、`observed_path`、`observed_width`、`ready`、`settled`、`slots`、`instances`、`hits`、`links`、`responses`、`api_responses`、`assertions`、`live_edits` | 内容寻址不可变产物 |
 | **ImageBlob** | 值对象（`capture`） | `BlobId` — `sha256(image_bytes)` | `id`、`media_type`、`byte_len`、`width_px`、`height_px` | 磁盘不可变二进制块；仅无引用时可清理 |
 | **Edge** | `RunAggregate` 拥有的实体（`capture`） | `EdgeId` — `sha256(["dui:edge:v1", run_id, from, to, source, trigger])` | `id`、`run_id`、`from`、`to`、`source`、`trigger`、`selector`、`observed_widths` | 按运行不可变；仅带确认宽度的 `confirm_by_replay` 可构造 `Verified` |
 | **Comment** | 聚合根（`review`） | `CommentId` — `sha256(["dui:comment:v1", run_id, target, author, created_at_ms, initial_body])` | `id`、`project_id`、`run_id`、`target`、`author`、`body`、`status`、`created_at_ms`、`updated_at_ms` | 通过 `edit` / `resolve` / `reopen` 转换；时间戳单调递增，正文不可为空 |
