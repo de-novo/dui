@@ -46,6 +46,11 @@ pub(crate) fn capture_target(
         if !non_tsx_framework && let Some(entry) = crate::tsx_map::entry(&project)? {
             return crate::tsx_map::publish(&project, &entry);
         }
+        if !non_tsx_framework
+            && let Some(entry) = crate::nextjs::discover_root_layout_entry(&project)
+        {
+            return crate::tsx_map::publish(&project, &entry);
+        }
         if !non_tsx_framework && let Some(entry) = dui_lang_html::conventional_entry(&project) {
             return crate::html_map::publish(&project, &entry);
         }
