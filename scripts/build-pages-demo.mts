@@ -25,6 +25,7 @@ import {
   type SourceModelDoc,
 } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { stageProductImages } from "./lib/pagesProductImages.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -625,6 +626,8 @@ export async function exportCapturedModel(
   if (!count) throw Error("Captured model has no screens");
   fs.mkdirSync(dest, { recursive: true });
   await expandViewports(path.basename(dest), input, dest, home, count, graph, executionTarget);
+  if (executionTarget === "locale-products" && path.basename(dest) === executionTarget)
+    stageProductImages(runDir, dest);
   return exportRunToArchive(runDir, dest, home, licenseSourceDir, graph);
 }
 
