@@ -1,3 +1,103 @@
+// GPUI 0.3 forwards web pointers as touches, but its gesture recognizer tracks
+// only the first touch. Leave single-finger taps and scrolls with GPUI.
+function connectPinch(canvas) {
+  const touches = new Map();
+  let pinch;
+  let cancel;
+  function distance(a, b) {
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  }
+  function cancelTouch(a) {
+    cancel = new PointerEvent("pointercancel", {
+      view: window,
+      pointerId: a.pointerId,
+      pointerType: "touch",
+      clientX: a.clientX,
+      clientY: a.clientY,
+    });
+    canvas.dispatchEvent(cancel);
+    cancel = undefined;
+  }
+  function pointer(event) {
+    if (event === cancel || event.pointerType !== "touch") return;
+    const id = event.pointerId;
+    if (event.type === "pointerdown") {
+      touches.set(id, event);
+      if (touches.size === 1) return;
+      // Direct touch gets implicit capture. Request it explicitly only where
+      // needed, as inactive pointer IDs can no longer be captured.
+      if (event.isTrusted && !canvas.hasPointerCapture(id)) {
+        try {
+          canvas.setPointerCapture(id);
+        } catch (error) {
+          if (error.name !== "NotFoundError") throw error;
+          touches.delete(id);
+          return;
+        }
+      }
+      if (!pinch) {
+        const [a, b] = touches.values();
+        pinch = {
+          clientX: (a.clientX + b.clientX) / 2,
+          clientY: (a.clientY + b.clientY) / 2,
+          span: distance(a, b),
+        };
+        // Clear GPUI's pending tap or pan before taking over both pointers.
+        cancelTouch(a);
+      } else {
+        pinch.span = 0;
+      }
+    } else if (!touches.has(id)) {
+      return;
+    } else if (event.type === "pointermove") {
+      touches.set(id, event);
+      if (!pinch) return;
+      if (touches.size === 2) {
+        const [a, b] = touches.values();
+        const span = distance(a, b);
+        if (span > 0 && pinch.span > 0) {
+          // Invert the map's exp(-deltaY * 0.002) wheel scale. Keep the initial
+          // midpoint fixed as browsers deliver each finger's movement separately.
+          // The wheel listener clamps each exponent to [-1, 1].
+          const exponent = Math.log(span / pinch.span);
+          const steps = Math.ceil(Math.abs(exponent));
+          for (let i = 0; i < steps; i++) {
+            canvas.dispatchEvent(
+              new WheelEvent("wheel", {
+                // GPUI reads offsetX/Y. Without a view, Chromium 158 divides
+                // synthetic event offsets by the device scale a second time.
+                view: window,
+                clientX: pinch.clientX,
+                clientY: pinch.clientY,
+                deltaY: -exponent / steps / 0.002,
+                cancelable: true,
+              }),
+            );
+          }
+        }
+        pinch.span = span;
+      }
+    } else {
+      if (!pinch && event.type === "lostpointercapture") cancelTouch(touches.get(id));
+      touches.delete(id);
+      if (!pinch) return;
+      // Swallow the remaining finger until release, even after cancellation.
+      if (!touches.size) pinch = undefined;
+      else pinch.span = 0;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  for (const type of [
+    "pointerdown",
+    "pointermove",
+    "pointerup",
+    "pointercancel",
+    "lostpointercapture",
+  ])
+    canvas.addEventListener(type, pointer, true);
+}
+
 // The canvas owns the map and inspector. Native controls own editing, selection
 // and the virtual keyboard. Never replace an active composition with a repaint.
 export function connect(dispatch) {
@@ -18,7 +118,9 @@ export function connect(dispatch) {
   const reload = document.querySelector("#reload");
   const map = document.querySelector("textarea");
   map.setAttribute("aria-label", "Screen map. Use arrows to select a screen, slash to search.");
-  document.querySelector("canvas").setAttribute("aria-label", "Screen map");
+  const canvas = document.querySelector("canvas");
+  connectPinch(canvas);
+  canvas.setAttribute("aria-label", "Screen map");
 
   let composition;
   let commentComposing = false;
