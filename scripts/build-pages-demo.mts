@@ -18,6 +18,7 @@ import {
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
+import { pruneSourceModelDoc, type ModelScreen, type SourceModelDoc } from "./lib/pagesModel.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -380,45 +381,6 @@ async function captureOssProject(
   }
 }
 
-type ModelScreen = { id: string; route?: string; component: string; layoutChain?: string[] };
-type ModelComponent = { id: string; root?: unknown };
-type ModelEdge = { id: string; from: string; to?: { kind?: string; screen?: string } };
-type ModelMotion = { id: string; target: string };
-type ModelStyleEvidence = { screen?: string; [key: string]: unknown };
-type ModelDocumentStyle = { styleEvidence?: ModelStyleEvidence[]; [key: string]: unknown };
-type SourceModelDoc = {
-  screens?: ModelScreen[];
-  components?: ModelComponent[];
-  edges?: ModelEdge[];
-  motion?: ModelMotion[];
-  documentStyle?: ModelDocumentStyle;
-  [key: string]: unknown;
-};
-
-function collectNodeIdsAndInstances(
-  value: unknown,
-  nodeIds: Set<string>,
-  instanceComponents: Set<string>,
-) {
-  if (!value || typeof value !== "object") return;
-  if (Array.isArray(value)) {
-    for (const item of value) collectNodeIdsAndInstances(item, nodeIds, instanceComponents);
-    return;
-  }
-  const obj = value as Record<string, unknown>;
-  if (typeof obj.kind === "string" && typeof obj.id === "string") {
-    nodeIds.add(obj.id);
-    if (obj.kind === "instance" && typeof obj.component === "string") {
-      instanceComponents.add(obj.component);
-    }
-  }
-  for (const child of Object.values(obj)) {
-    if (child && typeof child === "object") {
-      collectNodeIdsAndInstances(child, nodeIds, instanceComponents);
-    }
-  }
-}
-
 function selectKeepScreenIds(
   screens: ModelScreen[],
   maxScreens: number,
@@ -439,58 +401,6 @@ function selectKeepScreenIds(
     add(screen);
   }
   return chosenSet;
-}
-
-function pruneSourceModelDoc(doc: SourceModelDoc, keepScreenIds: Set<string>): SourceModelDoc {
-  const screens = (doc.screens ?? []).filter((s) => keepScreenIds.has(s.id));
-  const componentsById = new Map((doc.components ?? []).map((c) => [c.id, c]));
-  const keepComponentIds = new Set<string>();
-  const queue: string[] = [];
-  const enqueue = (id: string) => {
-    if (keepComponentIds.has(id) || !componentsById.has(id)) return;
-    keepComponentIds.add(id);
-    queue.push(id);
-  };
-  for (const screen of screens) {
-    enqueue(screen.component);
-    for (const layoutId of screen.layoutChain ?? []) enqueue(layoutId);
-  }
-  const keepNodeIds = new Set<string>();
-  while (queue.length > 0) {
-    const id = queue.shift()!;
-    const component = componentsById.get(id);
-    if (!component) continue;
-    const refs = new Set<string>();
-    collectNodeIdsAndInstances(component.root, keepNodeIds, refs);
-    for (const ref of refs) enqueue(ref);
-  }
-  const components = (doc.components ?? []).filter((c) => keepComponentIds.has(c.id));
-  const edges = (doc.edges ?? []).filter(
-    (edge) =>
-      keepNodeIds.has(edge.from) &&
-      (edge.to?.kind !== "screen" || (edge.to.screen ? keepScreenIds.has(edge.to.screen) : false)),
-  );
-  const motion = (doc.motion ?? []).filter((m) => keepNodeIds.has(m.target));
-  const documentStyle = doc.documentStyle
-    ? {
-        ...doc.documentStyle,
-        ...(Array.isArray(doc.documentStyle.styleEvidence)
-          ? {
-              styleEvidence: doc.documentStyle.styleEvidence.filter(
-                (entry) => !entry.screen || keepScreenIds.has(entry.screen),
-              ),
-            }
-          : {}),
-      }
-    : undefined;
-  return {
-    ...doc,
-    screens,
-    components,
-    ...(documentStyle ? { documentStyle } : {}),
-    ...(doc.edges ? { edges } : {}),
-    ...(doc.motion ? { motion } : {}),
-  };
 }
 
 // Capture runs can contain only browser evidence. Map the same sources separately
