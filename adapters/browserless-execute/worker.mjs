@@ -4214,7 +4214,7 @@ function computeIntersection(element, root, rootMargin, api) {
 // membership never holds a removed target alive or publishes its identity.
 const knownIntersections = new WeakSet();
 const unknownIntersections = new WeakSet();
-const intersectionCounts = { checks: 0, targets: 0, unknownChecks: 0, unknownTargets: 0, mixedTargets: 0 };
+const intersectionCounts = { callbacks: 0, deliveredEntries: 0, checks: 0, targets: 0, unknownChecks: 0, unknownTargets: 0, mixedTargets: 0 };
 const unknownByReason = { target: 0, root: 0, margin: 0 };
 
 function recordIntersectionCheck(element, result) {
@@ -4310,6 +4310,8 @@ class LayoutIntersectionObserver {
     const previous = checkingSweep;
     checkingSweep = false;
     try {
+      intersectionCounts.callbacks++;
+      intersectionCounts.deliveredEntries += entries.length;
       this.callback(entries, this);
     } catch (error) {
       errors.push(serializeError(error, { type: 'intersection-observer-error' }));

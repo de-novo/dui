@@ -612,6 +612,82 @@ fn apply_lane_word(timing: &mut SingleAnimationTiming, lane: &str, word: &str) -
     }
 }
 
+/// At zero duration and zero delay, even the first document-clock
+/// sample is in the after phase. Never use a later settle time here.
+pub(super) fn retained_translation(
+    element: &sm::Element,
+    table: &sm::BuiltCssCascade,
+) -> Option<(f64, f64)> {
+    if !table.unknown_sheets.is_empty()
+        || element
+            .style
+            .iter()
+            .any(|d| d.property == sm::StyleProperty::Transform)
+        || element.unmodeled_style.iter().any(|d| {
+            matches!(
+                unprefixed(&d.css_property),
+                "all" | "transform" | "translate" | "rotate" | "scale"
+            ) || unprefixed(&d.css_property).starts_with("transition")
+        })
+    {
+        return None;
+    }
+    let entries: Vec<_> = element
+        .unmodeled_style
+        .iter()
+        .filter(|d| animation_css_property(&d.css_property))
+        .collect();
+    let shorthand = entries
+        .iter()
+        .copied()
+        .find(|d| d.css_property == "animation")?;
+    if shorthand.syntax != sm::StyleSyntax::Stylesheet {
+        return None;
+    }
+    let timing = dui_css::animation::retained_translation_timing(&winner_value(shorthand)?)?;
+    match entries.len() {
+        1 if timing.duration_ms == 0.0 => {}
+        2 if inline_animation_evidence_valid(element, &entries) => {
+            // Inline normal beats a normal stylesheet shorthand only.
+            let duration = entries.iter().find(|d| {
+                d.syntax == sm::StyleSyntax::Inline && d.css_property == "animation-duration"
+            })?;
+            if dui_css::animation::animation_duration_values(&winner_value(duration)?)?.as_slice()
+                != [0.0]
+            {
+                return None;
+            }
+            let mut rules = table
+                .rules
+                .iter()
+                .flat_map(|r| &r.declarations)
+                .filter(|d| d.css_property == "animation" && d.from.location == shorthand.location);
+            if rules.next()?.important || rules.any(|d| d.important) {
+                return None;
+            }
+        }
+        _ => return None,
+    }
+    let name = timing.name?;
+    let mut definitions = table.keyframes.iter().filter(|k| k.name == name);
+    let frame = definitions.next()?;
+    if definitions.next().is_some()
+        || frame.properties_unknown
+        || !frame.properties.iter().any(|p| p == "transform")
+        || frame
+            .properties
+            .iter()
+            .any(|p| !matches!(p.as_str(), "transform" | "opacity"))
+    {
+        return None;
+    }
+    let end = frame.unconditional_end_translation.as_ref()?;
+    [&end.x, &end.y]
+        .iter()
+        .all(|axis| axis.unit == sm::LengthUnit::Px && axis.value.is_finite())
+        .then_some((end.x.value, end.y.value))
+}
+
 /// Evaluate the element's winning animation declarations. The input values are the
 /// per-element substituted values exposed in `unmodeledStyle`; an unresolved `var()`
 /// therefore remains a broad guard instead of being parsed as raw text.

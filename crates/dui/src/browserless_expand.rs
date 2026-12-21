@@ -10184,7 +10184,7 @@ fn collect_visual_rects(
     parent: Option<(&BoxNode, Option<Affine>)>,
     elements: &std::collections::BTreeMap<String, &sm::Element>,
     facts: &LayoutFacts,
-    animation_visual_unknown: &std::collections::BTreeSet<String>,
+    animation_translations: &std::collections::BTreeMap<String, Option<(f64, f64)>>,
     viewport_width: f64,
     viewport_height: f64,
     root_font_size: f64,
@@ -10212,8 +10212,9 @@ fn collect_visual_rects(
     };
     let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
     let local = base.and_then(|_| {
-        if animation_visual_unknown.contains(&node.id) {
-            None
+        if let Some(translation) = animation_translations.get(&node.id) {
+            // Absolute translations commute with transform-origin offsets.
+            translation.map(|(x, y)| Affine::translate(x * zoom, y * zoom))
         } else {
             element_transform_matrix(
                 element,
@@ -10269,7 +10270,7 @@ fn collect_visual_rects(
             Some((node, world)),
             elements,
             facts,
-            animation_visual_unknown,
+            animation_translations,
             viewport_width,
             viewport_height,
             root_font_size,
@@ -10921,7 +10922,8 @@ fn measurement_feedback(
         cascade_report,
         execution_time,
     );
-    let animation_visual_unknown = index.transform_animation_elements();
+    let animation_translations =
+        index.transform_animation_elements(model.built_css_cascade.as_ref());
     let (tree, facts) = layout_model_with_inline_containment(
         model,
         &input,
@@ -10940,7 +10942,7 @@ fn measurement_feedback(
         None,
         &elements,
         &facts,
-        &animation_visual_unknown,
+        &animation_translations,
         width,
         height,
         root_font_size.unwrap_or(16.0),

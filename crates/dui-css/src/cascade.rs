@@ -521,7 +521,7 @@ fn walk<S: Stylesheet + ?Sized>(
                 walk_children(file, &kids, &nested, state, false);
             }
         }
-        "keyframes_statement" => keyframes_statement(file, node, state),
+        "keyframes_statement" => keyframes_statement(file, node, context, state),
         "namespace_statement" => namespace_statement(file.text(node), context, state),
         "import_statement" | "charset_statement" | "declaration" | "comment" => {}
         _ => {
@@ -1017,13 +1017,27 @@ fn keyframe_pending_substitution_targets_known(declaration: &m::BuiltCssDeclarat
     emitted.len() == 1 && emitted.contains(name)
 }
 
-fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &mut WalkState<'_>) {
+fn keyframes_statement<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
     let parts = children(node);
     let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
         return;
     };
     let mut properties = BTreeSet::new();
     let mut properties_unknown = state.has_unrecoverable_error(node.start_byte(), node.end_byte());
+    let mut complete = context.when.is_empty()
+        && context.containers.is_empty()
+        && context.limits.is_empty()
+        && context.parent_selector.is_none()
+        && context.layer.is_none()
+        && !node.has_error()
+        && file.text(node).starts_with("@keyframes ");
+    let mut endpoint = None;
+    let mut seen_end = false;
     if let Some(list) = parts
         .iter()
         .find(|part| part.kind() == "keyframe_block_list")
@@ -1033,6 +1047,12 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
             if frame.kind() != "keyframe_block" {
                 continue;
             }
+            // Narrow grammar: reject selector lists, duplicate endpoints and
+            // alternate spellings rather than guessing their cascade order.
+            let selector = file.text(frame).split_once('{').map(|(s, _)| s.trim());
+            let end = matches!(selector, Some("to" | "100%"));
+            complete &= matches!(selector, Some("from" | "0%")) || (end && !seen_end);
+            seen_end |= end;
             let mut frame_cursor = frame.walk();
             for part in frame.children(&mut frame_cursor) {
                 match part.kind() {
@@ -1040,6 +1060,21 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
                         let (declarations, block_error) = collect_declarations(file, part, state);
                         properties_unknown |= block_error;
                         for (_, declaration) in declarations {
+                            if end && declaration.css_property == "transform" {
+                                complete &= endpoint.is_none() && !declaration.important;
+                                if let [lh] = declaration.longhands.as_slice()
+                                    && let m::StyleValue::Transforms { operations } = &lh.value
+                                    && let [m::TransformOperation::Translate(op)] =
+                                        operations.as_slice()
+                                    && [&op.translate.x, &op.translate.y].iter().all(|axis| {
+                                        axis.unit == m::LengthUnit::Px && axis.value.is_finite()
+                                    })
+                                {
+                                    endpoint = Some(op.translate.clone());
+                                } else {
+                                    complete = false;
+                                }
+                            }
                             // A custom declaration always writes its own name. Even a
                             // pending substitution in its value cannot change the target.
                             // Expansion guards the consumers at var() lookup time.
@@ -1089,6 +1124,13 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
     state.out.model.keyframes.push(m::BuiltCssKeyframes {
         name: keyframes_name_text(file.text(*name_node)),
         source_order: state.order,
+        unconditional_end_translation: endpoint.filter(|_| {
+            complete
+                && !properties_unknown
+                && properties
+                    .iter()
+                    .all(|p| matches!(p.as_str(), "opacity" | "transform"))
+        }),
         properties: properties.into_iter().collect(),
         properties_unknown,
         location: file.loc(node),
@@ -8200,6 +8242,32 @@ mod tests {
                 "accent-color"
             ],
             "{rule:#?}"
+        );
+    }
+
+    #[test]
+    fn only_unconditional_single_px_endpoints_are_retained() {
+        let file = crate::parse_stylesheet("bundle.css", "@keyframes a{from{opacity:0}to{transform:translateY(2000px)}} @keyframes b{100%{transform:translateX(0px)}} @media print{@keyframes c{to{transform:translateX(2px)}}} @keyframes d{to{transform:translateY(3%)}} @keyframes e{to{transform:translateX(1px)}to{transform:translateX(2px)}}".into(), &mut tree_sitter::Parser::new()).expect("parse");
+        let frames = parse_file(&file).model.keyframes;
+        assert_eq!(frames.len(), 5);
+        assert_eq!(
+            frames[0]
+                .unconditional_end_translation
+                .as_ref()
+                .map(|v| v.y.value),
+            Some(2000.0)
+        );
+        assert_eq!(
+            frames[1]
+                .unconditional_end_translation
+                .as_ref()
+                .map(|v| v.x.value),
+            Some(0.0)
+        );
+        assert!(
+            frames[2..]
+                .iter()
+                .all(|f| f.unconditional_end_translation.is_none())
         );
     }
 

@@ -2245,6 +2245,9 @@ pub struct BuiltCssKeyframes {
     pub properties: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub properties_unknown: bool,
+    /// Complete, unconditional 100% transform endpoint, only for one px translation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unconditional_end_translation: Option<TranslateAxes>,
     pub location: Location,
 }
 

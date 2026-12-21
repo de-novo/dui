@@ -27366,11 +27366,7 @@ new IntersectionObserver(entries=>{{
 fn observer_does_not_borrow_layout_coordinates_from_a_filled_ancestor() {
     // A zero-duration animation can retain a transform. The descendant
     // has a layout box, but its visual position needs keyframe evidence.
-    let directory = tempfile::tempdir().expect("fixture");
-    let root = directory.path();
-    write_fixture(
-        root,
-        r#"
+    let template = r#"
 const host=document.body.appendChild(document.createElement('main'));
 host.setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
 document.head.appendChild(document.createElement('style')).textContent=`
@@ -27387,23 +27383,69 @@ const observer=new IntersectionObserver(entries=>{
 });
 observer.observe(host.querySelector('#child'));
 observer.observe(host.querySelector('#sibling'));
-"#,
-    );
-    let path = root.join("report.json");
-    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
-    assert_eq!(response["execution"]["status"], "executed", "{stderr}");
-    let report = report_json(&path);
-    let html = report["html"].as_str().expect("document");
-    assert!(
-        html.contains(r#"data-calls="sibling:1|sibling:0|sibling:1""#),
-        "{html}"
-    );
-    let checks = &report["measurementReads"]["intersections"];
-    assert_eq!(checks["targets"], 2, "{checks}");
-    assert_eq!(checks["unknownTargets"], 1, "{checks}");
-    assert_eq!(checks["mixedTargets"], 0, "{checks}");
-    assert!(
-        checks["unknownChecks"].as_u64().is_some_and(|n| n > 1),
-        "{checks}"
-    );
+"#;
+    for (width, height) in [(390, 844), (1440, 920)] {
+        for (endpoint, timing, expected) in [
+            (
+                "2000px",
+                "shift 500ms both",
+                Some((
+                    2008.0,
+                    "child:0,sibling:1|sibling:0|child:1|child:0,sibling:1",
+                )),
+            ),
+            (
+                "0.00px",
+                "shift 0s both",
+                Some((8.0, "child:1,sibling:1|child:0,sibling:0|child:1,sibling:1")),
+            ),
+            ("2000px", "shift 500ms 1s both", None),
+            ("2000px", "shift 500ms both paused", None),
+            ("50%", "shift 500ms both", None),
+            ("2000px", "shift 500ms both !important", None),
+        ] {
+            let directory = tempfile::tempdir().expect("fixture");
+            let root = directory.path();
+            let script = template
+                .replace("2000px", endpoint)
+                .replace("shift 500ms both", timing);
+            write_fixture(root, &script);
+            let path = root.join("report.json");
+            let (response, stderr) = run_expand_with_size(
+                root,
+                &root.join("expanded.json"),
+                width,
+                height,
+                &[
+                    "--execute",
+                    "--execution-report",
+                    path.to_str().expect("path"),
+                ],
+            );
+            assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+            let report = report_json(&path);
+            let html = report["html"].as_str().expect("document");
+            let checks = &report["measurementReads"]["intersections"];
+            assert_eq!(checks["targets"], 2, "{checks}");
+            assert_eq!(checks["mixedTargets"], 0, "{checks}");
+            if let Some((top, calls)) = expected {
+                assert_eq!(
+                    report["measurementReads"]["reads"][0]["answer"]["top"], top,
+                    "{timing} {endpoint}: {checks}"
+                );
+                assert!(html.contains(&format!(r#"data-calls="{calls}""#)), "{html}");
+                assert_eq!(checks["unknownChecks"], 0);
+            } else {
+                assert!(
+                    html.contains(r#"data-calls="sibling:1|sibling:0|sibling:1""#),
+                    "{html}"
+                );
+                assert_eq!(checks["unknownTargets"], 1, "{checks}");
+                assert!(
+                    checks["unknownChecks"].as_u64().is_some_and(|n| n > 1),
+                    "{checks}"
+                );
+            }
+        }
+    }
 }
