@@ -12594,6 +12594,53 @@ fn column_item_stretches_inline(
         && flex.aspect_ratio.is_none()
 }
 
+/// Grid §§7.2, 8.5, 12.7: auto placement in row order cannot create
+/// implicit columns here. With a definite grid width, fixed gaps and zero
+/// track minima, no item's intrinsic contribution can change its area.
+fn stretched_fractional_grid_item(
+    builder: &Builder<'_>,
+    indices: &BTreeMap<u64, usize>,
+    item: &Record,
+    style: &Style,
+    parent: &Record,
+    grid: &Style,
+) -> bool {
+    use taffy::style::{AlignItemsKeyword, ExpandedLengthPercentageAuto as Auto};
+    grid.grid_auto_flow == GridAutoFlow::Row
+        && grid.grid_template_areas.is_none()
+        && !grid.grid_template_columns.is_empty()
+        && grid
+            .grid_template_columns
+            .iter()
+            .all(|track| *track == taffy::style_helpers::flex(1.))
+        && matches!(
+            grid.gap.width.expand(),
+            taffy::style::ExpandedLengthPercentage::Length(_)
+        )
+        && matches!(
+            style.justify_self.unwrap_or(grid.justify_items).keyword(),
+            AlignItemsKeyword::Stretch | AlignItemsKeyword::Normal
+        )
+        && [style.margin.left, style.margin.right]
+            .into_iter()
+            .all(|v| matches!(v.expand(), Auto::Length(_)))
+        && container_dimension_proven(item, ContainerAxis::Inline)
+        && container_dimension_proven(parent, ContainerAxis::Inline)
+        && !record_geometry_unproven(parent)
+        && !record_geometry_unproven(item)
+        && !atomic_parent_context_unproven(parent)
+        && builder.tree.children(parent.taffy).is_ok_and(|children| {
+            children.into_iter().all(|child| {
+                indices
+                    .get(&u64::from(child))
+                    .is_some_and(|&i| !record_geometry_unproven(&builder.records[i]))
+                    && builder.tree.style(child).is_ok_and(|s| {
+                        s.grid_column == Default::default() && s.grid_row == Default::default()
+                    })
+            })
+        })
+}
+
 fn container_axis_input_independent(
     builder: &Builder<'_>,
     indices: &BTreeMap<u64, usize>,
@@ -12642,18 +12689,35 @@ fn container_axis_input_independent(
             definite_input && container_definite_input_proven(builder, record, style, axis)
         }
         taffy::style::ExpandedDimension::Percent(_) => {
-            if !container_definite_input_proven(builder, record, style, axis)
-                || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
-            {
+            if matches!(record.position.as_deref(), Some("absolute" | "fixed")) {
                 return false;
             }
+            let definite = container_definite_input_proven(builder, record, style, axis);
             let Some(parent) = record.parent else {
-                // The initial containing block is the settled layout viewport.
-                return true;
+                return definite;
             };
             let Some(&parent_index) = indices.get(&u64::from(parent)) else {
                 return false;
             };
+            // Flexbox §4.5 gives auto minima a content-based value only
+            // on the main axis. A stretched column item's percentage width
+            // has a definite basis once the parent width is proven below.
+            if !definite
+                && !(axis == ContainerAxis::Inline
+                    && style.aspect_ratio.is_none()
+                    && container_display_supports_size_containment(record.display.as_deref())
+                    && builder.tree.style(parent).is_ok_and(|flex| {
+                        flex.display == Display::Flex
+                            && column_item_stretches_inline(
+                                record,
+                                style,
+                                &builder.records[parent_index],
+                                flex,
+                            )
+                    }))
+            {
+                return false;
+            }
             // Grid item percentages resolve against their grid area, not simply the grid
             // container's content box. An auto or content-sized track can feed the item's
             // own contents back into that area, so only a separately proven track sizing
@@ -12730,7 +12794,15 @@ fn container_axis_input_independent(
                     return false;
                 }
             } else if !container_definite_input_proven(builder, record, style, axis)
-                || parent_style.display == Display::Grid
+                || (parent_style.display == Display::Grid
+                    && !stretched_fractional_grid_item(
+                        builder,
+                        indices,
+                        record,
+                        style,
+                        &builder.records[parent_index],
+                        parent_style,
+                    ))
                 || matches!(
                     builder.records[parent_index].display.as_deref(),
                     Some("inline")
@@ -18605,6 +18677,102 @@ mod tests {
             "{:?}",
             mixed_facts["scroller"]
         );
+    }
+
+    #[test]
+    fn percentage_query_width_through_stretched_fractional_grid_item() {
+        use sm::StyleProperty as P;
+        let case = |intrinsic: bool,
+                    grid_rules: Vec<sm::StyleDeclaration>,
+                    item_rules: Vec<sm::StyleDeclaration>,
+                    query_rules: Vec<sm::StyleDeclaration>| {
+            let mut query = element("query", "div", vec![]);
+            query.style.extend([
+                declaration(P::ContainerType, keyword("inline-size")),
+                declaration(P::Width, length(100., sm::LengthUnit::Percent)),
+            ]);
+            query.style.extend(query_rules);
+            let mut item = element("item", "div", vec![sm::Node::Element(query)]);
+            item.style.extend([
+                declaration(P::Display, keyword("flex")),
+                declaration(P::Direction, keyword("column")),
+                declaration(P::MinWidth, px(0.)),
+            ]);
+            item.style.extend(item_rules);
+            let fr = sm::GridTrack::Fraction(sm::FractionTrack { fr: 1. });
+            let track = if intrinsic {
+                fr
+            } else {
+                sm::GridTrack::MinMax(sm::MinMaxTrack {
+                    min: Box::new(sm::GridTrack::Length(sm::Length {
+                        value: 0.,
+                        unit: sm::LengthUnit::Px,
+                    })),
+                    max: Box::new(fr),
+                })
+            };
+            let mut grid = element("grid", "div", vec![sm::Node::Element(item)]);
+            grid.style.extend([
+                declaration(P::Display, keyword("grid")),
+                declaration(P::Width, px(300.)),
+                declaration(
+                    P::GridTemplateColumns,
+                    sm::StyleValue::Tracks {
+                        tracks: vec![track; 2],
+                    },
+                ),
+            ]);
+            grid.style.extend(grid_rules);
+            let (tree, facts) =
+                layout_test_tree_facts(element("root", "div", vec![sm::Node::Element(grid)]));
+            (
+                facts["query"].inline_size_input_proven,
+                box_by_id(&tree, "query").width,
+            )
+        };
+        assert_eq!(case(false, vec![], vec![], vec![]), (true, 150.));
+        assert_eq!(
+            case(
+                false,
+                vec![],
+                vec![declaration(P::MaxWidth, px(120.))],
+                vec![]
+            ),
+            (true, 120.)
+        );
+        assert!(!case(true, vec![], vec![], vec![]).0);
+        assert!(
+            !case(
+                false,
+                vec![declaration(P::GridAutoFlow, keyword("column"))],
+                vec![],
+                vec![]
+            )
+            .0
+        );
+        for (property, value) in [
+            (P::JustifySelf, keyword("start")),
+            (P::AspectRatio, sm::StyleValue::Number { value: 2. }),
+            (P::GridColumnStart, sm::StyleValue::Number { value: 3. }),
+            (P::MaxWidth, length(50., sm::LengthUnit::Percent)),
+            (P::MinWidth, keyword("auto")),
+        ] {
+            assert!(
+                !case(false, vec![], vec![declaration(property, value)], vec![]).0,
+                "{property:?}"
+            );
+        }
+        for property in [P::MinWidth, P::MaxWidth] {
+            assert!(
+                !case(
+                    false,
+                    vec![],
+                    vec![],
+                    vec![declaration(property, length(50., sm::LengthUnit::Percent))]
+                )
+                .0
+            );
+        }
     }
 
     #[test]
