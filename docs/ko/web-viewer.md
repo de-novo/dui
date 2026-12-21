@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-21: 영어판의 Reference comparison provenance 절에 선택적 Chrome 레퍼런스 캡처의 결정적 환경 주입(`fixedNow`, `seed`, `locale`, `timezone`, `Accept-Language`, 브라우저 `uiLanguage`/`fontMinimums` 기록 및 `dui expand` 전달)과 레거시 미시드 레퍼런스의 시계·난수 의존 행 `unverified` (`legacy-unseeded-reference`) 분리 및 재캡처 명령이 추가되었다(#998). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판의 정적 문서 shadow tree 동작이 갱신되었다. light DOM은 shadow content의 증거가 되지 않으며, 정확한 default-slot 또는 empty-live-region projection만 보수적으로 사용할 수 있다. represented/closed/truncated 같은 미지의 내용은 unverified로 남고 malformed execution evidence는 static fallback을 유지한다(#1350). 이 번역은 아직 반영하지 않았다.
 > 2026-12-19: 영어판에 프레임워크 라우트 인벤토리 실행이 프로젝트 루트 `tsconfig.json`의 official TypeScript program에서 선택된 TypeScript source files만 검사하고 component markup은 파싱하지 않으며, 누락되거나 사용할 수 없는 설정/설치를 `compiler-oracle-unavailable` diagnostic으로 기록한다는 설명이 추가되었다(#1562). 이 번역은 아직 반영하지 않았다.
