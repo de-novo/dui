@@ -843,7 +843,12 @@ fn installed_javascript_extension(path: &Path) -> bool {
 fn is_framework_host_binding(request: &str) -> bool {
     matches!(
         request,
-        "react" | "react/jsx-runtime" | "react/jsx-dev-runtime" | "react-dom"
+        "react"
+            | "react/jsx-runtime"
+            | "react/jsx-dev-runtime"
+            | "react-dom"
+            | "next/link"
+            | "next/navigation"
     ) || request.starts_with("react-dom/")
 }
 
@@ -2510,8 +2515,10 @@ fn load_inner<'a>(
         })
         .collect();
     let entry = relative(&root, &root.join(entry))
-        .filter(|p| p.ends_with(".tsx"))
-        .ok_or("expected a TSX entry file inside PROJECT")?;
+        .filter(|p| {
+            p.ends_with(".tsx") || p.ends_with(".ts") || p.ends_with(".jsx") || p.ends_with(".js")
+        })
+        .ok_or("expected a TSX/TS/JSX/JS entry file inside PROJECT")?;
     let built_css: Vec<String> = built_css
         .iter()
         .map(|path| {
