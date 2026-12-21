@@ -33,6 +33,7 @@ pub(crate) enum TextFact {
 pub(crate) struct ScriptFacts {
     pub(crate) attrs: BTreeMap<usize, BTreeMap<String, AttrFact>>,
     pub(crate) text: BTreeMap<usize, TextFact>,
+    pub(crate) changed_sources: BTreeSet<usize>,
     pub(crate) has_unproven_effects: bool,
 }
 
@@ -2016,6 +2017,16 @@ impl<'a> Interpreter<'a> {
         let args = self.arguments(field(node, "arguments"), env, src);
         let string_arg =
             |index: usize| -> Option<String> { args.get(index).and_then(js_string_value) };
+        let search_filter = || {
+            let key = string_arg(0)?;
+            let value = match args.get(1) {
+                None | Some(V::Undefined) => None,
+                Some(value) => Some(js_string_value(value)?),
+            };
+            Some(move |(name, item): &(String, String)| {
+                name == &key && value.as_ref().is_none_or(|expected| item == expected)
+            })
+        };
         let value = match (&object, method) {
             (V::Host(Host::Document), "querySelector") => self.query_one(&string_arg(0)?, None),
             (V::Host(Host::Document), "querySelectorAll") => self.query_all(&string_arg(0)?, None),
@@ -2075,14 +2086,12 @@ impl<'a> Interpreter<'a> {
                 },
                 None => V::unknown("unproven URLSearchParams.get key"),
             },
-            (V::Host(Host::UrlSearchParams(params)), "has") => match string_arg(0) {
-                Some(key) => match &*params.borrow() {
-                    SearchParamsData::Known(pairs) => {
-                        V::Bool(pairs.iter().any(|(name, _)| *name == key))
-                    }
+            (V::Host(Host::UrlSearchParams(params)), "has") => match search_filter() {
+                Some(matches_pair) => match &*params.borrow() {
+                    SearchParamsData::Known(pairs) => V::Bool(pairs.iter().any(matches_pair)),
                     SearchParamsData::Unknown(reason) => V::unknown(reason.clone()),
                 },
-                None => V::unknown("unproven URLSearchParams.has key"),
+                None => V::unknown("unproven URLSearchParams.has input"),
             },
             (V::Host(Host::UrlSearchParams(params)), "set") => {
                 match (string_arg(0), string_arg(1)) {
@@ -2130,15 +2139,16 @@ impl<'a> Interpreter<'a> {
                 V::Undefined
             }
             (V::Host(Host::UrlSearchParams(params)), "delete") => {
-                match string_arg(0) {
-                    Some(key) => {
+                match search_filter() {
+                    Some(matches_pair) => {
                         if let SearchParamsData::Known(pairs) = &mut *params.borrow_mut() {
-                            pairs.retain(|(name, _)| *name != key);
+                            pairs.retain(|pair| !matches_pair(pair));
                         }
                     }
                     None => {
-                        *params.borrow_mut() =
-                            SearchParamsData::Unknown("unproven URLSearchParams.delete key".into());
+                        *params.borrow_mut() = SearchParamsData::Unknown(
+                            "unproven URLSearchParams.delete input".into(),
+                        );
                     }
                 }
                 V::Undefined
@@ -2853,6 +2863,7 @@ impl<'a> Interpreter<'a> {
 
     fn facts(self) -> ScriptFacts {
         let mut attrs: BTreeMap<usize, BTreeMap<String, AttrFact>> = BTreeMap::new();
+        let mut changed_sources = BTreeSet::new();
         let unknown_all = !self.unproven_effects.is_empty();
         let unknown_reason = self
             .unproven_effects
@@ -2869,6 +2880,9 @@ impl<'a> Interpreter<'a> {
             for name in names {
                 let before = initial.get(&name).cloned().unwrap_or(AttrRuntime::Absent);
                 let after = runtime.get(&name).cloned().unwrap_or(AttrRuntime::Absent);
+                if name == "src" && before != after {
+                    changed_sources.insert(index);
+                }
                 if before == after && !unknown_all {
                     continue;
                 }
@@ -2908,6 +2922,7 @@ impl<'a> Interpreter<'a> {
         ScriptFacts {
             attrs,
             text,
+            changed_sources,
             has_unproven_effects: unknown_all,
         }
     }

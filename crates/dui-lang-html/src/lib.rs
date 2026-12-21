@@ -814,15 +814,18 @@ impl Build<'_> {
             Some(m::Expr::Literal {
                 value: Value::String(src),
             }) => Some(src.clone()),
-            Some(m::Expr::Opaque { .. }) if self.script_facts.has_unproven_effects => node
-                .attrs
-                .get("src")
-                .and_then(Value::as_str)
-                .map(str::to_owned),
             _ => None,
         };
         if tag == "img"
-            && let Some(src) = effective_src.as_deref()
+            // Keep unchanged markup assets in the project inventory, but only
+            // bind an asset to the element when its final source is literal.
+            && let Some(src) = effective_src.as_deref().or_else(|| {
+                if self.script_facts.has_unproven_effects && !self.script_facts.changed_sources.contains(&index) {
+                    node.attrs.get("src").and_then(Value::as_str)
+                } else {
+                    None
+                }
+            })
             && let Some(asset) = asset_for(
                 self.site_root,
                 self.site_prefix,
@@ -832,6 +835,7 @@ impl Build<'_> {
                 self.diagnostics,
                 node.location.clone(),
             )
+            && effective_src.is_some()
         {
             props.insert("assetSrc".into(), literal(&Value::String(asset)));
         }
@@ -4723,6 +4727,77 @@ phone.addEventListener("change", update);
                 .iter()
                 .any(|d| d.code == "invalid-image")
         );
+    }
+
+    #[test]
+    fn search_params_filter_duplicate_keys_by_optional_value() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        fs::write(
+            root.join("index.html"),
+            r#"<script defer src="./test.js"></script><img id="probe">"#,
+        )
+        .expect("html");
+        fs::write(
+            root.join("test.js"),
+            r#"
+            const p = new URLSearchParams('a=1&a=2&a=1&b=3');
+            const x = document.querySelector('#probe');
+            x.setAttribute('data-has', p.has('a','3') ? 'yes' : 'no');
+            p.delete('a','1');
+            x.setAttribute('data-left', p.toString());
+            x.setAttribute('data-any', p.has('a', undefined) ? 'yes' : 'no');
+            p.delete('a', undefined);
+            x.setAttribute('data-rest', p.toString());
+            x.setAttribute('data-unknown', p.has('b', location.href));
+            p.delete('b', location.href);
+            x.setAttribute('data-final', p.toString());
+        "#,
+        )
+        .expect("script");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let img = find_element_by_id(&extraction.model.components[0].root, "probe").expect("img");
+        for (name, value) in [
+            ("data-has", "no"),
+            ("data-left", "a=2&b=3"),
+            ("data-any", "yes"),
+            ("data-rest", "b=3"),
+        ] {
+            assert_eq!(
+                img.props.get(name).and_then(literal_str),
+                Some(value),
+                "{name}"
+            );
+        }
+        for name in ["data-unknown", "data-final"] {
+            assert!(
+                matches!(img.props.get(name), Some(m::Expr::Opaque { .. })),
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn global_unknown_effects_do_not_restore_stale_image_assets() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        fs::write(root.join("a.png"), b"\x89PNG\r\n\x1a\nlogo-bytes").expect("png");
+        fs::write(
+            root.join("index.html"),
+            r#"<script defer src="./test.js"></script><img id="probe" src="./a.png">"#,
+        )
+        .expect("html");
+        for mutation in ["removeAttribute('src')", "src = location.href"] {
+            fs::write(
+                root.join("test.js"),
+                format!("document.querySelector('#probe').{mutation}; unknownCall();"),
+            )
+            .expect("script");
+            let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+            let json = extraction.model.to_json().expect("json");
+            assert!(!json.contains("assetSrc"), "{mutation}");
+            assert!(extraction.assets.is_empty());
+        }
     }
 
     #[test]
