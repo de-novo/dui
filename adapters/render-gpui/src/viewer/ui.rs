@@ -489,7 +489,13 @@ impl Viewer {
                         cx,
                     )),
             );
-            if saved_sets.is_empty() {
+            if self.storage_error {
+                body = body.child(
+                    div()
+                        .text_size(px(12.))
+                        .child("Preset storage unavailable. Changes could not be saved."),
+                );
+            } else if saved_sets.is_empty() {
                 body = body.child(
                     div()
                         .text_size(px(11.))

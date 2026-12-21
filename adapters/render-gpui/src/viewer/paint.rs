@@ -353,7 +353,8 @@ impl Viewer {
                         "id": list.id,
                         "name": list.name,
                         "count": list.count.label(),
-                        "itemCount": list.count.count(),
+                        "itemCount": list.item_count(c.states.get(c.active_state)),
+                        "userOverride": list.user_override,
                         "schemaKnown": list.schema_known,
                     })
                 })

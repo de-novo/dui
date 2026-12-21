@@ -57,7 +57,7 @@ fn open_map(input: Option<PathBuf>) {
         let opening = cx.open_window(WindowOptions::default(), move |window, cx| {
             cx.new(|cx| match input {
                 Some(file) => dui_render_gpui::viewer::Viewer::new(
-                    dui_render_gpui::viewer::Archive::open(&file),
+                    dui_render_gpui::viewer::Archive::open_scoped(&file),
                     |_| {},
                     window,
                     cx,

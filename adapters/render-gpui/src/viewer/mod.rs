@@ -177,6 +177,8 @@ pub struct Viewer {
     active_project: usize,
     archive: Archive,
     value_sets: ValueSetStore,
+    single_archive: bool,
+    storage_error: bool,
     error: Option<String>,
     env: RenderEnv,
     focus: FocusHandle,
@@ -196,14 +198,18 @@ pub struct Viewer {
 
 impl Viewer {
     pub fn new(
-        input: Result<Archive, String>,
+        input: Result<(Archive, String), String>,
         status: fn(Value),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let (input, scope) = match input {
+            Ok((archive, scope)) => (Ok(archive), scope),
+            Err(error) => (Err(error), "unavailable".into()),
+        };
         let single = ProjectBundle {
             entry: ProjectEntry {
-                key: "default".into(),
+                key: scope,
                 name: "Archive".into(),
                 branch: None,
                 version: None,
@@ -215,7 +221,9 @@ impl Viewer {
             },
             archive: input,
         };
-        Self::new_workspace(vec![single], 0, status, window, cx)
+        let mut viewer = Self::new_workspace(vec![single], 0, status, window, cx);
+        viewer.single_archive = true;
+        viewer
     }
 
     pub fn new_workspace(
@@ -252,6 +260,7 @@ impl Viewer {
         };
         let env = RenderEnv::default();
         archive.layout(&env, window, None);
+        let value_sets = ValueSetStore::load_default();
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
         Self {
@@ -259,7 +268,9 @@ impl Viewer {
             projects,
             active_project,
             archive,
-            value_sets: ValueSetStore::load_default(),
+            single_archive: false,
+            storage_error: value_sets.is_err(),
+            value_sets: value_sets.unwrap_or_default(),
             error,
             env,
             focus,
@@ -450,20 +461,39 @@ impl Viewer {
                 }
             }
             "reloadSets" => {
-                self.value_sets = ValueSetStore::load_default();
+                self.reload_sets();
                 cx.notify();
             }
             _ => {}
         }
     }
 
-    pub(super) fn active_project_key(&self) -> &str {
-        &self.projects[self.active_project].entry.key
+    fn reload_sets(&mut self) -> bool {
+        let result = ValueSetStore::load_default();
+        self.storage_error = result.is_err();
+        self.value_sets = result.unwrap_or_default();
+        !self.storage_error
+    }
+
+    fn persist_sets(&mut self) {
+        if self.value_sets.persist_default().is_err() {
+            self.reload_sets();
+            self.storage_error = true;
+        }
+    }
+
+    fn active_project_key(&self) -> String {
+        let kind = if self.single_archive {
+            "archive"
+        } else {
+            "manifest"
+        };
+        format!("{kind}:{}", self.projects[self.active_project].entry.key)
     }
 
     pub(super) fn screen_value_sets(&self, i: usize) -> &[SavedValueSet] {
         self.value_sets
-            .for_screen(self.active_project_key(), &self.archive.cards[i].route)
+            .for_screen(&self.active_project_key(), &self.archive.cards[i].route)
     }
 
     fn has_projects(&self) -> bool {
@@ -689,8 +719,10 @@ impl Viewer {
                 }
             }
             Action::SaveValueSet(name) => {
-                if let Some(i) = self.selected {
-                    let project = self.active_project_key().to_owned();
+                if let Some(i) = self.selected
+                    && self.reload_sets()
+                {
+                    let project = self.active_project_key();
                     let route = self.archive.cards[i].route.clone();
                     let mut next_index = 1;
                     while self
@@ -702,25 +734,27 @@ impl Viewer {
                     }
                     let set = self.archive.cards[i].capture_value_set(name.as_deref(), next_index);
                     self.value_sets.save(&project, &route, set);
-                    self.value_sets.persist_default();
+                    self.persist_sets();
                 }
             }
             Action::ApplyValueSet(id_or_name) => {
                 if let Some(i) = self.selected {
                     let project = self.active_project_key();
                     let route = &self.archive.cards[i].route;
-                    if let Some(set) = self.value_sets.get(project, route, &id_or_name).cloned() {
+                    if let Some(set) = self.value_sets.get(&project, route, &id_or_name).cloned() {
                         self.archive.cards[i].apply_value_set(&set);
                         self.archive.layout(&self.env, window, Some(i));
                     }
                 }
             }
             Action::DeleteValueSet(id_or_name) => {
-                if let Some(i) = self.selected {
-                    let project = self.active_project_key().to_owned();
+                if let Some(i) = self.selected
+                    && self.reload_sets()
+                {
+                    let project = self.active_project_key();
                     let route = self.archive.cards[i].route.clone();
                     if self.value_sets.delete(&project, &route, &id_or_name) {
-                        self.value_sets.persist_default();
+                        self.persist_sets();
                     }
                 }
             }

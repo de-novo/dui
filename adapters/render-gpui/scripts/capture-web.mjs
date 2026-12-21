@@ -505,6 +505,13 @@ try {
   if (process.argv.includes("--value-sets")) {
     fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-value-sets-"));
     fs.cpSync(dist, fixtureDir, { recursive: true });
+    // Use an explicit fixture filename so source-only archives do not probe
+    // for an optional expanded-model.json that the fixture does not ship.
+    const workspace = path.join(fixtureDir, "showcase/workspace");
+    fs.copyFileSync(path.join(workspace, "source-model.json"), path.join(workspace, "orders.json"));
+    const overview = path.join(workspace, "overview.json");
+    fs.writeFileSync(overview, fs.readFileSync(overview, "utf8").replaceAll('"source-model.json"', '"orders.json"'));
+    fs.cpSync(workspace, path.join(fixtureDir, "second"), { recursive: true });
     fs.mkdirSync(path.join(fixtureDir, "archive"), { recursive: true });
     fs.writeFileSync(path.join(fixtureDir, "archive/runs.json"), JSON.stringify({
       projects: [{ id: "guide", name: "City Guide", builtin: "demo" }],
@@ -708,6 +715,43 @@ try {
     captureBeyondViewport: false,
   });
   fs.writeFileSync(output, Buffer.from(screenshot.data, "base64"));
+  if (process.argv.includes("--value-sets")) {
+    // Two same-origin standalone archives share a route and an identical model.
+    const command = async (name, value) => {
+      await evaluate(call, `window.__duiGpuiDispatch(${JSON.stringify(name)}, ${JSON.stringify(value)})`);
+      await delay(180);
+      return evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
+    };
+    const openOrders = async (directory) => {
+      const url = new URL(server.url);
+      url.searchParams.set("archive", directory + "/overview.json");
+      await call("Page.navigate", { url: url.href });
+      await delay(500);
+      const deadline = Date.now() + 30000;
+      while (!(await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui || '{}').ready"))) {
+        if (Date.now() > deadline) throw new Error("standalone archive timed out");
+        await delay(100);
+      }
+      const selected = await command("select", "/orders");
+      assert.equal(selected.selection.route, "/orders");
+      return selected;
+    };
+    const first = await openOrders("showcase/workspace");
+    await command("state", "empty");
+    assert.equal((await command("saveSet", "First")).activeValueSet, "first");
+    const second = await openOrders("second");
+    assert.notEqual(first.activeProject, second.activeProject);
+    assert.deepEqual(second.savedValueSets, []);
+    assert.equal((await command("applySet", "first")).state, "default");
+    await command("deleteSet", "first");
+    const reopened = await openOrders("showcase/workspace");
+    assert.equal(reopened.activeProject, first.activeProject);
+    assert.equal((await command("applySet", "first")).state, "empty");
+    const future = JSON.stringify({ schemaVersion: 99, screens: {} });
+    await evaluate(call, `localStorage.setItem("dui.gpui.valueSets.v1", ${JSON.stringify(future)})`);
+    await command("saveSet", "Blocked");
+    assert.equal(await evaluate(call, 'localStorage.getItem("dui.gpui.valueSets.v1")'), future);
+  }
   const graphicsMessage = consoleMessages.find((message) =>
     message.includes("Browser graphics initialized successfully"),
   );

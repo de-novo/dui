@@ -391,9 +391,31 @@ pub struct ListControl {
     pub schema_known: bool,
     pub count: ListCount,
     pub user_override: bool,
+    initial_items: Option<Vec<Value>>,
 }
 
 impl ListControl {
+    fn source_items<'a>(&'a self, state: Option<&'a DeclaredState>) -> Option<&'a Vec<Value>> {
+        state
+            .and_then(|s| s.slots.get(self.source_slot.as_ref()?))
+            .and_then(Value::as_array)
+            .or(self.initial_items.as_ref())
+    }
+
+    fn restore_source(&mut self, state: Option<&DeclaredState>) {
+        self.count = ListCount::from_len(self.source_items(state).map_or(1, Vec::len));
+        self.user_override = false;
+    }
+
+    pub fn item_count(&self, state: Option<&DeclaredState>) -> usize {
+        if !self.user_override
+            && let Some(items) = self.source_items(state)
+        {
+            return items.len();
+        }
+        self.count.count()
+    }
+
     pub fn set_count(&mut self, count: ListCount) {
         self.count = count;
         self.user_override = true;
@@ -510,17 +532,18 @@ fn collect_node_facts(
                 } else {
                     list.item_type.clone()
                 };
-                let initial_count = match &list.source {
+                let initial_items = match &list.source {
                     Expr::Literal {
-                        value: Value::Array(arr),
-                    } => ListCount::from_len(arr.len()),
+                        value: Value::Array(items),
+                    } => Some(items.clone()),
                     _ => match slot_decl.and_then(|s| s.initial.as_ref()) {
                         Some(Expr::Literal {
-                            value: Value::Array(arr),
-                        }) => ListCount::from_len(arr.len()),
-                        _ => ListCount::One,
+                            value: Value::Array(items),
+                        }) => Some(items.clone()),
+                        _ => None,
                     },
                 };
+                let initial_count = ListCount::from_len(initial_items.as_ref().map_or(1, Vec::len));
                 let schema_known = is_type_known(&item_type, schemas, 0);
                 lists.push(ListControl {
                     id: list.id.clone(),
@@ -530,6 +553,7 @@ fn collect_node_facts(
                     item_type,
                     schema_known,
                     count: initial_count,
+                    initial_items,
                     user_override: false,
                 });
             }
@@ -1180,12 +1204,7 @@ impl Card {
                 }
             }
             for list in &mut self.lists {
-                if let Some(slot_id) = &list.source_slot
-                    && let Some(Value::Array(arr)) = state_slots.get(slot_id)
-                {
-                    list.count = ListCount::from_len(arr.len());
-                    list.user_override = false;
-                }
+                list.restore_source(Some(&self.states[index]));
             }
         }
     }
@@ -1235,7 +1254,9 @@ impl Card {
         }
         let mut list_counts = BTreeMap::new();
         for list in &self.lists {
-            list_counts.insert(list.id.clone(), list.count);
+            if list.user_override {
+                list_counts.insert(list.id.clone(), list.count);
+            }
         }
         let name = custom_name
             .map(str::trim)
@@ -1273,6 +1294,8 @@ impl Card {
         for list in &mut self.lists {
             if let Some(&count) = set.list_counts.get(&list.id) {
                 list.set_count(count);
+            } else {
+                list.restore_source(self.states.get(self.active_state));
             }
         }
     }
@@ -1289,8 +1312,11 @@ impl Card {
                 return false;
             }
         }
+        if set.list_counts.len() != self.lists.iter().filter(|list| list.user_override).count() {
+            return false;
+        }
         for list in &self.lists {
-            if set.list_counts.get(&list.id) != Some(&list.count) {
+            if set.list_counts.get(&list.id).copied() != list.user_override.then_some(list.count) {
                 return false;
             }
         }
@@ -1320,11 +1346,7 @@ impl Card {
         }
         let mut list_items = BTreeMap::new();
         for list in &self.lists {
-            let bound_arr = list
-                .source_slot
-                .as_deref()
-                .and_then(|slot_id| bindings.get(slot_id))
-                .and_then(Value::as_array);
+            let bound_arr = list.source_items(self.states.get(self.active_state));
             let items: Vec<Option<Value>> = if !list.user_override
                 && let Some(arr) = bound_arr
             {
@@ -2459,6 +2481,49 @@ mod tests {
                 .any(|p| p["id"] == "outlet:header"),
             "empty node slot removes placeholder cleanly"
         );
+    }
+
+    #[test]
+    fn presets_preserve_source_rows_and_explicit_many_independently() {
+        for len in [2, 4] {
+            let mut archive = Archive::read(&interactive_fixture_json()).expect("fixture");
+            let card = &mut archive.cards[0];
+            let index = card
+                .lists
+                .iter()
+                .position(|l| l.id == "list:orders")
+                .expect("orders");
+            let slot = card.lists[index].source_slot.clone().expect("slot");
+            let rows: Vec<_> = (0..len)
+                .map(|n| json!({"title":format!("real-{n}"), "id":100+n}))
+                .collect();
+            card.states = vec![DeclaredState {
+                id: "bound".into(),
+                label: "bound".into(),
+                is_measured: false,
+                is_mock: false,
+                slots: BTreeMap::from([(slot, Value::Array(rows.clone()))]),
+                provenance: vec![],
+            }];
+            card.select_state(0);
+            let original = card.capture_value_set(None, 1);
+            let source: SavedValueSet = serde_json::from_value(json!(original)).expect("reload");
+            assert!(source.list_counts.is_empty());
+            card.set_list_count(index, ListCount::Many);
+            let many = card.capture_value_set(None, 2);
+            assert!(!card.matches_value_set(&source));
+            card.set_list_count(index, ListCount::Zero);
+            card.apply_value_set(&source);
+            assert!(card.matches_value_set(&source));
+            assert!(!card.matches_value_set(&many));
+            assert_eq!(
+                card.effective_projection().2["list:orders"],
+                rows.into_iter().map(Some).collect::<Vec<_>>()
+            );
+            card.apply_value_set(&many);
+            assert!(card.matches_value_set(&many));
+            assert_eq!(card.effective_projection().2["list:orders"].len(), 3);
+        }
     }
 
     #[test]

@@ -10,6 +10,12 @@ use std::collections::BTreeMap;
 #[cfg(not(target_family = "wasm"))]
 use std::path::{Path, PathBuf};
 
+/// Keep paths and URL query parameters out of viewer status and saved JSON.
+pub fn archive_scope(platform: &str, location: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{platform}-{:x}", Sha256::digest(location))
+}
+
 pub const STORAGE_KEY: &str = "dui.gpui.valueSets.v1";
 pub const SCHEMA_VERSION: u32 = 1;
 
@@ -73,21 +79,17 @@ pub struct SavedValueSet {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub slots: BTreeMap<String, Value>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    // Only explicit overrides are saved. An absent entry restores the source.
     pub list_counts: BTreeMap<String, ListCount>,
 }
 
-/// Versioned persistence container for saved value sets, keyed by `<project>::<route>`.
+/// Versioned persistence container for saved value sets, keyed by length-prefixed project and route.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ValueSetStore {
-    #[serde(default = "default_schema_version")]
     pub schema_version: u32,
     #[serde(default)]
     pub screens: BTreeMap<String, Vec<SavedValueSet>>,
-}
-
-fn default_schema_version() -> u32 {
-    SCHEMA_VERSION
 }
 
 impl Default for ValueSetStore {
@@ -101,7 +103,7 @@ impl Default for ValueSetStore {
 
 impl ValueSetStore {
     pub fn screen_key(project: &str, route: &str) -> String {
-        format!("{project}::{route}")
+        format!("{}:{project}{route}", project.len())
     }
 
     pub fn from_json(text: &str) -> Result<Self, String> {
@@ -174,30 +176,34 @@ impl ValueSetStore {
     }
 
     /// Load from the platform backing store (`localStorage` on WASM, local JSON file on native).
-    pub fn load_default() -> Self {
+    pub fn load_default() -> Result<Self, String> {
         #[cfg(target_family = "wasm")]
         {
-            load_wasm().unwrap_or_default()
+            load_wasm()
         }
         #[cfg(not(target_family = "wasm"))]
         {
-            default_native_path()
-                .and_then(|path| Self::load_from_path(&path).ok())
-                .unwrap_or_default()
+            Self::read_existing(&default_native_path().ok_or("Missing storage path")?)
         }
     }
 
-    /// Persist to the platform backing store (`localStorage` on WASM, local JSON file on native).
-    pub fn persist_default(&self) {
+    pub fn persist_default(&self) -> Result<(), String> {
         #[cfg(target_family = "wasm")]
         {
-            let _ = persist_wasm(self);
+            persist_wasm(self)
         }
         #[cfg(not(target_family = "wasm"))]
         {
-            if let Some(path) = default_native_path() {
-                let _ = self.save_to_path(&path);
-            }
+            self.save_to_path(&default_native_path().ok_or("Missing storage path")?)
+        }
+    }
+
+    #[cfg(not(target_family = "wasm"))]
+    fn read_existing(path: &Path) -> Result<Self, String> {
+        match std::fs::read_to_string(path) {
+            Ok(raw) => Self::from_json(&raw),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Err(error) => Err(error.to_string()),
         }
     }
 
@@ -214,6 +220,7 @@ impl ValueSetStore {
         {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
+        Self::read_existing(path)?;
         let raw = self.to_json()?;
         std::fs::write(path, format!("{raw}\n")).map_err(|e| e.to_string())
     }
@@ -262,6 +269,7 @@ fn persist_wasm(store: &ValueSetStore) -> Result<(), String> {
         .local_storage()
         .map_err(|_| "localStorage unavailable")?
         .ok_or("localStorage unavailable")?;
+    load_wasm()?;
     let raw = store.to_json()?;
     storage
         .set_item(STORAGE_KEY, &raw)
@@ -364,6 +372,48 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn archive_scopes_isolate_shared_routes_after_reload() {
+        assert_ne!(
+            ValueSetStore::screen_key("a::b", "c"),
+            ValueSetStore::screen_key("a", "b::c")
+        );
+        for platform in ["web", "native"] {
+            let first = archive_scope(platform, b"/first/model.json");
+            let second = archive_scope(platform, b"/second/model.json");
+            let mut store = ValueSetStore::default();
+            let preset = SavedValueSet {
+                id: "set-1".into(),
+                name: "Set 1".into(),
+                state: None,
+                overlay: None,
+                slots: BTreeMap::new(),
+                list_counts: BTreeMap::new(),
+            };
+            store.save(&first, "/", preset.clone());
+            let mut loaded =
+                ValueSetStore::from_json(&store.to_json().expect("serialize")).expect("reload");
+            assert!(loaded.for_screen(&second, "/").is_empty());
+            assert!(loaded.get(&second, "/", "set-1").is_none());
+            assert!(!loaded.delete(&second, "/", "set-1"));
+            assert_eq!(
+                loaded.get(&archive_scope(platform, b"/first/model.json"), "/", "set-1"),
+                Some(&preset)
+            );
+        }
+    }
+
+    #[test]
+    fn invalid_or_future_storage_is_never_replaced() {
+        let path = std::env::temp_dir().join(format!("dui-invalid-{}.json", std::process::id()));
+        for raw in ["not JSON", r#"{"schemaVersion":99,"screens":{}}"#, "{}"] {
+            std::fs::write(&path, raw).expect("seed");
+            assert!(ValueSetStore::default().save_to_path(&path).is_err());
+            assert_eq!(std::fs::read_to_string(&path).expect("unchanged"), raw);
+        }
+        std::fs::remove_file(path).expect("cleanup");
     }
 
     #[test]
