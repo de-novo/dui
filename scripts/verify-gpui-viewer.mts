@@ -449,7 +449,10 @@ async function verifyViewport(
     const after = await waitFor("pinch out", (s) => Math.abs(s.zoom! / zoom - spread) < 0.01, 5000);
     for (const [i, anchor] of [x, y].entries()) {
       const expected: number = anchor + (before.pan[i]! - anchor) * spread;
-      assert(Math.abs(after.pan![i]! - expected) < 2, "pinch midpoint drift");
+      assert(
+        Math.abs(after.pan![i]! - expected) < 2,
+        `pinch midpoint drift on axis ${i}: expected ${expected}, got ${after.pan![i]} at DPR ${deviceScaleFactor(viewport)}`,
+      );
     }
     await touch("touchMove", 47);
     await page.call("Input.dispatchTouchEvent", {

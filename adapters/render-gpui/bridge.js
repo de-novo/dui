@@ -9,6 +9,7 @@ function connectPinch(canvas) {
   }
   function cancelTouch(a) {
     cancel = new PointerEvent("pointercancel", {
+      view: window,
       pointerId: a.pointerId,
       pointerType: "touch",
       clientX: a.clientX,
@@ -63,6 +64,9 @@ function connectPinch(canvas) {
           for (let i = 0; i < steps; i++) {
             canvas.dispatchEvent(
               new WheelEvent("wheel", {
+                // GPUI reads offsetX/Y. Without a view, Chromium 158 divides
+                // synthetic event offsets by the device scale a second time.
+                view: window,
                 clientX: pinch.clientX,
                 clientY: pinch.clientY,
                 deltaY: -exponent / steps / 0.002,
