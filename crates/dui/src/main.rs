@@ -376,6 +376,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
             let absolute = std::path::absolute(path).map_err(|e| failure(2, &e.to_string()))?;
             Some(expanded_archive::ArchiveExecution::new(
                 absolute,
+                Path::new(output),
                 format!("{:x}", sha2::Sha256::digest(text.as_bytes())),
             ))
         } else {

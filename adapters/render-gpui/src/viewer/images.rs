@@ -1,0 +1,117 @@
+//! Read only content-addressed image siblings named by the versioned model.
+use serde_json::Value;
+use sha2::{Digest, Sha256};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
+
+const MAX_FILE: usize = 8 << 20;
+const MAX_TOTAL: usize = 32 << 20;
+const MAX_FILES: usize = 128;
+type Bytes = Arc<[u8]>;
+#[derive(Default, Clone)]
+pub(super) struct Images {
+    pub base: String,
+    pub assets: BTreeMap<String, Bytes>,
+}
+#[derive(Default)]
+pub(super) struct Cache {
+    files: BTreeMap<String, Option<Bytes>>,
+    total: usize,
+}
+fn digest(name: &str) -> Option<&str> {
+    let (sha, ext) = name.strip_prefix("asset-")?.split_once('.')?;
+    (sha.len() == 64
+        && sha
+            .bytes()
+            .all(|b| b.is_ascii_digit() || matches!(b, b'a'..=b'f'))
+        && matches!(
+            ext,
+            "png" | "jpg" | "jpeg" | "gif" | "webp" | "avif" | "svg"
+        ))
+    .then_some(sha)
+}
+fn collect(node: &Value, names: &mut BTreeSet<String>) {
+    if names.len() >= MAX_FILES {
+        return;
+    }
+    if node["kind"] == "element"
+        && node["tag"] == "img"
+        && let Some(name) = crate::string_prop(node, "assetSrc")
+        && digest(&name).is_some()
+    {
+        names.insert(name);
+    }
+    for child in node["children"].as_array().into_iter().flatten() {
+        collect(child, names)
+    }
+}
+impl Images {
+    pub async fn load(
+        &mut self,
+        component: &Value,
+        cache: &mut Cache,
+        read: &mut impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>,
+    ) {
+        let mut names = BTreeSet::new();
+        collect(&component["root"], &mut names);
+        for name in names {
+            let path = format!("{}{}", self.base, name);
+            if !cache.files.contains_key(&path) {
+                if cache.files.len() >= MAX_FILES || cache.total >= MAX_TOTAL {
+                    continue;
+                }
+                let limit = MAX_FILE.min(MAX_TOTAL - cache.total);
+                let data = read(&path, limit).await.and_then(|bytes| {
+                    cache.total = cache.total.saturating_add(bytes.len());
+                    if bytes.is_empty()
+                        || bytes.len() > limit
+                        || format!("{:x}", Sha256::digest(&bytes)) != digest(&name)?
+                    {
+                        return None;
+                    }
+                    Some(Arc::from(bytes))
+                });
+                cache.files.insert(path.clone(), data);
+            }
+            if let Some(Some(data)) = cache.files.get(&path) {
+                self.assets.insert(name, data.clone());
+            }
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    #[test]
+    fn only_fetches_verified_siblings_once_across_viewports() {
+        let bytes = b"<svg xmlns='http://www.w3.org/2000/svg'/>";
+        let name = format!("asset-{:x}.svg", Sha256::digest(bytes));
+        let wrong = format!("asset-{}.svg", "0".repeat(64));
+        let img = |key: &str| json!({"kind":"element","tag":"img","props":{"src":{"kind":"literal","value":"file:///private"},"assetSrc":{"kind":"literal","value":key}}});
+        let component = json!({"root":{"kind":"fragment","children":[img(&name),img(&wrong),img(&format!("../{name}")),img("https://example.org/file.svg")]}});
+        let mut cache = Cache::default();
+        let mut calls = vec![];
+        for _ in 0..2 {
+            let mut images = Images {
+                base: "nested/".into(),
+                ..Default::default()
+            };
+            gpui::block_on(
+                images.load(&component, &mut cache, &mut async |path, limit| {
+                    assert_eq!(limit, MAX_FILE);
+                    calls.push(path.to_string());
+                    Some(bytes.to_vec())
+                }),
+            );
+            assert_eq!(images.assets.len(), 1);
+            assert_eq!(&*images.assets[&name], bytes);
+        }
+        assert_eq!(
+            calls,
+            vec![format!("nested/{wrong}"), format!("nested/{name}")]
+        );
+    }
+}

@@ -3941,6 +3941,15 @@ fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
     }
 }
 
+#[cfg(target_family = "wasm")]
+static SVG_FALLBACK: std::sync::OnceLock<Vec<u8>> = std::sync::OnceLock::new();
+
+/// Reuse the viewer's downloaded fallback without embedding another copy in WASM.
+#[cfg(target_family = "wasm")]
+pub fn set_svg_fallback(bytes: &[u8]) {
+    SVG_FALLBACK.get_or_init(|| bytes.to_vec());
+}
+
 fn svg_options(svg: &str) -> usvg::Options<'static> {
     let mut options = usvg::Options {
         image_href_resolver: usvg::ImageHrefResolver {
@@ -3956,6 +3965,17 @@ fn svg_options(svg: &str) -> usvg::Options<'static> {
             .get_or_init(|| {
                 let mut db = usvg::fontdb::Database::new();
                 db.load_font_data(damascene_fonts_roboto::ROBOTO_REGULAR.to_vec());
+                #[cfg(target_family = "wasm")]
+                if let Some(bytes) = SVG_FALLBACK.get() {
+                    db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
+                        bytes.as_slice(),
+                    )));
+                }
+                #[cfg(not(target_family = "wasm"))]
+                db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
+                    &include_bytes!("../fonts/DroidSansFallback.ttf")[..],
+                )));
+                db.set_serif_family("Roboto");
                 db.set_sans_serif_family("Roboto");
                 std::sync::Arc::new(db)
             })

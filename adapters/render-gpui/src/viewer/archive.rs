@@ -1126,6 +1126,7 @@ pub struct Frame {
 pub struct Card {
     id: String,
     metadata: Rc<Value>,
+    images: super::images::Images,
     item_schemas: Rc<BTreeMap<String, ItemSchema>>,
     pub name: String,
     pub route: String,
@@ -1409,7 +1410,11 @@ impl Card {
         let model = self.model(env);
         let env = render_env_for_model(&model, env);
         let layout = layout_shared(&model, &env, None, window.text_system().clone())?;
-        let context = shared_paint_context(&model, &env).ok_or("Missing paint context")?;
+        let mut context = shared_paint_context(&model, &env).ok_or("Missing paint context")?;
+        context.archive_only = true;
+        for (name, bytes) in &self.images.assets {
+            context.insert_image_asset(name.clone(), bytes.clone());
+        }
         let report = analyze_model(&model, &env);
         let background = canvas_background(&model, &env);
         Ok(Rc::new(Frame {
@@ -1426,6 +1431,7 @@ type ViewportSize = (u32, u32);
 
 struct ViewportCard {
     metadata: Rc<Value>,
+    images: super::images::Images,
     component: Value,
 }
 
@@ -1442,6 +1448,30 @@ pub struct Archive {
 }
 
 impl Archive {
+    pub(super) fn read_member(text: &str, path: &str) -> Result<Self, String> {
+        let mut archive = Self::read(text)?;
+        if let Some((dir, _)) = path.rsplit_once('/') {
+            for card in &mut archive.cards {
+                card.images.base = format!("{dir}/");
+            }
+        }
+        Ok(archive)
+    }
+
+    pub async fn load_images(&mut self, mut read: impl AsyncFnMut(&str, usize) -> Option<Vec<u8>>) {
+        let mut cache = super::images::Cache::default();
+        for card in &mut self.cards {
+            card.images
+                .load(&card.component, &mut cache, &mut read)
+                .await;
+        }
+        for card in self.other_viewports.values_mut().flatten() {
+            card.images
+                .load(&card.component, &mut cache, &mut read)
+                .await;
+        }
+    }
+
     pub fn read(text: &str) -> Result<Self, String> {
         let mut model = SourceModel::from_json(text).map_err(|errors| {
             errors
@@ -1523,6 +1553,7 @@ impl Archive {
             cards.push(Card {
                 id: screen.id.clone(),
                 metadata: metadata.clone(),
+                images: Default::default(),
                 item_schemas: item_schemas.clone(),
                 name: screen.name.clone(),
                 route: screen
@@ -1794,6 +1825,7 @@ impl Archive {
                 frame: Err(message),
                 component: Value::Null,
                 metadata: Rc::default(),
+                images: Default::default(),
                 item_schemas: Rc::default(),
                 choices: vec![],
                 lists: vec![],
@@ -1871,6 +1903,7 @@ impl Archive {
             }
             models.push(ViewportCard {
                 metadata: other.metadata,
+                images: other.images,
                 component: other.component,
             });
         }
@@ -1894,6 +1927,7 @@ impl Archive {
             .remove(&size)
             .ok_or_else(|| format!("No expansion for {}×{}", size.0, size.1))?;
         for (card, model) in self.cards.iter_mut().zip(&mut next) {
+            std::mem::swap(&mut card.images, &mut model.images);
             std::mem::swap(&mut card.metadata, &mut model.metadata);
             std::mem::swap(&mut card.component, &mut model.component);
             card.overlays.clear();

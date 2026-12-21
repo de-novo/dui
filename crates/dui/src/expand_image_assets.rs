@@ -31,6 +31,100 @@ struct Materializer {
     written_names: BTreeSet<String>,
 }
 
+/// Share one bounded image budget across the executed screens in a viewport.
+/// The combined document cannot retain any one screen's served directory.
+pub(crate) struct ExecutedImages(Materializer);
+
+impl ExecutedImages {
+    pub(crate) fn new(output: &Path) -> Self {
+        let destination = parent_directory(output).unwrap_or_default();
+        Self(Materializer {
+            project: None,
+            served_root: None,
+            archive: destination.clone(),
+            project_destinations: vec![destination],
+            archive_destinations: Vec::new(),
+            by_digest: BTreeSet::new(),
+            validated_archive_assets: BTreeMap::new(),
+            total: 0,
+            written: BTreeSet::new(),
+            written_names: BTreeSet::new(),
+        })
+    }
+
+    pub(crate) fn attach(
+        &mut self,
+        model: &mut SourceModel,
+        dependencies: &BTreeMap<String, String>,
+    ) {
+        let Some(root) = model
+            .executed_document
+            .as_ref()
+            .and_then(|doc| served_root_path(&doc.served_root))
+        else {
+            return;
+        };
+        for component in &mut model.components {
+            self.visit(&mut component.root, &root, dependencies);
+        }
+    }
+
+    fn visit(&mut self, node: &mut Node, root: &Path, dependencies: &BTreeMap<String, String>) {
+        if let Node::Element(element) = node
+            && element.tag == "img"
+        {
+            let prop = |key: &str| match element.props.get(key) {
+                Some(sm::Expr::Literal { value }) => value.as_str(),
+                _ => None,
+            };
+            if prop("data-dui-image-status") == Some("loaded")
+                && let Some(path) = prop(crate::browserless_expand::EXECUTED_IMAGE_PATH_PROP)
+                && let Some(asset) = self.copy_loaded(root, path, dependencies)
+            {
+                element.props.insert(
+                    "assetSrc".into(),
+                    sm::Expr::Literal {
+                        value: Value::String(asset),
+                    },
+                );
+            }
+        }
+        if !matches!(node, Node::Branch(_)) {
+            for child in node.children_mut() {
+                self.visit(child, root, dependencies)
+            }
+        }
+    }
+
+    fn copy_loaded(
+        &mut self,
+        root: &Path,
+        url: &str,
+        dependencies: &BTreeMap<String, String>,
+    ) -> Option<String> {
+        use std::io::Read;
+        if url.starts_with("//") || url.contains('\\') {
+            return None;
+        }
+        let (path, extension) = served_image_path(root, url)?;
+        let digest = dependencies.get(path.to_str()?)?;
+        let mut bytes = Vec::new();
+        fs::File::open(&path)
+            .ok()?
+            .take(MAX_IMAGE_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        if format!("{:x}", Sha256::digest(&bytes)) != *digest {
+            return None;
+        }
+        self.0.validate_image(digest, extension, &bytes)?;
+        let asset = format!("asset-{digest}.{extension}");
+        self.0
+            .write_asset(&self.0.project_destinations.clone(), &asset, &bytes)?;
+        Some(asset)
+    }
+}
+
 fn image_extension(path: &str) -> Option<&'static str> {
     Some(
         match path.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
@@ -843,6 +937,48 @@ fn materialize_expanded_model(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn executed_image_requires_matching_served_bytes_and_dependency() {
+        let site = tempfile::tempdir().expect("site");
+        let output = tempfile::tempdir().expect("output");
+        let mut images = super::ExecutedImages::new(&output.path().join("expanded.json"));
+        let file = site.path().join("product.svg");
+        let bytes = b"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>";
+        std::fs::write(&file, bytes).expect("image");
+        let digest = format!("{:x}", sha2::Sha256::digest(bytes));
+        let files = std::collections::BTreeMap::from([(
+            file.canonicalize()
+                .expect("canonical")
+                .to_string_lossy()
+                .into_owned(),
+            digest.clone(),
+        )]);
+        let copy = |images: &mut super::ExecutedImages, url: &str| {
+            images.copy_loaded(site.path(), url, &files)
+        };
+        assert!(
+            images
+                .copy_loaded(site.path(), "/product.svg", &Default::default())
+                .is_none()
+        );
+        for path in [
+            "//product.svg",
+            "https://example.org/product.svg",
+            "/../product.svg",
+            "/product.svg?x",
+        ] {
+            assert!(copy(&mut images, path).is_none());
+        }
+        let name = copy(&mut images, "/product.svg").expect("copied");
+        assert_eq!(name, format!("asset-{digest}.svg"));
+        assert_eq!(
+            std::fs::read(output.path().join(name)).expect("sibling"),
+            bytes
+        );
+        std::fs::write(&file, b"<svg/>").expect("changed");
+        assert!(copy(&mut images, "/product.svg").is_none());
+    }
+
     #[test]
     fn gif_and_webp_headers_give_natural_dimensions() {
         assert_eq!(

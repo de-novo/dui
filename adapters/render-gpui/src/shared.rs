@@ -665,6 +665,7 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
 
 #[derive(Clone, Default)]
 pub struct SharedPaintContext {
+    pub(crate) archive_only: bool,
     images: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
     scroll_x: RefCell<BTreeMap<String, f64>>,
@@ -1684,9 +1685,27 @@ impl SharedPaintContext {
             .chain(src.iter())
             .find_map(|k| images.assets.get(k).cloned())
             .or_else(|| data_bytes(src.as_deref()?))
-            .or_else(|| file_bytes(node, env))
+            .or_else(|| {
+                if self.archive_only {
+                    None
+                } else {
+                    file_bytes(node, env)
+                }
+            })
             .filter(|bytes| bytes.len() <= MAX_IMAGE_BYTES)
-            .and_then(|bytes| crate::decode_fill_image(&bytes))
+            .and_then(|bytes| {
+                if asset.as_deref().is_some_and(|name| name.ends_with(".svg")) {
+                    let svg = std::str::from_utf8(&bytes).ok()?;
+                    let width = node["props"]["intrinsicWidth"]["value"].as_f64()? as f32;
+                    if !width.is_finite() || width <= 0. || width > 4096. {
+                        return None;
+                    }
+                    // The shared rasterizer produces two backing pixels per logical pixel.
+                    rasterize_svg(svg, width / 2.)
+                } else {
+                    crate::decode_fill_image(&bytes)
+                }
+            })
             .and_then(|image| crate::image_with_opacity(image, opacity));
         images.decoded.insert(cache_key, loaded.clone());
         loaded
@@ -2931,6 +2950,37 @@ mod tests {
             &*data_bytes("data:image/png,%89PNG").expect("URL escapes"),
             b"\x89PNG"
         );
+    }
+
+    #[test]
+    fn svg_text_has_latin_and_hangul_fallback_for_missing_families() {
+        for label in ["Tea", "쌀"] {
+            let svg = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><text x="1" y="22" font-family="Absent, serif">{label}</text></svg>"#
+            );
+            let image = rasterize_svg(&svg, 32.).expect("visible SVG text");
+            assert!(
+                image
+                    .as_bytes(0)
+                    .expect("pixels")
+                    .chunks_exact(4)
+                    .any(|pixel| pixel[3] > 0)
+            );
+        }
+    }
+
+    #[test]
+    fn archived_svg_uses_verified_bytes_and_never_resolves_external_images() {
+        let env = RenderEnv::default();
+        let context = SharedPaintContext {
+            archive_only: true,
+            ..Default::default()
+        };
+        let node = json!({"props":{"assetSrc":{"kind":"literal","value":"asset-icon.svg"},"intrinsicWidth":{"kind":"literal","value":2}}});
+        let svg=br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><rect width="1" height="1" fill="red"/><image href="file:///private" x="1" width="1" height="1"/></svg>"#;
+        context.insert_image_asset("asset-icon.svg".into(), Arc::from(&svg[..]));
+        let image = context.image(&node, &env, 1.).expect("SVG");
+        assert_eq!(image.as_bytes(0), Some(&[0, 0, 255, 255, 0, 0, 0, 0][..]));
     }
 
     #[test]
