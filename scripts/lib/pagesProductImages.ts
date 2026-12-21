@@ -22,7 +22,7 @@ function readImage(file: string | URL) {
   }
 }
 
-export function stageProductImages(runDir: string, dest: string) {
+function approvedProducts() {
   const approved = new Map(
     ["tea.svg", "rice.svg"].map((name) => {
       const data = readImage(
@@ -32,6 +32,51 @@ export function stageProductImages(runDir: string, dest: string) {
       return ["/" + name, { asset, data }] as const;
     }),
   );
+  return approved;
+}
+
+// CLI archives can contain private image bytes. Only the product export also
+// verifies and ships the reviewed siblings in stageProductImages.
+export function projectArchiveImages(
+  model: { components: unknown[]; diagnostics?: unknown[] },
+  products = false,
+) {
+  const approved = products ? approvedProducts() : undefined;
+  function visit(value: unknown) {
+    if (!value || typeof value !== "object") return;
+    const node = value as {
+      kind?: string;
+      tag?: string;
+      location?: unknown;
+      props?: Record<string, { kind?: string; value?: string }>;
+    };
+    if (
+      node.kind === "element" &&
+      node.tag === "img" &&
+      node.props &&
+      Object.hasOwn(node.props, "assetSrc")
+    ) {
+      const { src, assetSrc } = node.props;
+      const image = src?.kind === "literal" && src.value ? approved?.get(src.value) : undefined;
+      if (image) {
+        if (assetSrc?.kind !== "literal" || assetSrc.value !== image.asset)
+          throw Error("Conflicting approved image reference");
+      } else {
+        delete node.props.assetSrc;
+        (model.diagnostics ??= []).push({
+          code: "archive-image-unavailable",
+          message: "Image unavailable because this archive does not ship the asset.",
+          location: node.location,
+        });
+      }
+    }
+    for (const child of Object.values(value)) visit(child);
+  }
+  visit(model.components);
+}
+
+export function stageProductImages(runDir: string, dest: string) {
+  const approved = approvedProducts();
   for (const file of ["expanded-model.json", "expanded-model-1440x920.json"]) {
     const seen = new Set<string>();
     JSON.parse(fs.readFileSync(path.join(dest, file), "utf8"), function (key, value) {

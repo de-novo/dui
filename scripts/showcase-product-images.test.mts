@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
-import { stageProductImages } from "./lib/pagesProductImages.ts";
+import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 
 function fixture(t: TestContext) {
   const run = fs.mkdtempSync(path.join(os.tmpdir(), "dui-product-images-"));
@@ -85,4 +85,38 @@ test("Pages rejects altered bytes, links and existing destinations before writin
   fs.symlinkSync(other, path.join(dest, asset));
   assert.throws(stage, /destination already exists/);
   assert(!fs.existsSync(path.join(dest, images[0]!.asset)));
+});
+
+test("public projection preserves original image geometry and reports omitted siblings once", (t) => {
+  const { nodes } = fixture(t);
+  const root = {
+    ...nodes[0]!,
+    location: { file: "example.tsx", line: 1, column: 1 },
+    props: { ...nodes[0]!.props, width: { kind: "literal", value: 90 } },
+  };
+  const model = { components: [{ template: { children: [root] } }], diagnostics: [] };
+  const original = structuredClone(root.props);
+  projectArchiveImages(model);
+  projectArchiveImages(model);
+  assert.deepEqual(root.props, { src: original.src, width: original.width });
+  assert.deepEqual(model.diagnostics, [
+    {
+      code: "archive-image-unavailable",
+      message: "Image unavailable because this archive does not ship the asset.",
+      location: root.location,
+    },
+  ]);
+});
+
+test("product projection checks exact source and digest and omits unshipped images", (t) => {
+  const { nodes } = fixture(t);
+  const model = { components: nodes };
+  const original = structuredClone(nodes);
+  projectArchiveImages(model, true);
+  assert.deepEqual(nodes, original);
+  nodes[0]!.props.assetSrc.value = nodes[1]!.props.assetSrc.value;
+  assert.throws(() => projectArchiveImages(model, true), /Conflicting/);
+  nodes[0]!.props.src.value = "/missing.png";
+  projectArchiveImages(model, true);
+  assert(!Object.hasOwn(nodes[0]!.props, "assetSrc"));
 });

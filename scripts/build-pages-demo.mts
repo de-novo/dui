@@ -25,7 +25,7 @@ import {
   type SourceModelDoc,
 } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
-import { stageProductImages } from "./lib/pagesProductImages.ts";
+import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -219,7 +219,7 @@ function exportRunToArchive(
   }
 
   for (const entry of fs.readdirSync(runDir)) {
-    if (entry.endsWith(".png")) {
+    if (entry.endsWith(".png") && !entry.startsWith("asset-")) {
       fs.copyFileSync(path.join(runDir, entry), path.join(dest, entry));
     }
   }
@@ -531,10 +531,17 @@ export async function exportMappedModel(
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
 }
 
-function publishModel(input: string, output: string, home: string, expanded = false) {
+function publishModel(
+  input: string,
+  output: string,
+  home: string,
+  expanded = false,
+  products = false,
+) {
   const model = JSON.parse(fs.readFileSync(input, "utf8"));
   if (expanded && model.environment?.scrollbar?.type !== "overlay")
     throw Error("Missing Pages overlay environment");
+  projectArchiveImages(model, products);
   preparePublicModel(model);
   assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
   fs.writeFileSync(output, JSON.stringify(model));
@@ -604,7 +611,13 @@ async function expandViewports(
         throw Error("Invalid Pages execution diagnostics for " + key);
       console.log("[pages-demo]", key, width, diagnostics);
     }
-    publishModel(output, path.join(dest, expandedModel), home, true);
+    publishModel(
+      output,
+      path.join(dest, expandedModel),
+      home,
+      true,
+      key === "locale-products" && executionTarget === key,
+    );
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;

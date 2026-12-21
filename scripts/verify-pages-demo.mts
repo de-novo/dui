@@ -830,7 +830,16 @@ async function verifyDemo(port: number, width: number, height: number) {
     };
   } finally {
     page.ws.close();
-    page.chrome.kill("SIGTERM");
+    // Chrome can still write profile data after SIGTERM on macOS.
+    if (page.chrome.exitCode === null && page.chrome.signalCode === null) {
+      await new Promise<void>((resolve) => {
+        page.chrome.once("exit", () => resolve());
+        page.chrome.kill("SIGTERM");
+        const timer = setTimeout(() => page.chrome.kill("SIGKILL"), 5000);
+        timer.unref();
+        page.chrome.once("exit", () => clearTimeout(timer));
+      });
+    }
     page.chrome.stderr.destroy();
     fs.rmSync(page.userDataDir, { recursive: true, force: true, maxRetries: 4 });
   }
