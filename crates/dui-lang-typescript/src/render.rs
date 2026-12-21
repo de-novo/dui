@@ -5179,7 +5179,7 @@ impl Context<'_> {
     ) -> m::Expr {
         let context = component_state_context(rule);
         let record = rule.modal_prop.is_some();
-        let mut presence = if rule.value_prop.is_some() {
+        let mut presence = if rule.gates_by_value() {
             if rule.item_scoped_roles.iter().any(|scoped| scoped == role) {
                 if rule.parts.contains_key("item") {
                     m::Expr::Context {
@@ -5289,7 +5289,7 @@ impl Context<'_> {
     /// Conditional presence of rule-pack component parts. The rule data names the module, the
     /// state props and the part exports; the semantics here are generic: the root provides its
     /// open or selected-value state, optional `item` and `subRoot` parts provide scoped open
-    /// state, and every other part listed is mounted only while that state holds. Parts the rule
+    /// state. A forceMountProvider forwards its override without gating children. Parts the rule
     /// does not list fall through to ordinary external elements.
     fn component_state_node(
         &self,
@@ -5318,8 +5318,30 @@ impl Context<'_> {
         let location = first(open)
             .map(|name| self.file.loc(name))
             .unwrap_or_else(|| self.file.loc(open));
+        let selection = |part: &str, value, children| {
+            m::Node::Fragment(m::Fragment {
+                id: format!("{}.selection-{part}", el.id),
+                provides: Some(m::ProvidedValue {
+                    context: format!("selection:{part}:{}", rule.id),
+                    value,
+                }),
+                children,
+                location: location.clone(),
+            })
+        };
+        if matches!(
+            role.as_str(),
+            "selectionItem" | "selectionDisplay" | "selectionLabel"
+        ) {
+            let value = if role == "selectionItem" {
+                self.component_state_prop_expr(open, rule.item_value_prop.as_deref()?)
+            } else {
+                m::Expr::Undefined
+            };
+            return Some(selection(&role, value, vec![m::Node::Element(el.clone())]));
+        }
         if role == "root" {
-            let (context, value, suffix) = if rule.value_prop.is_some() {
+            let (context, value, suffix) = if rule.gates_by_value() {
                 (
                     component_state_value_context(rule),
                     self.component_state_value_expr(rule, open),
@@ -5336,6 +5358,15 @@ impl Context<'_> {
                 vec![m::Node::Element(el.clone())]
             } else {
                 self.transparent_children(el)
+            };
+            let children = if rule.parts.contains_key("selectionDisplay") {
+                vec![selection(
+                    "root",
+                    self.component_state_value_expr(rule, open),
+                    children,
+                )]
+            } else {
+                children
             };
             return Some(m::Node::Fragment(m::Fragment {
                 provides: Some(m::ProvidedValue { context, value }),
@@ -5371,6 +5402,18 @@ impl Context<'_> {
                 location,
             }));
         }
+        if role == "forceMountProvider" {
+            let prop = rule.force_mount_prop.as_deref()?;
+            return Some(m::Node::Fragment(m::Fragment {
+                provides: Some(m::ProvidedValue {
+                    context: component_state_force_mount_context(rule),
+                    value: self.component_state_prop_expr(open, prop),
+                }),
+                id: format!("{}.force-mount-state", el.id),
+                children: self.transparent_children(el),
+                location,
+            }));
+        }
         let branch = m::Node::Branch(m::Branch {
             id: format!("{}.open", el.id),
             on: self.component_state_presence_expr(rule, &role, open),
@@ -5401,6 +5444,9 @@ impl Context<'_> {
                 children: vec![branch],
                 location,
             }));
+        }
+        if role == "popup" && rule.parts.contains_key("selectionDisplay") {
+            return Some(selection("options", m::Expr::Undefined, vec![branch]));
         }
         Some(branch)
     }
