@@ -5526,8 +5526,14 @@ impl Context<'_> {
                 location,
             });
         }
-        if name == "a" || matches!(router, Some("Link" | "NavLink")) {
-            let key = if name == "a" { "href" } else { "to" };
+        let next_link =
+            binding.is_some_and(|(module, symbol)| module == "next/link" && symbol == "default");
+        if name == "a" || next_link || matches!(router, Some("Link" | "NavLink")) {
+            let key = if name == "a" || next_link {
+                "href"
+            } else {
+                "to"
+            };
             if let Some(v) = attr(self.file, open, key) {
                 let expr = self.expr(v);
                 let to = if let m::Expr::Literal { value } = &expr
