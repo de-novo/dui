@@ -1022,6 +1022,15 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
     let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
         return;
     };
+    let valid_keyframe_offset = |part: Ast<'_>| match part.kind() {
+        "from" | "to" => !part.is_missing(),
+        "integer_value" | "percentage" => file
+            .text(part)
+            .strip_suffix('%')
+            .and_then(|number| number.parse::<f64>().ok())
+            .is_some_and(|value| (0.0..=100.0).contains(&value)),
+        _ => false,
+    };
     let mut properties = BTreeSet::new();
     let mut properties_unknown = state.has_unrecoverable_error(node.start_byte(), node.end_byte());
     if let Some(list) = parts
@@ -1076,6 +1085,11 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(file: &S, node: Ast<'_>, state: &
                     // Keyframe selectors. `integer_value` also covers percentage selectors in
                     // the tree-sitter-css grammar.
                     "from" | "to" | "integer_value" | "percentage" => {}
+                    // A separator groups offsets with the same declaration block.
+                    // It does not establish endpoint order or animation timing.
+                    "," if !frame.has_error()
+                        && part.prev_sibling().is_some_and(valid_keyframe_offset)
+                        && part.next_sibling().is_some_and(valid_keyframe_offset) => {}
                     _ => {
                         properties_unknown = true;
                     }
@@ -8262,6 +8276,32 @@ mod tests {
             "the outline shorthand never writes outline-offset: {:?}",
             outline.properties
         );
+    }
+
+    #[test]
+    fn grouped_keyframe_selectors_preserve_known_property_targets() {
+        for (selectors, known) in [
+            ("from, to", true),
+            ("20%,80%", true),
+            ("10%, 50%, to", true),
+            ("20%,", false),
+            (",to", false),
+            ("20%,,to", false),
+            ("20%,unknown", false),
+            ("20%,40px", false),
+            ("20%,101%", false),
+        ] {
+            let file = crate::StylesheetFile::parse(
+                "bundle.css",
+                format!("@keyframes change{{{selectors}{{opacity:0;transform:scale(2)}}}}"),
+            )
+            .expect("sheet");
+            let table = parse_file(&file).model;
+            let proven = table.keyframes.first().is_some_and(|frame| {
+                !frame.properties_unknown && frame.properties == ["opacity", "transform"]
+            });
+            assert_eq!(proven, known, "{selectors}: {:?}", table.keyframes);
+        }
     }
 
     #[test]
