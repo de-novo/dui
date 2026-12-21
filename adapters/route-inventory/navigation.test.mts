@@ -281,3 +281,54 @@ test("Angular inline template tracks exact line and byte offsets in the componen
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("Svelte distinguishes components and respects href spread order", () => {
+  const { ctx } = makeContext(".", { "/users": "users" });
+  const source = [
+    "<script>import A from './Button.svelte';</script>",
+    '<A href="/users"/><Area href="/users"/>',
+    '한글 <a href="/users" {...props}>go</a>',
+    '<a {...props} href="/users">go</a>',
+    '<a href="/users">go</a>',
+  ].join("\n");
+  ctx.readText = () => source;
+  const edges = extractSvelteComponentNavigation("home", "home.svelte", ctx);
+  assert.deepEqual(
+    edges.map((e) => e.to.kind),
+    ["opaque", "screen", "screen"],
+  );
+  const { start, end } = edges[0]!.location;
+  assert.equal(Buffer.from(source).subarray(start, end).toString(), 'href="/users" {...props}');
+});
+
+test("Angular requires the requested decorator owner and scopes script calls to its class", () => {
+  const { ctx } = makeContext(".", { "/users": "users" });
+  const other =
+    '@Component({template: `<a routerLink="/users">go</a>`}) export class Other { go(){this.router.navigate(["/other"])} }';
+  const read = (name: string) => extractAngularComponentNavigation("home", "home.ts", name, ctx);
+  ctx.readText = () => other + " export class Home {}";
+  assert.deepEqual(read("Home"), []);
+  const source = [
+    other,
+    '@Component({template: `한글 <a routerLink="/users">go</a>`})',
+    'class Actual { go(){this.router.navigateByUrl("/users")} }',
+    "export { Actual as Home };",
+    'location.assign("/outside");',
+  ].join("\r\n");
+  ctx.readText = () => source;
+  const edges = read("Home");
+  assert.deepEqual(
+    edges.map((e) => e.to.kind),
+    ["screen", "opaque"],
+  );
+  assert.deepEqual(
+    edges.map(({ location: { start, end, line } }) => [
+      line,
+      Buffer.from(source).subarray(start, end).toString(),
+    ]),
+    [
+      [2, 'routerLink="/users"'],
+      [3, 'this.router.navigateByUrl("/users")'],
+    ],
+  );
+});

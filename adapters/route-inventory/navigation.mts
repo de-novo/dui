@@ -42,7 +42,7 @@ interface ParsedAttr {
   name: string;
   start: number;
   end: number;
-  kind: "quoted" | "unquoted" | "braced" | "shorthand" | "boolean";
+  kind: "quoted" | "unquoted" | "braced" | "shorthand" | "spread" | "boolean";
   value: string;
   raw: string;
 }
@@ -317,6 +317,9 @@ function scanTemplate(
             raw,
           });
         }
+        if (inner.startsWith("...")) {
+          attrs.push({ name: "", start: attrStart, end: after, kind: "spread", value: inner, raw });
+        }
         j = after;
         continue;
       }
@@ -581,12 +584,14 @@ export function extractSvelteComponentNavigation(
   const rawNavs: RawNavigation[] = [];
 
   for (const tag of tags) {
-    const lowerTag = tag.name.toLowerCase();
-    if (lowerTag !== "a" && lowerTag !== "area") continue;
+    if (tag.name !== "a" && tag.name !== "area") continue;
     const hrefAttr = tag.attrs.find((attr) => attr.name.toLowerCase() === "href");
     if (!hrefAttr) continue;
     let target: EdgeTarget | undefined;
-    if (hrefAttr.kind === "shorthand") {
+    const override = tag.attrs.find((attr) => attr.kind === "spread" && attr.start >= hrefAttr.end);
+    if (override) {
+      target = opaqueTarget(text.slice(hrefAttr.start, override.end));
+    } else if (hrefAttr.kind === "shorthand") {
       target = opaqueTarget(hrefAttr.raw);
     } else if (hrefAttr.kind === "braced") {
       const staticLiteral = decodeSimpleStringLiteral(hrefAttr.value);
@@ -608,7 +613,7 @@ export function extractSvelteComponentNavigation(
         file,
         text,
         start: hrefAttr.start,
-        end: hrefAttr.end,
+        end: override?.end ?? hrefAttr.end,
       });
     }
   }
@@ -629,6 +634,7 @@ export function extractSvelteComponentNavigation(
 }
 
 interface AngularDecoratorTemplate {
+  script?: ScriptBlock;
   templateUrl?: string;
   inlineTemplate?: { text: string; start: number };
 }
@@ -639,25 +645,38 @@ function findAngularDecoratorTemplates(
 ): AngularDecoratorTemplate {
   const masked = maskCodeCommentsAndStrings(source);
   const decoratorRe = /@Component\s*\(\s*\{/g;
-  const candidates: Array<{ objStart: number; objEnd: number; nextExport?: string }> = [];
-  for (;;) {
-    const match = decoratorRe.exec(masked);
-    if (!match) break;
+  const requested = exportName ?? "default";
+  const aliases = new Set<string>();
+  for (const list of masked.matchAll(/\bexport\s*\{([^}]*)\}(?!\s*from\b)/g)) {
+    for (const item of list[1]!.split(",")) {
+      const binding = /^\s*([\w$]+)(?:\s+as\s+([\w$]+))?\s*$/.exec(item);
+      if (binding && (binding[2] ?? binding[1]) === requested) aliases.add(binding[1]!);
+    }
+  }
+  let chosen: { objStart: number; objEnd: number; bodyStart: number } | undefined;
+  for (const match of masked.matchAll(decoratorRe)) {
     const objStart = match.index + match[0].length - 1;
     const objEnd = skipBalancedBrace(source, objStart);
-    const after = source.slice(objEnd, objEnd + 240);
-    const cls = after.match(/\bexport\s+(?:default\s+)?class\s+([A-Za-z_$][\w$]*)/);
-    candidates.push({ objStart, objEnd, nextExport: cls?.[1] });
+    // Require the decorated declaration itself. A later export may belong to another class.
+    const cls =
+      /^\s*,?\s*\)\s*(export\s+)?(default\s+)?(?:abstract\s+)?class\b(?:\s+([\w$]+))?\s*(?:extends\s+[\w$.]+\s*)?(?:implements\s+[\w$.,\s]+)?\{/.exec(
+        masked.slice(objEnd),
+      );
+    if (!cls) continue;
+    const direct = cls[1] && (cls[2] ? "default" : cls[3]);
+    if (direct !== requested && !aliases.has(cls[3] ?? "")) continue;
+    if (chosen) return {};
+    chosen = { objStart, objEnd, bodyStart: objEnd + cls[0].length - 1 };
   }
-  const chosen =
-    (exportName ? candidates.find((c) => c.nextExport === exportName) : undefined) ??
-    (candidates.length === 1 ? candidates[0] : undefined);
   if (!chosen) return {};
 
   const objSlice = source.slice(chosen.objStart + 1, chosen.objEnd - 1);
   const baseOffset = chosen.objStart + 1;
   const maskedObj = maskCodeCommentsAndStrings(objSlice);
-  const out: AngularDecoratorTemplate = {};
+  const start = chosen.bodyStart;
+  const out: AngularDecoratorTemplate = {
+    script: { start, body: source.slice(start, skipBalancedBrace(source, start)) },
+  };
 
   const urlMatch = /\btemplateUrl\s*:/g.exec(maskedObj);
   if (urlMatch) {
@@ -837,7 +856,17 @@ export function extractAngularComponentNavigation(
     ...standardLocationPatterns(),
     /(?:\bthis\s*\.\s*)?(?:[A-Za-z_$][\w$]*)?[Rr]outer\s*\.\s*(?:navigate|navigateByUrl)\s*\(/g,
   ];
-  rawNavs.push(...scanScriptNavigationCalls(source, 0, file, source, angularScriptPatterns));
+  if (tpl.script) {
+    rawNavs.push(
+      ...scanScriptNavigationCalls(
+        tpl.script.body,
+        tpl.script.start,
+        file,
+        source,
+        angularScriptPatterns,
+      ),
+    );
+  }
 
   return materializeEdges(componentId, rawNavs);
 }
