@@ -1,0 +1,13 @@
+{
+  "width": 2880,
+  "height": 1840,
+  "probes": [
+    {
+      "type": "textDecoration",
+      "node": "node:target",
+      "line": "underline",
+      "ink": "#dc2626",
+      "decorationRgb": "#dc2626"
+    }
+  ]
+}

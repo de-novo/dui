@@ -29,7 +29,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|
 | `android` | 211/1623 |
-| `gpui` | 377/2259 |
+| `gpui` | 459/2259 |
 | `gtk` | 448/1606 |
 | `ios` | 24/1589 |
 | `macos-appkit` | 549/1552 |
@@ -39,8 +39,8 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-layout` consumes. Paint-only rows do not affect geometry and have at least one supported `gpui` style cell. Unsupported rows do not affect geometry and have only unsupported `gpui` style cells. Unrecorded rows have neither geometry consumption nor a `gpui` style cell.
 
 - Consumed by dui-layout: 106
-- Paint only: 4
-- Unsupported gpui style cells and no geometry consumption: 53
+- Paint only: 19
+- Unsupported gpui style cells and no geometry consumption: 38
 - Recorded by neither source: 0
 
 ## Table 1: model style properties
@@ -54,7 +54,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `clear` | `all`, `clear` | conservative | yes | no | 0/0 | 0/9 | 0/0 | 0/0 | 0/0 | 0/0 | 8/9 | layout 0/9 |
 | `gridColumnMinimum` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/22 | 0/28 | 0/22 | 0/22 | 0/22 | 0/22 | 33/34 | layout 0/28 |
 | `order` | `all`, `order` | conservative | yes | no | 0/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | layout 0/4 |
-| `overflowX` | `all`, `overflow`, `overflow-inline`, `overflow-x` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
+| `overflowX` | `all`, `overflow`, `overflow-inline`, `overflow-x` | conservative | yes | no | 0/8 | 3/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 3/8 |
 | `direction` | `all`, `flex-direction`, `flex-flow` | conservative | yes | no | 4/6 | 2/8 | 3/6 | 0/6 | 0/6 | 0/6 | 7/8 | layout 2/8 |
 | `alignItems` | `align-items`, `all`, `place-items` | conservative | yes | no | 4/8 | 4/8 | 4/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 4/8 |
 | `justifyContent` | `all`, `justify-content`, `place-content` | conservative | yes | no | 7/9 | 6/10 | 6/9 | 0/9 | 0/9 | 0/9 | 9/10 | layout 6/10 |
@@ -96,11 +96,11 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 0/23 | 7/29 | 0/22 | 0/22 | 0/22 | 0/22 | 34/35 | layout 7/29 |
 | `letterSpacing` | `all`, `letter-spacing` | conservative | yes | yes | 0/22 | 0/28 | 0/21 | 0/21 | 0/21 | 0/21 | 33/34 | layout 0/28 |
 | `textAlign` | `all`, `text-align` | conservative | yes | yes | 0/9 | 0/12 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/12 |
-| `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 0/7 |
+| `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 4/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 4/7 |
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `captionSide` | `all`, `caption-side` | conservative | yes | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | layout 0/5 |
 | `verticalAlign` | `all`, `vertical-align` | conservative | yes | no | 0/11 | 0/35 | 0/11 | 0/11 | 0/11 | 0/11 | 40/41 | layout 0/35 |
-| `textTransform` | `all`, `text-transform` | conservative | yes | yes | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 0/7 |
+| `textTransform` | `all`, `text-transform` | conservative | yes | yes | 0/7 | 4/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | layout 4/7 |
 | `whiteSpace` | `all`, `white-space` | conservative | yes | yes | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/9 |
 | `wordBreak` | `all`, `word-break` | conservative | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
 | `overflowWrap` | `all`, `overflow-wrap`, `word-wrap` | conservative, text-layout | yes | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | layout 0/6 |
@@ -121,26 +121,26 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `shadowSpread` | `all`, `box-shadow` | conservative, paint | no | no | 0/21 | 0/27 | 0/21 | 0/21 | 0/21 | 0/21 | 32/33 | 0/27 |
 | `shadowColor` | `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
 | `boxShadow` | `all`, `box-shadow` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `borderTopLeftRadius` | `all`, `border-radius`, `border-start-start-radius`, `border-top-left-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 0/27 |
-| `borderTopRightRadius` | `all`, `border-radius`, `border-start-end-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 0/27 |
-| `borderBottomRightRadius` | `all`, `border-bottom-right-radius`, `border-end-end-radius`, `border-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 12/21 | 12/21 | 32/33 | 0/27 |
-| `borderBottomLeftRadius` | `all`, `border-bottom-left-radius`, `border-end-start-radius`, `border-radius` | conservative | no | no | 0/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 0/27 |
-| `borderStyle` | `all`, `border`, `border-bottom`, `border-bottom-style`, `border-left`, `border-left-style`, `border-right`, `border-right-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderTopWidth` | `all`, `border`, `border-block`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | layout 0/27 |
-| `borderTopColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `borderTopStyle` | `all`, `border`, `border-block`, `border-block-start`, `border-block-start-style`, `border-block-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderRightWidth` | `all`, `border`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-width`, `border-right`, `border-right-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 0/27 |
-| `borderRightColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-right`, `border-right-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `borderRightStyle` | `all`, `border`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-style`, `border-right`, `border-right-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderBottomWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | layout 0/27 |
-| `borderBottomColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-bottom`, `border-bottom-color`, `border-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `borderBottomStyle` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-style`, `border-block-style`, `border-bottom`, `border-bottom-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
-| `borderLeftWidth` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-width` | conservative | yes | no | 8/21 | 0/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 0/27 |
-| `borderLeftColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative, paint | no | no | 2/4 | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `borderLeftStyle` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-left`, `border-left-style`, `border-style` | conservative | yes | no | 1/13 | 0/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 0/13 |
+| `borderTopLeftRadius` | `all`, `border-radius`, `border-start-start-radius`, `border-top-left-radius` | conservative | no | no | 0/21 | 3/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 3/27 |
+| `borderTopRightRadius` | `all`, `border-radius`, `border-start-end-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 3/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 3/27 |
+| `borderBottomRightRadius` | `all`, `border-bottom-right-radius`, `border-end-end-radius`, `border-radius` | conservative | no | no | 0/21 | 3/27 | 7/21 | 0/21 | 12/21 | 12/21 | 32/33 | 3/27 |
+| `borderBottomLeftRadius` | `all`, `border-bottom-left-radius`, `border-end-start-radius`, `border-radius` | conservative | no | no | 0/21 | 3/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 3/27 |
+| `borderStyle` | `all`, `border`, `border-bottom`, `border-bottom-style`, `border-left`, `border-left-style`, `border-right`, `border-right-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 5/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 5/13 |
+| `borderTopWidth` | `all`, `border`, `border-block`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-top`, `border-top-width`, `border-width` | conservative | yes | no | 8/21 | 3/27 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | layout 3/27 |
+| `borderTopColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-start`, `border-block-start-color`, `border-color`, `border-top`, `border-top-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
+| `borderTopStyle` | `all`, `border`, `border-block`, `border-block-start`, `border-block-start-style`, `border-block-style`, `border-style`, `border-top`, `border-top-style` | conservative | yes | no | 1/13 | 5/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 5/13 |
+| `borderRightWidth` | `all`, `border`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-width`, `border-right`, `border-right-width`, `border-width` | conservative | yes | no | 8/21 | 3/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 3/27 |
+| `borderRightColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-end`, `border-inline-end-color`, `border-right`, `border-right-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
+| `borderRightStyle` | `all`, `border`, `border-inline`, `border-inline-end`, `border-inline-end-style`, `border-inline-style`, `border-right`, `border-right-style`, `border-style` | conservative | yes | no | 1/13 | 5/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 5/13 |
+| `borderBottomWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-width` | conservative | yes | no | 8/21 | 3/27 | 7/21 | 0/21 | 17/21 | 17/21 | 32/33 | layout 3/27 |
+| `borderBottomColor` | `all`, `border`, `border-block`, `border-block-color`, `border-block-end`, `border-block-end-color`, `border-bottom`, `border-bottom-color`, `border-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
+| `borderBottomStyle` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-style`, `border-block-style`, `border-bottom`, `border-bottom-style`, `border-style` | conservative | yes | no | 1/13 | 5/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 5/13 |
+| `borderLeftWidth` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-width` | conservative | yes | no | 8/21 | 3/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | layout 3/27 |
+| `borderLeftColor` | `all`, `border`, `border-color`, `border-inline`, `border-inline-color`, `border-inline-start`, `border-inline-start-color`, `border-left`, `border-left-color` | conservative, paint | no | no | 2/4 | 1/4 | 1/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
+| `borderLeftStyle` | `all`, `border`, `border-inline`, `border-inline-start`, `border-inline-start-style`, `border-inline-style`, `border-left`, `border-left-style`, `border-style` | conservative | yes | no | 1/13 | 5/13 | 0/13 | 0/13 | 0/13 | 0/13 | 12/13 | layout 5/13 |
 | `borderRadius` | `all`, `border-bottom-left-radius`, `border-bottom-right-radius`, `border-end-end-radius`, `border-end-start-radius`, `border-radius`, `border-start-end-radius`, `border-start-start-radius`, `border-top-left-radius`, `border-top-right-radius` | conservative | no | no | 0/21 | 17/27 | 7/21 | 0/21 | 18/21 | 18/21 | 32/33 | 17/27 |
 | `borderWidth` | `all`, `border`, `border-block`, `border-block-end`, `border-block-end-width`, `border-block-start`, `border-block-start-width`, `border-block-width`, `border-bottom`, `border-bottom-width`, `border-image-width`, `border-inline`, `border-inline-end`, `border-inline-end-width`, `border-inline-start`, `border-inline-start-width`, `border-inline-width`, `border-left`, `border-left-width`, `border-right`, `border-right-width`, `border-top`, `border-top-width`, `border-width` | conservative, paint | yes | no | 8/21 | 16/27 | 7/21 | 0/21 | 18/21 | 18/21 | 31/33 | layout 16/27 |
-| `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-y` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 0/8 |
+| `overflowY` | `all`, `overflow`, `overflow-block`, `overflow-y` | conservative | yes | no | 0/8 | 3/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | layout 3/8 |
 | `writingDirection` | `direction` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `boxSizing` | `all`, `box-sizing` | conservative | yes | no | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
 | `gridTemplateColumns` | `all`, `grid`, `grid-template`, `grid-template-columns` | conservative, grid | yes | no | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 0/10 | 8/10 | layout 0/10 |
@@ -169,7 +169,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `fillLayers` | `all`, `background`, `background-clip`, `background-image`, `background-origin`, `background-position`, `background-repeat`, `background-size` | conservative, paint | no | no | 0/4 | 0/4 | 0/3 | 0/0 | 0/0 | 0/0 | 2/4 | 0/4 |
 | `backgroundClip` | `all`, `background`, `background-clip` | conservative, paint | no | no | 0/0 | 0/7 | 0/0 | 0/0 | 0/0 | 0/0 | 6/7 | 0/7 |
 | `appearance` | `-webkit-appearance`, `all`, `appearance` | conservative | yes | no | 0/8 | 0/8 | 0/8 | 0/0 | 0/0 | 0/0 | 7/8 | layout 0/8 |
-| `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 0/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 0/6 |
+| `visibility` | `all`, `visibility` | conservative | no | yes | 0/0 | 3/6 | 0/0 | 0/0 | 0/0 | 0/0 | 5/6 | 3/6 |
 | `tabSize` | `all`, `tab-size` | conservative | yes | yes | 0/0 | 0/27 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | layout 0/27 |
 | `listStyleType` | `all`, `list-style`, `list-style-type` | conservative, list | yes | no | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout 0/4 |
 | `listStyleImage` | `all`, `list-style`, `list-style-image` | conservative, list | yes | no | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/4 | layout |
@@ -187,7 +187,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `scrollbarGutter` | `all`, `scrollbar-gutter` | conservative, scrollbar | yes | no | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 0/6 | 5/6 | layout 0/6 |
 | `fontFeatures` | `font`, `font-feature-settings`, `font-kerning`, `font-variant`, `font-variant-alternates`, `font-variant-caps`, `font-variant-east-asian`, `font-variant-emoji`, `font-variant-ligatures`, `font-variant-numeric`, `font-variant-position` | conservative, font-shaping | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
 | `fontVariationAxes` | `font`, `font-optical-sizing`, `font-stretch`, `font-variation-settings` | conservative, font-shaping | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | layout |
-| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
+| `textDecorationColor` | `all`, `text-decoration`, `text-decoration-color` | conservative, paint | no | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
 | `textDecorationStyle` | `all`, `text-decoration`, `text-decoration-style` | conservative, paint | no | no | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 0/8 | 7/8 | 0/8 |
 | `textDecorationThickness` | `all`, `text-decoration`, `text-decoration-thickness` | conservative, paint | no | no | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 0/33 | 32/35 | 0/33 |
 | `textUnderlineOffset` | `all`, `text-underline-offset` | conservative, paint | no | yes | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 0/34 | 33/34 | 0/34 |
@@ -208,10 +208,10 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `strokeDashArray` | `all`, `stroke-dasharray` | conservative, paint | no | yes | 0/0 | 0/5 | 0/0 | 0/0 | 0/0 | 0/0 | 4/5 | 0/5 |
 | `strokeDashOffset` | `all`, `stroke-dashoffset` | conservative, paint | no | yes | 0/0 | 0/33 | 0/0 | 0/0 | 0/0 | 0/0 | 32/33 | 0/33 |
 | `strokeOpacity` | `all`, `stroke-opacity` | conservative, paint | no | yes | 0/0 | 0/4 | 0/0 | 0/0 | 0/0 | 0/0 | 3/4 | 0/4 |
-| `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 0/4 |
-| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | 0/12 |
-| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | 0/32 |
-| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | 0/32 |
+| `outlineColor` | `all`, `outline`, `outline-color` | conservative, paint | no | no | 0/4 | 1/4 | 0/4 | 0/4 | 0/4 | 0/4 | 3/4 | 1/4 |
+| `outlineStyle` | `all`, `outline`, `outline-style` | conservative, paint | no | no | 0/12 | 4/12 | 0/12 | 0/12 | 0/12 | 0/12 | 11/12 | 4/12 |
+| `outlineWidth` | `all`, `outline`, `outline-width` | conservative, paint | no | no | 0/32 | 3/32 | 0/32 | 0/32 | 0/32 | 0/32 | 31/32 | 3/32 |
+| `outlineOffset` | `all`, `outline-offset` | conservative, paint | no | no | 0/32 | 3/32 | 0/32 | 0/32 | 0/32 | 0/32 | 32/33 | 3/32 |
 
 ## Table 2: measured Chrome CSS properties without a model mapping
 

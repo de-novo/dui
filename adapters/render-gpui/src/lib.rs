@@ -554,6 +554,7 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "textUnderlineOffset",
     "textUnderlinePosition",
     "textDecorationSkipInk",
+    "visibility",
     "whiteSpace",
     "writingDirection",
 ];
@@ -719,6 +720,8 @@ fn css_paint_noop(property: &str, value: &RValue) -> bool {
         // Background paint fills the border box, which is the CSS initial clip.
         "backgroundClip" => matches!(value, RValue::Keyword(keyword) if keyword == "border-box"),
         "listStyleImage" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
+        // `visible` is the CSS initial visibility and matches default paint.
+        "visibility" => matches!(value, RValue::Keyword(keyword) if keyword == "visible"),
         // `top` is the initial caption side and the default placement. `bottom`
         // is not moved, so it stays unrenderable.
         "captionSide" => matches!(value, RValue::Keyword(keyword) if keyword == "top"),
@@ -2109,7 +2112,20 @@ fn apply_values(
                     element.style().overflow.y = Some(overflow);
                 }
             } else {
-                issues.push(unsupported(property, "overflow auto has no exact GPUI API"));
+                let reason = match value {
+                    RValue::Keyword(keyword) if keyword == "auto" => {
+                        "overflow auto has no exact GPUI API"
+                    }
+                    RValue::Keyword(_) => "unknown overflow keyword",
+                    RValue::Length(_)
+                    | RValue::Number(_)
+                    | RValue::Color(_)
+                    | RValue::Tracks(_)
+                    | RValue::Transforms(_)
+                    | RValue::Position(_)
+                    | RValue::FillLayers(_) => "expected a keyword",
+                };
+                issues.push(unsupported(property, reason));
             }
         }
     }
@@ -2274,9 +2290,33 @@ fn apply_values(
             match (target, value) {
                 (0, RValue::Color(color)) => element = element.text_color(hsla(*color)),
                 (1, RValue::Color(color)) => element = element.bg(hsla(*color)),
-                (2, RValue::Number(number)) => element = element.opacity(*number as f32),
+                (2, RValue::Number(number)) if number.is_finite() => {
+                    element = element.opacity((*number as f32).clamp(0.0, 1.0));
+                }
                 _ => issues.push(unsupported(property, "unexpected value kind")),
             }
+        }
+    }
+    if let Some(value) = values.get("visibility") {
+        used.insert("visibility");
+        match value {
+            RValue::Keyword(keyword) if keyword == "visible" => {}
+            RValue::Keyword(keyword) if matches!(keyword.as_str(), "hidden" | "collapse") => {
+                issues.push(unsupported(
+                    "visibility",
+                    "GPUI Style has no visibility field",
+                ));
+            }
+            RValue::Keyword(_) => {
+                issues.push(unsupported("visibility", "unknown visibility keyword"));
+            }
+            RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::FillLayers(_) => issues.push(unsupported("visibility", "expected a keyword")),
         }
     }
 
@@ -2842,7 +2882,7 @@ fn inline_box_exactly_flat(computed: &ComputedStyle) -> Result<(), String> {
             | "borderLeftColor" | "borderStyle" | "borderTopStyle" | "borderRightStyle"
             | "borderBottomStyle" | "borderLeftStyle" => {}
             "letterSpacing" | "textTransform" | "backgroundClip" | "captionSide"
-            | "listStyleImage" => {
+            | "listStyleImage" | "visibility" => {
                 let noop = computed
                     .values
                     .get(property)
@@ -6059,8 +6099,14 @@ mod tests {
 
     fn justify_model(container_value: Value, child_value: Option<Value>) -> Value {
         let mut child_style = vec![
-            decl("width", json!({"kind": "length", "value": 40, "unit": "px"})),
-            decl("height", json!({"kind": "length", "value": 20, "unit": "px"})),
+            decl(
+                "width",
+                json!({"kind": "length", "value": 40, "unit": "px"}),
+            ),
+            decl(
+                "height",
+                json!({"kind": "length", "value": 20, "unit": "px"}),
+            ),
         ];
         if let Some(value) = child_value {
             child_style.push(decl("justifySelf", value));
@@ -6157,8 +6203,7 @@ mod tests {
             }
         }
 
-        let unknown_model =
-            justify_model(keyword_value("left"), Some(keyword_value("self-end")));
+        let unknown_model = justify_model(keyword_value("left"), Some(keyword_value("self-end")));
         let unknown_report = analyze_model(&unknown_model, &env());
         for property in ["justifyItems", "justifySelf"] {
             assert!(
@@ -6182,6 +6227,201 @@ mod tests {
                     .iter()
                     .any(|item| item.property == property),
                 "shared mode must preserve unresolved {property}: {unresolved_report:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn shared_mode_accepts_supported_visual_paint_properties_while_legacy_reports_limits() {
+        let model = json!({
+            "schemaVersion": 1,
+            "documentStyle": {
+                "rootFontSize": {"value": 16, "unit": "px"}
+            },
+            "components": [{
+                "id": "component:visuals",
+                "name": "Visuals",
+                "root": {
+                    "kind": "element",
+                    "id": "node:root",
+                    "tag": "div",
+                    "style": [
+                        {"property": "opacity", "value": {"kind": "number", "value": 0.75}},
+                        {"property": "visibility", "value": {"kind": "keyword", "value": "hidden"}},
+                        {"property": "borderTopWidth", "value": {"kind": "length", "value": 4, "unit": "px"}},
+                        {"property": "borderRightWidth", "value": {"kind": "length", "value": 2, "unit": "px"}},
+                        {"property": "borderBottomWidth", "value": {"kind": "length", "value": 6, "unit": "px"}},
+                        {"property": "borderLeftWidth", "value": {"kind": "length", "value": 3, "unit": "px"}},
+                        {"property": "borderTopColor", "value": {"kind": "color", "value": "#dc2626"}},
+                        {"property": "borderRightColor", "value": {"kind": "color", "value": "#2563eb"}},
+                        {"property": "borderBottomColor", "value": {"kind": "color", "value": "#16a34a"}},
+                        {"property": "borderLeftColor", "value": {"kind": "color", "value": "#d97706"}},
+                        {"property": "borderTopStyle", "value": {"kind": "keyword", "value": "solid"}},
+                        {"property": "borderRightStyle", "value": {"kind": "keyword", "value": "dashed"}},
+                        {"property": "borderBottomStyle", "value": {"kind": "keyword", "value": "dotted"}},
+                        {"property": "borderLeftStyle", "value": {"kind": "keyword", "value": "solid"}},
+                        {"property": "borderTopLeftRadius", "value": {"kind": "length", "value": 12, "unit": "px"}},
+                        {"property": "borderTopRightRadius", "value": {"kind": "length", "value": 50, "unit": "percent"}},
+                        {"property": "borderBottomRightRadius", "value": {"kind": "length", "value": 8, "unit": "px"}},
+                        {"property": "borderBottomLeftRadius", "value": {"kind": "length", "value": 0, "unit": "px"}},
+                        {"property": "outlineStyle", "value": {"kind": "keyword", "value": "dashed"}},
+                        {"property": "outlineWidth", "value": {"kind": "length", "value": 3, "unit": "px"}},
+                        {"property": "outlineColor", "value": {"kind": "color", "value": "#7c3aed"}},
+                        {"property": "outlineOffset", "value": {"kind": "length", "value": 4, "unit": "px"}},
+                        {"property": "overflowX", "value": {"kind": "keyword", "value": "hidden"}},
+                        {"property": "overflowY", "value": {"kind": "keyword", "value": "clip"}}
+                    ],
+                    "children": [{
+                        "kind": "element",
+                        "id": "node:visible_child",
+                        "tag": "p",
+                        "style": [
+                            {"property": "visibility", "value": {"kind": "keyword", "value": "visible"}},
+                            {"property": "textTransform", "value": {"kind": "keyword", "value": "capitalize"}},
+                            {"property": "textDecorationLine", "value": {"kind": "keyword", "value": "underline line-through"}},
+                            {"property": "textDecorationColor", "value": {"kind": "color", "value": "#e11d48"}}
+                        ],
+                        "children": [{"kind": "text", "id": "node:text", "parts": [{"kind": "literal", "value": "hello world"}]}]
+                    }]
+                }
+            }]
+        });
+
+        let shared_report = analyze_model(&model, &env());
+        assert!(
+            shared_report.unrenderable.is_empty(),
+            "shared mode should accept all proven visual properties: {shared_report:?}"
+        );
+        assert!(
+            shared_report.unresolved.is_empty(),
+            "shared mode should have no unresolved issues: {shared_report:?}"
+        );
+
+        let legacy_report = analyze_for_layout(&model, &env(), false);
+        for expected_legacy_limit in [
+            "visibility",
+            "borderColor",
+            "borderStyle",
+            "borderTopRightRadius",
+            "outlineStyle",
+            "textTransform",
+            "textDecorationLine",
+        ] {
+            assert!(
+                legacy_report
+                    .unrenderable
+                    .iter()
+                    .any(|item| item.property == expected_legacy_limit),
+                "legacy mode must honestly report {expected_legacy_limit}: {legacy_report:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unsupported_and_unresolved_visual_properties_stay_explicitly_reported() {
+        let unsupported_model = json!({
+            "schema": "dui.source.v1",
+            "components": [{
+                "id": "component:bad_visuals",
+                "name": "BadVisuals",
+                "root": {
+                    "kind": "element",
+                    "id": "node:root",
+                    "tag": "div",
+                    "style": [
+                        {"property": "opacity", "value": {"kind": "keyword", "value": "half"}},
+                        {"property": "visibility", "value": {"kind": "keyword", "value": "bogus"}},
+                        {"property": "borderTopStyle", "value": {"kind": "keyword", "value": "double"}},
+                        {"property": "borderTopColor", "value": {"kind": "keyword", "value": "invalid-color"}},
+                        {"property": "outlineStyle", "value": {"kind": "keyword", "value": "groove"}},
+                        {"property": "outlineWidth", "value": {"kind": "length", "value": 25, "unit": "percent"}},
+                        {"property": "outlineOffset", "value": {"kind": "length", "value": 10, "unit": "percent"}},
+                        {"property": "outlineColor", "value": {"kind": "keyword", "value": "invert"}},
+                        {"property": "textTransform", "value": {"kind": "keyword", "value": "full-width"}},
+                        {"property": "textDecorationLine", "value": {"kind": "keyword", "value": "blink"}},
+                        {"property": "overflowX", "value": {"kind": "keyword", "value": "overlay"}},
+                        {"property": "overflowY", "value": {"kind": "number", "value": 1}}
+                    ],
+                    "children": [{
+                        "kind": "element",
+                        "id": "node:bad_deco_color",
+                        "tag": "span",
+                        "style": [
+                            {"property": "textDecorationLine", "value": {"kind": "keyword", "value": "underline"}},
+                            {"property": "textDecorationColor", "value": {"kind": "keyword", "value": "auto"}}
+                        ]
+                    }]
+                }
+            }]
+        });
+
+        let report = analyze_model(&unsupported_model, &env());
+        for expected in [
+            "opacity",
+            "visibility",
+            "borderStyle",
+            "borderColor",
+            "outlineStyle",
+            "outlineWidth",
+            "outlineOffset",
+            "outlineColor",
+            "textTransform",
+            "textDecorationLine",
+            "textDecorationColor",
+            "overflowX",
+            "overflowY",
+        ] {
+            assert!(
+                report
+                    .unrenderable
+                    .iter()
+                    .any(|item| item.property == expected),
+                "shared mode must keep unsupported {expected} unrenderable: {report:?}"
+            );
+        }
+
+        let unresolved_model = json!({
+            "schema": "dui.source.v1",
+            "components": [{
+                "id": "component:unresolved_visuals",
+                "name": "UnresolvedVisuals",
+                "root": {
+                    "kind": "element",
+                    "id": "node:root",
+                    "tag": "div",
+                    "style": [
+                        {"property": "opacity", "value": {"kind": "unresolved", "raw": "var(--alpha)"}},
+                        {"property": "visibility", "value": {"kind": "unresolved", "raw": "var(--vis)"}},
+                        {"property": "borderTopColor", "value": {"kind": "unresolved", "raw": "var(--border)"}},
+                        {"property": "borderTopLeftRadius", "value": {"kind": "unresolved", "raw": "var(--radius)"}},
+                        {"property": "outlineStyle", "value": {"kind": "unresolved", "raw": "auto"}},
+                        {"property": "outlineColor", "value": {"kind": "unresolved", "raw": "invert"}},
+                        {"property": "textTransform", "value": {"kind": "unresolved", "raw": "var(--case)"}},
+                        {"property": "textDecorationLine", "value": {"kind": "unresolved", "raw": "var(--deco)"}},
+                        {"property": "overflowX", "value": {"kind": "unresolved", "raw": "var(--ov)"}}
+                    ]
+                }
+            }]
+        });
+
+        let unresolved_report = analyze_model(&unresolved_model, &env());
+        for expected in [
+            "opacity",
+            "visibility",
+            "borderTopColor",
+            "borderTopLeftRadius",
+            "outlineStyle",
+            "outlineColor",
+            "textTransform",
+            "textDecorationLine",
+            "overflowX",
+        ] {
+            assert!(
+                unresolved_report
+                    .unresolved
+                    .iter()
+                    .any(|item| item.property == expected),
+                "shared mode must preserve unresolved {expected}: {unresolved_report:?}"
             );
         }
     }

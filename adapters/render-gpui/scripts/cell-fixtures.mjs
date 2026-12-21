@@ -765,6 +765,483 @@ function simpleColorCases() {
   ];
 }
 
+function visibilityCases() {
+  return [
+    {
+      cell: "style.visibility=visible",
+      mapping: "the renderer paints elements with visibility: visible at shared-layout geometry",
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element("node:target", [
+              decl("width", length(100, "px")),
+              decl("height", length(60, "px")),
+              decl("background", color("#123456")),
+              decl("visibility", keyword("visible")),
+            ]),
+          ]),
+        ),
+      assertions: oracleAssertions([rectEdgesProbe("node:target", "#123456")]),
+    },
+    ...["hidden", "collapse"].map((mode) => ({
+      cell: `style.visibility=${mode}`,
+      mapping: `the renderer suppresses paint for visibility: ${mode} while preserving shared-layout geometry and allowing visibility: visible descendants to paint`,
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element(
+              "node:hidden",
+              [
+                decl("display", keyword("flex")),
+                decl("direction", keyword("column")),
+                decl("width", length(120, "px")),
+                decl("height", length(60, "px")),
+                decl("paddingStart", length(20, "px")),
+                decl("paddingTop", length(16, "px")),
+                decl("background", color("#123456")),
+                decl("visibility", keyword(mode)),
+              ],
+              [
+                element("node:visible-child", [
+                  decl("width", length(40, "px")),
+                  decl("height", length(24, "px")),
+                  decl("background", color("#16a34a")),
+                  decl("visibility", keyword("visible")),
+                ]),
+              ],
+            ),
+            element("node:after", [
+              decl("width", length(80, "px")),
+              decl("height", length(30, "px")),
+              decl("background", color("#2563eb")),
+            ]),
+          ]),
+        ),
+      assertions: oracleAssertions([
+        {
+          type: "visibilityBox",
+          hiddenNode: "node:hidden",
+          visibleChild: "node:visible-child",
+          afterNode: "node:after",
+          visibleRgb: "#16a34a",
+          afterRgb: "#2563eb",
+        },
+      ]),
+    })),
+  ];
+}
+
+function perSideBorderCases() {
+  const sideMeta = [
+    { key: "top", colorProp: "borderTopColor", widthProp: "borderTopWidth", styleProp: "borderTopStyle" },
+    { key: "right", colorProp: "borderRightColor", widthProp: "borderRightWidth", styleProp: "borderRightStyle" },
+    { key: "bottom", colorProp: "borderBottomColor", widthProp: "borderBottomWidth", styleProp: "borderBottomStyle" },
+    { key: "left", colorProp: "borderLeftColor", widthProp: "borderLeftWidth", styleProp: "borderLeftStyle" },
+  ];
+  const cases = [];
+
+  for (const side of sideMeta) {
+    const sides = { top: "#123456", right: "#123456", bottom: "#123456", left: "#123456" };
+    sides[side.key] = "#dc2626";
+    cases.push({
+      cell: `style.${side.colorProp}=color`,
+      mapping: `the renderer resolves ${side.colorProp} independently and paints heterogeneous per-side borders`,
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element("node:target", [
+              decl("width", length(120, "px")),
+              decl("height", length(140, "px")),
+              decl("background", color("#2563eb")),
+              decl("borderColor", color("#123456")),
+              decl("borderStyle", keyword("solid")),
+              decl("borderWidth", length(8, "px")),
+              decl(side.colorProp, color("#dc2626")),
+            ]),
+          ]),
+        ),
+      assertions: oracleAssertions([{ type: "borderSides", node: "node:target", sides, fill: "#2563eb" }]),
+    });
+
+    const widthVariants = [
+      { suffix: "length:px", value: length(10, "px") },
+      { suffix: "length:rem", value: length(0.5, "rem") },
+      { suffix: "clamp", value: clamp(length(6, "px"), length(10, "px"), length(16, "px")) },
+    ];
+    for (const variant of widthVariants) {
+      const onlySide = { top: null, right: null, bottom: null, left: null };
+      onlySide[side.key] = "#123456";
+      cases.push({
+        cell: `style.${side.widthProp}=${variant.suffix}`,
+        mapping: `the renderer resolves ${side.widthProp} ${variant.suffix} and paints that border side at shared-layout geometry`,
+        model: () =>
+          modelFor(
+            layoutProbeRoot([
+              element("node:target", [
+                decl("width", length(120, "px")),
+                decl("height", length(140, "px")),
+                decl("background", color("#2563eb")),
+                decl("borderColor", color("#123456")),
+                decl("borderStyle", keyword("solid")),
+                decl("borderWidth", length(0, "px")),
+                decl(side.widthProp, variant.value),
+              ]),
+            ]),
+          ),
+        assertions: oracleAssertions([{ type: "borderSides", node: "node:target", sides: onlySide, fill: "#2563eb" }]),
+      });
+    }
+
+    for (const style of ["solid", "none", "hidden", "dashed", "dotted"]) {
+      const isNone = style === "none" || style === "hidden";
+      const isPattern = style === "dashed" || style === "dotted";
+      const expectedSides = { top: null, right: null, bottom: null, left: null };
+      if (style === "solid") expectedSides[side.key] = "#123456";
+      cases.push({
+        cell: `style.${side.styleProp}=${style}`,
+        mapping: `the renderer paints ${side.styleProp}: ${style} on that border edge`,
+        model: () =>
+          modelFor(
+            layoutProbeRoot([
+              element("node:target", [
+                decl("width", length(160, "px")),
+                decl("height", length(160, "px")),
+                decl("background", color("#2563eb")),
+                decl("borderColor", color("#123456")),
+                decl("borderStyle", keyword("none")),
+                decl("borderWidth", length(0, "px")),
+                decl(side.widthProp, length(6, "px")),
+                decl(side.styleProp, keyword(style)),
+              ]),
+            ]),
+          ),
+        assertions: oracleAssertions(
+          isPattern
+            ? [{ type: "strokeBand", node: "node:target", side: side.key, stroke: "#123456", gap: "#2563eb", fill: "#2563eb" }]
+            : [{ type: "borderSides", node: "node:target", sides: isNone ? { top: null, right: null, bottom: null, left: null } : expectedSides, fill: "#2563eb" }],
+        ),
+      });
+    }
+  }
+
+  for (const style of ["solid", "none", "hidden", "dashed", "dotted"]) {
+    const isPattern = style === "dashed" || style === "dotted";
+    const expectedSides =
+      style === "solid"
+        ? { top: "#123456", right: "#123456", bottom: "#123456", left: "#123456" }
+        : { top: null, right: null, bottom: null, left: null };
+    cases.push({
+      cell: `style.borderStyle=${style}`,
+      mapping: `the renderer paints uniform borderStyle: ${style} around the shared-layout border box`,
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element("node:target", [
+              decl("width", length(160, "px")),
+              decl("height", length(140, "px")),
+              decl("background", color("#2563eb")),
+              decl("borderColor", color("#123456")),
+              decl("borderWidth", length(6, "px")),
+              decl("borderStyle", keyword(style)),
+            ]),
+          ]),
+        ),
+      assertions: oracleAssertions(
+        isPattern
+          ? [{ type: "strokeBand", node: "node:target", side: "top", stroke: "#123456", gap: "#2563eb", fill: "#2563eb" }]
+          : [{ type: "borderSides", node: "node:target", sides: expectedSides, fill: "#2563eb" }],
+      ),
+    });
+  }
+
+  return cases;
+}
+
+function perCornerRadiusCases() {
+  const corners = [
+    { prop: "borderTopLeftRadius", key: "topLeft" },
+    { prop: "borderTopRightRadius", key: "topRight" },
+    { prop: "borderBottomRightRadius", key: "bottomRight" },
+    { prop: "borderBottomLeftRadius", key: "bottomLeft" },
+  ];
+  const variants = [
+    { suffix: "length:px", value: length(24, "px") },
+    { suffix: "length:percent", value: length(20, "percent") },
+    { suffix: "clamp", value: clamp(length(16, "px"), length(24, "px"), length(32, "px")) },
+  ];
+  const cases = [];
+  for (const corner of corners) {
+    for (const variant of variants) {
+      cases.push({
+        cell: `style.${corner.prop}=${variant.suffix}`,
+        mapping: `the renderer resolves ${corner.prop} ${variant.suffix} and rounds only that corner of the border box`,
+        model: () =>
+          modelFor(
+            layoutProbeRoot([
+              element("node:target", [
+                decl("width", length(160, "px")),
+                decl("height", length(140, "px")),
+                decl("background", color("#123456")),
+                decl(corner.prop, variant.value),
+              ]),
+            ]),
+          ),
+        assertions: oracleAssertions([
+          { type: "cornerRadius", node: "node:target", corner: corner.key, radius: variant.value, fill: "#123456" },
+        ]),
+      });
+    }
+  }
+  return cases;
+}
+
+function outlineCases() {
+  const baseBox = (extra) =>
+    modelFor(
+      layoutProbeRoot([
+        element("node:target", [
+          decl("width", length(160, "px")),
+          decl("height", length(100, "px")),
+          decl("marginStart", length(24, "px")),
+          decl("marginTop", length(24, "px")),
+          decl("background", color("#2563eb")),
+          ...extra,
+        ]),
+      ]),
+    );
+  return [
+    ...["none", "solid", "dashed", "dotted"].map((style) => ({
+      cell: `style.outlineStyle=${style}`,
+      mapping: `the renderer paints outlineStyle: ${style} outside the border box without affecting shared layout`,
+      model: () =>
+        baseBox([
+          decl("outlineStyle", keyword(style)),
+          decl("outlineWidth", length(6, "px")),
+          decl("outlineColor", color("#dc2626")),
+          decl("outlineOffset", length(4, "px")),
+        ]),
+      assertions: oracleAssertions([
+        {
+          type: "outlineRing",
+          node: "node:target",
+          style,
+          width: length(6, "px"),
+          offset: length(4, "px"),
+          outline: "#dc2626",
+          fill: "#2563eb",
+        },
+      ]),
+    })),
+    {
+      cell: "style.outlineColor=color",
+      mapping: "the renderer paints outlineColor outside the border box without affecting shared layout",
+      model: () =>
+        baseBox([
+          decl("outlineStyle", keyword("solid")),
+          decl("outlineWidth", length(6, "px")),
+          decl("outlineColor", color("#7c3aed")),
+          decl("outlineOffset", length(4, "px")),
+        ]),
+      assertions: oracleAssertions([
+        {
+          type: "outlineRing",
+          node: "node:target",
+          style: "solid",
+          width: length(6, "px"),
+          offset: length(4, "px"),
+          outline: "#7c3aed",
+          fill: "#2563eb",
+        },
+      ]),
+    },
+    ...[
+      { suffix: "length:px", value: length(8, "px") },
+      { suffix: "length:rem", value: length(0.5, "rem") },
+      { suffix: "clamp", value: clamp(length(4, "px"), length(8, "px"), length(12, "px")) },
+    ].map((variant) => ({
+      cell: `style.outlineWidth=${variant.suffix}`,
+      mapping: `the renderer resolves outlineWidth ${variant.suffix} and paints the outline outside the border box`,
+      model: () =>
+        baseBox([
+          decl("outlineStyle", keyword("solid")),
+          decl("outlineWidth", variant.value),
+          decl("outlineColor", color("#dc2626")),
+          decl("outlineOffset", length(4, "px")),
+        ]),
+      assertions: oracleAssertions([
+        {
+          type: "outlineRing",
+          node: "node:target",
+          style: "solid",
+          width: variant.value,
+          offset: length(4, "px"),
+          outline: "#dc2626",
+          fill: "#2563eb",
+        },
+      ]),
+    })),
+    ...[
+      { suffix: "length:px", value: length(6, "px") },
+      { suffix: "length:rem", value: length(0.5, "rem") },
+      { suffix: "clamp", value: clamp(length(4, "px"), length(6, "px"), length(10, "px")) },
+    ].map((variant) => ({
+      cell: `style.outlineOffset=${variant.suffix}`,
+      mapping: `the renderer resolves outlineOffset ${variant.suffix} and offsets the outline outside the border box`,
+      model: () =>
+        baseBox([
+          decl("outlineStyle", keyword("solid")),
+          decl("outlineWidth", length(6, "px")),
+          decl("outlineColor", color("#dc2626")),
+          decl("outlineOffset", variant.value),
+        ]),
+      assertions: oracleAssertions([
+        {
+          type: "outlineRing",
+          node: "node:target",
+          style: "solid",
+          width: length(6, "px"),
+          offset: variant.value,
+          outline: "#dc2626",
+          fill: "#2563eb",
+        },
+      ]),
+    })),
+  ];
+}
+
+function textVisualCases() {
+  const transforms = [
+    { keyword: "none", expected: "hello World" },
+    { keyword: "uppercase", expected: "HELLO WORLD" },
+    { keyword: "lowercase", expected: "hello world" },
+    { keyword: "capitalize", expected: "Hello World" },
+  ];
+  const decorations = ["none", "underline", "line-through", "overline"];
+  return [
+    ...transforms.map((item) => ({
+      cell: `style.textTransform=${item.keyword}`,
+      mapping: `shared dui-layout applies textTransform: ${item.keyword} before text measurement and the renderer paints the transformed glyphs`,
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element(
+              "node:target",
+              [
+                decl("fontSize", length(28, "px")),
+                decl("lineHeight", length(40, "px")),
+                decl("color", color("#123456")),
+                decl("textTransform", keyword(item.keyword)),
+              ],
+              [text("node:text", "hello World")],
+            ),
+          ]),
+        ),
+      assertions: oracleAssertions([
+        { type: "textTransform", node: "node:target", expectedText: item.expected, ink: "#123456" },
+      ]),
+    })),
+    ...decorations.map((line) => ({
+      cell: `style.textDecorationLine=${line}`,
+      mapping: `the renderer paints textDecorationLine: ${line} across shaped text fragments`,
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element(
+              "node:target",
+              [
+                decl("fontSize", length(32, "px")),
+                decl("lineHeight", length(48, "px")),
+                decl("color", color("#dc2626")),
+                decl("textDecorationLine", keyword(line)),
+              ],
+              [text("node:text", "i\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0i")],
+            ),
+          ]),
+        ),
+      assertions: oracleAssertions([
+        { type: "textDecoration", node: "node:target", line, ink: "#dc2626", decorationRgb: "#dc2626" },
+      ]),
+    })),
+    {
+      cell: "style.textDecorationColor=color",
+      mapping: "the renderer paints textDecorationColor independently of glyph color",
+      model: () =>
+        modelFor(
+          layoutProbeRoot([
+            element(
+              "node:target",
+              [
+                decl("fontSize", length(32, "px")),
+                decl("lineHeight", length(48, "px")),
+                decl("color", color("#123456")),
+                decl("textDecorationLine", keyword("underline")),
+                decl("textDecorationColor", color("#dc2626")),
+              ],
+              [text("node:text", "i\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0i")],
+            ),
+          ]),
+        ),
+      assertions: oracleAssertions([
+        { type: "textDecoration", node: "node:target", line: "underline", ink: "#123456", decorationRgb: "#dc2626" },
+      ]),
+    },
+  ];
+}
+
+function overflowCases() {
+  const cases = [];
+  for (const [prop, axis] of [
+    ["overflowX", "x"],
+    ["overflowY", "y"],
+  ]) {
+    for (const mode of ["visible", "hidden", "clip"]) {
+      const clipped = mode !== "visible";
+      cases.push({
+        cell: `style.${prop}=${mode}`,
+        mapping: clipped
+          ? `the renderer clips child content at the padding box along the ${axis} axis for ${prop}: ${mode}`
+          : `the renderer leaves child content unclipped along the ${axis} axis for ${prop}: visible`,
+        model: () =>
+          modelFor(
+            layoutProbeRoot([
+              element(
+                "node:container",
+                [
+                  decl("display", keyword("flex")),
+                  decl("direction", keyword(axis === "x" ? "row" : "column")),
+                  decl("width", length(80, "px")),
+                  decl("height", length(80, "px")),
+                  decl("background", color("#e2e8f0")),
+                  decl(prop, keyword(mode)),
+                ],
+                [
+                  element("node:child", [
+                    decl("width", length(axis === "x" ? 160 : 60, "px")),
+                    decl("height", length(axis === "y" ? 160 : 60, "px")),
+                    decl("shrink", number(0)),
+                    decl("background", color("#dc2626")),
+                  ]),
+                ],
+              ),
+            ]),
+          ),
+        assertions: oracleAssertions([
+          {
+            type: "overflowClip",
+            container: "node:container",
+            child: "node:child",
+            axis,
+            clipped,
+            containerRgb: "#e2e8f0",
+            childRgb: "#dc2626",
+          },
+        ]),
+      });
+    }
+  }
+  return cases;
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -784,6 +1261,12 @@ export function cellCases() {
     ...wrapGrowShrinkCases(),
     ...borderAndOpacityCases(),
     ...borderRadiusCases(),
+    ...visibilityCases(),
+    ...perSideBorderCases(),
+    ...perCornerRadiusCases(),
+    ...outlineCases(),
+    ...textVisualCases(),
+    ...overflowCases(),
     ...textCases(),
     ...simpleColorCases(),
   ];

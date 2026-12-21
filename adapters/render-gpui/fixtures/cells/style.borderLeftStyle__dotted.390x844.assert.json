@@ -1,0 +1,14 @@
+{
+  "width": 780,
+  "height": 1688,
+  "probes": [
+    {
+      "type": "strokeBand",
+      "node": "node:target",
+      "side": "left",
+      "stroke": "#123456",
+      "gap": "#2563eb",
+      "fill": "#2563eb"
+    }
+  ]
+}

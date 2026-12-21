@@ -1,0 +1,14 @@
+{
+  "width": 780,
+  "height": 1688,
+  "probes": [
+    {
+      "type": "visibilityBox",
+      "hiddenNode": "node:hidden",
+      "visibleChild": "node:visible-child",
+      "afterNode": "node:after",
+      "visibleRgb": "#16a34a",
+      "afterRgb": "#2563eb"
+    }
+  ]
+}

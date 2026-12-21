@@ -1,0 +1,33 @@
+{
+  "width": 780,
+  "height": 1688,
+  "probes": [
+    {
+      "type": "outlineRing",
+      "node": "node:target",
+      "style": "solid",
+      "width": {
+        "kind": "length",
+        "value": 6,
+        "unit": "px"
+      },
+      "offset": {
+        "kind": "clamp",
+        "min": {
+          "value": 4,
+          "unit": "px"
+        },
+        "preferred": {
+          "value": 6,
+          "unit": "px"
+        },
+        "max": {
+          "value": 10,
+          "unit": "px"
+        }
+      },
+      "outline": "#dc2626",
+      "fill": "#2563eb"
+    }
+  ]
+}
