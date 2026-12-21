@@ -14867,13 +14867,14 @@ fn truncate_inline_line(
 fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutError> {
     let tree = &builder.tree;
     let measurer = &mut *builder.measurer;
-    for record in &mut builder.records {
+    for index in 0..builder.records.len() {
+        let record = &builder.records[index];
         if !record.inline_truncation || record.inline_tokens.is_empty() {
             continue;
         }
         if record.max_lines.is_some() {
             push_unresolved_once(
-                &mut record.unresolved,
+                &mut builder.records[index].unresolved,
                 "inlineTruncation: interaction with maxLines is not proven",
             );
             continue;
@@ -14885,19 +14886,17 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
         {
             continue;
         }
-        if !matches!(
-            record.display.as_deref(),
+        // CSS Display §2.7: an inline flex or grid item is blockified and
+        // establishes a container for its own overflowing line.
+        match record.display.as_deref() {
             Some(
-                "block"
-                    | "flow-root"
-                    | "inline-block"
-                    | "list-item"
-                    | "table-cell"
-                    | "table-caption"
-            )
-        ) {
-            continue;
+                "block" | "flow-root" | "inline-block" | "list-item" | "table-cell"
+                | "table-caption",
+            ) => {}
+            Some("inline") if record_is_flex_or_grid_item(&builder.records, index) => {}
+            _ => continue,
         }
+        let record = &mut builder.records[index];
         let inline_tokens = record.inline_tokens.clone();
         let inline_items = record.inline_items.clone();
         let layout = tree
@@ -23794,6 +23793,54 @@ mod tests {
             declaration(sm::StyleProperty::InlineTruncation, keyword(mode)),
         ]);
         node
+    }
+
+    #[test]
+    fn inline_items_use_their_blockified_box_for_ellipsis() {
+        use sm::StyleProperty as P;
+        for display in ["grid", "inline-grid", "flex", "inline-flex"] {
+            let mut item = element("name", "span", vec![text("label", "abcdefgh")]);
+            item.style.extend([
+                declaration(P::Width, px(50.)),
+                declaration(P::WhiteSpace, keyword("nowrap")),
+                declaration(P::OverflowX, keyword("hidden")),
+                declaration(P::InlineTruncation, keyword("ellipsis")),
+            ]);
+            let mut parent = element("parent", "div", vec![sm::Node::Element(item)]);
+            parent.style.push(declaration(P::Display, keyword(display)));
+            let tree = layout_test_tree(parent);
+            let name = box_by_id(&tree, "name");
+            assert_eq!(name.width, 50., "{display}");
+            assert_eq!(
+                name.text_lines
+                    .iter()
+                    .map(|l| l.text.as_str())
+                    .collect::<String>(),
+                "abcd…",
+                "{display}"
+            );
+        }
+    }
+
+    #[test]
+    fn ordinary_inline_does_not_ellipsize_its_parent_line() {
+        use sm::StyleProperty as P;
+        let mut span = element("name", "span", vec![text("label", "abcdefgh")]);
+        span.style.extend([
+            declaration(P::OverflowX, keyword("hidden")),
+            declaration(P::InlineTruncation, keyword("ellipsis")),
+        ]);
+        let parent = inline_truncation_case("parent", vec![sm::Node::Element(span)], "clip");
+        let tree = layout_test_tree(parent);
+        let line = box_by_id(&tree, "parent");
+        assert!(line.inline_ellipses.is_empty());
+        assert_eq!(
+            line.text_lines
+                .iter()
+                .map(|l| l.text.as_str())
+                .collect::<String>(),
+            "abcdefgh"
+        );
     }
 
     #[test]
