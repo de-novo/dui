@@ -15066,3 +15066,35 @@ fn unknown_ancestor_animation_cannot_change_container_writing_axes() {
         }
     }
 }
+
+#[test]
+fn conditional_border_style_requires_proven_equal_substitution() {
+    for (initial, equal) in [
+        (Some("solid"), true),
+        (Some("dashed"), false),
+        (Some("solid dashed"), false),
+        (None, false),
+    ] {
+        let mut conditional = parsed_css_rule("r2", 2, "border-style", "var(--edge)");
+        conditional["matchLimits"] = json!(["@supports"]);
+        let (_, target) = custom_width_case_with_registrations(
+            vec![parsed_css_rule("r1", 1, "border", "0 solid"), conditional],
+            initial
+                .map(|value| registered_property("--edge", "*", false, Some(value)))
+                .into_iter()
+                .collect(),
+        );
+        let style = style_value(&target, sm::StyleProperty::BorderStyle);
+        if equal {
+            assert!(
+                matches!(style, Some(sm::StyleValue::Keyword { value }) if value=="solid"),
+                "{initial:?}: {style:?}"
+            );
+        } else {
+            assert!(
+                matches!(style, Some(sm::StyleValue::Unresolved { .. })),
+                "{initial:?}: {style:?}"
+            );
+        }
+    }
+}

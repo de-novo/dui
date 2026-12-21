@@ -6255,6 +6255,41 @@ struct ElementCascadeCtx<'a> {
     color_scheme: Option<sm::ColorScheme>,
 }
 
+// A conditional shorthand can leave the computed side unchanged. Only compare
+// a whole-value substitution with a single known border style. Multiple tokens
+// can assign different sides, and CSS-wide keywords require cascade processing.
+fn same_substituted_border_style(
+    ctx: ElementCascadeCtx<'_>,
+    candidate: &Contribution<'_>,
+    exact: &sm::StyleValue,
+) -> bool {
+    if candidate.declaration_css_property != "border-style" {
+        return false;
+    }
+    let (sm::StyleValue::Unresolved { text, reason, .. }, sm::StyleValue::Keyword { value }) =
+        (candidate.value.as_ref(), exact)
+    else {
+        return false;
+    };
+    if reason != "CSS custom property substitution is required before shorthand decomposition" {
+        return false;
+    }
+    matches!(
+        value.as_str(),
+        "none"
+            | "hidden"
+            | "dotted"
+            | "dashed"
+            | "solid"
+            | "double"
+            | "groove"
+            | "ridge"
+            | "inset"
+            | "outset"
+    ) && matches!(substitute_vars(text, ctx, &mut BTreeSet::new(), 0),
+            Substitution::Value { text, standalone: true, .. } if text.trim_matches([' ', '\t', '\r', '\n', '\x0c']).eq_ignore_ascii_case(value))
+}
+
 fn decide_simple_uncached(
     ctx: ElementCascadeCtx<'_>,
     candidate_rule_ids: &[String],
@@ -6412,10 +6447,14 @@ fn decide_simple_uncached(
                 winner_from: None,
             };
         }
-        if challenging
-            .iter()
-            .all(|candidate| candidate.contribution.value == first.contribution.value)
-        {
+        if challenging.iter().all(|candidate| {
+            candidate.contribution.value == first.contribution.value
+                || same_substituted_border_style(
+                    ctx,
+                    &candidate.contribution,
+                    &first.contribution.value,
+                )
+        }) {
             return Decision::Winner {
                 value: first.contribution.value.as_ref().clone(),
                 from: first.contribution.from.clone(),
