@@ -648,11 +648,63 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
         .collect()
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PropagatedDecorations {
+    pub(crate) underline: Option<u32>,
+    pub(crate) line_through: Option<u32>,
+    pub(crate) overline: Option<u32>,
+}
+
+fn decorations_from_values(values: &Values) -> PropagatedDecorations {
+    let mut out = PropagatedDecorations::default();
+    let Some(line) = keyword(values, "textDecorationLine") else {
+        return out;
+    };
+    let color = color_value(values, "textDecorationColor")
+        .or_else(|| color_value(values, "color"))
+        .unwrap_or(0x000000ff);
+    for token in line.split_whitespace() {
+        match token {
+            "underline" => out.underline = Some(color),
+            "line-through" => out.line_through = Some(color),
+            "overline" => out.overline = Some(color),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn merge_decorations(inherited: PropagatedDecorations, values: &Values) -> PropagatedDecorations {
+    // CSS Text Decoration 3 §2.1: text decorations do not propagate into
+    // atomic inline-level boxes or out-of-flow boxes.
+    let reset = matches!(
+        keyword(values, "display"),
+        Some("inline-block" | "inline-flex" | "inline-grid" | "inline-table")
+    ) || matches!(keyword(values, "position"), Some("absolute" | "fixed"));
+    let mut out = if reset {
+        PropagatedDecorations::default()
+    } else {
+        inherited
+    };
+    let own = decorations_from_values(values);
+    if own.underline.is_some() {
+        out.underline = own.underline;
+    }
+    if own.line_through.is_some() {
+        out.line_through = own.line_through;
+    }
+    if own.overline.is_some() {
+        out.overline = own.overline;
+    }
+    out
+}
+
 #[derive(Clone, Default)]
 pub struct SharedPaintContext {
     images: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
     opacities: BTreeMap<String, f32>,
+    pub(crate) decorations: BTreeMap<String, PropagatedDecorations>,
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
     pub(crate) nodes: BTreeMap<String, Value>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
@@ -662,6 +714,7 @@ pub struct SharedPaintContext {
 fn collect_shared_styles(
     node: &Value,
     parent_opacity: f32,
+    parent_decorations: PropagatedDecorations,
     parent_values: &BTreeMap<String, crate::RValue>,
     tokens: &BTreeMap<String, Value>,
     env: &RenderEnv,
@@ -674,10 +727,13 @@ fn collect_shared_styles(
             apply_ua_defaults(node, &mut computed);
             let opacity = parent_opacity
                 * number(&computed.values, "opacity")
+                    .filter(|value| value.is_finite())
                     .unwrap_or(1.)
                     .clamp(0., 1.) as f32;
+            let decorations = merge_decorations(parent_decorations, &computed.values);
             if let Some(id) = node.get("id").and_then(Value::as_str) {
                 context.opacities.insert(id.into(), opacity);
+                context.decorations.insert(id.into(), decorations);
                 context
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
@@ -710,12 +766,21 @@ fn collect_shared_styles(
                 .into_iter()
                 .flatten()
             {
-                collect_shared_styles(child, opacity, &computed.values, tokens, env, context);
+                collect_shared_styles(
+                    child,
+                    opacity,
+                    decorations,
+                    &computed.values,
+                    tokens,
+                    env,
+                    context,
+                );
             }
         }
         "text" | "placeholder" => {
             if let Some(id) = node.get("id").and_then(Value::as_str) {
                 context.opacities.insert(id.into(), parent_opacity);
+                context.decorations.insert(id.into(), parent_decorations);
                 context.styles.insert(id.to_owned(), parent_values.clone());
                 context.nodes.insert(id.to_owned(), node.clone());
             }
@@ -727,7 +792,15 @@ fn collect_shared_styles(
                 .into_iter()
                 .flatten()
             {
-                collect_shared_styles(child, parent_opacity, parent_values, tokens, env, context);
+                collect_shared_styles(
+                    child,
+                    parent_opacity,
+                    parent_decorations,
+                    parent_values,
+                    tokens,
+                    env,
+                    context,
+                );
             }
         }
         _ => {}
@@ -743,7 +816,15 @@ pub fn shared_paint_context(model: &Value, env: &RenderEnv) -> Option<SharedPain
         .and_then(|components| components.first())
         .and_then(|component| component.get("root"))?;
     let mut context = SharedPaintContext::default();
-    collect_shared_styles(root, 1., &inherited, &tokens, env, &mut context);
+    collect_shared_styles(
+        root,
+        1.,
+        PropagatedDecorations::default(),
+        &inherited,
+        &tokens,
+        env,
+        &mut context,
+    );
     Some(context)
 }
 
@@ -1155,8 +1236,16 @@ struct Stroke<'a> {
     color: u32,
 }
 
+fn is_visible(values: &Values) -> bool {
+    !matches!(keyword(values, "visibility"), Some("hidden" | "collapse"))
+}
+
 pub(super) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
+        "visibility" => matches!(
+            keyword(values, "visibility"),
+            Some("visible" | "hidden" | "collapse")
+        ),
         "borderStyle" => [
             "borderStyle",
             "borderTopStyle",
@@ -1165,23 +1254,51 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             "borderLeftStyle",
         ]
         .iter()
-        .filter_map(|name| keyword(values, name))
-        .all(|s| matches!(s, "none" | "hidden" | "solid" | "dashed" | "dotted")),
-        "borderColor"
-        | "textDecorationColor"
-        | "outlineColor"
-        | "outlineOffset"
-        | "outlineWidth"
-        | "inlineTruncation"
-        | "replacedContentFit"
-        | "replacedContentPosition" => true,
+        .filter_map(|name| values.get(*name))
+        .all(|value| {
+            matches!(
+                value,
+                crate::RValue::Keyword(s)
+                    if matches!(s.as_str(), "none" | "hidden" | "solid" | "dashed" | "dotted")
+            )
+        }),
+        "borderColor" | "borderTopColor" | "borderRightColor" | "borderBottomColor"
+        | "borderLeftColor" => [
+            "borderColor",
+            "borderTopColor",
+            "borderRightColor",
+            "borderBottomColor",
+            "borderLeftColor",
+        ]
+        .iter()
+        .filter_map(|name| values.get(*name))
+        .all(|value| matches!(value, crate::RValue::Color(_))),
+        "borderRadius"
+        | "borderTopLeftRadius"
+        | "borderTopRightRadius"
+        | "borderBottomRightRadius"
+        | "borderBottomLeftRadius" => values.get(property).and_then(crate::as_length).is_some(),
+        "textDecorationColor" | "outlineColor" => {
+            matches!(values.get(property), Some(crate::RValue::Color(_)))
+        }
+        "outlineWidth" => {
+            length_px_value(values, "outlineWidth").is_some_and(|w| w.is_finite() && w >= 0.0)
+        }
+        "outlineOffset" => length_px_value(values, "outlineOffset").is_some_and(f32::is_finite),
+        "inlineTruncation" | "replacedContentFit" | "replacedContentPosition" => true,
         "outlineStyle" => matches!(
             keyword(values, property),
             Some("none" | "solid" | "dashed" | "dotted")
         ),
         "textDecorationLine" => keyword(values, property).is_some_and(|line| {
-            line.split_whitespace()
-                .all(|s| matches!(s, "none" | "underline" | "line-through" | "overline"))
+            let mut tokens = line.split_whitespace();
+            match tokens.next() {
+                None => false,
+                Some("none") => tokens.next().is_none(),
+                Some(first) => std::iter::once(first)
+                    .chain(tokens)
+                    .all(|s| matches!(s, "underline" | "line-through" | "overline")),
+            }
         }),
         "overflowX" | "overflowY" | "overflow" => matches!(
             keyword(values, property),
@@ -1248,18 +1365,27 @@ fn outline(
     values: &Values,
     rect: Rect,
     radii: EllipticalRadii,
+    scale: f32,
 ) -> Option<(Rect, EllipticalRadii, Stroke<'_>)> {
     let style = keyword(values, "outlineStyle")?;
     if !matches!(style, "solid" | "dashed" | "dotted") {
         return None;
     }
-    let width = length_px_value(values, "outlineWidth")?;
-    if width <= 0. {
+    // CSS Basic User Interface 4 §5: initial outline-width is `medium` (3px).
+    let width = if values.contains_key("outlineWidth") {
+        length_px_value(values, "outlineWidth")?
+    } else {
+        3.0 * scale
+    };
+    if !width.is_finite() || width <= 0. {
         return None;
     }
-    let expansion = width + length_px_value(values, "outlineOffset").unwrap_or(0.);
+    let offset = length_px_value(values, "outlineOffset")
+        .filter(|value| value.is_finite())
+        .unwrap_or(0.);
+    let expansion = width + offset;
     let outer = rect.dilate(px(expansion));
-    if outer.is_empty() {
+    if outer.is_empty() || outer.size.width <= px(0.) || outer.size.height <= px(0.) {
         return None;
     }
     let mut radii = radii;
@@ -1286,7 +1412,20 @@ fn outline(
 }
 
 fn inset(rect: Rect, radii: EllipticalRadii, widths: Edges<Pixels>) -> (Rect, EllipticalRadii) {
-    let inner = rect.extend(widths.map(|w| -*w));
+    let left = widths.left.max(px(0.));
+    let right = widths.right.max(px(0.));
+    let top = widths.top.max(px(0.));
+    let bottom = widths.bottom.max(px(0.));
+    let inner = Bounds {
+        origin: point(
+            rect.origin.x + left.min(rect.size.width),
+            rect.origin.y + top.min(rect.size.height),
+        ),
+        size: gpui::size(
+            (rect.size.width - left - right).max(px(0.)),
+            (rect.size.height - top - bottom).max(px(0.)),
+        ),
+    };
     (
         inner,
         inset_border_radii(
@@ -1706,6 +1845,14 @@ fn paint_fragment(
     let opacity = context.opacities.get(owner_id).copied().unwrap_or(opacity);
     let owner = context.styles.get(owner_id).unwrap_or(&empty);
     let fallback = context.styles.get(&node.id).unwrap_or(&empty);
+    let visible = if owner.contains_key("visibility") {
+        is_visible(owner)
+    } else {
+        is_visible(fallback)
+    };
+    if !visible {
+        return;
+    }
     if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
         return;
     }
@@ -1727,10 +1874,11 @@ fn paint_fragment(
         paint_marker_symbol(node, symbol, ink, window);
         return;
     }
-    let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
-    let decoration_ink = color_value(owner, "textDecorationColor")
-        .map_or(ink, |color| with_opacity(hsla(color), opacity));
-    let has = |name| decoration.split_whitespace().any(|word| word == name);
+    let decorations = context
+        .decorations
+        .get(owner_id)
+        .copied()
+        .unwrap_or_else(|| decorations_from_values(owner));
     let mut runs = fallback_text_runs(
         window.text_system(),
         &fragment.text,
@@ -1741,17 +1889,17 @@ fn paint_fragment(
     );
     for run in &mut runs {
         run.color = ink;
-        if has("underline") {
+        if let Some(color) = decorations.underline {
             run.underline = Some(UnderlineStyle {
                 thickness: px(1.0),
-                color: Some(decoration_ink),
+                color: Some(with_opacity(hsla(color), opacity)),
                 wavy: false,
             });
         }
-        if has("line-through") {
+        if let Some(color) = decorations.line_through {
             run.strikethrough = Some(StrikethroughStyle {
                 thickness: px(1.0),
-                color: Some(decoration_ink),
+                color: Some(with_opacity(hsla(color), opacity)),
             });
         }
     }
@@ -1773,13 +1921,13 @@ fn paint_fragment(
         px((node.x + fragment.x) as f32),
         px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
     );
-    if has("overline") {
+    if let Some(color) = decorations.overline {
         window.paint_quad(fill(
             Bounds {
                 origin,
                 size: gpui::size(line.width, px(1.)),
             },
-            decoration_ink,
+            with_opacity(hsla(color), opacity),
         ));
     }
     let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
@@ -1887,15 +2035,27 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
     }
 }
 
-fn paint_control_text(
-    node: &BoxNode,
+struct ControlTextPaint<'a> {
+    node: &'a BoxNode,
     text: String,
-    values: &BTreeMap<String, crate::RValue>,
+    values: &'a BTreeMap<String, crate::RValue>,
+    decorations: PropagatedDecorations,
     opacity: f32,
+}
+
+fn paint_control_text(
+    paint: ControlTextPaint<'_>,
     coverage: &GlyphCoverage,
     window: &mut Window,
     cx: &mut App,
 ) {
+    let ControlTextPaint {
+        node,
+        text,
+        values,
+        decorations,
+        opacity,
+    } = paint;
     let text =
         crate::apply_css_text_transform(&text, keyword(values, "textTransform").unwrap_or("none"));
     let weight = number(values, "fontWeight").unwrap_or(400.0);
@@ -1915,6 +2075,19 @@ fn paint_control_text(
     );
     for run in &mut runs {
         run.color = ink;
+        if let Some(color) = decorations.underline {
+            run.underline = Some(UnderlineStyle {
+                thickness: px(1.0),
+                color: Some(with_opacity(hsla(color), opacity)),
+                wavy: false,
+            });
+        }
+        if let Some(color) = decorations.line_through {
+            run.strikethrough = Some(StrikethroughStyle {
+                thickness: px(1.0),
+                color: Some(with_opacity(hsla(color), opacity)),
+            });
+        }
     }
     let line = window
         .text_system()
@@ -1944,6 +2117,15 @@ fn paint_control_text(
     };
     let y = rect.origin.y + px(spare.max(0.0) / 2.0);
     let origin = point(rect.origin.x + px(inset + x_offset), y);
+    if let Some(color) = decorations.overline {
+        window.paint_quad(fill(
+            Bounds {
+                origin,
+                size: gpui::size(line.width, px(1.)),
+            },
+            with_opacity(hsla(color), opacity),
+        ));
+    }
     let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
 }
 
@@ -2060,10 +2242,12 @@ pub(super) fn with_clip(
         return;
     }
     if radii == EllipticalRadii::default() {
-        return window.with_content_mask(Some(ContentMask { bounds: area }), paint);
+        return window.with_content_mask(Some(ContentMask { bounds: visible }), paint);
     }
     let scale = window.scale_factor();
     let snap = |p: Pixels| (f32::from(p) * scale).round() as i32;
+    let min_x = snap(visible.left());
+    let max_x = snap(visible.right());
     let first = snap(visible.top());
     let last = snap(visible.bottom());
     let mut start = first;
@@ -2075,7 +2259,10 @@ pub(super) fn with_clip(
         let left = corner_inset(radii.top_left, top).max(corner_inset(radii.bottom_left, bottom));
         let right =
             corner_inset(radii.top_right, top).max(corner_inset(radii.bottom_right, bottom));
-        let span = (snap(area.left() + px(left)), snap(area.right() - px(right)));
+        let span = (
+            snap(area.left() + px(left)).max(min_x),
+            snap(area.right() - px(right)).min(max_x),
+        );
         if row > first && (span != previous || row == last) {
             let bounds = Bounds::from_corners(
                 contour_point(previous.0 as f32 / scale, start as f32 / scale),
@@ -2114,6 +2301,10 @@ impl<'a> SharedPainter<'a> {
         }
         let empty = BTreeMap::new();
         let values = self.context.styles.get(&node.id).unwrap_or(&empty);
+        let visible = is_visible(values);
+        if !visible && node.children.is_empty() && node.text_lines.is_empty() {
+            return;
+        }
         // Avoid submitting off-band leaves when a rounded clip has multiple bands.
         if node.children.is_empty()
             && node.text_lines.is_empty()
@@ -2148,7 +2339,10 @@ impl<'a> SharedPainter<'a> {
         let rect = frame(node);
         let radii = elliptical_radii(values, rect);
         let element = node.kind != "text" && node.kind != "placeholder";
-        if element && let Some(shadow) = keyword(values, "boxShadow") {
+        if element
+            && visible
+            && let Some(shadow) = keyword(values, "boxShadow")
+        {
             let (shadows, _) = crate::parse_box_shadow(shadow, self.scale, opacity);
             window.paint_drop_shadows(rect, shadow_corners(radii), &shadows);
         }
@@ -2160,25 +2354,27 @@ impl<'a> SharedPainter<'a> {
         let native = model_node
             .map(|entry| control_native_chrome(entry, values))
             .unwrap_or(false);
-        if node.kind == "placeholder" {
-            let rect = frame(node);
-            let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
-            marker.background = hsla(0xd9770622).into();
-            window.paint_quad(marker);
-        } else if native {
-            if let Some(entry) = model_node {
-                paint_control_chrome(node, entry, opacity, window);
+        if visible {
+            if node.kind == "placeholder" {
+                let rect = frame(node);
+                let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
+                marker.background = hsla(0xd9770622).into();
+                window.paint_quad(marker);
+            } else if native {
+                if let Some(entry) = model_node {
+                    paint_control_chrome(node, entry, opacity, window);
+                }
+            } else if node.kind != "text" {
+                paint_fill(node, values, self.env, opacity, window);
             }
-        } else if node.kind != "text" {
-            paint_fill(node, values, self.env, opacity, window);
-        }
-        if element && !native {
-            paint_border(node, values, opacity, window);
-        }
-        if matches!(tag, "svg" | "img")
-            && let Some(entry) = model_node
-        {
-            paint_image_node(self, node, entry, values, opacity, window);
+            if element && !native {
+                paint_border(node, values, opacity, window);
+            }
+            if matches!(tag, "svg" | "img")
+                && let Some(entry) = model_node
+            {
+                paint_image_node(self, node, entry, values, opacity, window);
+            }
         }
         let mut children: Vec<_> = node.children.iter().collect();
         if model_node.is_some_and(select_is_closed) {
@@ -2213,46 +2409,65 @@ impl<'a> SharedPainter<'a> {
             }
             // Current layouts emit the measured ellipsis in textLines too.
             // Anchor-only trees still need a glyph, at the supplied baseline.
-            for anchor in &node.inline_ellipses {
-                if node.text_lines.iter().any(|f| {
-                    f.text == "…"
-                        && f.line == anchor.line
-                        && f.x == anchor.x
-                        && f.baseline == anchor.baseline
-                }) {
-                    continue;
+            if visible {
+                for anchor in &node.inline_ellipses {
+                    if node.text_lines.iter().any(|f| {
+                        f.text == "…"
+                            && f.line == anchor.line
+                            && f.x == anchor.x
+                            && f.baseline == anchor.baseline
+                    }) {
+                        continue;
+                    }
+                    let fragment = TextLineFragment {
+                        line: anchor.line,
+                        text: "…".into(),
+                        node_id: None,
+                        list_marker: false,
+                        marker_symbol: None,
+                        x: anchor.x,
+                        y: anchor.y,
+                        width: anchor.available,
+                        height: anchor.height,
+                        baseline: anchor.baseline,
+                        style: anchor.style.clone(),
+                    };
+                    paint_fragment(
+                        node,
+                        &fragment,
+                        self.context,
+                        opacity,
+                        self.coverage,
+                        window,
+                        cx,
+                    );
                 }
-                let fragment = TextLineFragment {
-                    line: anchor.line,
-                    text: "…".into(),
-                    node_id: None,
-                    list_marker: false,
-                    marker_symbol: None,
-                    x: anchor.x,
-                    y: anchor.y,
-                    width: anchor.available,
-                    height: anchor.height,
-                    baseline: anchor.baseline,
-                    style: anchor.style.clone(),
-                };
-                paint_fragment(
-                    node,
-                    &fragment,
-                    self.context,
-                    opacity,
-                    self.coverage,
-                    window,
-                    cx,
-                );
-            }
-            let control_text_tag = matches!(tag, "input" | "textarea" | "select");
-            if node.text_lines.is_empty()
-                && (native || control_text_tag)
-                && let Some(entry) = model_node
-                && let Some(text) = control_display_text(entry)
-                && !text.is_empty()
-            {
-                paint_control_text(node, text, values, opacity, self.coverage, window, cx);
+                let control_text_tag = matches!(tag, "input" | "textarea" | "select");
+                if node.text_lines.is_empty()
+                    && (native || control_text_tag)
+                    && let Some(entry) = model_node
+                    && let Some(text) = control_display_text(entry)
+                    && !text.is_empty()
+                {
+                    let decorations = self
+                        .context
+                        .decorations
+                        .get(&node.id)
+                        .copied()
+                        .unwrap_or_else(|| decorations_from_values(values));
+                    paint_control_text(
+                        ControlTextPaint {
+                            node,
+                            text,
+                            values,
+                            decorations,
+                            opacity,
+                        },
+                        self.coverage,
+                        window,
+                        cx,
+                    );
+                }
             }
             for &child in &children {
                 self.paint_box(child, opacity, window, cx);
@@ -2265,7 +2480,10 @@ impl<'a> SharedPainter<'a> {
         } else {
             contents(window);
         }
-        if element && let Some((outer, radii, stroke)) = outline(values, rect, radii) {
+        if element
+            && visible
+            && let Some((outer, radii, stroke)) = outline(values, rect, radii, self.scale)
+        {
             paint_ring(outer, radii, [stroke; 4], opacity, window);
         }
     }
@@ -2456,7 +2674,7 @@ mod tests {
             values.insert("outlineStyle".into(), Keyword(style.into()));
             for offset in [-5., 0., 4.] {
                 values.insert("outlineOffset".into(), Length(Px(offset)));
-                let (outer, r, s) = outline(&values, base, radii).expect("ring");
+                let (outer, r, s) = outline(&values, base, radii, 1.0).expect("ring");
                 assert_eq!(outer.dilate(-s.width), base.dilate(px(offset)));
                 assert_eq!(r.top_left.horizontal, 9. + offset);
                 assert_eq!(
@@ -2470,7 +2688,7 @@ mod tests {
             }
         }
         values.insert("outlineStyle".into(), Keyword("none".into()));
-        assert!(outline(&values, base, radii).is_none());
+        assert!(outline(&values, base, radii, 1.0).is_none());
     }
 
     #[test]
@@ -2638,5 +2856,223 @@ mod tests {
         assert_eq!(context.opacities["parent"], 0.5);
         assert_eq!(context.opacities["span"], 0.25);
         assert_eq!(context.opacities["leaf"], 0.25);
+    }
+
+    #[test]
+    fn opacity_clamps_out_of_range_values_and_unresolved_keeps_parent_opacity() {
+        let model = json!({"components":[{"root":{
+            "kind":"element","id":"root",
+            "style":[{"property":"opacity","value":{"kind":"number","value":1.8}}],
+            "children":[
+                {"kind":"element","id":"neg","style":[{"property":"opacity","value":{"kind":"number","value":-0.4}}]},
+                {"kind":"element","id":"mid","style":[{"property":"opacity","value":{"kind":"number","value":0.5}}],
+                 "children":[
+                    {"kind":"element","id":"unres","style":[{"property":"opacity","value":{"kind":"unresolved","raw":"var(--alpha)"}}]}
+                 ]}
+            ]
+        }}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(context.opacities["root"], 1.0);
+        assert_eq!(context.opacities["neg"], 0.0);
+        assert_eq!(context.opacities["mid"], 0.5);
+        assert_eq!(context.opacities["unres"], 0.5);
+    }
+
+    #[test]
+    fn visibility_inherits_hidden_and_collapse_and_allows_visible_descendant_override() {
+        for hidden_mode in ["hidden", "collapse"] {
+            let model = json!({"components":[{"root":{
+                "kind":"element","id":"parent",
+                "style":[{"property":"visibility","value":{"kind":"keyword","value":hidden_mode}}],
+                "children":[
+                    {"kind":"text","id":"hidden_text","parts":[{"kind":"literal","value":"secret"}]},
+                    {"kind":"element","id":"inherited_child","children":[
+                        {"kind":"text","id":"inherited_text","parts":[{"kind":"literal","value":"still secret"}]}
+                    ]},
+                    {"kind":"element","id":"visible_child",
+                     "style":[{"property":"visibility","value":{"kind":"keyword","value":"visible"}}],
+                     "children":[
+                        {"kind":"text","id":"visible_text","parts":[{"kind":"literal","value":"shown"}]}
+                    ]}
+                ]
+            }}]});
+            let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+            assert!(!is_visible(&context.styles["parent"]), "{hidden_mode}");
+            assert!(!is_visible(&context.styles["hidden_text"]), "{hidden_mode}");
+            assert!(
+                !is_visible(&context.styles["inherited_child"]),
+                "{hidden_mode}"
+            );
+            assert!(
+                !is_visible(&context.styles["inherited_text"]),
+                "{hidden_mode}"
+            );
+            assert!(
+                is_visible(&context.styles["visible_child"]),
+                "{hidden_mode}"
+            );
+            assert!(is_visible(&context.styles["visible_text"]), "{hidden_mode}");
+        }
+    }
+
+    #[test]
+    fn outline_defaults_width_to_css_medium_and_scales_with_card_scale() {
+        let base = rect(120., 40.);
+        let mut values = Values::new();
+        values.insert("outlineStyle".into(), Keyword("solid".into()));
+        values.insert("color".into(), Color(0x112233ff));
+        let (outer, _, stroke) =
+            outline(&values, base, EllipticalRadii::default(), 1.0).expect("default medium");
+        assert_eq!(stroke.width, px(3.0));
+        assert_eq!(stroke.color, 0x112233ff);
+        assert_eq!(outer, base.dilate(px(3.0)));
+
+        let (scaled_outer, _, scaled_stroke) =
+            outline(&values, base, EllipticalRadii::default(), 0.5).expect("scaled medium");
+        assert_eq!(scaled_stroke.width, px(1.5));
+        assert_eq!(scaled_outer, base.dilate(px(1.5)));
+
+        values.insert("outlineStyle".into(), Keyword("double".into()));
+        assert!(outline(&values, base, EllipticalRadii::default(), 1.0).is_none());
+    }
+
+    #[test]
+    fn inset_clamps_non_negative_size_when_borders_exceed_box() {
+        let (inner, _) = inset(
+            rect(10., 8.),
+            EllipticalRadii::default(),
+            Edges {
+                top: px(6.),
+                right: px(8.),
+                bottom: px(6.),
+                left: px(8.),
+            },
+        );
+        assert_eq!(inner.size.width, px(0.));
+        assert_eq!(inner.size.height, px(0.));
+    }
+
+    #[test]
+    fn text_decorations_propagate_to_inflow_descendants_and_reset_at_atomic_boxes() {
+        let model = json!({"components":[{"root":{
+            "kind":"element","id":"p",
+            "style":[
+                {"property":"color","value":{"kind":"color","value":"#112233"}},
+                {"property":"textDecorationLine","value":{"kind":"keyword","value":"underline"}}
+            ],
+            "children":[
+                {"kind":"element","id":"span",
+                 "style":[{"property":"color","value":{"kind":"color","value":"#ff0000"}}],
+                 "children":[{"kind":"text","id":"span_text"}]},
+                {"kind":"element","id":"strike",
+                 "style":[
+                    {"property":"textDecorationLine","value":{"kind":"keyword","value":"line-through"}},
+                    {"property":"textDecorationColor","value":{"kind":"color","value":"#00aa00"}}
+                 ],
+                 "children":[{"kind":"text","id":"strike_text"}]},
+                {"kind":"element","id":"inline_block",
+                 "style":[{"property":"display","value":{"kind":"keyword","value":"inline-block"}}],
+                 "children":[{"kind":"text","id":"ib_text"}]},
+                {"kind":"element","id":"abs_box",
+                 "style":[{"property":"position","value":{"kind":"keyword","value":"absolute"}}],
+                 "children":[{"kind":"text","id":"abs_text"}]}
+            ]
+        }}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.decorations["span_text"],
+            PropagatedDecorations {
+                underline: Some(0x112233ff),
+                line_through: None,
+                overline: None,
+            }
+        );
+        assert_eq!(
+            context.decorations["strike_text"],
+            PropagatedDecorations {
+                underline: Some(0x112233ff),
+                line_through: Some(0x00aa00ff),
+                overline: None,
+            }
+        );
+        assert_eq!(
+            context.decorations["ib_text"],
+            PropagatedDecorations::default()
+        );
+        assert_eq!(
+            context.decorations["abs_text"],
+            PropagatedDecorations::default()
+        );
+    }
+
+    #[test]
+    fn paints_property_rejects_invalid_and_unsupported_visual_values() {
+        let mut values = Values::new();
+        values.insert("visibility".into(), Keyword("bogus".into()));
+        assert!(!paints_property(&values, "visibility"));
+        values.insert("visibility".into(), Keyword("hidden".into()));
+        assert!(paints_property(&values, "visibility"));
+
+        values.insert("borderTopColor".into(), Keyword("not-a-color".into()));
+        assert!(!paints_property(&values, "borderColor"));
+        assert!(!paints_property(&values, "borderTopColor"));
+        values.insert("borderTopColor".into(), Color(0x112233ff));
+        assert!(paints_property(&values, "borderColor"));
+
+        values.insert("borderRightStyle".into(), Length(Px(2.)));
+        assert!(!paints_property(&values, "borderStyle"));
+        values.insert("borderRightStyle".into(), Keyword("double".into()));
+        assert!(!paints_property(&values, "borderStyle"));
+        values.insert("borderRightStyle".into(), Keyword("dotted".into()));
+        assert!(paints_property(&values, "borderStyle"));
+
+        values.insert(
+            "borderTopLeftRadius".into(),
+            Length(crate::LengthValue::Fraction(0.5)),
+        );
+        assert!(paints_property(&values, "borderTopLeftRadius"));
+        values.insert("borderTopLeftRadius".into(), Keyword("round".into()));
+        assert!(!paints_property(&values, "borderTopLeftRadius"));
+
+        values.insert(
+            "outlineWidth".into(),
+            Length(crate::LengthValue::Fraction(0.2)),
+        );
+        assert!(!paints_property(&values, "outlineWidth"));
+        values.insert("outlineWidth".into(), Length(Px(-1.)));
+        assert!(!paints_property(&values, "outlineWidth"));
+        values.insert("outlineWidth".into(), Length(Px(2.)));
+        assert!(paints_property(&values, "outlineWidth"));
+
+        values.insert("outlineOffset".into(), Length(Px(-3.)));
+        assert!(paints_property(&values, "outlineOffset"));
+        values.insert(
+            "outlineOffset".into(),
+            Length(crate::LengthValue::Fraction(0.1)),
+        );
+        assert!(!paints_property(&values, "outlineOffset"));
+
+        values.insert("outlineColor".into(), Keyword("invert".into()));
+        assert!(!paints_property(&values, "outlineColor"));
+        values.insert("outlineColor".into(), Color(0xff0000ff));
+        assert!(paints_property(&values, "outlineColor"));
+
+        values.insert("textDecorationLine".into(), Keyword("".into()));
+        assert!(!paints_property(&values, "textDecorationLine"));
+        values.insert(
+            "textDecorationLine".into(),
+            Keyword("none underline".into()),
+        );
+        assert!(!paints_property(&values, "textDecorationLine"));
+        values.insert(
+            "textDecorationLine".into(),
+            Keyword("underline line-through".into()),
+        );
+        assert!(paints_property(&values, "textDecorationLine"));
+
+        values.insert("textDecorationColor".into(), Keyword("auto".into()));
+        assert!(!paints_property(&values, "textDecorationColor"));
+        values.insert("textDecorationColor".into(), Color(0x00ff00ff));
+        assert!(paints_property(&values, "textDecorationColor"));
     }
 }

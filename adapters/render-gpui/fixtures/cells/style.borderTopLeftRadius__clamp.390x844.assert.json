@@ -1,0 +1,27 @@
+{
+  "width": 780,
+  "height": 1688,
+  "probes": [
+    {
+      "type": "cornerRadius",
+      "node": "node:target",
+      "corner": "topLeft",
+      "radius": {
+        "kind": "clamp",
+        "min": {
+          "value": 16,
+          "unit": "px"
+        },
+        "preferred": {
+          "value": 24,
+          "unit": "px"
+        },
+        "max": {
+          "value": 32,
+          "unit": "px"
+        }
+      },
+      "fill": "#123456"
+    }
+  ]
+}

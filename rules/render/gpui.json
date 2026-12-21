@@ -545,8 +545,10 @@
     },
     {
       "cell": "style.borderBottomColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomColor independently and paints heterogeneous per-side borders",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomColor=color"
     },
     {
       "cell": "style.borderBottomColor=inherit",
@@ -565,8 +567,10 @@
     },
     {
       "cell": "style.borderBottomLeftRadius=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomLeftRadius clamp and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomLeftRadius=clamp"
     },
     {
       "cell": "style.borderBottomLeftRadius=inherit",
@@ -630,8 +634,10 @@
     },
     {
       "cell": "style.borderBottomLeftRadius=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomLeftRadius length:percent and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-percent.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomLeftRadius=length:percent"
     },
     {
       "cell": "style.borderBottomLeftRadius=length:pt",
@@ -640,8 +646,10 @@
     },
     {
       "cell": "style.borderBottomLeftRadius=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomLeftRadius length:px and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomLeftRadius=length:px"
     },
     {
       "cell": "style.borderBottomLeftRadius=length:rem",
@@ -700,8 +708,10 @@
     },
     {
       "cell": "style.borderBottomRightRadius=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomRightRadius clamp and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomRightRadius=clamp"
     },
     {
       "cell": "style.borderBottomRightRadius=inherit",
@@ -765,8 +775,10 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomRightRadius length:percent and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-percent.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomRightRadius=length:percent"
     },
     {
       "cell": "style.borderBottomRightRadius=length:pt",
@@ -775,8 +787,10 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomRightRadius length:px and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomRightRadius=length:px"
     },
     {
       "cell": "style.borderBottomRightRadius=length:rem",
@@ -835,13 +849,17 @@
     },
     {
       "cell": "style.borderBottomStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderBottomStyle: dashed on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomStyle=dashed"
     },
     {
       "cell": "style.borderBottomStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderBottomStyle: dotted on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomStyle=dotted"
     },
     {
       "cell": "style.borderBottomStyle=double",
@@ -855,8 +873,10 @@
     },
     {
       "cell": "style.borderBottomStyle=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderBottomStyle: hidden on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomStyle=hidden"
     },
     {
       "cell": "style.borderBottomStyle=inherit",
@@ -870,8 +890,10 @@
     },
     {
       "cell": "style.borderBottomStyle=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderBottomStyle: none on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomStyle=none"
     },
     {
       "cell": "style.borderBottomStyle=outset",
@@ -885,8 +907,10 @@
     },
     {
       "cell": "style.borderBottomStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderBottomStyle: solid on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomStyle=solid"
     },
     {
       "cell": "style.borderBottomStyle=token",
@@ -900,8 +924,10 @@
     },
     {
       "cell": "style.borderBottomWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomWidth clamp and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomWidth=clamp"
     },
     {
       "cell": "style.borderBottomWidth=inherit",
@@ -975,13 +1001,17 @@
     },
     {
       "cell": "style.borderBottomWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomWidth length:px and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomWidth=length:px"
     },
     {
       "cell": "style.borderBottomWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderBottomWidth length:rem and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderBottomWidth=length:rem"
     },
     {
       "cell": "style.borderBottomWidth=length:rlh",
@@ -1082,8 +1112,10 @@
     },
     {
       "cell": "style.borderLeftColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderLeftColor independently and paints heterogeneous per-side borders",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftColor=color"
     },
     {
       "cell": "style.borderLeftColor=inherit",
@@ -1102,13 +1134,17 @@
     },
     {
       "cell": "style.borderLeftStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderLeftStyle: dashed on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftStyle=dashed"
     },
     {
       "cell": "style.borderLeftStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderLeftStyle: dotted on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftStyle=dotted"
     },
     {
       "cell": "style.borderLeftStyle=double",
@@ -1122,8 +1158,10 @@
     },
     {
       "cell": "style.borderLeftStyle=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderLeftStyle: hidden on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftStyle=hidden"
     },
     {
       "cell": "style.borderLeftStyle=inherit",
@@ -1137,8 +1175,10 @@
     },
     {
       "cell": "style.borderLeftStyle=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderLeftStyle: none on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftStyle=none"
     },
     {
       "cell": "style.borderLeftStyle=outset",
@@ -1152,8 +1192,10 @@
     },
     {
       "cell": "style.borderLeftStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderLeftStyle: solid on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftStyle=solid"
     },
     {
       "cell": "style.borderLeftStyle=token",
@@ -1167,8 +1209,10 @@
     },
     {
       "cell": "style.borderLeftWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderLeftWidth clamp and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftWidth=clamp"
     },
     {
       "cell": "style.borderLeftWidth=inherit",
@@ -1242,13 +1286,17 @@
     },
     {
       "cell": "style.borderLeftWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderLeftWidth length:px and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftWidth=length:px"
     },
     {
       "cell": "style.borderLeftWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderLeftWidth length:rem and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderLeftWidth=length:rem"
     },
     {
       "cell": "style.borderLeftWidth=length:rlh",
@@ -1471,8 +1519,10 @@
     },
     {
       "cell": "style.borderRightColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderRightColor independently and paints heterogeneous per-side borders",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightColor=color"
     },
     {
       "cell": "style.borderRightColor=inherit",
@@ -1491,13 +1541,17 @@
     },
     {
       "cell": "style.borderRightStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderRightStyle: dashed on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightStyle=dashed"
     },
     {
       "cell": "style.borderRightStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderRightStyle: dotted on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightStyle=dotted"
     },
     {
       "cell": "style.borderRightStyle=double",
@@ -1511,8 +1565,10 @@
     },
     {
       "cell": "style.borderRightStyle=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderRightStyle: hidden on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightStyle=hidden"
     },
     {
       "cell": "style.borderRightStyle=inherit",
@@ -1526,8 +1582,10 @@
     },
     {
       "cell": "style.borderRightStyle=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderRightStyle: none on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightStyle=none"
     },
     {
       "cell": "style.borderRightStyle=outset",
@@ -1541,8 +1599,10 @@
     },
     {
       "cell": "style.borderRightStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderRightStyle: solid on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightStyle=solid"
     },
     {
       "cell": "style.borderRightStyle=token",
@@ -1556,8 +1616,10 @@
     },
     {
       "cell": "style.borderRightWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderRightWidth clamp and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightWidth=clamp"
     },
     {
       "cell": "style.borderRightWidth=inherit",
@@ -1631,13 +1693,17 @@
     },
     {
       "cell": "style.borderRightWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderRightWidth length:px and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightWidth=length:px"
     },
     {
       "cell": "style.borderRightWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderRightWidth length:rem and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderRightWidth=length:rem"
     },
     {
       "cell": "style.borderRightWidth=length:rlh",
@@ -1691,13 +1757,17 @@
     },
     {
       "cell": "style.borderStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints uniform borderStyle: dashed around the shared-layout border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderStyle=dashed"
     },
     {
       "cell": "style.borderStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints uniform borderStyle: dotted around the shared-layout border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderStyle=dotted"
     },
     {
       "cell": "style.borderStyle=double",
@@ -1711,8 +1781,10 @@
     },
     {
       "cell": "style.borderStyle=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints uniform borderStyle: hidden around the shared-layout border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderStyle=hidden"
     },
     {
       "cell": "style.borderStyle=inherit",
@@ -1726,8 +1798,10 @@
     },
     {
       "cell": "style.borderStyle=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints uniform borderStyle: none around the shared-layout border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderStyle=none"
     },
     {
       "cell": "style.borderStyle=outset",
@@ -1741,8 +1815,10 @@
     },
     {
       "cell": "style.borderStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints uniform borderStyle: solid around the shared-layout border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderStyle=solid"
     },
     {
       "cell": "style.borderStyle=token",
@@ -1756,8 +1832,10 @@
     },
     {
       "cell": "style.borderTopColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopColor independently and paints heterogeneous per-side borders",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopColor=color"
     },
     {
       "cell": "style.borderTopColor=inherit",
@@ -1776,8 +1854,10 @@
     },
     {
       "cell": "style.borderTopLeftRadius=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopLeftRadius clamp and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopLeftRadius=clamp"
     },
     {
       "cell": "style.borderTopLeftRadius=inherit",
@@ -1841,8 +1921,10 @@
     },
     {
       "cell": "style.borderTopLeftRadius=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopLeftRadius length:percent and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-percent.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopLeftRadius=length:percent"
     },
     {
       "cell": "style.borderTopLeftRadius=length:pt",
@@ -1851,8 +1933,10 @@
     },
     {
       "cell": "style.borderTopLeftRadius=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopLeftRadius length:px and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopLeftRadius=length:px"
     },
     {
       "cell": "style.borderTopLeftRadius=length:rem",
@@ -1911,8 +1995,10 @@
     },
     {
       "cell": "style.borderTopRightRadius=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopRightRadius clamp and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopRightRadius=clamp"
     },
     {
       "cell": "style.borderTopRightRadius=inherit",
@@ -1976,8 +2062,10 @@
     },
     {
       "cell": "style.borderTopRightRadius=length:percent",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopRightRadius length:percent and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-percent.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopRightRadius=length:percent"
     },
     {
       "cell": "style.borderTopRightRadius=length:pt",
@@ -1986,8 +2074,10 @@
     },
     {
       "cell": "style.borderTopRightRadius=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopRightRadius length:px and rounds only that corner of the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopRightRadius=length:px"
     },
     {
       "cell": "style.borderTopRightRadius=length:rem",
@@ -2046,13 +2136,17 @@
     },
     {
       "cell": "style.borderTopStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderTopStyle: dashed on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopStyle=dashed"
     },
     {
       "cell": "style.borderTopStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderTopStyle: dotted on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopStyle=dotted"
     },
     {
       "cell": "style.borderTopStyle=double",
@@ -2066,8 +2160,10 @@
     },
     {
       "cell": "style.borderTopStyle=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderTopStyle: hidden on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopStyle=hidden"
     },
     {
       "cell": "style.borderTopStyle=inherit",
@@ -2081,8 +2177,10 @@
     },
     {
       "cell": "style.borderTopStyle=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderTopStyle: none on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopStyle=none"
     },
     {
       "cell": "style.borderTopStyle=outset",
@@ -2096,8 +2194,10 @@
     },
     {
       "cell": "style.borderTopStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints borderTopStyle: solid on that border edge",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopStyle=solid"
     },
     {
       "cell": "style.borderTopStyle=token",
@@ -2111,8 +2211,10 @@
     },
     {
       "cell": "style.borderTopWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopWidth clamp and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopWidth=clamp"
     },
     {
       "cell": "style.borderTopWidth=inherit",
@@ -2186,13 +2288,17 @@
     },
     {
       "cell": "style.borderTopWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopWidth length:px and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopWidth=length:px"
     },
     {
       "cell": "style.borderTopWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves borderTopWidth length:rem and paints that border side at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.borderTopWidth=length:rem"
     },
     {
       "cell": "style.borderTopWidth=length:rlh",
@@ -7382,8 +7488,10 @@
     },
     {
       "cell": "style.outlineColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints outlineColor outside the border box without affecting shared layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineColor=color"
     },
     {
       "cell": "style.outlineColor=inherit",
@@ -7402,8 +7510,10 @@
     },
     {
       "cell": "style.outlineOffset=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves outlineOffset clamp and offsets the outline outside the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineOffset__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineOffset=clamp"
     },
     {
       "cell": "style.outlineOffset=inherit",
@@ -7502,13 +7612,17 @@
     },
     {
       "cell": "style.outlineOffset=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves outlineOffset length:px and offsets the outline outside the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineOffset=length:px"
     },
     {
       "cell": "style.outlineOffset=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves outlineOffset length:rem and offsets the outline outside the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineOffset=length:rem"
     },
     {
       "cell": "style.outlineOffset=length:rlh",
@@ -7562,13 +7676,17 @@
     },
     {
       "cell": "style.outlineStyle=dashed",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints outlineStyle: dashed outside the border box without affecting shared layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dashed.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineStyle=dashed"
     },
     {
       "cell": "style.outlineStyle=dotted",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints outlineStyle: dotted outside the border box without affecting shared layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dotted.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineStyle=dotted"
     },
     {
       "cell": "style.outlineStyle=double",
@@ -7592,8 +7710,10 @@
     },
     {
       "cell": "style.outlineStyle=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints outlineStyle: none outside the border box without affecting shared layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineStyle=none"
     },
     {
       "cell": "style.outlineStyle=outset",
@@ -7607,8 +7727,10 @@
     },
     {
       "cell": "style.outlineStyle=solid",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints outlineStyle: solid outside the border box without affecting shared layout",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__solid.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineStyle=solid"
     },
     {
       "cell": "style.outlineStyle=token",
@@ -7622,8 +7744,10 @@
     },
     {
       "cell": "style.outlineWidth=clamp",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves outlineWidth clamp and paints the outline outside the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineWidth__clamp.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineWidth=clamp"
     },
     {
       "cell": "style.outlineWidth=inherit",
@@ -7722,13 +7846,17 @@
     },
     {
       "cell": "style.outlineWidth=length:px",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves outlineWidth length:px and paints the outline outside the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineWidth=length:px"
     },
     {
       "cell": "style.outlineWidth=length:rem",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer resolves outlineWidth length:rem and paints the outline outside the border box",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-rem.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.outlineWidth=length:rem"
     },
     {
       "cell": "style.outlineWidth=length:rlh",
@@ -7817,13 +7945,17 @@
     },
     {
       "cell": "style.overflowX=clip",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer clips child content at the padding box along the x axis for overflowX: clip",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowX__clip.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowX=clip"
     },
     {
       "cell": "style.overflowX=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer clips child content at the padding box along the x axis for overflowX: hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowX__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowX=hidden"
     },
     {
       "cell": "style.overflowX=inherit",
@@ -7847,8 +7979,10 @@
     },
     {
       "cell": "style.overflowX=visible",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer leaves child content unclipped along the x axis for overflowX: visible",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowX__visible.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowX=visible"
     },
     {
       "cell": "style.overflowY=auto",
@@ -7857,13 +7991,17 @@
     },
     {
       "cell": "style.overflowY=clip",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer clips child content at the padding box along the y axis for overflowY: clip",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowY__clip.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowY=clip"
     },
     {
       "cell": "style.overflowY=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer clips child content at the padding box along the y axis for overflowY: hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowY__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowY=hidden"
     },
     {
       "cell": "style.overflowY=inherit",
@@ -7887,8 +8025,10 @@
     },
     {
       "cell": "style.overflowY=visible",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer leaves child content unclipped along the y axis for overflowY: visible",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowY__visible.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.overflowY=visible"
     },
     {
       "cell": "style.paddingBottom=clamp",
@@ -10349,8 +10489,10 @@
     },
     {
       "cell": "style.textDecorationColor=color",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints textDecorationColor independently of glyph color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationColor=color"
     },
     {
       "cell": "style.textDecorationColor=inherit",
@@ -10374,18 +10516,24 @@
     },
     {
       "cell": "style.textDecorationLine=line-through",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints textDecorationLine: line-through across shaped text fragments",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=line-through"
     },
     {
       "cell": "style.textDecorationLine=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints textDecorationLine: none across shaped text fragments",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=none"
     },
     {
       "cell": "style.textDecorationLine=overline",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints textDecorationLine: overline across shaped text fragments",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=overline"
     },
     {
       "cell": "style.textDecorationLine=token",
@@ -10394,8 +10542,10 @@
     },
     {
       "cell": "style.textDecorationLine=underline",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints textDecorationLine: underline across shaped text fragments",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textDecorationLine=underline"
     },
     {
       "cell": "style.textDecorationLine=unresolved",
@@ -10639,8 +10789,10 @@
     },
     {
       "cell": "style.textTransform=capitalize",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies textTransform: capitalize before text measurement and the renderer paints the transformed glyphs",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__capitalize.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textTransform=capitalize"
     },
     {
       "cell": "style.textTransform=inherit",
@@ -10649,13 +10801,17 @@
     },
     {
       "cell": "style.textTransform=lowercase",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies textTransform: lowercase before text measurement and the renderer paints the transformed glyphs",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__lowercase.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textTransform=lowercase"
     },
     {
       "cell": "style.textTransform=none",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies textTransform: none before text measurement and the renderer paints the transformed glyphs",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__none.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textTransform=none"
     },
     {
       "cell": "style.textTransform=token",
@@ -10669,8 +10825,10 @@
     },
     {
       "cell": "style.textTransform=uppercase",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "shared dui-layout applies textTransform: uppercase before text measurement and the renderer paints the transformed glyphs",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__uppercase.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textTransform=uppercase"
     },
     {
       "cell": "style.textUnderlineOffset=auto",
@@ -11774,13 +11932,17 @@
     },
     {
       "cell": "style.visibility=collapse",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer suppresses paint for visibility: collapse while preserving shared-layout geometry and allowing visibility: visible descendants to paint",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.visibility__collapse.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.visibility=collapse"
     },
     {
       "cell": "style.visibility=hidden",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer suppresses paint for visibility: hidden while preserving shared-layout geometry and allowing visibility: visible descendants to paint",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.visibility__hidden.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.visibility=hidden"
     },
     {
       "cell": "style.visibility=inherit",
@@ -11799,8 +11961,10 @@
     },
     {
       "cell": "style.visibility=visible",
-      "status": "unsupported",
-      "reason": "not-implemented"
+      "status": "supported",
+      "mapping": "the renderer paints elements with visibility: visible at shared-layout geometry",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.visibility__visible.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.visibility=visible"
     },
     {
       "cell": "style.whiteSpace=break-spaces",

@@ -1,0 +1,15 @@
+{
+  "width": 780,
+  "height": 1688,
+  "probes": [
+    {
+      "type": "overflowClip",
+      "container": "node:container",
+      "child": "node:child",
+      "axis": "y",
+      "clipped": false,
+      "containerRgb": "#e2e8f0",
+      "childRgb": "#dc2626"
+    }
+  ]
+}

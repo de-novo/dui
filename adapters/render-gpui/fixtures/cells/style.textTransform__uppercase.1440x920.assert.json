@@ -1,0 +1,12 @@
+{
+  "width": 2880,
+  "height": 1840,
+  "probes": [
+    {
+      "type": "textTransform",
+      "node": "node:target",
+      "expectedText": "HELLO WORLD",
+      "ink": "#123456"
+    }
+  ]
+}

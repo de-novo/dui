@@ -1,0 +1,17 @@
+{
+  "width": 2880,
+  "height": 1840,
+  "probes": [
+    {
+      "type": "cornerRadius",
+      "node": "node:target",
+      "corner": "topRight",
+      "radius": {
+        "kind": "length",
+        "value": 20,
+        "unit": "percent"
+      },
+      "fill": "#123456"
+    }
+  ]
+}

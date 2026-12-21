@@ -1,5 +1,5 @@
 {
-  "count": 377,
+  "count": 459,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -3321,6 +3321,744 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRadius__clamp.1440x920.assert.json"
       },
       "mapping": "the renderer resolves uniform border radii and paints rounded or elliptical border-box geometry"
+    },
+    {
+      "cell": "style.visibility=visible",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.visibility__visible.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.visibility__visible.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.visibility__visible.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints elements with visibility: visible at shared-layout geometry"
+    },
+    {
+      "cell": "style.visibility=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.visibility__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.visibility__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.visibility__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer suppresses paint for visibility: hidden while preserving shared-layout geometry and allowing visibility: visible descendants to paint"
+    },
+    {
+      "cell": "style.visibility=collapse",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.visibility__collapse.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.visibility__collapse.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.visibility__collapse.1440x920.assert.json"
+      },
+      "mapping": "the renderer suppresses paint for visibility: collapse while preserving shared-layout geometry and allowing visibility: visible descendants to paint"
+    },
+    {
+      "cell": "style.borderTopColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopColor__color.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopColor independently and paints heterogeneous per-side borders"
+    },
+    {
+      "cell": "style.borderTopWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopWidth length:px and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderTopWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopWidth length:rem and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderTopWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopWidth clamp and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderTopStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderTopStyle: solid on that border edge"
+    },
+    {
+      "cell": "style.borderTopStyle=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderTopStyle: none on that border edge"
+    },
+    {
+      "cell": "style.borderTopStyle=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderTopStyle: hidden on that border edge"
+    },
+    {
+      "cell": "style.borderTopStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderTopStyle: dashed on that border edge"
+    },
+    {
+      "cell": "style.borderTopStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderTopStyle: dotted on that border edge"
+    },
+    {
+      "cell": "style.borderRightColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightColor__color.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderRightColor independently and paints heterogeneous per-side borders"
+    },
+    {
+      "cell": "style.borderRightWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderRightWidth length:px and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderRightWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderRightWidth length:rem and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderRightWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderRightWidth clamp and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderRightStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderRightStyle: solid on that border edge"
+    },
+    {
+      "cell": "style.borderRightStyle=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderRightStyle: none on that border edge"
+    },
+    {
+      "cell": "style.borderRightStyle=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderRightStyle: hidden on that border edge"
+    },
+    {
+      "cell": "style.borderRightStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderRightStyle: dashed on that border edge"
+    },
+    {
+      "cell": "style.borderRightStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderRightStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderRightStyle: dotted on that border edge"
+    },
+    {
+      "cell": "style.borderBottomColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomColor__color.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomColor independently and paints heterogeneous per-side borders"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomWidth length:px and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomWidth length:rem and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderBottomWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomWidth clamp and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderBottomStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderBottomStyle: solid on that border edge"
+    },
+    {
+      "cell": "style.borderBottomStyle=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderBottomStyle: none on that border edge"
+    },
+    {
+      "cell": "style.borderBottomStyle=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderBottomStyle: hidden on that border edge"
+    },
+    {
+      "cell": "style.borderBottomStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderBottomStyle: dashed on that border edge"
+    },
+    {
+      "cell": "style.borderBottomStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderBottomStyle: dotted on that border edge"
+    },
+    {
+      "cell": "style.borderLeftColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftColor__color.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderLeftColor independently and paints heterogeneous per-side borders"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderLeftWidth length:px and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderLeftWidth length:rem and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderLeftWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderLeftWidth clamp and paints that border side at shared-layout geometry"
+    },
+    {
+      "cell": "style.borderLeftStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderLeftStyle: solid on that border edge"
+    },
+    {
+      "cell": "style.borderLeftStyle=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderLeftStyle: none on that border edge"
+    },
+    {
+      "cell": "style.borderLeftStyle=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderLeftStyle: hidden on that border edge"
+    },
+    {
+      "cell": "style.borderLeftStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderLeftStyle: dashed on that border edge"
+    },
+    {
+      "cell": "style.borderLeftStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderLeftStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints borderLeftStyle: dotted on that border edge"
+    },
+    {
+      "cell": "style.borderStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints uniform borderStyle: solid around the shared-layout border box"
+    },
+    {
+      "cell": "style.borderStyle=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderStyle__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderStyle__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints uniform borderStyle: none around the shared-layout border box"
+    },
+    {
+      "cell": "style.borderStyle=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderStyle__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderStyle__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints uniform borderStyle: hidden around the shared-layout border box"
+    },
+    {
+      "cell": "style.borderStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints uniform borderStyle: dashed around the shared-layout border box"
+    },
+    {
+      "cell": "style.borderStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints uniform borderStyle: dotted around the shared-layout border box"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopLeftRadius length:px and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__length-percent.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopLeftRadius length:percent and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopLeftRadius__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopLeftRadius clamp and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopRightRadius length:px and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__length-percent.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopRightRadius length:percent and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderTopRightRadius=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderTopRightRadius__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderTopRightRadius clamp and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomRightRadius length:px and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__length-percent.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomRightRadius length:percent and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomRightRadius__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomRightRadius clamp and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomLeftRadius length:px and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:percent",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-percent.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-percent.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__length-percent.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomLeftRadius length:percent and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.borderBottomLeftRadius__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves borderBottomLeftRadius clamp and rounds only that corner of the border box"
+    },
+    {
+      "cell": "style.outlineStyle=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineStyle__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineStyle__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints outlineStyle: none outside the border box without affecting shared layout"
+    },
+    {
+      "cell": "style.outlineStyle=solid",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__solid.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineStyle__solid.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineStyle__solid.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints outlineStyle: solid outside the border box without affecting shared layout"
+    },
+    {
+      "cell": "style.outlineStyle=dashed",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dashed.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dashed.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dashed.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints outlineStyle: dashed outside the border box without affecting shared layout"
+    },
+    {
+      "cell": "style.outlineStyle=dotted",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dotted.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dotted.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineStyle__dotted.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints outlineStyle: dotted outside the border box without affecting shared layout"
+    },
+    {
+      "cell": "style.outlineColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineColor__color.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints outlineColor outside the border box without affecting shared layout"
+    },
+    {
+      "cell": "style.outlineWidth=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves outlineWidth length:px and paints the outline outside the border box"
+    },
+    {
+      "cell": "style.outlineWidth=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineWidth__length-rem.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves outlineWidth length:rem and paints the outline outside the border box"
+    },
+    {
+      "cell": "style.outlineWidth=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineWidth__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineWidth__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineWidth__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves outlineWidth clamp and paints the outline outside the border box"
+    },
+    {
+      "cell": "style.outlineOffset=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-px.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves outlineOffset length:px and offsets the outline outside the border box"
+    },
+    {
+      "cell": "style.outlineOffset=length:rem",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-rem.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-rem.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineOffset__length-rem.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves outlineOffset length:rem and offsets the outline outside the border box"
+    },
+    {
+      "cell": "style.outlineOffset=clamp",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.outlineOffset__clamp.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.outlineOffset__clamp.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.outlineOffset__clamp.1440x920.assert.json"
+      },
+      "mapping": "the renderer resolves outlineOffset clamp and offsets the outline outside the border box"
+    },
+    {
+      "cell": "style.textTransform=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textTransform__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textTransform__none.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies textTransform: none before text measurement and the renderer paints the transformed glyphs"
+    },
+    {
+      "cell": "style.textTransform=uppercase",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__uppercase.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textTransform__uppercase.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textTransform__uppercase.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies textTransform: uppercase before text measurement and the renderer paints the transformed glyphs"
+    },
+    {
+      "cell": "style.textTransform=lowercase",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__lowercase.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textTransform__lowercase.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textTransform__lowercase.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies textTransform: lowercase before text measurement and the renderer paints the transformed glyphs"
+    },
+    {
+      "cell": "style.textTransform=capitalize",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textTransform__capitalize.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textTransform__capitalize.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textTransform__capitalize.1440x920.assert.json"
+      },
+      "mapping": "shared dui-layout applies textTransform: capitalize before text measurement and the renderer paints the transformed glyphs"
+    },
+    {
+      "cell": "style.textDecorationLine=none",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__none.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__none.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__none.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints textDecorationLine: none across shaped text fragments"
+    },
+    {
+      "cell": "style.textDecorationLine=underline",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__underline.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints textDecorationLine: underline across shaped text fragments"
+    },
+    {
+      "cell": "style.textDecorationLine=line-through",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__line-through.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints textDecorationLine: line-through across shaped text fragments"
+    },
+    {
+      "cell": "style.textDecorationLine=overline",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationLine__overline.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints textDecorationLine: overline across shaped text fragments"
+    },
+    {
+      "cell": "style.textDecorationColor=color",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textDecorationColor__color.1440x920.assert.json"
+      },
+      "mapping": "the renderer paints textDecorationColor independently of glyph color"
+    },
+    {
+      "cell": "style.overflowX=visible",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowX__visible.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowX__visible.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowX__visible.1440x920.assert.json"
+      },
+      "mapping": "the renderer leaves child content unclipped along the x axis for overflowX: visible"
+    },
+    {
+      "cell": "style.overflowX=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowX__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowX__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowX__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer clips child content at the padding box along the x axis for overflowX: hidden"
+    },
+    {
+      "cell": "style.overflowX=clip",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowX__clip.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowX__clip.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowX__clip.1440x920.assert.json"
+      },
+      "mapping": "the renderer clips child content at the padding box along the x axis for overflowX: clip"
+    },
+    {
+      "cell": "style.overflowY=visible",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowY__visible.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowY__visible.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowY__visible.1440x920.assert.json"
+      },
+      "mapping": "the renderer leaves child content unclipped along the y axis for overflowY: visible"
+    },
+    {
+      "cell": "style.overflowY=hidden",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowY__hidden.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowY__hidden.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowY__hidden.1440x920.assert.json"
+      },
+      "mapping": "the renderer clips child content at the padding box along the y axis for overflowY: hidden"
+    },
+    {
+      "cell": "style.overflowY=clip",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.overflowY__clip.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.overflowY__clip.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.overflowY__clip.1440x920.assert.json"
+      },
+      "mapping": "the renderer clips child content at the padding box along the y axis for overflowY: clip"
     },
     {
       "cell": "style.lineHeight=length:px",

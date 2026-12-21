@@ -1,0 +1,23 @@
+{
+  "width": 780,
+  "height": 1688,
+  "probes": [
+    {
+      "type": "outlineRing",
+      "node": "node:target",
+      "style": "dashed",
+      "width": {
+        "kind": "length",
+        "value": 6,
+        "unit": "px"
+      },
+      "offset": {
+        "kind": "length",
+        "value": 4,
+        "unit": "px"
+      },
+      "outline": "#dc2626",
+      "fill": "#2563eb"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "width": 2880,
+  "height": 1840,
+  "probes": [
+    {
+      "type": "borderSides",
+      "node": "node:target",
+      "sides": {
+        "top": "#123456",
+        "right": "#123456",
+        "bottom": "#123456",
+        "left": "#dc2626"
+      },
+      "fill": "#2563eb"
+    }
+  ]
+}

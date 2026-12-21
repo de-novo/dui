@@ -49,6 +49,57 @@ export function assertCapture(imagePath, assertionPath) {
     }
     if (checked === 0) failures.push(`region ${index} checked zero pixels`);
   }
+  for (const [index, scan] of (assertion.scans ?? []).entries()) {
+    const x0 = Math.max(0, Math.round(scan.x));
+    const y0 = Math.max(0, Math.round(scan.y));
+    const x1 = Math.min(png.width, Math.round(scan.x + scan.width));
+    const y1 = Math.min(png.height, Math.round(scan.y + scan.height));
+    if (x1 <= x0 || y1 <= y0) {
+      failures.push(`scan ${index} (${scan.label ?? "unnamed"}) checked zero pixels`);
+      continue;
+    }
+    const minChecks = (scan.minMatches ?? []).map((item) => ({
+      ...item,
+      expected: parseHex(item.rgb),
+      tolerance: item.tolerance ?? 6,
+      count: 0,
+    }));
+    const maxChecks = (scan.maxMatches ?? []).map((item) => ({
+      ...item,
+      expected: parseHex(item.rgb),
+      tolerance: item.tolerance ?? 6,
+      count: 0,
+    }));
+    for (let y = y0; y < y1; y += 1) {
+      for (let x = x0; x < x1; x += 1) {
+        const actual = pixelAt(png, x, y);
+        for (const check of minChecks) {
+          if (actual.every((c, i) => Math.abs(c - check.expected[i]) <= check.tolerance)) {
+            check.count += 1;
+          }
+        }
+        for (const check of maxChecks) {
+          if (actual.every((c, i) => Math.abs(c - check.expected[i]) <= check.tolerance)) {
+            check.count += 1;
+          }
+        }
+      }
+    }
+    for (const check of minChecks) {
+      if (check.count < check.min) {
+        failures.push(
+          `scan ${index} (${scan.label ?? "unnamed"}) at ${x0},${y0} ${x1 - x0}x${y1 - y0}: expected >= ${check.min} pixels matching ${check.rgb}, got ${check.count}`,
+        );
+      }
+    }
+    for (const check of maxChecks) {
+      if (check.count > check.max) {
+        failures.push(
+          `scan ${index} (${scan.label ?? "unnamed"}) at ${x0},${y0} ${x1 - x0}x${y1 - y0}: expected <= ${check.max} pixels matching ${check.rgb}, got ${check.count}`,
+        );
+      }
+    }
+  }
   return failures;
 }
 

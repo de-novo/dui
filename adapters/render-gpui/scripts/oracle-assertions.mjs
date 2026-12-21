@@ -245,6 +245,329 @@ function dedupeSamples(samples) {
   return [...byPoint.values()];
 }
 
+function borderSidesSamples(box, sides, fillRgb, outsideRgb = "#ffffff") {
+  const { x, y, width, height } = box;
+  const border = box.border ?? { left: 0, top: 0, right: 0, bottom: 0 };
+  const cx = x + width / 2;
+  const cy = y + height / 2;
+  const samples = [];
+  if (sides.left && border.left > 0) {
+    samples.push(
+      sample(x - 0.5, cy, outsideRgb),
+      sample(x, cy, sides.left),
+      sample(x + border.left - 0.5, cy, sides.left),
+      sample(x + border.left, cy, fillRgb),
+    );
+  } else {
+    samples.push(sample(x - 0.5, cy, outsideRgb), sample(x, cy, fillRgb));
+  }
+  if (sides.right && border.right > 0) {
+    samples.push(
+      sample(x + width - border.right - 0.5, cy, fillRgb),
+      sample(x + width - border.right, cy, sides.right),
+      sample(x + width - 0.5, cy, sides.right),
+      sample(x + width, cy, outsideRgb),
+    );
+  } else {
+    samples.push(sample(x + width - 0.5, cy, fillRgb), sample(x + width, cy, outsideRgb));
+  }
+  if (sides.top && border.top > 0) {
+    samples.push(
+      sample(cx, y - 0.5, outsideRgb),
+      sample(cx, y, sides.top),
+      sample(cx, y + border.top - 0.5, sides.top),
+      sample(cx, y + border.top, fillRgb),
+    );
+  } else {
+    samples.push(sample(cx, y - 0.5, outsideRgb), sample(cx, y, fillRgb));
+  }
+  if (sides.bottom && border.bottom > 0) {
+    samples.push(
+      sample(cx, y + height - border.bottom - 0.5, fillRgb),
+      sample(cx, y + height - border.bottom, sides.bottom),
+      sample(cx, y + height - 0.5, sides.bottom),
+      sample(cx, y + height, outsideRgb),
+    );
+  } else {
+    samples.push(sample(cx, y + height - 0.5, fillRgb), sample(cx, y + height, outsideRgb));
+  }
+  return samples;
+}
+
+function cornerRadiusSamples(box, corner, radius, fillRgb) {
+  const scale = Math.min(
+    1,
+    radius.horizontal > 0 ? box.width / radius.horizontal : 1,
+    radius.vertical > 0 ? box.height / radius.vertical : 1,
+  );
+  const horizontal = radius.horizontal * scale;
+  const vertical = radius.vertical * scale;
+  const { x, y, width, height } = box;
+  const samples = [...exactRectSamples(x, y, width, height, fillRgb)];
+  const corners = {
+    topLeft: { cx: x, cy: y, ix: 1, iy: 1 },
+    topRight: { cx: x + width, cy: y, ix: -1, iy: 1 },
+    bottomRight: { cx: x + width, cy: y + height, ix: -1, iy: -1 },
+    bottomLeft: { cx: x, cy: y + height, ix: 1, iy: -1 },
+  };
+  for (const [name, c] of Object.entries(corners)) {
+    if (name === corner && horizontal > 0 && vertical > 0) {
+      samples.push(
+        sample(c.cx + c.ix * horizontal * 0.1, c.cy + c.iy * vertical * 0.1, "#ffffff"),
+        sample(c.cx + c.ix * horizontal * 0.4, c.cy + c.iy * vertical * 0.4, fillRgb),
+        ...ellipticalCornerSamples(c.cx, c.cy, horizontal, vertical, c.ix, c.iy, fillRgb),
+      );
+    } else {
+      samples.push(sample(c.cx + c.ix * 1.5, c.cy + c.iy * 1.5, fillRgb));
+    }
+  }
+  return samples;
+}
+
+function strokeBandScan(box, side, strokeRgb, gapRgb, bandThickness) {
+  const border = box.border ?? { left: 0, top: 0, right: 0, bottom: 0 };
+  const w = bandThickness ?? border[side];
+  const inset = Math.max(w + 4, 12);
+  if (side === "top") {
+    return {
+      label: `border-${side}-pattern`,
+      x: (box.x + inset) * SCALE,
+      y: (box.y + w / 2 - 0.5) * SCALE,
+      width: (box.width - inset * 2) * SCALE,
+      height: Math.max(2, SCALE),
+      minMatches: [
+        { rgb: strokeRgb, min: 10 },
+        { rgb: gapRgb, min: 10 },
+      ],
+    };
+  }
+  if (side === "bottom") {
+    return {
+      label: `border-${side}-pattern`,
+      x: (box.x + inset) * SCALE,
+      y: (box.y + box.height - w / 2 - 0.5) * SCALE,
+      width: (box.width - inset * 2) * SCALE,
+      height: Math.max(2, SCALE),
+      minMatches: [
+        { rgb: strokeRgb, min: 10 },
+        { rgb: gapRgb, min: 10 },
+      ],
+    };
+  }
+  if (side === "left") {
+    return {
+      label: `border-${side}-pattern`,
+      x: (box.x + w / 2 - 0.5) * SCALE,
+      y: (box.y + inset) * SCALE,
+      width: Math.max(2, SCALE),
+      height: (box.height - inset * 2) * SCALE,
+      minMatches: [
+        { rgb: strokeRgb, min: 10 },
+        { rgb: gapRgb, min: 10 },
+      ],
+    };
+  }
+  return {
+    label: `border-${side}-pattern`,
+    x: (box.x + box.width - w / 2 - 0.5) * SCALE,
+    y: (box.y + inset) * SCALE,
+    width: Math.max(2, SCALE),
+    height: (box.height - inset * 2) * SCALE,
+    minMatches: [
+      { rgb: strokeRgb, min: 10 },
+      { rgb: gapRgb, min: 10 },
+    ],
+  };
+}
+
+function outlineRingProbeResult(box, probe, viewport) {
+  const outsideRgb = probe.outside ?? "#ffffff";
+  const width = probe.width ? lengthPixels(probe.width, viewport) : 3;
+  const offset = probe.offset ? lengthPixels(probe.offset, viewport) : 0;
+  const { x, y, width: bw, height: bh } = box;
+  const cx = x + bw / 2;
+  const cy = y + bh / 2;
+  const samples = [];
+  const scans = [];
+  if (probe.style === "none") {
+    samples.push(
+      ...exactRectSamples(x, y, bw, bh, probe.fill, outsideRgb),
+      sample(x - offset - width / 2, cy, outsideRgb),
+      sample(x + bw + offset + width / 2, cy, outsideRgb),
+      sample(cx, y - offset - width / 2, outsideRgb),
+      sample(cx, y + bh + offset + width / 2, outsideRgb),
+    );
+    return { samples, scans };
+  }
+  const expansion = width + offset;
+  const ox = x - expansion;
+  const oy = y - expansion;
+  const ow = bw + expansion * 2;
+  const oh = bh + expansion * 2;
+  samples.push(sample(cx, cy, probe.fill));
+  if (offset >= 2) {
+    samples.push(
+      ...exactRectSamples(x, y, bw, bh, probe.fill, outsideRgb),
+      sample(x - offset / 2, cy, outsideRgb),
+      sample(x + bw + offset / 2, cy, outsideRgb),
+      sample(cx, y - offset / 2, outsideRgb),
+      sample(cx, y + bh + offset / 2, outsideRgb),
+    );
+  } else {
+    samples.push(
+      sample(x + 1, cy, probe.fill),
+      sample(x + bw - 1.5, cy, probe.fill),
+      sample(cx, y + 1, probe.fill),
+      sample(cx, y + bh - 1.5, probe.fill),
+    );
+  }
+  if (probe.style === "dashed" || probe.style === "dotted") {
+    scans.push(
+      strokeBandScan(
+        { x: ox, y: oy, width: ow, height: oh, border: { top: width, right: width, bottom: width, left: width } },
+        "top",
+        probe.outline,
+        outsideRgb,
+        width,
+      ),
+    );
+    samples.push(
+      sample(ox - 1, cy, outsideRgb),
+      sample(ox + ow + 1, cy, outsideRgb),
+      sample(cx, oy - 1, outsideRgb),
+      sample(cx, oy + oh + 1, outsideRgb),
+    );
+  } else {
+    const gapRgb = offset > 0 ? outsideRgb : probe.fill;
+    samples.push(
+      sample(ox - 0.5, cy, outsideRgb),
+      sample(ox, cy, probe.outline),
+      sample(ox + width - 0.5, cy, probe.outline),
+      sample(ox + width, cy, gapRgb),
+      sample(ox + ow - width - 0.5, cy, gapRgb),
+      sample(ox + ow - width, cy, probe.outline),
+      sample(ox + ow - 0.5, cy, probe.outline),
+      sample(ox + ow, cy, outsideRgb),
+      sample(cx, oy - 0.5, outsideRgb),
+      sample(cx, oy, probe.outline),
+      sample(cx, oy + width - 0.5, probe.outline),
+      sample(cx, oy + width, gapRgb),
+      sample(cx, oy + oh - width - 0.5, gapRgb),
+      sample(cx, oy + oh - width, probe.outline),
+      sample(cx, oy + oh - 0.5, probe.outline),
+      sample(cx, oy + oh, outsideRgb),
+    );
+  }
+  return { samples, scans };
+}
+
+function overflowClipSamples(container, child, probe) {
+  const outsideRgb = probe.outsideRgb ?? "#ffffff";
+  const samples = [];
+  if (probe.axis === "x") {
+    const cy = container.y + Math.min(container.height, child.height) / 2;
+    const right = container.x + container.width;
+    const overflowX = right + (child.x + child.width - right) / 2;
+    samples.push(
+      sample(container.x + 8, cy, probe.childRgb),
+      sample(right - 1, cy, probe.childRgb),
+      sample(right + 1, cy, probe.clipped ? outsideRgb : probe.childRgb),
+      sample(overflowX, cy, probe.clipped ? outsideRgb : probe.childRgb),
+    );
+  } else {
+    const cx = container.x + Math.min(container.width, child.width) / 2;
+    const bottom = container.y + container.height;
+    const overflowY = bottom + (child.y + child.height - bottom) / 2;
+    samples.push(
+      sample(cx, container.y + 8, probe.childRgb),
+      sample(cx, bottom - 1, probe.childRgb),
+      sample(cx, bottom + 1, probe.clipped ? outsideRgb : probe.childRgb),
+      sample(cx, overflowY, probe.clipped ? outsideRgb : probe.childRgb),
+    );
+  }
+  return samples;
+}
+
+function textDecorationScans(box, probe) {
+  const fragment = (box.textLines ?? [])[0];
+  if (!fragment) throw new Error(`shared-layout evidence has no textLines for ${box.id}`);
+  const x = box.x + fragment.x;
+  const baseline = box.y + fragment.baseline;
+  const top = box.y + fragment.y;
+  const gapX = x + fragment.width * 0.25;
+  const gapW = Math.max(12, fragment.width * 0.5);
+  const targetRgb = probe.decorationRgb;
+  const scans = [];
+  if (probe.line === "none") {
+    scans.push({
+      label: "decoration-none-gap",
+      x: gapX * SCALE,
+      y: (top - 2) * SCALE,
+      width: gapW * SCALE,
+      height: (baseline - top + 14) * SCALE,
+      maxMatches: [{ rgb: targetRgb, max: 0, tolerance: 24 }],
+    });
+  } else if (probe.line === "underline") {
+    scans.push(
+      {
+        label: "decoration-underline-hit",
+        x: gapX * SCALE,
+        y: (baseline + 0.5) * SCALE,
+        width: gapW * SCALE,
+        height: 10 * SCALE,
+        minMatches: [{ rgb: targetRgb, min: 16, tolerance: 40 }],
+      },
+      {
+        label: "decoration-underline-no-strike",
+        x: gapX * SCALE,
+        y: (baseline - 16) * SCALE,
+        width: gapW * SCALE,
+        height: 10 * SCALE,
+        maxMatches: [{ rgb: targetRgb, max: 0, tolerance: 24 }],
+      },
+    );
+  } else if (probe.line === "line-through") {
+    scans.push(
+      {
+        label: "decoration-strikethrough-hit",
+        x: gapX * SCALE,
+        y: (baseline - 18) * SCALE,
+        width: gapW * SCALE,
+        height: 14 * SCALE,
+        minMatches: [{ rgb: targetRgb, min: 16, tolerance: 40 }],
+      },
+      {
+        label: "decoration-strikethrough-no-underline",
+        x: gapX * SCALE,
+        y: (baseline + 1) * SCALE,
+        width: gapW * SCALE,
+        height: 10 * SCALE,
+        maxMatches: [{ rgb: targetRgb, max: 0, tolerance: 24 }],
+      },
+    );
+  } else if (probe.line === "overline") {
+    scans.push(
+      {
+        label: "decoration-overline-hit",
+        x: gapX * SCALE,
+        y: (top - 2) * SCALE,
+        width: gapW * SCALE,
+        height: 14 * SCALE,
+        minMatches: [{ rgb: targetRgb, min: 16, tolerance: 40 }],
+      },
+      {
+        label: "decoration-overline-no-underline",
+        x: gapX * SCALE,
+        y: (baseline + 1) * SCALE,
+        width: gapW * SCALE,
+        height: 10 * SCALE,
+        maxMatches: [{ rgb: targetRgb, max: 0, tolerance: 24 }],
+      },
+    );
+  }
+  return scans;
+}
+
 export function resolveOracleAssertion(assertion, evidencePath) {
   const spec = typeof assertion === "string" ? JSON.parse(fs.readFileSync(assertion, "utf8")) : assertion;
   if (!spec.probes?.length) return spec;
@@ -256,6 +579,7 @@ export function resolveOracleAssertion(assertion, evidencePath) {
   const viewport = { width: spec.width / SCALE, height: spec.height / SCALE };
   const rects = [];
   const generated = [];
+  const scans = [...(spec.scans ?? [])];
   const boxFor = (node) => {
     const box = boxes.get(node);
     if (!box) throw new Error(`shared-layout evidence has no box for ${node}`);
@@ -292,9 +616,63 @@ export function resolveOracleAssertion(assertion, evidencePath) {
       const box = boxFor(probe.node);
       register(box, probe.fill);
       generated.push(...borderRingSamples(box, probe.border, probe.fill));
+    } else if (probe.type === "borderSides") {
+      const box = boxFor(probe.node);
+      register(box, probe.fill);
+      generated.push(...borderSidesSamples(box, probe.sides, probe.fill, probe.outside ?? "#ffffff"));
     } else if (probe.type === "radius") {
       const box = boxFor(probe.node);
       generated.push(...radiusSamples(box, radiusLengths(probe.radius, viewport, box), probe.fill));
+    } else if (probe.type === "cornerRadius") {
+      const box = boxFor(probe.node);
+      generated.push(
+        ...cornerRadiusSamples(box, probe.corner, radiusLengths(probe.radius, viewport, box), probe.fill),
+      );
+    } else if (probe.type === "strokeBand") {
+      const box = boxFor(probe.node);
+      if (probe.fill) generated.push(sample(box.x + box.width / 2, box.y + box.height / 2, probe.fill));
+      scans.push(strokeBandScan(box, probe.side, probe.stroke, probe.gap ?? "#ffffff"));
+    } else if (probe.type === "outlineRing") {
+      const box = boxFor(probe.node);
+      const res = outlineRingProbeResult(box, probe, viewport);
+      generated.push(...res.samples);
+      scans.push(...res.scans);
+    } else if (probe.type === "overflowClip") {
+      const container = boxFor(probe.container);
+      const child = boxFor(probe.child);
+      generated.push(...overflowClipSamples(container, child, probe));
+    } else if (probe.type === "visibilityBox") {
+      const hidden = boxFor(probe.hiddenNode);
+      const child = boxFor(probe.visibleChild);
+      const after = boxFor(probe.afterNode);
+      const outside = probe.outsideRgb ?? "#ffffff";
+      register(child, probe.visibleRgb);
+      register(after, probe.afterRgb);
+      generated.push(
+        sample(hidden.x + 4, hidden.y + 4, outside),
+        sample(hidden.x + hidden.width - 4, hidden.y + hidden.height - 4, outside),
+        ...exactRectSamples(child.x, child.y, child.width, child.height, probe.visibleRgb, outside),
+        ...exactRectSamples(after.x, after.y, after.width, after.height, probe.afterRgb, outside),
+      );
+    } else if (probe.type === "textDecoration") {
+      const box = boxFor(probe.node);
+      scans.push(...textDecorationScans(box, probe));
+    } else if (probe.type === "textTransform") {
+      const box = boxFor(probe.node);
+      const actualText = (box.textLines ?? []).map((line) => line.text).join("");
+      if (actualText !== probe.expectedText) {
+        throw new Error(
+          `textTransform mismatch for ${probe.node}: expected ${JSON.stringify(probe.expectedText)}, got ${JSON.stringify(actualText)}`,
+        );
+      }
+      scans.push({
+        label: `text-transform-${probe.expectedText}`,
+        x: box.x * SCALE,
+        y: box.y * SCALE,
+        width: Math.max(20, box.width) * SCALE,
+        height: Math.max(20, box.height) * SCALE,
+        minMatches: [{ rgb: probe.ink, min: 20, tolerance: 48 }],
+      });
     } else {
       throw new Error(`unknown oracle assertion probe type ${probe.type}`);
     }
@@ -303,5 +681,6 @@ export function resolveOracleAssertion(assertion, evidencePath) {
     width: spec.width,
     height: spec.height,
     samples: dedupeSamples(pruneCoveredOutsideSamples([...(spec.samples ?? []), ...generated], rects)),
+    ...(scans.length ? { scans } : {}),
   };
 }
