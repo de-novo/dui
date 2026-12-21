@@ -157,7 +157,28 @@ impl Viewer {
         let mut painted = 0;
         let mut unresolved = 0;
         let mut unrenderable = 0;
-        window.with_content_mask(Some(ContentMask { bounds: self.area }), |window| {
+        let canvas = Rect {
+            origin: point(px(0.), px(0.)),
+            size: window.viewport_size(),
+        };
+        window.with_content_mask(Some(ContentMask { bounds: canvas }), |window| {
+            let dot = rgb(if self.dark() { 0x404040 } else { 0xcecece });
+            let step = 20.;
+            let mut y = f32::from(self.camera.origin.y).rem_euclid(step);
+            while y < f32::from(canvas.size.height) {
+                let mut x = f32::from(self.camera.origin.x).rem_euclid(step);
+                while x < f32::from(canvas.size.width) {
+                    window.paint_quad(fill(
+                        Rect {
+                            origin: point(px(x.floor()), px(y.floor())),
+                            size: size(px(1.4), px(1.4)),
+                        },
+                        dot,
+                    ));
+                    x += step;
+                }
+                y += step;
+            }
             for &(a, b) in &self.archive.edges {
                 if let (Some(from), Some(to)) = (rects[a], rects[b]) {
                     edge(from, to, colors.link, window);
@@ -167,16 +188,36 @@ impl Viewer {
                 let Some(rect) = *rect else {
                     continue;
                 };
-                if !rect.dilate(px(20.)).intersects(&self.area) {
+                if !self.camera.frame(rect).intersects(&canvas) {
                     continue;
                 }
                 let card = &self.archive.cards[i];
                 let active = self.selected == Some(i);
                 let border = if active { colors.accent } else { colors.border };
-                window.paint_quad(fill(
-                    rect.dilate(px(if active { 2. } else { 1. })),
-                    rgb(border),
-                ));
+                let shell = self.camera.frame(rect);
+                let radius = (rect.size.width * 0.05).min(px(9.));
+                window.paint_drop_shadows(
+                    shell,
+                    radius.into(),
+                    &[BoxShadow {
+                        color: rgba(if self.dark() { 0x00000050 } else { 0x0000001c }).into(),
+                        offset: point(px(0.), px(4.)),
+                        blur_radius: px(10.),
+                        spread_radius: px(0.),
+                        inset: false,
+                    }],
+                );
+                let surface = if self.dark() {
+                    0x313131
+                } else {
+                    colors.surface
+                };
+                window.paint_quad(
+                    fill(shell, rgb(surface))
+                        .corner_radii(radius)
+                        .border_widths(px(if active { 2. } else { 1. }))
+                        .border_color(rgb(border)),
+                );
                 match &card.frame {
                     Ok(frame) => {
                         painted += 1;
@@ -269,19 +310,21 @@ impl Viewer {
                     .next()
                     .filter(|s| !s.is_empty())
                     .unwrap_or(text);
-                let max = ((self.camera.pitch - 8.) / 7.) as usize;
+                let max = (f32::from(rect.size.width) / 7.) as usize;
                 let label = if text.chars().count() <= max {
                     text
                 } else {
                     short
                 };
-                if max >= 3 && self.camera.label_band >= 15. {
+                if max >= 3 && self.camera.label_band >= 23. && rect.size.width >= px(38.) {
                     let compact = if label.chars().count() > max {
                         format!("{}…", label.chars().take(max - 1).collect::<String>())
                     } else {
                         label.into()
                     };
-                    caption(&compact, rect, colors.text, window, cx);
+                    window.with_content_mask(Some(ContentMask { bounds: shell }), |window| {
+                        caption(&compact, rect, colors.text, window, cx)
+                    });
                 }
             }
         });
@@ -433,6 +476,9 @@ impl Viewer {
             "writableComments": self.writable_comments(),
         });
         if let Some(obj) = status.as_object_mut() {
+            obj.insert("railCompact".into(), json!(self.compact(window)));
+            obj.insert("railWidth".into(), json!(self.rail_width(window)));
+            obj.insert("inspectorOpen".into(), json!(self.inspecting()));
             obj.insert("slotDetails".into(), json!(slot_details));
             obj.insert("lists".into(), json!(list_details));
             obj.insert("savedValueSets".into(), json!(saved_value_sets));

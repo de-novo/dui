@@ -29,8 +29,8 @@
       #tools, #selection {
         position: fixed;
         z-index: 1;
-        right: 20px;
-        top: 10px;
+        right: 10px;
+        top: 8px;
         gap: 8px;
       }
       #tools:not([hidden]), #selection:not([hidden]), #composer:not([hidden]) > div:not([hidden]) {
@@ -52,13 +52,40 @@
       button, select { cursor: pointer; }
       button:hover, select:hover { background: var(--hover); }
       :focus-visible, input:focus { outline: 2px solid #ef803f; }
-      #viewport { width: 104px; }
-      #theme { width: 64px; }
-      #find { width: 200px; }
+      #tools, #find {
+        background: color-mix(in srgb, var(--surface) 93%, transparent);
+        border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent);
+        box-shadow: 0 3px 10px #0001;
+        border-radius: 11px;
+        padding: 3px;
+        gap: 3px;
+      }
+      #tools button { height: 32px; font-size: 12px; padding: 0 7px; }
+      #viewport { width: 88px; }
+      #theme { width: 52px; }
+      #find {
+        position: fixed;
+        left: calc(var(--rail) + 18px);
+        bottom: 194px;
+        width: 42px;
+        height: 38px;
+        padding: 0 5px;
+        font-size: 12px;
+        text-align: center;
+      }
+      #find:placeholder-shown:not(:focus)::-webkit-search-cancel-button { display: none; }
+      #find:placeholder-shown:not(:focus) { appearance: none; padding: 0; }
+      #find:focus, #find:not(:placeholder-shown) {
+        width: min(210px, calc(100vw - var(--rail) - 30px));
+        padding: 0 10px;
+        text-align: left;
+        font-size: 16px;
+      }
       #selection {
         top: auto;
-        right: 1px;
-        bottom: 65px;
+        right: 11px;
+        bottom: 11px;
+        border-radius: 0 0 11px 11px;
         padding: 8px;
         background: var(--surface);
         width: 322px;
@@ -67,8 +94,9 @@
       #composer {
         position: fixed;
         z-index: 1;
-        right: 1px;
-        bottom: 65px;
+        right: 11px;
+        bottom: 11px;
+        border-radius: 0 0 11px 11px;
         width: 322px;
         padding: 8px;
         background: var(--surface);
@@ -78,7 +106,7 @@
       }
       #composer[hidden] { display: none; }
       #composer > div { gap: 8px; }
-      #selection:not([hidden]) ~ #composer { bottom: 125px; }
+      #selection:not([hidden]) ~ #composer { bottom: 71px; }
       #thread, #comment { flex: 1; }
       #reload {
         position: fixed;
@@ -98,16 +126,19 @@
         clip-path: inset(50%);
       }
       @media (max-width: 759px) {
-        #tools { right: 8px; left: 84px; }
-        #find { flex: 1; }
-        #selection, #composer { width: auto; left: 1px; }
+        :root[data-focused="true"] #find { left: auto; right: 10px; bottom: 12px; }
+        #selection, #composer { width: auto; left: 11px; bottom: 61px; }
+        #selection:not([hidden]) ~ #composer { bottom: 121px; }
+        #tools { gap: 2px; }
+        #viewport { width: 82px; }
+        #theme { width: 46px; }
       }
     </style>
   </head>
   <body>
     <div id="tools" role="group" aria-label="Map controls" hidden>
       <input id="find" name="screen" type="search" inputmode="search" enterkeyhint="search"
-        aria-label="Find screen by name or route" aria-keyshortcuts="/" placeholder="Find…"
+        aria-label="Find screen by name or route" aria-keyshortcuts="/" placeholder="Find"
         autocomplete="off" autocapitalize="none" spellcheck="false" />
       <button id="viewport" type="button">Viewport</button>
       <button id="theme" type="button">Theme</button>

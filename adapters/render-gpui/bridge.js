@@ -238,7 +238,11 @@ export function connect(dispatch) {
 
   function sync() {
     state = JSON.parse(root.dataset.duiGpui);
+    root.style.setProperty("--rail", (state.railWidth ?? 48) + "px");
+    root.dataset.focused = String(state.selected != null);
     if (!state.ready) {
+      inspector.hidden = true;
+      composer.hidden = true;
       status.textContent = state.error ?? "Loading map";
       return;
     }
@@ -251,7 +255,7 @@ export function connect(dispatch) {
     theme.textContent = state.theme === "dark" ? "Light" : "Dark";
     theme.setAttribute("aria-label", "Switch to " + theme.textContent + " theme");
     const next = state.selection;
-    inspector.hidden = !next?.source && !next?.text;
+    inspector.hidden = !state.inspectorOpen || (!next?.source && !next?.text);
     if (inspector.hidden) selection = undefined;
     else if (selection?.source !== next.source || selection?.text !== next.text) {
       selection = next;
@@ -261,7 +265,7 @@ export function connect(dispatch) {
       showValue();
     }
     if (state.writableComments) startLive();
-    const commenting = Boolean(state.writableComments && next?.route && state.tab === "comments");
+    const commenting = Boolean(state.inspectorOpen && state.writableComments && next?.route && state.tab === "comments");
     if (composer.hidden === commenting) {
       if (!commenting && composer.contains(document.activeElement)) map.focus();
       composer.hidden = !commenting;

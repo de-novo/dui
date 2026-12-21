@@ -1,5 +1,5 @@
 use super::{
-    Action, BAR, InspectorTab, PANEL, PROJECT_BAR, Viewer,
+    Action, INSET, InspectorTab, PANEL, TOP, Viewer,
     archive::{Choice, location},
     evidence::{CommentStatus, DiffKind},
     paint::find,
@@ -17,7 +17,7 @@ pub(super) struct Palette {
     pub added: u32,
     pub removed: u32,
     pub info: u32,
-    surface: u32,
+    pub surface: u32,
     background: u32,
     secondary: u32,
 }
@@ -77,11 +77,24 @@ fn style_value(value: &RValue) -> String {
     }
 }
 
-fn compact_project_label(name: &str, small: bool) -> String {
-    if !small {
-        return name.to_owned();
-    }
-    name.split(" · ").next().unwrap_or(name).to_owned()
+fn glass(dark: bool) -> Div {
+    div()
+        .occlude()
+        .rounded(px(12.))
+        .border_1()
+        .border_color(rgba(if dark { 0xffffff21 } else { 0x19191920 }))
+        .bg(rgba(if dark { 0x202020ed } else { 0xfdfdfdeb }))
+        .shadow_md()
+}
+
+fn mark(compact: bool) -> Div {
+    div()
+        .flex()
+        .items_center()
+        .text_size(px(21.))
+        .font_weight(FontWeight::BOLD)
+        .child(if compact { "d" } else { "dui" })
+        .child(div().text_color(rgb(0xef803f)).child("."))
 }
 
 impl Viewer {
@@ -175,91 +188,164 @@ impl Viewer {
             .child(label.into())
     }
 
-    fn project_bar(&self, small: bool, cx: &mut Context<Self>) -> impl IntoElement {
+    fn workspace_rail(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let compact = self.compact(window);
         let p = Palette::new(self.dark());
-        let mut row = div()
-            .absolute()
-            .top(px(BAR))
-            .left_0()
-            .w_full()
-            .h(px(PROJECT_BAR))
-            .px(px(if small { 8. } else { 20. }))
-            .gap(px(6.))
+        let mut projects = div()
+            .id("projects")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
             .flex()
-            .items_center()
-            .bg(rgb(p.surface))
-            .border_b_1()
-            .border_color(rgb(p.border));
-        if !small {
-            row = row.child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(rgb(p.secondary))
-                    .mr(px(4.))
-                    .child("Project"),
-            );
-        }
-        // Keep every project reachable on narrow displays and large manifests.
-        let count = self.projects.len();
-        if count > if small { 3 } else { 5 } {
-            let i = self.active_project;
-            let name = compact_project_label(&self.projects[i].entry.name, small);
-            return row
-                .child(self.pill(
-                    "previous-project",
-                    "Previous",
-                    false,
-                    Action::Project((i + count - 1) % count),
-                    cx,
-                ))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .truncate()
-                        .text_center()
-                        .text_size(px(13.))
-                        .child(format!("{} / {count}   {name}", i + 1)),
-                )
-                .child(self.pill(
-                    "next-project",
-                    "Next",
-                    false,
-                    Action::Project((i + 1) % count),
-                    cx,
-                ));
-        }
-        for (idx, project) in self.projects.iter().enumerate() {
-            let active = idx == self.active_project;
-            let label = compact_project_label(&project.entry.name, small);
-            row = row.child(self.pill(("project", idx), label, active, Action::Project(idx), cx));
-        }
-        if !small {
-            let mut badges = Vec::new();
-            if let Some(diff) = &self.archive.diff {
-                badges.push(format!(
-                    "{} changed · {} added",
-                    diff.summary.changed, diff.summary.added
-                ));
-            }
-            if !self.archive.comments.is_empty() {
-                badges.push(format!(
-                    "{} open comments",
-                    self.archive.comments.open_count()
-                ));
-            }
-            if !badges.is_empty() {
+            .flex_col()
+            .gap(px(4.));
+        for (index, project) in self.projects.iter().enumerate() {
+            let active = index == self.active_project;
+            let entry = &project.entry;
+            let mut row = div()
+                .id(("project", index))
+                .flex()
+                .flex_none()
+                .items_center()
+                .gap(px(8.))
+                .rounded(px(8.))
+                .min_h(px(40.))
+                .py(px(6.))
+                .when(compact, |s| s.justify_center())
+                .when(!compact, |s| s.px(px(9.)))
+                .when(active, |s| {
+                    s.bg(rgba(if self.dark() { 0xffffff15 } else { 0x19191910 }))
+                })
+                .cursor_pointer()
+                .hover(move |s| s.bg(rgb(p.muted)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    this.action(Action::Project(index), window, cx)
+                }));
+            let badge = div()
+                .size(px(25.))
+                .rounded(px(6.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .text_size(px(12.))
+                .font_weight(FontWeight::BOLD)
+                .bg(rgb(if active { p.accent } else { p.muted }))
+                .text_color(rgb(if active { 0x21170f } else { p.secondary }))
+                .child(format!("{:02}", index + 1));
+            row = row.child(badge);
+            if !compact {
+                let detail = [entry.branch.as_deref(), entry.version.as_deref()]
+                    .into_iter()
+                    .flatten()
+                    .collect::<Vec<_>>()
+                    .join(" · ");
                 row = row.child(
                     div()
                         .flex_1()
-                        .text_right()
-                        .text_size(px(12.))
-                        .text_color(rgb(p.secondary))
-                        .child(badges.join("   ·   ")),
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .child(
+                            div()
+                                .truncate()
+                                .text_size(px(13.))
+                                .font_weight(if active {
+                                    FontWeight::BOLD
+                                } else {
+                                    FontWeight::MEDIUM
+                                })
+                                .child(entry.name.clone()),
+                        )
+                        .when(!detail.is_empty(), |s| {
+                            s.child(
+                                div()
+                                    .truncate()
+                                    .text_size(px(11.))
+                                    .text_color(rgb(p.secondary))
+                                    .child(detail),
+                            )
+                        }),
                 );
             }
+            projects = projects.child(row);
         }
-        row
+        glass(self.dark())
+            .absolute()
+            .left(px(INSET))
+            .top(px(TOP))
+            .bottom(px(INSET))
+            .w(px(self.rail_width(window)))
+            .p(px(5.))
+            .flex()
+            .flex_col()
+            .gap(px(6.))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .h(px(42.))
+                    .flex_none()
+                    .when(compact, |s| s.justify_center())
+                    .when(!compact, |s| s.pl(px(10.)))
+                    .child(mark(compact)),
+            )
+            .child(projects)
+            .when(!compact, |mut s| {
+                let mut facts = vec![format!("{} screens", self.visible.len())];
+                if let Some(diff) = &self.archive.diff {
+                    facts.push(format!(
+                        "{} changed · {} added",
+                        diff.summary.changed, diff.summary.added
+                    ));
+                }
+                if !self.archive.comments.is_empty() {
+                    facts.push(format!(
+                        "{} open comments",
+                        self.archive.comments.open_count()
+                    ));
+                }
+                for fact in facts {
+                    s = s.child(
+                        div()
+                            .pl(px(10.))
+                            .text_size(px(12.))
+                            .text_color(rgb(p.secondary))
+                            .child(fact),
+                    );
+                }
+                s
+            })
+            .child(
+                self.button(
+                    "rail-toggle",
+                    if compact {
+                        "›"
+                    } else {
+                        "‹   Collapse rail"
+                    },
+                    Action::ToggleRail,
+                    cx,
+                )
+                .min_w_0()
+                .px(px(3.))
+                .h(px(38.))
+                .text_size(px(if compact { 22. } else { 12. })),
+            )
+    }
+
+    fn tool(
+        &self,
+        id: &'static str,
+        label: impl Into<SharedString>,
+        action: Action,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        self.button(id, label, action, cx)
+            .min_w(px(34.))
+            .h(px(34.))
+            .px(px(6.))
+            .text_size(px(13.))
+            .bg(rgba(0x00000000))
     }
 
     fn inspect_body(&self, window: &Window, cx: &mut Context<Self>, i: usize) -> Stateful<Div> {
@@ -983,21 +1069,17 @@ impl Viewer {
             InspectorTab::Comments => self.comments_body(cx, i),
         };
 
-        div()
+        glass(self.dark())
             .absolute()
-            .right_0()
-            .bottom(px(BAR))
+            .right(px(INSET))
+            .bottom(px(if self.small(window) { 60. } else { INSET }))
+            .overflow_hidden()
             .flex()
             .flex_col()
-            .bg(rgb(p.surface))
-            .border_1()
-            .border_color(rgb(p.border))
             .when(self.small(window), |s| {
-                s.w_full().h(self.sheet_height(window))
+                s.left(px(INSET)).h(self.sheet_height(window))
             })
-            .when(!self.small(window), |s| {
-                s.w(px(PANEL)).top(px(self.top_inset()))
-            })
+            .when(!self.small(window), |s| s.w(px(PANEL)).top(px(TOP)))
             .child(
                 div()
                     .flex()
@@ -1027,7 +1109,10 @@ impl Viewer {
                                     .child(card.route.clone()),
                             ),
                     )
-                    .child(self.button("close", "Close", Action::Close, cx).flex_none()),
+                    .child(
+                        self.button("close", "Hide", Action::ToggleInspector, cx)
+                            .flex_none(),
+                    ),
             )
             .child(tabs)
             .child(body.flex_1())
@@ -1045,21 +1130,21 @@ impl Render for Viewer {
         let small = self.small(window);
         let p = Palette::new(self.dark());
         if self.area != self.map_area(window) {
+            let old = self.area;
             self.area = self.map_area(window);
             if self.camera.fitted || self.camera.columns == 0 {
+                let previous = self.camera;
                 self.fit(window);
+                self.camera.retain_larger_fit(previous, old, self.area);
             } else if let Some(i) = self.selected {
-                self.select(i, window);
+                self.focus_card(i, window);
             }
         }
         let entity = cx.entity();
-        let top = self.top_inset();
+
         let map = div()
             .absolute()
-            .top(px(top))
-            .left_0()
-            .w(self.area.size.width)
-            .h(self.area.size.height)
+            .inset_0()
             .overflow_hidden()
             .on_mouse_down(
                 MouseButton::Left,
@@ -1109,118 +1194,123 @@ impl Render for Viewer {
                 )
                 .size_full(),
             );
-        let bar = || {
-            div()
-                .absolute()
-                .left_0()
-                .w_full()
-                .h(px(BAR))
-                .px(px(if small { 8. } else { 20. }))
-                .gap(px(8.))
-                .flex()
-                .items_center()
-                .bg(rgb(p.surface))
-                .border_color(rgb(p.border))
-        };
-        let filter = if self.searching {
-            format!("{}|", self.filter)
-        } else if self.filter.is_empty() {
-            if small {
-                "Find".into()
-            } else {
-                "Find screen   /".into()
-            }
-        } else {
-            format!("{} ×", self.filter)
-        };
-        let header = bar()
-            .top_0()
-            .border_b_1()
-            .child(
-                div()
-                    .rounded(px(6.))
-                    .p(px(8.))
-                    .bg(rgb(p.accent))
-                    .text_color(rgb(0x21170f))
-                    .font_weight(FontWeight::BOLD)
-                    .child("dui"),
+        let focus = self.selected.is_some();
+        let phone_focus = small && focus;
+        let title = &self.projects[self.active_project].entry.name;
+        let header = glass(self.dark())
+            .absolute()
+            .left(px(INSET))
+            .top(px(8.))
+            .h(px(40.))
+            .flex()
+            .items_center()
+            .gap(px(4.))
+            .px(px(5.))
+            .max_w(
+                (window.viewport_size().width - px(if small { 174. } else { 440. })).max(px(130.)),
             )
             .when(!small, |s| {
-                s.child(
+                s.child(mark(false)).child(
                     div()
-                        .text_size(px(20.))
-                        .font_weight(FontWeight::BOLD)
-                        .child("Screen map"),
+                        .min_w_0()
+                        .truncate()
+                        .px(px(8.))
+                        .text_size(px(13.))
+                        .child(title.clone()),
                 )
             })
-            .child(div().flex_1().text_color(rgb(p.secondary)).child(format!(
-                "{}{}",
-                self.visible.len(),
-                if small { "" } else { " screens" }
-            )))
-            .when(!cfg!(target_family = "wasm"), |s| {
+            .when(small && !focus, |s| {
                 s.child(
-                    self.button("find", filter, Action::Filter, cx)
-                        .max_w(px(if small { 92. } else { 220. }))
+                    div()
+                        .flex_1()
+                        .min_w_0()
                         .truncate()
-                        .when(self.searching, |s| s.border_2().border_color(rgb(p.accent))),
+                        .px(px(4.))
+                        .text_size(px(12.))
+                        .child(title.clone()),
                 )
-                .child(self.button(
+            })
+            .when(focus, |s| {
+                s.child(self.tool("map", "Map", Action::Close, cx))
+            })
+            .child(
+                self.tool("prev", "‹", Action::Step(-1), cx)
+                    .text_size(px(20.)),
+            )
+            .child(
+                self.tool("next", "›", Action::Step(1), cx)
+                    .text_size(px(20.)),
+            )
+            .when(focus && !self.inspecting(), |s| {
+                s.child(self.tool("inspect", "Inspect", Action::ToggleInspector, cx))
+            })
+            .when(focus && self.inspecting(), |s| {
+                s.child(self.tool(
+                    "overview",
+                    if self.camera.fitted {
+                        "Focus"
+                    } else {
+                        "Overview"
+                    },
+                    Action::ToggleOverview,
+                    cx,
+                ))
+            })
+            .when(!cfg!(target_family = "wasm") && !small, |s| {
+                s.child(self.tool(
                     "viewport",
                     format!("{}×{}", self.env.width, self.env.height),
                     Action::Viewport,
                     cx,
                 ))
-                .child(self.button(
+                .child(self.tool(
                     "theme",
                     if self.dark() { "Light" } else { "Dark" },
                     Action::Theme,
                     cx,
                 ))
             });
-        let footer = bar()
-            .bottom_0()
-            .border_t_1()
-            .justify_center()
-            .when(!small, |s| {
-                s.child(
-                    div()
-                        .flex_1()
-                        .text_color(rgb(p.secondary))
-                        .child("Approximate   /   dui-layout"),
-                )
+        let tools = glass(self.dark())
+            .absolute()
+            .bottom(px(INSET))
+            .flex()
+            .p(px(3.))
+            .gap(px(2.))
+            .when(!phone_focus, |s| {
+                s.left(px(self.rail_width(window) + 18.)).flex_col()
             })
+            .when(phone_focus, |s| s.left(px(INSET)).flex_row())
             .child(
-                self.button("prev", "‹", Action::Step(-1), cx)
-                    .text_size(px(20.)),
+                self.tool("in", "+", Action::Zoom(1.25), cx)
+                    .text_size(px(19.)),
             )
             .child(
-                self.button("next", "›", Action::Step(1), cx)
-                    .text_size(px(20.)),
+                self.tool("out", "−", Action::Zoom(0.8), cx)
+                    .text_size(px(19.)),
             )
-            .child(
-                self.button("out", "−", Action::Zoom(0.8), cx)
-                    .text_size(px(20.)),
-            )
+            .child(self.tool("fit", "Fit", Action::Fit, cx))
+            .child(self.tool("actual", "1:1", Action::ActualSize, cx))
             .child(
                 div()
-                    .w(px(48.))
-                    .text_center()
+                    .flex()
+                    .justify_center()
+                    .items_center()
+                    .text_color(rgb(p.secondary))
+                    .text_size(px(11.))
+                    .h(px(26.))
                     .child(format!("{:.0}%", self.camera.zoom * 100.)),
             )
-            .child(
-                self.button("in", "+", Action::Zoom(1.25), cx)
-                    .text_size(px(20.)),
-            )
-            .child(self.button("fit", "Fit", Action::Fit, cx))
-            .when(!small, |s| {
-                s.child(
-                    div()
-                        .flex_1()
-                        .text_right()
-                        .text_color(rgb(p.secondary))
-                        .child("Drag to pan   ·   Scroll to zoom"),
-                )
+            .when(!cfg!(target_family = "wasm"), |s| {
+                s.child(self.tool(
+                    "find",
+                    if self.searching {
+                        format!("{}|", self.filter)
+                    } else {
+                        "Find".into()
+                    },
+                    Action::Filter,
+                    cx,
+                ))
             });
         let message = self
             .error
@@ -1271,11 +1361,33 @@ impl Render for Viewer {
                         .child(m),
                 )
             })
-            .when_some(self.selected, |s, i| s.child(self.inspector(window, cx, i)))
-            .when(self.has_projects(), |s| {
-                s.child(self.project_bar(small, cx))
-            })
+            .when(!phone_focus, |s| s.child(self.workspace_rail(window, cx)))
             .child(header)
-            .child(footer)
+            .when(!cfg!(target_family = "wasm") && small, |s| {
+                s.child(
+                    glass(self.dark())
+                        .absolute()
+                        .top(px(8.))
+                        .right(px(INSET))
+                        .flex()
+                        .p(px(3.))
+                        .child(self.tool(
+                            "viewport",
+                            format!("{}×{}", self.env.width, self.env.height),
+                            Action::Viewport,
+                            cx,
+                        ))
+                        .child(self.tool(
+                            "theme",
+                            if self.dark() { "Light" } else { "Dark" },
+                            Action::Theme,
+                            cx,
+                        )),
+                )
+            })
+            .child(tools)
+            .when_some(self.selected.filter(|_| self.inspector_open), |s, i| {
+                s.child(self.inspector(window, cx, i))
+            })
     }
 }
