@@ -17,6 +17,7 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
+import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -394,14 +395,6 @@ type SourceModelDoc = {
   [key: string]: unknown;
 };
 
-function normalizeRoutePath(route?: string): string | null {
-  if (!route) return null;
-  const trimmed = route.trim();
-  if (!trimmed) return null;
-  if (trimmed === "/") return "/";
-  return trimmed.replace(/\/+$/, "") || "/";
-}
-
 function collectNodeIdsAndInstances(
   value: unknown,
   nodeIds: Set<string>,
@@ -497,47 +490,6 @@ function pruneSourceModelDoc(doc: SourceModelDoc, keepScreenIds: Set<string>): S
     ...(documentStyle ? { documentStyle } : {}),
     ...(doc.edges ? { edges } : {}),
     ...(doc.motion ? { motion } : {}),
-  };
-}
-
-function pruneGraphToScreens(
-  graph: Record<string, unknown>,
-  screens: ModelScreen[],
-): Record<string, unknown> {
-  const keepScreenIds = new Set(screens.map((s) => s.id));
-  const keepRoutes = new Set(
-    screens
-      .map((s) => normalizeRoutePath(s.route))
-      .filter((route): route is string => Boolean(route)),
-  );
-  const nodes = Array.isArray(graph.nodes)
-    ? (graph.nodes as Array<{ id?: string; kind?: string; path?: string; screenId?: string }>)
-    : [];
-  const keptNodes = nodes.filter((node) => {
-    if (node.kind && node.kind !== "screen") return true;
-    if (node.screenId && keepScreenIds.has(node.screenId)) return true;
-    if (
-      node.id &&
-      (keepScreenIds.has(node.id) || keepScreenIds.has(node.id.replace(/^screen:/, "")))
-    )
-      return true;
-    const norm = normalizeRoutePath(node.path);
-    return Boolean(norm && keepRoutes.has(norm));
-  });
-  const keepGraphIds = new Set(
-    keptNodes.map((n) => n.id).filter((id): id is string => Boolean(id)),
-  );
-  const edges = Array.isArray(graph.edges)
-    ? (graph.edges as Array<{ source?: string; target?: string }>).filter(
-        (e) =>
-          Boolean(e.source && keepGraphIds.has(e.source)) &&
-          Boolean(e.target && keepGraphIds.has(e.target)),
-      )
-    : [];
-  return {
-    ...graph,
-    nodes: keptNodes,
-    edges,
   };
 }
 
