@@ -4413,6 +4413,84 @@ impl<'a> Context<'a> {
         inherited(Proof::Proven)
     }
 
+    /// Bound the max-content demand of a single unwrapped row, including
+    /// nested auto-sized rows. Only the outer row may supply spare space.
+    fn row_has_intrinsic_slack(&self, root: &BoxNode) -> bool {
+        use sm::{LengthUnit as U, StyleProperty as P, StyleValue as V};
+        let [row] = root.children.as_slice() else {
+            return false;
+        };
+        let mut stack = vec![row];
+        let mut demand = 0.;
+        let mut budget = 128;
+        while let Some(node) = stack.pop() {
+            if budget == 0 {
+                return false;
+            }
+            budget -= 1;
+            if node.kind == "text" {
+                let [line] = node.text_lines.as_slice() else {
+                    return false;
+                };
+                if f64::from(line.width as f32) != node.width {
+                    return false;
+                }
+                demand += line.width;
+                continue;
+            }
+            let Some(entry) = self.elements.get(&node.id) else {
+                return false;
+            };
+            let el = entry.element;
+            if [
+                P::MarginStart,
+                P::MarginEnd,
+                P::PaddingStart,
+                P::PaddingEnd,
+                P::MinWidth,
+                P::Grow,
+            ]
+            .into_iter()
+            .any(|p| {
+                !matches!(
+                    style_value(el, p),
+                    None | Some(V::Length { value: 0., .. } | V::Number { value: 0. })
+                )
+            }) || !keyword_is_auto(style_value(el, P::FlexBasis))
+                || node.border.left != 0.
+                || node.border.right != 0.
+            {
+                return false;
+            }
+            if node.children.is_empty() {
+                let Some(V::Length { value, unit: U::Px }) = style_value(el, P::Width) else {
+                    return false;
+                };
+                if *value != node.width {
+                    return false;
+                }
+                demand += value;
+                continue;
+            }
+            if self.display(&node.id) != Some("flex")
+                || !keyword_is_auto(style_value(el, P::Width))
+                || keyword_or_initial(el, P::Direction, "row") != Some("row")
+                || keyword_or_initial(el, P::Wrap, "nowrap") != Some("nowrap")
+                || node.children.len() > budget
+            {
+                return false;
+            }
+            let gap = match style_value(el, P::ColumnGap) {
+                None => 0.,
+                Some(V::Length { value, unit: U::Px }) => *value,
+                _ => return false,
+            };
+            demand += gap * (node.children.len() - 1) as f64;
+            stack.extend(&node.children);
+        }
+        demand < row.width && (demand as f32) < (row.width as f32)
+    }
+
     /// An absolutely positioned block with definite inline size and auto
     /// block size establishes its own formatting context. Its normal-flow
     /// contents determine height independently of the containing block's
@@ -4420,7 +4498,7 @@ impl<'a> Context<'a> {
     fn independent_rect_size(
         &self,
         id: &str,
-        verify: &mut impl FnMut(&str, &BoxNode) -> bool,
+        verify: &mut impl FnMut(&str, &BoxNode, bool) -> bool,
     ) -> Option<Value> {
         use sm::{LengthUnit as U, StyleProperty as P, StyleValue as V};
         let root = *self.boxes.get(id)?;
@@ -4454,6 +4532,7 @@ impl<'a> Context<'a> {
         {
             return None;
         }
+        let slack = self.row_has_intrinsic_slack(root);
         let mut pending = vec![root];
         let mut budget = 128usize;
         while let Some(node) = pending.pop() {
@@ -4500,7 +4579,7 @@ impl<'a> Context<'a> {
                                 .is_none_or(dui_layout::property_affects_geometry)
                         })
                         || !finite(child)
-                        || !verify(&text, child)
+                        || !verify(&text, child, slack)
                     {
                         return None;
                     }
@@ -6016,7 +6095,7 @@ pub(crate) fn measurement_boxes(
         estimated_advances_only,
         cascade,
         read_targets,
-        |_, _| false,
+        |_, _, _| false,
     )
 }
 
@@ -6029,7 +6108,7 @@ pub(crate) fn measurement_boxes_with_text(
     estimated_advances_only: bool,
     cascade: Option<&sm::BuiltCssCascade>,
     read_targets: &std::collections::BTreeSet<&str>,
-    mut verify: impl FnMut(&str, &BoxNode) -> bool,
+    mut verify: impl FnMut(&str, &BoxNode, bool) -> bool,
 ) -> (Map<String, Value>, Vec<Value>) {
     let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
@@ -7269,6 +7348,31 @@ mod tests {
     }
 
     #[test]
+    fn intrinsic_row_slack_excludes_tight_and_constrained_rows() {
+        use sm::StyleProperty as P;
+        for (width, constrained, expected) in [
+            (41., false, true),
+            (40., false, false),
+            (39., false, false),
+            (41., true, false),
+        ] {
+            let mut row = element("row", "div", vec![]);
+            if constrained {
+                px_style(&mut row, P::Width, width);
+            }
+            let root = sm::Node::Element(element("root", "div", vec![sm::Node::Element(row)]));
+            let facts = LayoutFacts::from([("row".into(), fact("flex"))]);
+            let ctx = dependency_context(&root, &facts);
+            let mut run = measured_line_box();
+            run.kind = "text".into();
+            run.text_lines[0].width = 40.;
+            let row = test_box("row", "div", 0., 0., width, 10., vec![run]);
+            let panel = test_box("root", "div", 0., 0., width, 10., vec![row]);
+            assert_eq!(ctx.row_has_intrinsic_slack(&panel), expected);
+        }
+    }
+
+    #[test]
     fn absolute_rect_dimensions_require_verified_text_and_local_geometry() {
         use sm::StyleProperty as P;
         for (width, transform, geometry, verified, expected) in [
@@ -7322,7 +7426,7 @@ mod tests {
             collect_boxes(&tree, None, &mut ctx.boxes, &mut ctx.box_parents);
             ctx.collect_unknowns();
             let result =
-                ctx.independent_rect_size("panel", &mut |text, _| verified && text == "fits");
+                ctx.independent_rect_size("panel", &mut |text, _, _| verified && text == "fits");
             assert_eq!(
                 result,
                 expected.then(|| json!({"sizeOnly":true,"rectSize":{"width":40.,"height":10.}}))

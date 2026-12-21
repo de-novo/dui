@@ -840,15 +840,42 @@ impl<'a, 's> ArchiveText<'a, 's> {
 
     /// Recheck the whole run with archived advances, without the estimated
     /// fallback. A line fragment alone cannot establish the wrap decision.
-    pub(crate) fn proves_wrapped_text(&mut self, text: &str, node: &dui_layout::BoxNode) -> bool {
+    pub(crate) fn proves_wrapped_text(
+        &mut self,
+        text: &str,
+        node: &dui_layout::BoxNode,
+        slack: bool,
+    ) -> bool {
         let Some(first) = node.text_lines.first() else {
             return false;
         };
-        first.style.line_height.is_some()
-            && node.text_lines.iter().all(|line| line.style == first.style)
-            && self
-                .local(text, &first.style, Some(node.width))
-                .is_ok_and(|m| (m.height - node.height).abs() <= 1e-3)
+        if first.style.line_height.is_none()
+            || !node.text_lines.iter().all(|line| line.style == first.style)
+        {
+            return false;
+        }
+        let Ok(measured) = self.local(text, &first.style, Some(node.width)) else {
+            return false;
+        };
+        if (measured.height - node.height).abs() <= 1e-3 {
+            return true;
+        }
+        // Taffy stores widths as f32. Only undo a downward conversion when
+        // the original archived advance is also the entire stored line.
+        slack
+            && node.text_lines.len() == 1
+            && first.text == text
+            && first.height == node.height
+            && self.local(text, &first.style, None).is_ok_and(|natural| {
+                // Fragment accumulation may differ by one f64 step.
+                (natural.width == first.width
+                    || natural.width.next_up() == first.width
+                    || first.width.next_up() == natural.width)
+                    && f64::from(first.width as f32) == node.width
+                    && natural.height == node.height
+                    && natural.width > node.width
+                    && f64::from(natural.width as f32) == node.width
+            })
     }
 
     pub(crate) fn estimated_advances_only(&self) -> bool {
@@ -1650,6 +1677,37 @@ mod tests {
             compared += 1;
         }
         assert!(compared >= 15, "every fixture case must run: {compared}");
+    }
+
+    #[test]
+    fn archived_single_line_requires_exact_layout_rounding_and_slack() {
+        let dir = tempfile::tempdir().expect("dir");
+        let path = dir.path().join("model.json");
+        let (model, mut style) = fixture(dir.path());
+        style.font.size = 10.6;
+        style.line_height = Some(12.);
+        let model = serde_json::from_value(model).expect("model");
+        let mut session = FontSession::new(&path);
+        let mut m = ArchiveText::new(&model, &mut session);
+        let text = "aa bb";
+        let natural = m.local(text, &style, None).expect("archived run");
+        let rounded = natural.width as f32;
+        assert!(f64::from(rounded) < natural.width);
+        let mut node:dui_layout::BoxNode=serde_json::from_value(json!({
+            "id":"run","kind":"text","x":0,"y":0,"width":rounded,"height":natural.height,
+            "textLines":[{"line":0,"x":0,"y":0,"baseline":natural.ascent,"width":natural.width,"height":natural.height,"style":style,"text":text}]
+        })).expect("line");
+        node.width = f64::from(rounded);
+        assert!(m.proves_wrapped_text(text, &node, true));
+        assert!(!m.proves_wrapped_text(text, &node, false));
+        node.width = f64::from(rounded.next_down());
+        assert!(!m.proves_wrapped_text(text, &node, true));
+        node.width = f64::from(rounded);
+        node.text_lines[0].text = "aa".into();
+        assert!(!m.proves_wrapped_text(text, &node, true));
+        node.text_lines[0].text = text.into();
+        node.text_lines[0].style.font.family = "Missing".into();
+        assert!(!m.proves_wrapped_text(text, &node, true));
     }
 
     #[test]
