@@ -60,6 +60,8 @@ Set `"apiMode": "live"` (or `"hybrid"` to keep `mockResponses` for some paths) a
 
 A proxied request still waiting when the screen is captured is listed in `observation.apiPending`. One that failed is listed in `observation.apiFailures` with its reason, for example `timed out after 10 s waiting for GET http://127.0.0.1:8080/api/orders`.
 
+Across `mock`, `hybrid`, and `live` modes, tracked API requests are also recorded in `observation.apiResponses` (keyed by path) with their `status`, `provenance` (`"mock"`, `"live-api"`, `"blocked-mutation"`, or `"same-origin"`), and—whenever exact response body bytes are available via CDP `Network.getResponseBody` or mock fulfillment—privacy-preserving `sha256` (lowercase 64-char hex SHA-256) and `bytes` (byte length). When a response body is unavailable (redirects, evicted buffers, `204`/`HEAD`, opaque or blocked requests, or pending/failed calls), `sha256` and `bytes` are omitted cleanly; raw response bodies and secrets are never persisted.
+
 ## Read a run
 
 | File in `OUTPUT` | What to inspect |
