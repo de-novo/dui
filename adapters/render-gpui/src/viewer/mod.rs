@@ -4,6 +4,7 @@ mod camera;
 pub mod evidence;
 #[path = "../../fixtures/map.rs"]
 mod fixture;
+mod images;
 mod launch;
 mod load;
 pub mod manifest;

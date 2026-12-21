@@ -25,6 +25,7 @@ import {
   type SourceModelDoc,
 } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
 const root = process.cwd();
@@ -218,7 +219,7 @@ function exportRunToArchive(
   }
 
   for (const entry of fs.readdirSync(runDir)) {
-    if (entry.endsWith(".png")) {
+    if (entry.endsWith(".png") && !entry.startsWith("asset-")) {
       fs.copyFileSync(path.join(runDir, entry), path.join(dest, entry));
     }
   }
@@ -516,16 +517,31 @@ export async function exportMappedModel(
   }
   publishModel(expansionInput, path.join(dest, "source-model.json"), home);
   assertPublicModel(graph, [home, runDir]);
-  await expandViewports(key, expansionInput, dest, home, keptScreens, graph, options?.executeAdmin);
+  await expandViewports(
+    key,
+    expansionInput,
+    dest,
+    home,
+    keptScreens,
+    graph,
+    options?.executeAdmin ? "next-shadcn-admin" : undefined,
+  );
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
 }
 
-function publishModel(input: string, output: string, home: string, expanded = false) {
+function publishModel(
+  input: string,
+  output: string,
+  home: string,
+  expanded = false,
+  products = false,
+) {
   const model = JSON.parse(fs.readFileSync(input, "utf8"));
   if (expanded && model.environment?.scrollbar?.type !== "overlay")
     throw Error("Missing Pages overlay environment");
+  projectArchiveImages(model, products);
   preparePublicModel(model);
   assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
   fs.writeFileSync(output, JSON.stringify(model));
@@ -538,13 +554,12 @@ async function expandViewports(
   home: string,
   keptScreens: number,
   graph: Record<string, unknown>,
-  executeAdmin = false,
+  executionTarget?: "next-shadcn-admin" | "locale-products",
 ) {
-  // Only the pinned admin demo may execute its existing local map artifacts.
+  // Only explicitly selected demos may execute their own retained build artifacts.
   const runDir = path.dirname(expansionInput);
   const execute =
-    executeAdmin &&
-    key === "next-shadcn-admin" &&
+    key === executionTarget &&
     ["snapshot.json", "source-inputs.json", "browserless-next"].every((file) =>
       fs.existsSync(path.join(runDir, file)),
     );
@@ -596,7 +611,13 @@ async function expandViewports(
         throw Error("Invalid Pages execution diagnostics for " + key);
       console.log("[pages-demo]", key, width, diagnostics);
     }
-    publishModel(output, path.join(dest, expandedModel), home, true);
+    publishModel(
+      output,
+      path.join(dest, expandedModel),
+      home,
+      true,
+      key === "locale-products" && executionTarget === key,
+    );
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
@@ -609,6 +630,7 @@ export async function exportCapturedModel(
   dest: string,
   home: string,
   licenseSourceDir?: string,
+  executionTarget?: "locale-products",
 ) {
   const graph = enrichGraph(runDir);
   const input = path.join(runDir, "source-model.json");
@@ -616,7 +638,9 @@ export async function exportCapturedModel(
   const count = model.screens?.length ?? 0;
   if (!count) throw Error("Captured model has no screens");
   fs.mkdirSync(dest, { recursive: true });
-  await expandViewports(path.basename(dest), input, dest, home, count, graph);
+  await expandViewports(path.basename(dest), input, dest, home, count, graph, executionTarget);
+  if (executionTarget === "locale-products" && path.basename(dest) === executionTarget)
+    stageProductImages(runDir, dest);
   return exportRunToArchive(runDir, dest, home, licenseSourceDir, graph);
 }
 
@@ -772,6 +796,7 @@ async function main() {
         path.join(archiveDir, key),
         home,
         root,
+        key,
       );
       console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
       runs.push({

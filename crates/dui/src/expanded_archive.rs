@@ -504,6 +504,7 @@ pub(crate) fn attach_to_archive(
 }
 
 pub(crate) struct ArchiveExecution {
+    images: crate::expand_image_assets::ExecutedImages,
     path: std::path::PathBuf,
     digest: String,
     executed: usize,
@@ -513,8 +514,9 @@ pub(crate) struct ArchiveExecution {
 }
 
 impl ArchiveExecution {
-    pub(crate) fn new(path: std::path::PathBuf, digest: String) -> Self {
+    pub(crate) fn new(path: std::path::PathBuf, output: &std::path::Path, digest: String) -> Self {
         Self {
+            images: crate::expand_image_assets::ExecutedImages::new(output),
             path,
             digest,
             executed: 0,
@@ -571,7 +573,7 @@ impl ArchiveExecution {
     }
 
     fn prepare(
-        &self,
+        &mut self,
         model: &sm::SourceModel,
         inputs: Option<&Value>,
         options: &dui_expand::ExpandOptions,
@@ -617,6 +619,7 @@ impl ArchiveExecution {
         let diagnostics = json!({"diagnostics":expanded.diagnostics});
         let unverified = runtime::executed_verification(&diagnostics)
             .and_then(|v| v["reason"].as_str().map(str::to_owned));
+        self.images.attach(&mut expanded, &prepared.dependencies);
         expanded.executed_document = None;
         // Each settled DOM has its own content hash. Its synthetic source
         // location cannot alias a different screen's browserless-dom.json.

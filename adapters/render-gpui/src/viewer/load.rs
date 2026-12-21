@@ -72,14 +72,17 @@ impl Archive {
                 }
                 member(primary)?;
                 if !models.contains_key(primary) {
-                    models.insert(primary.to_owned(), Ok(Self::read(&read(primary).await?)?));
+                    models.insert(
+                        primary.to_owned(),
+                        Ok(Self::read_member(&read(primary).await?, primary)?),
+                    );
                 }
                 continue;
             }
             for path in paths {
                 if !models.contains_key(&path) {
                     member(&path)?;
-                    let model = read(&path).await.and_then(|s| Self::read(&s));
+                    let model = read(&path).await.and_then(|s| Self::read_member(&s, &path));
                     models.insert(path.clone(), model);
                 }
                 if models[&path].is_ok() {
@@ -122,7 +125,7 @@ impl Archive {
                 let variant = if path == primary {
                     None
                 } else {
-                    Some(Self::read(&read(path).await?)?)
+                    Some(Self::read_member(&read(path).await?, path)?)
                 };
                 archive.add_viewport(size, variant)?;
             }
@@ -182,10 +185,25 @@ impl Archive {
             .file_name()
             .and_then(|f| f.to_str())
             .ok_or("Invalid archive name")?;
-        gpui::block_on(Self::load(file, async |name| {
+        let mut archive = gpui::block_on(Self::load(file, async |name| {
             std::fs::read_to_string(path.with_file_name(name)).map_err(|e| e.to_string())
-        }))
-        .map(|archive| (archive, scope))
+        }))?;
+        let root = canonical.parent().ok_or("Missing archive directory")?;
+        gpui::block_on(archive.load_images(async |name, limit| {
+            use std::io::Read;
+            let member = root.join(name).canonicalize().ok()?;
+            if !member.starts_with(root) || !member.is_file() {
+                return None;
+            }
+            let mut bytes = Vec::new();
+            std::fs::File::open(member)
+                .ok()?
+                .take(limit as u64 + 1)
+                .read_to_end(&mut bytes)
+                .ok()?;
+            Some(bytes)
+        }));
+        Ok((archive, scope))
     }
 }
 

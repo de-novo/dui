@@ -49,6 +49,7 @@ fn write_state(state: Value) {
 
 #[cfg(target_family = "wasm")]
 fn load_fonts(cx: &gpui::App, fallback: Vec<u8>) -> Result<(), String> {
+    dui_render_gpui::set_svg_fallback(&fallback);
     cx.text_system()
         .add_fonts(vec![
             Cow::Borrowed(damascene_fonts_roboto::ROBOTO_REGULAR),
@@ -116,6 +117,68 @@ fn resolve_member_url(base: &web_sys::Url, file: &str) -> Result<web_sys::Url, S
 }
 
 #[cfg(target_family = "wasm")]
+async fn archive_image(base: &web_sys::Url, name: &str, limit: usize) -> Option<Vec<u8>> {
+    use wasm_bindgen::{JsCast, JsValue};
+    use wasm_bindgen_futures::JsFuture;
+    use web_sys::js_sys::{Function, Promise, Reflect, Uint8Array};
+    let member = resolve_member_url(base, name).ok()?;
+    let window = web_sys::window()?;
+    if member.origin() != window.location().origin().ok()?
+        || !matches!(member.protocol().as_str(), "http:" | "https:")
+    {
+        return None;
+    }
+    // Never follow redirects. Bound the stream even without Content-Length.
+    let call = |object: &JsValue, key: &str| {
+        Reflect::get(object, &key.into())
+            .ok()?
+            .dyn_into::<Function>()
+            .ok()?
+            .call0(object)
+            .ok()
+    };
+    let options = web_sys::js_sys::Object::new();
+    Reflect::set(&options, &"redirect".into(), &"error".into()).ok()?;
+    Reflect::set(&options, &"mode".into(), &"same-origin".into()).ok()?;
+    let fetch = Reflect::get(&window, &"fetch".into())
+        .ok()?
+        .dyn_into::<Function>()
+        .ok()?;
+    let promise = fetch
+        .call2(&window, &member.href().into(), &options)
+        .ok()?
+        .dyn_into::<Promise>()
+        .ok()?;
+    let response = JsFuture::from(promise)
+        .await
+        .ok()?
+        .dyn_into::<web_sys::Response>()
+        .ok()?;
+    if !response.ok() {
+        return None;
+    }
+    let reader = call(&Reflect::get(&response, &"body".into()).ok()?, "getReader")?;
+    let mut bytes = Vec::with_capacity(limit);
+    loop {
+        let part = JsFuture::from(call(&reader, "read")?.dyn_into::<Promise>().ok()?)
+            .await
+            .ok()?;
+        if Reflect::get(&part, &"done".into()).ok()?.as_bool()? {
+            return Some(bytes);
+        }
+        let chunk = Reflect::get(&part, &"value".into())
+            .ok()?
+            .dyn_into::<Uint8Array>()
+            .ok()?;
+        if chunk.length() as usize > limit - bytes.len() {
+            let _ = call(&reader, "cancel");
+            return None;
+        }
+        bytes.extend(chunk.to_vec());
+    }
+}
+
+#[cfg(target_family = "wasm")]
 async fn load_archive_url(
     url: &web_sys::Url,
     extra_inputs: Option<&web_sys::Url>,
@@ -136,6 +199,9 @@ async fn load_archive_url(
     })
     .await?;
 
+    archive
+        .load_images(async |name, limit| archive_image(url, name, limit).await)
+        .await;
     if let Some(inputs_url) = extra_inputs
         && let Ok(raw) = download(&inputs_url.href()).await
         && let Ok(inputs) = SourceInputs::parse(&raw)
