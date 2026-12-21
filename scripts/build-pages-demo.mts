@@ -18,7 +18,12 @@ import {
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
-import { pruneSourceModelDoc, type ModelScreen, type SourceModelDoc } from "./lib/pagesModel.ts";
+import {
+  viewportTimeoutMs,
+  pruneSourceModelDoc,
+  type ModelScreen,
+  type SourceModelDoc,
+} from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
@@ -549,6 +554,10 @@ async function expandViewports(
   ];
   for (const { width, height, expandedModel } of viewportModels) {
     const output = path.join(runDir, "pages-" + expandedModel);
+    const timeoutMs = viewportTimeoutMs(keptScreens, execute);
+    const label = `[pages-demo] expand ${key} ${width}×${height} screens=${keptScreens} execute=${execute}`;
+    console.log(`${label} timeoutMs=${timeoutMs}`);
+    const started = performance.now();
     const result = await runCommandAsync(
       binary,
       [
@@ -565,8 +574,10 @@ async function expandViewports(
         "overlay",
         ...(execute ? ["--execute"] : []),
       ],
-      { env: { ...process.env, HOME: home }, timeoutMs: 300_000 },
-    );
+      { env: { ...process.env, HOME: home }, timeoutMs },
+    ).finally(() => {
+      console.log(`${label} elapsedMs=${Math.round(performance.now() - started)}`);
+    });
     if (result.status !== 0 || JSON.parse(result.stdout).screens !== keptScreens) {
       throw Error(
         `Failed to expand ${key} at ${width}×${height}: ${result.stderr || result.stdout}`,
