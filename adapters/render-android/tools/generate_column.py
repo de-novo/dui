@@ -32,6 +32,14 @@ def mapping_for(cell: str) -> str:
         return "Compose Row, Column, or Box native layout"
     if cell.startswith("style.alignItems="):
         return "Compose Row/Column Alignment"
+    if cell.startswith("style.justifyItems="):
+        return "Compose GridContent Box alignment (native) or shared dui-layout precomputed box placement"
+    if cell.startswith("style.justifySelf="):
+        return "Compose GridContent per-child Box alignment (native) or shared dui-layout precomputed box placement"
+    if cell.startswith("style.alignSelf="):
+        return "Compose RowScope/ColumnScope Modifier.align, DuiFlexLayout/GridContent per-child placement (native) or shared dui-layout precomputed box placement"
+    if cell.startswith("style.alignContent="):
+        return "Compose DuiFlexLayout cross-axis line distribution (native) or shared dui-layout precomputed box placement"
     if cell.startswith("style.justifyContent="):
         return "Compose Row Arrangement distribution"
     if cell.startswith("style.columnGap="):
@@ -57,6 +65,14 @@ def mapping_for(cell: str) -> str:
     if cell == "node.layer":
         return "Compose Column/Box native layout with Modifier.padding and Modifier.background"
     return "Jetpack Compose native layout renderer"
+
+
+PLATFORM_LACKS_CELLS = {
+    "style.justifyItems=baseline",
+    "style.justifySelf=baseline",
+    "style.alignSelf=baseline",
+    "style.alignContent=baseline",
+}
 
 
 def main() -> None:
@@ -105,6 +121,8 @@ def main() -> None:
         else:
             if proof:
                 reason = proof.get("reason", "not-implemented")
+            elif cell in PLATFORM_LACKS_CELLS:
+                reason = "platform-lacks"
             else:
                 reason = "not-implemented" if proof_by_cell else "no-official-renderer-proof"
             rows.append({
