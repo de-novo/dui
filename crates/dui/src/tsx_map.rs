@@ -2999,4 +2999,77 @@ export default function App(_props: { config?: PanelConfig }) {
         );
         assert_eq!(rel_entry(ts_conflict.path()), None);
     }
+
+    #[test]
+    fn project_model_surfaces_bootstrap_mounted_screens_and_keeps_dynamic_unknown() {
+        let workspace_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .expect("workspace root");
+
+        // 1. `fixtures/typed-api` with `--entry main.tsx` discovers `Shelf`.
+        let typed_api = workspace_root.join("fixtures/typed-api");
+        let typed_model =
+            dui_lang_typescript::extract(&typed_api, Path::new("main.tsx")).expect("typed-api");
+        let typed_proj = project_model(&typed_model);
+        assert_eq!(typed_proj.discovery["declared"], 1);
+        assert_eq!(typed_proj.nodes.len(), 1);
+        assert_eq!(typed_proj.nodes[0]["name"], "Shelf");
+        assert_eq!(typed_proj.nodes[0]["component"], "main.tsx#Shelf");
+
+        // 2. Vite-style `src/main.tsx` mounting imported `<App />` inside `<StrictMode>`.
+        let vite = tempfile::tempdir().expect("vite project");
+        write_file(
+            vite.path(),
+            "index.html",
+            r#"<!doctype html><html><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>"#,
+        );
+        write_file(
+            vite.path(),
+            "src/App.tsx",
+            "export default function App() { return <main><h1>Hello</h1></main>; }",
+        );
+        write_file(
+            vite.path(),
+            "src/main.tsx",
+            r#"import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import App from "./App.tsx";
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+"#,
+        );
+        assert_eq!(rel_entry(vite.path()).as_deref(), Some("src/main.tsx"));
+        let vite_model =
+            dui_lang_typescript::extract(vite.path(), Path::new("src/main.tsx")).expect("vite");
+        let vite_proj = project_model(&vite_model);
+        assert_eq!(vite_proj.discovery["declared"], 1);
+        assert_eq!(vite_proj.nodes.len(), 1);
+        assert_eq!(vite_proj.nodes[0]["name"], "App");
+        assert_eq!(vite_proj.nodes[0]["component"], "src/App.tsx#App");
+
+        // 3. Dynamic mount stays unknown without inventing screens.
+        let dynamic = tempfile::tempdir().expect("dynamic project");
+        write_file(
+            dynamic.path(),
+            "src/App.tsx",
+            "export default function App() { return <main><h1>Hello</h1></main>; }",
+        );
+        write_file(
+            dynamic.path(),
+            "src/main.tsx",
+            r#"import { createRoot } from "react-dom/client";
+declare function chooseRoot(): JSX.Element;
+createRoot(document.getElementById("root")!).render(chooseRoot());
+"#,
+        );
+        let dynamic_model = dui_lang_typescript::extract(dynamic.path(), Path::new("src/main.tsx"))
+            .expect("dynamic");
+        let dynamic_proj = project_model(&dynamic_model);
+        assert_eq!(dynamic_proj.discovery["declared"], 0);
+        assert!(dynamic_proj.nodes.is_empty());
+    }
 }
