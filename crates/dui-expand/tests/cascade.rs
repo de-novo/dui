@@ -15145,3 +15145,48 @@ fn svg_stop_color_substitutes_only_a_proven_presentation_winner() {
         );
     }
 }
+
+#[test]
+fn inline_background_color_requires_a_proven_variable_and_winning_longhand() {
+    for (name, rules, expected) in [
+        (
+            "background-color",
+            ".card{background-color:#ffffff}",
+            Some("#123456"),
+        ),
+        (
+            "background-color",
+            ".card{background-color:#abcdef!important}",
+            Some("#abcdef"),
+        ),
+        ("background-color", ".card{--ink:2px}", None),
+        ("background-color", ".card{--ink:var(--missing)}", None),
+        ("background-color", ".card{--ink:var(--ink)}", None),
+        ("background-color", ".card{animation:change 1s}", None),
+        (
+            "background-color",
+            "@supports (unknown:value){.card{background-color:#abcdef!important}}",
+            None,
+        ),
+        ("background", "", None),
+    ] {
+        let css = format!(
+            "@keyframes change{{to{{background-color:#ffffff}}}}.root{{--base:#123456}}.panel{{--ink:var(--base)}}{rules}"
+        );
+        let inline = json!({"property":"background","value":{"kind":"unresolved","text":"var(--ink)","reason":"CSS custom property depends on the element cascade environment"},
+            "from":{"syntax":"inline","text":format!("{name}: var(--ink);"),"location":location()}});
+        let card = compiled_variable_case(&css, false, vec![inline]);
+        let winner = card
+            .style
+            .iter()
+            .rfind(|d| d.property == sm::StyleProperty::Background && d.when.is_none())
+            .expect("background");
+        match &winner.value {
+            sm::StyleValue::Color { value, .. } => {
+                assert_eq!(Some(value.as_str()), expected, "{name} {rules}")
+            }
+            sm::StyleValue::Unresolved { .. } => assert_eq!(expected, None, "{name} {rules}"),
+            other => panic!("unexpected {other:?}"),
+        }
+    }
+}
