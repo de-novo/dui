@@ -60,6 +60,8 @@
 
 화면을 캡처할 때까지 응답을 기다리던 프록시 요청은 `observation.apiPending`에 기록된다. 실패한 요청은 이유와 함께 `observation.apiFailures`에 기록된다. 예: `timed out after 10 s waiting for GET http://127.0.0.1:8080/api/orders`.
 
+`mock`, `hybrid`, `live` 모드 모두에서 추적된 API 요청은 경로를 키로 `observation.apiResponses`에도 기록된다. 각 항목은 `status`, `provenance`(`"mock"`, `"live-api"`, `"blocked-mutation"`, `"same-origin"`)를 담으며, CDP `Network.getResponseBody` 또는 목 응답 제공을 통해 정확한 응답 본문 바이트를 관측할 수 있을 때만 개인정보를 보존하는 `sha256`(소문자 64자 16진수 SHA-256)과 `bytes`(바이트 길이)를 함께 기록한다. 리디렉션, 버퍼 퇴출, `204`/`HEAD`, 불투명·차단된 요청, 대기 중이거나 실패한 호출처럼 본문을 얻을 수 없으면 `sha256`과 `bytes`를 생략하며, 원문 응답 본문과 비밀 값은 절대 저장하지 않는다.
+
 ## 결과 읽기
 
 | 출력 파일 | 확인할 내용 |

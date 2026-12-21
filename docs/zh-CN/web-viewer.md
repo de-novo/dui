@@ -1,5 +1,6 @@
 # Web 查看器架构
 > 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单与显式 `--capture`/`--url`/`--build-dir`/`dui.json` Web 配置集成说明（`screenDiscovery.mode: "route-inventory+links"`）：复用具体路由而非仅从根页爬取链接，将可证明的静态导航（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、声明重定向）提取为带源位置证据的 `linksTo`/`redirectsTo` 边（包含 `layoutChain`），并将动态、参数化或仅脚本导航（`goto(...)`、`router.navigate(...)` 等）明确保留在 `unresolvedRelations` 中（#877）。本译文尚未同步。
+> 2026-12-21：英文版 Reference comparison provenance 小节新增可选 Chrome 参考捕获的确定性环境注入（`fixedNow`、`seed`、`locale`、`timezone`、`Accept-Language` 以及浏览器 `uiLanguage`/`fontMinimums` 记录并传递给 `dui expand`）、旧版未播种参考中时钟或随机数依赖行的 `unverified`（`legacy-unseeded-reference`）排除计数与重新捕获命令（#998）。本译文尚未同步。
 > 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
 > 2026-12-20：英文版更新静态文档 shadow tree 行为：light DOM 永不充当 shadow 内容证据；只有精确 default-slot 或 empty-live-region projection 可保守使用，represented/closed/truncated 等未知内容保持 unverified，malformed execution evidence 保留 static fallback（#1350）。本译文尚未同步。
 > 2026-12-19：英文版新增说明：框架路由清单运行只扫描项目根 `tsconfig.json` 的官方 TypeScript 程序所选择的 TypeScript 源文件，不解析组件标记，并把缺失或不可用的配置/安装记录为 `compiler-oracle-unavailable` 诊断（#1562）。本译文尚未同步。
@@ -389,7 +390,7 @@ Web 截图会在 PNG 旁保存 `HASH-WIDTH.html`，并记录在 `observation.htm
 
 使用**查找屏幕**或 `Cmd+K` / `Ctrl+K` 筛选已捕获的路由。使用方向键在结果间移动，按 Enter 打开所选屏幕。原生桌面地图也支持按路由和显示名称搜索。按 Esc 可将键盘焦点返回查找屏幕按钮。 桌面地图控件还可切换缩略地图。如果 `/` 成功返回的文档在挂载期间转到同源路由，详情面板会显示请求路径和观测到的目标路径。
 
-新的 Chromium 捕获在 CLI 和 MCP 的 `inspect` 以及网页和桌面检查器中提供 `screenEvidence`。捕获状态记录捕获检查的结果。页面验证还要求文档响应成功、到达请求的路由（或允许的入口重定向）、页面稳定，并存在匹配项目 `readySelector` 的可见元素。使用默认就绪条件时，页面身份保持未验证。若页面有唯一的同源 canonical 链接，检查器自动比较声明的地址与实际到达的路由。检查器显示观测到的标题。旧归档保留原有证据。
+新的 Chromium 捕获在 CLI 和 MCP 的 `inspect` 以及网页和桌面检查器中提供 `screenEvidence`。捕获状态记录捕获检查的结果。页面验证还要求文档响应成功、到达请求的路由（或允许的入口重定向）、页面稳定，并存在匹配项目 `readySelector` 的可见元素。使用默认就绪条件时，页面身份保持未验证。若页面有唯一的同源 canonical 链接，检查器自动比较声明的地址与实际到达的路由。检查器显示观测到的标题。在 `mock`、`hybrid` 和 `live` 模式下，被追踪的运行时 API 请求还会记录 `observation.apiResponses` 条目，包含 `status`、`provenance`，以及在可读取精确响应体字节时记录可选的 `sha256`（精确响应体字节的小写十六进制 SHA-256）和 `bytes`（字节长度）；响应体不可用时省略 `sha256` 和 `bytes`，且永不持久化原始响应体。旧归档保留原有证据。
 
 在网页查看器的**元素检查器**中开启**元素边框**可查看捕获中记录的元素边界。开启**对齐参考线**可查看所选元素的边线或两个控件之间的对齐偏移量。两个开关分别控制，默认关闭。查看器将同一屏幕、场景、状态和语言中可识别的同级控件与相邻的较窄和较宽捕获进行比较。如果两侧参考宽度下的边缘或中心线均在 1 个 CSS 像素内对齐，而所选宽度下这些对齐关系均已消失，检查器会显示控件对、偏移量和参考宽度。有意的响应式布局变化也可能出现。比较证据不足时，仍可手动检查记录的元素边界。 Chromium 捕获整页时，dui 会保留垂直滚动条占用的空间。较早的归档可能保存了浏览器为截图调整布局之前的坐标。如果 PNG 与元素边框不一致，请重新捕获页面。
 

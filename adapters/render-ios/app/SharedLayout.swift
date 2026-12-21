@@ -178,6 +178,7 @@ private func iosSharedRoundedPath(_ rect: CGRect, radii: CornerRadii) -> UIBezie
 
 final class IOSSharedLayoutDiagnostics {
     var paintedMissingGlyphCount = 0
+    var issues: [String: [String]] = [:]
 }
 
 /// A UIKit canvas that paints the shared layout tree exactly where
@@ -188,15 +189,23 @@ final class IOSSharedLayoutView: UIView {
     var model: SourceModel
     var tree: SharedLayoutTree
     var environment: RenderEnvironment
+    var unresolvedLabels: Bool
     private var resolver: SwiftUIStyleResolver
     private var context: IOSSharedStyleContext
     private var nativeControls: [String: UIView] = [:]
     private let diagnostics: IOSSharedLayoutDiagnostics
 
-    init(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment, diagnostics: IOSSharedLayoutDiagnostics) {
+    init(
+        model: SourceModel,
+        tree: SharedLayoutTree,
+        environment: RenderEnvironment,
+        diagnostics: IOSSharedLayoutDiagnostics,
+        unresolvedLabels: Bool = true
+    ) {
         self.model = model
         self.tree = tree
         self.environment = environment
+        self.unresolvedLabels = unresolvedLabels
         self.diagnostics = diagnostics
         let rootFontSize = model.documentStyle?.rootFontSize.map { $0.value * ($0.unit == "rem" ? 16 : 1) } ?? 16
         resolver = SwiftUIStyleResolver(model: model, environment: environment, rootFontSize: rootFontSize)
@@ -210,10 +219,11 @@ final class IOSSharedLayoutView: UIView {
 
     required init?(coder: NSCoder) { nil }
 
-    func update(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment) {
+    func update(model: SourceModel, tree: SharedLayoutTree, environment: RenderEnvironment, unresolvedLabels: Bool = true) {
         self.model = model
         self.tree = tree
         self.environment = environment
+        self.unresolvedLabels = unresolvedLabels
         let rootFontSize = model.documentStyle?.rootFontSize.map { $0.value * ($0.unit == "rem" ? 16 : 1) } ?? 16
         resolver = SwiftUIStyleResolver(model: model, environment: environment, rootFontSize: rootFontSize)
         frame = CGRect(x: 0, y: 0, width: tree.viewport.width, height: tree.viewport.height)
@@ -247,6 +257,7 @@ final class IOSSharedLayoutView: UIView {
             inherited = resolver.resolvedStyle(declarations: document.body?.style ?? [], parent: inherited)
         }
         var styles: [String: SwiftUIResolvedStyle] = [:]
+        var collectedIssues: [String: [String]] = [:]
         func walk(_ node: ModelNode, parent: SwiftUIResolvedStyle) {
             var style = parent
             switch node {
@@ -254,18 +265,25 @@ final class IOSSharedLayoutView: UIView {
                 style = resolver.resolvedStyle(declarations: element.style, unresolvedStyle: element.unresolvedStyle, parent: parent)
                 style = swiftUIApplyUserAgentDefaults(style: style, tag: element.tag, role: element.role)
                 style = swiftUIAnnotateDecorationDetailsUnsupported(style: style)
+                style = swiftUIAnnotateSecondaryAlignmentUnsupported(style: style, direction: nil, sharedLayout: true)
                 element.children.forEach { walk($0, parent: style) }
             case .layer(let layer):
-                style = swiftUIAnnotateDecorationDetailsUnsupported(style: resolver.resolvedStyle(declarations: layer.style, parent: parent))
+                style = resolver.resolvedStyle(declarations: layer.style, parent: parent)
+                style = swiftUIAnnotateDecorationDetailsUnsupported(style: style)
+                style = swiftUIAnnotateSecondaryAlignmentUnsupported(style: style, direction: nil, sharedLayout: true)
                 layer.children.forEach { walk($0, parent: style) }
             case .fragment(let fragment):
                 fragment.children.forEach { walk($0, parent: style) }
             case .text, .placeholder, .unsupported:
                 break
             }
+            if !style.issues.isEmpty {
+                collectedIssues[node.id] = style.issues.map(\.detail)
+            }
             styles[node.id] = style
         }
         if let component { walk(component.root, parent: inherited) }
+        diagnostics.issues = collectedIssues
         context = IOSSharedStyleContext(styles: styles, nodes: nodes, elementNodes: elements)
     }
 
@@ -407,7 +425,7 @@ final class IOSSharedLayoutView: UIView {
         if !isNative {
             drawElementBorder(frame, style: style)
         }
-        drawDecorationIssueOutline(frame, style: self.style(for: box.id))
+        drawIssueOutline(frame, style: self.style(for: box.id))
         cg.restoreGState()
     }
 
@@ -485,13 +503,14 @@ final class IOSSharedLayoutView: UIView {
         }
     }
 
-    private func drawDecorationIssueOutline(_ rect: CGRect, style: SwiftUIResolvedStyle) {
-        let properties: Set<String> = [
+    private func drawIssueOutline(_ rect: CGRect, style: SwiftUIResolvedStyle) {
+        let alwaysFlaggedProperties: Set<String> = [
             "textDecorationColor", "textDecorationStyle", "textDecorationThickness",
             "textUnderlineOffset", "textUnderlinePosition", "textDecorationSkipInk",
         ]
-        guard rect.width > 1, rect.height > 1,
-              style.issues.contains(where: { $0.unrenderable && properties.contains($0.property) }) else { return }
+        let hasAlwaysFlagged = style.issues.contains(where: { $0.unrenderable && alwaysFlaggedProperties.contains($0.property) })
+        let hasVisibleIssue = hasAlwaysFlagged || (unresolvedLabels && !style.issues.isEmpty)
+        guard rect.width > 1, rect.height > 1, hasVisibleIssue else { return }
         let path = UIBezierPath(rect: rect.insetBy(dx: 0.5, dy: 0.5))
         UIColor(red: 217 / 255, green: 119 / 255, blue: 6 / 255, alpha: 1).setStroke()
         path.lineWidth = 1
@@ -645,12 +664,19 @@ struct IOSSharedLayoutRepresentable: UIViewRepresentable {
     let tree: SharedLayoutTree
     let environment: RenderEnvironment
     let diagnostics: IOSSharedLayoutDiagnostics
+    let unresolvedLabels: Bool
 
     func makeUIView(context: Context) -> IOSSharedLayoutView {
-        IOSSharedLayoutView(model: model, tree: tree, environment: environment, diagnostics: diagnostics)
+        IOSSharedLayoutView(
+            model: model,
+            tree: tree,
+            environment: environment,
+            diagnostics: diagnostics,
+            unresolvedLabels: unresolvedLabels
+        )
     }
 
     func updateUIView(_ uiView: IOSSharedLayoutView, context: Context) {
-        uiView.update(model: model, tree: tree, environment: environment)
+        uiView.update(model: model, tree: tree, environment: environment, unresolvedLabels: unresolvedLabels)
     }
 }

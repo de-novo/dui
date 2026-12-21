@@ -652,7 +652,10 @@ pub(crate) fn import_run(
                 raw["checks"].as_array().cloned().unwrap_or_default(),
                 vec![],
             )
-            .with_screen_evidence(obs.get("screenEvidence"));
+            .with_screen_evidence(obs.get("screenEvidence"))
+            .with_api_responses(dui_core::model::ApiResponseEvidence::parse_map(
+                obs.get("apiResponses"),
+            ));
             let id = ev.id().clone();
             evidence_by_id.entry(id.clone()).or_insert(ev);
             id

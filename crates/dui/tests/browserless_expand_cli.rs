@@ -26483,3 +26483,209 @@ host.dataset.metrics = [port.clientHeight, port.scrollHeight].join('/');
         );
     }
 }
+
+#[test]
+fn animation_cascade_dominance_and_static_inline_reset_unblock_proven_reads_and_keep_active_unknown()
+ {
+    // Positive: higher-specificity `animation-name: none` supersedes `animation: grow 1s`,
+    // later unprefixed `animation: fade 1s` supersedes `-webkit-animation: grow 1s`,
+    // and an inline `animation-name: none` resets stylesheet `animation: grow 1s`.
+    let positive_html = r#"<!doctype html><html><head><style>
+body{margin:0}
+@keyframes grow{from{width:20px}to{width:200px}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.box{width:100px;height:40px;animation:grow 1s}
+.box.off{animation-name:none}
+.prefixed{width:80px;height:30px;-webkit-animation:grow 1s;animation:fade 1s}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let positive_script = r#"
+const main = document.querySelector('main');
+const aEl = main.appendChild(document.createElement('div'));
+aEl.className = 'box off';
+const bEl = main.appendChild(document.createElement('div'));
+bEl.className = 'prefixed';
+const cEl = main.appendChild(document.createElement('div'));
+cEl.className = 'box';
+cEl.setAttribute('style', 'animation-name:none');
+const a = aEl.getBoundingClientRect();
+const b = bEl.getBoundingClientRect();
+const c = cEl.getBoundingClientRect();
+main.dataset.widths = [a.width, b.width, c.width].join('/');
+"#;
+    let dir = tempfile::tempdir().expect("positive fixture");
+    let root = dir.path();
+    write_document_app_fixture(root, positive_html, positive_html, positive_script, &[]);
+    let report_path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", report_path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let report = report_json(&report_path);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{report}"
+    );
+    assert!(
+        report["html"]
+            .as_str()
+            .is_some_and(|doc| doc.contains(r#"data-widths="100/80/100""#)),
+        "{}",
+        report["html"]
+    );
+
+    // Negative: lower-specificity `animation-name: none` cannot cancel higher-specificity `animation: grow 1s`.
+    let negative_html = r#"<!doctype html><html><head><style>
+body{margin:0}
+@keyframes grow{from{width:20px}to{width:200px}}
+.box{width:100px;height:40px;animation-name:none}
+.box.on{animation:grow 1s}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let negative_script = r#"
+const main = document.querySelector('main');
+const aEl = main.appendChild(document.createElement('div'));
+aEl.className = 'box on';
+const a = aEl.getBoundingClientRect();
+main.dataset.width = String(a.width);
+"#;
+    let neg_dir = tempfile::tempdir().expect("negative fixture");
+    let neg_root = neg_dir.path();
+    write_document_app_fixture(neg_root, negative_html, negative_html, negative_script, &[]);
+    let neg_report_path = neg_root.join("report.json");
+    let (neg_response, neg_stderr) = run_document_app_expand(
+        neg_root,
+        "index.html#document",
+        &neg_root.join("expanded.json"),
+        &[
+            "--execution-report",
+            neg_report_path.to_str().expect("report"),
+        ],
+    );
+    assert_eq!(
+        neg_response["execution"]["status"], "executed",
+        "{neg_stderr} {neg_response}"
+    );
+    assert_eq!(
+        neg_response["execution"]["verification"]["status"], "unverified",
+        "{neg_response}"
+    );
+    assert_eq!(
+        neg_response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{neg_response}"
+    );
+    let neg_report = report_json(&neg_report_path);
+    assert!(
+        neg_report["measurementReads"]["nonFiniteAnswers"]["count"].as_u64() >= Some(1),
+        "{neg_report}"
+    );
+}
+
+#[test]
+fn display_and_zoom_inherit_and_var_resolve_when_valid_and_stay_unknown_when_unsupported() {
+    let positive_html = r#"<!doctype html><html><head><style>
+body{margin:0}
+.host{display:flex;zoom:2;--d:inline flex;--z:CALC(1 + 0.5)}
+.inherit-both{display:inherit;zoom:inherit;width:25px;height:10px}
+.var-both{display:VAR(--d);zoom:var(--z);width:40px;height:20px}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let positive_script = r#"
+const main = document.querySelector('main');
+const host = main.appendChild(document.createElement('section'));
+host.className = 'host';
+const iEl = host.appendChild(document.createElement('div'));
+iEl.className = 'inherit-both';
+const vEl = host.appendChild(document.createElement('div'));
+vEl.className = 'var-both';
+const i = iEl.getBoundingClientRect();
+const v = vEl.getBoundingClientRect();
+main.dataset.rects = [i.width, v.width].join('/');
+"#;
+    let dir = tempfile::tempdir().expect("positive display/zoom fixture");
+    let root = dir.path();
+    write_document_app_fixture(root, positive_html, positive_html, positive_script, &[]);
+    let report_path = root.join("report.json");
+    let (response, stderr) = run_document_app_expand(
+        root,
+        "index.html#document",
+        &root.join("expanded.json"),
+        &["--execution-report", report_path.to_str().expect("report")],
+    );
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    assert!(
+        response["execution"]["verification"].is_null(),
+        "{response}"
+    );
+    let report = report_json(&report_path);
+    assert_eq!(
+        report["measurementReads"]["nonFiniteAnswers"]["count"], 0,
+        "{report}"
+    );
+    // `.inherit-both`: parent zoom 2 * inherited zoom 2 = 4 -> 25 * 4 = 100px
+    // `.var-both`: parent zoom 2 * var zoom 1.5 = 3 -> 40 * 3 = 120px
+    assert!(
+        report["html"]
+            .as_str()
+            .is_some_and(|doc| doc.contains(r#"data-rects="100/120""#)),
+        "{}",
+        report["html"]
+    );
+
+    // Negative: `display: var(--bad)` with `--bad: ruby` and `zoom: var(--badz)` with `--badz: reset` stay unknown.
+    let negative_html = r#"<!doctype html><html><head><style>
+body{margin:0}
+.bad-d{--d:ruby;display:var(--d);width:40px;height:20px}
+.bad-z{--z:reset;zoom:var(--z);width:40px;height:20px}
+</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let negative_script = r#"
+const main = document.querySelector('main');
+const dEl = main.appendChild(document.createElement('div'));
+dEl.className = 'bad-d';
+const zEl = main.appendChild(document.createElement('div'));
+zEl.className = 'bad-z';
+const d = dEl.getBoundingClientRect();
+const z = zEl.getBoundingClientRect();
+main.dataset.rects = [d.width, z.width].join('/');
+"#;
+    let neg_dir = tempfile::tempdir().expect("negative display/zoom fixture");
+    let neg_root = neg_dir.path();
+    write_document_app_fixture(neg_root, negative_html, negative_html, negative_script, &[]);
+    let neg_report_path = neg_root.join("report.json");
+    let (neg_response, neg_stderr) = run_document_app_expand(
+        neg_root,
+        "index.html#document",
+        &neg_root.join("expanded.json"),
+        &[
+            "--execution-report",
+            neg_report_path.to_str().expect("report"),
+        ],
+    );
+    assert_eq!(
+        neg_response["execution"]["status"], "executed",
+        "{neg_stderr} {neg_response}"
+    );
+    assert_eq!(
+        neg_response["execution"]["verification"]["status"], "unverified",
+        "{neg_response}"
+    );
+    assert_eq!(
+        neg_response["execution"]["verification"]["reason"], "layout-read-unknown",
+        "{neg_response}"
+    );
+    let neg_report = report_json(&neg_report_path);
+    assert_eq!(
+        neg_report["measurementReads"]["nonFiniteAnswers"]["count"], 2,
+        "{neg_report}"
+    );
+}

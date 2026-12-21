@@ -757,6 +757,74 @@ fn decode_chunked(input: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Decode the exact response body bytes returned by CDP `Network.getResponseBody`.
+/// Returns `None` when the CDP result lacks a body string or contains invalid base64.
+fn decode_cdp_response_body(result: &Value) -> Option<Vec<u8>> {
+    let body = result["body"].as_str()?;
+    match result["base64Encoded"].as_bool() {
+        Some(true) => STANDARD.decode(body).ok(),
+        Some(false) | None => Some(body.as_bytes().to_vec()),
+    }
+}
+
+/// Whether an HTTP method + status pair can carry a browser-consumed response body.
+/// Redirects (except 304 Not Modified), 1xx, 204 No Content, and HEAD responses carry no body.
+fn is_response_body_applicable(http_method: &str, status: Option<u16>) -> bool {
+    if http_method.eq_ignore_ascii_case("HEAD") {
+        return false;
+    }
+    !matches!(status, Some(100..=199 | 204 | 300..=303 | 307..=308))
+}
+
+#[derive(Clone, Debug)]
+struct TrackedApiRequest {
+    url: String,
+    http_method: String,
+    provenance: dui_core::model::ApiResponseProvenance,
+    fallback_status: Option<u16>,
+    fallback_body: Option<dui_core::model::ResponseBodyDigest>,
+}
+
+fn build_api_response_evidence(
+    tracked: &TrackedApiRequest,
+    api_response_id: Option<&(String, u16)>,
+    fallback_response_id: Option<&str>,
+    observed_status: Option<u16>,
+    fulfilled: bool,
+    mut fetch_body: impl FnMut(&str) -> Option<Vec<u8>>,
+) -> dui_core::model::ApiResponseEvidence {
+    use dui_core::model::{ApiResponseEvidence, ApiResponseProvenance, ResponseBodyDigest};
+
+    if tracked.provenance == ApiResponseProvenance::BlockedMutation {
+        return ApiResponseEvidence::new(None, Some(ApiResponseProvenance::BlockedMutation), None);
+    }
+
+    let (request_id, status) = match api_response_id {
+        Some((id, code)) => (Some(id.as_str()), Some(*code)),
+        None => (
+            fallback_response_id,
+            observed_status.or(tracked.fallback_status),
+        ),
+    };
+
+    let digest = if is_response_body_applicable(&tracked.http_method, status) {
+        request_id
+            .and_then(&mut fetch_body)
+            .map(|bytes| ResponseBodyDigest::from_bytes(&bytes))
+            .or_else(|| {
+                if tracked.provenance == ApiResponseProvenance::Mock && fulfilled {
+                    tracked.fallback_body.clone()
+                } else {
+                    None
+                }
+            })
+    } else {
+        None
+    };
+
+    ApiResponseEvidence::new(status, Some(tracked.provenance), digest)
+}
+
 pub struct Browser {
     child: Child,
     /// The Chrome process and its profile, killed and removed if dui is interrupted.
@@ -777,8 +845,8 @@ pub struct Browser {
     /// they started. A screen is not settled while its tab waits for a recent one.
     in_flight: BTreeMap<(String, String), std::time::Instant>,
     proxy_failures: BTreeMap<String, String>,
-    mock_responses: BTreeMap<String, String>,
-    generated_get: BTreeMap<String, (&'static str, String)>,
+    mock_responses: BTreeMap<String, (String, dui_core::model::ResponseBodyDigest)>,
+    generated_get: BTreeMap<String, (&'static str, String, dui_core::model::ResponseBodyDigest)>,
     fulfilled: std::collections::BTreeSet<String>,
     responses: BTreeMap<String, u16>,
     /// The tab that renders HTML snapshots back for their fidelity, reused across captures.
@@ -789,6 +857,10 @@ pub struct Browser {
     /// Fetch/XHR responses with 401, 403 or 5xx during this visit, by URL.
     api_errors: BTreeMap<String, u16>,
     response_ids: BTreeMap<String, Value>,
+    /// Fetch/XHR `Network.responseReceived` `(requestId, status)` pairs during this visit, by URL.
+    api_response_ids: BTreeMap<String, (String, u16)>,
+    /// Tracked runtime API requests during this visit, keyed by API label/path.
+    tracked_api_requests: BTreeMap<String, TrackedApiRequest>,
     allowed_origin: String,
     api_mode: ApiMode,
     api_base_url: Option<String>,
@@ -920,6 +992,8 @@ impl Browser {
             render_back_session: None,
             api_errors: Default::default(),
             response_ids: Default::default(),
+            api_response_ids: Default::default(),
+            tracked_api_requests: Default::default(),
             allowed_origin: format!("http://127.0.0.1:{port}"),
             api_mode: ApiMode::Mock,
             api_base_url: None,
@@ -1081,12 +1155,20 @@ impl Browser {
                 if let (Some(url), Some(code)) =
                     (response["url"].as_str(), response["status"].as_u64())
                 {
-                    self.responses.insert(url.to_owned(), code as u16);
-                    if is_api_resource_type(msg["params"]["type"].as_str()) {
-                        self.note_api_status(url, code as u16);
+                    let status = code as u16;
+                    let resource_type = msg["params"]["type"].as_str();
+                    if resource_type != Some("Preflight") {
+                        self.responses.insert(url.to_owned(), status);
+                        self.response_ids
+                            .insert(url.to_owned(), msg["params"]["requestId"].clone());
                     }
-                    self.response_ids
-                        .insert(url.to_owned(), msg["params"]["requestId"].clone());
+                    if is_api_resource_type(resource_type) {
+                        self.note_api_status(url, status);
+                        if let Some(request_id) = msg["params"]["requestId"].as_str() {
+                            self.api_response_ids
+                                .insert(url.to_owned(), (request_id.to_owned(), status));
+                        }
+                    }
                 }
             }
             if msg["method"] == "Fetch.requestPaused" {
@@ -1102,10 +1184,11 @@ impl Browser {
                 if use_mocks
                     && http_method == "GET"
                     && is_api_resource
-                    && let Some((mime, body)) = self
+                    && let Some((mime, body, digest)) = self
                         .generated_get
                         .get(url)
                         .or_else(|| self.generated_get.get(url_no_query))
+                        .cloned()
                 {
                     let reply = json!({"requestId":p["requestId"],"responseCode":200,"responseHeaders":[{"name":"Content-Type","value":mime}],"body":body});
                     self.fulfilled.insert(url.into());
@@ -1114,15 +1197,26 @@ impl Browser {
                         .strip_prefix(&self.allowed_origin)
                         .unwrap_or(url)
                         .to_owned();
-                    self.api_provenance.insert(label, "mock");
+                    self.api_provenance.insert(label.clone(), "mock");
+                    self.tracked_api_requests.insert(
+                        label,
+                        TrackedApiRequest {
+                            url: url.to_owned(),
+                            http_method: http_method.to_owned(),
+                            provenance: dui_core::model::ApiResponseProvenance::Mock,
+                            fallback_status: Some(200),
+                            fallback_body: Some(digest),
+                        },
+                    );
                     self.send(session, "Fetch.fulfillRequest", reply)?;
                     continue;
                 }
                 if use_mocks
-                    && let Some(body) = self
+                    && let Some((body, digest)) = self
                         .mock_responses
                         .get(url)
                         .or_else(|| self.mock_responses.get(url_no_query))
+                        .cloned()
                 {
                     let reply = json!({"requestId":p["requestId"],"responseCode":200,"responseHeaders":[{"name":"Content-Type","value":"application/json"}],"body":body});
                     self.requests.insert(url.to_owned());
@@ -1132,7 +1226,17 @@ impl Browser {
                         .strip_prefix(&self.allowed_origin)
                         .unwrap_or(url)
                         .to_owned();
-                    self.api_provenance.insert(label, "mock");
+                    self.api_provenance.insert(label.clone(), "mock");
+                    self.tracked_api_requests.insert(
+                        label,
+                        TrackedApiRequest {
+                            url: url.to_owned(),
+                            http_method: http_method.to_owned(),
+                            provenance: dui_core::model::ApiResponseProvenance::Mock,
+                            fallback_status: Some(200),
+                            fallback_body: Some(digest),
+                        },
+                    );
                     continue;
                 }
 
@@ -1152,7 +1256,17 @@ impl Browser {
                     PausedRequestAction::BlockMutation { label } => {
                         self.blocked_mutations
                             .insert(format!("{http_method} {label}"));
-                        self.api_provenance.insert(label, "blocked-mutation");
+                        self.api_provenance
+                            .insert(label.clone(), "blocked-mutation");
+                        self.tracked_api_requests.entry(label).or_insert_with(|| {
+                            TrackedApiRequest {
+                                url: url.to_owned(),
+                                http_method: http_method.to_owned(),
+                                provenance: dui_core::model::ApiResponseProvenance::BlockedMutation,
+                                fallback_status: None,
+                                fallback_body: None,
+                            }
+                        });
                         self.send(
                             session,
                             "Fetch.failRequest",
@@ -1170,7 +1284,19 @@ impl Browser {
                         let record_api_error = record_evidence && live_api_label.is_some();
                         if let Some(label) = live_api_label {
                             self.live_api_requests.insert(label.clone());
-                            self.api_provenance.insert(label, "live-api");
+                            self.api_provenance.insert(label.clone(), "live-api");
+                            if record_evidence {
+                                self.tracked_api_requests.insert(
+                                    label,
+                                    TrackedApiRequest {
+                                        url: url.to_owned(),
+                                        http_method: http_method.to_owned(),
+                                        provenance: dui_core::model::ApiResponseProvenance::LiveApi,
+                                        fallback_status: None,
+                                        fallback_body: None,
+                                    },
+                                );
+                            }
                         }
                         // The page's own headers (including Authorization) and body go
                         // upstream, with configured `apiHeaders` on top. A worker thread
@@ -1259,7 +1385,35 @@ impl Browser {
                         }
                         if let Some(label) = live_api_label {
                             self.live_api_requests.insert(label.clone());
-                            self.api_provenance.insert(label, "live-api");
+                            self.api_provenance.insert(label.clone(), "live-api");
+                            if record_evidence {
+                                self.tracked_api_requests.insert(
+                                    label,
+                                    TrackedApiRequest {
+                                        url: url.to_owned(),
+                                        http_method: http_method.to_owned(),
+                                        provenance: dui_core::model::ApiResponseProvenance::LiveApi,
+                                        fallback_status: None,
+                                        fallback_body: None,
+                                    },
+                                );
+                            }
+                        } else if record_evidence
+                            && is_api_resource
+                            && let Some(rel) = url
+                                .strip_prefix(&self.allowed_origin)
+                                .filter(|rest| rest.starts_with('/') && !is_static_asset_path(rest))
+                        {
+                            self.tracked_api_requests.insert(
+                                rel.to_owned(),
+                                TrackedApiRequest {
+                                    url: url.to_owned(),
+                                    http_method: http_method.to_owned(),
+                                    provenance: dui_core::model::ApiResponseProvenance::SameOrigin,
+                                    fallback_status: None,
+                                    fallback_body: None,
+                                },
+                            );
                         }
                         let mut cont = json!({"requestId": p["requestId"]});
                         if attach_api_headers && !self.api_headers.is_empty() {
@@ -1430,6 +1584,8 @@ impl Browser {
         self.proxy_pending.clear();
         self.proxy_failures.clear();
         self.response_ids.clear();
+        self.api_response_ids.clear();
+        self.tracked_api_requests.clear();
         self.live_api_requests.clear();
         self.blocked_mutations.clear();
         self.api_provenance.clear();
@@ -1480,33 +1636,32 @@ impl Browser {
         self.generated_get.clear();
         if let Some(entries) = spec["generatedGetResponses"].as_object() {
             for (path, body) in entries {
+                let bytes = serde_json::to_vec(body)?;
+                let digest = dui_core::model::ResponseBodyDigest::from_bytes(&bytes);
                 self.generated_get.insert(
                     format!("{origin}{path}"),
-                    (
-                        "application/json",
-                        STANDARD.encode(serde_json::to_vec(body)?),
-                    ),
+                    ("application/json", STANDARD.encode(&bytes), digest),
                 );
             }
         }
         if let Some(entries) = spec["generatedCsvResponses"].as_object() {
             for (path, body) in entries {
+                let text = body.as_str().ok_or("invalid CSV mock")?;
+                let bytes = text.as_bytes();
+                let digest = dui_core::model::ResponseBodyDigest::from_bytes(bytes);
                 self.generated_get.insert(
                     format!("{origin}{path}"),
-                    (
-                        "text/csv",
-                        STANDARD.encode(body.as_str().ok_or("invalid CSV mock")?),
-                    ),
+                    ("text/csv", STANDARD.encode(bytes), digest),
                 );
             }
         }
         self.mock_responses.clear();
         if let Some(mocks) = spec["mockResponses"].as_object() {
             for (path, payload) in mocks {
-                self.mock_responses.insert(
-                    format!("{origin}{path}"),
-                    STANDARD.encode(serde_json::to_vec(payload)?),
-                );
+                let bytes = serde_json::to_vec(payload)?;
+                let digest = dui_core::model::ResponseBodyDigest::from_bytes(&bytes);
+                self.mock_responses
+                    .insert(format!("{origin}{path}"), (STANDARD.encode(&bytes), digest));
             }
         }
         let id = self.call(
@@ -2232,11 +2387,8 @@ impl Browser {
                         self.call(s, "Network.getResponseBody", json!({"requestId":id}))
                             .ok()
                     })
-                    .and_then(|r| {
-                        r["body"]
-                            .as_str()
-                            .and_then(|body| serde_json::from_str::<Value>(body).ok())
-                    });
+                    .and_then(|r| decode_cdp_response_body(&r))
+                    .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
                 let matches = expected.as_object().is_some_and(|fields| {
                     fields
                         .iter()
@@ -2325,6 +2477,10 @@ impl Browser {
             v["blockedMutations"] = json!(self.blocked_mutations.iter().collect::<Vec<_>>());
             v["apiProvenance"] = json!(self.api_provenance);
         }
+        let api_responses = self.collect_api_responses(s, spec, &origin);
+        if !api_responses.is_empty() {
+            v["apiResponses"] = json!(api_responses);
+        }
         v["screenEvidence"] = dui_core::verification::screen_evidence(spec, &v);
         // Where this capture spent its time; `navigateMs` and `totalMs` are added by the visit.
         v["timing"] = json!({
@@ -2336,6 +2492,92 @@ impl Browser {
             "snapshotMs": snapshot_ms,
         });
         Ok(v)
+    }
+
+    fn collect_api_responses(
+        &mut self,
+        session: Option<&str>,
+        spec: &Value,
+        origin: &str,
+    ) -> BTreeMap<String, dui_core::model::ApiResponseEvidence> {
+        use dui_core::model::ApiResponseProvenance;
+
+        let mut tracked = self.tracked_api_requests.clone();
+        let mut explicit_paths = std::collections::BTreeSet::new();
+        for path in spec["requiredRequests"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .chain(
+                spec["responseChecks"]
+                    .as_object()
+                    .into_iter()
+                    .flatten()
+                    .map(|(path, _)| path.as_str()),
+            )
+        {
+            explicit_paths.insert(path.to_owned());
+            if tracked.contains_key(path) {
+                continue;
+            }
+            let url = format!("{origin}{path}");
+            if self.api_response_ids.contains_key(&url)
+                || self.response_ids.contains_key(&url)
+                || self.responses.contains_key(&url)
+            {
+                let provenance = if self.fulfilled.contains(&url) {
+                    ApiResponseProvenance::Mock
+                } else {
+                    ApiResponseProvenance::SameOrigin
+                };
+                tracked.insert(
+                    path.to_owned(),
+                    TrackedApiRequest {
+                        url,
+                        http_method: "GET".to_owned(),
+                        provenance,
+                        fallback_status: None,
+                        fallback_body: None,
+                    },
+                );
+            }
+        }
+
+        let api_response_ids = self.api_response_ids.clone();
+        let response_ids = self.response_ids.clone();
+        let responses = self.responses.clone();
+        let fulfilled = self.fulfilled.clone();
+
+        let mut out = BTreeMap::new();
+        for (label, entry) in &tracked {
+            let api_response_id = api_response_ids.get(&entry.url);
+            let allow_fallback_id =
+                entry.provenance == ApiResponseProvenance::Mock || explicit_paths.contains(label);
+            let fallback_id = allow_fallback_id
+                .then(|| response_ids.get(&entry.url).and_then(Value::as_str))
+                .flatten();
+            let observed_status = responses.get(&entry.url).copied();
+            let was_fulfilled = fulfilled.contains(&entry.url);
+            let evidence = build_api_response_evidence(
+                entry,
+                api_response_id,
+                fallback_id,
+                observed_status,
+                was_fulfilled,
+                |req_id| {
+                    self.call(
+                        session,
+                        "Network.getResponseBody",
+                        json!({"requestId": req_id}),
+                    )
+                    .ok()
+                    .and_then(|res| decode_cdp_response_body(&res))
+                },
+            );
+            out.insert(label.clone(), evidence);
+        }
+        out
     }
     pub fn version(&mut self) -> Result<Value> {
         self.call(None, "Browser.getVersion", json!({}))
@@ -2824,6 +3066,8 @@ pub fn capture_login_session(
         render_back_session: None,
         api_errors: Default::default(),
         response_ids: Default::default(),
+        api_response_ids: Default::default(),
+        tracked_api_requests: Default::default(),
         allowed_origin: String::new(),
         api_mode: ApiMode::Live,
         api_base_url: None,
@@ -2968,10 +3212,14 @@ pub(crate) static BROWSER_LAUNCHES: std::sync::atomic::AtomicU64 =
 #[cfg(test)]
 mod tests {
     use super::{
-        ApiMode, PausedRequest, PausedRequestAction, classify_paused_request, is_cdp_timeout_for,
-        is_static_asset_path, playwright_candidates, read_cdp_frame, startup_retry_backoff,
-        transient_spawn_error, transient_startup_probe_error,
+        ApiMode, PausedRequest, PausedRequestAction, STANDARD, TrackedApiRequest,
+        build_api_response_evidence, classify_paused_request, decode_cdp_response_body,
+        is_cdp_timeout_for, is_response_body_applicable, is_static_asset_path,
+        playwright_candidates, read_cdp_frame, startup_retry_backoff, transient_spawn_error,
+        transient_startup_probe_error,
     };
+    use base64::Engine as _;
+    use serde_json::json;
 
     #[test]
     fn transient_spawn_error_only_covers_eagain_style_resource_pressure() {
@@ -3473,5 +3721,155 @@ mod tests {
         );
         assert!(is_static_asset_path("/_next/static/chunks/app.js"));
         assert!(!is_static_asset_path("/api/config.json"));
+    }
+
+    #[test]
+    fn decode_cdp_response_body_handles_plain_base64_and_invalid_payloads() {
+        let exact = br#"{"marker":"fixture-exact-response","rune":"live-rune"}"#;
+        assert_eq!(
+            decode_cdp_response_body(&json!({
+                "body": std::str::from_utf8(exact).unwrap(),
+                "base64Encoded": false,
+            })),
+            Some(exact.to_vec())
+        );
+        let binary = vec![0x00, 0x01, 0xfe, 0xff];
+        assert_eq!(
+            decode_cdp_response_body(&json!({
+                "body": STANDARD.encode(&binary),
+                "base64Encoded": true,
+            })),
+            Some(binary)
+        );
+        assert_eq!(
+            decode_cdp_response_body(&json!({ "body": "!!!not-base64!!!", "base64Encoded": true })),
+            None
+        );
+        assert_eq!(decode_cdp_response_body(&json!({})), None);
+    }
+
+    #[test]
+    fn response_body_evidence_covers_mock_hybrid_live_and_unavailable_cases() {
+        use dui_core::model::{ApiResponseProvenance, ResponseBodyDigest};
+
+        let fixture_body = br#"{"marker":"fixture-exact-response","rune":"live-rune"}"#;
+        let expected_hash = "56ad503573a8c60ce794aaaba3975e63513784c595e1d2b4e796e2294b579d73";
+
+        // Live API with available CDP body bytes.
+        let live_tracked = TrackedApiRequest {
+            url: "http://127.0.0.1:4321/api/live-shelf".into(),
+            http_method: "GET".into(),
+            provenance: ApiResponseProvenance::LiveApi,
+            fallback_status: None,
+            fallback_body: None,
+        };
+        let live_ev = build_api_response_evidence(
+            &live_tracked,
+            Some(&("req-1".into(), 200)),
+            None,
+            Some(200),
+            false,
+            |id| {
+                assert_eq!(id, "req-1");
+                Some(fixture_body.to_vec())
+            },
+        );
+        assert_eq!(live_ev.status, Some(200));
+        assert_eq!(live_ev.provenance, Some(ApiResponseProvenance::LiveApi));
+        assert_eq!(
+            live_ev.sha256.as_ref().map(|h| h.as_str()),
+            Some(expected_hash)
+        );
+        assert_eq!(live_ev.bytes, Some(54));
+
+        // Live API with evicted/unavailable CDP buffer omits sha256 and bytes cleanly.
+        let evicted_ev = build_api_response_evidence(
+            &live_tracked,
+            Some(&("req-2".into(), 200)),
+            None,
+            Some(200),
+            false,
+            |_| None,
+        );
+        assert_eq!(evicted_ev.status, Some(200));
+        assert_eq!(evicted_ev.sha256, None);
+        assert_eq!(evicted_ev.bytes, None);
+
+        // Redirect (302), 204 No Content, and HEAD responses never fetch or fabricate a body hash.
+        for (method, status) in [("GET", 302), ("GET", 204), ("HEAD", 200)] {
+            let tracked = TrackedApiRequest {
+                url: "http://127.0.0.1:4321/api/nobod".into(),
+                http_method: method.into(),
+                provenance: ApiResponseProvenance::LiveApi,
+                fallback_status: None,
+                fallback_body: None,
+            };
+            let mut called = false;
+            let ev = build_api_response_evidence(
+                &tracked,
+                Some(&("req-nobod".into(), status)),
+                None,
+                Some(status),
+                false,
+                |_| {
+                    called = true;
+                    Some(b"should-not-read".to_vec())
+                },
+            );
+            assert!(!called, "should not read body for {method} {status}");
+            assert_eq!(ev.status, Some(status));
+            assert_eq!(ev.sha256, None);
+            assert_eq!(ev.bytes, None);
+        }
+
+        // Mock fulfillment uses CDP body when available and falls back to exact fulfilled mock bytes if CDP buffer is absent.
+        let mock_digest = ResponseBodyDigest::from_bytes(fixture_body);
+        let mock_tracked = TrackedApiRequest {
+            url: "http://127.0.0.1:4321/api/live-shelf".into(),
+            http_method: "GET".into(),
+            provenance: ApiResponseProvenance::Mock,
+            fallback_status: Some(200),
+            fallback_body: Some(mock_digest),
+        };
+        let mock_ev = build_api_response_evidence(&mock_tracked, None, None, None, true, |_| None);
+        assert_eq!(mock_ev.status, Some(200));
+        assert_eq!(mock_ev.provenance, Some(ApiResponseProvenance::Mock));
+        assert_eq!(
+            mock_ev.sha256.as_ref().map(|h| h.as_str()),
+            Some(expected_hash)
+        );
+        assert_eq!(mock_ev.bytes, Some(54));
+
+        // Blocked mutation never calls CDP and omits status, sha256, and bytes.
+        let blocked_tracked = TrackedApiRequest {
+            url: "http://127.0.0.1:4321/api/mutate".into(),
+            http_method: "POST".into(),
+            provenance: ApiResponseProvenance::BlockedMutation,
+            fallback_status: None,
+            fallback_body: None,
+        };
+        let mut called = false;
+        let blocked_ev =
+            build_api_response_evidence(&blocked_tracked, None, None, None, false, |_| {
+                called = true;
+                Some(b"nope".to_vec())
+            });
+        assert!(!called);
+        assert_eq!(blocked_ev.status, None);
+        assert_eq!(
+            blocked_ev.provenance,
+            Some(ApiResponseProvenance::BlockedMutation)
+        );
+        assert_eq!(blocked_ev.sha256, None);
+        assert_eq!(blocked_ev.bytes, None);
+
+        // Applicability rules: 304 Not Modified and 4xx/5xx error bodies remain hashable.
+        assert!(is_response_body_applicable("GET", Some(200)));
+        assert!(is_response_body_applicable("GET", Some(304)));
+        assert!(is_response_body_applicable("GET", Some(401)));
+        assert!(is_response_body_applicable("GET", Some(500)));
+        assert!(!is_response_body_applicable("GET", Some(204)));
+        assert!(!is_response_body_applicable("GET", Some(302)));
+        assert!(!is_response_body_applicable("HEAD", Some(200)));
     }
 }

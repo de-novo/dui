@@ -316,6 +316,48 @@
         },
         "time": {
           "$ref": "#/$defs/executionTimeEvidence"
+        },
+        "determinism": {
+          "$ref": "#/$defs/executionDeterminismEvidence"
+        }
+      }
+    },
+    "executionDeterminismEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "fixedNow",
+        "seed",
+        "locale",
+        "timezone"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fixedNow": {
+          "type": "integer"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "locale": {
+          "$ref": "#/$defs/text"
+        },
+        "timezone": {
+          "$ref": "#/$defs/text"
+        },
+        "clockReads": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "randomReads": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     },

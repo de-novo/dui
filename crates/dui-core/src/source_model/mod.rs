@@ -119,6 +119,24 @@ pub struct ExecutedDocument {
     /// Selected execution time and the bounded virtual-time states observed by the executor.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub time: Option<ExecutionTimeEvidence>,
+    /// Deterministic environment inputs and observed clock/randomness usage for this execution.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub determinism: Option<ExecutionDeterminismEvidence>,
+}
+
+/// Deterministic sandbox inputs and observed clock/randomness reads recorded by the executor.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ExecutionDeterminismEvidence {
+    pub schema_version: u32,
+    pub fixed_now: i64,
+    pub seed: u32,
+    pub locale: String,
+    pub timezone: String,
+    #[serde(default)]
+    pub clock_reads: u64,
+    #[serde(default)]
+    pub random_reads: u64,
 }
 
 /// One selectable virtual-time execution state. `timeMs` is virtual time since document
