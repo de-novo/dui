@@ -17,7 +17,14 @@
 //!   child contributions to a container union) returns `Err` with a specific reason instead
 //!   of guessing.
 
-use super::{Context, Proof, VisualMatrix, VisualRect, hidden_box_json, literal_text, sm};
+use super::{
+    answers::hidden_box_json,
+    context::Context,
+    elements::literal_text,
+    proof::Proof,
+    rects::{VisualMatrix, VisualRect},
+};
+use dui_core::source_model as sm;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -1878,7 +1885,9 @@ pub(super) fn svg_measurement(
 mod tests {
     use super::*;
     use crate::layout_reads::{
-        VisualMatrix, VisualRect, measurement_boxes, measurement_elements_with_report,
+        indexing::measurement_elements_with_report,
+        measurement_boxes,
+        rects::{VisualMatrix, VisualRect},
     };
     use dui_layout::{BoxNode, BoxTree, LayoutFacts, NodeLayoutFacts, Size2};
 
