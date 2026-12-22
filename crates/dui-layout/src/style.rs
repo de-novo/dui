@@ -518,6 +518,7 @@ pub fn value_length_px(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -636,6 +637,7 @@ fn resolve_value(
         | sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -860,6 +862,8 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::AlignSelf => "alignSelf",
             sm::StyleProperty::AlignContent => "alignContent",
             sm::StyleProperty::FillLayers => "fillLayers",
+            sm::StyleProperty::MaskLayers => "maskLayers",
+            sm::StyleProperty::Filter => "filter",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -973,6 +977,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::StrokeDashOffset
         | sm::StyleProperty::StrokeOpacity
         | sm::StyleProperty::FillLayers
+        // CSS Masking 1 §7: masks hide painted output and never move a box.
+        | sm::StyleProperty::MaskLayers
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
         | sm::StyleProperty::ReplacedContentFit
@@ -1072,6 +1078,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::GridRowEnd
         | sm::StyleProperty::GridRowSpan
         | sm::StyleProperty::Transform
+        // Filter Effects 1 §5: a filter makes the box contain positioned descendants.
+        | sm::StyleProperty::Filter
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize

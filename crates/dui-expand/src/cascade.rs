@@ -6,6 +6,7 @@ mod generated;
 mod grid_areas;
 mod line_clamp;
 mod marker;
+mod mask;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -3871,6 +3872,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             css_property,
             "inset-block-start" | "inset-block-end" | "top" | "bottom"
         ),
+        "mask" => dui_css::mask::LONGHANDS.contains(&css_property),
         "background" => matches!(
             css_property,
             "background-color"
@@ -7474,6 +7476,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::Token { .. } => None,
@@ -9545,6 +9548,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::Background => "background-color",
         P::FillLayers => "background-image",
         P::BackgroundClip => "background-clip",
+        P::MaskLayers => "mask-image",
+        P::Filter => "filter",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -9707,6 +9712,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "color" => P::Color,
         "background-color" => P::Background,
         "background-image" => P::FillLayers,
+        "mask-image" => P::MaskLayers,
+        "filter" => P::Filter,
         "color-scheme" => P::ColorScheme,
         "border-color" => P::BorderColor,
         "border-width" => P::BorderWidth,
@@ -9819,6 +9826,8 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
         "background-image" => vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-clip" => vec![P::FillLayers, P::BackgroundClip],
+        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
+        | "mask-clip" | "mask-composite" => vec![P::MaskLayers],
         "box-shadow" => vec![
             P::BoxShadow,
             P::ShadowX,
@@ -10907,6 +10916,7 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::GridAreas { .. }
                     | sm::StyleValue::GridLine { .. }
                     | sm::StyleValue::Transforms { .. }
+                    | sm::StyleValue::Filters { .. }
                     | sm::StyleValue::Image { .. }
                     | sm::StyleValue::ClipShape { .. }
                     | sm::StyleValue::ScrollbarColor { .. }
@@ -13221,6 +13231,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::GridLine { .. } => "named grid line",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::Filters { .. } => "filter list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
@@ -13615,6 +13626,11 @@ fn decide_declaration_uncached(
     };
     let decision = if property == sm::StyleProperty::FillLayers {
         compose_fill_geometry_decision(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
+    let decision = if property == sm::StyleProperty::MaskLayers {
+        mask::compose_decision(decision, table, tree, element, viewport, color_scheme)
     } else {
         decision
     };
@@ -16512,6 +16528,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -17026,6 +17043,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -17169,6 +17187,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -17493,6 +17512,7 @@ fn compute_inherited_value(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -17598,6 +17618,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }

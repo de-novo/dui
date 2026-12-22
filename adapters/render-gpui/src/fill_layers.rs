@@ -127,6 +127,96 @@ fn tile_origins(
     }
 }
 
+/// Where one layer's tiles go: the clip area, the tile size and the tile origins that touch
+/// the visible part of the clip area.
+pub(crate) struct Tiles {
+    pub(crate) clip: Bounds<Pixels>,
+    pub(crate) width: f32,
+    pub(crate) height: f32,
+    pub(crate) xs: Vec<f32>,
+    pub(crate) ys: Vec<f32>,
+}
+
+/// The tile geometry of one layer. `boxes` are the origin and clip boxes a layer without
+/// its own uses; `intrinsic` is the paint's natural size. A clip of `noClip` reaches as far
+/// as `visible`.
+pub(crate) fn tiles(
+    layer: &Value,
+    bounds: Bounds<Pixels>,
+    values: &BTreeMap<String, RValue>,
+    env: &RenderEnv,
+    (origin_box, clip_box): (&str, &str),
+    intrinsic: Option<(f32, f32)>,
+    visible: Bounds<Pixels>,
+) -> Option<Tiles> {
+    let origin_area = fill_area(bounds, values, layer.get("origin"), origin_box);
+    let clip_area = if layer.get("clip").and_then(Value::as_str) == Some("noClip") {
+        visible
+    } else {
+        fill_area(bounds, values, layer.get("clip"), clip_box)
+    };
+    let area = area_size(origin_area);
+    let (mut width, mut height) = tile_size(layer, area, intrinsic, env);
+    let (repeat_x, repeat_y) = (repeat_mode(layer, "x"), repeat_mode(layer, "y"));
+    // Rounding one axis keeps the proportions of an axis that has no size of its own.
+    let automatic = |axis: &str| {
+        intrinsic.is_some()
+            && layer
+                .get("size")
+                .is_none_or(|size| size.get(axis).is_none())
+    };
+    if repeat_x == "round" {
+        let rounded = round_tile(width, area.0);
+        if repeat_y != "round" && automatic("height") && width > 0.0 {
+            height *= rounded / width;
+        }
+        width = rounded;
+    }
+    if repeat_y == "round" {
+        let rounded = round_tile(height, area.1);
+        if repeat_x != "round" && automatic("width") && height > 0.0 {
+            width *= rounded / height;
+        }
+        height = rounded;
+    }
+    if width <= 0.0 || height <= 0.0 {
+        return None;
+    }
+    let position = |axis: &str, free: f32, size: f32| {
+        fill_axis_position(
+            layer
+                .get("position")
+                .and_then(|position| position.get(axis)),
+            free,
+            size,
+            env,
+        )
+    };
+    let visible = clip_area.intersect(&visible);
+    let range = |start: Pixels, size: Pixels| (pixels_f32(start), pixels_f32(start + size));
+    let xs = tile_origins(
+        repeat_x,
+        width,
+        (pixels_f32(origin_area.origin.x), area.0),
+        position("x", area.0 - width, area.0),
+        range(visible.origin.x, visible.size.width),
+    );
+    let ys = tile_origins(
+        repeat_y,
+        height,
+        (pixels_f32(origin_area.origin.y), area.1),
+        position("y", area.1 - height, area.1),
+        range(visible.origin.y, visible.size.height),
+    );
+    (!xs.is_empty() && !ys.is_empty()).then_some(Tiles {
+        clip: clip_area,
+        width,
+        height,
+        xs,
+        ys,
+    })
+}
+
 pub(crate) fn paint(
     opacity: f32,
     bounds: Bounds<Pixels>,
@@ -147,9 +237,6 @@ pub(crate) fn paint(
         if unsupported_reason(layer, env).is_some() {
             continue;
         }
-        let origin_area = fill_area(bounds, values, layer.get("origin"), "paddingBox");
-        let clip_area = fill_area(bounds, values, layer.get("clip"), "borderBox");
-        let area = area_size(origin_area);
         let image = (paint.get("kind").and_then(Value::as_str) == Some("image"))
             .then(|| fill_paint_image(paint, env))
             .flatten();
@@ -157,67 +244,31 @@ pub(crate) fn paint(
             let size = image.size(0);
             (size.width.0 as f32, size.height.0 as f32)
         });
-        let (mut width, mut height) = tile_size(layer, area, intrinsic, env);
-        let (repeat_x, repeat_y) = (repeat_mode(layer, "x"), repeat_mode(layer, "y"));
-        // Rounding one axis keeps the proportions of an axis that has no size of its own.
-        let automatic = |axis: &str| {
-            intrinsic.is_some()
-                && layer
-                    .get("size")
-                    .is_none_or(|size| size.get(axis).is_none())
-        };
-        if repeat_x == "round" {
-            let rounded = round_tile(width, area.0);
-            if repeat_y != "round" && automatic("height") && width > 0.0 {
-                height *= rounded / width;
-            }
-            width = rounded;
-        }
-        if repeat_y == "round" {
-            let rounded = round_tile(height, area.1);
-            if repeat_x != "round" && automatic("width") && height > 0.0 {
-                width *= rounded / height;
-            }
-            height = rounded;
-        }
-        if width <= 0.0 || height <= 0.0 {
-            continue;
-        }
-        let position = |axis: &str, free: f32, size: f32| {
-            fill_axis_position(
-                layer
-                    .get("position")
-                    .and_then(|position| position.get(axis)),
-                free,
-                size,
-                env,
-            )
-        };
-        let visible = clip_area.intersect(&window.content_mask().bounds);
-        let range = |start: Pixels, size: Pixels| (pixels_f32(start), pixels_f32(start + size));
-        let xs = tile_origins(
-            repeat_x,
+        let Some(Tiles {
+            clip: clip_area,
             width,
-            (pixels_f32(origin_area.origin.x), area.0),
-            position("x", area.0 - width, area.0),
-            range(visible.origin.x, visible.size.width),
-        );
-        let ys = tile_origins(
-            repeat_y,
             height,
-            (pixels_f32(origin_area.origin.y), area.1),
-            position("y", area.1 - height, area.1),
-            range(visible.origin.y, visible.size.height),
-        );
-        if xs.is_empty() || ys.is_empty() {
+            xs,
+            ys,
+        }) = tiles(
+            layer,
+            bounds,
+            values,
+            env,
+            ("paddingBox", "borderBox"),
+            intrinsic,
+            window.content_mask().bounds,
+        )
+        else {
             continue;
-        }
+        };
         // Rasterize each layer once, even for repeated tiles and rounded masks.
         let sprite = if is_gradient(paint) {
             gradient::image(paint, width, height, opacity, env, window)
         } else {
             image.and_then(|image| image_with_opacity(image, opacity))
-        };
+        }
+        .map(crate::color_filter::image);
         let color = paint
             .get("color")
             .and_then(Value::as_str)

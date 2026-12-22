@@ -720,6 +720,22 @@ pub(crate) fn unsupported_reason(paint: &Value, env: &RenderEnv) -> Option<&'sta
     None
 }
 
+/// The straight-alpha colour of the gradient at a point of a `width` × `height` tile, for
+/// painters that composite on the CPU.
+pub(crate) fn sampler(
+    paint: &Value,
+    width: f32,
+    height: f32,
+    env: &RenderEnv,
+) -> Option<impl Fn(f32, f32) -> [f32; 4]> {
+    let geometry = geometry(paint, width, height, env)?;
+    let ramp = Ramp::new(paint, geometry.length(), env)?;
+    Some(move |x: f32, y: f32| {
+        ramp.color(geometry.position(x, y))
+            .map(|channel| channel.clamp(0.0, 1.0))
+    })
+}
+
 /// Straight-alpha BGRA samples of the whole tile at `columns` × `rows`.
 fn sample(
     paint: &Value,

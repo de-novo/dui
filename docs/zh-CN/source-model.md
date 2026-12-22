@@ -1,5 +1,6 @@
 # dui 源码模型
 > 2026-12-22：英文版新增了保存 `::before` 和 `::after` 所生成盒子的 `generatedBoxes` 以及读取器特性 `GeneratedBoxes`。本译文尚未同步。
+> 2026-12-22：英文版新增蒙版图层（`maskLayers`）与滤镜列表（`filter`）一节，说明蒙版模式与合成运算符、`-webkit-mask-*` 别名、填充图层的 `blendMode` 以及 Filter Effects 1 函数的取值。本译文尚未同步。
 > 2026-12-22：英文版的分层填充一节新增了渐变的角方向、显式半径、中点提示、插值色彩空间，以及各个 `background-*` 属性的合成规则和 GPUI 对 `space`/`round` 重复的支持。本译文尚未同步。
 > 2026-12-22: 对 Web 模型，`dui expand --all-screens` 默认尝试离线无浏览器执行。`--no-execute` 选择静态展开，单屏检查仍需 `--execute` 才执行。静态回退只显示固定原因类别，不公开原始错误。
 > 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-22`，并添加了 `(color:lab(0% 0 0))` 的实测结果。

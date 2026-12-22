@@ -18193,22 +18193,22 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
         "interaction-only properties must not degrade: {interactive_btn}"
     );
 
-    let card_unmodeled = filtered_card["unmodeledStyle"]
-        .as_array()
-        .expect("filtered-card unmodeledStyle");
+    // `filter` is a typed filter list, not an unmodeled winner.
     assert!(
-        card_unmodeled
-            .iter()
-            .any(|u| u["cssProperty"] == "filter" && u["affectsPaint"] == true)
+        filtered_card["style"]
+            .as_array()
+            .is_some_and(|style| style.iter().any(|d| {
+                d["property"] == "filter"
+                    && d["value"]["kind"] == "filters"
+                    && d["value"]["operations"][0]["kind"] == "blur"
+            })),
+        "{filtered_card}"
     );
-    let card_unresolved = filtered_card["unresolvedStyle"]
-        .as_array()
-        .expect("filtered-card unresolvedStyle");
     assert!(
-        card_unresolved
-            .iter()
-            .any(|u| u["reason"] == "unmodeled property filter"),
-        "filter must degrade unresolvedStyle: {filtered_card}"
+        filtered_card["unmodeledStyle"]
+            .as_array()
+            .is_none_or(|items| items.iter().all(|u| u["cssProperty"] != "filter")),
+        "{filtered_card}"
     );
 }
 
@@ -21967,27 +21967,25 @@ root.dataset.measured = [pane.clientHeight,pane.scrollHeight,pane.getBoundingCli
         report_json(&report)["measurementReads"]
     );
     let pane = find_element_by_class(&root, "pane").expect("pane");
-    for property in ["mask-image", "mask-repeat", "mask-composite"] {
-        assert!(
-            pane["unmodeledStyle"]
-                .as_array()
-                .expect("paint evidence")
-                .iter()
-                .any(|s| s["cssProperty"] == property
-                    && s["affectsPaint"] == true
-                    && s["affectsLayout"] == false),
-            "{property}: {}",
-            pane["unmodeledStyle"]
-        );
-        assert!(
-            pane["unresolvedStyle"]
-                .as_array()
-                .expect("unsupported paint")
-                .iter()
-                .any(|s| s["reason"] == format!("unmodeled property {property}")),
-            "{property}"
-        );
-    }
+    // Prefixed and standard mask longhands compose into one typed mask layer list.
+    let mask = pane["style"]
+        .as_array()
+        .and_then(|style| style.iter().find(|d| d["property"] == "maskLayers"))
+        .expect("maskLayers");
+    let layer = &mask["value"]["layers"][0];
+    assert_eq!(layer["paint"]["kind"], "linearGradient", "{mask}");
+    assert_eq!(layer["composite"], "intersect", "{mask}");
+    assert_eq!(layer["repeat"]["x"], "noRepeat", "{mask}");
+    assert!(
+        pane["unmodeledStyle"]
+            .as_array()
+            .is_none_or(|items| items.iter().all(|s| !s["cssProperty"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("mask"))),
+        "{}",
+        pane["unmodeledStyle"]
+    );
 }
 
 #[test]

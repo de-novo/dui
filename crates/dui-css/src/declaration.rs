@@ -1803,6 +1803,19 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 crate::fill::parse_shorthand(raw)
                     .map(|layers| m::StyleValue::FillLayers { layers }),
             ),
+            "mask-image" => (
+                vec![P::MaskLayers],
+                crate::mask::parse_images(raw).map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "mask" => (
+                vec![P::MaskLayers],
+                crate::mask::parse_shorthand(raw)
+                    .map(|layers| m::StyleValue::FillLayers { layers }),
+            ),
+            "filter" => (
+                vec![P::Filter],
+                crate::filter::parse(raw).map(|operations| m::StyleValue::Filters { operations }),
+            ),
             "background-color" => (vec![P::Background], color(raw)),
             "border-color" => (vec![P::BorderColor], color(raw)),
             "outline-width" => (vec![P::OutlineWidth], Some(outline_width_value(raw))),

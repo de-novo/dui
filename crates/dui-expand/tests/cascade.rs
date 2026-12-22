@@ -7547,6 +7547,90 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
     );
 }
 
+/// One built rule whose declaration is expanded exactly as extraction expands it.
+fn built_css_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value {
+    let from = sm::StyleSource {
+        syntax: sm::StyleSyntax::Stylesheet,
+        text: format!("{css_property}:{text}"),
+        location: serde_json::from_value(location()).expect("location"),
+    };
+    let declaration = dui_css::expand_declaration(css_property, text, false, from);
+    let mut rule = width_rule(id, json!({"compounds":[class(&["card"])]}), order, 0.0);
+    rule["declarations"] = json!([serde_json::to_value(declaration).expect("declaration")]);
+    rule
+}
+
+#[test]
+fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
+    let shorthand = built_css_rule("r1", 1, "mask", "url(icon.svg) center / contain no-repeat");
+    // A prefixed longhand declared later wins over the shorthand's own reset.
+    let size = built_css_rule("r2", 2, "-webkit-mask-size", "50% 50%");
+    let composite = built_css_rule("r3", 3, "mask-composite", "exclude");
+    let filter = built_css_rule("r4", 4, "filter", "grayscale(1) blur(2px)");
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![
+            declaration("maskLayers", "mask-image"),
+            declaration("filter", "filter"),
+        ],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let source = model(root, vec![shorthand, size, composite, filter], vec![]);
+    let expanded = expand(&source, Some(800.0));
+    let target = target(&expanded.model);
+    let value = |property| {
+        target
+            .style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| declaration.value.clone())
+    };
+    let Some(sm::StyleValue::FillLayers { layers }) = value(sm::StyleProperty::MaskLayers) else {
+        panic!("mask layers did not resolve: {target:#?}")
+    };
+    let [layer] = layers.as_slice() else {
+        panic!("{layers:#?}")
+    };
+    let half = sm::Length {
+        value: 50.0,
+        unit: sm::LengthUnit::Percent,
+    };
+    assert_eq!(
+        layer.size,
+        Some(sm::FillSize::Explicit {
+            width: Some(half.clone()),
+            height: Some(half)
+        })
+    );
+    assert_eq!(layer.composite, Some(sm::MaskComposite::Exclude));
+    assert_eq!(layer.mode, Some(sm::MaskMode::MatchSource));
+    assert_eq!(layer.origin, Some(sm::FillBox::BorderBox));
+    assert_eq!(
+        layer.repeat,
+        Some(sm::FillRepeat {
+            x: sm::FillRepeatMode::NoRepeat,
+            y: sm::FillRepeatMode::NoRepeat
+        })
+    );
+    assert_eq!(
+        value(sm::StyleProperty::Filter),
+        Some(sm::StyleValue::Filters {
+            operations: vec![
+                sm::FilterOperation::Grayscale { amount: 1.0 },
+                sm::FilterOperation::Blur {
+                    radius: sm::Length {
+                        value: 2.0,
+                        unit: sm::LengthUnit::Px
+                    }
+                },
+            ]
+        })
+    );
+}
+
 #[test]
 fn background_size_keywords_compose_into_layer_sizes_without_axis_scalars() {
     for (raw, expected) in [("contain", "contain"), ("cover", "cover")] {

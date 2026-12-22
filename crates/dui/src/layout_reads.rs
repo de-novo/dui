@@ -3955,6 +3955,7 @@ impl<'a> Context<'a> {
                 sm::StyleProperty::Position
                     | sm::StyleProperty::Transform
                     | sm::StyleProperty::BackdropBlur
+                    | sm::StyleProperty::Filter
             ) && value_unresolved(&declaration.value)
         }) || entry.element.unresolved_style.iter().any(|unresolved| {
             let property = unresolved
@@ -5101,7 +5102,9 @@ impl<'a> Context<'a> {
             || entry.element.style.iter().any(|declaration| {
                 matches!(
                     declaration.property,
-                    sm::StyleProperty::Transform | sm::StyleProperty::BackdropBlur
+                    sm::StyleProperty::Transform
+                        | sm::StyleProperty::BackdropBlur
+                        | sm::StyleProperty::Filter
                 )
             })
             || entry

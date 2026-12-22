@@ -333,6 +333,7 @@ impl TextIndent {
             | sm::StyleValue::GridLine { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Filters { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
             | sm::StyleValue::ScrollbarColor { .. }
@@ -371,6 +372,7 @@ impl TextIndent {
             | sm::StyleValue::GridLine { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Filters { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
             | sm::StyleValue::ScrollbarColor { .. }
@@ -769,6 +771,9 @@ struct Record {
     position: Option<String>,
     float: Option<String>,
     transformed: bool,
+    /// A filter other than `none` makes the box contain absolutely and fixed positioned
+    /// descendants (Filter Effects 1 §5) without moving it.
+    filtered: bool,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -1711,6 +1716,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 .is_some_and(|offset| length_metric_unknown(offset, font))
         }),
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -1925,6 +1931,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         }
         sm::StyleValue::FontFeatures { .. } | sm::StyleValue::FontVariationAxes { .. } => None,
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -2077,6 +2084,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -2110,6 +2118,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -3161,6 +3170,7 @@ fn grid_template_areas_style(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -3216,6 +3226,7 @@ fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlace
         | sm::StyleValue::GridAreas { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -8808,6 +8819,7 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
+            filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9073,6 +9085,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
+            filtered: false,
             display: None,
             break_inside: None,
             column_span: None,
@@ -9159,6 +9172,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
+            filtered: false,
             display: None,
             break_inside: None,
             column_span: None,
@@ -9566,6 +9580,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
+            filtered: false,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -10252,6 +10267,7 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
+            filtered: crate::effects::filtered(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -14275,6 +14291,7 @@ fn resolve_container_value(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -14669,7 +14686,7 @@ fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<u
     while let Some(taffy) = parent {
         let parent_index = records.iter().position(|record| record.taffy == taffy)?;
         let candidate = &records[parent_index];
-        if candidate.positioned || candidate.transformed {
+        if candidate.positioned || candidate.transformed || candidate.filtered {
             return Some(parent_index);
         }
         parent = candidate.parent;
@@ -14774,6 +14791,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }

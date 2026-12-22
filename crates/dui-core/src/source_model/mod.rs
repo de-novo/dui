@@ -3416,6 +3416,12 @@ pub enum StyleProperty {
     /// The least number of text lines the box keeps room for (Android `minLines`, Compose
     /// `minLines`).
     MinLines,
+    /// CSS Masking 1 mask layers: images whose coverage shows or hides the painted output of
+    /// the element and its descendants. The same concept as a layer mask on native canvases.
+    MaskLayers,
+    /// Filter Effects 1 filter: an ordered list of image operations applied to the painted
+    /// output of the element and its descendants.
+    Filter,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3499,6 +3505,10 @@ pub enum StyleValue {
     /// empty fill and resets earlier layers.
     FillLayers {
         layers: Vec<FillLayer>,
+    },
+    /// Filter functions in the order they apply. An empty list is `none`.
+    Filters {
+        operations: Vec<FilterOperation>,
     },
     /// One image used as content rather than as a background layer. Intrinsic
     /// dimensions and ratio are expansion resource evidence; their absence means
@@ -3961,6 +3971,111 @@ pub struct FillLayer {
     pub clip: Option<FillBox>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<FillBox>,
+    /// Mask layers only: which channel of the image is the coverage. Absent means the image
+    /// kind decides (`matchSource`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<MaskMode>,
+    /// Mask layers only: how this layer combines with the layers below it. Absent means `add`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composite: Option<MaskComposite>,
+    /// Fill layers only: how this layer mixes with the layers and the color below it inside
+    /// the element's own background. Absent means `normal`.
+    #[serde(default, rename = "blendMode", skip_serializing_if = "Option::is_none")]
+    pub blend_mode: Option<FillBlendMode>,
+}
+
+/// CSS Masking 1 mask-mode: the channel of a mask image that becomes its coverage.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MaskMode {
+    Alpha,
+    Luminance,
+    /// Alpha for images and gradients; the referenced element's own mask channel for an
+    /// SVG mask element.
+    MatchSource,
+}
+
+/// CSS Masking 1 mask-composite, as the Porter-Duff operator of this layer (source) over the
+/// layers below it (destination).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MaskComposite {
+    Add,
+    Subtract,
+    Intersect,
+    Exclude,
+}
+
+/// CSS Compositing 1 separable and non-separable blend modes for background layers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillBlendMode {
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+}
+
+/// One Filter Effects 1 filter function. Amounts are the computed values: a fraction where
+/// the function takes a percentage, degrees for a hue rotation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FilterOperation {
+    Brightness {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Contrast {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Grayscale {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    HueRotate {
+        #[serde(serialize_with = "number")]
+        degrees: f64,
+    },
+    Invert {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Opacity {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Saturate {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Sepia {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    /// A Gaussian blur whose standard deviation is `radius`.
+    Blur { radius: Length },
+    /// A blurred, offset copy of the alpha channel in `color` drawn below the input. An
+    /// absent color is the element's text color.
+    DropShadow {
+        x: Length,
+        y: Length,
+        blur: Length,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -4178,6 +4293,8 @@ pub enum FillBox {
     BorderBox,
     PaddingBox,
     ContentBox,
+    /// Mask layers only: the layer is not clipped to a box.
+    NoClip,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -4399,6 +4516,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
             ReaderFeature::StyleProperty(StyleProperty::AlignContent),
             ReaderFeature::StyleProperty(StyleProperty::FillLayers),
+            ReaderFeature::StyleProperty(StyleProperty::MaskLayers),
+            ReaderFeature::StyleProperty(StyleProperty::Filter),
             ReaderFeature::StyleProperty(StyleProperty::BackgroundClip),
             ReaderFeature::StyleProperty(StyleProperty::Visibility),
             ReaderFeature::StyleProperty(StyleProperty::TabSize),
