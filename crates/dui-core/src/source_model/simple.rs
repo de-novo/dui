@@ -1098,6 +1098,8 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
     BorderBottomLeftRadiusY, "borderBottomLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    RepeatedCopyColor, "repeatedCopyColor", false, false, SimpleInitial::Color("#ffffff"),
+        SimpleValue::Color(&[]);
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

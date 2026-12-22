@@ -1,19 +1,18 @@
-//! Solve the constraints of the children of one constraint layout with Cassowary
-//! (`kasuari`).
+//! Solve the constraints of the children of one constraint layout with the Cassowary
+//! simplex solver of [`super::simplex`].
 //!
 //! Every child has a left, top, width and height in the content box of the parent. Its
 //! measured size stays unless constraints change it, with the Auto Layout defaults: content
 //! hugging at priority 250 and compression resistance at 750. A size the style fixes is
 //! required. A child no rule places on an axis stays at the start of that axis, where
 //! Android ConstraintLayout draws an unconstrained view, and is reported as ambiguous. A
-//! required rule that cannot hold together with the others is left out and reported.
+//! required rule that cannot hold together with the others is left out and reported. Where
+//! rules leave several layouts equally good, which Auto Layout leaves undefined, the solver
+//! takes the same one every time: the first it reaches with the variables in model order.
 
 use std::collections::BTreeMap;
 
-use kasuari::{
-    AddConstraintError, Constraint, Expression, RelationalOperator, Solver, Strength, Term,
-    Variable,
-};
+use super::simplex::{Expression, Operator, Solver, Strength, Variable};
 
 use super::super::placed_children::Frame;
 use super::grammar::{Attribute, Chain, ChainStyle, Relation, Rule, Target};
@@ -66,17 +65,19 @@ pub(super) fn solve(
     chains: &[Chain],
     children: &[Child],
 ) -> (Vec<Frame>, Vec<(usize, &'static str)>) {
+    let mut solver = Solver::new();
+    let vars = children
+        .iter()
+        .map(|_| Vars {
+            left: solver.variable(),
+            top: solver.variable(),
+            width: solver.variable(),
+            height: solver.variable(),
+        })
+        .collect();
     let mut system = System {
-        solver: Solver::new(),
-        vars: children
-            .iter()
-            .map(|_| Vars {
-                left: Variable::new(),
-                top: Variable::new(),
-                width: Variable::new(),
-                height: Variable::new(),
-            })
-            .collect(),
+        solver,
+        vars,
         children,
         index: children
             .iter()
@@ -100,10 +101,10 @@ pub(super) fn solve(
         .vars
         .iter()
         .map(|vars| Frame {
-            x: system.solver.get_value(vars.left),
-            y: system.solver.get_value(vars.top),
-            width: system.solver.get_value(vars.width),
-            height: system.solver.get_value(vars.height),
+            x: system.solver.value(vars.left),
+            y: system.solver.value(vars.top),
+            width: system.solver.value(vars.width),
+            height: system.solver.value(vars.height),
         })
         .collect();
     (frames, system.reasons)
@@ -111,26 +112,24 @@ pub(super) fn solve(
 
 fn strength(priority: f64) -> Strength {
     if priority >= 1000.0 {
-        Strength::REQUIRED
+        Strength::Required
     } else {
-        Strength::new(priority * 1000.0)
+        Strength::Weight(priority)
     }
 }
 
-fn var(variable: Variable, factor: f64) -> Term {
-    Term::new(variable, factor)
+fn var(variable: Variable, factor: f64) -> (Variable, f64) {
+    (variable, factor)
 }
 
 impl System<'_> {
-    fn add(&mut self, at: usize, expression: Expression, op: RelationalOperator, priority: f64) {
-        let constraint = Constraint::new(expression, op, strength(priority));
-        match self.solver.add_constraint(constraint) {
-            Ok(()) => {}
-            Err(
-                AddConstraintError::UnsatisfiableConstraint
-                | AddConstraintError::DuplicateConstraint
-                | AddConstraintError::InternalSolverError(_),
-            ) => self.reasons.push((at, UNSATISFIABLE)),
+    fn add(&mut self, at: usize, expression: Expression, op: Operator, priority: f64) {
+        if self
+            .solver
+            .add(&expression, op, strength(priority))
+            .is_err()
+        {
+            self.reasons.push((at, UNSATISFIABLE));
         }
     }
 
@@ -141,12 +140,12 @@ impl System<'_> {
         for (axis, variable) in [vars.width, vars.height].into_iter().enumerate() {
             let size = child.size[axis];
             let minus = |constant: f64| Expression::new(vec![var(variable, 1.0)], -constant);
-            self.add(at, minus(0.0), RelationalOperator::GreaterOrEqual, 1000.0);
+            self.add(at, minus(0.0), Operator::GreaterOrEqual, 1000.0);
             if child.fixed[axis] {
-                self.add(at, minus(size), RelationalOperator::Equal, 1000.0);
+                self.add(at, minus(size), Operator::Equal, 1000.0);
             } else {
-                self.add(at, minus(size), RelationalOperator::LessOrEqual, 250.0);
-                self.add(at, minus(size), RelationalOperator::GreaterOrEqual, 750.0);
+                self.add(at, minus(size), Operator::LessOrEqual, 250.0);
+                self.add(at, minus(size), Operator::GreaterOrEqual, 750.0);
             }
         }
     }
@@ -215,7 +214,7 @@ impl System<'_> {
     /// the start edge, as a child's are.
     fn parent(&self, attribute: Attribute) -> Expression {
         let [width, height] = self.content;
-        Expression::from_constant(match attribute {
+        Expression::constant(match attribute {
             Attribute::Left | Attribute::Start | Attribute::Top | Attribute::Baseline => 0.0,
             Attribute::Right | Attribute::End | Attribute::Width => width,
             Attribute::CenterX => width / 2.0,
@@ -233,17 +232,17 @@ impl System<'_> {
             let Some(other) = self.attribute(at, &term.target, term.attribute) else {
                 return;
             };
-            for part in other.terms {
+            for (variable, coefficient) in other.terms {
                 expression
                     .terms
-                    .push(var(part.variable, -part.coefficient * term.factor));
+                    .push(var(variable, -coefficient * term.factor));
             }
             expression.constant -= other.constant * term.factor;
         }
         let op = match rule.relation {
-            Relation::Equal => RelationalOperator::Equal,
-            Relation::AtMost => RelationalOperator::LessOrEqual,
-            Relation::AtLeast => RelationalOperator::GreaterOrEqual,
+            Relation::Equal => Operator::Equal,
+            Relation::AtMost => Operator::LessOrEqual,
+            Relation::AtLeast => Operator::GreaterOrEqual,
         };
         self.add(at, expression, op, rule.priority);
     }
@@ -273,7 +272,7 @@ impl System<'_> {
     }
 
     fn chain(&mut self, chain: &Chain, members: &[usize]) {
-        let gap = Variable::new();
+        let gap = self.solver.variable();
         let axis = usize::from(!chain.horizontal);
         let start = |vars: Vars| -> (Variable, Variable) {
             if chain.horizontal {
@@ -283,7 +282,7 @@ impl System<'_> {
             }
         };
         let (first, last) = (members[0], members[members.len() - 1]);
-        let outer = Variable::new();
+        let outer = self.solver.variable();
         // The room before the first box and after the last one.
         let (before, after) = match chain.style {
             ChainStyle::Spread => (gap, gap),
@@ -295,7 +294,7 @@ impl System<'_> {
         };
         let (first_start, _) = start(self.vars[first]);
         let lead = Expression::new(vec![var(first_start, 1.0), var(before, -1.0)], 0.0);
-        self.add(first, lead, RelationalOperator::Equal, 1000.0);
+        self.add(first, lead, Operator::Equal, 1000.0);
         for pair in members.windows(2) {
             let (left_start, left_size) = start(self.vars[pair[0]]);
             let (right_start, _) = start(self.vars[pair[1]]);
@@ -307,22 +306,17 @@ impl System<'_> {
             if let Some(gap) = between {
                 room.push(var(gap, -1.0));
             }
-            self.add(
-                pair[1],
-                Expression::new(room, 0.0),
-                RelationalOperator::Equal,
-                1000.0,
-            );
+            self.add(pair[1], Expression::new(room, 0.0), Operator::Equal, 1000.0);
         }
         let (last_start, last_size) = start(self.vars[last]);
         let tail = Expression::new(
             vec![var(last_start, 1.0), var(last_size, 1.0), var(after, 1.0)],
             -self.content[axis],
         );
-        self.add(last, tail, RelationalOperator::Equal, 1000.0);
+        self.add(last, tail, Operator::Equal, 1000.0);
         if chain.style == ChainStyle::SpreadInside {
             let flush = Expression::new(vec![var(outer, 1.0)], 0.0);
-            self.add(first, flush, RelationalOperator::Equal, 1000.0);
+            self.add(first, flush, Operator::Equal, 1000.0);
         }
     }
 
@@ -342,7 +336,7 @@ impl System<'_> {
             if !placed {
                 self.reasons.push((at, reason));
                 let start = Expression::new(vec![var(variable, 1.0)], 0.0);
-                self.add(at, start, RelationalOperator::Equal, 1.0);
+                self.add(at, start, Operator::Equal, 1.0);
             }
         }
     }

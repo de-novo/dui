@@ -1039,17 +1039,24 @@ pub enum StyleProperty {
     /// `CAReplicatorLayer.instanceTransform`).
     RepeatedCopyTurn,
     /// What each next copy of `repeatedCopies` adds to the factor its red is multiplied by,
-    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceRedOffset`).
+    /// which starts at that of `repeatedCopyColor` (Core Animation
+    /// `CAReplicatorLayer.instanceRedOffset`).
     RepeatedCopyRedStep,
     /// What each next copy of `repeatedCopies` adds to the factor its green is multiplied by,
-    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceGreenOffset`).
+    /// which starts at that of `repeatedCopyColor` (Core Animation
+    /// `CAReplicatorLayer.instanceGreenOffset`).
     RepeatedCopyGreenStep,
     /// What each next copy of `repeatedCopies` adds to the factor its blue is multiplied by,
-    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceBlueOffset`).
+    /// which starts at that of `repeatedCopyColor` (Core Animation
+    /// `CAReplicatorLayer.instanceBlueOffset`).
     RepeatedCopyBlueStep,
-    /// What each next copy of `repeatedCopies` adds to its opacity, which is 1 for the first
-    /// copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`).
+    /// What each next copy of `repeatedCopies` adds to its opacity, which starts at that of
+    /// `repeatedCopyColor` (Core Animation `CAReplicatorLayer.instanceAlphaOffset`).
     RepeatedCopyOpacityStep,
+    /// The colour every copy of `repeatedCopies`, the first included, is multiplied by before
+    /// the steps move it: its red, green, blue and opacity are the factors of the first copy
+    /// (Core Animation `CAReplicatorLayer.instanceColor`, opaque white by default).
+    RepeatedCopyColor,
     /// The vertical radius of the top-left corner; `auto` is the horizontal one (CSS
     /// Backgrounds 3 [`border-top-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-top-left-radius),
     /// Flutter `Radius.elliptical`).
