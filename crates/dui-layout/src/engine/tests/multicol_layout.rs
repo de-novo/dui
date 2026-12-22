@@ -634,3 +634,174 @@ fn a_cloned_block_repeats_its_edges_in_every_column_and_keeps_room_for_them() {
         ],
     );
 }
+
+// Review fixes. Expected values were measured in Chrome 160 (headless shell 1260) with the
+// same structures, 20px lines, a 320px container and a 10px gap unless stated otherwise.
+
+fn percent(value: f64) -> sm::StyleValue {
+    sm::StyleValue::Length {
+        value,
+        unit: sm::LengthUnit::Percent,
+    }
+}
+
+#[test]
+fn a_break_that_would_leave_an_orphan_stretches_the_balance() {
+    // 2 lines in 2 columns stay together at height 40, not one line per column.
+    let tree = layout_test_tree(columns(2.0, vec![lines_block("p", 2)]));
+    resolved(&tree);
+    let container = box_by_id(&tree, "columns");
+    assert!(close(container.height, 40.0), "{container:?}");
+    let p = box_by_id(&tree, "p");
+    assert_rect(p, [0.0, 0.0, 155.0, 40.0]);
+    assert!(p.block_fragments.len() <= 1, "{:?}", p.block_fragments);
+    // 3 lines in 3 columns: height 40 as 2 + 1.
+    let tree = layout_test_tree(columns(3.0, vec![lines_block("p", 3)]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 40.0));
+    assert_lines(
+        box_by_id(&tree, "p"),
+        &[(0.0, 0.0), (0.0, 20.0), (110.0, 0.0)],
+    );
+    // An avoided break between two 20px boxes keeps both in one column of 40.
+    let mut second = sized("b", 20.0);
+    second
+        .style
+        .push(declaration(P::BreakBefore, keyword("avoid")));
+    let tree = layout_test_tree(columns(2.0, vec![sized("a", 20.0), second]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 40.0));
+    assert_rect(box_by_id(&tree, "b"), [0.0, 20.0, 155.0, 20.0]);
+}
+
+#[test]
+fn widows_give_way_when_a_paragraph_is_too_short_for_both() {
+    // Three 3-line paragraphs: height 100, the second split 2|1.
+    let tree = layout_test_tree(columns(
+        2.0,
+        vec![
+            lines_block("p1", 3),
+            lines_block("p2", 3),
+            lines_block("p3", 3),
+        ],
+    ));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 100.0));
+    assert_lines(
+        box_by_id(&tree, "p2"),
+        &[(0.0, 60.0), (0.0, 80.0), (165.0, 0.0)],
+    );
+    assert_rect(box_by_id(&tree, "p3"), [165.0, 20.0, 155.0, 60.0]);
+    // column-fill: auto with a 90px height: the 3-line paragraph after a 2-line one
+    // breaks 2|1, not whole into the next column.
+    let mut container = columns(2.0, vec![lines_block("p1", 2), lines_block("p2", 3)]);
+    container.style.extend([
+        declaration(P::ColumnFill, keyword("auto")),
+        declaration(P::Height, px(90.0)),
+    ]);
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    assert_fragments(
+        box_by_id(&tree, "p2"),
+        &[[0.0, 40.0, 155.0, 50.0], [165.0, 0.0, 155.0, 20.0]],
+    );
+}
+
+#[test]
+fn an_overflow_hidden_box_is_not_split() {
+    let mut card = element("card", "div", vec![sm::Node::Element(lines_block("p", 8))]);
+    card.style
+        .push(declaration(P::OverflowY, keyword("hidden")));
+    card.style
+        .push(declaration(P::OverflowX, keyword("hidden")));
+    let tree = layout_test_tree(columns(2.0, vec![card]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 160.0));
+    let card = box_by_id(&tree, "card");
+    assert_rect(card, [0.0, 0.0, 155.0, 160.0]);
+    assert!(
+        card.block_fragments.is_empty(),
+        "{:?}",
+        card.block_fragments
+    );
+}
+
+#[test]
+fn the_last_bottom_margin_is_in_the_balanced_height() {
+    let mut p = lines_block("p", 4);
+    p.style.push(declaration(P::MarginBottom, px(16.0)));
+    let tree = layout_test_tree(columns(2.0, vec![p]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 48.0));
+    assert_fragments(
+        box_by_id(&tree, "p"),
+        &[[0.0, 0.0, 155.0, 48.0], [165.0, 0.0, 155.0, 40.0]],
+    );
+    // The margin is a first guess, not content that must fit: one line stays at 20.
+    let mut p = lines_block("p", 1);
+    p.style.push(declaration(P::MarginBottom, px(16.0)));
+    let tree = layout_test_tree(columns(2.0, vec![p]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 20.0));
+}
+
+#[test]
+fn percentages_and_auto_margins_resolve_against_the_column() {
+    let half = |id: &str| {
+        let mut block = sized(id, 20.0);
+        block.style.push(declaration(P::Width, percent(50.0)));
+        block
+    };
+    let tree = layout_test_tree(columns(2.0, vec![half("a"), half("b")]));
+    resolved(&tree);
+    assert_rect(box_by_id(&tree, "a"), [0.0, 0.0, 77.5, 20.0]);
+    assert_rect(box_by_id(&tree, "b"), [165.0, 0.0, 77.5, 20.0]);
+    let centred = |id: &str| {
+        let mut block = sized(id, 20.0);
+        block.style.extend([
+            declaration(P::Width, px(55.0)),
+            declaration(P::MarginStart, keyword("auto")),
+            declaration(P::MarginEnd, keyword("auto")),
+        ]);
+        block
+    };
+    let tree = layout_test_tree(columns(2.0, vec![centred("a"), centred("b")]));
+    resolved(&tree);
+    assert_rect(box_by_id(&tree, "a"), [50.0, 0.0, 55.0, 20.0]);
+    assert_rect(box_by_id(&tree, "b"), [215.0, 0.0, 55.0, 20.0]);
+    let mut padded = element("pad", "div", vec![sm::Node::Element(sized("inner", 20.0))]);
+    padded.style.extend([
+        declaration(P::PaddingStart, percent(10.0)),
+        declaration(P::PaddingEnd, percent(10.0)),
+    ]);
+    let tree = layout_test_tree(columns(2.0, vec![padded]));
+    resolved(&tree);
+    // The empty 20px box is split over both columns; its first fragment shows the padding.
+    let inner = box_by_id(&tree, "inner");
+    let first = inner.block_fragments.first().expect("fragments");
+    assert!(
+        close(inner.x + first.x, 15.5) && close(first.width, 124.0),
+        "{inner:?}"
+    );
+}
+
+#[test]
+fn a_forced_break_keeps_the_top_margin_after_it() {
+    let mut q = lines_block("q", 2);
+    q.style.extend([
+        declaration(P::MarginTop, px(16.0)),
+        declaration(P::BreakBefore, keyword("column")),
+    ]);
+    let tree = layout_test_tree(columns(2.0, vec![lines_block("p", 2), q]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 56.0));
+    assert_rect(box_by_id(&tree, "q"), [165.0, 16.0, 155.0, 40.0]);
+    let mut p = lines_block("p", 2);
+    p.style.push(declaration(P::BreakAfter, keyword("column")));
+    let mut q = lines_block("q", 2);
+    q.style.push(declaration(P::MarginTop, px(8.0)));
+    let tree = layout_test_tree(columns(2.0, vec![p, q]));
+    resolved(&tree);
+    assert!(close(box_by_id(&tree, "columns").height, 48.0));
+    assert_rect(box_by_id(&tree, "q"), [165.0, 8.0, 155.0, 40.0]);
+}

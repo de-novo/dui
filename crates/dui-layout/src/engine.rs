@@ -16805,46 +16805,41 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
                 // A spanner is as wide as the container.
                 continue;
             }
-            match child.width_auto {
-                Some(true) => {}
-                Some(false) => continue,
-                None => {
-                    if let Some(index) = builder
-                        .records
-                        .iter()
-                        .position(|record| record.taffy == child.taffy)
-                    {
-                        record_unresolved(
-                            &mut builder.records[index],
-                            "multicol unresolved: child inline size is unknown",
-                        );
-                    }
-                    continue;
+            let Some(width_auto) = child.width_auto else {
+                if let Some(index) = builder
+                    .records
+                    .iter()
+                    .position(|record| record.taffy == child.taffy)
+                {
+                    record_unresolved(
+                        &mut builder.records[index],
+                        "multicol unresolved: child inline size is unknown",
+                    );
                 }
-            }
-            let Ok(layout) = builder.tree.layout(child.taffy) else {
                 continue;
-            };
-            let margin_width = f64::from(layout.margin.left) + f64::from(layout.margin.right);
-            let border_box_width = (column_width - margin_width).max(0.0);
-            let inside_width = if child.border_box {
-                border_box_width
-            } else {
-                (border_box_width
-                    - f64::from(layout.padding.left)
-                    - f64::from(layout.padding.right)
-                    - f64::from(layout.border.left)
-                    - f64::from(layout.border.right))
-                .max(0.0)
             };
             let mut style = builder
                 .tree
                 .style(child.taffy)
                 .cloned()
                 .map_err(|error| LayoutError(error.to_string()))?;
-            let next = Dimension::length(inside_width as f32);
-            if style.size.width != next {
-                style.size.width = next;
+            let before = style.clone();
+            if let Err(reason) = multicol::fit_child_to_column(
+                &mut style,
+                column_width as f32,
+                width_auto,
+                child.border_box,
+            ) {
+                if let Some(index) = builder
+                    .records
+                    .iter()
+                    .position(|record| record.taffy == child.taffy)
+                {
+                    record_unresolved(&mut builder.records[index], &reason);
+                }
+                continue;
+            }
+            if style != before {
                 builder
                     .tree
                     .set_style(child.taffy, style)

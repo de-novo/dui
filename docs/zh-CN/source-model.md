@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的多栏布局说明新增了以下规则：百分比与自动外边距按栏宽解析，`overflow: hidden` 的盒子不分割，平衡高度增大到不再违反孤行与寡行限制，强制分栏后保留上外边距，最后的下外边距计入平衡高度。本译文尚未同步。
 > 2026-12-22：英文版新增了 `content: url()` 图像成为生成盒的 `img` 子元素的规则，以及标记图像的 `fromContent` 字段。本译文尚未同步。
 > 2026-12-22：英文版新增了 `generatedBoxes.firstLetter` 与 `generatedBoxes.firstLine`（`::first-letter`、`::first-line`）。本译文尚未同步。
 > 2026-12-22：英文版新增了 `wrapShape`（CSS `shape-outside`）属性。本译文尚未同步。

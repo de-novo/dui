@@ -138,7 +138,8 @@ pub(super) fn node_facts(builder: &Builder<'_>) -> Facts {
             .unwrap_or_default();
         let scrolls = [&record.overflow_x, &record.overflow_y]
             .iter()
-            .any(|value| matches!(value.as_deref(), Some("auto" | "scroll")));
+            // Chrome 160 keeps `hidden` boxes whole too; `clip` boxes are split.
+            .any(|value| matches!(value.as_deref(), Some("auto" | "scroll" | "hidden")));
         out.insert(
             record.model_id.clone(),
             NodeFacts {
@@ -265,6 +266,12 @@ struct Atom {
     line: Option<(usize, usize)>,
     forced: bool,
     avoid: bool,
+    /// The largest top margin of the boxes that start with the atom, which a column that
+    /// starts at it after a forced break keeps (CSS Fragmentation 3 §5.2).
+    margin_top: f64,
+    /// The largest bottom margin of the boxes that end with it: the collapsed margin the
+    /// content of a run ending here still takes room for.
+    margin_bottom: f64,
     /// The cloned block-start edges (border and padding) of the `boxDecorationBreak: clone`
     /// boxes around the atom: of those that start before it, and of all of them. A column
     /// that starts at the atom, or inside it, starts with them.
@@ -287,6 +294,8 @@ impl Atom {
             line,
             forced: false,
             avoid: false,
+            margin_top: 0.0,
+            margin_bottom: 0.0,
             clone_top: 0.0,
             clone_top_all: 0.0,
             clone_bottom: 0.0,
@@ -486,8 +495,10 @@ impl Flow {
         if let Some((first, last)) = atoms {
             let atom = &mut self.atoms[first];
             atom.start = atom.start.min(top);
+            atom.margin_top = atom.margin_top.max(own_facts.margin.top);
             let atom = &mut self.atoms[last];
             atom.bottom = atom.bottom.max(bottom);
+            atom.margin_bottom = atom.margin_bottom.max(own_facts.margin.bottom);
             if clones && kind == SpanKind::Block {
                 for (index, atom) in self.atoms[first..=last].iter_mut().enumerate() {
                     atom.clone_top_all += edges.0;
@@ -589,6 +600,21 @@ struct Column {
     shortage: Option<f64>,
     /// The column's only atom does not fit in it.
     overflow: bool,
+    /// The break after the column breaks `orphans` or an `avoid`, because no earlier break
+    /// keeps them. Balancing stretches the columns then, like Chrome.
+    violation: bool,
+}
+
+/// Where a column that starts at `atom` starts in the flow. After a forced break the box
+/// keeps its own top margin, and the margins that collapse through it from its first
+/// children; after an unforced break the margin is truncated (CSS Fragmentation 3 §5.2,
+/// measured in Chrome 160).
+fn column_start(atom: &Atom) -> f64 {
+    if atom.forced {
+        atom.start - atom.margin_top
+    } else {
+        atom.start
+    }
 }
 
 fn allowed_break(flow: &Flow, column_first: usize, at: usize) -> bool {
@@ -602,7 +628,9 @@ fn allowed_break(flow: &Flow, column_first: usize, at: usize) -> bool {
         let owner = &flow.owners[owner];
         let before = at - column_first.max(owner.first);
         let after = owner.last + 1 - at;
-        return before >= owner.orphans && after >= owner.widows;
+        // Chrome 160 gives up widows, not orphans, when a paragraph has too few lines for
+        // both: 3 lines with orphans 2 and widows 2 break 2|1.
+        return before >= owner.orphans && (after >= owner.widows || before == owner.orphans);
     }
     true
 }
@@ -659,6 +687,7 @@ fn fragment_from(
                     offset,
                     shortage: None,
                     overflow: false,
+                    violation: false,
                 });
                 index = fit;
                 start = split;
@@ -670,17 +699,18 @@ fn fragment_from(
             .then(|| flow.atoms[fit].bottom + flow.atoms[fit].clone_bottom - bottom)
             .filter(|shortage| *shortage > EPS);
         let overflow = fit == index;
+        let mut violation = false;
         if overflow {
             // Nothing fits: the atom overflows its column.
             fit = index + 1;
-        } else if fit < end
-            && !forced(fit)
-            && !allowed_break(flow, index, fit)
-            && let Some(better) = (index + 1..fit)
+        } else if fit < end && !forced(fit) && !allowed_break(flow, index, fit) {
+            match (index + 1..fit)
                 .rev()
                 .find(|at| allowed_break(flow, index, *at))
-        {
-            fit = better;
+            {
+                Some(better) => fit = better,
+                None => violation = true,
+            }
         }
         columns.push(Column {
             first: index,
@@ -689,10 +719,11 @@ fn fragment_from(
             offset,
             shortage,
             overflow,
+            violation,
         });
         index = fit;
         if index < end {
-            start = flow.atoms[index].start;
+            start = column_start(&flow.atoms[index]);
             offset = flow.atoms[index].clone_top;
         }
     }
@@ -712,15 +743,19 @@ fn balanced_height(
     }
     // The runs of content between forced breaks.
     let mut runs: Vec<(f64, usize)> = Vec::new();
+    // A run ends with the collapsed bottom margin of its last box, which is inside the
+    // multi-column container (Chrome 160: 4 lines and a 16px margin balance to 48). It is
+    // only part of the first guess; the columns need not fit it.
     let mut run_start = base;
+    let run_end = |atom: &Atom| atom.bottom + atom.margin_bottom.max(0.0);
     for index in first..end {
         let atom = &flow.atoms[index];
         if index > first && atom.forced {
-            runs.push((flow.atoms[index - 1].bottom - run_start, 0));
-            run_start = atom.start;
+            runs.push((run_end(&flow.atoms[index - 1]) - run_start, 0));
+            run_start = column_start(atom);
         }
     }
-    runs.push((flow.atoms[end - 1].bottom - run_start, 0));
+    runs.push((run_end(&flow.atoms[end - 1]) - run_start, 0));
     for _ in runs.len()..count {
         if let Some(run) = runs
             .iter_mut()
@@ -738,7 +773,11 @@ fn balanced_height(
     }
     for _ in 0..1000 {
         let (columns, _) = fragment_from(flow, range, (base, offset), height, None);
-        if columns.len() <= count && !columns.iter().any(|column| column.overflow) {
+        if columns.len() <= count
+            && !columns
+                .iter()
+                .any(|column| column.overflow || column.violation)
+        {
             return height;
         }
         let Some(stretch) = columns
@@ -1139,4 +1178,88 @@ fn apply_box(node: &mut BoxNode, plan: &Plan, origin: (f64, f64)) {
             apply_box(child, plan, origin);
         }
     }
+}
+
+/// Resolve what an in-flow child of a multi-column container resolves against its
+/// containing block, the column, instead of the container (CSS Multi-column 1 §2):
+/// percentage widths, margins and paddings, and auto margins of a box with a definite
+/// width. An automatic width becomes the column width less the margins and edges.
+/// Chrome 160 gives `width: 50%` in a 155px column 77.5px, and centres a 55px box with
+/// `margin: 0 auto` at x 50. `Err` names a percentage inside `calc()`.
+pub(super) fn fit_child_to_column(
+    style: &mut Style,
+    column: f32,
+    width_auto: bool,
+    border_box: bool,
+) -> Result<(), String> {
+    use taffy::CompactLength;
+    let unresolved = || "multicol unresolved: a calc() percentage inside the columns".to_owned();
+    let resolve = |raw: CompactLength| -> Result<Option<f32>, String> {
+        match raw.tag() {
+            CompactLength::PERCENT_TAG => Ok(Some(raw.value() * column)),
+            CompactLength::LENGTH_TAG | CompactLength::AUTO_TAG => Ok(None),
+            _ if raw.is_plain_calc() => Err(unresolved()),
+            _ => Ok(None),
+        }
+    };
+    if let Some(px) = resolve(style.size.width.into_raw())? {
+        style.size.width = Dimension::length(px);
+    }
+    for side in [
+        &mut style.min_size.width,
+        &mut style.max_size.width,
+        &mut style.margin.left,
+        &mut style.margin.right,
+        &mut style.margin.top,
+        &mut style.margin.bottom,
+    ] {
+        if let Some(px) = resolve(side.into_raw())? {
+            *side = LengthPercentageAuto::length(px);
+        }
+    }
+    for side in [
+        &mut style.padding.left,
+        &mut style.padding.right,
+        &mut style.padding.top,
+        &mut style.padding.bottom,
+    ] {
+        if let Some(px) = resolve(side.into_raw())? {
+            *side = LengthPercentage::length(px);
+        }
+    }
+    let length = |raw: CompactLength| (raw.tag() == CompactLength::LENGTH_TAG).then(|| raw.value());
+    let edges = [
+        style.padding.left.into_raw(),
+        style.padding.right.into_raw(),
+        style.border.left.into_raw(),
+        style.border.right.into_raw(),
+    ]
+    .into_iter()
+    .map(|raw| length(raw).unwrap_or(0.0))
+    .sum::<f32>();
+    let margin = |raw: CompactLength| length(raw).unwrap_or(0.0);
+    let (left, right) = (style.margin.left.into_raw(), style.margin.right.into_raw());
+    if width_auto {
+        let inside = column - margin(left) - margin(right) - if border_box { 0.0 } else { edges };
+        style.size.width = Dimension::length(inside.max(0.0));
+        return Ok(());
+    }
+    let Some(width) = length(style.size.width.into_raw()) else {
+        return Ok(());
+    };
+    let outer = width + if border_box { 0.0 } else { edges };
+    match (left.is_auto(), right.is_auto()) {
+        (true, true) => {
+            let each = ((column - outer) / 2.0).max(0.0);
+            style.margin.left = LengthPercentageAuto::length(each);
+            style.margin.right = LengthPercentageAuto::length(each);
+        }
+        (true, false) => {
+            style.margin.left =
+                LengthPercentageAuto::length((column - outer - margin(right)).max(0.0));
+        }
+        (false, true) => style.margin.right = LengthPercentageAuto::length(0.0),
+        (false, false) => {}
+    }
+    Ok(())
 }
