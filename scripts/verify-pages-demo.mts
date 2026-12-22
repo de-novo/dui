@@ -62,6 +62,15 @@ function verifyArchives(): Summary[] {
   const runs = JSON.parse(fs.readFileSync(runsPath, "utf8")) as Entry[];
   if (runs.length === 0) throw new Error("runs.json is empty");
 
+  assert(!runs.some((run) => run.key === "locale-products"), "Local fixture in public runs");
+  assert(
+    !fs.lstatSync(path.join(archiveDir, "locale-products"), { throwIfNoEntry: false }),
+    "Stale local fixture in public archive",
+  );
+  return verifyRuns(runs);
+}
+
+function verifyRuns(runs: Entry[]): Summary[] {
   const summary: Summary[] = [];
   assert.equal(new Set(runs.map((r) => r.key)).size, runs.length, "Duplicate run keys");
   for (const run of runs) {
@@ -1011,6 +1020,10 @@ async function dogfoodAudit(port: number) {
 }
 
 async function main() {
+  if (process.argv.includes("--locale-fixture-only")) {
+    console.log(JSON.stringify(verifyRuns([{ key: "locale-products" }])));
+    return;
+  }
   const { server, port } = await startStaticServer();
   try {
     if (process.argv.includes("--layout-only")) {
