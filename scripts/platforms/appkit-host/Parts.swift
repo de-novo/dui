@@ -20,6 +20,11 @@ func parts(_ view: NSView) -> Facts {
     return ["borderRect": rect(box.borderRect), "titleRect": rect(box.titleRect),
             "contentViewMargins": size(box.contentViewMargins),
             "titleFont": describe(box.titleFont)]
+  case let row as NSTableRowView:
+    // The label the host puts in the row, which an app lays out itself: its alignment rect,
+    // where its text is drawn, so that a comparison places the row's content there.
+    guard let label = row.subviews.compactMap({ $0 as? NSTextField }).first else { return [:] }
+    return ["contentFrame": rect(label.alignmentRect(forFrame: label.frame))]
   case let gauge as NSLevelIndicator:
     guard let cell = gauge.cell as? NSLevelIndicatorCell, gauge.numberOfTickMarks > 0 else {
       return [:]
