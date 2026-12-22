@@ -15,6 +15,7 @@ use kasuari::{
     Variable,
 };
 
+use super::super::placed_children::Frame;
 use super::grammar::{Attribute, Chain, ChainStyle, Relation, Rule, Target};
 
 pub(in crate::engine) const UNSATISFIABLE: &str =
@@ -39,15 +40,6 @@ pub(super) struct Child {
     /// The first baseline below the top of the box.
     pub(super) baseline: Option<f64>,
     pub(super) rules: Vec<Rule>,
-}
-
-/// Where a child goes, in the content box of the parent.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Frame {
-    pub(super) x: f64,
-    pub(super) y: f64,
-    pub(super) width: f64,
-    pub(super) height: f64,
 }
 
 #[derive(Clone, Copy)]

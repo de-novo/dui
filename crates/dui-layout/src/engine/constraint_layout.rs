@@ -48,7 +48,7 @@ pub(super) fn apply(
         return Ok(());
     }
     for group in &groups {
-        take_out_of_flow(builder, group)?;
+        placed_children::take_out_of_flow(builder, group.parent, &group.children)?;
     }
     builder.compute_layout(root, available)?;
     let root_box = absolute_root_box(builder, root)?;
@@ -81,33 +81,8 @@ fn groups(builder: &Builder<'_>) -> Vec<Group> {
         .collect()
 }
 
-fn take_out_of_flow(builder: &mut Builder<'_>, group: &Group) -> Result<(), LayoutError> {
-    let parent = builder.records[group.parent].taffy;
-    let mut style = builder.tree.style(parent)?.clone();
-    hold_positioned_descendants(&mut style);
-    builder.tree.set_style(parent, style)?;
-    for &index in &group.children {
-        let node = builder.records[index].taffy;
-        let mut style = builder.tree.style(node)?.clone();
-        style.position = Position::Absolute;
-        style.inset = Rect::auto();
-        style.margin = Rect::zero();
-        builder.tree.set_style(node, style)?;
-    }
-    Ok(())
-}
-
 fn place(builder: &mut Builder<'_>, group: &Group, root_box: &BoxNode) -> Result<(), LayoutError> {
-    let parent_layout = *builder.tree.layout(builder.records[group.parent].taffy)?;
-    let (padding, border) = (parent_layout.padding, parent_layout.border);
-    let content = [
-        f64::from(
-            parent_layout.size.width - padding.left - padding.right - border.left - border.right,
-        ),
-        f64::from(
-            parent_layout.size.height - padding.top - padding.bottom - border.top - border.bottom,
-        ),
-    ];
+    let content = placed_children::content_box(builder, group.parent)?;
     let mut chains = Vec::new();
     if let Some(own) = builder
         .edge_constraints
@@ -130,15 +105,7 @@ fn place(builder: &mut Builder<'_>, group: &Group, root_box: &BoxNode) -> Result
         push_unresolved_once(&mut builder.records[group.children[at]].unresolved, reason);
     }
     for (&index, frame) in group.children.iter().zip(frames) {
-        let node = builder.records[index].taffy;
-        let mut style = builder.tree.style(node)?.clone();
-        style.inset.left = LengthPercentageAuto::length((f64::from(padding.left) + frame.x) as f32);
-        style.inset.top = LengthPercentageAuto::length((f64::from(padding.top) + frame.y) as f32);
-        style.size = Size {
-            width: Dimension::length(frame.width as f32),
-            height: Dimension::length(frame.height as f32),
-        };
-        builder.tree.set_style(node, style)?;
+        placed_children::set_frame(builder, group.parent, index, frame)?;
     }
     Ok(())
 }
@@ -150,7 +117,6 @@ fn child(
     root_box: &BoxNode,
 ) -> Result<solve::Child, LayoutError> {
     let record = &builder.records[index];
-    let layout = *builder.tree.layout(record.taffy)?;
     let style = builder.tree.style(record.taffy)?;
     let fixed =
         |size: Dimension| matches!(size.expand(), taffy::style::ExpandedDimension::Length(_));
@@ -171,7 +137,7 @@ fn child(
     Ok(solve::Child {
         id,
         rtl: own.rtl,
-        size: [f64::from(layout.size.width), f64::from(layout.size.height)],
+        size: placed_children::measured(builder, index)?,
         fixed,
         baseline,
         rules,

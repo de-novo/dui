@@ -13,6 +13,7 @@ mod margin_trim;
 mod marker_image;
 mod max_items_per_line;
 mod optical_insets;
+mod placed_children;
 mod placement;
 mod pretty;
 mod safe_area;
