@@ -3773,7 +3773,16 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
   if (element instanceof HTMLImageElement) {
     const asset = evaluateExpr(node.props?.assetSrc as Json, scope);
     if (typeof asset === "string" && asset && scope.input.assetBaseUrl) {
-      element.src = new URL(asset, scope.input.assetBaseUrl).href;
+      const url = new URL(asset, scope.input.assetBaseUrl).href;
+      // `imageResolution` (image pixels per layout unit) is the density descriptor Chrome
+      // sizes an image by: `srcset="a.png 2x"` gives it half the natural size. A `src` would
+      // be another, 1x candidate, so the image then has only the `srcset`.
+      const resolution = (node.style as Json[] | undefined)
+        ?.filter((declaration) => declaration.property === "imageResolution")
+        .at(-1)?.value;
+      if (resolution?.kind === "number" && resolution.value > 0)
+        element.srcset = `${url} ${resolution.value}x`;
+      else element.src = url;
     } else {
       const remote = recordedRemoteImageUrl(node, scope);
       if (remote) element.src = remote;

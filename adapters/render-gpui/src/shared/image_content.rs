@@ -38,7 +38,9 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
             },
             TINT_VALUE,
         ),
-        "imageOrientation" | "contentTintMode" | "contentMirroring" => Ok(()),
+        // dui-layout divides the natural size of an img by `imageResolution` and reports it
+        // on other elements.
+        "imageOrientation" | "imageResolution" | "contentTintMode" | "contentMirroring" => Ok(()),
         _ => return None,
     })
 }

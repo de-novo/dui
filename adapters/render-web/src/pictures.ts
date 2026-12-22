@@ -2421,6 +2421,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ],
   ] as const)
     picture("imageCrop", name, cropped({ imageCrop: crop, ...size }));
+  for (const [name, resolution] of [
+    ["1", 1],
+    ["2", 2],
+    ["0.5", 0.5],
+  ] as const)
+    picture("imageResolution", name, cropped({ imageResolution: resolution }));
 }
 
 const dir = resolve(adapterRoot, "fixtures/pictures");

@@ -3288,6 +3288,10 @@ pub enum StyleProperty {
     /// CSS Images 3 image-orientation: the quarter turns and mirroring applied to image pixels
     /// before layout.
     ImageOrientation,
+    /// Image pixels per layout unit of a content image (UIKit and SwiftUI image `scale`, Core
+    /// Animation `contentsScale`): the natural size is the pixel size divided by it. Chrome
+    /// draws no CSS image-resolution, so web input never sets it.
+    ImageResolution,
     /// CSS Color HDR 1 dynamic-range-limit: how far content may exceed standard white.
     DynamicRangeLimit,
     /// CSS Color Adjustment 1 forced-color-adjust: whether a forced system palette replaces the

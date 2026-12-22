@@ -143,5 +143,6 @@ impl Builder<'_> {
             return;
         };
         record.image_view_box = of_image(element, style, env, &mut record.unresolved);
+        super::image_resolution::check(element, style, &mut record.unresolved);
     }
 }

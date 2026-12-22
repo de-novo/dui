@@ -7,6 +7,7 @@ mod float_shape;
 mod font_size;
 mod generated_content;
 mod image_crop;
+mod image_resolution;
 mod inline_align;
 mod intrinsic_limits;
 mod multicol;
@@ -3036,9 +3037,10 @@ fn oriented_natural_sides(
     element: &sm::Element,
     style: &ComputedStyle,
 ) -> (Option<f64>, Option<f64>) {
+    let resolution = image_resolution::of(style);
     let sides = (
-        number_prop(element, "intrinsicWidth"),
-        number_prop(element, "intrinsicHeight"),
+        number_prop(element, "intrinsicWidth").map(|width| width / resolution),
+        number_prop(element, "intrinsicHeight").map(|height| height / resolution),
     );
     let orientation =
         keyword(&style.values, sm::StyleProperty::ImageOrientation).unwrap_or("from-image");
@@ -6668,6 +6670,7 @@ fn append_replaced(
         ..replaced
     });
     let image_view_box = image_crop::of_image(element, style, env, &mut unresolved);
+    image_resolution::check(element, style, &mut unresolved);
     items.push(InlineItem {
         id: element.id.clone(),
         tag: Some(element.tag.clone()),
@@ -17917,6 +17920,7 @@ mod tests {
     mod font_size_layout;
     mod generated_image_layout;
     mod image_crop_layout;
+    mod image_resolution_layout;
     mod multicol_layout;
     mod table_layout;
     mod text_rules_layout;
