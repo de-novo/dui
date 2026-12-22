@@ -166,6 +166,8 @@ fn main() {
         // the window has actually painted the shaped lines.
         let report = Rc::new(RefCell::new(report));
         let paint_report = report.clone();
+        let image_report = report.clone();
+        let image_report_out = report_out.clone();
         cx.set_global(dui_render_gpui::ShadowFailureHandler(Box::new(
             move |reason| {
                 let mut report = paint_report.borrow_mut();
@@ -220,6 +222,14 @@ fn main() {
                             outcome_write.borrow_mut().total = layout.coverage.total.get();
                             outcome_write.borrow_mut().probe_missing = layout.probe_missing;
                             if let Some(context) = layout.paint_context(&model, &effective_env) {
+                                // Images whose bytes the painter cannot draw are known only
+                                // once the paint context has loaded them.
+                                let mut report = image_report.borrow_mut();
+                                context.report_unloaded_images(&effective_env, &mut report);
+                                if let Some(path) = image_report_out.as_ref() {
+                                    write_report(path, &report);
+                                }
+                                drop(report);
                                 if let Some(path) = bounds_out.as_ref() {
                                     let boxes =
                                         flatten_layout_evidence(&layout.tree, Some(&context));

@@ -51,8 +51,10 @@ mod gap_rule;
 mod gap_segments;
 mod generic_family;
 mod image_content;
+mod image_loads;
 mod line_pattern;
 mod line_style;
+pub(crate) mod marker_image;
 pub(crate) mod paint_units;
 mod text_font;
 
@@ -2896,23 +2898,6 @@ fn paint_marker_symbol(
     }
 }
 
-/// A list-marker image as the props of an `img`, so it loads like one: an archive asset
-/// by `assetSrc`, a project path by `src`, and an SVG rasterized at its natural width.
-fn marker_image_node(image: &Value) -> Option<Value> {
-    let reference = image.pointer("/paint/reference")?;
-    let literal = |value: &Value| serde_json::json!({"kind": "literal", "value": value});
-    let mut props = serde_json::Map::new();
-    match reference["kind"].as_str()? {
-        "asset" => props.insert("assetSrc".into(), literal(&reference["asset"])),
-        "project" => props.insert("src".into(), literal(&reference["path"])),
-        _ => return None,
-    };
-    if let Some(width) = image.get("intrinsicWidth") {
-        props.insert("intrinsicWidth".into(), literal(width));
-    }
-    Some(serde_json::json!({"kind": "element", "tag": "img", "props": props}))
-}
-
 /// The text of a fragment in the order and with the characters the font system must draw.
 /// A right-to-left fragment without a letter of that direction, such as a bracket on its own,
 /// looks left-to-right to it: the characters are put in visual order here and those with a
@@ -2934,43 +2919,6 @@ fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
 }
 
 impl SharedPainter<'_> {
-    /// An image marker (`list-style-image`) at the rectangle dui-layout gave it. The image
-    /// comes from the list item's model marker; an image that does not load stays blank.
-    fn paint_marker_image(
-        &self,
-        node: &BoxNode,
-        symbol: &dui_layout::ListMarkerSymbol,
-        owner_id: &str,
-        opacity: f32,
-        window: &mut Window,
-    ) {
-        if symbol.width <= 0.0 || symbol.height <= 0.0 {
-            return;
-        }
-        let Some(image) = self
-            .context
-            .nodes
-            .get(owner_id)
-            .and_then(|owner| owner.pointer("/marker/content/image"))
-            .and_then(marker_image_node)
-            .and_then(|image| {
-                self.context
-                    .adjusted_image(&image, self.env, opacity, image_content::FROM_IMAGE)
-            })
-        else {
-            return;
-        };
-        let rect = Bounds {
-            origin: point(
-                px((node.x + symbol.x) as f32),
-                px((node.y + symbol.y) as f32),
-            ),
-            size: size(px(symbol.width as f32), px(symbol.height as f32)),
-        };
-        let image = crate::color_filter::image(image);
-        crate::transform::image(window, rect, rect, Corners::default(), image);
-    }
-
     fn paint_fragment(
         &self,
         node: &BoxNode,
@@ -4598,37 +4546,6 @@ mod tests {
         assert_eq!(shown_text(&part("(", false)), "(");
         // The font system mirrors a bracket beside a letter itself.
         assert_eq!(shown_text(&part("(שלום", true)), "(שלום");
-    }
-
-    #[test]
-    fn a_marker_image_loads_like_an_img_from_its_asset_or_project_path() {
-        let image = |reference: Value| {
-            serde_json::json!({"kind":"image","paint":{"kind":"image","reference":reference},
-                "intrinsicWidth":20.0,"intrinsicHeight":10.0})
-        };
-        let asset = marker_image_node(&image(
-            serde_json::json!({"kind":"asset","asset":"asset-x.svg","sha256":"x","bytes":1}),
-        ))
-        .expect("asset");
-        assert_eq!(
-            crate::string_prop(&asset, "assetSrc").as_deref(),
-            Some("asset-x.svg")
-        );
-        assert_eq!(asset["props"]["intrinsicWidth"]["value"], 20.0);
-        let project = marker_image_node(&image(
-            serde_json::json!({"kind":"project","path":"images/dot.png"}),
-        ))
-        .expect("project");
-        assert_eq!(
-            crate::string_prop(&project, "src").as_deref(),
-            Some("images/dot.png")
-        );
-        assert!(
-            marker_image_node(&image(
-                serde_json::json!({"kind":"external","url":"https://x"})
-            ))
-            .is_none()
-        );
     }
 
     #[test]

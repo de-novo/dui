@@ -177,6 +177,18 @@ const fill = (...paints: Json[]): Json => ({
   layers: paints.map((paint) => ({ paint })),
 });
 
+// A 20x10 red SVG drawing, for images the painter must draw as vectors.
+const redSvg = Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"><rect width="20" height="10" fill="#ff0000"/></svg>',
+);
+const redSvgHash = createHash("sha256").update(redSvg).digest("hex");
+const RED_SVG = `asset-${redSvgHash}.svg`;
+files.set(RED_SVG, redSvg);
+const redSvgPaint = {
+  kind: "image",
+  reference: { kind: "asset", asset: RED_SVG, sha256: redSvgHash, bytes: redSvg.length },
+};
+
 // ---- Text ------------------------------------------------------------------------------
 
 {
@@ -1180,6 +1192,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       list({ listStyleImage: entry, listStylePosition: "inside" }),
     );
   }
+  picture("listStyleImage", "svg", list({ listStyleImage: image(redSvgPaint, 20, 10) }));
   picture(
     "listStyleImage",
     "inherit",

@@ -4706,7 +4706,10 @@ fn collect_report_node(
             report.push(item);
         }
         for item in &computed.issues {
-            if shared && shared::font_values::layout_resolves(node, &item.property) {
+            if shared
+                && (shared::font_values::layout_resolves(node, &item.property)
+                    || shared::marker_image::drawn_by_marker(&item.property))
+            {
                 continue;
             }
             report.push(item.clone());
@@ -6797,17 +6800,6 @@ mod tests {
                 "no native GPUI API",
             ),
             (
-                "listStyleImage",
-                json!({
-                    "kind": "image",
-                    "paint": {
-                        "kind": "image",
-                        "reference": {"kind": "project", "path": "x.png"}
-                    }
-                }),
-                "image values",
-            ),
-            (
                 "textTransform",
                 keyword_value("full-width"),
                 "text-transform",
@@ -6822,6 +6814,30 @@ mod tests {
                 "{property} must stay unrenderable: {report:?}"
             );
         }
+        // The legacy Div path draws no list-marker image. The shared layout draws it through
+        // the item's model marker, which reports its own content (`listMarkerContent`).
+        let image = proven_model(json!([decl(
+            "listStyleImage",
+            json!({"kind": "image", "paint": {"kind": "image",
+                "reference": {"kind": "project", "path": "x.png"}}})
+        )]));
+        let legacy = analyze_for_layout(&image, &env(), false);
+        assert!(
+            legacy
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listStyleImage"
+                    && item.reason.contains("image values")),
+            "{legacy:?}"
+        );
+        let shared = analyze_model(&image, &env());
+        assert!(
+            shared
+                .unrenderable
+                .iter()
+                .all(|item| item.property != "listStyleImage"),
+            "{shared:?}"
+        );
         // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
         let spaced = proven_model(json!([decl(
             "letterSpacing",
