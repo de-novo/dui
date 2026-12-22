@@ -3,6 +3,7 @@
 //! x 189 (8px wide) from y 3 for about 18px, and its horizontal thumb from x 3 for about 80px
 //! at y 89 (8px tall); `scrollbarWidth: thin` draws 11px tracks with 6px thumbs.
 use super::*;
+use crate::engine::scroll::IndicatorRect;
 use sm::StyleProperty as P;
 
 fn scroller(width: f64, style: Vec<(P, sm::StyleValue)>) -> BoxTree {

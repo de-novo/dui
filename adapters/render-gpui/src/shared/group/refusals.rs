@@ -1,15 +1,25 @@
 //! Why an effect group cannot be drawn on the CPU raster: the paint of its boxes, text, inline
 //! boxes and nested groups that the CPU drawer does not draw.
 
-use super::super::{
-    BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, decorated_box,
-    edges, frame, hidden, is_control_tag, keyword, outline,
+use super::{
+    super::box_shadow,
+    isolation,
+    masks::{mask_border, reflection},
+    plan::{clipped, head, inline_decorated, layered, own, px_value, step_area},
 };
-use super::isolation;
-use super::masks::{mask_border, reflection};
-use super::plan::{clipped, head, inline_decorated, layered, own, px_value, step_area};
-use crate::paint_order::{Painted, Step};
-use crate::{RValue, effects};
+use crate::{
+    RValue, effects,
+    paint_order::{Painted, Step},
+    shared::{
+        border_sides::{border_sides, outline},
+        controls::is_control_tag,
+        decorated_box::decorated_box,
+        painter::{SharedPainter, hidden},
+        radii::EllipticalRadii,
+        style_values::{Rect, Values, edges, frame, keyword},
+    },
+};
+use dui_layout::BoxNode;
 use gpui::px;
 
 /// The deepest nesting of groups inside one group.

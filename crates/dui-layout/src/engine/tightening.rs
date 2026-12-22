@@ -2,7 +2,14 @@
 //! `allowsDefaultTighteningForTruncation`, SwiftUI `allowsTightening`): a line that is only
 //! a little too long shows all its text instead of an ellipsis.
 
-use super::*;
+use super::{
+    inline::items::{InlineSegment, InlineToken},
+    style_values::keyword,
+    truncation,
+    truncation::INLINE_TRUNCATION_EPSILON,
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
 
 /// How much longer than its line a text may be, from `NSParagraphStyle`
 /// `tighteningFactorForTruncation`: "the default value is 0.05".

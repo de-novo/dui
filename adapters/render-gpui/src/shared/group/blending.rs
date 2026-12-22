@@ -1,9 +1,11 @@
 //! Compositing of group rasters: source over, blend modes (Compositing and Blending 1 §§5.3, 10),
 //! rounded clips and the work rasters groups draw into.
 
-use super::super::{EllipticalRadii, Rect};
-use crate::raster;
-use crate::raster::Raster;
+use crate::{
+    raster,
+    raster::Raster,
+    shared::{radii::EllipticalRadii, style_values::Rect},
+};
 use gpui::px;
 
 /// Composites `source` over `destination` where they overlap, times `alpha`.

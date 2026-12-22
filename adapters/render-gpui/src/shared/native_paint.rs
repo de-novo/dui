@@ -9,19 +9,22 @@
 //! - `textLetterpress`: macOS draws such text plainly. The look on iOS is not published.
 
 use super::{
-    BoxNode, Corners, Pixels, Point, Rect, SharedPaintContext, Values, elliptical_radii,
-    fill_polygons, frame, hsla, keyword, length_px_value, point, px, size, with_opacity,
+    borders::fill_polygons,
+    context::SharedPaintContext,
+    radii::elliptical_radii,
+    style_values::{Rect, Values, frame, keyword, length_px_value, with_opacity},
 };
-use crate::{LengthValue, RValue};
+use crate::{LengthValue, RValue, hsla};
 use dui_core::source_model as sm;
-use gpui::{Bounds, Window};
+use dui_layout::BoxNode;
+use gpui::{Bounds, Corners, Pixels, Point, Window, point, px, size};
 use serde_json::Value;
 
 const LETTERPRESS: &str =
     "Apple does not publish how iOS presses text into its background; it is drawn plainly";
 
 /// Whether these properties are drawn, and why not. `None` for other properties.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     Some(match property {
         // Layout applies these two.
         "subtreeFit" | "spacePriority" => Ok(()),
@@ -66,7 +69,7 @@ pub(super) fn paint_bar(
 /// The box for a picture.
 pub(super) fn paint_box(area: Rect, values: &Values, opacity: f32, window: &mut Window) {
     let ink = with_opacity(
-        hsla(super::color_value(values, "color").unwrap_or(0x000000ff)),
+        hsla(super::style_values::color_value(values, "color").unwrap_or(0x000000ff)),
         opacity,
     );
     crate::transform::fill_rect(
@@ -203,7 +206,7 @@ fn turned_shape(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shared::RenderEnv;
+    use crate::RenderEnv;
     use serde_json::json;
 
     #[test]
@@ -219,8 +222,9 @@ mod tests {
                     {"property": "concentricCornerMinimum", "value": length(least)}
                 ]}]
             }}]});
-            let mut context = crate::shared::shared_paint_context(&model, &RenderEnv::default())
-                .expect("context");
+            let mut context =
+                crate::shared::node_styles::shared_paint_context(&model, &RenderEnv::default())
+                    .expect("context");
             let tree: BoxNode = serde_json::from_value(json!({
                 "id": "outer", "kind": "element", "x": 0, "y": 0, "width": 200, "height": 200,
                 "children": [{"id": "inner", "kind": "element", "x": left, "y": top,

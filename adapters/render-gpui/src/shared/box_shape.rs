@@ -12,10 +12,14 @@
 //! a polygon moves its edges along their normals and meets them at mitred corners. The
 //! content and the layout are not affected.
 
-use super::clip_path::{self, Area};
 use super::{
-    EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, contour_points, edges,
-    frame, keyword, paint_fill,
+    background::paint_fill,
+    border_sides::border_sides,
+    box_shadow,
+    clip_path::{self, Area},
+    painter::SharedPainter,
+    radii::{EllipticalRadii, contour_points},
+    style_values::{Rect, Values, edges, frame, keyword},
 };
 use crate::{RValue, RenderEnv};
 use dui_core::source_model as sm;
@@ -46,7 +50,7 @@ pub(super) fn applies(values: &Values) -> bool {
 }
 
 /// Whether `boxShape` is drawn, and why not. `None` for other properties.
-pub(super) fn support(
+pub(crate) fn support(
     values: &Values,
     property: &str,
     env: &RenderEnv,
@@ -123,7 +127,10 @@ impl Shapes {
                     bottom: border.bottom / 2.0,
                     left: border.left / 2.0,
                 };
-                let middle = rect(path, super::inset(frame(node), Default::default(), half).0);
+                let middle = rect(
+                    path,
+                    super::radii::inset(frame(node), Default::default(), half).0,
+                );
                 let fill = clip_path::area_in(path, middle, values, env, scale)?;
                 let width = f64::from(f32::from(border.top));
                 Some(Self {
@@ -176,7 +183,7 @@ fn offset(area: &Area, distance: f64) -> Area {
                     0.0
                 }
             };
-            let corner = |corner: super::EllipticalRadius| super::EllipticalRadius {
+            let corner = |corner: super::radii::EllipticalRadius| super::radii::EllipticalRadius {
                 horizontal: grow(corner.horizontal),
                 vertical: grow(corner.vertical),
                 ..corner
@@ -303,7 +310,7 @@ impl SharedPainter<'_> {
         if stroke.width > px(0.0) {
             let ring = [contours(&shapes.outer), contours(&shapes.inner)].concat();
             if let Some(ring) = path(&ring) {
-                let color = super::with_opacity(super::hsla(stroke.color), opacity);
+                let color = super::style_values::with_opacity(crate::hsla(stroke.color), opacity);
                 window.paint_path(ring, color);
             }
         }

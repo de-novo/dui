@@ -14,7 +14,7 @@
 //!
 //! A height between two levels has no published shadow and is reported.
 
-use super::Values;
+use super::style_values::Values;
 use gpui::{point, px};
 
 pub(super) const BETWEEN: &str = "an elevation between Material's published levels (0, 1, 3, 6, 8 and 12 dp) has no published shadow";
@@ -65,7 +65,7 @@ fn level(height: f32) -> Option<usize> {
 }
 
 /// Whether the painter draws the box's elevation, and why not.
-pub(super) fn support(values: &Values) -> Result<(), &'static str> {
+pub(crate) fn support(values: &Values) -> Result<(), &'static str> {
     let height = height(values, 1.0);
     if height <= 0.0 || level(height).is_some() {
         Ok(())
@@ -81,7 +81,7 @@ pub(super) fn layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::Box
         return Vec::new();
     };
     let color = |name, share: f32| {
-        let color = super::color_value(values, name).unwrap_or(0x000000ff);
+        let color = super::style_values::color_value(values, name).unwrap_or(0x000000ff);
         let color = crate::hsla(color);
         color.opacity(color.a * share * opacity)
     };

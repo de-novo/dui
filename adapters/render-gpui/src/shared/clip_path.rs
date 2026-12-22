@@ -7,8 +7,9 @@
 //! transform a clip has to be convex, so a concave polygon or path is reported.
 
 use super::{
-    EllipticalRadii, EllipticalRadius, Rect, Values, edges, elliptical_radii, frame, inset,
-    length_px_value, scale_radii, with_clip,
+    clips::with_clip,
+    radii::{EllipticalRadii, EllipticalRadius, elliptical_radii, inset, scale_radii},
+    style_values::{Rect, Values, edges, frame, length_px_value},
 };
 use crate::{RValue, RenderEnv};
 use dui_core::source_model as sm;
@@ -42,7 +43,7 @@ const CONCAVE: &str =
     "under a rotation or a distorting transform a concave clip shape clips by its convex hull";
 
 /// Whether the shapes of a box can be drawn. `None` for other properties.
-pub(super) fn support(
+pub(crate) fn support(
     values: &Values,
     property: &str,
     env: &RenderEnv,
@@ -50,7 +51,7 @@ pub(super) fn support(
     if property != "clipShape" {
         return None;
     }
-    if super::keyword(values, property) == Some("none") {
+    if super::style_values::keyword(values, property) == Some("none") {
         return Some(Ok(()));
     }
     // Whether a length resolves does not depend on the size of the box.
@@ -134,11 +135,12 @@ pub(super) fn reference(
         Reference::MarginBox => {
             let margin = |name: &str| px(length_px_value(values, name).unwrap_or(0.0));
             let (start, end) = (margin("marginStart"), margin("marginEnd"));
-            let (left, right) = if super::keyword(values, "writingDirection") == Some("rtl") {
-                (end, start)
-            } else {
-                (start, end)
-            };
+            let (left, right) =
+                if super::style_values::keyword(values, "writingDirection") == Some("rtl") {
+                    (end, start)
+                } else {
+                    (start, end)
+                };
             let margins = Edges {
                 top: margin("marginTop"),
                 right,

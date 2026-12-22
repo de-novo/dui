@@ -16,10 +16,11 @@
 //! is indeterminate: its native look is an animation, so only the track is drawn.
 
 use super::{
-    Rect, Values, control_part_color, edges, frame, keyword, literal_prop, native_controls,
-    with_opacity,
+    controls::control_part_color,
+    native_controls,
+    style_values::{Rect, Values, edges, frame, keyword, with_opacity},
 };
-use crate::{RenderEnv, hsla};
+use crate::{RenderEnv, hsla, literal_prop};
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Edges, Window, point, px, size};
 use serde_json::{Value, json};
@@ -193,7 +194,8 @@ pub(super) fn native(node: &Value, values: &Values) -> bool {
             .get("property")
             .and_then(Value::as_str)
             .is_some_and(|property| {
-                property != "boxShadow" && super::CONTROL_BOX_PROPERTIES.contains(&property)
+                property != "boxShadow"
+                    && super::controls::CONTROL_BOX_PROPERTIES.contains(&property)
             })
     });
     !replaced && keyword(values, "appearance") != Some("none")
@@ -356,7 +358,7 @@ fn paint_native(
         crate::transform::fill_rect(window, track, Corners::all(radius), ink(track_color));
     } else {
         // A quad stands on whole device pixels; Chrome leaves half covered rows here.
-        super::fill_polygons(&[pill(track)], ink(track_color), window);
+        super::borders::fill_polygons(&[pill(track)], ink(track_color), window);
     }
     let part = match reading {
         Reading::Indeterminate => {
@@ -368,17 +370,18 @@ fn paint_native(
         }
     };
     if let Some(part) = part {
-        super::fill_polygons(&[part], ink(color), window);
+        super::borders::fill_polygons(&[part], ink(color), window);
     }
     if whole {
-        let mut ring = super::quad(track, Corners::all(radius), gpui::Hsla::transparent_black());
+        let mut ring =
+            super::background::quad(track, Corners::all(radius), gpui::Hsla::transparent_black());
         ring.border_widths = Edges::all(px(1.0));
         ring.border_color = ink(border);
         crate::transform::paint_quad(window, ring, None);
     } else {
         let inside = track.extend(Edges::all(px(-1.0)));
         let inside = native_controls::rounded(inside, radius - px(1.0));
-        super::fill_polygons(
+        super::borders::fill_polygons(
             &[pill(track), native_controls::hole(inside)],
             ink(border),
             window,
@@ -393,19 +396,19 @@ const MOVING_PART: f32 = 0.2;
 /// are round, the end of the value is straight.
 pub(super) fn pill_part(track: Rect, part: Rect) -> Vec<gpui::Point<gpui::Pixels>> {
     let radius = f32::from(track.size.height.min(track.size.width)) * 0.5;
-    let corner = super::EllipticalRadius {
+    let corner = super::radii::EllipticalRadius {
         horizontal: radius,
         vertical: radius,
         curve: None,
         beyond: (0.0, 0.0),
     };
-    let radii = super::EllipticalRadii {
+    let radii = super::radii::EllipticalRadii {
         top_left: corner,
         top_right: corner,
         bottom_right: corner,
         bottom_left: corner,
     };
-    let mut outline = super::contour_points(track, radii);
+    let mut outline = super::radii::contour_points(track, radii);
     if part.right() < track.right() {
         let end = (part.top_right(), part.bottom_right());
         outline = super::line_pattern::cut(&outline, end);

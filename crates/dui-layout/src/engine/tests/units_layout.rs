@@ -1,5 +1,6 @@
 //! Lengths in relative units outside the box geometry, as Chrome 158 computes them.
 use super::*;
+use crate::engine::{layout_model_with_units, units::LengthUnitsById};
 use sm::LengthUnit as U;
 use sm::StyleProperty as P;
 

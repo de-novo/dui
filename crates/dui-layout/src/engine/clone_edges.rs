@@ -13,7 +13,8 @@
 //! lines that are not aligned to the left in left-to-right text stay sliced, with the
 //! reason on the box.
 
-use super::*;
+use super::{inline::items::InlineItem, output::BoxNode, reasons::push_unresolved_once};
+use std::collections::BTreeMap;
 
 pub(super) const REFLOW: &str = "boxDecorationBreak: the cloned start edges would move a line break, which the inline layout does not lay out yet";
 pub(super) const ALIGNED: &str = "boxDecorationBreak: cloned edges on lines that are not aligned to the left edge in left-to-right text are not laid out yet";

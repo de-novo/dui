@@ -2,7 +2,20 @@
 //! `truncationMode`): the ellipsis replaces the beginning, or the middle, of a line that
 //! overflows its box. The last line of a line clamp stands for all the text after it.
 
-use super::*;
+use super::{
+    bidi,
+    inline::{
+        items::{InlineSegment, InlineToken},
+        line_box::{InlineLine, InlineStrut},
+    },
+    style_values::keyword,
+};
+use crate::{
+    measure::{TextMeasure, TextMeasurer, TextStyle},
+    style::ComputedStyle,
+};
+use dui_core::source_model as sm;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// Where truncated text shows its ellipsis.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -267,4 +280,15 @@ fn part_of(
         hyphen: None,
         ..token.clone()
     }
+}
+
+pub(super) const INLINE_TRUNCATION_EPSILON: f64 = 0.01;
+
+pub(super) fn grapheme_boundaries(text: &str) -> Vec<usize> {
+    let mut boundaries: Vec<usize> = text
+        .grapheme_indices(true)
+        .map(|(index, _)| index)
+        .collect();
+    boundaries.push(text.len());
+    boundaries
 }

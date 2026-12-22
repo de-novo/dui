@@ -4,9 +4,12 @@
 //! and colors are measured from enlarged pictures of Chrome. The panel follows the width of
 //! the element: the time and then the volume give way when there is no room for them.
 
-use super::control_text::{Line, Setting};
-use super::native_controls::{Pen, rounded, text_attribute};
-use super::{SharedPainter, Values, frame};
+use super::{
+    control_text::{Line, Setting},
+    native_controls::{Pen, rounded, text_attribute},
+    painter::SharedPainter,
+    style_values::{Values, frame},
+};
 use dui_layout::BoxNode;
 use gpui::{App, Bounds, Pixels, Point, Window, point, px, size};
 use serde_json::Value;
@@ -231,7 +234,7 @@ impl SharedPainter<'_> {
         };
         if video {
             // A picture of the video keeps its place under the shade.
-            if !super::is_image(entry) {
+            if !super::context::is_image(entry) {
                 pen.rectangle(area, px(0.0), 0x333333ff);
             }
             let rows = (118.0 * unit).min(f32::from(area.size.height)) as usize;
