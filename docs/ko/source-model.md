@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 GPUI 인라인 SVG의 `fillBox`·`strokeBox` 기준 변환, `strokeScaling: fixed`, 선형 광 그라디언트, 페이지에서 오는 텍스트 방향, HTML 텍스트의 `paintOrder` 그리기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.

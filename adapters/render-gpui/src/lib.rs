@@ -3928,6 +3928,8 @@ fn serialize_svg_node(
     };
     // After the wrapper took what it draws: the sibling shares the element's own attributes.
     let fixed_stroke = inline_svg::fixed_stroke::split(tag, &mut attrs, dom_id.as_deref(), walk);
+    let linear_light = inline_svg::linear_light::inherit(&attrs, scope.linear_light);
+    inline_svg::linear_light::record(tag, &attrs, walk);
     if let Some(moved) = &wrapper {
         out.push_str("<g");
         for (attr, text) in moved {
@@ -4003,6 +4005,8 @@ fn serialize_svg_node(
     out.push('>');
     let mut child_scope = scope.child(node, tag);
     child_scope.anchor = anchor;
+    child_scope.linear_light = linear_light;
+    let stops = inline_svg::linear_light::begin(tag, linear_light, walk, out);
     if depth == 0 && svg_viewbox(node).is_none() {
         child_scope.viewport = walk.root_box;
     }
@@ -4027,6 +4031,7 @@ fn serialize_svg_node(
             Err(error) => return Err(error),
         }
     }
+    inline_svg::linear_light::finish(stops, out, walk);
     out.push_str("</");
     out.push_str(tag);
     out.push('>');
@@ -4081,6 +4086,7 @@ fn serialize_svg_with(
         viewport: None,
         nested: false,
         anchor: Default::default(),
+        linear_light: false,
     };
     serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
     // A `use` came before the element it instantiates moved its transform.

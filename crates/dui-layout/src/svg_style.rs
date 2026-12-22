@@ -203,7 +203,14 @@ pub fn svg_style(
         P::TextAnchor => keyword("text-anchor", &[]),
         // SVG 2 §11.10.1: the inline base direction decides which side `start` and `end`
         // anchor, and the order of bidirectional runs.
-        P::WritingDirection => on(&["text", "tspan", "textPath"], keyword("direction", &[])),
+        // Containers pass the direction on to their text, as the page passes it to the
+        // outermost drawing.
+        P::WritingDirection => on(
+            &[
+                "svg", "g", "a", "switch", "symbol", "text", "tspan", "textPath",
+            ],
+            keyword("direction", &[]),
+        ),
         P::PaintOrder => keyword("paint-order", &[]),
         P::EdgeRendering => keyword(
             "shape-rendering",
@@ -219,10 +226,11 @@ pub fn svg_style(
         P::DominantBaseline => keyword("dominant-baseline", BASELINES),
         P::AlignmentBaseline => keyword("alignment-baseline", BASELINES),
         P::MaskChannel => on(&["mask"], keyword("mask-type", &[])),
-        P::VectorColorInterpolation if is_default("linear-rgb") => {
-            Unsupported("the SVG rasterizer interpolates gradients in sRGB only")
-        }
-        P::VectorColorInterpolation => Inert,
+        // SVG 1.1 §12.7.4; inherited, so containers pass it on to their gradients.
+        P::VectorColorInterpolation => keyword(
+            "color-interpolation",
+            &[("srgb", "sRGB"), ("linear-rgb", "linearRGB")],
+        ),
         P::FilterColorSpace => match value {
             V::Keyword { value } => Attribute(
                 "color-interpolation-filters",
@@ -744,6 +752,30 @@ mod tests {
         assert_eq!(
             style("rect", P::WritingDirection, keyword("rtl")),
             Some(SvgStyle::Inert)
+        );
+        // The outermost drawing takes the page's direction and passes it on.
+        assert_eq!(
+            style("svg", P::WritingDirection, keyword("rtl")),
+            Some(SvgStyle::Attribute("direction", "rtl".into()))
+        );
+    }
+
+    #[test]
+    fn gradients_interpolate_in_the_declared_color_space() {
+        assert_eq!(
+            style(
+                "linearGradient",
+                P::VectorColorInterpolation,
+                keyword("linear-rgb")
+            ),
+            Some(SvgStyle::Attribute(
+                "color-interpolation",
+                "linearRGB".into()
+            ))
+        );
+        assert_eq!(
+            style("g", P::VectorColorInterpolation, keyword("srgb")),
+            Some(SvgStyle::Attribute("color-interpolation", "sRGB".into()))
         );
     }
 

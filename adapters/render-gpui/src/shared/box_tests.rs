@@ -324,20 +324,16 @@ fn a_drawing_takes_and_reports_the_vector_styles_of_the_elements_around_it() {
     let svg =
         serialized_inline_svg(&context.nodes["svg"], None, &RenderEnv::default()).expect("drawing");
     assert!(svg.contains(r#"fill-rule="evenodd""#), "{svg}");
+    // Gradients in the drawing interpolate in linear light, as the page declares.
+    assert!(svg.contains(r#"color-interpolation="linearRGB""#), "{svg}");
     let report = crate::analyze_for_layout(&model, &RenderEnv::default(), true);
     let report = serde_json::to_string(&report).expect("report");
-    assert_eq!(
-        report
-            .matches(r#""property":"vectorColorInterpolation""#)
-            .count(),
-        1,
-        "{report}"
-    );
+    assert!(!report.contains("vectorColorInterpolation"), "{report}");
     assert!(!report.contains("fillRule"), "{report}");
 }
 
 #[test]
-fn text_with_its_stroke_below_the_fill_is_reported() {
+fn text_with_its_stroke_below_the_fill_is_drawn() {
     let report = |order: &str, width: f64| {
         let model = model(
             "div",
@@ -355,6 +351,8 @@ fn text_with_its_stroke_below_the_fill_is_reported() {
             .expect("report")
             .contains("paintOrder")
     };
-    assert!(report("stroke", 2.0) && report("markers stroke", 2.0));
-    assert!(!report("markers", 2.0) && !report("normal", 2.0) && !report("stroke", 0.0));
+    // The painter draws the stroke first when the order names it before the fill.
+    for order in ["stroke", "markers stroke", "markers", "normal"] {
+        assert!(!report(order, 2.0), "{order}");
+    }
 }

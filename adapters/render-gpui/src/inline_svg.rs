@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use dui_core::source_model as sm;
 
 pub(crate) mod fixed_stroke;
+pub(crate) mod linear_light;
 pub(crate) mod object_box;
 pub(crate) mod text_anchor;
 
@@ -39,6 +40,9 @@ pub(crate) struct SvgWalk {
     pub fixed_strokes: Vec<String>,
     /// Measured outlines of elements with a fixed stroke, by DOM id.
     pub outlines: BTreeMap<String, fixed_stroke::Outline>,
+    /// The stops of the gradient drawn in linear light that is being written; `None` for a
+    /// stop whose color is not known here.
+    pub stops: Option<Vec<Option<linear_light::Stop>>>,
 }
 
 impl SvgWalk {
@@ -75,6 +79,8 @@ pub(crate) struct SvgScope {
     pub nested: bool,
     /// The text anchor the element inherits.
     pub anchor: text_anchor::Anchor,
+    /// Whether the element inherits gradient interpolation in linear light.
+    pub linear_light: bool,
 }
 
 impl SvgScope {
@@ -118,6 +124,7 @@ impl SvgScope {
             viewport,
             nested: true,
             anchor: self.anchor,
+            linear_light: self.linear_light,
         }
     }
 }
