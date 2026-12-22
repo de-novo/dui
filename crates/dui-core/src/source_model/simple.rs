@@ -328,6 +328,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FirstBaselineOffset
                 | P::LastBaselineOffset
                 | P::BidiMode
+                // Drop caps; what layout cannot place is reported on the letter's box.
+                | P::InitialLetterSize
+                | P::InitialLetterSink
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(

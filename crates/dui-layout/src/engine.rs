@@ -10,6 +10,7 @@ mod font_size;
 mod generated_content;
 mod image_crop;
 mod image_resolution;
+mod initial_letter;
 mod inline_align;
 mod intrinsic_limits;
 mod margin_trim;
@@ -18,6 +19,7 @@ mod multicol;
 mod natural_ratio;
 mod placement;
 mod pretty;
+mod relative_offset;
 mod safe_area;
 mod scroll;
 mod split_inline;
@@ -260,6 +262,9 @@ pub struct NodeLayoutFacts {
     pub overflow_y: Option<String>,
     /// A transform or translate moved the box away from its layout position.
     pub moved: bool,
+    /// How far relative positioning moved the box from its place in the flow, `(x, y)`.
+    #[serde(skip)]
+    pub relative_offset: (f64, f64),
     /// Resolved margins.
     pub margin: EdgeSizes,
     /// Effective zoom applied to this box's used lengths. The box tree is in the
@@ -2899,6 +2904,7 @@ fn compute_element_style(
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
+    initial_letter::float(element, &mut style);
     style
 }
 
@@ -9746,6 +9752,7 @@ impl<'a> Builder<'a> {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
         }
         let parent_env = self.env;
+        initial_letter::apply_letter(element, &mut style, inherited, parent_env, self.measurer);
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
@@ -9763,6 +9770,7 @@ impl<'a> Builder<'a> {
         if is_root && element_line_height.is_some() {
             self.root_line_height = element_line_height;
         }
+        initial_letter::apply_host(element, &mut style, element_line_height);
         if is_root {
             self.root_font_units = element_env.font.root;
         }
@@ -15751,6 +15759,7 @@ fn float_line_constraints(
                 entry.node,
                 fact.margin,
                 side == "left",
+                fact.relative_offset,
             ))
         })
         .collect();
@@ -15765,14 +15774,15 @@ fn float_line_constraints(
         let content_y = target.node.y + target.node.border.top + target.node.padding.top;
         let rects: Vec<FloatRect> = floats
             .iter()
-            .filter(|(float_bfc, float_node, _, _)| {
+            .filter(|(float_bfc, float_node, _, _, _)| {
                 *float_bfc == target_bfc && float_node.id != target.node.id
             })
-            .map(|(_, float_node, margin, left_float)| FloatRect {
-                top: float_node.y - margin.top - content_y,
-                bottom: float_node.y + float_node.height + margin.bottom - content_y,
-                left: float_node.x - margin.left - content_x,
-                right: float_node.x + float_node.width + margin.right - content_x,
+            .map(|(_, float_node, margin, left_float, (dx, dy))| FloatRect {
+                // The unmoved place of a relatively positioned float.
+                top: float_node.y - dy - margin.top - content_y,
+                bottom: float_node.y - dy + float_node.height + margin.bottom - content_y,
+                left: float_node.x - dx - margin.left - content_x,
+                right: float_node.x - dx + float_node.width + margin.right - content_x,
                 left_float: *left_float,
                 shape: shapes.get(&float_node.id).cloned(),
             })
@@ -18035,6 +18045,11 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
                 moved: record.transformed,
+                relative_offset: builder
+                    .tree
+                    .style(record.taffy)
+                    .map(relative_offset::of)
+                    .unwrap_or_default(),
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
@@ -18097,6 +18112,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                         .paint_transform
                         .as_ref()
                         .is_some_and(|style| style.holds_descendants()),
+                    relative_offset: (0.0, 0.0),
                     margin: EdgeSizes::default(),
                     effective_zoom: Some(item.effective_zoom),
                     inline_item: Some(item.atomic),
@@ -18142,6 +18158,7 @@ mod tests {
     mod generated_image_layout;
     mod image_crop_layout;
     mod image_resolution_layout;
+    mod initial_letter_layout;
     mod margin_trim_layout;
     mod multicol_layout;
     mod placement_layout;
