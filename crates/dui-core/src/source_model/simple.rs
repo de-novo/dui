@@ -713,6 +713,15 @@ simple_styles! {
         SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
     OffsetPositionY, "offsetPositionY", false, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
+    ShadowBlurStyle, "shadowBlurStyle", false, false, SimpleInitial::Keyword("normal"),
+        SimpleValue::Keywords(&["normal", "solid", "outer", "inner"]);
+    GrainTexture, "grainTexture", false, false, SimpleInitial::Number(0.0), UNIT_INTERVAL;
+    MaterialUnion, "materialUnion", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none"]);
+    SurfaceLighting, "surfaceLighting", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "ambient", "distant", "point", "spot"]);
+    ShaderEffect, "shaderEffect", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "color", "distortion", "layer"]);
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {

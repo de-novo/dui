@@ -34,6 +34,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use paint_units::ElementUnits;
 
+mod blur_style;
 mod border_image;
 mod box_extras;
 mod box_shadow;
@@ -48,13 +49,18 @@ pub(crate) mod drawing;
 pub(crate) mod font_values;
 mod gap_rule;
 mod generic_family;
+mod group;
 mod image_content;
+mod lighting;
 mod line_pattern;
 mod line_style;
+mod marker_image;
 pub(crate) mod paint_units;
+mod platform_effects;
 mod text_font;
 
 pub(crate) mod vector_values;
+mod warped_fill;
 
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
@@ -901,6 +907,14 @@ pub struct SharedPaintContext {
     units: Rc<LengthUnitsById>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
+    /// The elements around each text node whose text clip or colour filter applies to
+    /// its glyphs, outermost first.
+    inline_effects: BTreeMap<String, Vec<String>>,
+    // The chain while the styles are collected.
+    effect_chain: Vec<String>,
+    /// A hash of each node's style, opacity and image, made once for the cache keys of
+    /// the CPU groups (see `group::describe`).
+    style_keys: Rc<RefCell<BTreeMap<String, u64>>>,
 }
 
 // Most boxes only need the tag for painting and the location for inspection.
@@ -1033,6 +1047,13 @@ fn collect_shared_styles(
                     .and_then(Value::as_str)
                     .is_some_and(is_control_tag),
             );
+            let effect = node
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|_| crate::effects::glyph_effect(&computed.values, env));
+            if let Some(id) = effect {
+                context.effect_chain.push(id.to_owned());
+            }
             for child in crate::drawn_children(node) {
                 if let Some(id) = node.get("id").and_then(Value::as_str) {
                     collect_parents(child, id, context);
@@ -1047,9 +1068,16 @@ fn collect_shared_styles(
                     context,
                 );
             }
+            if effect.is_some() {
+                context.effect_chain.pop();
+            }
         }
         "text" | "placeholder" => {
             if let Some(id) = node.get("id").and_then(Value::as_str) {
+                if !context.effect_chain.is_empty() {
+                    let chain = context.effect_chain.clone();
+                    context.inline_effects.insert(id.to_owned(), chain);
+                }
                 context.opacities.insert(id.into(), parent_opacity);
                 context.styles.insert(id.to_owned(), parent_values.clone());
                 if !decorations.is_empty() {
@@ -1151,6 +1179,9 @@ struct EllipticalRadius {
     vertical: f32,
     /// The superellipse exponent of the corner curve; `None` is the round curve.
     curve: Option<f32>,
+    /// How far a concave curve's anchor lies outside the box's corner, across the
+    /// vertical and the horizontal side: the inner edge of a border keeps the outer anchor.
+    beyond: (f32, f32),
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -1208,6 +1239,7 @@ fn radius_value(
             horizontal: radius.max(0.0),
             vertical: radius.max(0.0),
             curve: None,
+            beyond: (0.0, 0.0),
         }),
         Some(crate::RValue::Length(crate::LengthValue::Fraction(fraction))) => {
             let fraction = fraction.max(0.0);
@@ -1215,6 +1247,7 @@ fn radius_value(
                 horizontal: fraction * width,
                 vertical: fraction * height,
                 curve: None,
+                beyond: (0.0, 0.0),
             })
         }
         _ => None,
@@ -1317,11 +1350,8 @@ fn contour_points(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<Point<Pix
             let angle = (start_degrees
                 + (end_degrees - start_degrees) * step as f32 / steps as f32)
                 .to_radians();
-            let (x, y) = corner_shape::point_at(angle, radius.curve);
-            builder.push(point(
-                center.x + px(x * radius.horizontal),
-                center.y + px(y * radius.vertical),
-            ));
+            let (x, y) = corner_shape::offset(angle, radius);
+            builder.push(point(center.x + px(x), center.y + px(y)));
         }
         builder.push(end);
     }
@@ -1401,18 +1431,7 @@ fn inset_border_radii(
     let right = f32::from(widths.right);
     let top = f32::from(widths.top);
     let bottom = f32::from(widths.bottom);
-    // A notch's edges are straight lines through the radius box, so its inset contour keeps
-    // the radius and its vertex moves by the widths.
-    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| {
-        if corner_shape::notch(radius.curve) {
-            return radius;
-        }
-        EllipticalRadius {
-            horizontal: (radius.horizontal - horizontal).max(0.0),
-            vertical: (radius.vertical - vertical).max(0.0),
-            ..radius
-        }
-    };
+    let inset = corner_shape::inset;
     scale_radii(
         EllipticalRadii {
             top_left: inset(radii.top_left, left, top),
@@ -1551,7 +1570,8 @@ fn paint_fill(
         color_value(values, "backgroundColor").or_else(|| color_value(values, "background"))
     {
         let clip = keyword(values, "backgroundClip").unwrap_or("border-box");
-        let (rect, radii) = background_area(values, bounds, clip);
+        let (rect, radii) =
+            warped_fill::color_area(node, values, clip, background_area(values, bounds, clip));
         let ink = with_opacity(hsla(color), opacity);
         if let Some(circular) = circular_radii(rect, radii) {
             crate::transform::fill_rect(window, rect, circular, ink);
@@ -1741,6 +1761,8 @@ pub(super) fn support(
             .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
             .or_else(|| box_extras::support(values, property))
+            .or_else(|| blur_style::support(values, property))
+            .or_else(|| platform_effects::support(values, property))
             .or_else(|| font_values::support(values, property)),
     }
 }
@@ -1911,25 +1933,6 @@ pub(super) fn casts_shadow(values: &Values) -> bool {
     box_shadow::casts(values)
 }
 
-/// Whether any side draws a border line of a nonzero width.
-pub(super) fn has_border(values: &Values) -> bool {
-    [
-        ("borderTopStyle", "borderTopWidth"),
-        ("borderRightStyle", "borderRightWidth"),
-        ("borderBottomStyle", "borderBottomWidth"),
-        ("borderLeftStyle", "borderLeftWidth"),
-    ]
-    .iter()
-    .any(|(style, width)| {
-        keyword(values, style)
-            .or_else(|| keyword(values, "borderStyle"))
-            .is_some_and(line_style::draws)
-            && length_px_value(values, width)
-                .or_else(|| length_px_value(values, "borderWidth"))
-                .is_none_or(|width| width > 0.0)
-    })
-}
-
 /// Whether the box draws an outline of a nonzero width.
 pub(super) fn has_outline(values: &Values) -> bool {
     keyword(values, "outlineStyle").is_some_and(line_style::draws) && outline_width(values, 1.) > 0.
@@ -2077,8 +2080,8 @@ fn corner_points(
         .map(|i| {
             let part = i as f32 / CORNER_STEPS as f32;
             let a = (225. + side as f32 * 90. + (end as f32 + part) * 45.).to_radians();
-            let (x, y) = corner_shape::point_at(a, r.curve);
-            corner + contour_point((sx + x) * r.horizontal, (sy + y) * r.vertical)
+            let (x, y) = corner_shape::offset(a, r);
+            corner + contour_point(sx * r.horizontal + x, sy * r.vertical + y)
         })
         .collect()
 }
@@ -2747,7 +2750,13 @@ fn paint_image_node(
         let Some(image) = image else {
             return;
         };
-        (image, draw)
+        let device = window.scale_factor() * crate::transform::raster_stretch(draw);
+        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
+        let covered = (side(draw.size.width), side(draw.size.height));
+        (
+            crate::nearest::sampled(values, image, covered, window),
+            draw,
+        )
     };
     // GPUI rounds the visible intersection. For a letterboxed image, round
     // only the content box, never the interior edges of the image itself.
@@ -2841,6 +2850,15 @@ fn paint_marker_symbol(
     }
 }
 
+/// The box of element `id` among the descendants of `node`.
+fn find_box<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
+    node.children.iter().find_map(|child| {
+        (child.id == id)
+            .then_some(child)
+            .or_else(|| find_box(child, id))
+    })
+}
+
 /// The text of a fragment in the order and with the characters the font system must draw.
 /// A right-to-left fragment without a letter of that direction, such as a bracket on its own,
 /// looks left-to-right to it: the characters are put in visual order here and those with a
@@ -2861,7 +2879,27 @@ fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
     )
 }
 
+/// What a line of text is painted with besides its style.
+#[derive(Clone, Copy, Default)]
+struct TextInk<'b> {
+    /// Replaces the text color of the style.
+    color: Option<u32>,
+    /// The clipped backgrounds of the elements around the text.
+    backgrounds: &'b [crate::glyph_paint::TextBackground],
+}
+
+impl<'b> TextInk<'b> {
+    fn of(backgrounds: &'b [crate::glyph_paint::TextBackground]) -> Self {
+        Self {
+            color: None,
+            backgrounds,
+        }
+    }
+}
+
 impl SharedPainter<'_> {
+    /// Paints a text fragment through the text clips and colour filters of the inline
+    /// elements around its text, whose own boxes do not paint it.
     fn paint_fragment(
         &self,
         node: &BoxNode,
@@ -2870,19 +2908,80 @@ impl SharedPainter<'_> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        self.paint_text(node, fragment, None, opacity, window, cx);
+        let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
+        let closed: Vec<&String> = self
+            .context
+            .inline_effects
+            .get(owner_id)
+            .into_iter()
+            .flatten()
+            .filter(|id| !crate::glyph_paint::is_open(id))
+            .collect();
+        let mut backgrounds = Vec::new();
+        let mut matrix: Option<crate::color_filter::Matrix> = None;
+        for id in closed {
+            let Some(values) = self.context.styles.get(id) else {
+                continue;
+            };
+            if let Some(inner) = crate::effects::matrix(values, self.env) {
+                matrix = Some(matrix.map_or(inner, |outer| outer.after(&inner)));
+            }
+            if crate::glyph_paint::clips_text(values) {
+                let bounds = find_box(node, id).map_or_else(
+                    || {
+                        Bounds::new(
+                            point(
+                                px((node.x + fragment.x) as f32),
+                                px((node.y + fragment.y) as f32),
+                            ),
+                            size(px(fragment.width as f32), px(fragment.height as f32)),
+                        )
+                    },
+                    frame,
+                );
+                backgrounds.push(crate::glyph_paint::TextBackground {
+                    bounds,
+                    values: Rc::new(self.scaled_values(values).into_owned()),
+                    opacity: self.context.opacities.get(id).copied().unwrap_or(opacity),
+                });
+            }
+        }
+        match matrix {
+            Some(matrix) => crate::color_filter::with(matrix, || {
+                self.paint_text(
+                    node,
+                    fragment,
+                    TextInk::of(&backgrounds),
+                    opacity,
+                    window,
+                    cx,
+                )
+            }),
+            None => self.paint_text(
+                node,
+                fragment,
+                TextInk::of(&backgrounds),
+                opacity,
+                window,
+                cx,
+            ),
+        }
     }
 
-    /// Paint one line of text. `own_color` replaces the text color of the style.
+    /// Paint one line of text with `ink`.
     fn paint_text(
         &self,
         node: &BoxNode,
         fragment: &dui_layout::TextLineFragment,
-        own_color: Option<u32>,
+        ink: TextInk<'_>,
         opacity: f32,
         window: &mut Window,
         cx: &mut App,
     ) {
+        let TextInk {
+            color: own_color,
+            backgrounds,
+        } = ink;
         let context = self.context;
         let text = shown_text(fragment);
         if text.is_empty() {
@@ -2911,7 +3010,11 @@ impl SharedPainter<'_> {
         if fragment.list_marker
             && let Some(symbol) = &fragment.marker_symbol
         {
-            paint_marker_symbol(node, symbol, ink, window);
+            if symbol.kind == "image" {
+                marker_image::paint(node, symbol, (opacity, owner, self.env), window);
+            } else {
+                paint_marker_symbol(node, symbol, ink, window);
+            }
             return;
         }
         let paint =
@@ -3007,7 +3110,15 @@ impl SharedPainter<'_> {
                 });
             }
         }
-        crate::glyph_paint::paint_backgrounds(&line, origin, self.env, window, cx);
+        crate::glyph_paint::paint_backgrounds(&line, origin, backgrounds, self.env, window, cx);
+        if crate::color_filter::filtering()
+            && line
+                .runs
+                .iter()
+                .any(|run| run.glyphs.iter().any(|glyph| glyph.is_emoji))
+        {
+            crate::raster::report("filter", crate::effects::EMOJI_REASON);
+        }
         self.shadows(
             owner,
             color,
@@ -3350,18 +3461,22 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_card(
     layout: &SharedLayout,
     context: &SharedPaintContext,
     env: &RenderEnv,
     origin: Point<Pixels>,
     scale: f32,
+    background: u32,
     window: &mut Window,
     cx: &mut App,
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
-    SharedPainter::new(context, env, &layout.coverage, scale).paint_tree(&root, window, cx);
+    SharedPainter::new(context, env, &layout.coverage, scale)
+        .with_canvas(&root.id, background)
+        .paint_tree(&root, window, cx);
 }
 
 // A flattened inline owner may have no independent box. Only propagate a clip
@@ -3614,19 +3729,20 @@ fn decorated_box(node: &BoxNode) -> Cow<'_, BoxNode> {
     })
 }
 
-fn empty_paint_leaf(node: &BoxNode) -> bool {
-    node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
-}
-
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
     env: &'a RenderEnv,
     coverage: &'a GlyphCoverage,
+    /// The painted root's id and the colour painted below it: the backdrop of the page
+    /// group (see `group::paint_page`).
+    canvas: Option<(&'a str, u32)>,
     /// The styles of the boxes painted so far at another scale than 1.
     scaled: RefCell<BTreeMap<String, Rc<Values>>>,
     /// The inline boxes that are painted after the text around them.
     raised: RefCell<BTreeSet<String>>,
+    /// What the CPU groups found out about the tree so far.
+    groups: group::Memo,
 }
 
 fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
@@ -3683,11 +3799,28 @@ impl<'a> Styles<'a> for SharedPainter<'a> {
     }
 
     fn effect(&self, node: &'a BoxNode) -> Effect {
-        let Some(values) = self.style(node) else {
+        let mut effect = self.base_effect(node);
+        // A stacking context with blend modes inside, and a backdrop root with backdrop
+        // filters inside, are drawn as CPU groups.
+        effect.group |= group::pending_effect(self, node).is_some();
+        effect
+    }
+}
+
+impl SharedPainter<'_> {
+    /// The effects of a box that do not depend on its descendants.
+    fn base_effect(&self, node: &BoxNode) -> Effect {
+        let Some(values) = paints_own_style(node)
+            .then(|| self.context.styles.get(&node.id))
+            .flatten()
+        else {
             return Effect::default();
         };
         let mut effect = crate::effects::effect(values, self.env);
         effect.group |= self.context.clips.contains_key(&node.id);
+        // Group opacity, mask borders, reflections, blend modes and backdrop filters are
+        // drawn by the CPU group.
+        effect.group |= group::own_effect(self, node).is_some() || group::layer(self, node);
         // An inline box with line fragments takes no transform (CSS Transforms 1 §3).
         if node.transform.is_some()
             || node.inline_fragments.is_empty() && crate::transform::forms_stacking_context(values)
@@ -3713,7 +3846,15 @@ impl<'a> SharedPainter<'a> {
             coverage,
             scaled: RefCell::default(),
             raised: RefCell::default(),
+            canvas: None,
+            groups: group::Memo::default(),
         }
+    }
+
+    /// Records the root painted over the canvas colour `background`.
+    fn with_canvas(mut self, root: &'a str, background: u32) -> Self {
+        self.canvas = Some((root, background));
+        self
     }
 
     fn is_image(&self, node: &BoxNode) -> bool {
@@ -3733,6 +3874,8 @@ impl<'a> SharedPainter<'a> {
         let steps = crate::paint_order::order(self, root);
         collect_raised(&steps, &mut self.raised.borrow_mut());
         self.paint_steps(&steps, window, cx);
+        // Blend modes and backdrop filters whose backdrop is the page.
+        self.paint_page(root, &steps, window, cx);
     }
 
     fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
@@ -3815,7 +3958,8 @@ impl<'a> SharedPainter<'a> {
         self.within(&link.outer, window, &mut |window| {
             let node = link.of.node;
             let values = self.values(node);
-            let _glyphs = crate::glyph_paint::enter(frame(node), &values, link.of.opacity);
+            let _glyphs =
+                crate::glyph_paint::enter(&node.id, frame(node), &values, link.of.opacity);
             match overflow_clip(node, &values, crate::transform::local_mask(window)) {
                 Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
                 None => paint(window),
@@ -3835,8 +3979,8 @@ impl<'a> SharedPainter<'a> {
         let Some(order) = crate::transform::depth_order(of.node) else {
             return self.paint_transformed(of, steps, window, cx);
         };
-        for target in order {
-            crate::transform::with_plane(of.node, order, target, || {
+        for index in 0..order.len() {
+            crate::transform::with_plane(of.node, order, index, || {
                 self.paint_transformed(of, steps, window, cx);
             });
         }
@@ -3890,11 +4034,19 @@ impl<'a> SharedPainter<'a> {
         let matrix = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
-        let mut filtered = |window: &mut Window| match matrix {
-            Some(matrix) => {
-                crate::color_filter::with(matrix, || self.paint_steps(steps, window, cx))
+        let mut filtered = |window: &mut Window| {
+            // Opacity, a filter or a mask over content may be drawn as one CPU group.
+            if self.paint_cpu_group(of, steps, window, cx) {
+                return;
             }
-            None => self.paint_steps(steps, window, cx),
+            match matrix {
+                Some(matrix) => {
+                    // The text inside takes the filter from here, not again from its line.
+                    let _applied = crate::glyph_paint::applied(&node.id);
+                    crate::color_filter::with(matrix, || self.paint_steps(steps, window, cx))
+                }
+                None => self.paint_steps(steps, window, cx),
+            }
         };
         let Some(clips) = self.context.clips.get(&node.id) else {
             return filtered(window);
@@ -3925,8 +4077,12 @@ impl<'a> SharedPainter<'a> {
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = box_shadow::layers(&values, self.scale, opacity);
-                box_shadow::paint_outer(window, rect, radii, &shadows);
-                paint_fill(&part, &values, self.env, opacity, window);
+                let style = blur_style::BlurStyle::of(&values);
+                box_shadow::paint_outer(window, (rect, radii), &shadows, style);
+                // A text-clipped background paints through the glyphs; see `paint_fragment`.
+                if !crate::glyph_paint::clips_text(&values) {
+                    paint_fill(&part, &values, self.env, opacity, window);
+                }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, padding, padding_radii, &shadows);
                 self.paint_border_lines(&part, &values, opacity, window);
@@ -4088,7 +4244,10 @@ impl<'a> SharedPainter<'a> {
         of.opacity > 0.0
             && node.kind != "text"
             && node.inline_fragments.is_empty()
-            && (node.width > 0.0 || node.height > 0.0)
+            // An empty box still casts its shadow.
+            && (node.width > 0.0
+                || node.height > 0.0
+                || self.style(node).is_some_and(|values| values.contains_key("boxShadow")))
     }
 
     fn paint_decoration(&self, of: &Painted<'a>, window: &mut Window) {
@@ -4119,7 +4278,8 @@ impl<'a> SharedPainter<'a> {
         }
         let radii = elliptical_radii(values, rect);
         let shadows = box_shadow::layers(values, self.scale, opacity);
-        box_shadow::paint_outer(window, rect, radii, &shadows);
+        let style = blur_style::BlurStyle::of(values);
+        box_shadow::paint_outer(window, (rect, radii), &shadows, style);
         // A value bar is painted between the background and an inset shadow.
         let bar = self
             .context
@@ -4301,10 +4461,8 @@ impl<'a> SharedPainter<'a> {
     fn paint_outline(&self, of: &Painted<'a>, window: &mut Window) {
         let values = self.values(of.node);
         let rect = frame(of.node);
-        if hidden(&values)
-            || empty_paint_leaf(of.node)
-            || box_extras::hidden_empty_cell(of.node, &values, self.context)
-        {
+        // An empty box still has an outline (CSS UI 4 §5).
+        if hidden(&values) || box_extras::hidden_empty_cell(of.node, &values, self.context) {
             return;
         }
         if let Some((outer, radii, stroke)) =
@@ -4333,7 +4491,10 @@ pub fn render_shared_tree(
         move |bounds, _, window, cx| {
             crate::raster::release(window);
             window.paint_quad(fill(bounds, hsla(background)));
-            SharedPainter::new(&styles, &env, &coverage, 1.0).paint_tree(&root, window, cx);
+            SharedPainter::new(&styles, &env, &coverage, 1.0)
+                .with_canvas(&root.id, background)
+                .paint_tree(&root, window, cx);
+            crate::raster::forward(cx);
         },
     );
     canvas.size_full().into_any_element()
@@ -4622,6 +4783,7 @@ mod tests {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             }
         );
         assert_eq!(circular_radii(rect(400., 300.), radii), None);
@@ -4645,6 +4807,7 @@ mod tests {
                     horizontal: 150.0,
                     vertical: 150.0,
                     curve: None,
+                    beyond: (0.0, 0.0),
                 }
             );
         }
@@ -4657,21 +4820,25 @@ mod tests {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
             top_right: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
             bottom_right: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
             bottom_left: EllipticalRadius {
                 horizontal: 15.0,
                 vertical: 16.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             },
         };
         let inner = inset_border_radii(outer, Edges::all(px(8.0)), 284.0, 304.0);
@@ -4681,6 +4848,7 @@ mod tests {
                 horizontal: 7.0,
                 vertical: 8.0,
                 curve: None,
+                beyond: (0.0, 0.0),
             }
         );
     }
@@ -4985,12 +5153,11 @@ mod tests {
 
     #[test]
     fn zero_sized_wrapper_keeps_descendants_subject_to_overflow() {
-        let mut node: BoxNode = serde_json::from_value(json!({
+        let node: BoxNode = serde_json::from_value(json!({
             "id":"wrapper","kind":"element","x":0,"y":0,"width":0,"height":0,
             "children":[{"id":"child","kind":"element","x":0,"y":0,"width":30,"height":20}]
         }))
         .expect("layout");
-        assert!(!empty_paint_leaf(&node));
         let parent = rect(400., 300.);
         let mut values = BTreeMap::new();
         assert!(overflow_clip(&node, &values, parent).is_none());
@@ -5001,8 +5168,6 @@ mod tests {
                 .0
                 .is_empty()
         );
-        node.children.clear();
-        assert!(empty_paint_leaf(&node));
     }
 
     #[test]
@@ -5023,6 +5188,7 @@ mod tests {
                     horizontal: 9.,
                     vertical: 7.,
                     curve: None,
+                    beyond: (0.0, 0.0),
                 }
             );
             assert_eq!(corner_inset(r.top_left, 0.), 9.);
@@ -5265,5 +5431,30 @@ mod tests {
         assert_eq!(context.opacities["parent"], 0.5);
         assert_eq!(context.opacities["span"], 0.25);
         assert_eq!(context.opacities["leaf"], 0.25);
+    }
+
+    #[test]
+    fn inline_text_clips_and_filters_reach_the_text_their_block_paints() {
+        let clip = json!([
+            {"property":"backgroundClip","value":{"kind":"keyword","value":"text"}}
+        ]);
+        let grey = json!([{"property":"filter","value":{"kind":"filters",
+            "operations":[{"kind":"grayscale","amount":1}]}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"h1","tag":"h1",
+        "children":[
+            {"kind":"text","id":"build","value":"Build "},
+            {"kind":"element","id":"span","tag":"span","style":clip,"children":[
+                {"kind":"element","id":"inner","tag":"b","style":grey,"children":[
+                    {"kind":"text","id":"fast","value":"fast"}
+                ]}
+            ]}
+        ]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(
+            context.inline_effects.get("fast"),
+            Some(&vec!["span".to_owned(), "inner".to_owned()])
+        );
+        assert!(!context.inline_effects.contains_key("build"));
+        assert!(context.effect_chain.is_empty());
     }
 }

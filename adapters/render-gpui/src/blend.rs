@@ -3,6 +3,19 @@
 //! background can be composed on the CPU and painted as one image.
 use crate::raster::Pixel;
 
+/// The name of a blend mode as `blendMode` (`color-dodge`) and as a fill layer
+/// (`colorDodge`) spell it, in the fill layer spelling.
+fn canonical(mode: &str) -> &str {
+    match mode {
+        "color-dodge" => "colorDodge",
+        "color-burn" => "colorBurn",
+        "hard-light" => "hardLight",
+        "soft-light" => "softLight",
+        "plus-lighter" => "plusLighter",
+        other => other,
+    }
+}
+
 fn separable(mode: &str, backdrop: f32, source: f32) -> Option<f32> {
     let (b, s) = (backdrop, source);
     let multiply = |b: f32, s: f32| b * s;
@@ -100,6 +113,7 @@ fn set_sat(color: [f32; 3], s: f32) -> [f32; 3] {
 
 /// The blended colour `B(Cb, Cs)` of straight colours, or `None` for an unknown mode.
 pub(crate) fn mix(mode: &str, backdrop: [f32; 3], source: [f32; 3]) -> Option<[f32; 3]> {
+    let mode = canonical(mode);
     Some(match mode {
         "normal" => source,
         "hue" => set_lum(set_sat(source, sat(backdrop)), lum(backdrop)),
@@ -125,6 +139,13 @@ fn straight([red, green, blue, alpha]: Pixel) -> [f32; 3] {
 /// Source-over with blending, on premultiplied pixels:
 /// `co = cs·(1 − ab) + cb·(1 − as) + as·ab·B(Cb, Cs)`.
 pub(crate) fn composite(destination: &mut Pixel, source: Pixel, mode: &str) {
+    if canonical(mode) == "plusLighter" {
+        // Compositing 1 §9.1.12: `co = min(1, cs + cb)`, `ao = min(1, as + ab)`.
+        for channel in 0..4 {
+            destination[channel] = (destination[channel] + source[channel]).min(1.0);
+        }
+        return;
+    }
     let (source_alpha, backdrop_alpha) = (source[3], destination[3]);
     let Some(mixed) = mix(mode, straight(*destination), straight(source)) else {
         crate::raster::over(destination, source);
@@ -140,7 +161,7 @@ pub(crate) fn composite(destination: &mut Pixel, source: Pixel, mode: &str) {
 
 /// Whether the painter knows `mode`.
 pub(crate) fn known(mode: &str) -> bool {
-    mix(mode, [0.5; 3], [0.5; 3]).is_some()
+    canonical(mode) == "plusLighter" || mix(mode, [0.5; 3], [0.5; 3]).is_some()
 }
 
 #[cfg(test)]
@@ -156,6 +177,34 @@ mod tests {
         assert_eq!(at("darken"), [0.25, 0.5, 0.5]);
         assert_eq!(at("overlay"), [0.25, 0.5, 1.0]);
         assert!(mix("plusLighter", [0.0; 3], [0.0; 3]).is_none());
+    }
+
+    #[test]
+    fn blend_mode_keywords_name_the_same_modes_as_fill_layers() {
+        // `mix-blend-mode: color-dodge` and friends are drawn, not reported unknown.
+        for (keyword, layer) in [
+            ("color-dodge", "colorDodge"),
+            ("color-burn", "colorBurn"),
+            ("hard-light", "hardLight"),
+            ("soft-light", "softLight"),
+        ] {
+            let at = |mode| mix(mode, [0.2, 0.5, 0.9], [0.7, 0.3, 0.5]);
+            assert_eq!(at(keyword), at(layer));
+            assert!(at(keyword).is_some());
+        }
+        assert!(known("plus-lighter") && known("plusLighter"));
+        assert!(!known("plus-darker"));
+    }
+
+    #[test]
+    fn plus_lighter_adds_premultiplied_colours() {
+        // Chrome: rgb(255 128 0) plus-lighter over rgb(0 128 255) is rgb(255 255 255).
+        let mut pixel = [0.0, 0.5, 1.0, 1.0];
+        composite(&mut pixel, [1.0, 0.5, 0.0, 1.0], "plus-lighter");
+        assert_eq!(pixel, [1.0, 1.0, 1.0, 1.0]);
+        let mut pixel = [0.25, 0.0, 0.0, 0.5];
+        composite(&mut pixel, [0.0, 0.25, 0.0, 0.25], "plus-lighter");
+        assert_eq!(pixel, [0.25, 0.25, 0.0, 0.75]);
     }
 
     #[test]

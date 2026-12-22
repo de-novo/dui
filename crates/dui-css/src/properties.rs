@@ -55,6 +55,7 @@ const DIRECT: &[(&str, P)] = &[
     ("overflow-wrap", P::OverflowWrap),
     ("word-wrap", P::OverflowWrap),
     ("backdrop-filter", P::BackdropBlur),
+    ("-webkit-box-reflect", P::Reflection),
     ("border-style", P::BorderStyle),
     ("border-top-width", P::BorderTopWidth),
     ("border-top-color", P::BorderTopColor),
@@ -333,6 +334,8 @@ pub fn composition_input(name: &str) -> Option<P> {
         Some(P::Transform)
     } else if crate::border_image::input_property(name) {
         Some(P::BorderImage)
+    } else if crate::mask_border::input_property(name) {
+        Some(P::MaskBorder)
     } else {
         None
     }
@@ -403,7 +406,8 @@ pub fn affected(name: &str) -> Vec<P> {
         | "background-position-x"
         | "background-position-y"
         | "background-repeat"
-        | "background-origin" => {
+        | "background-origin"
+        | "background-blend-mode" => {
             return vec![P::FillLayers];
         }
         "background-clip" => return vec![P::FillLayers, P::BackgroundClip],
@@ -490,6 +494,9 @@ pub fn affected(name: &str) -> Vec<P> {
         "all" => direct().map(|(_, p)| p).collect(),
         // A border image's width is the size of its slices, not of the border.
         "border-image" => vec![P::BorderImage],
+        "-webkit-mask-box-image" => vec![P::MaskBorder],
+        n if crate::mask_border::longhand(n) => vec![P::MaskBorder],
+        "-webkit-box-reflect" => vec![P::Reflection],
         // A logical corner names a physical one only once the writing mode is known.
         n if crate::simple::logical_corner_shape(n).is_some()
             || crate::simple_shorthand::targets(n).is_some_and(|targets| {

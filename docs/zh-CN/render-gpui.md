@@ -1,10 +1,18 @@
 # GPUI 渲染器
 > 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
 
+> 2026-12-23：英文版新增了 `shadowBlurStyle` 的绘制规则，以及 `surfaceMaterial`、`contentVibrancy`、`grainTexture`、`materialUnion`、`surfaceLighting`、`shaderEffect` 在非初始值时被报告为不支持的原因。本译文尚未同步。
+> 2026-12-23：英文版新增了列表标记图片的绘制说明（由 `dui-layout` 放置：图片保持固有尺寸，渐变为首个字体上升高度一半的正方形，底边位于基线，与文字相距 7px），以及标记图片也按最近邻像素采样。本译文尚未同步。
+> 2026-12-23：英文版新增了带边框的凹角内边缘的绘制规则（仍以外角为锚点，按相接边的宽度增大半径）。本译文尚未同步。
+> 2026-12-23：英文版新增了按最近邻像素绘制 `imageSampling: pixelated` 和 `crisp-edges` 的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了 SVG 滤镜的 `filterColorSpace: auto`（按 sRGB 绘制）以及将光照颜色转换到线性色彩空间的规则。本译文尚未同步。
+> 2026-12-23：英文版新增了沿交线切分相交 3D 平面并分别绘制的说明（`depthClips`）。本译文尚未同步。
 > 2026-12-23：英文版从不支持列表中移除了图片比较已完成的项目，并新增 `emptyCells`、`resizeHandle`、绘制属性中字体与容器单位的解析、SVG 图片尺寸和 `currentcolor` 默认值的说明。本译文尚未同步。
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22：英文版新增 CPU 组直接绘制绘制顺序步骤（CSS 2.2 附录 E）的说明、overflow 裁剪内复制背景、按模糊范围扩大的光栅、平移和等比缩放变换的绘制、按卡片报告的失败，以及统一的 `paint_order::stacking_context` 判断。本译文尚未同步。
+> 2026-12-22：英文版新增将带内容的盒子的不透明度、滤镜、蒙版、蒙版边框和倒影作为一个 CPU 组绘制的说明，以及 `mix-blend-mode` 和 `backdrop-filter` 的支持。本译文尚未同步。
 > 2026-12-22：英文版新增了图像方向（含 Exif）、着色与镜像、隐藏空表格单元格，以及 elevation、resizeHandle、boxDecorationBreak: clone 仍为 unsupported 的原因。本译文尚未同步。
 > 2026-12-22：英文版新增了间隙装饰仅在网格容器中绘制各草案一致部分的规则。本译文尚未同步。
 > 2026-12-22：英文版的已知实现缺口新增了按边适配虚线与点线、`double` 线的设备像素规则、同色相邻边无接缝、模糊半径、`scoop` 角、边框图像的缩放与报告规则以及进度条形状的说明。本译文尚未同步。

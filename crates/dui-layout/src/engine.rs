@@ -5,6 +5,7 @@ mod containment;
 mod font_size;
 mod inline_align;
 mod intrinsic_limits;
+mod marker_image;
 mod placement;
 mod pretty;
 mod split_inline;
@@ -63,6 +64,10 @@ pub struct ListMarkerSymbol {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    /// The image a marker of kind `image` draws in its rectangle: the paint of the
+    /// list item's `list-style-image`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paint: Option<sm::FillPaint>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -381,6 +386,7 @@ impl TextIndent {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => None,
@@ -421,6 +427,7 @@ impl TextIndent {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => false,
@@ -1077,6 +1084,9 @@ struct Builder<'a> {
     root_line_height: Option<f64>,
     root_font_units: RootFontUnits,
     root_element_seen: bool,
+    /// The model id of the primary root when it is the `html` element. A filter on the
+    /// document root makes no containing block (Filter Effects 1 §5).
+    document_root: Option<String>,
     /// Query containers around the laid-out part of the document, and the sizes of those in
     /// it that an earlier pass has proven.
     outer_containers: QueryContainers,
@@ -1859,6 +1869,12 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::DashPattern { dashes } => {
             dashes.iter().any(|dash| length_metric_unknown(dash, font))
         }
+        sm::StyleValue::Reflection { offset, mask, .. } => {
+            length_metric_unknown(offset, font)
+                || mask
+                    .as_deref()
+                    .is_some_and(|mask| value_has_unknown_font_metric(mask, font))
+        }
         sm::StyleValue::NineSlice { width, outset, .. } => {
             width
                 .iter()
@@ -2090,6 +2106,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => {
@@ -2260,6 +2277,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -2296,6 +2314,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -2519,6 +2538,77 @@ fn list_marker_geometry_entry(element: &sm::Element, reason: &str) -> String {
     format!("{property}: list marker geometry: {reason}")
 }
 
+fn resolved_marker_font(font: &sm::ListMarkerFont) -> Result<&sm::ListMarkerFontResolved, String> {
+    match font {
+        sm::ListMarkerFont::Resolved(font) => Ok(font),
+        sm::ListMarkerFont::Unresolved { reason } => Err(reason.clone()),
+    }
+}
+
+/// The vertical metrics a marker run gives the first line, and its natural width.
+#[derive(Clone, Copy, Debug)]
+struct MarkerMetrics {
+    width: f64,
+    content_ascent: f64,
+    content_descent: f64,
+    line_height: f64,
+    line_ascent: f64,
+    line_descent: f64,
+}
+
+impl MarkerMetrics {
+    fn of(
+        text: &str,
+        style: &TextStyle,
+        leading_share: Option<f64>,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Self {
+        let natural_style = TextStyle {
+            line_height: None,
+            ..style.clone()
+        };
+        let measured = measurer.measure(text, &natural_style, None);
+        let (shaped_ascent, shaped_descent) = measurer
+            .shaped_font_metrics(text, &natural_style)
+            .unwrap_or((
+                measured.ascent,
+                (measured.height - measured.ascent).max(0.0),
+            ));
+        let (content_ascent, content_descent) =
+            first_font_layout_metrics(measurer, &natural_style, (shaped_ascent, shaped_descent));
+        let normal_line_height = measurer
+            .font_metrics(&natural_style)
+            .normal_line_height
+            .unwrap_or(measured.height);
+        let line_height = style.line_height.unwrap_or(normal_line_height).max(0.0);
+        // The marker's leading follows the list item's `leadingDistribution`.
+        let (line_ascent, line_descent) =
+            text_rules::leading(content_ascent, content_descent, line_height, leading_share);
+        Self {
+            width: measured.width,
+            content_ascent,
+            content_descent,
+            line_height,
+            line_ascent,
+            line_descent,
+        }
+    }
+
+    fn check(&self) -> Result<(), String> {
+        let all = [
+            self.content_ascent,
+            self.content_descent,
+            self.line_ascent,
+            self.line_descent,
+        ];
+        if all.iter().all(|value| value.is_finite() && *value >= 0.0) {
+            Ok(())
+        } else {
+            Err("list marker font metrics are not finite".to_owned())
+        }
+    }
+}
+
 /// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
 /// first-line input, then moves its fragments into a generated `list-marker` box.
 fn prepare_list_marker(
@@ -2541,17 +2631,21 @@ fn prepare_list_marker(
             text,
             counter_style,
         } => (text.clone(), counter_style.clone()),
-        sm::ListMarkerContent::Image { .. } => {
-            return Err("list marker image geometry is not modeled".to_owned());
+        sm::ListMarkerContent::Image { image } => {
+            let text_style = list_marker_text_style(resolved_marker_font(&marker.font)?, env)?;
+            return marker_image::prepare(
+                element,
+                image,
+                (text_style, outside),
+                env,
+                leading_share,
+                measurer,
+            )
+            .map(Some);
         }
         sm::ListMarkerContent::Unresolved { reason } => return Err(reason.clone()),
     };
-    let sm::ListMarkerFont::Resolved(font) = &marker.font else {
-        let sm::ListMarkerFont::Unresolved { reason } = &marker.font else {
-            unreachable!()
-        };
-        return Err(reason.clone());
-    };
+    let font = resolved_marker_font(&marker.font)?;
     let transform = marker_style_keyword(&font.text_transform, "text-transform")?;
     let text = transformed_marker_text(&text, &transform)?;
     if text.is_empty() {
@@ -2567,31 +2661,16 @@ fn prepare_list_marker(
             text_style.white_space
         ));
     }
-    let natural_style = TextStyle {
-        line_height: None,
-        ..text_style.clone()
-    };
-    let measured = measurer.measure(&text, &natural_style, None);
-    let mut width = measured.width;
-    let (shaped_ascent, shaped_descent) = measurer
-        .shaped_font_metrics(&text, &natural_style)
-        .unwrap_or((
-            measured.ascent,
-            (measured.height - measured.ascent).max(0.0),
-        ));
-    let (content_ascent, content_descent) =
-        first_font_layout_metrics(measurer, &natural_style, (shaped_ascent, shaped_descent));
-    let normal_line_height = measurer
-        .font_metrics(&natural_style)
-        .normal_line_height
-        .unwrap_or(measured.height);
-    let line_height = text_style
-        .line_height
-        .unwrap_or(normal_line_height)
-        .max(0.0);
-    // The marker's leading follows the list item's `leadingDistribution`.
-    let (line_ascent, line_descent) =
-        text_rules::leading(content_ascent, content_descent, line_height, leading_share);
+    let metrics = MarkerMetrics::of(&text, &text_style, leading_share, measurer);
+    let MarkerMetrics {
+        content_ascent,
+        content_descent,
+        line_height,
+        line_ascent,
+        line_descent,
+        ..
+    } = metrics;
+    let mut width = metrics.width;
 
     // Counter Styles 3 lets the UA render the three symbolic predefined styles with a
     // UA-chosen image or font. The modeled symbolic shape advances in thirds of the
@@ -2618,6 +2697,7 @@ fn prepare_list_marker(
             y: (3 * (ascent - offset) / 2) as f64,
             width: shape_size as f64,
             height: shape_size as f64,
+            paint: None,
         });
     }
     let (margin_start, margin_end) = if symbol.is_some() {
@@ -2637,17 +2717,7 @@ fn prepare_list_marker(
     if !width.is_finite() || width < 0.0 {
         return Err("list marker width is not finite".to_owned());
     }
-    if !content_ascent.is_finite()
-        || !content_descent.is_finite()
-        || !line_ascent.is_finite()
-        || !line_descent.is_finite()
-        || content_ascent < 0.0
-        || content_descent < 0.0
-        || line_ascent < 0.0
-        || line_descent < 0.0
-    {
-        return Err("list marker font metrics are not finite".to_owned());
-    }
+    metrics.check()?;
     Ok(Some(PreparedListMarker {
         owner_id: element.id.clone(),
         outside,
@@ -3400,6 +3470,7 @@ fn grid_template_areas_style(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -3457,6 +3528,7 @@ fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlace
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -4041,6 +4113,12 @@ impl BoxContainment {
             }),
         }
     }
+}
+
+/// Filter Effects 1 §5: a filter or backdrop filter other than `none` makes a containing
+/// block for positioned descendants, except on the document root.
+fn holds_by_filter(style: &ComputedStyle, document_root: bool) -> bool {
+    !document_root && crate::effects::filtered(style)
 }
 
 /// Make a box with `position: static` the containing block of its absolutely positioned
@@ -8530,7 +8608,10 @@ impl<'a> Builder<'a> {
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         let transformable = self.transformable(&id, style, tag.as_deref());
-        if transformable && crate::transform::transform_stacking_context(&style.values) {
+        let document_root = self.document_root.as_deref() == Some(id.as_str());
+        if transformable && crate::transform::transform_stacking_context(&style.values)
+            || holds_by_filter(style, document_root)
+        {
             hold_positioned_descendants(&mut taffy_style);
         }
         let orientation = self
@@ -8819,7 +8900,7 @@ impl<'a> Builder<'a> {
             float: physical_float_side(style),
             transformed: transformable
                 && crate::transform::transform_stacking_context(&style.values),
-            filtered: crate::effects::filtered(&style.values),
+            filtered: holds_by_filter(style, document_root),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9452,6 +9533,9 @@ impl<'a> Builder<'a> {
         self.root_element_seen = true;
         if is_root {
             self.root_id = Some(element.id.clone());
+            if element.tag.eq_ignore_ascii_case("html") {
+                self.document_root = Some(element.id.clone());
+            }
         }
         let (element_env, element_line_height) = font_environment(
             &mut style,
@@ -9811,7 +9895,10 @@ impl<'a> Builder<'a> {
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
         let transformable = self.transformable(&element.id, &style, Some(&element.tag));
-        if transformable && crate::transform::transform_stacking_context(&style.values) {
+        let document_root = self.document_root.as_deref() == Some(element.id.as_str());
+        if transformable && crate::transform::transform_stacking_context(&style.values)
+            || holds_by_filter(&style, document_root)
+        {
             hold_positioned_descendants(&mut taffy_style);
         }
         let orientation = self
@@ -10082,7 +10169,7 @@ impl<'a> Builder<'a> {
             float: physical_float_side(&style),
             transformed: transformable
                 && crate::transform::transform_stacking_context(&style.values),
-            filtered: crate::effects::filtered(&style.values),
+            filtered: holds_by_filter(&style, document_root),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -14157,6 +14244,7 @@ fn resolve_container_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -14628,6 +14716,34 @@ fn transform_styles(builder: &Builder<'_>, nested: bool) -> TransformStyles {
     out
 }
 
+/// A transformed or filtered ancestor is the containing block of a `position: fixed`
+/// box (CSS Transforms 1 §transform-rendering, Filter Effects 1 §5). Fixed boxes are
+/// still laid out against the viewport, so their geometry under such an ancestor is
+/// reported as not proven instead of being drawn as if it were.
+const FIXED_HELD_BY_ANCESTOR: &str = "position: fixed box inside a transformed or filtered ancestor uses that ancestor as its containing block, which is not laid out";
+
+fn mark_fixed_held_by_ancestor(records: &mut [Record]) {
+    let held: Vec<usize> = (0..records.len())
+        .filter(|&index| records[index].position.as_deref() == Some("fixed"))
+        .filter(|&index| {
+            let mut parent = records[index].parent;
+            while let Some(taffy) = parent {
+                let Some(candidate) = records.iter().find(|record| record.taffy == taffy) else {
+                    return false;
+                };
+                if candidate.transformed || candidate.filtered {
+                    return true;
+                }
+                parent = candidate.parent;
+            }
+            false
+        })
+        .collect();
+    for index in held {
+        push_unresolved_once(&mut records[index].unresolved, FIXED_HELD_BY_ANCESTOR);
+    }
+}
+
 fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
     let mut parent = records[index].parent;
     while let Some(taffy) = parent {
@@ -14748,6 +14864,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }
@@ -17399,6 +17516,7 @@ fn layout_pass(
         table_caption_bottom: BTreeSet::new(),
         child_item_context: ItemContext::Flow,
         root_id: None,
+        document_root: None,
         root_line_height: document_root.and_then(|(line_height, _)| line_height),
         root_font_units: document_root.map(|(_, font)| font).unwrap_or_default(),
         root_element_seen: document_root.is_some(),
@@ -17530,6 +17648,7 @@ fn layout_pass(
     fit_static_position_boxes(&mut builder, root, available)?;
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
+    mark_fixed_held_by_ancestor(&mut builder.records);
     let mut root_box = absolute_root_box(&builder, root)?;
     let multicol = multicol_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
@@ -18527,6 +18646,63 @@ mod tests {
         let content_baseline = first_line_baseline(item);
         let marker_baseline = marker.y + marker.text_lines[0].baseline;
         assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    fn image_marked_li(id: &str, inside: bool, size: Option<(f64, f64)>) -> sm::Element {
+        let mut marker = list_marker(inside, "", 16.0);
+        marker.content = sm::ListMarkerContent::Image {
+            image: Box::new(sm::StyleValue::Image {
+                paint: sm::FillPaint::LinearGradient {
+                    angle: 90.0,
+                    corner: None,
+                    stops: Vec::new(),
+                    repeating: false,
+                    interpolation: None,
+                },
+                intrinsic_width: size.map(|size| size.0),
+                intrinsic_height: size.map(|size| size.1),
+                intrinsic_ratio: None,
+            }),
+        };
+        let mut li = element(id, "li", vec![text(&format!("{id}-text"), "alpha")]);
+        li.marker = Some(Box::new(marker));
+        li
+    }
+
+    #[test]
+    fn a_marker_image_sits_on_the_baseline_seven_pixels_from_the_text() {
+        // Chrome: an outside image ends 7px before the content edge, an inside one
+        // starts at it with the text 7px after; the bottom edge is on the baseline.
+        for inside in [false, true] {
+            let li = image_marked_li("item", inside, Some((5.0, 4.0)));
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+            let item = box_by_id(&tree, "item");
+            let marker = box_by_id(&tree, "item::marker");
+            let fragment = &marker.text_lines[0];
+            let symbol = fragment.marker_symbol.as_ref().expect("an image symbol");
+            assert_eq!(symbol.kind, "image");
+            assert!(symbol.paint.is_some());
+            assert_eq!((symbol.width, symbol.height), (5.0, 4.0));
+            let image_right = marker.x + symbol.x + symbol.width;
+            let image_bottom = marker.y + symbol.y + symbol.height;
+            assert!((image_bottom - first_line_baseline(item)).abs() < 0.001);
+            if inside {
+                assert!((marker.x + symbol.x - item.x).abs() < 0.001);
+                assert!((item.text_lines[0].x - 12.0).abs() < 0.001);
+            } else {
+                assert!((item.x - image_right - 7.0).abs() < 0.001);
+            }
+        }
+        // A gradient has no size of its own: a square of half the rounded ascent.
+        let li = image_marked_li("item", false, None);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let marker = box_by_id(&tree, "item::marker");
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("an image symbol");
+        assert_eq!(symbol.width, symbol.height);
+        assert!(symbol.width > 0.0);
     }
 
     #[test]
@@ -23157,7 +23333,22 @@ mod tests {
             (declaration(P::ContentVisibility, keyword("auto")), 40.0),
             (declaration(P::PerspectiveDistance, px(300.0)), 40.0),
             (declaration(P::Transform, turned), 40.0),
+            (
+                declaration(
+                    P::Filter,
+                    sm::StyleValue::Filters {
+                        operations: vec![sm::FilterOperation::Grayscale { amount: 1.0 }],
+                    },
+                ),
+                40.0,
+            ),
+            (
+                declaration(P::Filter, sm::StyleValue::Filters { operations: vec![] }),
+                0.0,
+            ),
             (declaration(P::Containment, keyword("size style")), 0.0),
+            (declaration(P::BackdropBlur, px(1.0)), 40.0),
+            (declaration(P::BackdropBlur, keyword("none")), 0.0),
         ] {
             let name = format!("{:?}", holder.property);
             let tree = laid_out(block(
@@ -23189,6 +23380,107 @@ mod tests {
             assert_eq!(box_by_id(&tree, "holder").x, 40.0, "{name}");
             assert_eq!(box_by_id(&tree, "child").x, x, "{name}");
         }
+    }
+
+    #[test]
+    fn a_filter_on_the_document_root_holds_no_positioned_descendants() {
+        use sm::StyleProperty as P;
+        let grayscale = sm::StyleValue::Filters {
+            operations: vec![sm::FilterOperation::Grayscale { amount: 1.0 }],
+        };
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 0.0 },
+            })],
+        };
+        let half = sm::StyleValue::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent,
+        };
+        let page = |tag: &str, holder: sm::StyleDeclaration| {
+            let pinned = block(
+                "pinned",
+                vec![
+                    declaration(P::Position, keyword("absolute")),
+                    declaration(P::Bottom, px(0.0)),
+                    declaration(P::Left, px(0.0)),
+                    declaration(P::Width, px(5.0)),
+                    declaration(P::Height, half.clone()),
+                ],
+                vec![],
+            );
+            let mut root = element(
+                "root",
+                tag,
+                vec![block(
+                    "body",
+                    vec![declaration(P::Height, px(100.0))],
+                    vec![pinned],
+                )],
+            );
+            root.style = vec![holder];
+            let tree = layout_test_tree(root);
+            let pinned = box_by_id(&tree, "pinned");
+            (pinned.y, pinned.height)
+        };
+        // The viewport is 500px high; the root html box is 100px high.
+        assert_eq!(
+            page("html", declaration(P::Filter, grayscale.clone())),
+            (250.0, 250.0)
+        );
+        assert_eq!(
+            page("html", declaration(P::BackdropBlur, px(1.0))),
+            (250.0, 250.0)
+        );
+        assert_eq!(
+            page("html", declaration(P::Transform, turned)),
+            (50.0, 50.0)
+        );
+        // A component root that is not the document root keeps the filter rule.
+        assert_eq!(page("div", declaration(P::Filter, grayscale)), (50.0, 50.0));
+    }
+
+    #[test]
+    fn a_fixed_box_inside_a_filtered_or_transformed_box_is_reported() {
+        use sm::StyleProperty as P;
+        let blurred = sm::StyleValue::Filters {
+            operations: vec![sm::FilterOperation::Blur {
+                radius: sm::Length {
+                    value: 1.0,
+                    unit: sm::LengthUnit::Px,
+                },
+            }],
+        };
+        let reported = |holder: Vec<sm::StyleDeclaration>| {
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(200.0))],
+                vec![block(
+                    "holder",
+                    holder,
+                    vec![block(
+                        "fixed",
+                        vec![
+                            declaration(P::Position, keyword("fixed")),
+                            declaration(P::Left, px(0.0)),
+                            declaration(P::Top, px(0.0)),
+                        ],
+                        vec![],
+                    )],
+                )],
+            ));
+            box_by_id(&tree, "fixed")
+                .unresolved
+                .iter()
+                .any(|entry| entry == FIXED_HELD_BY_ANCESTOR)
+        };
+        assert!(reported(vec![declaration(P::Filter, blurred)]));
+        assert!(reported(vec![declaration(P::BackdropBlur, px(1.0))]));
+        assert!(reported(vec![declaration(
+            P::PerspectiveDistance,
+            px(300.0)
+        )]));
+        assert!(!reported(vec![]));
     }
 
     #[test]
@@ -23496,7 +23788,8 @@ mod tests {
                 .as_ref()
                 .is_some_and(|t| t.shares_depth)
         );
-        // A plane turned through the scene plane crosses it: no order exists.
+        // A plane turned through the scene plane crosses it: it is cut along the line where
+        // they meet and painted on either side of the scene plane.
         let turned = sm::StyleValue::Transforms {
             operations: vec![sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
                 rotate3d: sm::RotateAxisDegrees {
@@ -23509,18 +23802,12 @@ mod tests {
         };
         let tree = scene(vec![square("turned", turned)]);
         let root = box_by_id(&tree, "scene");
-        assert!(
-            root.transform
-                .as_ref()
-                .is_some_and(|t| t.depth_order.is_empty())
-        );
-        assert!(
-            root.unresolved
-                .iter()
-                .any(|problem| problem.starts_with("transformDepthMode: two planes intersect")),
-            "{:?}",
-            root.unresolved
-        );
+        let transform = root.transform.as_ref().expect("scene");
+        assert_eq!(transform.depth_order, ["turned", "scene", "turned"]);
+        assert_eq!(transform.depth_clips.len(), 3);
+        assert!(transform.depth_clips[1].is_empty());
+        assert!(transform.depth_clips[0].len() >= 3 && transform.depth_clips[2].len() >= 3);
+        assert!(root.unresolved.is_empty(), "{:?}", root.unresolved);
     }
 
     #[test]

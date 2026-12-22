@@ -1485,6 +1485,17 @@ impl<'a> Check<'a> {
                     self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
                 }
             }
+            StyleValue::Reflection { offset, mask, .. } => {
+                if !offset.value.is_finite() {
+                    self.error(format!("{pointer}/offset/value"), "must be a finite number");
+                }
+                if let Some(mask) = mask {
+                    if !matches!(**mask, StyleValue::NineSlice { .. }) {
+                        self.error(format!("{pointer}/mask"), "must be a nine-slice value");
+                    }
+                    self.style_value(&format!("{pointer}/mask"), mask);
+                }
+            }
             StyleValue::NineSlice {
                 source,
                 slice,
@@ -4039,6 +4050,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4189,6 +4201,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4311,6 +4324,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
@@ -4631,6 +4645,8 @@ impl FeatureScan {
                     | P::OutlineWidth
                     | P::OutlineOffset
                     | P::BorderImage
+                    | P::MaskBorder
+                    | P::Reflection
                     | P::OffsetPath
             )
         {
@@ -4913,6 +4929,12 @@ impl FeatureScan {
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
                     self.length(&format!("{pointer}/dashes/{index}"), dash);
+                }
+            }
+            StyleValue::Reflection { offset, mask, .. } => {
+                self.length(&format!("{pointer}/offset"), offset);
+                if let Some(mask) = mask {
+                    self.style_value(&format!("{pointer}/mask"), mask);
                 }
             }
             StyleValue::NineSlice { width, outset, .. } => {
@@ -5490,6 +5512,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5576,9 +5599,16 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
-        P::BorderImage => {
+        P::BorderImage | P::MaskBorder => {
             return match value {
                 StyleValue::NineSlice { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                _ => false,
+            };
+        }
+        P::Reflection => {
+            return match value {
+                StyleValue::Reflection { .. } | StyleValue::Unresolved { .. } => true,
                 StyleValue::Keyword { value } => value == "none" || value == "inherit",
                 _ => false,
             };
@@ -5679,6 +5709,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5718,6 +5749,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5748,6 +5780,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -6175,6 +6208,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::BackgroundClip
         | P::StrokeDashArray
         | P::BorderImage
+        | P::MaskBorder
+        | P::Reflection
         | simple_style_properties!() => {
             unreachable!(
                 "grid, transform, fill, clip, font-map, position and background-clip values return before the scalar table"
@@ -6259,6 +6294,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FontVariationAxes { .. }
         | StyleValue::DashPattern { .. }
         | StyleValue::NineSlice { .. }
+        | StyleValue::Reflection { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }

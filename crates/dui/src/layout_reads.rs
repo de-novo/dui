@@ -612,6 +612,12 @@ fn own_geometry_unknowns(
             {
                 continue;
             }
+            // A filter only makes the box a containing block (Filter Effects 1 §5), which
+            // `containing_block_role_unknown` reports for its descendants. It never moves
+            // or sizes the box itself.
+            if property == Some(sm::StyleProperty::Filter) {
+                continue;
+            }
             // CSS Scrollbars 1 §3 and CSS Overflow 3 §5.1: the scroll-indicator
             // thickness and gutter apply to scroll containers only, so their unproven
             // values cannot change the geometry of any other element.
@@ -9095,6 +9101,21 @@ mod tests {
         let (root, facts) = fixed_panel_document(&[Top, Bottom, Left], true);
         let context = dependency_context(&root, &facts);
         assert!(context.unknown_affects_read("content", "list", Taint::LayoutScope));
+    }
+
+    #[test]
+    fn an_unresolved_filter_keeps_the_own_rectangle_proven() {
+        // A filter never moves or sizes its own box.
+        let card = element("card", "div", vec![]);
+        let mut node = test_box("card", "div", 0.0, 0.0, 200.0, 100.0, vec![]);
+        node.unresolved.push("filter: url(#goo)".to_owned());
+        let ignored = Default::default();
+        assert!(own_geometry_unknowns(&card, Some(&node), false, &ignored, false).is_empty());
+        node.unresolved.push("width: var(--w)".to_owned());
+        assert_eq!(
+            own_geometry_unknowns(&card, Some(&node), false, &ignored, false).len(),
+            1
+        );
     }
 
     #[test]

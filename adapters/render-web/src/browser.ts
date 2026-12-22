@@ -1925,6 +1925,28 @@ function filterCss(
   return operations.join(" ") || "none";
 }
 
+/** The parts of a nine-slice image as CSS writes them; `undefined` without a source. */
+function nineSliceParts(
+  value: Json,
+  input: Required<RenderInput>,
+): { source: string; slice: string; width: string; outset: string; repeat: string } | undefined {
+  const source = fillPaintCss(value.source, input);
+  if (!source) return undefined;
+  const edges = (amounts: Json) =>
+    ["top", "right", "bottom", "left"]
+      .map((side) =>
+        typeof amounts[side] === "object" ? lengthCss(amounts[side], input) : amounts[side],
+      )
+      .join(" ");
+  return {
+    source,
+    slice: `${edges(value.slice)}${value.fill ? " fill" : ""}`,
+    width: edges(value.width),
+    outset: edges(value.outset),
+    repeat: `${value.repeat.x} ${value.repeat.y}`,
+  };
+}
+
 /** A nine-slice image is CSS `border-image` (CSS Backgrounds 3 §6). */
 function applyBorderImage(
   style: CSSStyleDeclaration,
@@ -1934,8 +1956,8 @@ function applyBorderImage(
 ): void {
   if (value?.kind === "keyword") style.borderImage = String(value.value);
   if (value?.kind !== "nineSlice") return;
-  const source = fillPaintCss(value.source, input);
-  if (!source) {
+  const parts = nineSliceParts(value, input);
+  if (!parts) {
     unresolved.push({
       property: "borderImage",
       text: "border image",
@@ -1943,19 +1965,59 @@ function applyBorderImage(
     });
     return;
   }
-  const edges = (amounts: Json) =>
-    ["top", "right", "bottom", "left"]
-      .map((side) =>
-        typeof amounts[side] === "object"
-          ? lengthCss(amounts[side], input)
-          : amounts[side],
-      )
-      .join(" ");
-  style.borderImageSource = source;
-  style.borderImageSlice = `${edges(value.slice)}${value.fill ? " fill" : ""}`;
-  style.borderImageWidth = edges(value.width);
-  style.borderImageOutset = edges(value.outset);
-  style.borderImageRepeat = `${value.repeat.x} ${value.repeat.y}`;
+  style.borderImageSource = parts.source;
+  style.borderImageSlice = parts.slice;
+  style.borderImageWidth = parts.width;
+  style.borderImageOutset = parts.outset;
+  style.borderImageRepeat = parts.repeat;
+}
+
+/** A nine-slice mask is `-webkit-mask-box-image`, the mask border syntax Chromium parses. */
+function applyMaskBorder(
+  style: CSSStyleDeclaration,
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind !== "nineSlice") return;
+  const parts = nineSliceParts(value, input);
+  if (!parts) {
+    unresolved.push({
+      property: "maskBorder",
+      text: "mask border",
+      reason: "the mask border image is not available to this renderer",
+    });
+    return;
+  }
+  style.setProperty("-webkit-mask-box-image-source", parts.source);
+  style.setProperty("-webkit-mask-box-image-slice", parts.slice);
+  style.setProperty("-webkit-mask-box-image-width", parts.width);
+  style.setProperty("-webkit-mask-box-image-outset", parts.outset);
+  style.setProperty("-webkit-mask-box-image-repeat", parts.repeat);
+}
+
+/** A reflection is `-webkit-box-reflect`, with its mask in the mask box image syntax. */
+function applyReflection(
+  style: CSSStyleDeclaration,
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind !== "reflection") return;
+  let css = `${value.direction} ${lengthCss(value.offset, input)}`;
+  if (value.mask?.kind === "nineSlice") {
+    const parts = nineSliceParts(value.mask, input);
+    if (!parts) {
+      unresolved.push({
+        property: "reflection",
+        text: "reflection mask",
+        reason: "the reflection mask image is not available to this renderer",
+      });
+      return;
+    }
+    css += ` ${parts.source} ${parts.slice} / ${parts.width} / ${parts.outset} ${parts.repeat}`;
+  }
+  style.setProperty("-webkit-box-reflect", css);
 }
 
 /** The place on a path (CSS Motion Path 1). */
@@ -3809,6 +3871,8 @@ function applyResolvedStyle(
   }
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
+  applyMaskBorder(style, values.maskBorder, input, unresolved);
+  applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;

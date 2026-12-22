@@ -2277,10 +2277,46 @@ pictures(
       ),
     ]);
 
-  const filters = (...operations: Json[]): Json => ({
-    kind: "filters",
-    operations,
-  });
+  // A mask border and a reflection: Chromium's `-webkit-mask-box-image` and
+  // `-webkit-box-reflect`.
+  const fadeOut = linear(180, [stop("#000000"), stop("#00000000")]);
+  const nineMasks: Record<string, Json> = {
+    gradient: slice({ source: fadeOut, slice: edges(percent(30)), fill: true }),
+    picture: slice({ source: checkerPaint, slice: edges(1), fill: true }),
+  };
+  const reflections: Record<string, Json> = {
+    below: { kind: "reflection", direction: "below", offset: px(4) },
+    right: { kind: "reflection", direction: "right", offset: px(0) },
+    "below-mask": {
+      kind: "reflection",
+      direction: "below",
+      offset: px(6),
+      mask: slice({ source: fadeOut, slice: edges(0), width: edges(0), fill: true }),
+    },
+  };
+  const effectBox = (style: Style) => [
+    div(
+      {
+        position: "absolute",
+        top: "15px",
+        left: "15px",
+        width: "100px",
+        height: "50px",
+        borderWidth: "6px",
+        borderStyle: "solid",
+        borderColor: "#aa0000",
+        background: "#ffcc00",
+        ...style,
+      },
+      "Ag",
+    ),
+  ];
+  for (const [name, maskBorder] of Object.entries(nineMasks))
+    picture("maskBorder", name, effectBox({ maskBorder }));
+  for (const [name, reflection] of Object.entries(reflections))
+    picture("reflection", name, effectBox({ reflection }));
+
+  const filters = (...operations: Json[]): Json => ({ kind: "filters", operations });
   const effects: Record<string, Json> = {
     none: filters(),
     blur: filters({ kind: "blur", radius: px(4) }),

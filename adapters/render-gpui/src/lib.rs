@@ -35,12 +35,14 @@ mod glyph_paint;
 pub mod glyph_smoothing;
 mod gradient;
 mod inline_svg;
+mod nearest;
 mod paint_order;
 mod raster;
 mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
+pub use raster::EffectFailureHandler;
 mod transform;
 mod vector_image;
 mod warp_raster;
@@ -190,6 +192,8 @@ enum RValue {
     NineSlice(Value),
     TextShadows(Arc<[text_shadow::Layer]>),
     Position(Value),
+    /// An image value that `dui-layout` places, as a list marker image is.
+    Image(Value),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -500,6 +504,8 @@ fn resolve_style_value(
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
+        // A reflection is a structured value like a filter list; `shared::group` reads it.
+        "reflection" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value
@@ -538,8 +544,9 @@ fn resolve_style_value(
             })
         }
         "position" => Ok(RValue::Position(value.clone())),
-        // `list-style-image: url(...)` and other image values are real paint
-        // requests. They are unrenderable, not an unrecognized value kind.
+        // A marker image is placed by `dui-layout` and drawn there. Other image values are
+        // real paint requests too, unrenderable rather than an unrecognized value kind.
+        "image" if property == "listStyleImage" => Ok(RValue::Image(value.clone())),
         "image" => Err(unsupported(
             property,
             "image values have no native GPUI paint API",
@@ -587,6 +594,7 @@ fn compute_style_in(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -739,6 +747,7 @@ fn document_inherited_values(
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::Image(_)
                 | RValue::TextShadows(_)
                 | RValue::FillLayers(_)
                 | RValue::NineSlice(_) => None,
@@ -821,6 +830,7 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::Image(_)
         | RValue::TextShadows(_)
         | RValue::FillLayers(_)
         | RValue::NineSlice(_) => None,
@@ -937,6 +947,7 @@ fn letter_spacing_noop(value: &RValue) -> bool {
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::Image(_)
         | RValue::TextShadows(_)
         | RValue::FillLayers(_)
         | RValue::NineSlice(_) => false,
@@ -1023,6 +1034,7 @@ fn set_size(
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::Image(_)
         | RValue::TextShadows(_)
         | RValue::FillLayers(_)
         | RValue::NineSlice(_) => as_length(value)
@@ -1351,6 +1363,7 @@ fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_) => {}
         }
     }
@@ -1523,6 +1536,7 @@ fn dot_pattern_spec(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -1664,6 +1678,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported("display", "expected a keyword")),
@@ -1690,6 +1705,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported("direction", "expected a keyword")),
@@ -1723,6 +1739,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -1751,6 +1768,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -1780,6 +1798,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -1811,6 +1830,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -1842,6 +1862,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => "unknown inline-alignment keyword",
@@ -1866,6 +1887,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => "unknown inline self-alignment keyword",
@@ -1901,6 +1923,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported("wrap", "unknown flex wrap value")),
@@ -1919,6 +1942,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => match as_length(value) {
@@ -1951,6 +1975,7 @@ fn apply_values(
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::Image(_)
                 | RValue::TextShadows(_)
                 | RValue::FillLayers(_)
                 | RValue::NineSlice(_) => None,
@@ -1985,6 +2010,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported("position", "expected a keyword")),
@@ -2028,6 +2054,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported(
@@ -2097,6 +2124,7 @@ fn apply_values(
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::Image(_)
                 | RValue::TextShadows(_)
                 | RValue::FillLayers(_)
                 | RValue::NineSlice(_) => match as_length(value) {
@@ -2199,6 +2227,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => {
@@ -2216,6 +2245,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => {
@@ -2238,6 +2268,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported("textAlign", "expected a keyword")),
@@ -2261,6 +2292,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => {
@@ -2284,6 +2316,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported(
@@ -2442,6 +2475,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => issues.push(unsupported(
@@ -2492,6 +2526,7 @@ fn apply_values(
                         | RValue::Tracks(_)
                         | RValue::Transforms(_)
                         | RValue::Position(_)
+                        | RValue::Image(_)
                         | RValue::TextShadows(_)
                         | RValue::FillLayers(_)
                         | RValue::NineSlice(_) => None,
@@ -2923,6 +2958,7 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -2954,6 +2990,7 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::Image(_)
                 | RValue::TextShadows(_)
                 | RValue::FillLayers(_)
                 | RValue::NineSlice(_) => None,
@@ -2977,6 +3014,7 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::Image(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_)
             | RValue::NineSlice(_) => None,
@@ -4326,6 +4364,7 @@ fn render_image_or_svg_node(
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::Image(_)
         | RValue::TextShadows(_)
         | RValue::FillLayers(_)
         | RValue::NineSlice(_) => None,
@@ -4655,12 +4694,25 @@ fn report_list_marker(
         return;
     }
     if content_kind == "image" {
-        report.push(issue(
-            "listMarkerContent",
-            "list marker image",
-            "list marker images are unsupported by the GPUI renderer",
-            true,
-        ));
+        // `dui-layout` places the image; the painter draws its paint as a fill layer's.
+        let reason = match content.pointer("/image/paint") {
+            Some(paint)
+                if fill_layers::is_gradient(paint)
+                    || paint.get("kind").and_then(Value::as_str) == Some("image") =>
+            {
+                fill_layers::paint_reason(paint, env)
+            }
+            Some(_) => Some("a list marker image is drawn from a gradient or a picture only"),
+            None => Some("list marker image has no paint"),
+        };
+        if let Some(reason) = reason {
+            report.push(issue(
+                "listMarkerContent",
+                "list marker image",
+                reason,
+                true,
+            ));
+        }
         return;
     }
     let visible_text = content_kind == "text"
@@ -5455,6 +5507,27 @@ mod tests {
         let model = marker_report_model(json!({
             "position":{"kind":"outside"},
             "content":{"kind":"text","text":"1. ","counterStyle":"decimal"},
+            "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
+        }));
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .all(|item| !item.property.starts_with("listMarker")),
+            "unexpected marker issues: {report:?}"
+        );
+    }
+
+    #[test]
+    fn a_gradient_list_marker_image_is_drawn_and_not_reported() {
+        let model = marker_report_model(json!({
+            "position":{"kind":"outside"},
+            "content":{"kind":"image","image":{"kind":"image","paint":{
+                "kind":"linearGradient","angle":90,
+                "stops":[{"color":"#ff0000"},{"color":"#0000ff"}]
+            }}},
             "font":resolved_marker_font(json!({"kind":"keyword","value":"normal"}))
         }));
         let report = analyze_model(&model, &env());
@@ -6806,13 +6879,27 @@ mod tests {
         );
         // Exact colour filters need no group.
         assert!(reasons(json!([decl("filter", grey)]), true).is_empty());
+        // Content the CPU group raster draws is filtered and masked as one group.
         let with_text = reasons(
-            json!([decl("filter", blur), decl("maskLayers", mask)]),
+            json!([
+                decl("filter", blur.clone()),
+                decl("maskLayers", mask.clone())
+            ]),
             true,
         );
-        assert_eq!(with_text.len(), 2, "{with_text:?}");
+        assert!(with_text.is_empty(), "{with_text:?}");
+        let mut with_control =
+            proven_model(json!([decl("filter", blur), decl("maskLayers", mask)]));
+        with_control["components"][0]["root"]["children"] =
+            json!([{"kind":"element","tag":"input","children":[]}]);
+        let with_control = analyze_model(&with_control, &env())
+            .unrenderable
+            .into_iter()
+            .map(|item| (item.property, item.reason))
+            .collect::<Vec<_>>();
+        assert_eq!(with_control.len(), 2, "{with_control:?}");
         assert!(
-            with_text
+            with_control
                 .iter()
                 .all(|(_, reason)| reason.contains("offscreen group"))
         );
@@ -6830,8 +6917,10 @@ mod tests {
             )
             .is_empty()
         );
+        // Blend modes are drawn by the isolated ancestor's CPU group; the painter reports
+        // an ancestor it cannot draw.
         let blended = reasons(json!([decl("blendMode", keyword_value("multiply"))]), true);
-        assert!(blended[0].1.contains("backdrop"), "{blended:?}");
+        assert!(blended.is_empty(), "{blended:?}");
     }
 
     #[test]
@@ -6851,17 +6940,6 @@ mod tests {
                 "backgroundClip",
                 keyword_value("content-box"),
                 "no native GPUI API",
-            ),
-            (
-                "listStyleImage",
-                json!({
-                    "kind": "image",
-                    "paint": {
-                        "kind": "image",
-                        "reference": {"kind": "project", "path": "x.png"}
-                    }
-                }),
-                "image values",
             ),
             (
                 "textTransform",

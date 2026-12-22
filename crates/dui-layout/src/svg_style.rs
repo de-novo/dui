@@ -222,10 +222,18 @@ pub fn svg_style(
             Unsupported("the SVG rasterizer interpolates gradients in sRGB only")
         }
         P::VectorColorInterpolation => Inert,
-        P::FilterColorSpace => keyword(
-            "color-interpolation-filters",
-            &[("srgb", "sRGB"), ("linear-srgb", "linearRGB")],
-        ),
+        P::FilterColorSpace => match value {
+            V::Keyword { value } => Attribute(
+                "color-interpolation-filters",
+                if filters_in_linear_light(value) {
+                    "linearRGB"
+                } else {
+                    "sRGB"
+                }
+                .into(),
+            ),
+            _ => Unsupported("the filter color space is unresolved"),
+        },
         P::FilterFloodColor => on(&["feFlood", "feDropShadow"], color("flood-color")),
         P::FilterFloodOpacity => on(&["feFlood", "feDropShadow"], number("flood-opacity")),
         P::FilterLightingColor => on(
@@ -436,6 +444,13 @@ pub fn svg_transform(
     ))
 }
 
+/// Whether filter primitives with this `filterColorSpace` work in linear light. Filter
+/// Effects 1 lets a user agent choose for `auto`; Chrome draws it in sRGB (measured:
+/// `feFuncR` with slope 0.4 on #808080 gives 51, as `srgb` does, not 83).
+pub fn filters_in_linear_light(keyword: &str) -> bool {
+    keyword == "linear-srgb"
+}
+
 /// The SVG spelling of an attribute that may use the JSX camel-case spelling. Attributes
 /// whose SVG name is itself camel case, such as `viewBox`, are unchanged.
 pub fn svg_attribute_name(name: &str) -> String {
@@ -581,6 +596,25 @@ mod tests {
         svg_style(tag, property, &value, |length| {
             (length.unit == sm::LengthUnit::Px).then_some(length.value)
         })
+    }
+
+    #[test]
+    fn filter_color_space_auto_is_drawn_in_srgb_as_chrome_does() {
+        // Chrome: feFuncR slope 0.4 on #808080 gives red 51 for `auto` and `srgb`, 83 for
+        // `linear-srgb`.
+        for (space, text) in [
+            ("auto", "sRGB"),
+            ("srgb", "sRGB"),
+            ("linear-srgb", "linearRGB"),
+        ] {
+            assert_eq!(
+                style("feComponentTransfer", P::FilterColorSpace, keyword(space)),
+                Some(SvgStyle::Attribute(
+                    "color-interpolation-filters",
+                    text.into()
+                ))
+            );
+        }
     }
 
     #[test]
