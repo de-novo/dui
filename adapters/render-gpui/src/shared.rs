@@ -1109,6 +1109,9 @@ pub fn flatten_boxes(tree: &BoxTree, context: Option<&SharedPaintContext>) -> Ve
 pub struct SharedPaintContext {
     pub(crate) archive_only: bool,
     images: Rc<RefCell<Images>>,
+    /// Inline SVG drawings by node id. They are this model's own, so they stay out of
+    /// the image store that cards of one folder share.
+    inline_svg: Rc<RefCell<InlineSvgDrawings>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
     scroll_x: RefCell<BTreeMap<String, f64>>,
     clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
@@ -2680,9 +2683,10 @@ type Image = Arc<gpui::RenderImage>;
 /// The columns and rows of a drawing, the bits of its unit and opacity, and the bits of
 /// the content box it was laid out in.
 type DrawnSize = (u32, u32, u32, u32, (u32, u32));
+type InlineSvgDrawings = BTreeMap<String, (DrawnSize, Option<Image>)>;
 
 #[derive(Default)]
-struct Images {
+pub(crate) struct Images {
     assets: BTreeMap<String, Arc<[u8]>>,
     decoded: BTreeMap<(String, u32), Option<Image>>,
     /// SVG files of content images, by source.
@@ -2691,8 +2695,6 @@ struct Images {
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     /// Pictures of icon sets, likewise.
     symbols: BTreeMap<String, ((u32, u32), Option<Image>)>,
-    // Keep only the last zoom level of each inline SVG.
-    svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
     /// The visible texels of cropped images: see [`image_view_box`].
     parts: image_view_box::Parts,
 }
@@ -2879,6 +2881,16 @@ impl SharedPaintContext {
         projected
     }
 
+    /// The store of this context's content images, to hand to other cards of the folder.
+    pub(crate) fn image_store(&self) -> Rc<RefCell<Images>> {
+        self.images.clone()
+    }
+
+    /// Draw content images from `store`, shared with other cards of the same folder.
+    pub(crate) fn use_image_store(&mut self, store: Rc<RefCell<Images>>) {
+        self.images = store;
+    }
+
     /// Register archive bytes by assetSrc or src. Clones share this model's cache.
     pub fn insert_image_asset(&self, key: String, bytes: Arc<[u8]>) {
         let mut images = self.images.borrow_mut();
@@ -2996,7 +3008,8 @@ impl SharedPaintContext {
         (color, family): (Option<u32>, Option<String>),
         opacity: f32,
     ) -> Option<Image> {
-        let mut images = self.images.borrow_mut();
+        // Keep only the last zoom level of each inline SVG.
+        let mut drawings = self.inline_svg.borrow_mut();
         let id = node.get("id")?.as_str()?;
         let size = (
             columns,
@@ -3005,7 +3018,7 @@ impl SharedPaintContext {
             opacity.to_bits(),
             (content.0.to_bits(), content.1.to_bits()),
         );
-        if let Some((drawn, image)) = images.svg.get(id)
+        if let Some((drawn, image)) = drawings.get(id)
             && *drawn == size
         {
             return image.clone();
@@ -3015,7 +3028,7 @@ impl SharedPaintContext {
             .ok()
             .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));
-        if let Some((_, Some(old))) = images.svg.insert(id.into(), (size, loaded.clone())) {
+        if let Some((_, Some(old))) = drawings.insert(id.into(), (size, loaded.clone())) {
             crate::raster::discard(old);
         }
         loaded

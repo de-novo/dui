@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod blend;
 pub mod card;
+mod card_images;
 mod color_filter;
 mod decoration;
 mod effect_group;

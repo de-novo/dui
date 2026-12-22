@@ -64,6 +64,8 @@ impl Card {
             for (name, bytes) in files {
                 context.insert_image_asset(name.clone(), bytes.clone());
             }
+        } else if let Some(folder) = &env.asset_dir {
+            crate::card_images::share(&mut context, folder);
         }
         let mut report = analyze_model(model, &env);
         report_layout(&mut report, &layout.tree);
