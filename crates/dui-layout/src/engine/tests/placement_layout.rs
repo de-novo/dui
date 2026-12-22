@@ -1361,20 +1361,501 @@ fn right_to_left_writing_mirrors_the_inline_words() {
 }
 
 #[test]
-fn an_area_beside_an_anchor_outside_its_containing_block_is_reported() {
-    // r8: Chrome places the box at 450 370 against an anchor at 420 350, by a rule the
-    // specification does not state, so the box is reported instead of guessed.
+fn an_area_beside_an_anchor_outside_its_containing_block_reaches_the_anchor() {
+    // r8: Chrome places the box at 450 370 against an anchor at 420 350 80x40: the grid's
+    // outer lines move out to the anchor's edges, and the box is moved back to them.
     let tree = layout_test_tree(anchored(
         vec![(P::Top, px(350.0)), (P::Left, px(420.0))],
         vec![(P::PlacementArea, keyword("bottom right"))],
         None,
     ));
-    assert!(
-        box_by_id(&tree, "p")
+    let (x, y, _, _) = placed_box(&tree);
+    assert_eq!((x, y), (450.0, 370.0));
+}
+
+/// `anchored` with three 60px inline-blocks as the placed box's content instead of a size.
+fn anchored_blocks(anchor: Styles, placed: Styles) -> sm::Element {
+    let mut cb = anchored(anchor, placed, Some("x"));
+    let block = |id: &str| {
+        styled(
+            element(id, "span", Vec::new()),
+            vec![
+                (P::Display, keyword("inline-block")),
+                (P::Width, px(60.0)),
+                (P::Height, px(10.0)),
+            ],
+        )
+    };
+    if let Some(sm::Node::Element(placed)) = cb.children.get_mut(1) {
+        placed.children = children(vec![block("b1"), block("b2"), block("b3")]);
+    }
+    cb
+}
+
+fn sum_px(percent: f64, px_part: f64) -> sm::StyleValue {
+    expression(sm::LengthExpressionNode::Sum {
+        terms: vec![
+            sm::LengthExpressionNode::Dimension {
+                value: percent,
+                unit: sm::LengthUnit::Percent,
+            },
+            sm::LengthExpressionNode::Dimension {
+                value: px_part,
+                unit: sm::LengthUnit::Px,
+            },
+        ],
+    })
+}
+
+#[test]
+fn lengths_in_an_area_resolve_against_the_area() {
+    // Chrome 161, the 400x300 block with the anchor at 150 100 80x40 (cases a2a-a2f).
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    let cases: Vec<(Styles, Rect4)> = vec![
+        (
+            vec![
+                (P::PlacementArea, keyword("span-all right")),
+                (P::Width, percent(50.0)),
+                (P::Height, px(20.0)),
+            ],
+            (230.0, 110.0, 85.0, 20.0),
+        ),
+        (
+            vec![
+                (P::PlacementArea, keyword("span-all right")),
+                (P::Width, sum_px(100.0, -20.0)),
+                (P::Height, px(20.0)),
+            ],
+            (230.0, 110.0, 150.0, 20.0),
+        ),
+        (
+            vec![
+                (P::PlacementArea, keyword("bottom span-all")),
+                (P::Width, px(50.0)),
+                (P::Height, percent(100.0)),
+            ],
+            (165.0, 140.0, 50.0, 160.0),
+        ),
+        (
+            vec![
+                (P::PlacementArea, keyword("span-all right")),
+                (P::MarginStart, percent(10.0)),
+            ],
+            (247.0, 110.0, 50.0, 20.0),
+        ),
+        (
+            vec![
+                (P::PlacementArea, keyword("bottom right")),
+                (P::Top, at("bottom")),
+            ],
+            (230.0, 140.0, 50.0, 20.0),
+        ),
+        (
+            vec![
+                (P::PlacementArea, keyword("bottom right")),
+                (P::Left, at("center")),
+            ],
+            (190.0, 140.0, 50.0, 20.0),
+        ),
+    ];
+    for (index, (placed, expected)) in cases.into_iter().enumerate() {
+        let tree = layout_test_tree(anchored(vec![], placed, None));
+        assert_eq!(placed_box(&tree), expected, "a2 case {index}");
+    }
+}
+
+#[test]
+fn one_inset_aligns_a_box_in_its_area_toward_that_inset() {
+    // Chrome 161 (cases a5a-a5f): `normal` alignment goes to the one inset, and such a box
+    // may overflow the containing block.
+    let area = |value: &str| (P::PlacementArea, keyword(value));
+    let cases: Vec<(Styles, (f64, f64))> = vec![
+        (
+            vec![area("bottom span-all"), (P::Left, px(100.0))],
+            (100.0, 140.0),
+        ),
+        (
+            vec![area("bottom span-all"), (P::Right, px(100.0))],
+            (250.0, 140.0),
+        ),
+        (vec![area("top span-all"), (P::Top, px(5.0))], (165.0, 5.0)),
+        (
+            vec![area("bottom span-all"), (P::Bottom, px(5.0))],
+            (165.0, 275.0),
+        ),
+        (
+            vec![area("bottom span-all"), (P::Left, at("left"))],
+            (150.0, 140.0),
+        ),
+        (
+            vec![area("bottom span-all"), (P::Left, px(370.0))],
+            (370.0, 140.0),
+        ),
+    ];
+    for (index, (placed, expected)) in cases.into_iter().enumerate() {
+        let tree = layout_test_tree(anchored(vec![], placed, None));
+        let (x, y, _, _) = placed_box(&tree);
+        assert_eq!((x, y), expected, "a5 case {index}");
+    }
+}
+
+#[test]
+fn anchor_centred_boxes_use_the_whole_area_and_shift_into_it() {
+    // Chrome 161 (cases a6a-a6e).
+    let tree = layout_test_tree(anchored_blocks(
+        vec![(P::Left, px(0.0))],
+        vec![(P::PlacementArea, keyword("bottom span-all"))],
+    ));
+    let (x, y, width, _) = placed_box(&tree);
+    assert_eq!((x, y, width), (0.0, 140.0, 180.0));
+    let cases: Vec<(Styles, Styles, (f64, f64))> = vec![
+        (
+            vec![(P::Left, px(0.0))],
+            vec![
+                (P::JustifySelf, keyword("anchorCenter")),
+                (P::Left, px(30.0)),
+                (P::Top, at("bottom")),
+            ],
+            (30.0, 140.0),
+        ),
+        (
+            vec![],
+            vec![
+                (P::JustifySelf, keyword("anchorCenter")),
+                (P::AlignSelf, keyword("anchorCenter")),
+                (P::Top, at("bottom")),
+            ],
+            (165.0, 140.0),
+        ),
+        (
+            vec![(P::Left, px(340.0))],
+            vec![(P::PlacementArea, keyword("bottom span-all"))],
+            (355.0, 140.0),
+        ),
+        (
+            vec![(P::Left, px(0.0))],
+            vec![
+                (P::PlacementArea, keyword("bottom span-all")),
+                (P::Width, px(150.0)),
+                (P::PlacementFallbacks, keyword("top right")),
+            ],
+            (0.0, 140.0),
+        ),
+    ];
+    for (index, (anchor, placed, expected)) in cases.into_iter().enumerate() {
+        let tree = layout_test_tree(anchored(anchor, placed, None));
+        let (x, y, _, _) = placed_box(&tree);
+        assert_eq!((x, y), expected, "a6 case {index}");
+    }
+}
+
+#[test]
+fn intrinsic_and_automatic_sizes_of_anchored_boxes() {
+    // Chrome 161, content of three 60px inline-blocks (cases a3a-a3d, a4a, a4b): x, y and
+    // width.
+    let cases: Vec<(Styles, Styles, (f64, f64, f64))> = vec![
+        (
+            vec![],
+            vec![
+                (P::Top, at("bottom")),
+                (P::Right, px(0.0)),
+                (P::Bottom, keyword("auto")),
+                (P::Left, px(0.0)),
+                (P::MarginTop, keyword("auto")),
+                (P::MarginBottom, keyword("auto")),
+                (P::MarginStart, keyword("auto")),
+                (P::MarginEnd, keyword("auto")),
+                (P::Width, keyword("fit")),
+                (P::Height, keyword("fit")),
+            ],
+            (110.0, 140.0, 180.0),
+        ),
+        (
+            vec![(P::Left, px(280.0))],
+            vec![
+                (P::Left, at("left")),
+                (P::Top, at("bottom")),
+                (P::Width, keyword("max-content")),
+            ],
+            (280.0, 140.0, 180.0),
+        ),
+        (
+            vec![],
+            vec![
+                (P::Left, at("left")),
+                (P::Top, at("bottom")),
+                (P::Width, keyword("min-content")),
+            ],
+            (150.0, 140.0, 60.0),
+        ),
+        (
+            vec![(P::Left, px(220.0))],
+            vec![
+                (P::Left, at("right")),
+                (P::Right, px(0.0)),
+                (P::Top, at("top")),
+                (P::PlacementFallbacks, keyword("flip-inline")),
+            ],
+            (300.0, 100.0, 100.0),
+        ),
+    ];
+    for (index, (anchor, placed, expected)) in cases.into_iter().enumerate() {
+        let tree = layout_test_tree(anchored_blocks(anchor, placed));
+        let (x, y, width, _) = placed_box(&tree);
+        assert_eq!((x, y, width), expected, "a3/a4 case {index}");
+    }
+
+    // a4a keeps its base placement in the 90px of room. Its width is the layout's own
+    // shrink-to-fit of the wrapped line (60), not the pass's.
+    let tree = layout_test_tree(anchored_blocks(
+        vec![(P::Left, px(230.0))],
+        vec![
+            (P::Left, at("right")),
+            (P::Top, at("top")),
+            (P::PlacementFallbacks, keyword("flip-inline")),
+        ],
+    ));
+    let (x, y, _, _) = placed_box(&tree);
+    assert_eq!((x, y), (310.0, 100.0));
+    let tree = layout_test_tree(anchored_blocks(
+        vec![(P::Left, px(100.0))],
+        vec![
+            (P::PlacementArea, keyword("span-all left")),
+            (P::Width, keyword("max-content")),
+        ],
+    ));
+    let (x, _, width, _) = placed_box(&tree);
+    assert_eq!((x, width), (0.0, 180.0));
+}
+
+#[test]
+fn logical_words_follow_the_direction_of_the_containing_block() {
+    // Chrome 161 (cases a7a-a7e): the containing block's direction decides
+    // `justify-self: start`, `inline-end` and `anchor(start)`.
+    let rtl_block = |cb: sm::Element| styled(cb, vec![(P::WritingDirection, keyword("rtl"))]);
+    let area = (P::PlacementArea, keyword("bottom span-all"));
+    let cases: Vec<(bool, Styles, f64)> = vec![
+        (
+            true,
+            vec![area.clone(), (P::JustifySelf, keyword("start"))],
+            350.0,
+        ),
+        (
+            true,
+            vec![area.clone(), (P::JustifySelf, keyword("end"))],
+            0.0,
+        ),
+        (
+            false,
+            vec![
+                (P::WritingDirection, keyword("rtl")),
+                (P::PlacementArea, keyword("block-end inline-end")),
+            ],
+            230.0,
+        ),
+        (
+            true,
+            vec![
+                (P::WritingDirection, keyword("ltr")),
+                (P::PlacementArea, keyword("block-end inline-end")),
+            ],
+            100.0,
+        ),
+        (
+            false,
+            vec![
+                (P::WritingDirection, keyword("rtl")),
+                (P::Left, at("start")),
+                (P::Top, at("bottom")),
+            ],
+            150.0,
+        ),
+    ];
+    for (index, (rtl, placed, expected)) in cases.into_iter().enumerate() {
+        let mut cb = anchored(vec![], placed, None);
+        if rtl {
+            cb = rtl_block(cb);
+        }
+        let tree = layout_test_tree(cb);
+        assert_eq!(placed_box(&tree).0, expected, "a7 case {index}");
+    }
+}
+
+#[test]
+fn fallbacks_apply_without_an_anchor() {
+    // Chrome 161 (a9): a box that overflows at the bottom takes `flip-start`.
+    let tree = layout_test_tree(anchored(
+        vec![],
+        vec![
+            (P::PlacementAnchor, keyword("none")),
+            (P::Top, px(290.0)),
+            (P::Left, px(10.0)),
+            (P::PlacementFallbacks, keyword("flip-start")),
+        ],
+        None,
+    ));
+    assert_eq!(placed_box(&tree), (290.0, 10.0, 20.0, 50.0));
+}
+
+#[test]
+fn boxes_without_a_positioned_ancestor_are_placed_against_the_viewport() {
+    // Chrome 161, 500x500 viewport: an anchor at 300 100 80x40 on a short page; fixed
+    // 50x60 boxes with `bottom: anchor(top); left: anchor(left)` at 300 40 and with
+    // `position-area: bottom` at 315 140. On a 3000px page an absolute box with the same
+    // insets against an anchor at 10 700 is at 10 640.
+    let anchor = |id: &str, name: &str, left: f64, top: f64| {
+        styled(
+            element(id, "div", Vec::new()),
+            vec![
+                (P::Position, keyword("absolute")),
+                (P::Left, px(left)),
+                (P::Top, px(top)),
+                (P::Width, px(80.0)),
+                (P::Height, px(40.0)),
+                (P::AnchorName, keyword(name)),
+            ],
+        )
+    };
+    let placed = |id: &str, position: &str, name: &str, style: Styles| {
+        let mut all = vec![
+            (P::Position, keyword(position)),
+            (P::Width, px(50.0)),
+            (P::Height, px(60.0)),
+            (P::PlacementAnchor, keyword(name)),
+        ];
+        all.extend(style);
+        styled(element(id, "div", Vec::new()), all)
+    };
+    let insets = || vec![(P::Bottom, at("top")), (P::Left, at("left"))];
+    let tree = layout_test_tree(element(
+        "root",
+        "div",
+        children(vec![
+            anchor("an", "--f", 300.0, 100.0),
+            placed("fa", "fixed", "--f", insets()),
+            placed(
+                "fb",
+                "fixed",
+                "--f",
+                vec![(P::PlacementArea, keyword("bottom span-all"))],
+            ),
+        ]),
+    ));
+    let at_of = |tree: &BoxTree, id: &str| {
+        let node = box_by_id(tree, id);
+        (node.x, node.y)
+    };
+    assert_eq!(at_of(&tree, "fa"), (300.0, 40.0));
+    assert_eq!(at_of(&tree, "fb"), (315.0, 140.0));
+    let tree = layout_test_tree(element(
+        "root",
+        "div",
+        children(vec![
+            block("tall", 3000.0, vec![]),
+            anchor("an2", "--g", 10.0, 700.0),
+            placed("ab", "absolute", "--g", insets()),
+        ]),
+    ));
+    assert_eq!(at_of(&tree, "ab"), (10.0, 640.0));
+}
+
+#[test]
+fn an_inline_anchor_is_found() {
+    // Chrome 161, 500px wide, `<div style="position:relative">hello <a
+    // style="anchor-name:--l">link text</a> tail` and a 30x12 `position-area: bottom` box:
+    // the line 18px tall, the link at 36 0 52.89x17, the box at 47.45 6: centred under the
+    // link and moved up into its 18px containing block.
+    let link = styled(
+        element("link", "a", vec![text("link-text", "link text")]),
+        vec![(P::AnchorName, keyword("--l"))],
+    );
+    let tip = styled(
+        element("tip", "div", Vec::new()),
+        vec![
+            (P::Position, keyword("absolute")),
+            (P::PlacementAnchor, keyword("--l")),
+            (P::PlacementArea, keyword("bottom span-all")),
+            (P::Width, px(30.0)),
+            (P::Height, px(12.0)),
+        ],
+    );
+    let root = styled(
+        element(
+            "line",
+            "div",
+            vec![
+                text("hello", "hello "),
+                sm::Node::Element(link),
+                text("tail", " tail"),
+                sm::Node::Element(tip),
+            ],
+        ),
+        vec![(P::Position, keyword("relative"))],
+    );
+    let tree = layout_test_tree(root);
+    let link = box_by_id(&tree, "link");
+    let tip = box_by_id(&tree, "tip");
+    assert!((tip.x - (link.x + (link.width - 30.0) / 2.0)).abs() < 0.01);
+    let line = box_by_id(&tree, "line");
+    assert!((tip.y - (line.y + line.height - 12.0)).abs() < 0.01);
+}
+
+#[test]
+fn what_the_anchor_pass_cannot_know_is_reported() {
+    let reported = |tree: &BoxTree, reason: &str| {
+        box_by_id(tree, "p")
             .unresolved
             .iter()
-            .any(|entry| entry == anchor::ANCHOR_OUTSIDE)
+            .any(|entry| entry == reason)
+    };
+    // Chrome 161 places a popover with an area under the button that opened it; a still
+    // model does not say which button that is.
+    let tree = layout_test_tree(anchored(
+        vec![],
+        vec![
+            (P::PlacementAnchor, keyword("normal")),
+            (P::PlacementArea, keyword("bottom span-all")),
+        ],
+        None,
+    ));
+    assert!(reported(&tree, anchor::IMPLICIT_ANCHOR));
+    // Chrome 161 uses the transformed box of a `scale(2)` anchor: 270 160, not 230 140.
+    let scale = sm::StyleValue::Transforms {
+        operations: vec![sm::TransformOperation::Scale(sm::ScaleOperation {
+            scale: sm::ScaleAxes {
+                x: 2.0,
+                y: 2.0,
+                z: None,
+            },
+        })],
+    };
+    let tree = layout_test_tree(anchored(
+        vec![(P::Transform, scale)],
+        vec![(P::PlacementArea, keyword("bottom right"))],
+        None,
+    ));
+    assert!(reported(&tree, anchor::TRANSFORMED_ANCHOR));
+    // Chrome 161 does not paint a box whose default anchor is clipped away.
+    let mut cb = anchored(
+        vec![],
+        vec![(P::PlacementArea, keyword("span-all right"))],
+        None,
     );
+    if let Some(sm::Node::Element(anchor)) = cb.children.first().cloned() {
+        let clip = styled(
+            element("clip", "div", children(vec![anchor])),
+            vec![
+                (P::Position, keyword("relative")),
+                (P::OverflowX, keyword("hidden")),
+                (P::OverflowY, keyword("hidden")),
+                (P::Width, px(100.0)),
+                (P::Height, px(50.0)),
+            ],
+        );
+        cb.children[0] = sm::Node::Element(clip);
+    }
+    let tree = layout_test_tree(cb);
+    assert!(reported(&tree, anchor::HIDDEN_ANCHOR));
 }
 
 #[test]

@@ -30,12 +30,21 @@ use sm::StyleProperty as P;
 /// Why an anchored box keeps its in-flow placement.
 pub(super) const VERTICAL_WRITING: &str =
     "anchor: anchored placement in a vertical writing mode is not computed";
-/// Why a `placementArea` box is placed against tracks of no size.
-pub(super) const ANCHOR_OUTSIDE: &str = "placementArea: the default anchor lies outside the \
-     containing block, where the area of the measured engine is not known";
 /// Why a fallback that swaps the axes is skipped.
 pub(super) const FLIP_START_RTL: &str =
     "placementFallbacks: flip-start in right-to-left writing is not computed";
+/// Why an anchored box ignores its area: its implicit anchor is not known.
+pub(super) const IMPLICIT_ANCHOR: &str = "placementAnchor: the implicit anchor (a popover's \
+     invoker or a pseudo-element's originating element) is not known";
+/// Why a box placed against a transformed anchor may be off.
+pub(super) const TRANSFORMED_ANCHOR: &str =
+    "anchor: the anchor or a box around it is transformed; its untransformed box is used";
+/// Why a box whose anchor is clipped away is still drawn.
+pub(super) const HIDDEN_ANCHOR: &str = "placementVisibility: the default anchor is clipped \
+     away, so the box would be hidden";
+/// Why `placementVisibility` is not applied.
+pub(super) const VISIBILITY_UNSUPPORTED: &str =
+    "placementVisibility: no-overflow and anchor-valid are not applied";
 /// Why the boxes of a chain of anchors may still move.
 pub(super) const NOT_SETTLED: &str =
     "anchor: boxes anchored to anchored boxes did not settle in three rounds";
@@ -175,9 +184,13 @@ enum Order {
 #[derive(Clone, Debug)]
 struct Placed {
     default: Option<String>,
-    /// The vertical, then the horizontal track.
-    area: Option<[Track; 2]>,
-    fallbacks: Vec<Try>,
+    /// `placementAnchor` names no anchor, and the implicit one would be used.
+    implicit: bool,
+    /// The model `placementArea` and `placementFallbacks`, read with the direction of the
+    /// containing block.
+    area: Option<String>,
+    fallbacks: Option<String>,
+    visibility: String,
     order: Order,
     /// The values among [`ANCHORED`] that read an anchor.
     values: BTreeMap<P, sm::StyleValue>,
@@ -192,7 +205,7 @@ fn reads_anchor(value: &sm::StyleValue) -> bool {
     matches!(value, sm::StyleValue::LengthExpression { expression } if expression.contains_anchor())
 }
 
-fn names(value: Option<&str>) -> Vec<String> {
+pub(super) fn names(value: Option<&str>) -> Vec<String> {
     value
         .filter(|value| value.starts_with("--"))
         .map(|value| value.split(", ").map(str::to_owned).collect())
@@ -272,22 +285,56 @@ impl AnchorStyle {
         let placed = positioned
             .then(|| {
                 let rtl = keyword(values, P::WritingDirection) == Some("rtl");
-                let default = keyword(values, P::PlacementAnchor)
+                let anchor = keyword(values, P::PlacementAnchor);
+                let default = anchor
                     .filter(|value| value.starts_with("--"))
                     .map(str::to_owned);
+                let area_value = keyword(values, P::PlacementArea)
+                    .filter(|value| *value != "none")
+                    .map(str::to_owned);
+                // Chrome 161 uses the implicit anchor with `normal` only for an area.
+                let implicit = default.is_none()
+                    && (anchor == Some("auto")
+                        || (area_value.is_some() && matches!(anchor, None | Some("normal"))));
+                let fallback_value = keyword(values, P::PlacementFallbacks)
+                    .filter(|value| *value != "none")
+                    .map(str::to_owned);
+                // With an area, percentages of calculations use the area: keep them. The
+                // style keeps those it cannot resolve yet apart.
                 let anchored: BTreeMap<P, sm::StyleValue> = ANCHORED
                     .iter()
                     .filter_map(|property| {
                         values
                             .get(property)
-                            .filter(|value| reads_anchor(value))
+                            .or_else(|| {
+                                area_value
+                                    .is_some()
+                                    .then(|| style.unresolved_values.get(property))
+                                    .flatten()
+                            })
+                            .filter(|value| {
+                                reads_anchor(value)
+                                    || (area_value.is_some()
+                                        && matches!(value, sm::StyleValue::LengthExpression { .. }))
+                            })
                             .map(|value| (*property, value.clone()))
                     })
                     .collect();
-                (default.is_some() || !anchored.is_empty()).then(|| Placed {
+                (default.is_some()
+                    || implicit
+                    || fallback_value.is_some()
+                    || values.keys().any(|property| {
+                        ANCHORED.contains(property)
+                            && values.get(property).is_some_and(reads_anchor)
+                    }))
+                .then(|| Placed {
                     default,
-                    area: keyword(values, P::PlacementArea).and_then(|value| area(value, rtl)),
-                    fallbacks: fallbacks(keyword(values, P::PlacementFallbacks), rtl),
+                    implicit,
+                    area: area_value,
+                    fallbacks: fallback_value,
+                    visibility: keyword(values, P::PlacementVisibility)
+                        .unwrap_or("anchor-visible")
+                        .to_owned(),
                     order: match keyword(values, P::PlacementFallbackOrder) {
                         Some("most-width" | "most-inline-size") => Order::Width,
                         Some("most-height" | "most-block-size") => Order::Height,
@@ -363,6 +410,8 @@ fn flatten<'a>(
 struct Tree<'a> {
     items: Vec<Item<'a>>,
     records: &'a [Record],
+    /// The anchor names of inline-level boxes by id.
+    inline_names: BTreeMap<&'a str, &'a [String]>,
 }
 
 impl Tree<'_> {
@@ -466,10 +515,20 @@ impl Tree<'_> {
         true
     }
 
+    fn names(&self, index: usize) -> &[String] {
+        match self.anchor(index) {
+            Some(style) => &style.names,
+            None => self
+                .inline_names
+                .get(self.items[index].node.id.as_str())
+                .copied()
+                .unwrap_or_default(),
+        }
+    }
+
     fn find(&self, index: usize, name: &str) -> Option<usize> {
         (0..self.items.len()).rev().find(|candidate| {
-            self.anchor(*candidate)
-                .is_some_and(|style| style.names.iter().any(|own| own == name))
+            self.names(*candidate).iter().any(|own| own == name)
                 && self.acceptable(*candidate, index, name)
         })
     }
@@ -483,6 +542,9 @@ enum Val {
     Px(f64),
     Fraction(f64),
     Model(sm::StyleValue),
+    /// An intrinsic size keyword: `min-content`, `max-content`, `fit-content`,
+    /// `fit-content(<length>)` or `stretch`.
+    Keyword(Dimension),
 }
 
 impl Val {
@@ -503,14 +565,14 @@ impl Val {
             taffy::style::ExpandedDimension::Percent(fraction) => {
                 Self::Fraction(f64::from(fraction))
             }
-            taffy::style::ExpandedDimension::Auto
-            | taffy::style::ExpandedDimension::MinContent
+            taffy::style::ExpandedDimension::MinContent
             | taffy::style::ExpandedDimension::MaxContent
             | taffy::style::ExpandedDimension::FitContentPx(_)
+            | taffy::style::ExpandedDimension::FitContent
+            | taffy::style::ExpandedDimension::Stretch => Self::Keyword(value),
+            taffy::style::ExpandedDimension::Auto
             | taffy::style::ExpandedDimension::FitContentPercent(_)
             | taffy::style::ExpandedDimension::FitContentCalc(_)
-            | taffy::style::ExpandedDimension::FitContent
-            | taffy::style::ExpandedDimension::Stretch
             | taffy::style::ExpandedDimension::Content
             | taffy::style::ExpandedDimension::Calc(_) => Self::Auto,
         }
@@ -518,6 +580,37 @@ impl Val {
 
     fn is_auto(&self) -> bool {
         matches!(self, Self::Auto)
+    }
+
+    /// The size an intrinsic keyword gives from the min-content and max-content sizes and
+    /// the room, or `None` for any other value.
+    fn intrinsic(&self, smallest: f64, largest: f64, room: f64) -> Option<f64> {
+        let Self::Keyword(dimension) = self else {
+            return None;
+        };
+        use taffy::style::ExpandedDimension as D;
+        match dimension.expand() {
+            D::MinContent => Some(smallest),
+            D::MaxContent => Some(largest),
+            D::FitContent => Some(largest.min(room.max(smallest))),
+            D::FitContentPx(px) => Some(largest.min(f64::from(px).max(smallest))),
+            D::Stretch => Some(room),
+            D::Auto
+            | D::Length(_)
+            | D::Percent(_)
+            | D::FitContentPercent(_)
+            | D::FitContentCalc(_)
+            | D::Content
+            | D::Calc(_) => None,
+        }
+    }
+
+    /// The layout's own form of the value when the pass leaves sizing to the layout.
+    fn dimension(&self) -> Option<Dimension> {
+        match self {
+            Self::Keyword(dimension) => Some(*dimension),
+            Self::Auto | Self::Px(_) | Self::Fraction(_) | Self::Model(_) => None,
+        }
     }
 
     fn map_sides(&mut self, map: &dyn Fn(bool, &str) -> Option<String>) {
@@ -679,8 +772,8 @@ impl State {
 /// Where a value is used, for the anchor sides and sizes it may read.
 #[derive(Clone, Copy)]
 enum Use {
-    /// An inset: top, right, bottom or left.
-    Inset(usize),
+    /// An inset: top, right, bottom or left, measured from the edge of this area.
+    Inset(usize, Span),
     /// A size or a margin on an axis.
     Length(usize),
 }
@@ -688,7 +781,7 @@ enum Use {
 impl Use {
     fn axis(self) -> usize {
         match self {
-            Self::Inset(side) => usize::from(!side.is_multiple_of(2)),
+            Self::Inset(side, _) => usize::from(!side.is_multiple_of(2)),
             Self::Length(axis) => axis,
         }
     }
@@ -699,9 +792,16 @@ struct Frame<'t> {
     tree: &'t Tree<'t>,
     index: usize,
     placed: &'t Placed,
-    /// The containing block's padding box size: height, then width.
+    /// What insets resolve against: the containing block's padding box, or the viewport.
+    /// Height, then width.
     size: [f64; 2],
+    /// Where the `placementArea` grid and the overflow test end: for the initial containing
+    /// block of an absolutely positioned box its scrollable overflow, otherwise `size`.
+    extent: [f64; 2],
     origin: (f64, f64),
+    /// The direction of the containing block, which logical area words, `anchor(start)`
+    /// and `justify-self: start` follow (CSS Anchor Positioning 1 §3.1.1, §3.2.1).
+    cb_rtl: bool,
 }
 
 impl Frame<'_> {
@@ -721,11 +821,13 @@ impl Frame<'_> {
         ])
     }
 
-    /// CSS Anchor Positioning 1 §3.2: the inset at which an anchor edge lies.
-    fn edge(&self, side: &str, inset: usize, bounds: Bounds) -> Option<f64> {
+    /// CSS Anchor Positioning 1 §3.2: the inset at which an anchor edge lies, from the edge
+    /// of `area` the inset is measured from.
+    fn edge(&self, side: &str, inset: usize, bounds: Bounds, area: Span) -> Option<f64> {
         let vertical = inset.is_multiple_of(2);
         let axis = usize::from(!vertical);
-        let reversed = !vertical && self.placed.rtl;
+        let reversed = !vertical && self.cb_rtl;
+        let self_reversed = !vertical && self.placed.rtl;
         let from_start = |fraction: f64| if reversed { 1.0 - fraction } else { fraction };
         let fraction = match side {
             "top" if vertical => 0.0,
@@ -733,8 +835,10 @@ impl Frame<'_> {
             "left" if !vertical => 0.0,
             "right" if !vertical => 1.0,
             "center" => 0.5,
-            "start" | "self-start" => from_start(0.0),
-            "end" | "self-end" => from_start(1.0),
+            "start" => from_start(0.0),
+            "end" => from_start(1.0),
+            "self-start" => f64::from(u8::from(self_reversed)),
+            "self-end" => f64::from(u8::from(!self_reversed)),
             "inside" => {
                 if inset == 0 || inset == 3 {
                     0.0
@@ -754,9 +858,9 @@ impl Frame<'_> {
         let span = bounds[axis];
         let at = span.start + fraction * span.size();
         Some(if inset == 0 || inset == 3 {
-            at
+            at - area.start
         } else {
-            self.size[axis] - at
+            area.end - at
         })
     }
 
@@ -807,7 +911,7 @@ impl Frame<'_> {
                         Some(bounds[axis].size())
                     } else {
                         match used {
-                            Use::Inset(inset) => self.edge(side, inset, bounds),
+                            Use::Inset(inset, area) => self.edge(side, inset, bounds, area),
                             // `anchor()` is valid only in insets.
                             Use::Length(_) => None,
                         }
@@ -841,27 +945,40 @@ impl Frame<'_> {
                     None,
                 )
             }
-            Val::Model(_) => None,
+            Val::Model(_) | Val::Keyword(_) => None,
         }
     }
 
-    fn inset(&self, state: &State, side: usize) -> Option<f64> {
-        let axis = usize::from(!side.is_multiple_of(2));
-        self.px(&state.inset[side], Use::Inset(side), self.size[axis])
+    /// An inset measured from the edge of `area`, with percentages of its size.
+    fn inset(&self, state: &State, side: usize, area: Span) -> Option<f64> {
+        self.px(&state.inset[side], Use::Inset(side, area), area.size())
     }
 
-    fn margin(&self, state: &State, side: usize) -> f64 {
+    /// A margin, with percentages of `width`.
+    fn margin(&self, state: &State, side: usize, width: f64) -> f64 {
         let axis = usize::from(!side.is_multiple_of(2));
-        self.px(&state.margin[side], Use::Length(axis), self.size[1])
+        self.px(&state.margin[side], Use::Length(axis), width)
             .unwrap_or(0.0)
+    }
+
+    /// The containing block on an axis, as the area of a box without `placementArea`.
+    fn whole(&self, axis: usize) -> Span {
+        Span {
+            start: 0.0,
+            end: self.size[axis],
+        }
     }
 }
 
 /// The used placement of one axis.
 #[derive(Clone, Copy, Debug)]
 enum Axis {
-    /// Placed by the pass: border-box start and size.
-    Placed { start: f64, size: f64 },
+    /// Placed by the pass: border-box start and size, and the used start and end margins.
+    Placed {
+        start: f64,
+        size: f64,
+        margins: [f64; 2],
+    },
     /// Placed by the layout from the resolved insets.
     Insets,
 }
@@ -872,7 +989,6 @@ struct Placement {
     /// The inset-modified containing block per axis.
     area: [Span; 2],
     fits: bool,
-    outside: bool,
 }
 
 /// What the laid-out box already knows: border-box size, and padding plus border per axis.
@@ -890,45 +1006,63 @@ fn place(
     content: &mut dyn FnMut(Option<f64>, f64) -> (f64, f64, f64),
 ) -> Placement {
     let anchor = frame.placed.default.as_ref().and(frame.bounds(None));
+    let tracks = anchor.and(state.area);
+    // CSS Anchor Positioning 1 §3.1.1: the grid runs from the containing block's edges, or
+    // the anchor's where it sticks out (Chrome 161), through the anchor's edges.
+    let areas: [Span; 2] = [0, 1].map(|axis| match (tracks, anchor) {
+        (Some(tracks), Some(bounds)) => {
+            let lines = [
+                bounds[axis].start.min(0.0),
+                bounds[axis].start,
+                bounds[axis].end,
+                bounds[axis].end.max(frame.extent[axis]),
+            ];
+            let (from, to) = tracks[axis].lines();
+            Span {
+                start: lines[from],
+                end: lines[to],
+            }
+        }
+        _ => frame.whole(axis),
+    });
+    // Percentages of margins use the area's width (CSS Anchor Positioning 1 §3.1.1).
+    let width = areas[1].size();
     let mut axes = [Axis::Insets, Axis::Insets];
-    let mut area = [Span {
-        start: 0.0,
-        end: 0.0,
-    }; 2];
+    let mut area = areas;
     let mut fits = true;
-    let mut outside = false;
     let mut width_used = Some(measured.size[1]);
     // Horizontal first: an automatic height depends on the used width.
     for axis in [1, 0] {
         let (start_side, end_side) = sides(axis);
-        let length = frame.size[axis];
-        let start_inset = frame.inset(state, start_side);
-        let end_inset = frame.inset(state, end_side);
-        let mut imcb = Span {
-            start: start_inset.unwrap_or(0.0),
-            end: length - end_inset.unwrap_or(0.0),
+        let track = tracks.map(|tracks| tracks[axis]);
+        let grid = areas[axis];
+        let start_inset = frame.inset(state, start_side, grid);
+        let end_inset = frame.inset(state, end_side, grid);
+        let imcb = Span {
+            start: grid.start + start_inset.unwrap_or(0.0),
+            end: match (track, end_inset) {
+                (None, None) => frame.extent[axis],
+                (Some(_), _) | (None, Some(_)) => grid.end - end_inset.unwrap_or(0.0),
+            },
         };
         let mut align = state.align[axis];
-        let track = anchor.and(state.area).map(|area| area[axis]);
-        if let (Some(track), Some(bounds)) = (track, anchor) {
-            let lines = [0.0, bounds[axis].start, bounds[axis].end, length];
-            let (from, to) = track.lines();
-            if lines[to] < lines[from] {
-                outside = true;
-            }
-            imcb = Span {
-                start: lines[from] + start_inset.unwrap_or(0.0),
-                end: lines[to] - end_inset.unwrap_or(0.0),
+        // With one inset, `normal` aligns toward it and the box may overflow (Chrome 161).
+        let one_inset = start_inset.is_some() != end_inset.is_some();
+        let toward_inset = track.is_some() && align == Align::Normal && one_inset;
+        if let Some(track) = track
+            && align == Align::Normal
+        {
+            align = match (start_inset, end_inset) {
+                (Some(_), None) => Align::Start,
+                (None, Some(_)) => Align::End,
+                (Some(_), Some(_)) | (None, None) => track.normal(),
             };
-            if align == Align::Normal {
-                align = track.normal();
-            }
         }
         if anchor.is_none() && align == Align::AnchorCenter {
             align = Align::Center;
         }
-        let margin_start = frame.margin(state, start_side);
-        let margin_end = frame.margin(state, end_side);
+        let margin_start = frame.margin(state, start_side, width);
+        let margin_end = frame.margin(state, end_side, width);
         let margins = margin_start + margin_end;
         let index = size_index(axis);
         let border_box = |px: f64| {
@@ -938,48 +1072,40 @@ fn place(
                 px + measured.insets[axis]
             }
         };
+        let basis = grid.size();
         let fixed = frame
-            .px(&state.size[index], Use::Length(axis), length)
+            .px(&state.size[index], Use::Length(axis), basis)
             .map(border_box);
-        let placed = track.is_some() || align == Align::AnchorCenter;
-        area[axis] = imcb;
-        if !placed {
-            let size = fixed.unwrap_or(measured.size[axis]);
-            let start = match (start_inset, end_inset) {
-                (Some(start), _) => start + margin_start,
-                (None, Some(end)) => length - end - margin_end - size,
-                (None, None) => continue,
-            };
-            fits &= start - margin_start >= imcb.start - 0.5
-                && start + size + margin_end <= imcb.end + 0.5;
-            if axis == 1 {
-                width_used = Some(size);
-            }
-            continue;
-        }
-        let center = anchor.map_or((imcb.start + imcb.end) / 2.0, |bounds| {
-            (bounds[axis].start + bounds[axis].end) / 2.0
-        });
-        let room = if align == Align::AnchorCenter {
-            2.0 * (center - imcb.start).min(imcb.end - center)
-        } else {
-            imcb.size()
-        } - margins;
-        let room = room.max(0.0);
         let limit = |values: &[Val; 2]| {
             frame
-                .px(&values[index], Use::Length(axis), length)
+                .px(&values[index], Use::Length(axis), basis)
                 .map(border_box)
         };
-        let size = match fixed {
-            Some(size) => size,
-            None if align == Align::Stretch => room,
-            None if axis == 1 => {
+        let room = (imcb.size() - margins).max(0.0);
+        let stretched = align == Align::Stretch
+            || (track.is_none()
+                && start_inset.is_some()
+                && end_inset.is_some()
+                && align == Align::Normal);
+        let automatic = |content: &mut dyn FnMut(Option<f64>, f64) -> (f64, f64, f64)| {
+            if axis == 1 {
                 let (smallest, largest, _) = content(None, room);
-                largest.min(room.max(smallest))
+                state.size[index]
+                    .intrinsic(smallest, largest, room)
+                    .unwrap_or_else(|| {
+                        if stretched {
+                            room
+                        } else {
+                            largest.min(room.max(smallest))
+                        }
+                    })
+            } else if stretched || state.size[index].intrinsic(0.0, 0.0, room) == Some(room) {
+                room
+            } else {
+                content(width_used, room).2
             }
-            None => content(width_used, room).2,
         };
+        let size = fixed.unwrap_or_else(|| automatic(content));
         let size = match limit(&state.max) {
             Some(max) => size.min(max),
             None => size,
@@ -989,39 +1115,67 @@ fn place(
             None => size,
         }
         .max(measured.insets[axis]);
+        if axis == 1 {
+            width_used = Some(size);
+        }
+        let placed = track.is_some() || align == Align::AnchorCenter;
+        area[axis] = imcb;
+        if !placed {
+            let start = match (start_inset, end_inset) {
+                (Some(start), _) => start + margin_start,
+                (None, Some(end)) => frame.size[axis] - end - margin_end - size,
+                (None, None) => continue,
+            };
+            fits &= start - margin_start >= imcb.start - 0.5
+                && start + size + margin_end <= imcb.end + 0.5;
+            continue;
+        }
         let outer = size + margins;
         let mut start = match align {
             Align::Start | Align::Stretch | Align::Normal => imcb.start,
             Align::End => imcb.end - outer,
             Align::Center => imcb.start + (imcb.size() - outer) / 2.0,
-            Align::AnchorCenter => center - outer / 2.0,
+            Align::AnchorCenter => {
+                let center = anchor.map_or((imcb.start + imcb.end) / 2.0, |bounds| {
+                    (bounds[axis].start + bounds[axis].end) / 2.0
+                });
+                center - outer / 2.0
+            }
         };
-        let overflows = start < imcb.start - 0.5 || start + outer > imcb.end + 0.5;
-        fits &= !overflows;
-        if overflows {
-            // Kept inside the containing block, or at its start when larger.
-            let low = imcb.start.min(0.0);
-            let high = imcb.end.max(length);
-            start = if outer > high - low {
-                low
+        let low = imcb.start.min(0.0);
+        let high = imcb.end.max(frame.extent[axis]);
+        if align == Align::AnchorCenter {
+            // CSS Anchor Positioning 1 §5.2: shifted into the area; it overflows only when
+            // it is larger.
+            if outer <= imcb.size() + 0.5 {
+                start = start.clamp(imcb.start, (imcb.end - outer).max(imcb.start));
             } else {
-                start.clamp(low, high - outer)
-            };
-        }
-        if axis == 1 {
-            width_used = Some(size);
+                fits = false;
+                start = if outer > high - low {
+                    low
+                } else {
+                    start.clamp(low, high - outer)
+                };
+            }
+        } else {
+            let overflows = start < imcb.start - 0.5 || start + outer > imcb.end + 0.5;
+            fits &= !overflows;
+            if overflows && !toward_inset {
+                // Kept inside the containing block, or at its start when larger.
+                start = if outer > high - low {
+                    low
+                } else {
+                    start.clamp(low, high - outer)
+                };
+            }
         }
         axes[axis] = Axis::Placed {
             start: start + margin_start,
             size,
+            margins: [margin_start, margin_end],
         };
     }
-    Placement {
-        axes,
-        area,
-        fits,
-        outside,
-    }
+    Placement { axes, area, fits }
 }
 
 /// One side of an inset or margin rectangle: top, right, bottom, left.
@@ -1048,7 +1202,6 @@ fn styled(
     for axis in [0, 1] {
         let (start_side, end_side) = sides(axis);
         let index = size_index(axis);
-        let margins = [start_side, end_side].map(|side| frame.margin(state, side));
         let content_size = |px: f64| {
             if measured.border_box {
                 px
@@ -1070,7 +1223,11 @@ fn styled(
             )
         };
         match placement.axes[axis] {
-            Axis::Placed { start, size: used } => {
+            Axis::Placed {
+                start,
+                size: used,
+                margins,
+            } => {
                 *size = Dimension::length(content_size(used) as f32);
                 *min = LengthPercentageAuto::auto();
                 *max = LengthPercentageAuto::auto();
@@ -1083,17 +1240,25 @@ fn styled(
                 let basis = frame.size[axis];
                 let dimension =
                     |value: &Val| -> Option<f64> { frame.px(value, Use::Length(axis), basis) };
-                *size = dimension(&state.size[index])
-                    .map_or_else(Dimension::auto, |px| Dimension::length(px as f32));
+                *size = dimension(&state.size[index]).map_or_else(
+                    || {
+                        state.size[index]
+                            .dimension()
+                            .unwrap_or_else(Dimension::auto)
+                    },
+                    |px| Dimension::length(px as f32),
+                );
                 *min = as_lpa(dimension(&state.min[index]));
                 *max = as_lpa(dimension(&state.max[index]));
                 for side in [start_side, end_side] {
-                    *side_mut(&mut style.inset, side) = as_lpa(frame.inset(state, side));
+                    *side_mut(&mut style.inset, side) =
+                        as_lpa(frame.inset(state, side, frame.whole(axis)));
                 }
-                for (side, margin) in [start_side, end_side].into_iter().zip(margins) {
+                for side in [start_side, end_side] {
                     let keep = state.margin[side].is_auto();
                     if !keep {
-                        *side_mut(&mut style.margin, side) = length(margin);
+                        *side_mut(&mut style.margin, side) =
+                            length(frame.margin(state, side, frame.size[1]));
                     }
                 }
             }
@@ -1102,7 +1267,7 @@ fn styled(
     style
 }
 
-fn initial_state(original: &Style, placed: &Placed) -> State {
+fn initial_state(original: &Style, placed: &Placed, cb_rtl: bool) -> State {
     let model = |property: P, fallback: Val| {
         placed
             .values
@@ -1139,8 +1304,16 @@ fn initial_state(original: &Style, placed: &Placed) -> State {
             model(P::MarginBottom, Val::of(original.margin.bottom)),
             model(left_margin, Val::of(original.margin.left)),
         ],
-        align: placed.align,
-        area: placed.area,
+        // `justify-self: start` and `end` follow the containing block's direction.
+        align: [
+            placed.align[0],
+            if cb_rtl {
+                placed.align[1].mirrored()
+            } else {
+                placed.align[1]
+            },
+        ],
+        area: placed.area.as_deref().and_then(|value| area(value, cb_rtl)),
     }
 }
 
@@ -1205,6 +1378,16 @@ pub(super) fn apply(
     if anchored.is_empty() {
         return Ok(());
     }
+    // The viewport, height then width; the root box where it is not definite.
+    let definite = |space: AvailableSpace| match space {
+        AvailableSpace::Definite(px) => Some(f64::from(px)),
+        AvailableSpace::MinContent | AvailableSpace::MaxContent => None,
+    };
+    let root_size = builder.tree.layout(root)?.size;
+    let viewport = [
+        definite(available.height).unwrap_or(f64::from(root_size.height)),
+        definite(available.width).unwrap_or(f64::from(root_size.width)),
+    ];
     let mut originals = BTreeMap::new();
     for &index in &anchored {
         let record = &builder.records[index];
@@ -1221,8 +1404,20 @@ pub(super) fn apply(
         let style = builder.tree.style(builder.records[index].taffy)?.clone();
         originals.insert(index, style);
     }
+    rounds(builder, root, available, &originals, viewport)?;
+    release_static_positions(builder, &originals)
+}
+
+/// Places the boxes and lays the tree out again until the placements settle.
+fn rounds(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    originals: &BTreeMap<usize, Style>,
+    viewport: [f64; 2],
+) -> Result<(), LayoutError> {
     for round in 0..4 {
-        let (changes, measured) = round_styles(builder, root, &originals)?;
+        let (changes, measured) = round_styles(builder, root, originals, viewport)?;
         if changes.is_empty() {
             // Measuring content lays boxes out on their own; the tree needs its layout back.
             if measured {
@@ -1265,6 +1460,37 @@ pub(super) fn apply(
     Ok(())
 }
 
+/// A box placed after inline content keeps its static position only on an axis with both
+/// insets `auto` (CSS 2.1 §10.3.7). Once the pass gives every such axis an inset, the static
+/// position no longer applies.
+fn release_static_positions(
+    builder: &mut Builder<'_>,
+    originals: &BTreeMap<usize, Style>,
+) -> Result<(), LayoutError> {
+    let auto = |a: LengthPercentageAuto, b: LengthPercentageAuto| a.is_auto() && b.is_auto();
+    for (&index, original) in originals {
+        let id = builder.records[index].model_id.clone();
+        if !builder.inline_static.contains_key(&id) {
+            continue;
+        }
+        let style = builder.tree.style(builder.records[index].taffy)?;
+        let still = |start: fn(&Style) -> (LengthPercentageAuto, LengthPercentageAuto)| {
+            let (a, b) = start(original);
+            let (c, d) = start(style);
+            auto(a, b) && auto(c, d)
+        };
+        let horizontal = still(|style| (style.inset.left, style.inset.right));
+        let vertical = still(|style| (style.inset.top, style.inset.bottom));
+        if !horizontal && !vertical {
+            builder.inline_static.remove(&id);
+            builder.records[index]
+                .unresolved
+                .retain(|entry| entry != INLINE_STATIC_POSITION_UNKNOWN);
+        }
+    }
+    Ok(())
+}
+
 type Change = (usize, Style, Vec<&'static str>);
 
 /// What the laid-out box already knows, read before any content is measured.
@@ -1291,6 +1517,7 @@ fn round_styles(
     builder: &mut Builder<'_>,
     root: NodeId,
     originals: &BTreeMap<usize, Style>,
+    viewport: [f64; 2],
 ) -> Result<(Vec<Change>, bool), LayoutError> {
     let root_box = absolute_root_box(builder, root)?;
     let mut measures = BTreeMap::new();
@@ -1301,7 +1528,7 @@ fn round_styles(
     // for is measured.
     let mut known: BTreeMap<(usize, u64), (f64, f64, f64)> = BTreeMap::new();
     for _ in 0..4 {
-        let (wanted, changes) = plan(builder, &root_box, originals, &measures, &known)?;
+        let (wanted, changes) = plan(builder, &root_box, originals, &measures, &known, viewport)?;
         if wanted.is_empty() {
             let mut out = Vec::new();
             for (index, style, reasons) in changes {
@@ -1338,12 +1565,77 @@ fn round_styles(
 
 type Wanted = Vec<(usize, Option<f64>)>;
 
+/// What the pass knows it gets wrong for the box of `frame`, whose containing block is
+/// `holder`.
+fn facts(frame: &Frame<'_>, holder: Option<usize>) -> Vec<&'static str> {
+    let placed = frame.placed;
+    let tree = frame.tree;
+    let mut out = Vec::new();
+    if placed.implicit {
+        out.push(IMPLICIT_ANCHOR);
+    }
+    if placed
+        .visibility
+        .split(' ')
+        .any(|word| matches!(word, "no-overflow" | "anchor-valid"))
+    {
+        out.push(VISIBILITY_UNSUPPORTED);
+    }
+    let Some(found) = placed
+        .default
+        .as_deref()
+        .and_then(|name| tree.find(frame.index, name))
+    else {
+        return out;
+    };
+    let anchor = tree.items[found].node;
+    let mut transformed = false;
+    let mut clipped = false;
+    let mut current = Some(found);
+    while let Some(at) = current
+        && Some(at) != holder
+    {
+        let record = tree.items[at].record.map(|record| &tree.records[record]);
+        transformed |= record.is_some_and(|record| record.transformed);
+        // A clipping box between the anchor and the containing block hides the anchor
+        // when they do not meet (CSS Anchor Positioning 1 §5.1).
+        let clips = at != found
+            && record
+                .and_then(|record| record.scroll.as_deref())
+                .is_some_and(scroll::ScrollStyle::clips);
+        if clips {
+            let node = tree.items[at].node;
+            let (left, top) = (node.x + node.border.left, node.y + node.border.top);
+            let right = node.x + node.width - node.border.right;
+            let bottom = node.y + node.height - node.border.bottom;
+            clipped |= anchor.x >= right
+                || anchor.x + anchor.width <= left
+                || anchor.y >= bottom
+                || anchor.y + anchor.height <= top;
+        }
+        current = tree.items[at].parent;
+    }
+    if transformed {
+        out.push(TRANSFORMED_ANCHOR);
+    }
+    if clipped
+        && placed
+            .visibility
+            .split(' ')
+            .any(|word| word == "anchor-visible")
+    {
+        out.push(HIDDEN_ANCHOR);
+    }
+    out
+}
+
 fn plan(
     builder: &Builder<'_>,
     root_box: &BoxNode,
     originals: &BTreeMap<usize, Style>,
     measures: &BTreeMap<usize, Measured>,
     known: &BTreeMap<(usize, u64), (f64, f64, f64)>,
+    viewport: [f64; 2],
 ) -> Result<(Wanted, Vec<Change>), LayoutError> {
     let records: BTreeMap<&str, usize> = builder
         .records
@@ -1353,9 +1645,17 @@ fn plan(
         .collect();
     let mut items = Vec::new();
     flatten(root_box, None, builder, &records, &mut items);
+    let inline_names = builder
+        .records
+        .iter()
+        .flat_map(|record| &record.inline_items)
+        .filter(|item| !item.anchor_names.is_empty())
+        .map(|item| (item.id.as_str(), item.anchor_names.as_slice()))
+        .collect();
     let tree = Tree {
         items,
         records: &builder.records,
+        inline_names,
     };
     let mut wanted = Vec::new();
     let mut changes = Vec::new();
@@ -1375,13 +1675,42 @@ fn plan(
         else {
             continue;
         };
-        let (x, y, width, height) = tree.padding_box(tree.containing(item));
+        let holder = tree.containing(item);
+        let (origin, size, extent) = match holder {
+            Some(_) => {
+                let (x, y, width, height) = tree.padding_box(holder);
+                ((x, y), [height, width], [height, width])
+            }
+            // CSS Position 3 §4.1: the viewport for a fixed or top-layer box; the initial
+            // containing block for an absolute one, whose area and overflow test reach to
+            // the scrollable overflow (Chrome 161).
+            None => {
+                let fixed = tree.position(item) == Some("fixed");
+                let root = tree.items[0].node;
+                let extent = if fixed {
+                    viewport
+                } else {
+                    [
+                        viewport[0].max(root.y + root.height),
+                        viewport[1].max(root.x + root.width),
+                    ]
+                };
+                ((0.0, 0.0), viewport, extent)
+            }
+        };
+        let cb_rtl = holder
+            .or(Some(0))
+            .and_then(|at| tree.items[at].record)
+            .and_then(|record| builder.tree.style(builder.records[record].taffy).ok())
+            .is_some_and(|style| style.direction == Direction::Rtl);
         let frame = Frame {
             tree: &tree,
             index: item,
             placed,
-            size: [height, width],
-            origin: (x, y),
+            size,
+            extent,
+            origin,
+            cb_rtl,
         };
         let mut content = |width: Option<f64>, _room: f64| {
             let key = (index, width.map_or(u64::MAX, f64::to_bits));
@@ -1390,10 +1719,10 @@ fn plan(
                 (0.0, 0.0, 0.0)
             })
         };
-        let base = initial_state(original, placed);
-        let mut reasons = Vec::new();
+        let base = initial_state(original, placed, cb_rtl);
+        let mut reasons = facts(&frame, holder);
         let mut options = vec![base.clone()];
-        for fallback in &placed.fallbacks {
+        for fallback in &fallbacks(placed.fallbacks.as_deref(), cb_rtl) {
             let mut state = base.clone();
             match fallback {
                 Try::Area(area) => state.area = Some(*area),
@@ -1432,9 +1761,6 @@ fn plan(
                 (base, placement)
             }
         };
-        if placement.outside {
-            reasons.push(ANCHOR_OUTSIDE);
-        }
         changes.push((
             index,
             styled(&frame, original, &state, &placement, measured),

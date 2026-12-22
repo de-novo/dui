@@ -119,6 +119,11 @@ pub(super) struct ScrollStyle {
 }
 
 impl ScrollStyle {
+    /// Whether the overflow on some axis is not `visible`.
+    pub(super) fn clips(&self) -> bool {
+        self.clips
+    }
+
     pub(super) fn of(
         style: &ComputedStyle,
         env: LayoutEnvironment,

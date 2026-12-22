@@ -536,6 +536,8 @@ struct InlineItem {
     positioned: Option<Box<InlinePositioned>>,
     /// The positioned descendants this box holds (see [`crate::containing_block`]).
     contains: PositionedContainer,
+    /// Its `anchorName` names; an inline-level box has no record to keep them.
+    anchor_names: Vec<String>,
     display: String,
     position: Option<String>,
     horizontal_start: f64,
@@ -6519,6 +6521,7 @@ fn append_replaced(
             &style.values,
             crate::containing_block::HolderKind::Atomic,
         ),
+        anchor_names: anchor::names(keyword(&style.values, sm::StyleProperty::AnchorName)),
         display: display.to_owned(),
         position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
         horizontal_start,
@@ -7595,6 +7598,10 @@ fn inline_content_for_parts(
                                 inline_edges(&style, element_env, font_size)
                             },
                             contains,
+                            anchor_names: anchor::names(keyword(
+                                &style.values,
+                                sm::StyleProperty::AnchorName,
+                            )),
                             positioned: (!atomic
                                 && matches!(
                                     keyword(&style.values, sm::StyleProperty::Position),
