@@ -2251,9 +2251,22 @@ pub struct FontPaletteValues {
     pub base_palette: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub override_colors: Option<String>,
+    /// `override-colors` resolved: each palette entry and its colour. Empty when the
+    /// descriptor is absent or invalid.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub overrides: Vec<PaletteOverride>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stylesheet: Option<String>,
     pub location: Location,
+}
+
+/// One entry of `override-colors`: a palette entry index and its colour, `#rrggbb` or
+/// `#rrggbbaa`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PaletteOverride {
+    pub index: u32,
+    pub color: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -3563,8 +3576,8 @@ pub enum StyleProperty {
     /// CSS Fonts 4 font-synthesis-position: whether missing superscript and subscript glyphs
     /// may be faked.
     FontSynthesisPosition,
-    /// CSS Fonts 4 font-palette: which palette of a color font is used. Named palettes stay
-    /// unresolved.
+    /// CSS Fonts 4 font-palette: which palette of a color font is used: `normal`, `light`,
+    /// `dark`, or the `--name` of an `@font-palette-values` rule of the document.
     FontPalette,
     /// CSS Fonts 5 font-size-adjust: the ratio of the chosen font metric to the used font
     /// size. The used size becomes the computed size times this ratio divided by the first

@@ -403,13 +403,21 @@ impl ScanContext<'_> {
         }
         intake
             .palettes
-            .extend(scan.palettes.into_iter().map(|rule| m::FontPaletteValues {
-                family: rule.descriptors.get("font-family").map(|raw| unquote(raw)),
-                base_palette: rule.descriptors.get("base-palette").cloned(),
-                override_colors: rule.descriptors.get("override-colors").cloned(),
-                name: rule.name,
-                stylesheet: Some(owner.to_owned()),
-                location: rule.location,
+            .extend(scan.palettes.into_iter().map(|rule| {
+                m::FontPaletteValues {
+                    family: rule.descriptors.get("font-family").map(|raw| unquote(raw)),
+                    base_palette: rule.descriptors.get("base-palette").cloned(),
+                    override_colors: rule.descriptors.get("override-colors").cloned(),
+                    overrides: rule
+                        .overrides()
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|(index, color)| m::PaletteOverride { index, color })
+                        .collect(),
+                    name: rule.name,
+                    stylesheet: Some(owner.to_owned()),
+                    location: rule.location,
+                }
             }));
     }
 

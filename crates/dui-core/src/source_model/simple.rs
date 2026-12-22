@@ -678,7 +678,7 @@ simple_styles! {
     FontSynthesisPosition, "fontSynthesisPosition", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
-        SimpleValue::Keywords(&["normal", "light", "dark"]);
+        SimpleValue::Names { keywords: &["normal", "light", "dark"], list: false };
     FontSizeAdjust, "fontSizeAdjust", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["none",
         "from-font"] };

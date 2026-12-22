@@ -24,6 +24,31 @@ pub struct FontPaletteRule {
     pub location: Location,
 }
 
+impl FontPaletteRule {
+    /// The `override-colors` descriptor as (palette entry, colour as `#rrggbb[aa]`) pairs
+    /// (CSS Fonts 4 §9.2.3). `None` when the descriptor is absent or invalid, which leaves the
+    /// base palette as it is. A colour that needs the page's context, such as `currentcolor`,
+    /// makes the descriptor invalid, as in Chrome.
+    pub fn overrides(&self) -> Option<Vec<(u32, String)>> {
+        self.descriptors
+            .get("override-colors")?
+            .split(',')
+            .map(|entry| {
+                let (index, colour) = entry.trim().split_once(char::is_whitespace)?;
+                let index = index.parse::<u32>().ok()?;
+                match crate::value::color(colour)? {
+                    dui_core::source_model::StyleValue::Color { value, .. }
+                        if value.starts_with('#') =>
+                    {
+                        Some((index, value))
+                    }
+                    _ => None,
+                }
+            })
+            .collect()
+    }
+}
+
 /// One top-level `@import` URL.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct StylesheetImport {
@@ -272,5 +297,23 @@ mod tests {
                 }
             ]
         );
+    }
+
+    #[test]
+    fn palette_rules_give_their_override_colours_as_hex() {
+        let file = StylesheetFile::parse(
+            "style.css",
+            "@font-palette-values --mix{font-family:T;override-colors:0 #0a0, 2 rgb(240 120 0 / 50%)}\n\
+             @font-palette-values --bad{override-colors:0 currentcolor}\n"
+                .into(),
+        )
+        .expect("parse");
+        let scan = scan_fonts(&file);
+        assert_eq!(scan.palettes[0].name, "--mix");
+        assert_eq!(
+            scan.palettes[0].overrides(),
+            Some(vec![(0, "#00aa00".to_owned()), (2, "#f0780080".to_owned())])
+        );
+        assert_eq!(scan.palettes[1].overrides(), None);
     }
 }

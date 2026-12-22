@@ -4161,6 +4161,27 @@
         "overrideColors": {
           "$ref": "#/$defs/text"
         },
+        "overrides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "color"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+              }
+            }
+          }
+        },
         "stylesheet": {
           "$ref": "#/$defs/text"
         },
