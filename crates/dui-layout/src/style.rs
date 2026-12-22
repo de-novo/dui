@@ -459,6 +459,9 @@ fn evaluate_length_expression_node(
                 length_power: min.length_power,
             })
         }
+        // Anchor geometry exists only after in-flow layout; the anchored pass replaces these
+        // nodes with lengths before it evaluates the calculation.
+        Node::Anchor { .. } => None,
     }
 }
 

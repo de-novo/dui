@@ -1,3 +1,4 @@
+mod anchor;
 mod balance;
 mod containment;
 mod fixed;
@@ -806,6 +807,8 @@ struct Record {
     contains: crate::containing_block::PositionedContainer,
     /// The scroll container, snap and initial-target styles of the element, if any.
     scroll: Option<Box<scroll::ScrollStyle>>,
+    /// The anchor names, scopes and anchored placement of the element, if any.
+    anchor: Option<Box<anchor::AnchorStyle>>,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -1235,7 +1238,15 @@ fn align_items(value: Option<&str>) -> Option<AlignItems> {
     })
 }
 fn align_self_value(value: Option<&str>) -> Option<AlignSelf> {
-    align_items(value)
+    // CSS Anchor Positioning 1 §3.3.1: without a default anchor box, `anchor-center` is
+    // `center`. The anchor pass centers an anchored box on its anchor.
+    align_items(value.map(|value| {
+        if value == "anchorCenter" {
+            "center"
+        } else {
+            value
+        }
+    }))
 }
 fn align_content_value(value: Option<&str>) -> Option<AlignContent> {
     Some(match value? {
@@ -8635,6 +8646,7 @@ impl<'a> Builder<'a> {
             ),
             contains: crate::containing_block::positioned_container(&style.values),
             scroll: scroll::ScrollStyle::of(style, self.env, font_size),
+            anchor: anchor::AnchorStyle::of(style, self.env, font_size),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9118,6 +9130,7 @@ impl<'a> Builder<'a> {
             transformed: false,
             contains: crate::containing_block::PositionedContainer::default(),
             scroll: None,
+            anchor: None,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -9810,6 +9823,7 @@ impl<'a> Builder<'a> {
             ),
             contains: crate::containing_block::positioned_container(&style.values),
             scroll: scroll::ScrollStyle::of(&style, self.env, font_size),
+            anchor: anchor::AnchorStyle::of(&style, self.env, font_size),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -16776,6 +16790,7 @@ fn layout_impl(
             return layout_impl(model, input, measurer, ids, false, root_sizing);
         }
     }
+    anchor::apply(&mut builder, root, available)?;
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;

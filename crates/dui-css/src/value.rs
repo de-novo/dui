@@ -3263,6 +3263,8 @@ pub fn alignment_keyword(name: &str, value: &str) -> Option<&'static str> {
             Some("baseline")
         }
         ("align-self" | "justify-self", "auto") => Some("auto"),
+        // CSS Anchor Positioning 1 §3.3.1: center on the anchor of an anchored box.
+        ("align-self" | "justify-self", "anchor-center") => Some("anchorCenter"),
         ("justify-content" | "align-content", "start" | "flex-start") => Some("start"),
         ("justify-content" | "align-content", "end" | "flex-end") => Some("end"),
         ("justify-content" | "align-content", "center") => Some("center"),

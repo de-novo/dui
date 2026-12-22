@@ -16,8 +16,8 @@ mod simple;
 mod validate;
 
 pub use simple::{
-    SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle, SimpleValue, WILL_CHANGE,
-    layout_pending, layout_pending_style,
+    PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle,
+    SimpleValue, WILL_CHANGE, layout_pending, layout_pending_style,
 };
 
 /// Returns whether a typed style value is representable for a model property.
@@ -3280,6 +3280,22 @@ pub enum StyleProperty {
     /// CSS Overflow 5 scroll-marker-group: whether a scroll container gets a group of scroll
     /// markers before or after its content.
     ScrollMarkerGroup,
+    /// CSS Anchor Positioning 1 anchor-name: the names other boxes use to anchor to this box.
+    AnchorName,
+    /// CSS Anchor Positioning 1 anchor-scope: the anchor names, or all of them, that only
+    /// descendants of this box can find.
+    AnchorScope,
+    /// CSS Anchor Positioning 1 position-anchor: the default anchor of a positioned box.
+    /// `normal` is `auto` when `placementArea` is set and `none` otherwise.
+    PlacementAnchor,
+    /// CSS Anchor Positioning 1 position-area: the cells of the 3×3 grid around the default
+    /// anchor that become the containing block of a positioned box.
+    PlacementArea,
+    /// CSS Anchor Positioning 1 position-try-fallbacks: the placements tried in order when the
+    /// box overflows its containing block.
+    PlacementFallbacks,
+    /// CSS Anchor Positioning 1 position-try-order: which fallback is tried first.
+    PlacementFallbackOrder,
     /// How the element mixes with what is behind it: the CSS Compositing 2 blend modes and the
     /// Porter-Duff operators of native canvases.
     BlendMode,
@@ -4506,6 +4522,24 @@ pub enum LengthExpressionNode {
         preferred: Box<LengthExpressionNode>,
         max: Box<LengthExpressionNode>,
     },
+    /// CSS Anchor Positioning 1 §3.2 `anchor()` and §4.1 `anchor-size()`: an edge position or a
+    /// size of an anchor box, known only after in-flow layout.
+    Anchor {
+        /// `true` for `anchor-size()`.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        size: bool,
+        /// The anchor name; absent is the default anchor of `placementAnchor`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        name: Option<String>,
+        /// For `anchor()`: `top`, `right`, `bottom`, `left`, `center`, `start`, `end`,
+        /// `self-start`, `self-end`, `inside`, `outside`, or a percentage such as `50%`. For
+        /// `anchor-size()`: `width`, `height`, `block`, `inline`, `self-block`, `self-inline`,
+        /// or empty for the axis of the property.
+        side: String,
+        /// The value used when no acceptable anchor exists.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        fallback: Option<Box<LengthExpressionNode>>,
+    },
 }
 
 impl LengthExpressionNode {
@@ -4539,6 +4573,29 @@ impl LengthExpressionNode {
                 preferred.dimensions(visit);
                 max.dimensions(visit);
             }
+            Self::Anchor { fallback, .. } => {
+                if let Some(fallback) = fallback {
+                    fallback.dimensions(visit);
+                }
+            }
+        }
+    }
+
+    /// Whether the calculation reads an anchor box.
+    pub fn contains_anchor(&self) -> bool {
+        match self {
+            Self::Anchor { .. } => true,
+            Self::Dimension { .. } | Self::Number { .. } => false,
+            Self::Sum { terms: values }
+            | Self::Product { factors: values }
+            | Self::Min { values }
+            | Self::Max { values } => values.iter().any(Self::contains_anchor),
+            Self::Negate { value } | Self::Invert { value } => value.contains_anchor(),
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => min.contains_anchor() || preferred.contains_anchor() || max.contains_anchor(),
         }
     }
 
@@ -4549,6 +4606,34 @@ impl LengthExpressionNode {
         });
         found
     }
+}
+
+/// Whether `side` names an edge of `anchor()` (CSS Anchor Positioning 1 §3.2) or a size of
+/// `anchor-size()` (§4.1).
+pub fn anchor_side_valid(size: bool, side: &str) -> bool {
+    if size {
+        return matches!(
+            side,
+            "" | "width" | "height" | "block" | "inline" | "self-block" | "self-inline"
+        );
+    }
+    matches!(
+        side,
+        "top"
+            | "right"
+            | "bottom"
+            | "left"
+            | "center"
+            | "start"
+            | "end"
+            | "self-start"
+            | "self-end"
+            | "inside"
+            | "outside"
+    ) || side
+        .strip_suffix('%')
+        .and_then(|number| number.parse::<f64>().ok())
+        .is_some_and(f64::is_finite)
 }
 
 /// An additive schema-v1 feature a reader may or may not support. Base v1 documents use
@@ -4584,6 +4669,8 @@ pub enum ReaderFeature {
     GeneratedBoxes,
     ShadowRoot,
     DocumentAncestry,
+    /// `anchor()` and `anchor-size()` nodes in length expressions.
+    AnchorFunction,
 }
 
 /// Reader-declared support for additive schema-v1 features.
@@ -4711,6 +4798,7 @@ impl ReaderCapabilities {
             ReaderFeature::GeneratedBoxes,
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
+            ReaderFeature::AnchorFunction,
         ] {
             capabilities.features.insert(feature);
         }

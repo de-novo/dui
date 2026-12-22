@@ -294,7 +294,8 @@ fn percentage_and_length(raw: &str) -> Option<m::FillAxisPosition> {
                         | N::Invert { .. }
                         | N::Min { .. }
                         | N::Max { .. }
-                        | N::Clamp { .. } => {
+                        | N::Clamp { .. }
+                        | N::Anchor { .. } => {
                             if dimension.replace(node).is_some() {
                                 return None;
                             }
@@ -307,7 +308,8 @@ fn percentage_and_length(raw: &str) -> Option<m::FillAxisPosition> {
             | N::Invert { .. }
             | N::Min { .. }
             | N::Max { .. }
-            | N::Clamp { .. } => return None,
+            | N::Clamp { .. }
+            | N::Anchor { .. } => return None,
         }
         Some(())
     }

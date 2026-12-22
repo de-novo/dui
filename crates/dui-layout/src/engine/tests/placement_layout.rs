@@ -133,6 +133,8 @@ fn a_fixed_box_behind_a_relative_box_stays_unresolved() {
 }
 
 type Styles = Vec<(P, sm::StyleValue)>;
+/// x, y, width, height.
+type Rect4 = (f64, f64, f64, f64);
 
 fn block(id: &str, height: f64, style: Vec<(P, sm::StyleValue)>) -> sm::Element {
     let mut style = style;
@@ -401,4 +403,448 @@ fn box_by_id_in<'n>(node: &'n BoxNode, id: &str) -> &'n BoxNode {
         node.children.iter().find_map(|child| find(child, id))
     }
     find(node, id).unwrap_or_else(|| panic!("no box {id}"))
+}
+
+fn edge(name: Option<&str>, side: &str, fallback: Option<f64>) -> sm::LengthExpressionNode {
+    sm::LengthExpressionNode::Anchor {
+        size: false,
+        name: name.map(str::to_owned),
+        side: side.to_owned(),
+        fallback: fallback.map(|value| {
+            Box::new(sm::LengthExpressionNode::Dimension {
+                value,
+                unit: sm::LengthUnit::Px,
+            })
+        }),
+    }
+}
+
+fn expression(expression: sm::LengthExpressionNode) -> sm::StyleValue {
+    sm::StyleValue::LengthExpression { expression }
+}
+
+fn at(side: &str) -> sm::StyleValue {
+    expression(edge(None, side, None))
+}
+
+fn anchor_size(side: &str) -> sm::LengthExpressionNode {
+    sm::LengthExpressionNode::Anchor {
+        size: true,
+        name: None,
+        side: side.to_owned(),
+        fallback: None,
+    }
+}
+
+/// `.cb { position: relative; width: 400px; height: 300px; border: 2px solid }` holding
+/// `.an { position: absolute; left: 150px; top: 100px; width: 80px; height: 40px;
+/// anchor-name: --a }` with its own changes, then `#p { position: absolute;
+/// position-anchor: --a; width: 50px; height: 20px }` with its own.
+fn anchored(anchor: Styles, placed: Styles, words: Option<&str>) -> sm::Element {
+    let mut anchor_style = vec![
+        (P::Position, keyword("absolute")),
+        (P::Left, px(150.0)),
+        (P::Top, px(100.0)),
+        (P::Width, px(80.0)),
+        (P::Height, px(40.0)),
+        (P::AnchorName, keyword("--a")),
+    ];
+    anchor_style.extend(anchor);
+    let mut placed_style = vec![
+        (P::Position, keyword("absolute")),
+        (P::PlacementAnchor, keyword("--a")),
+    ];
+    if words.is_none() {
+        placed_style.extend([(P::Width, px(50.0)), (P::Height, px(20.0))]);
+    }
+    placed_style.extend(placed);
+    let content = words.map_or_else(Vec::new, |value| vec![text("p-text", value)]);
+    styled(
+        element(
+            "cb",
+            "div",
+            children(vec![
+                styled(element("an", "div", Vec::new()), anchor_style),
+                styled(element("p", "div", content), placed_style),
+            ]),
+        ),
+        vec![
+            (P::Position, keyword("relative")),
+            (P::Width, px(400.0)),
+            (P::Height, px(300.0)),
+            (P::BorderWidth, px(2.0)),
+            (P::BorderStyle, keyword("solid")),
+        ],
+    )
+}
+
+/// The placed box from the padding box of its containing block.
+fn placed_box(tree: &BoxTree) -> (f64, f64, f64, f64) {
+    let cb = box_by_id(tree, "cb");
+    let node = box_by_id(tree, "p");
+    (
+        node.x - cb.x - 2.0,
+        node.y - cb.y - 2.0,
+        node.width,
+        node.height,
+    )
+}
+
+#[test]
+fn a_placement_area_aligns_the_box_toward_its_anchor_as_chrome_does() {
+    // Chrome 159 rects, from the padding box of each containing block.
+    let cases: Vec<(&str, Styles, Styles, (f64, f64))> = vec![
+        (
+            "p1",
+            vec![],
+            vec![(P::PlacementArea, keyword("top span-all"))],
+            (165.0, 80.0),
+        ),
+        (
+            "p2",
+            vec![],
+            vec![(P::PlacementArea, keyword("bottom right"))],
+            (230.0, 140.0),
+        ),
+        (
+            "p3",
+            vec![],
+            vec![(P::PlacementArea, keyword("center center"))],
+            (165.0, 110.0),
+        ),
+        (
+            "p4",
+            vec![],
+            vec![(P::PlacementArea, keyword("span-bottom left"))],
+            (100.0, 100.0),
+        ),
+        (
+            "p5",
+            vec![],
+            vec![(P::PlacementArea, keyword("span-all right"))],
+            (230.0, 110.0),
+        ),
+        (
+            "p14",
+            vec![],
+            vec![
+                (P::PlacementArea, keyword("top span-all")),
+                (P::MarginTop, px(5.0)),
+                (P::MarginBottom, px(5.0)),
+                (P::MarginStart, px(5.0)),
+                (P::MarginEnd, px(5.0)),
+            ],
+            (165.0, 75.0),
+        ),
+        (
+            "p16",
+            vec![],
+            vec![(P::PlacementArea, keyword("block-end inline-start"))],
+            (100.0, 140.0),
+        ),
+        (
+            "p17",
+            vec![],
+            vec![
+                (P::PlacementArea, keyword("bottom span-all")),
+                (P::AlignSelf, keyword("start")),
+                (P::JustifySelf, keyword("end")),
+            ],
+            (350.0, 140.0),
+        ),
+        (
+            "p19",
+            vec![],
+            vec![
+                (P::PlacementArea, keyword("top span-all")),
+                (P::Top, px(3.0)),
+                (P::Right, px(3.0)),
+                (P::Bottom, px(3.0)),
+                (P::Left, px(3.0)),
+            ],
+            (165.0, 77.0),
+        ),
+        // r10: the box overflows its area and moves back into the containing block.
+        (
+            "r10",
+            vec![(P::Top, px(250.0))],
+            vec![(P::PlacementArea, keyword("bottom span-all"))],
+            (165.0, 280.0),
+        ),
+        // r11: without its default anchor the area has no effect.
+        (
+            "r11",
+            vec![],
+            vec![
+                (P::PlacementArea, keyword("top span-all")),
+                (P::PlacementAnchor, keyword("--zz")),
+            ],
+            (0.0, 0.0),
+        ),
+        // r12: a span of all tracks centers the box on the anchor and fits its width.
+        (
+            "r12",
+            vec![(P::Left, px(10.0))],
+            vec![
+                (P::PlacementArea, keyword("top span-all")),
+                (P::Width, px(100.0)),
+            ],
+            (0.0, 80.0),
+        ),
+    ];
+    for (name, anchor, placed, expected) in cases {
+        let tree = layout_test_tree(anchored(anchor, placed, None));
+        let (x, y, _, _) = placed_box(&tree);
+        assert_eq!((x, y), expected, "{name}");
+    }
+    // r13: stretch fills the whole area.
+    let tree = layout_test_tree(anchored(
+        vec![],
+        vec![
+            (P::PlacementArea, keyword("top span-all")),
+            (P::AlignSelf, keyword("stretch")),
+            (P::JustifySelf, keyword("stretch")),
+            (P::Width, keyword("auto")),
+            (P::Height, keyword("auto")),
+        ],
+        None,
+    ));
+    assert_eq!(placed_box(&tree), (0.0, 0.0, 400.0, 100.0));
+}
+
+#[test]
+fn an_automatic_size_fits_the_content_into_the_area() {
+    // q1: `top` centers the content box on the anchor above it. q2: `left` limits the
+    // width to the 150px area, which the long text fills.
+    let tree = layout_test_tree(anchored(
+        vec![],
+        vec![(P::PlacementArea, keyword("top span-all"))],
+        Some("Hello world text"),
+    ));
+    let (x, y, width, height) = placed_box(&tree);
+    assert!(width > 0.0 && width < 400.0, "{width}");
+    let near = |value: f64, expected: f64| (value - expected).abs() < 0.01;
+    assert!(
+        near(x + width / 2.0, 190.0) && near(y + height, 100.0),
+        "{x} {y}"
+    );
+    let tree = layout_test_tree(anchored(
+        vec![],
+        vec![(P::PlacementArea, keyword("span-all left"))],
+        Some("Hello world text that is long enough to wrap"),
+    ));
+    let (x, y, width, height) = placed_box(&tree);
+    assert!(near(x, 0.0) && near(width, 150.0), "{x} {width}");
+    assert!(near(y + height / 2.0, 120.0), "{y} {height}");
+}
+
+#[test]
+fn anchor_functions_resolve_against_the_anchor_box() {
+    let calc = |terms| expression(sm::LengthExpressionNode::Sum { terms });
+    let minus = |value| sm::LengthExpressionNode::Negate {
+        value: Box::new(sm::LengthExpressionNode::Dimension {
+            value,
+            unit: sm::LengthUnit::Px,
+        }),
+    };
+    let cases: Vec<(&str, Styles, Rect4)> = vec![
+        (
+            "p6",
+            vec![(P::Top, at("bottom")), (P::Left, at("right"))],
+            (230.0, 140.0, 50.0, 20.0),
+        ),
+        (
+            "p7",
+            vec![
+                (P::Top, calc(vec![edge(None, "top", None), minus(10.0)])),
+                (P::Right, at("left")),
+            ],
+            (100.0, 90.0, 50.0, 20.0),
+        ),
+        (
+            "p8",
+            vec![
+                (P::Width, expression(anchor_size("width"))),
+                (
+                    P::Height,
+                    expression(sm::LengthExpressionNode::Product {
+                        factors: vec![
+                            anchor_size("height"),
+                            sm::LengthExpressionNode::Invert {
+                                value: Box::new(sm::LengthExpressionNode::Number { value: 2.0 }),
+                            },
+                        ],
+                    }),
+                ),
+                (P::Top, at("bottom")),
+                (P::Left, at("left")),
+            ],
+            (150.0, 140.0, 80.0, 20.0),
+        ),
+        (
+            "p9",
+            vec![
+                (P::Top, at("bottom")),
+                (P::JustifySelf, keyword("anchorCenter")),
+            ],
+            (165.0, 140.0, 50.0, 20.0),
+        ),
+        (
+            "p13",
+            vec![
+                (P::Top, expression(edge(Some("--zz"), "bottom", Some(7.0)))),
+                (P::Left, expression(edge(Some("--zz"), "right", Some(9.0)))),
+            ],
+            (9.0, 7.0, 50.0, 20.0),
+        ),
+        (
+            "p15",
+            vec![(P::Top, at("50%")), (P::Left, at("center"))],
+            (190.0, 120.0, 50.0, 20.0),
+        ),
+    ];
+    for (name, placed, expected) in cases {
+        let tree = layout_test_tree(anchored(vec![], placed, None));
+        assert_eq!(placed_box(&tree), expected, "{name}");
+    }
+}
+
+#[test]
+fn fallbacks_are_tried_in_order_until_the_box_fits() {
+    let fallback = |area: &str, fallbacks: &str| {
+        vec![
+            (P::PlacementArea, keyword(area)),
+            (P::PlacementFallbacks, keyword(fallbacks)),
+        ]
+    };
+    let corner = || vec![(P::Top, px(10.0)), (P::Left, px(10.0))];
+    let low = || vec![(P::Top, px(200.0)), (P::Left, px(10.0))];
+    let cases: Vec<(&str, Styles, Styles, Rect4)> = vec![
+        (
+            "p10",
+            vec![(P::Top, px(10.0))],
+            fallback("top span-all", "flip-block"),
+            (165.0, 50.0, 50.0, 20.0),
+        ),
+        (
+            "p11",
+            corner(),
+            fallback(
+                "top left",
+                "flip-block, flip-inline, flip-block flip-inline",
+            ),
+            (90.0, 50.0, 50.0, 20.0),
+        ),
+        (
+            "p12",
+            vec![(P::Top, px(10.0))],
+            fallback("top span-all", "bottom span-all"),
+            (165.0, 50.0, 50.0, 20.0),
+        ),
+        // r1: no option fits, so the base placement moves into the containing block.
+        (
+            "r1",
+            corner(),
+            fallback("top left", "flip-block flip-start"),
+            (0.0, 0.0, 50.0, 20.0),
+        ),
+        // s1 and s2: the tactics apply in their written order; flip-start swaps the sizes.
+        (
+            "s1",
+            low(),
+            fallback("top left", "flip-block flip-start"),
+            (90.0, 150.0, 20.0, 50.0),
+        ),
+        (
+            "s2",
+            low(),
+            fallback("top left", "flip-start flip-block"),
+            (0.0, 180.0, 50.0, 20.0),
+        ),
+        (
+            "s4",
+            low(),
+            fallback("top left", "flip-x"),
+            (90.0, 180.0, 50.0, 20.0),
+        ),
+        (
+            "r5",
+            vec![(P::Top, px(10.0)), (P::Left, px(300.0))],
+            vec![
+                (P::Top, at("top")),
+                (P::Left, at("right")),
+                (P::PlacementFallbacks, keyword("flip-inline")),
+            ],
+            (250.0, 10.0, 50.0, 20.0),
+        ),
+        (
+            "r6",
+            vec![(P::Top, px(10.0)), (P::Left, px(300.0))],
+            vec![
+                (P::Top, at("top")),
+                (P::Left, at("right")),
+                (P::MarginStart, px(5.0)),
+                (P::PlacementFallbacks, keyword("flip-inline")),
+            ],
+            (245.0, 10.0, 50.0, 20.0),
+        ),
+        (
+            "s5",
+            vec![(P::Top, px(200.0)), (P::Left, px(300.0))],
+            vec![
+                (P::Top, at("top")),
+                (P::Left, at("right")),
+                (P::PlacementFallbacks, keyword("flip-start")),
+            ],
+            (300.0, 240.0, 20.0, 50.0),
+        ),
+    ];
+    for (name, anchor, placed, expected) in cases {
+        let tree = layout_test_tree(anchored(anchor, placed, None));
+        assert_eq!(placed_box(&tree), expected, "{name}");
+    }
+    // p18 and r3: `most-height` sorts the base placement with the fallbacks, so the taller
+    // area above wins even where the base fits (r3).
+    for (name, top, expected) in [("p18", 250.0, 230.0), ("r3", 200.0, 180.0)] {
+        let mut placed = fallback("bottom span-all", "flip-block");
+        placed.push((P::PlacementFallbackOrder, keyword("most-height")));
+        let tree = layout_test_tree(anchored(vec![(P::Top, px(top))], placed, None));
+        assert_eq!(placed_box(&tree).1, expected, "{name}");
+    }
+}
+
+#[test]
+fn right_to_left_writing_mirrors_the_inline_words() {
+    // s7 and s8: in a right-to-left containing block, inline-start is the right side.
+    let rtl = |placed: Styles| {
+        let mut root = anchored(vec![], placed, None);
+        root.style
+            .push(declaration(P::WritingDirection, keyword("rtl")));
+        root
+    };
+    let tree = layout_test_tree(rtl(vec![(
+        P::PlacementArea,
+        keyword("block-end inline-start"),
+    )]));
+    assert_eq!(placed_box(&tree).0, 230.0);
+    assert_eq!(placed_box(&tree).1, 140.0);
+    let tree = layout_test_tree(rtl(vec![(P::Top, at("start")), (P::Left, at("start"))]));
+    assert_eq!((placed_box(&tree).0, placed_box(&tree).1), (230.0, 100.0));
+}
+
+#[test]
+fn an_area_beside_an_anchor_outside_its_containing_block_is_reported() {
+    // r8: Chrome places the box at 450 370 against an anchor at 420 350, by a rule the
+    // specification does not state, so the box is reported instead of guessed.
+    let tree = layout_test_tree(anchored(
+        vec![(P::Top, px(350.0)), (P::Left, px(420.0))],
+        vec![(P::PlacementArea, keyword("bottom right"))],
+        None,
+    ));
+    assert!(
+        box_by_id(&tree, "p")
+            .unresolved
+            .iter()
+            .any(|entry| entry == anchor::ANCHOR_OUTSIDE)
+    );
 }

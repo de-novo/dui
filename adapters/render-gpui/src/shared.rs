@@ -1506,6 +1506,13 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "scrollMarginRight"
         | "scrollMarginBottom"
         | "scrollMarginLeft"
+        // dui-layout places anchored boxes against their anchors.
+        | "anchorName"
+        | "anchorScope"
+        | "placementAnchor"
+        | "placementArea"
+        | "placementFallbacks"
+        | "placementFallbackOrder"
         | "textMask"
         | "hyphenationCharacter"
         | "lineBreakStrictness"

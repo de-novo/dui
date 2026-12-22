@@ -2620,6 +2620,12 @@
         "scrollMarginBottom",
         "scrollMarginLeft",
         "scrollMarkerGroup",
+        "anchorName",
+        "anchorScope",
+        "placementAnchor",
+        "placementArea",
+        "placementFallbacks",
+        "placementFallbackOrder",
         "blendMode",
         "imageSampling",
         "imageOrientation",
@@ -2933,6 +2939,30 @@
               "$ref": "#/$defs/lengthExpressionNode"
             },
             "max": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "side"
+          ],
+          "properties": {
+            "kind": {
+              "const": "anchor"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^--"
+            },
+            "side": {
+              "type": "string"
+            },
+            "fallback": {
               "$ref": "#/$defs/lengthExpressionNode"
             }
           }

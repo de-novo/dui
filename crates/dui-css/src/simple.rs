@@ -272,6 +272,24 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::Set(&[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]]),
     ),
     row("will-change", P::WillChange, CssInput::With(will_change)),
+    row("anchor-name", P::AnchorName, CssInput::Same),
+    row("anchor-scope", P::AnchorScope, CssInput::Same),
+    row("position-anchor", P::PlacementAnchor, CssInput::Same),
+    row(
+        "position-area",
+        P::PlacementArea,
+        CssInput::With(placement_area),
+    ),
+    row(
+        "position-try-fallbacks",
+        P::PlacementFallbacks,
+        CssInput::With(placement_fallbacks),
+    ),
+    row(
+        "position-try-order",
+        P::PlacementFallbackOrder,
+        CssInput::Same,
+    ),
     row(
         "scroll-initial-target",
         P::InitialScrollTarget,
@@ -640,7 +658,10 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         return word_set(&lower, groups).map(|value| V::Keyword { value });
     }
     match shape {
-        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } => None,
+        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Sequence { .. } => {
+            None
+        }
+        SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,
@@ -685,6 +706,135 @@ fn word_set(lower: &str, groups: &[&[&str]]) -> Option<String> {
     }
     let words: Vec<&str> = chosen.into_iter().flatten().collect();
     (!words.is_empty()).then(|| words.join(" "))
+}
+
+/// `<dashed-ident>#` or one `<dashed-ident>`. Names are case-sensitive (CSS Values 4 §4.2).
+fn names(raw: &str, list: bool) -> Option<V> {
+    let names: Vec<&str> = raw.split(',').map(str::trim).collect();
+    if (!list && names.len() != 1) || names.iter().any(|name| !name.starts_with("--")) {
+        return None;
+    }
+    words(names.join(", "))
+}
+
+/// CSS Anchor Positioning 1 §3.1 `<position-area>`, as the vertical then the horizontal
+/// word, or the block then the inline word. One word spans the whole other axis, or repeats
+/// when its own axis is ambiguous; generic `start`/`end` words name the block axis first. The
+/// `x-*`, `y-*` and `self-*` words depend on the writing mode of the containing block and stay
+/// unresolved.
+fn area(lower: &str) -> Option<String> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        Vertical,
+        Horizontal,
+        Block,
+        Inline,
+        Generic,
+        Either,
+    }
+    let kind = |word: &str| {
+        Some(match word {
+            "top" | "bottom" | "span-top" | "span-bottom" => Kind::Vertical,
+            "left" | "right" | "span-left" | "span-right" => Kind::Horizontal,
+            "block-start" | "block-end" | "span-block-start" | "span-block-end" => Kind::Block,
+            "inline-start" | "inline-end" | "span-inline-start" | "span-inline-end" => Kind::Inline,
+            "start" | "end" | "span-start" | "span-end" => Kind::Generic,
+            "center" | "span-all" => Kind::Either,
+            _ => return None,
+        })
+    };
+    let logical = |word: &str, axis: &str| match word.strip_prefix("span-") {
+        Some(edge) => format!("span-{axis}-{edge}"),
+        None => format!("{axis}-{word}"),
+    };
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let pair = match parts.as_slice() {
+        [word] => match kind(word)? {
+            Kind::Vertical | Kind::Block => (word.to_string(), "span-all".to_string()),
+            Kind::Horizontal | Kind::Inline => ("span-all".to_string(), word.to_string()),
+            Kind::Generic => (logical(word, "block"), logical(word, "inline")),
+            Kind::Either => (word.to_string(), word.to_string()),
+        },
+        [first, second] => {
+            let (a, b) = (kind(first)?, kind(second)?);
+            let row = |kind: Kind| matches!(kind, Kind::Vertical | Kind::Block);
+            let column = |kind: Kind| matches!(kind, Kind::Horizontal | Kind::Inline);
+            let physical = |kind: Kind| matches!(kind, Kind::Vertical | Kind::Horizontal);
+            let logical_word = |kind: Kind| matches!(kind, Kind::Block | Kind::Inline);
+            let generic = |kind: Kind| matches!(kind, Kind::Generic | Kind::Either);
+            if a == Kind::Generic || b == Kind::Generic {
+                if !generic(a) || !generic(b) {
+                    return None;
+                }
+                let side = |word: &str, kind: Kind, axis: &str| {
+                    if kind == Kind::Generic {
+                        logical(word, axis)
+                    } else {
+                        word.to_string()
+                    }
+                };
+                (side(first, a, "block"), side(second, b, "inline"))
+            } else if (physical(a) && logical_word(b)) || (logical_word(a) && physical(b)) {
+                return None;
+            } else if (row(a) || a == Kind::Either) && !row(b) {
+                (first.to_string(), second.to_string())
+            } else if (row(b) && !row(a)) || (column(a) && b == Kind::Either) {
+                (second.to_string(), first.to_string())
+            } else {
+                return None;
+            }
+        }
+        _ => return None,
+    };
+    Some(format!("{} {}", pair.0, pair.1))
+}
+
+fn placement_area(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return words(lower);
+    }
+    words(area(&lower)?)
+}
+
+/// CSS Anchor Positioning 1 §5.1 `none | [ [ <dashed-ident> || <try-tactic> ] |
+/// <position-area> ]#`. Names of `@position-try` rules stay unresolved: the model has no such
+/// rules.
+fn placement_fallbacks(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return words(lower);
+    }
+    let mut entries = Vec::new();
+    for entry in lower.split(',').map(str::trim) {
+        let tactics = entry
+            .split_ascii_whitespace()
+            .all(|word| word.starts_with("flip-"));
+        entries.push(if tactics {
+            // `||` takes each tactic once, in any order; the order is kept.
+            let words: Vec<&str> = entry.split_ascii_whitespace().collect();
+            let known = [
+                "flip-block",
+                "flip-inline",
+                "flip-start",
+                "flip-x",
+                "flip-y",
+            ];
+            if words.is_empty()
+                || words.iter().any(|word| !known.contains(word))
+                || words
+                    .iter()
+                    .enumerate()
+                    .any(|(index, word)| words[..index].contains(word))
+            {
+                return None;
+            }
+            words.join(" ")
+        } else {
+            area(entry)?
+        });
+    }
+    words(entries.join(", "))
 }
 
 fn words(value: String) -> Option<V> {
@@ -1075,6 +1225,80 @@ mod tests {
 
     fn value(css: &str, raw: &str) -> V {
         crate::cascade::typed_value(css, raw)
+    }
+
+    /// The values Chrome 159 accepts and rejects in `CSS.supports`.
+    #[test]
+    fn anchor_placement_values_keep_their_grid_cells_and_names() {
+        for (css, raw, expected) in [
+            ("anchor-name", "--a, --B", "--a, --B"),
+            ("anchor-name", "none", "none"),
+            ("anchor-scope", "all", "all"),
+            ("anchor-scope", "--a,--b", "--a, --b"),
+            ("position-anchor", "--Tip", "--Tip"),
+            ("position-anchor", "normal", "normal"),
+            ("position-area", "top", "top span-all"),
+            ("position-area", "left", "span-all left"),
+            ("position-area", "left top", "top left"),
+            ("position-area", "center top", "top center"),
+            ("position-area", "left center", "center left"),
+            ("position-area", "center", "center center"),
+            ("position-area", "span-all", "span-all span-all"),
+            ("position-area", "start", "block-start inline-start"),
+            (
+                "position-area",
+                "span-start end",
+                "span-block-start inline-end",
+            ),
+            (
+                "position-area",
+                "inline-end block-start",
+                "block-start inline-end",
+            ),
+            ("position-area", "center span-all", "center span-all"),
+            (
+                "position-try-fallbacks",
+                "flip-block, flip-inline flip-block",
+                "flip-block, flip-inline flip-block",
+            ),
+            (
+                "position-try-fallbacks",
+                "top, left bottom",
+                "top span-all, bottom left",
+            ),
+            ("position-try-fallbacks", "flip-x", "flip-x"),
+            ("position-try-fallbacks", "none", "none"),
+            ("position-try-order", "most-width", "most-width"),
+        ] {
+            assert_eq!(value(css, raw), keyword(expected), "{css}: {raw}");
+        }
+        for (css, raw) in [
+            ("position-anchor", "--a, --b"),
+            ("anchor-name", "a"),
+            ("position-area", "top inline-start"),
+            ("position-area", "top bottom"),
+            ("position-area", "start left"),
+            // Valid CSS whose axes depend on the writing mode of the containing block.
+            ("position-area", "x-start"),
+            ("position-try-fallbacks", "flip-start top"),
+            ("position-try-fallbacks", "flip-block flip-block"),
+            // `@position-try` rules are not in the model.
+            ("position-try-fallbacks", "--t flip-block"),
+        ] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw} {:?}",
+                value(css, raw)
+            );
+        }
+        assert_eq!(
+            value("align-self", "anchor-center"),
+            keyword("anchorCenter")
+        );
+        assert_eq!(
+            value("justify-self", "anchor-center"),
+            keyword("anchorCenter")
+        );
     }
 
     #[test]

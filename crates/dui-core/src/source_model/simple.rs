@@ -41,6 +41,18 @@ pub enum SimpleValue {
     /// One of the listed keywords, or a text in double quotes. The quotes keep a text such
     /// as `"none"` apart from the keyword.
     Text(&'static [&'static str]),
+    /// One of the listed keywords, or author-chosen names that each start with `--`. With
+    /// `list`, several names may be separated by `, `.
+    Names {
+        keywords: &'static [&'static str],
+        list: bool,
+    },
+    /// One of the `single` keywords, or entries separated by `, `. Each entry matches one of
+    /// the `entries` group sets as [`SimpleValue::Groups`] does.
+    Sequence {
+        single: &'static [&'static str],
+        entries: &'static [&'static [&'static [&'static str]]],
+    },
 }
 
 /// The value a simple style has when no source sets it.
@@ -77,7 +89,11 @@ impl SimpleValue {
             | SimpleValue::Number { keywords, .. }
             | SimpleValue::Length { keywords, .. }
             | SimpleValue::Text(keywords)
+            | SimpleValue::Names { keywords, .. }
             | SimpleValue::Groups {
+                single: keywords, ..
+            }
+            | SimpleValue::Sequence {
                 single: keywords, ..
             } => keywords,
         }
@@ -89,6 +105,20 @@ fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
     value
         .split(' ')
         .all(|word| groups.any(|group| group.contains(&word)))
+}
+
+fn accepts_names(value: &str, list: bool) -> bool {
+    let mut names = value.split(", ");
+    let valid = |name: &str| {
+        name.strip_prefix("--").is_some_and(|rest| {
+            !rest.is_empty()
+                && rest
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || !c.is_ascii())
+        })
+    };
+    let first = names.next().is_some_and(valid);
+    first && (list || names.next().is_none()) && names.all(valid) && value.len() <= MAX_TEXT_BYTES
 }
 
 fn accepts_text(value: &str) -> bool {
@@ -130,6 +160,11 @@ impl SimpleStyle {
                 || match self.value {
                     SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
                     SimpleValue::Text(_) => accepts_text(value),
+                    SimpleValue::Names { list, .. } => accepts_names(value, list),
+                    SimpleValue::Sequence { entries, .. } => value.split(", ").all(|entry| {
+                        !entry.is_empty()
+                            && entries.iter().any(|groups| accepts_groups(entry, groups))
+                    }),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -137,7 +172,11 @@ impl SimpleStyle {
                 };
         }
         match self.value {
-            SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Text(_) => false,
+            SimpleValue::Keywords(_)
+            | SimpleValue::Groups { .. }
+            | SimpleValue::Text(_)
+            | SimpleValue::Names { .. }
+            | SimpleValue::Sequence { .. } => false,
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
                 min, max, integer, ..
@@ -237,6 +276,12 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::ScrollMarginRight
                 | P::ScrollMarginBottom
                 | P::ScrollMarginLeft
+                | P::AnchorName
+                | P::AnchorScope
+                | P::PlacementAnchor
+                | P::PlacementArea
+                | P::PlacementFallbacks
+                | P::PlacementFallbackOrder
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
                 | P::TextMask
@@ -507,6 +552,19 @@ simple_styles! {
     ScrollMarginLeft, "scrollMarginLeft", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
     ScrollMarkerGroup, "scrollMarkerGroup", false, true, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "before", "after"]);
+    AnchorName, "anchorName", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Names { keywords: &["none"], list: true };
+    AnchorScope, "anchorScope", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Names { keywords: &["none", "all"], list: true };
+    PlacementAnchor, "placementAnchor", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Names { keywords: &["normal", "none", "auto"], list: false };
+    PlacementArea, "placementArea", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Sequence { single: &["none"], entries: &[PLACEMENT_AREA] };
+    PlacementFallbacks, "placementFallbacks", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Sequence { single: &["none"], entries: &[PLACEMENT_TACTICS, PLACEMENT_AREA] };
+    PlacementFallbackOrder, "placementFallbackOrder", false, true,
+        SimpleInitial::Keyword("normal"), SimpleValue::Keywords(&["normal", "most-width",
+        "most-height", "most-block-size", "most-inline-size"]);
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
@@ -714,6 +772,50 @@ pub const WILL_CHANGE: &[&[&str]] = &[
     &["mask"],
     &["z-index"],
 ];
+
+/// A `placementArea` cell span: the vertical, then the horizontal track words of CSS Anchor
+/// Positioning 1 §3.1, or the block, then the inline words. Each word picks the start, center or
+/// end track of its axis or spans two or all three. Physical and logical words do not mix.
+pub const PLACEMENT_AREA: &[&[&str]] = &[
+    &[
+        "top",
+        "center",
+        "bottom",
+        "span-top",
+        "span-bottom",
+        "span-all",
+        "block-start",
+        "block-end",
+        "span-block-start",
+        "span-block-end",
+    ],
+    &[
+        "left",
+        "center",
+        "right",
+        "span-left",
+        "span-right",
+        "span-all",
+        "inline-start",
+        "inline-end",
+        "span-inline-start",
+        "span-inline-end",
+    ],
+];
+
+/// The CSS Anchor Positioning 1 §5.1 try tactics: mirror the block axis, the inline axis, swap
+/// the axes, mirror the horizontal or the vertical axis.
+const TACTICS: &[&str] = &[
+    "flip-block",
+    "flip-inline",
+    "flip-start",
+    "flip-x",
+    "flip-y",
+];
+
+/// The try tactics of one `placementFallbacks` entry. They apply in the written order, which
+/// matters once `flip-start` swaps the axes (measured in Chrome 159).
+pub const PLACEMENT_TACTICS: &[&[&str]] = &[TACTICS, TACTICS, TACTICS, TACTICS, TACTICS];
 
 /// The horizontal, then vertical alignment of `initialScrollPosition`.
 const SCROLL_POSITIONS: &[&str] = &[

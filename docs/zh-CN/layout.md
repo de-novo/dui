@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-22：英文版 §5 新增了锚点定位（`anchor()`、`anchor-size()`、`placementArea`、`anchorCenter`、`placementFallbacks`）的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了静止画面的初始滚动位置（`scrollOffset`、`scrollShift`）以及该位置下 sticky 盒的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了决定定位盒包含块的共用函数（`containsPositioned`）以及放在祖先内的 `fixed` 盒的说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 重写了表格说明：单元格合并、间距、列宽分配、行高、垂直对齐、合并边框（`collapsedBorders`）、标题（`decorationArea`）以及缺失表格盒的补充。本译文尚未同步。

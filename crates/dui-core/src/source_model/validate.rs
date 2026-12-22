@@ -1194,6 +1194,22 @@ impl<'a> Check<'a> {
                 self.length_expression(&format!("{pointer}/preferred"), preferred);
                 self.length_expression(&format!("{pointer}/max"), max);
             }
+            Node::Anchor {
+                size,
+                name,
+                side,
+                fallback,
+            } => {
+                if name.as_ref().is_some_and(|name| !name.starts_with("--")) {
+                    self.error(format!("{pointer}/name"), "must be a dashed identifier");
+                }
+                if !super::anchor_side_valid(*size, side) {
+                    self.error(format!("{pointer}/side"), format!("unknown side {side:?}"));
+                }
+                if let Some(fallback) = fallback {
+                    self.length_expression(&format!("{pointer}/fallback"), fallback);
+                }
+            }
         }
     }
 
@@ -4717,6 +4733,12 @@ impl FeatureScan {
                 self.length_expression(&format!("{pointer}/preferred"), preferred);
                 self.length_expression(&format!("{pointer}/max"), max);
             }
+            Node::Anchor { fallback, .. } => {
+                self.mark(ReaderFeature::AnchorFunction, pointer);
+                if let Some(fallback) = fallback {
+                    self.length_expression(&format!("{pointer}/fallback"), fallback);
+                }
+            }
         }
     }
 
@@ -5752,7 +5774,15 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             false,
-            Some(&["auto", "start", "center", "end", "stretch", "baseline"]),
+            Some(&[
+                "auto",
+                "start",
+                "center",
+                "end",
+                "stretch",
+                "baseline",
+                "anchorCenter",
+            ]),
         ),
         P::AlignContent => (
             false,

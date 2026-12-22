@@ -7345,6 +7345,23 @@ fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
             length_expression_css_text(preferred),
             length_expression_css_text(max)
         ),
+        Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        } => {
+            let mut arguments: Vec<String> = name.iter().cloned().collect();
+            if !side.is_empty() {
+                arguments.push(side.clone());
+            }
+            let mut text = arguments.join(" ");
+            if let Some(fallback) = fallback {
+                text = format!("{text}, {}", length_expression_css_text(fallback));
+            }
+            let function = if *size { "anchor-size" } else { "anchor" };
+            format!("{function}({text})")
+        }
     }
 }
 
@@ -15943,6 +15960,9 @@ fn inherited_math_value(
                 length_power: min.length_power,
             }))
         }
+        Node::Anchor { .. } => {
+            Err("Cannot resolve inherited border-spacing from an anchor box".into())
+        }
     }
 }
 
@@ -16422,6 +16442,8 @@ fn eval_computed_math(
                 max: Box::new(max_node),
             })
         }
+        // An anchor is known only after in-flow layout, so the calculation stays symbolic.
+        Node::Anchor { .. } => ComputedMath::Symbolic(node.clone()),
     }
 }
 

@@ -194,6 +194,10 @@ const OTHER: &[(&str, &[&str])] = &[
             "scroll-margin-left",
         ],
     ),
+    (
+        "position-try",
+        &["position-try-order", "position-try-fallbacks"],
+    ),
     ("font-synthesis", FONT_SYNTHESIS),
     ("text-box", &["text-box-trim", "text-box-edge"]),
     (
@@ -316,6 +320,32 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
                 _ => return None,
             };
             Some(all(&[a, b, c, d]))
+        }
+        // CSS Anchor Positioning 1 §5.4: `<'position-try-order'>? <'position-try-fallbacks'>`.
+        "position-try" => {
+            let value = value.trim();
+            let (order, fallbacks) = match value.split_once(char::is_whitespace) {
+                Some((first, rest))
+                    if matches!(
+                        first.to_ascii_lowercase().as_str(),
+                        "normal"
+                            | "most-width"
+                            | "most-height"
+                            | "most-block-size"
+                            | "most-inline-size"
+                    ) =>
+                {
+                    (Some(first.to_owned()), rest.trim())
+                }
+                Some(_) | None => (None, value),
+            };
+            Some(
+                targets
+                    .iter()
+                    .copied()
+                    .zip([order, Some(fallbacks.to_owned())])
+                    .collect(),
+            )
         }
         "font-synthesis" => font_synthesis(targets, &words),
         // CSS Inline 3 §5.3: a value without a trim trims both edges.
@@ -482,6 +512,20 @@ mod tests {
             "corner-bottom-left-shape: bevel"
         );
         assert!(expand("font-synthesis", "style oblique-only").is_none());
+        assert_eq!(
+            parts("position-try", "most-width flip-block, top"),
+            [
+                "position-try-order: most-width",
+                "position-try-fallbacks: flip-block, top"
+            ]
+        );
+        assert_eq!(
+            parts("position-try", "flip-inline"),
+            [
+                "position-try-order: initial",
+                "position-try-fallbacks: flip-inline"
+            ]
+        );
         assert_eq!(
             parts("corner-inline-start-shape", "bevel scoop"),
             [
