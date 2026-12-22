@@ -701,6 +701,8 @@ enum FlowChild<'n> {
     /// An absolutely positioned or fixed box. It takes no part in the flow, so the inline
     /// content on both sides of it still shares one line (CSS 2.1 §9.3.1).
     OutOfFlow(FlowInlineNode<'n>),
+    /// `display: none`: it keeps a record without a size and leaves the line around it whole.
+    Hidden(FlowInlineNode<'n>),
     Block {
         node: &'n sm::Node,
         inherited: ComputedStyle,
@@ -4352,6 +4354,11 @@ fn display_contents_flattens_tag(tag: &str) -> bool {
     )
 }
 
+/// An element whose box is replaced by its children in the surrounding formatting context.
+fn boxless(element: &sm::Element, display: &str) -> bool {
+    display == "contents" && display_contents_flattens_tag(&element.tag)
+}
+
 /// Whether a child of a display-contents element can be hoisted without joining the
 /// surrounding inline formatting context. Block-level and out-of-flow boxes keep the same
 /// ordering and containing-block behavior when they become siblings of the contents element.
@@ -4448,6 +4455,9 @@ fn inline_subtree_node_has_block(
             let (child_style, display) = element_inline_display(child, inherited, env);
             if display == "none" {
                 return false;
+            }
+            if boxless(child, &display) {
+                return inline_subtree_has_block(child, &child_style, env);
             }
             if inline_display(&display) {
                 !atomic_inline_display(&display)
@@ -4568,6 +4578,12 @@ fn escaping_out_of_flow<'n>(
             if display == "none" {
                 return;
             }
+            if boxless(element, &display) {
+                for child in element.visual_children() {
+                    escaping_out_of_flow(child, &style, env, out);
+                }
+                return;
+            }
             match keyword(&style.values, sm::StyleProperty::Position) {
                 Some("absolute" | "fixed") => {
                     out.push(FlowInlineNode {
@@ -4618,6 +4634,12 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
                 return false;
             }
             let (style, display) = element_inline_display(element, inherited, env);
+            if boxless(element, &display) {
+                return element
+                    .visual_children()
+                    .iter()
+                    .all(|child| inline_level(child, &style, env));
+            }
             inline_display(&display)
                 && (display != "inline" || !inline_subtree_has_block(element, &style, env))
         }
@@ -4692,7 +4714,23 @@ fn split_flow_node<'n>(
                 keyword(&style.values, sm::StyleProperty::Position),
                 Some("absolute" | "fixed")
             );
-            if out_of_flow && display != "none" {
+            if boxless(element, &display)
+                && !element
+                    .visual_children()
+                    .iter()
+                    .all(|child| contents_child_hoists_as_independent_box(child, &style, env))
+            {
+                for child in element.visual_children() {
+                    split_flow_node(child, &style, env, out);
+                }
+                return;
+            }
+            if display == "none" {
+                out.push(FlowChild::Hidden(FlowInlineNode {
+                    node,
+                    inherited: inherited.clone(),
+                }));
+            } else if out_of_flow {
                 out.push(FlowChild::OutOfFlow(FlowInlineNode {
                     node,
                     inherited: inherited.clone(),
@@ -6922,6 +6960,23 @@ fn inline_content_for_parts(
                 sm::Node::Element(element) => {
                     let mut style = compute_element_style(element, inherited, env);
                     let element_env = apply_element_zoom(&mut style, env);
+                    let display = keyword(&style.values, sm::StyleProperty::Display)
+                        .unwrap_or_else(|| default_display(&element.tag));
+                    if boxless(element, display) {
+                        append_chars(
+                            element.visual_children(),
+                            &style,
+                            element_env,
+                            &mut InlineCharState {
+                                items,
+                                chars,
+                                measurer,
+                            },
+                            containing_item,
+                            direct_child_of_item,
+                        );
+                        continue;
+                    }
                     let position = keyword(&style.values, sm::StyleProperty::Position);
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
                         if position == Some("absolute")
@@ -7994,6 +8049,12 @@ fn inline_node_has_content(
                 return true;
             }
             let (style, display) = element_inline_display(element, inherited, env);
+            if boxless(element, &display) {
+                return element
+                    .visual_children()
+                    .iter()
+                    .any(|child| inline_node_has_content(child, &style, env));
+            }
             if !inline_display(&display)
                 || matches!(
                     keyword(&style.values, sm::StyleProperty::Position),
@@ -8041,8 +8102,9 @@ fn flow_starts_with_inline_content(
         }
         let mut pieces = Vec::new();
         split_flow_node(child, inherited, env, &mut pieces);
-        if let Some(piece) = pieces.into_iter().next() {
+        for piece in pieces {
             return match piece {
+                FlowChild::Hidden(_) => continue,
                 FlowChild::Inline(part) => inline_node_has_content(part.node, &part.inherited, env),
                 FlowChild::OutOfFlow(_) | FlowChild::Block { .. } => false,
             };
@@ -8441,21 +8503,6 @@ impl<'a> Builder<'a> {
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
             collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
-        if display == "block"
-            && self.child_item_context == ItemContext::Flow
-            && style.values.get(&sm::StyleProperty::Width).is_none_or(
-                |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
-            )
-            && intrinsic.is_none()
-            && physical_float_side(style).is_none()
-            // An out-of-flow box shrinks to its content or fills the space between its insets.
-            && !matches!(
-                keyword(&style.values, sm::StyleProperty::Position),
-                Some("absolute" | "fixed")
-            )
-        {
-            taffy_style.size.width = Dimension::percent(1.0);
-        }
         let flex_text_item = matches!(display, "flex" | "inline-flex");
         let direction = keyword(&style.values, sm::StyleProperty::Direction);
         let flex_row = !matches!(direction, Some("column" | "column-reverse"));
@@ -8723,7 +8770,11 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         match node {
             sm::Node::Text(text) => {
-                let style = inherited_only(inherited);
+                let mut style = inherited_only(inherited);
+                // A `display: contents` parent has no box, but its text keeps one.
+                if keyword(&style.values, sm::StyleProperty::Display) == Some("contents") {
+                    style.values.remove(&sm::StyleProperty::Display);
+                }
                 let content = text
                     .parts
                     .iter()
@@ -9307,6 +9358,9 @@ impl<'a> Builder<'a> {
                     FlowChild::OutOfFlow(part) => {
                         let after_content = inline_run_has_content(&inline_run, self.env);
                         children.extend(self.build_out_of_flow(&part, after_content));
+                    }
+                    FlowChild::Hidden(part) => {
+                        children.extend(self.build_node(part.node, &part.inherited, None));
                     }
                     FlowChild::Block {
                         node,
@@ -11373,10 +11427,10 @@ fn only_inline_content_in_flow(
             .is_some_and(|record| record.kind == "anonymous-block")
         {
             lines += 1;
-        } else if !tree
-            .style(*child)
-            .is_ok_and(|style| matches!(style.position, Position::Absolute | Position::Fixed))
-        {
+        } else if !tree.style(*child).is_ok_and(|style| {
+            style.display == Display::None
+                || matches!(style.position, Position::Absolute | Position::Fixed)
+        }) {
             return false;
         }
     }
@@ -11695,7 +11749,28 @@ fn absolute_box(
     if let Some(marker) = &record.list_marker {
         finish_list_marker_box(&mut out, marker);
     }
+    let not_displayed = tree
+        .style(record.taffy)
+        .is_ok_and(|style| style.display == Display::None);
+    if not_displayed {
+        hide_box_content(&mut out);
+    }
     out
+}
+
+/// Nothing inside a `display: none` box is drawn or has a size.
+fn hide_box_content(node: &mut BoxNode) {
+    node.text_lines.clear();
+    node.block_ellipsis = None;
+    node.inline_ellipses.clear();
+    node.inline_fragments.clear();
+    for child in &mut node.children {
+        (child.x, child.y) = (node.x, node.y);
+        (child.width, child.height) = (0.0, 0.0);
+        child.border = EdgeSizes::default();
+        child.padding = EdgeSizes::default();
+        hide_box_content(child);
+    }
 }
 
 fn measure_block_cell(
@@ -18919,6 +18994,116 @@ mod tests {
         );
         assert!((first.width - 20.0).abs() < 0.001, "{first:?}");
         assert!((second.width - 30.0).abs() < 0.001, "{second:?}");
+    }
+
+    #[test]
+    fn undisplayed_and_contents_flex_children_place_their_text() {
+        let child = |id: &str, display: &str| {
+            let words = text(&format!("{id}-text"), id);
+            sm::Node::Element(displayed(element(id, "span", vec![words]), display))
+        };
+        for display in ["flex", "grid", "block"] {
+            let root = displayed(
+                element(
+                    "root",
+                    "div",
+                    vec![
+                        child("one", "block"),
+                        child("off", "none"),
+                        child("two", "contents"),
+                    ],
+                ),
+                display,
+            );
+            let tree = layout_test_tree(root);
+            let mut boxes = Vec::new();
+            flatten_boxes(&tree.root, &mut boxes);
+            let drawn = |word: &str| {
+                boxes
+                    .iter()
+                    .filter(|node| node.text_lines.iter().any(|line| line.text == word))
+                    .collect::<Vec<_>>()
+            };
+            assert!(drawn("off").is_empty(), "{display}: {tree:#?}");
+            let two = drawn("two");
+            assert_eq!(two.len(), 1, "{display}: {tree:#?}");
+            assert!(
+                two[0].width > 0.0 && two[0].height > 0.0,
+                "{display}: {tree:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn contents_children_stay_on_the_line_around_them() {
+        let inner = displayed(element("inner", "b", vec![text("t2", "two ")]), "contents");
+        let outer = element("outer", "span", vec![sm::Node::Element(inner)]);
+        let last = displayed(
+            element("last", "div", vec![text("t3", "three")]),
+            "contents",
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                text("t1", "one "),
+                sm::Node::Element(outer),
+                sm::Node::Element(last),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let lines = &tree.root.text_lines;
+        let texts = lines
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(texts, ["one ", "two ", "three"], "{tree:#?}");
+        assert!(lines.iter().all(|line| line.line == 0), "{tree:#?}");
+        assert!(
+            lines[2].x > lines[1].x && lines[1].x > lines[0].x,
+            "{tree:#?}"
+        );
+    }
+
+    #[test]
+    fn undisplayed_child_leaves_the_line_around_it_whole() {
+        let hidden = displayed(element("off", "span", vec![text("t2", "off")]), "none");
+        let root = element(
+            "root",
+            "div",
+            vec![
+                text("t1", "one "),
+                sm::Node::Element(hidden),
+                text("t3", "two"),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let texts = tree.root.text_lines.iter();
+        let texts = texts.map(|line| (line.line, line.text.as_str()));
+        assert_eq!(
+            texts.collect::<Vec<_>>(),
+            [(0, "one "), (0, "two")],
+            "{tree:#?}"
+        );
+        let off = box_by_id(&tree, "off");
+        assert_eq!((off.width, off.height), (0.0, 0.0));
+    }
+
+    #[test]
+    fn block_text_child_keeps_its_padding_inside_the_container() {
+        let mut child = element("child", "div", vec![text("words", "words")]);
+        child.style.extend([
+            declaration(sm::StyleProperty::PaddingStart, px(6.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(6.0)),
+            declaration(sm::StyleProperty::MarginStart, px(10.0)),
+            declaration(sm::StyleProperty::BoxSizing, keyword("content-box")),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(child)]));
+        let child = box_by_id(&tree, "child");
+        assert!(
+            (child.x + child.width - tree.root.width).abs() < 0.001,
+            "{tree:#?}"
+        );
     }
 
     #[test]
