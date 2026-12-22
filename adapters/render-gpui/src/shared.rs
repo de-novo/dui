@@ -3390,8 +3390,9 @@ impl SharedPainter<'_> {
             }
             _ => None,
         };
+        let fonts = runs.iter().map(|run| run.font.clone()).collect::<Vec<_>>();
         crate::glyph_paint::fill_and_stroke(
-            &line,
+            (&line, &fonts),
             (origin, ascent + descent),
             paint(fill),
             stroke.map(|stroke| (stroke, crate::effects::stroke_first(owner))),

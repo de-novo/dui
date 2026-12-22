@@ -32,6 +32,7 @@ mod effect_limits;
 mod effects;
 mod emphasis;
 mod fill_layers;
+mod glyph_outline;
 mod glyph_paint;
 pub mod glyph_smoothing;
 mod gradient;
@@ -4181,6 +4182,38 @@ pub fn set_svg_fallback(bytes: &[u8]) {
     SVG_FALLBACK.get_or_init(|| bytes.to_vec());
 }
 
+/// The fonts that drawings are drawn with: the bundled ones, then the platform's own, with
+/// the generic families named as the box painter's text names them.
+pub(crate) fn svg_fonts() -> std::sync::Arc<usvg::fontdb::Database> {
+    static FONTS: std::sync::OnceLock<std::sync::Arc<usvg::fontdb::Database>> =
+        std::sync::OnceLock::new();
+    FONTS
+        .get_or_init(|| {
+            let mut db = usvg::fontdb::Database::new();
+            db.load_font_data(damascene_fonts_roboto::ROBOTO_REGULAR.to_vec());
+            #[cfg(target_family = "wasm")]
+            if let Some(bytes) = SVG_FALLBACK.get() {
+                db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
+                    bytes.as_slice(),
+                )));
+            }
+            #[cfg(not(target_family = "wasm"))]
+            db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
+                &include_bytes!("../fonts/DroidSansFallback.ttf")[..],
+            )));
+            // The platform's own fonts, which the box painter's text uses too, give
+            // the glyphs of scripts the bundled fonts lack.
+            #[cfg(not(target_family = "wasm"))]
+            db.load_system_fonts();
+            // Generic families name the fonts the box painter's text uses for them.
+            db.set_serif_family(shared::generic_family("serif"));
+            db.set_sans_serif_family(shared::generic_family("sans-serif"));
+            db.set_monospace_family(shared::generic_family("monospace"));
+            std::sync::Arc::new(db)
+        })
+        .clone()
+}
+
 fn svg_options(svg: &str) -> usvg::Options<'static> {
     let mut options = usvg::Options {
         image_href_resolver: usvg::ImageHrefResolver {
@@ -4190,33 +4223,7 @@ fn svg_options(svg: &str) -> usvg::Options<'static> {
         ..Default::default()
     };
     if svg.contains("<text") {
-        static FONTS: std::sync::OnceLock<std::sync::Arc<usvg::fontdb::Database>> =
-            std::sync::OnceLock::new();
-        options.fontdb = FONTS
-            .get_or_init(|| {
-                let mut db = usvg::fontdb::Database::new();
-                db.load_font_data(damascene_fonts_roboto::ROBOTO_REGULAR.to_vec());
-                #[cfg(target_family = "wasm")]
-                if let Some(bytes) = SVG_FALLBACK.get() {
-                    db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
-                        bytes.as_slice(),
-                    )));
-                }
-                #[cfg(not(target_family = "wasm"))]
-                db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
-                    &include_bytes!("../fonts/DroidSansFallback.ttf")[..],
-                )));
-                // The platform's own fonts, which the box painter's text uses too, give
-                // the glyphs of scripts the bundled fonts lack.
-                #[cfg(not(target_family = "wasm"))]
-                db.load_system_fonts();
-                // Generic families name the fonts the box painter's text uses for them.
-                db.set_serif_family(shared::generic_family("serif"));
-                db.set_sans_serif_family(shared::generic_family("sans-serif"));
-                db.set_monospace_family(shared::generic_family("monospace"));
-                std::sync::Arc::new(db)
-            })
-            .clone();
+        options.fontdb = svg_fonts();
         options.font_family = shared::generic_family("");
     }
     options

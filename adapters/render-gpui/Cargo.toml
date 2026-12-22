@@ -25,6 +25,8 @@ smallvec = "1.6"
 dui-core = { path = "../../crates/dui-core" }
 dui-layout = { path = "../../crates/dui-layout" }
 resvg = "0.45.1"
+# The glyph outlines that HTML text strokes are drawn from; the version usvg already uses.
+ttf-parser = "=0.25.1"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.gpui_platform]
 version = "=0.3.0"

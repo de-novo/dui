@@ -1251,6 +1251,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "smallvec",
+ "ttf-parser",
  "unicode-bidi",
  "unicode-bidi-mirroring",
  "unicode-properties",

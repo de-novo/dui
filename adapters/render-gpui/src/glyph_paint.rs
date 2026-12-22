@@ -454,7 +454,7 @@ fn join_pieces(pieces: &[Piece], ink: raster::Pixel, device: f32) -> Option<Rast
 /// `paint-order` names: below the fill when the stroke comes first (CSS Fill and Stroke 3
 /// §5 applies SVG 2 §13.8 to text).
 pub(crate) fn fill_and_stroke(
-    line: &ShapedLine,
+    (line, fonts): (&ShapedLine, &[gpui::Font]),
     (origin, line_height): (Point<Pixels>, Pixels),
     fill: gpui::Hsla,
     stroke: Option<((f32, u32), bool)>,
@@ -462,11 +462,11 @@ pub(crate) fn fill_and_stroke(
     cx: &mut App,
 ) {
     if let Some(((width, color), true)) = stroke {
-        paint_stroke(line, origin, width, color, window, cx);
+        paint_stroke((line, fonts), origin, width, color, window, cx);
     }
     crate::transform::line(line, origin, line_height, fill, window, cx);
     if let Some(((width, color), false)) = stroke {
-        paint_stroke(line, origin, width, color, window, cx);
+        paint_stroke((line, fonts), origin, width, color, window, cx);
     }
 }
 
@@ -474,7 +474,7 @@ pub(crate) fn fill_and_stroke(
 /// in `color`. Joins are round: the stroke is every point within half the width of the
 /// outline.
 pub(crate) fn paint_stroke(
-    line: &ShapedLine,
+    (line, fonts): (&ShapedLine, &[gpui::Font]),
     origin: Point<Pixels>,
     width: f32,
     color: u32,
@@ -491,6 +491,11 @@ pub(crate) fn paint_stroke(
         line_key(&line.text, line, device)
     );
     let painted = raster::paint_cached(key, offset, window, || {
+        // The glyphs' own outlines, as Chrome strokes them; their coverage when a font
+        // file is not found.
+        if let Some(piece) = crate::glyph_outline::stroke(line, fonts, width, device, cx) {
+            return join_pieces(&[piece], raster::color_pixel(color), device);
+        }
         let glyphs = line.runs.iter().map(|run| run.glyphs.len()).sum::<usize>();
         let mut pieces = Vec::new();
         stroke_pieces(line, 0..glyphs, width, device, cx, &mut pieces)?;
