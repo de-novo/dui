@@ -3,6 +3,7 @@ type Json = Record<string, any>;
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
+declare const nativeText: typeof import("./native-text.js").nativeText;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
@@ -82,6 +83,8 @@ const RENDERER_CSS = `
 [data-dui-after]::after{content:attr(data-dui-after)}
 [data-dui-line-spacing]:not([data-dui-before])::before{content:"";display:table;margin-bottom:var(--dui-half-line-spacing)}
 [data-dui-line-spacing]:not([data-dui-after])::after{content:"";display:table;margin-top:var(--dui-half-line-spacing)}
+[data-dui-first-baseline]::before{content:"";display:inline-block;height:var(--dui-first-baseline)}
+[data-dui-last-baseline]::after{content:"";display:inline-block;height:var(--dui-last-baseline);vertical-align:calc(-1 * var(--dui-last-baseline))}
 [data-dui-marker-content]::marker{content:attr(data-dui-marker-content)}
 [data-dui-marker-font]::marker{font-family:var(--dui-marker-font-family);font-size:var(--dui-marker-font-size);font-weight:var(--dui-marker-font-weight);font-style:var(--dui-marker-font-style);letter-spacing:var(--dui-marker-letter-spacing);line-height:var(--dui-marker-line-height);white-space:var(--dui-marker-white-space);text-transform:var(--dui-marker-text-transform);font-variant-numeric:var(--dui-marker-variant-numeric);color:var(--dui-marker-color,currentColor)}
 .dui-overlay{display:grid}
@@ -273,6 +276,13 @@ const INHERITED_PROPERTIES = new Set([
   "writingDirection",
   // CSS Writing Modes 4 §3.1: Inherited: yes.
   "writingMode",
+  // Native text properties the model marks inherited (docs/en/source-model.md).
+  "leadingDistribution",
+  "minLineBoxHeight",
+  "maxLineBoxHeight",
+  "paragraphSpacing",
+  "glyphScaleX",
+  "glyphSkewX",
   // SVG 2 section 13 property tables: the vector paint family inherits.
   "fillPaint",
   "fillOpacity",
@@ -3672,6 +3682,7 @@ function applyResolvedStyle(
         reason: `this browser has no such ${css} value`,
       });
   }
+  nativeText(element, values, (value) => scalarCss(value, input), unresolved);
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);

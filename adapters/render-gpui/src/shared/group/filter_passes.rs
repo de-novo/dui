@@ -1,0 +1,93 @@
+//! Filter passes of an effect group: the filter of the group's own raster (Filter Effects 1
+//! §5), and the backdrop a backdrop filter reads (Filter Effects 2 §3).
+
+use super::super::{Rect, Values, color_value, elliptical_radii};
+use super::{Drawer, clip_into, over_into, sub_raster, work};
+use crate::effects;
+use crate::raster::Raster;
+
+impl Drawer<'_, '_> {
+    /// `layer` with the group's filter applied. The filtered raster covers what the filter
+    /// spreads the layer to, inside `needed`.
+    pub(super) fn filtered(
+        &self,
+        out: &Raster,
+        layer: Raster,
+        raw: &Values,
+        values: &Values,
+        needed: Rect,
+    ) -> Option<Raster> {
+        let painter = self.painter;
+        let env = painter.env;
+        let filter = effects::steps(raw, env)?;
+        if filter.is_empty() {
+            return Some(layer);
+        }
+        let wide = effects::filter_reach(layer.bounds(), raw, env, painter.scale);
+        let mut filtered = work(out, wide.intersect(&needed))?;
+        over_into(&mut filtered, &layer, 1.0);
+        // Filter lengths are model pixels; the raster has `scale` per layout pixel.
+        let scale = painter.scale * filtered.scale;
+        let current = color_value(values, "color").unwrap_or(0x000000ff);
+        crate::effect_group::apply(&mut filtered, &filter, scale, current);
+        Some(filtered)
+    }
+}
+
+/// Fills `layer` with the backdrop in `out` behind `border_box`, blurred by `deviation`
+/// pixels and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
+/// inside the border box is read; its edges are mirrored outward for the blur, so no
+/// paint from beside the box bleeds in.
+pub(super) fn backdrop(
+    layer: &mut Raster,
+    out: &Raster,
+    border_box: Rect,
+    values: &Values,
+    deviation: f32,
+) {
+    let Some(mut inside) = sub_raster(out, border_box) else {
+        return;
+    };
+    over_into(&mut inside, out, 1.0);
+    let pad = (3.0 * deviation * out.scale).ceil().max(0.0) as i32;
+    let (width, height) = (inside.width, inside.height);
+    let mirror = |index: i32, length: i32| -> i32 {
+        let index = if index < 0 { -index - 1 } else { index };
+        let index = if index >= length {
+            2 * length - index - 1
+        } else {
+            index
+        };
+        index.clamp(0, length - 1)
+    };
+    let mut padded = Raster {
+        left: inside.left - pad,
+        top: inside.top - pad,
+        width: width + 2 * pad,
+        height: height + 2 * pad,
+        scale: inside.scale,
+        pixels: Vec::new(),
+    };
+    padded.pixels = (0..padded.height)
+        .flat_map(|row| {
+            let from_row = mirror(row - pad, height);
+            let inside = &inside;
+            (0..padded.width).map(move |column| {
+                let from_column = mirror(column - pad, width);
+                inside.pixels[(from_row * width + from_column) as usize]
+            })
+        })
+        .collect();
+    crate::effect_group::apply(
+        &mut padded,
+        &[crate::color_filter::Step::Blur(deviation)],
+        out.scale,
+        0x000000ff,
+    );
+    clip_into(
+        layer,
+        &padded,
+        border_box,
+        elliptical_radii(values, border_box),
+    );
+}

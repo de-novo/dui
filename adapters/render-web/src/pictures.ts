@@ -565,6 +565,44 @@ pictures(
 }
 
 {
+  // Native text rules. The web renderer writes each as the plain CSS that draws it by the
+  // platform's documented definition (src/native-text.ts).
+  const lines = (style: Style, extra: Style = {}) => [
+    div({ width: "150px", background: "#ddddff", ...extra, ...style }, "Two lines of some text"),
+  ];
+  pictures("firstBaselineOffset", ["none", "10px", "40px"], (style) => lines(style), false);
+  pictures("lastBaselineOffset", ["none", "10px", "40px"], (style) => lines(style), false);
+  pictures("minLines", [0, 1, 4], (style) => lines(style), false);
+  pictures("minLineBoxHeight", ["none", "10px", "40px"], (style) => lines(style, { lineHeight: "24px" }));
+  pictures("maxLineBoxHeight", ["none", "16px", "40px"], (style) => lines(style, { lineHeight: "30px" }));
+  pictures("leadingDistribution", [0.5, 0, 1, "proportional"], (style) =>
+    lines(style, { lineHeight: "48px" }),
+  );
+  pictures("paragraphSpacing", ["0px", "12px"], (style) => [
+    div({ width: "200px", background: "#ddddff", whiteSpace: "pre-line", ...style }, "First\nSecond para\nThird"),
+  ]);
+  const word = (style: Style) => [div({ background: "#ddddff", ...style }, "Glyph Ag")];
+  pictures("glyphScaleX", [1, 1.5, 0.6], word);
+  pictures("glyphSkewX", [0, 0.25, -0.25], word);
+  const struck = (style: Style) => [
+    div(
+      {
+        fontSize: "30px",
+        textDecorationLine: "underline line-through",
+        textDecorationColor: "#0000ff",
+        ...style,
+      },
+      "Struck",
+    ),
+  ];
+  pictures("lineThroughColor", ["auto", "#ff0000"], struck, false);
+  pictures("lineThroughStyle", ["auto", "solid", "double", "dotted", "dashed", "wavy"], struck, false);
+  pictures("textWidthBasis", ["available", "longest-line"], (style) => [
+    div({ background: "#ddddff", whiteSpace: "pre-line", ...style }, "Ab\nA longer line"),
+  ]);
+}
+
+{
   // A family with one face only, so that bold and italic have to be made up.
   const face = {
     fontFamily: "Arial Unicode MS",

@@ -72,7 +72,7 @@ fn outline(
     device: f32,
     cx: &App,
 ) -> Option<Option<tiny_skia::Path>> {
-    let fonts = crate::svg_fonts();
+    let fonts = crate::svg_files::svg_fonts();
     let system = cx.text_system();
     let mut faces = BTreeMap::new();
     let mut builder = tiny_skia::PathBuilder::new();

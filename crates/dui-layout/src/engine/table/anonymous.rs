@@ -285,6 +285,7 @@ impl Builder<'_> {
             anchor: None,
             top_layer: false,
             placement_hidden: false,
+            placement_anchor: None,
             display: None,
             break_inside: None,
             fragmentation: super::multicol::FragmentStyle::default(),
@@ -299,7 +300,7 @@ impl Builder<'_> {
             percentage_height_basis: false,
             border_box: false,
             scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
+            scrollbar_content_shift: (0.0, 0.0),
             scrollbar_inline_unknowns: Vec::new(),
             scrollbar_block_unknowns: Vec::new(),
             overflow_x: None,
@@ -316,6 +317,7 @@ impl Builder<'_> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
         });
         node
     }

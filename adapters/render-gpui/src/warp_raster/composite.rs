@@ -7,11 +7,14 @@
 //! vertical edge at x = 18.62 covers its pixel by 0.38, and the right edge of a turned
 //! 94px card at x = 59.39 by 0.39.
 //!
-//! Not yet matched: Chrome draws some textured layers under a parent's `perspective`
-//! without edge antialiasing (a 94px card turned by `rotateY(50deg)` under
-//! `perspective: 120px` at the viewport's left edge); the condition is not known yet.
+//! Chrome draws a layer without edge antialiasing when the viewport crops the part of the
+//! layer it shows to a smaller rectangle of the layer ([`Sampling::Aliased`], decided in
+//! `crate::shared::projected_layer`): a device pixel is then inside the outline exactly
+//! when its centre is.
 
-use super::{Homography, Layer, Region, Vertex, apply, corners, cut, in_front, map_all, sample};
+use super::{
+    Homography, Layer, Region, Sampling, Vertex, apply, corners, cut, in_front, map_all, sample,
+};
 
 /// The layer's projected outline in device pixels.
 pub(super) fn outline(layer: &Layer<'_>, to_screen: &Homography, scale: f64) -> Vec<Vertex> {
@@ -29,7 +32,10 @@ pub(super) fn pixel(
     (x, y): Vertex,
     scale: f64,
 ) -> [f64; 4] {
-    let area = covered(outline, x, y);
+    let area = match layer.sampling {
+        Sampling::Aliased => f64::from(u8::from(contains(outline, x + 0.5, y + 0.5))),
+        Sampling::Composited | Sampling::Supersampled => covered(outline, x, y),
+    };
     if area <= 0.0 {
         return [0.0; 4];
     }
@@ -44,6 +50,20 @@ pub(super) fn pixel(
         return [0.0; 4];
     }
     sample(layer, lx, ly).map(|value| value * area)
+}
+
+/// Whether a convex polygon holds the point `(x, y)`.
+fn contains(polygon: &[Vertex], x: f64, y: f64) -> bool {
+    let sides = polygon
+        .iter()
+        .zip(polygon.iter().cycle().skip(1))
+        .map(|(a, b)| (b.0 - a.0) * (y - a.1) - (b.1 - a.1) * (x - a.0));
+    let (mut left, mut right) = (false, false);
+    for side in sides {
+        left |= side < 0.0;
+        right |= side > 0.0;
+    }
+    polygon.len() >= 3 && !(left && right)
 }
 
 /// The share of the unit pixel at `(x, y)` that a convex polygon covers.
@@ -71,6 +91,16 @@ fn covered(polygon: &[Vertex], x: f64, y: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_aliased_pixel_is_inside_when_its_centre_is() {
+        let square = [(18.62, 0.0), (40.0, 0.0), (40.0, 10.0), (18.62, 10.0)];
+        assert!(!contains(&square, 18.5, 2.5));
+        assert!(contains(&square, 19.5, 2.5));
+        let reversed: Vec<Vertex> = square.iter().rev().copied().collect();
+        assert!(contains(&reversed, 19.5, 2.5));
+        assert!(!contains(&reversed, 40.5, 2.5));
+    }
 
     #[test]
     fn an_edge_covers_its_pixel_by_the_share_inside() {

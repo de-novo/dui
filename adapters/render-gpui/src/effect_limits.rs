@@ -1,12 +1,9 @@
-//! Why the painter cannot show some drawn platform effects yet: a popover's arrow, the bend
-//! of a wheel picker, an enlarging lens and replicated copies. Each is reported by name when
-//! it is not at its initial value, so a card never shows a guessed effect.
+//! Why the painter cannot show some drawn platform effects yet: the bend of a wheel picker,
+//! an enlarging lens and replicated copies. Each is reported by name when it is not at its
+//! initial value, so a card never shows a guessed effect.
 
 pub fn reason(property: &str) -> Option<&'static str> {
     Some(match property {
-        "popoverArrowEdge" => {
-            "the platform draws the popover arrow, and its shape is not published as a formula"
-        }
         "wheelCurvature" => "the rows of a wheel picker are not projected onto a wheel yet",
         "lensMagnification" => "the enlarged view under a lens is not drawn yet",
         "repeatedCopies" => {

@@ -16,6 +16,8 @@
 //!   centers on the anchor. An automatic size fits the content into that area (§3.1);
 //! - `anchorCenter` centers the box on its default anchor (§3.3.1);
 //! - a box whose margin box overflows its area is moved back into its containing block;
+//! - `anchorPlacement`, a native popup's preferred side, gives an area and a flip when the box
+//!   has neither ([`preferred_side`]);
 //! - `placementFallbacks` are tried in order, or by `placementFallbackOrder` sorted together
 //!   with the base placement, and the first whose margin box stays inside its area wins.
 //!   Without one the base placement stays (§5). Try tactics apply in their written order.
@@ -28,6 +30,7 @@ use sm::LengthExpressionNode as Node;
 use sm::StyleProperty as P;
 
 mod place;
+mod preferred_side;
 mod visibility;
 use place::place;
 
@@ -287,8 +290,10 @@ impl AnchorStyle {
                 let default = anchor
                     .filter(|value| value.starts_with("--"))
                     .map(str::to_owned);
+                let side = preferred_side::area_and_fallbacks(values);
                 let area_value = keyword(values, P::PlacementArea)
                     .filter(|value| *value != "none")
+                    .or(side.map(|(area, _)| area))
                     .map(str::to_owned);
                 // Chrome 161 uses the implicit anchor with `normal` only for an area.
                 let implicit = default.is_none()
@@ -296,6 +301,7 @@ impl AnchorStyle {
                         || (area_value.is_some() && matches!(anchor, None | Some("normal"))));
                 let fallback_value = keyword(values, P::PlacementFallbacks)
                     .filter(|value| *value != "none")
+                    .or(side.map(|(_, fallbacks)| fallbacks))
                     .map(str::to_owned);
                 // With an area, percentages of calculations use the area: keep them. The
                 // style keeps those it cannot resolve yet apart.
@@ -1266,11 +1272,13 @@ fn rounds(
             style,
             reasons,
             hidden,
+            anchor,
         } in changes
         {
             let node = builder.records[index].taffy;
             builder.tree.set_style(node, style)?;
             builder.records[index].placement_hidden = hidden;
+            builder.records[index].placement_anchor = anchor;
             for reason in reasons {
                 if !builder.records[index]
                     .unresolved
@@ -1325,6 +1333,8 @@ struct Change {
     style: Style,
     reasons: Vec<&'static str>,
     hidden: bool,
+    /// The model id of the default anchor.
+    anchor: Option<String>,
 }
 
 /// What the laid-out box already knows, read before any content is measured.
@@ -1368,7 +1378,8 @@ fn round_styles(
             for mut change in changes {
                 let record = &builder.records[change.index];
                 let same = *builder.tree.style(record.taffy)? == change.style
-                    && record.placement_hidden == change.hidden;
+                    && record.placement_hidden == change.hidden
+                    && record.placement_anchor == change.anchor;
                 change
                     .reasons
                     .retain(|reason| !record.unresolved.iter().any(|known| known == reason));
@@ -1467,6 +1478,11 @@ fn plan(
             style: styled(&frame, original, &state, &placement, measured),
             reasons,
             hidden: visibility::hidden(&frame, holder, &placement),
+            anchor: placed
+                .default
+                .as_deref()
+                .and_then(|name| tree.find(item, name))
+                .map(|found| tree.items[found].node.id.clone()),
         });
     }
     Ok((wanted, changes))

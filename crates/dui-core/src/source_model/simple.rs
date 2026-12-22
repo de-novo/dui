@@ -329,6 +329,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
         && !matches!(
             property,
             P::TextAlignLast
+                | P::GlyphScaleX
+                | P::TextWidthBasis
+                | P::FontExtentPadding
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
@@ -358,6 +361,16 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MarginTrim
                 | P::PlacementVisibility
                 | P::SafeAreaInsets
+                | P::EdgeConstraint
+                | P::AnchorPlacement
+                | P::MaxItemsPerLine
+                | P::FittingAlternative
+                | P::SlotPlacement
+                | P::ScrollbarPlacement
+                | P::OpticalInsetTop
+                | P::OpticalInsetBottom
+                | P::OpticalInsetStart
+                | P::OpticalInsetEnd
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness
@@ -380,6 +393,9 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FirstBaselineOffset
                 | P::LastBaselineOffset
                 | P::BidiMode
+                // Drop caps; what layout cannot place is reported on the letter's box.
+                | P::InitialLetterSize
+                | P::InitialLetterSink
                 | P::ListMarkerGap
                 | P::ListMarkerSize
         )

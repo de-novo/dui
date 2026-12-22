@@ -802,6 +802,9 @@ pub(super) struct BoxTrim {
     /// A distance from the last baseline to the bottom edge that replaces the bottom
     /// padding, with that padding.
     pub last_baseline: Option<(f64, f64)>,
+    /// The font's bounding box above and below the baseline, which the first line keeps
+    /// above its baseline and the last line below it (`fontExtentPadding`).
+    pub font_extent: Option<(f64, f64)>,
     /// The lines shown under a line clamp. The last of them is the one trimmed.
     pub limit: Option<usize>,
 }
@@ -914,6 +917,16 @@ impl BoxTrim {
         }
         if let (Some(under), Some(last)) = (self.end, lines[..end].last_mut()) {
             last.trim_end = last.line_height - (last.baseline + under).max(0.0);
+        }
+        if let (Some((top, _)), Some(first)) = (self.font_extent, lines.first()) {
+            let shift = (top - (first.y + first.baseline)).max(0.0);
+            for line in lines.iter_mut() {
+                line.y += shift;
+            }
+        }
+        if let (Some((_, bottom)), Some(last)) = (self.font_extent, lines[..end].last_mut()) {
+            let below = last.line_height - last.trim_end - last.baseline;
+            last.trim_end -= (bottom - below).max(0.0);
         }
         if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
             let shift = (offset - (first.y + first.baseline)).max(0.0) - padding;
