@@ -1,7 +1,7 @@
 //! Turns grid tracks, template areas and item placements into solver values.
 
 use super::style_values::{length, number};
-use crate::style::{LayoutEnvironment, value_length_px};
+use crate::style::LayoutEnvironment;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 use taffy::{
@@ -12,23 +12,18 @@ use taffy::{
 };
 
 fn grid_track_length(
-    length: &sm::Length,
+    length: &sm::LengthSum,
     env: LayoutEnvironment,
     font_size: f64,
 ) -> Option<LengthPercentage> {
-    if length.unit == sm::LengthUnit::Percent {
-        Some(LengthPercentage::percent((length.value / 100.0) as f32))
-    } else {
-        value_length_px(
-            &sm::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            },
-            env,
-            font_size,
-            0.0,
-        )
-        .map(|px| LengthPercentage::length(px as f32))
+    match length.single() {
+        Some(sm::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        }) => Some(LengthPercentage::percent((value / 100.0) as f32)),
+        _ if crate::length_sum::adds_percentage(length) => None,
+        _ => crate::length_sum::px(length, env, font_size, 0.0)
+            .map(|px| LengthPercentage::length(px.max(0.0) as f32)),
     }
 }
 
@@ -309,10 +304,13 @@ mod tests {
             font: FontUnitMetrics::default(),
         };
         let track = sm::GridTrack::MinMax(sm::MinMaxTrack {
-            min: Box::new(sm::GridTrack::Length(sm::Length {
-                value: 120.0,
-                unit: sm::LengthUnit::Px,
-            })),
+            min: Box::new(sm::GridTrack::Length(
+                sm::Length {
+                    value: 120.0,
+                    unit: sm::LengthUnit::Px,
+                }
+                .into(),
+            )),
             max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack { fr: 2.0 })),
         });
         let converted = grid_track(&track, env, 16.0).expect("grid track");

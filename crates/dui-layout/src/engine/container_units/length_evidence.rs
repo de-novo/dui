@@ -46,6 +46,10 @@ pub(super) fn container_layout_property(property: sm::StyleProperty) -> bool {
     )
 }
 
+pub(in crate::engine) fn sum_has_container_query(length: &sm::LengthSum) -> bool {
+    length.terms().iter().any(length_has_container_query)
+}
+
 pub(super) fn length_has_container_query(length: &sm::Length) -> bool {
     container_query_unit(length.unit)
 }
@@ -60,7 +64,7 @@ pub(super) fn grid_track_container_property(property: sm::StyleProperty) -> bool
 
 fn track_has_container_query(track: &sm::GridTrack) -> bool {
     match track {
-        sm::GridTrack::Length(length) => length_has_container_query(length),
+        sm::GridTrack::Length(length) => sum_has_container_query(length),
         sm::GridTrack::MinMax(track) => {
             track_has_container_query(&track.min) || track_has_container_query(&track.max)
         }
@@ -105,7 +109,7 @@ pub(in crate::engine) fn value_has_container_query(value: &sm::StyleValue) -> bo
         sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
             [&layer.x, &layer.y, &layer.blur]
                 .into_iter()
-                .any(length_has_container_query)
+                .any(sum_has_container_query)
         }),
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().is_some_and(value_has_container_query)

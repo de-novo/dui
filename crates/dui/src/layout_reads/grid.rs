@@ -18,9 +18,14 @@ fn zero(value: Option<&V>) -> bool {
 }
 
 fn fixed(track: &GridTrack) -> bool {
-    matches!(track, GridTrack::Length(sm::Length {
-        value, unit: LengthUnit::Px | LengthUnit::Rem,
-    }) if value.is_finite() && *value >= 0.0)
+    let GridTrack::Length(length) = track else {
+        return false;
+    };
+    length.terms().iter().all(|term| {
+        matches!(term.unit, LengthUnit::Px | LengthUnit::Rem)
+            && term.value.is_finite()
+            && term.value >= 0.0
+    })
 }
 
 fn independent_track(track: &GridTrack) -> bool {

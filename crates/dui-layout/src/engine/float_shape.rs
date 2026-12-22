@@ -22,25 +22,18 @@ use std::{collections::BTreeMap, sync::Arc};
 use dui_core::source_model as sm;
 
 use super::output::{BoxNode, EdgeSizes};
-use crate::style::LayoutEnvironment;
+use crate::{corner_radii::CornerRadii, style::LayoutEnvironment};
 
 /// The wrap-shape styles of one floating element, resolved when its box is known.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct WrapInput {
     value: sm::StyleValue,
     margin: Option<sm::StyleValue>,
-    radii: [Option<sm::StyleValue>; 4],
+    radii: CornerRadii,
     square_corners: bool,
     env: LayoutEnvironment,
     font_size: f64,
 }
-
-const RADII: [sm::StyleProperty; 4] = [
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
-];
 
 const CORNER_SHAPES: [sm::StyleProperty; 4] = [
     sm::StyleProperty::CornerTopLeftShape,
@@ -60,11 +53,10 @@ impl WrapInput {
         if matches!(value, sm::StyleValue::Keyword { value } if value == "none") {
             return None;
         }
-        let uniform = values.get(&sm::StyleProperty::BorderRadius);
         Some(Self {
             value: value.clone(),
             margin: values.get(&sm::StyleProperty::WrapShapeMargin).cloned(),
-            radii: RADII.map(|corner| values.get(&corner).or(uniform).cloned()),
+            radii: CornerRadii::of(values),
             square_corners: CORNER_SHAPES.iter().all(|corner| match values.get(corner) {
                 None => true,
                 Some(sm::StyleValue::Number { value }) => *value == 1.0,
@@ -76,8 +68,8 @@ impl WrapInput {
         })
     }
 
-    fn length(&self, length: &sm::Length, basis: f64) -> Result<f64, String> {
-        crate::style::length_px(length, self.env, self.font_size, basis)
+    fn length(&self, length: &sm::LengthSum, basis: f64) -> Result<f64, String> {
+        crate::length_sum::px(length, self.env, self.font_size, basis)
             .filter(|value| value.is_finite())
             .ok_or_else(|| "wrapShape: a shape length is unresolved".to_owned())
     }
@@ -196,20 +188,11 @@ impl WrapInput {
 
     /// A box with the element's own border radii.
     fn rounded_box(&self, rect: Rect) -> Result<Area, String> {
-        let mut radii = [(0.0, 0.0); 4];
-        for (slot, radius) in radii.iter_mut().zip(&self.radii) {
-            let Some(radius) = radius else {
-                continue;
-            };
-            let length =
-                |basis| crate::style::value_length_px(radius, self.env, self.font_size, basis);
-            match (length(rect.width), length(rect.height)) {
-                (Some(x), Some(y)) if x.is_finite() && y.is_finite() => {
-                    *slot = (x.max(0.0), y.max(0.0));
-                }
-                _ => return Err("wrapShape: a border radius is unresolved".into()),
-            }
-        }
+        let length = |value: &sm::StyleValue, side| {
+            crate::style::value_length_px(value, self.env, self.font_size, side)
+        };
+        let radii = (self.radii.resolve((rect.width, rect.height), length))
+            .ok_or("wrapShape: a border radius is unresolved")?;
         Ok(Area::rounded(rect, radii))
     }
 }
@@ -230,12 +213,12 @@ struct Span {
 
 impl ShapeArea<'_> {
     /// A length along the width of the reference box.
-    fn across(&self, length: &sm::Length) -> Result<f64, String> {
+    fn across(&self, length: &sm::LengthSum) -> Result<f64, String> {
         self.input.length(length, self.reference.width)
     }
 
     /// A length along the height of the reference box.
-    fn down(&self, length: &sm::Length) -> Result<f64, String> {
+    fn down(&self, length: &sm::LengthSum) -> Result<f64, String> {
         self.input.length(length, self.reference.height)
     }
 
@@ -401,11 +384,7 @@ impl ShapeArea<'_> {
     }
 
     fn polygon(&self, polygon: &sm::ClipShapePolygonShape) -> Result<Area, String> {
-        if polygon
-            .round
-            .as_ref()
-            .is_some_and(|round| round.value != 0.0)
-        {
+        if polygon.round.as_ref().is_some_and(|round| !round.is_zero()) {
             return Err("wrapShape: a rounded polygon is not modeled".to_owned());
         }
         let mut points = Vec::new();

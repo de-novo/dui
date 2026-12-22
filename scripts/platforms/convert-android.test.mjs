@@ -546,3 +546,65 @@ test("the inputs, values and gaps of the Android files name each input once", ()
         if (group.reason) assert(Object.hasOwn(registry.reasons, group.reason), input);
       }
 });
+
+test("Android popups, scroll bars, cursors, menu items and foregrounds follow R.attr", () => {
+  // R.attr: overlapAnchor is "whether the popup window should overlap its anchor view";
+  // verticalScrollbarPosition "determines which side the vertical scroll bar should be
+  // placed on"; cursorVisible "makes the cursor visible (the default) or invisible".
+  const one = (path, value, property) => winner(attributes([[path, value]]), property);
+  assert.deepEqual(one("overlapAnchor", true, "anchorPlacement"), word("over"));
+  assert.equal(problems((attributes([["overlapAnchor", false]]))).length, 0);
+  assert.deepEqual(one("verticalScrollbarPosition", "left", "scrollbarPlacement"), word("left"));
+  assert.deepEqual(one("verticalScrollbarPosition", "defaultPosition", "scrollbarPlacement"), word("auto"));
+  assert.deepEqual(one("cursorVisible", false, "caretColor"), color("#00000000"));
+  // showAsAction: `never` puts the item in the overflow menu, `always` in the bar; `ifRoom`
+  // depends on the room the bar has.
+  assert.deepEqual(one("showAsAction", "never", "slotPlacement"), word("overflow"));
+  assert.deepEqual(one("showAsAction", "always", "slotPlacement"), word("end"));
+  assert.equal(problems((attributes([["showAsAction", "ifRoom"]]))).length, 1);
+  // foreground: "the drawable to draw over the content", as one layer over the whole box.
+  const scrim = { kind: "fillLayers", layers: [{ paint: { kind: "solid", color: "#00000080" } }] };
+  assert.deepEqual(one("foreground", [0, 0, 0, 128], "foregroundLayers"), scrim);
+  const rounded = { drawable: "shape", solid: [0, 0, 0, 128], corners: { radius: dp(8) } };
+  assert.equal(problems((attributes([["foreground", rounded]]))).length, 1);
+  const tinted = attributes([["foreground", [0, 0, 0, 128]], ["foregroundTint", [255, 0, 0, 255]]]);
+  assert.ok(problems(tinted).length >= 1);
+});
+
+test("Compose tooltip and menu position providers name a side of the anchor", () => {
+  // TooltipDefaults: `rememberTooltipPositionProvider(positioning: TooltipAnchorPosition,
+  // spacingBetweenTooltipAndAnchor: Dp)`; Above "places the tooltip above the anchor", and the
+  // spacing lies between the tooltip and the anchor, so it is the margin toward the anchor.
+  const tooltip = "material3.TooltipDefaults.rememberTooltipPositionProvider";
+  const placed = (positioning) =>
+    chain([[tooltip, { positioning: v(positioning), spacingBetweenTooltipAndAnchor: dp(4) }]]);
+  assert.deepEqual(winners(placed("Above"), "anchorPlacement", "marginBottom", "marginTop"), {
+    anchorPlacement: word("top"),
+    marginBottom: len(4),
+    marginTop: undefined,
+  });
+  assert.deepEqual(winners(placed("Start"), "anchorPlacement", "marginEnd"), {
+    anchorPlacement: word("start"),
+    marginEnd: len(4),
+  });
+  // Left ignores the layout direction, so its gap is on the physical right side.
+  assert.deepEqual(winners(placed("Left"), "anchorPlacement", "marginEnd"), {
+    anchorPlacement: word("left"),
+    marginEnd: len(4),
+  });
+  assert.equal(problems(placed("Left")).length, 0);
+  // The deprecated providers place the tooltip as Above does.
+  const plain = chain([["material3.TooltipDefaults.rememberPlainTooltipPositionProvider", { spacingBetweenTooltipAndAnchor: dp(8) }]]);
+  assert.deepEqual(winners(plain, "anchorPlacement", "marginBottom"), {
+    anchorPlacement: word("top"),
+    marginBottom: len(8),
+  });
+  // MenuDefaults: `rememberDropdownMenuPopupPositionProvider(dropdownMenuAnchorPosition,
+  // offset: DpOffset = DpOffset(0.dp, 0.dp))`; the offset moves the final position.
+  const menu = "material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider";
+  const at = (position, x = 0) =>
+    chain([[menu, { dropdownMenuAnchorPosition: v(position), "offset.x": dp(x), "offset.y": dp(0) }]]);
+  assert.deepEqual(winner(at("Below"), "anchorPlacement"), word("bottom"));
+  assert.deepEqual(winner(at("End"), "anchorPlacement"), word("end"));
+  assert.equal(problems(at("Below", 8)).length, 1);
+});

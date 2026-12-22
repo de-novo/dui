@@ -416,7 +416,7 @@ impl<'f> Markup<'f> {
     /// The paint server or color of `paint` and its opacity.
     fn paint(&mut self, paint: &sm::DrawPaint) -> Option<(String, f64)> {
         use sm::DrawPaintSource as P;
-        let (stops, open) = match &paint.source {
+        let (stops, open, spread) = match &paint.source {
             P::Color { color } => {
                 let (rgb, alpha) = rgba(color);
                 return Some((rgb, alpha * paint.opacity));
@@ -427,9 +427,11 @@ impl<'f> Markup<'f> {
                 x1,
                 y1,
                 stops,
+                spread,
             } => (
                 stops.clone(),
                 format!("linearGradient x1=\"{x0}\" y1=\"{y0}\" x2=\"{x1}\" y2=\"{y1}\""),
+                *spread,
             ),
             P::RadialGradient {
                 x0,
@@ -439,8 +441,18 @@ impl<'f> Markup<'f> {
                 y1,
                 r1,
                 stops,
+                spread,
             } => {
-                let Some(apex) = cone_apex([*x0, *y0, *r0], [*x1, *y1, *r1], stops) else {
+                // Past the start circle the cone of a repeated gradient goes on repeating,
+                // which an SVG gradient from the apex cannot say.
+                if !spread.is_pad() && *r0 != 0.0 {
+                    self.issue(
+                        "radialGradient",
+                        "a repeated radial gradient whose start circle has a radius is not drawn",
+                    );
+                    return None;
+                }
+                let Some((stops, open)) = cone_apex([*x0, *y0, *r0], [*x1, *y1, *r1], stops) else {
                     self.issue(
                         "radialGradient",
                         "a start circle that is not inside the end circle and smaller has no \
@@ -448,7 +460,7 @@ impl<'f> Markup<'f> {
                     );
                     return None;
                 };
-                apex
+                (stops, open, *spread)
             }
             P::ConicGradient { .. } => {
                 self.issue(
@@ -460,9 +472,14 @@ impl<'f> Markup<'f> {
         };
         let id = self.id("paint");
         let kind = open.split(' ').next().unwrap_or_default().to_owned();
+        let spread = match spread {
+            sm::DrawSpread::Pad => "pad",
+            sm::DrawSpread::Repeat => "repeat",
+            sm::DrawSpread::Reflect => "reflect",
+        };
         let _ = write!(
             self.defs,
-            "<{open} id=\"{id}\" gradientUnits=\"userSpaceOnUse\">"
+            "<{open} id=\"{id}\" gradientUnits=\"userSpaceOnUse\" spreadMethod=\"{spread}\">"
         );
         for stop in &stops {
             let (rgb, alpha) = rgba(&stop.color);

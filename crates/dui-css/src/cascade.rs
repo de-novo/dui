@@ -3213,12 +3213,6 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
         // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
         "marker" => Some(vec!["marker-start", "marker-mid", "marker-end"]),
-        "border-radius" => Some(vec![
-            "border-top-left-radius",
-            "border-top-right-radius",
-            "border-bottom-right-radius",
-            "border-bottom-left-radius",
-        ]),
         "border-inline-width" => Some(vec!["border-inline-start-width", "border-inline-end-width"]),
         "border-block-width" => Some(vec!["border-block-start-width", "border-block-end-width"]),
         "border-inline-style" => Some(vec!["border-inline-start-style", "border-inline-end-style"]),
@@ -4829,26 +4823,6 @@ pub fn expand_declaration(
                 push_shorthand_failure(&mut longhands, &["overflow-x".into(), "overflow-y".into()]);
             }
         }
-        "border-radius" => {
-            if let Some(values) = four_sides(value.split('/').next().unwrap_or(value).trim()) {
-                for (index, corner) in ["top-left", "top-right", "bottom-right", "bottom-left"]
-                    .iter()
-                    .enumerate()
-                {
-                    longhands.push(longhand(&format!("border-{corner}-radius"), values[index]));
-                }
-            } else {
-                push_shorthand_failure(
-                    &mut longhands,
-                    &[
-                        "border-top-left-radius".into(),
-                        "border-top-right-radius".into(),
-                        "border-bottom-right-radius".into(),
-                        "border-bottom-left-radius".into(),
-                    ],
-                );
-            }
-        }
         "border-width" | "border-style" | "border-color" => {
             if let Some(values) = four_sides(value) {
                 let part = name.strip_prefix("border-").unwrap_or(name);
@@ -5503,10 +5477,10 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
         P::BorderRadius => "border-radius",
-        P::BorderTopLeftRadius => "border-top-left-radius",
-        P::BorderTopRightRadius => "border-top-right-radius",
-        P::BorderBottomRightRadius => "border-bottom-right-radius",
-        P::BorderBottomLeftRadius => "border-bottom-left-radius",
+        P::BorderTopLeftRadius | P::BorderTopLeftRadiusY => "border-top-left-radius",
+        P::BorderTopRightRadius | P::BorderTopRightRadiusY => "border-top-right-radius",
+        P::BorderBottomRightRadius | P::BorderBottomRightRadiusY => "border-bottom-right-radius",
+        P::BorderBottomLeftRadius | P::BorderBottomLeftRadiusY => "border-bottom-left-radius",
         P::Opacity => "opacity",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",
@@ -5673,12 +5647,19 @@ mod tests {
         assert_eq!(layers.len(), 3);
         assert_eq!(layers[0].color, None);
         assert_eq!(layers[1].color, None);
-        assert_eq!(layers[1].x.value, 4.);
-        assert_eq!(layers[1].y.unit, m::LengthUnit::Em);
-        assert_eq!(layers[1].blur.value, 0.);
+        assert_eq!(layers[1].x, m::LengthSum::px(4.));
+        assert_eq!(
+            layers[1].y,
+            m::Length {
+                value: -1.,
+                unit: m::LengthUnit::Em
+            }
+            .into()
+        );
+        assert_eq!(layers[1].blur, m::LengthSum::px(0.));
         assert_eq!(layers[2].color.as_deref(), Some("#0f172a14"));
-        assert_eq!(layers[2].x.value, -1.);
-        assert_eq!(layers[2].blur.value, 3.);
+        assert_eq!(layers[2].x, m::LengthSum::px(-1.));
+        assert_eq!(layers[2].blur, m::LengthSum::px(3.));
         assert_eq!(
             typed_value("text-shadow", "NONE"),
             m::StyleValue::TextShadows { layers: vec![] }
@@ -6291,7 +6272,6 @@ mod tests {
             ("grid-auto-rows", "20px -1px"),
             ("grid-auto-rows", "minmax(1fr, 30px)"),
             ("grid-auto-rows", "minmax(0, minmax(0, 1fr))"),
-            ("grid-auto-rows", "calc(20px + 1rem)"),
             ("grid-auto-rows", "none"),
             ("grid-auto-rows", ""),
         ] {
@@ -6903,10 +6883,13 @@ mod tests {
             value(&grid_areas_shorthand, "grid-template-rows"),
             &m::StyleValue::Tracks {
                 tracks: vec![
-                    m::GridTrack::Length(m::Length {
-                        value: 30.0,
-                        unit: m::LengthUnit::Px,
-                    }),
+                    m::GridTrack::Length(
+                        m::Length {
+                            value: 30.0,
+                            unit: m::LengthUnit::Px,
+                        }
+                        .into()
+                    ),
                     m::GridTrack::Keyword(m::GridTrackKeyword::Auto),
                 ],
             }

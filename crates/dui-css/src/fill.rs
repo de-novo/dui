@@ -1,39 +1,10 @@
 //! CSS background-fill parsing into the platform-neutral layered-fill value.
 //! This parser is deliberately bounded: unsupported grammar stays unresolved upstream
 //! rather than dropping a layer or guessing interpolation behavior.
-use crate::value::{color, length};
+use crate::value::color;
 use dui_core::source_model::{self as m, StyleValue as V};
 
-pub(crate) fn fill_length(raw: &str) -> Option<m::Length> {
-    match length(raw)? {
-        V::Length { value, unit } => Some(m::Length { value, unit }),
-        V::Clamp { .. }
-        | V::LengthExpression { .. }
-        | V::Color { .. }
-        | V::Number { .. }
-        | V::Keyword { .. }
-        | V::Tracks { .. }
-        | V::GridAreas { .. }
-        | V::GridLine { .. }
-        | V::Transforms { .. }
-        | V::FillLayers { .. }
-        | V::Filters { .. }
-        | V::Image { .. }
-        | V::ClipShape { .. }
-        | V::ScrollbarColor { .. }
-        | V::FontFeatures { .. }
-        | V::FontVariationAxes { .. }
-        | V::DashPattern { .. }
-        | V::NineSlice { .. }
-        | V::ImageSlice { .. }
-        | V::Reflection { .. }
-        | V::TextShadows { .. }
-        | V::BorderSpacing { .. }
-        | V::Position { .. }
-        | V::Token { .. }
-        | V::Unresolved { .. } => None,
-    }
-}
+use crate::length_sum::{length, length_from_zero, style_value};
 
 const NONE: m::FillPosition = m::FillPosition {
     x: m::FillAxisPosition {
@@ -195,7 +166,7 @@ pub fn parse_size(raw: &str) -> Option<m::FillSize> {
             width: if w == "auto" {
                 None
             } else {
-                Some(fill_length(w)?)
+                Some(length_from_zero(w)?)
             },
             height: None,
         }),
@@ -203,12 +174,12 @@ pub fn parse_size(raw: &str) -> Option<m::FillSize> {
             width: if w == "auto" {
                 None
             } else {
-                Some(fill_length(w)?)
+                Some(length_from_zero(w)?)
             },
             height: if h == "auto" {
                 None
             } else {
-                Some(fill_length(h)?)
+                Some(length_from_zero(h)?)
             },
         }),
         _ => None,
@@ -256,75 +227,14 @@ pub fn parse_box(raw: &str) -> Option<m::FillBox> {
     })
 }
 
-// `calc()` mixing one percentage with lengths of one unit is an alignment plus an offset.
+/// The percentage of a length is an alignment, the rest of it an offset.
 fn percentage_and_length(raw: &str) -> Option<m::FillAxisPosition> {
-    fn add(
-        node: &m::LengthExpressionNode,
-        factor: f64,
-        percent: &mut f64,
-        length: &mut Option<m::Length>,
-    ) -> Option<()> {
-        use m::LengthExpressionNode as N;
-        match node {
-            N::Dimension { value, unit } if *unit == m::LengthUnit::Percent => {
-                *percent += value * factor;
-            }
-            N::Dimension { value, unit } => match length {
-                Some(length) if length.unit == *unit => length.value += value * factor,
-                Some(_) => return None,
-                None => {
-                    *length = Some(m::Length {
-                        value: value * factor,
-                        unit: *unit,
-                    });
-                }
-            },
-            N::Sum { terms } => {
-                for term in terms {
-                    add(term, factor, percent, length)?;
-                }
-            }
-            N::Negate { value } => add(value, -factor, percent, length)?,
-            N::Product { factors } => {
-                let mut factor = factor;
-                let mut dimension = None;
-                for node in factors {
-                    match node {
-                        N::Number { value } => factor *= value,
-                        N::Dimension { .. }
-                        | N::Sum { .. }
-                        | N::Negate { .. }
-                        | N::Product { .. }
-                        | N::Invert { .. }
-                        | N::Min { .. }
-                        | N::Max { .. }
-                        | N::Clamp { .. }
-                        | N::Anchor { .. } => {
-                            if dimension.replace(node).is_some() {
-                                return None;
-                            }
-                        }
-                    }
-                }
-                add(dimension?, factor, percent, length)?;
-            }
-            N::Number { .. }
-            | N::Invert { .. }
-            | N::Min { .. }
-            | N::Max { .. }
-            | N::Clamp { .. }
-            | N::Anchor { .. } => return None,
-        }
-        Some(())
-    }
-    let V::LengthExpression { expression } = length(raw)? else {
-        return None;
-    };
-    let (mut percent, mut offset) = (0.0, None);
-    add(&expression, 1.0, &mut percent, &mut offset)?;
+    let length = length(raw)?;
+    let (percent, rest): (Vec<_>, Vec<_>) =
+        (length.terms().iter().cloned()).partition(|term| term.unit == m::LengthUnit::Percent);
     Some(m::FillAxisPosition {
-        alignment: percent / 100.0,
-        offset,
+        alignment: percent.iter().map(|term| term.value).sum::<f64>() / 100.0,
+        offset: (!rest.is_empty()).then(|| m::LengthSum::of(rest)),
     })
 }
 
@@ -373,21 +283,6 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
         .into_iter()
         .map(|word| word.to_ascii_lowercase())
         .collect::<Vec<_>>();
-    let length_percentage_axis = |word: &str| -> Option<m::FillAxisPosition> {
-        if let Some(percent) = word.strip_suffix('%') {
-            return Some(m::FillAxisPosition {
-                alignment: percent.parse::<f64>().ok()? / 100.0,
-                offset: None,
-            });
-        }
-        if let Some(offset) = fill_length(word) {
-            return Some(m::FillAxisPosition {
-                alignment: 0.0,
-                offset: Some(offset),
-            });
-        }
-        percentage_and_length(word)
-    };
     let keyword_axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
         let alignment = match (word, horizontal) {
             ("left", true) | ("top", false) => 0.0,
@@ -401,7 +296,7 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
         })
     };
     let axis = |word: &str, horizontal: bool| -> Option<m::FillAxisPosition> {
-        keyword_axis(word, horizontal).or_else(|| length_percentage_axis(word))
+        keyword_axis(word, horizontal).or_else(|| percentage_and_length(word))
     };
     let center = || m::FillAxisPosition {
         alignment: 0.5,
@@ -471,13 +366,11 @@ pub fn parse_position(raw: &str) -> Option<m::FillPosition> {
                 } else if !matches!(edge, "top" | "bottom") {
                     return None;
                 }
-                let mut axis = length_percentage_axis(offset)?;
+                let mut axis = percentage_and_length(offset)?;
                 if positive {
                     // Measured from the far edge: the complement of the same position.
                     axis.alignment = 1.0 - axis.alignment;
-                    if let Some(offset) = &mut axis.offset {
-                        offset.value = -offset.value;
-                    }
+                    axis.offset = (axis.offset).map(|offset| offset.map(|value| -value));
                 }
                 Some(axis)
             };
@@ -899,10 +792,7 @@ pub fn size_scalar_text(property: m::StyleProperty, text: &str) -> Option<Option
         ) => Some(length),
         _ => None,
     };
-    Some(length.map(|length| m::StyleValue::Length {
-        value: length.value,
-        unit: length.unit,
-    }))
+    Some(length.map(style_value))
 }
 
 pub fn scalar_from_layers(
@@ -927,20 +817,14 @@ pub fn scalar_from_layers(
             Some(m::FillSize::Explicit {
                 width: Some(length),
                 ..
-            }) => Some(m::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            }),
+            }) => Some(style_value(length.clone())),
             _ => None,
         },
         P::TileHeight => match &layer.size {
             Some(m::FillSize::Explicit {
                 height: Some(length),
                 ..
-            }) => Some(m::StyleValue::Length {
-                value: length.value,
-                unit: length.unit,
-            }),
+            }) => Some(style_value(length.clone())),
             _ => None,
         },
         P::DotRadius | P::DotColor => {
@@ -959,10 +843,7 @@ pub fn scalar_from_layers(
                     css: None,
                 })
             } else {
-                ink.start.as_ref().map(|length| m::StyleValue::Length {
-                    value: length.value,
-                    unit: length.unit,
-                })
+                ink.start.clone().map(style_value)
             }
         }
         _ => None,
@@ -1069,14 +950,9 @@ mod tests {
     fn edge_offsets_percentages_and_calc_positions() {
         let read = |raw: &str| {
             let position = parse_background_position(raw).unwrap_or_else(|| panic!("{raw}"));
-            [position.x, position.y].map(|axis| {
-                (
-                    axis.alignment,
-                    axis.offset.map(|offset| (offset.value, offset.unit)),
-                )
-            })
+            [position.x, position.y].map(|axis| (axis.alignment, axis.offset))
         };
-        let px = |value| Some((value, m::LengthUnit::Px));
+        let px = |value| Some(m::LengthSum::px(value));
         for (raw, expected) in [
             ("right 10px bottom 20%", [(1.0, px(-10.0)), (0.8, None)]),
             ("right 10px center", [(1.0, px(-10.0)), (0.5, None)]),
@@ -1108,7 +984,7 @@ mod tests {
         };
         assert_eq!(stops[0].color, "#cecece");
         assert_eq!(stops[1].color, "#00000000");
-        assert_eq!(stops[0].start.as_ref().map(|l| l.value), Some(0.8));
+        assert_eq!(stops[0].start, Some(m::LengthSum::px(0.8)));
         assert!(matches!(
             layers[0].size,
             Some(m::FillSize::Explicit {

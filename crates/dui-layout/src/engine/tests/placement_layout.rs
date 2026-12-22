@@ -73,7 +73,8 @@ fn a_box_that_contains_fixed_boxes_places_them_in_its_padding_box() {
                     radius: sm::Length {
                         value: 0.0,
                         unit: sm::LengthUnit::Px,
-                    },
+                    }
+                    .into(),
                 }],
             },
         ),
@@ -142,7 +143,8 @@ fn blur_zero() -> sm::StyleValue {
             radius: sm::Length {
                 value: 0.0,
                 unit: sm::LengthUnit::Px,
-            },
+            }
+            .into(),
         }],
     }
 }

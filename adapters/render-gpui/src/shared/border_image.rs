@@ -96,9 +96,10 @@ pub(crate) fn support(values: &Values, env: Option<&RenderEnv>) -> Result<(), &'
     let lengths_resolve = ["width", "outset"].iter().all(|key| {
         SIDES.iter().all(
             |side| match value.get(*key).and_then(|edges| edges.get(*side)) {
-                Some(length @ Value::Object(_)) => {
-                    absolute_length(length, 0.0, &RenderEnv::default()).is_some()
-                }
+                Some(length @ Value::Object(_)) => crate::length_sum::measured(length, |term| {
+                    absolute_length(term, 0.0, &RenderEnv::default())
+                })
+                .is_some(),
                 Some(_) | None => true,
             },
         )
@@ -172,11 +173,12 @@ fn amount(amount: Option<&Value>, bases: Bases, env: &RenderEnv) -> Option<f32> 
     Some(match amount {
         Some(Value::Number(number)) => number.as_f64().unwrap_or(0.0) as f32 * bases.number,
         Some(Value::String(keyword)) if keyword == "auto" => bases.auto,
-        Some(length @ Value::Object(_)) => {
-            let percent = length.get("unit").and_then(Value::as_str) == Some("percent");
-            let px = absolute_length(length, bases.percent, env)?;
-            if percent { px } else { px * bases.scale }
-        }
+        Some(length @ Value::Object(_)) => crate::length_sum::measured(length, |term| {
+            let percent = term.get("unit").and_then(Value::as_str) == Some("percent");
+            let px = absolute_length(term, bases.percent, env)?;
+            Some(if percent { px } else { px * bases.scale })
+        })?
+        .max(0.0),
         Some(_) | None => 0.0,
     })
 }

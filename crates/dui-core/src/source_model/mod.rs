@@ -14,6 +14,7 @@
 mod drawing;
 mod first_letter;
 mod font_containers;
+mod length_sum;
 #[macro_use]
 mod simple;
 pub mod animation;
@@ -25,6 +26,7 @@ mod tab_stops;
 mod validate;
 
 pub use control::{Control, ControlState};
+pub use length_sum::{LengthSum, LengthTerms};
 pub use particles::{Particle, ParticleCell, ParticleOrigin, Particles};
 pub use settled::{role_tag, settled};
 pub use simple::{
@@ -45,8 +47,8 @@ mod tests;
 
 pub use drawing::{
     DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
-    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop,
-    DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread,
+    DrawStop, DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use font_containers::{
     FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches,
@@ -4007,6 +4009,22 @@ pub enum StyleProperty {
     /// What each next copy of `repeatedCopies` adds to its opacity, which is 1 for the first
     /// copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`).
     RepeatedCopyOpacityStep,
+    /// The vertical radius of the top-left corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-top-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-top-left-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderTopLeftRadiusY,
+    /// The vertical radius of the top-right corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-top-right-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-top-right-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderTopRightRadiusY,
+    /// The vertical radius of the bottom-right corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-bottom-right-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-bottom-right-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderBottomRightRadiusY,
+    /// The vertical radius of the bottom-left corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-bottom-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-bottom-left-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderBottomLeftRadiusY,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -4153,7 +4171,7 @@ pub enum StyleValue {
     /// Entries are nonnegative lengths; percentages stay symbolic against the normalized
     /// diagonal of the current SVG viewport.
     DashPattern {
-        dashes: Vec<Length>,
+        dashes: Vec<LengthSum>,
     },
     /// An image cut into nine regions and drawn around a box (CSS Backgrounds 3 §5
     /// `border-image`, CSS Masking 1 `mask-border`). `slice` cuts the source by four inward
@@ -4231,7 +4249,7 @@ pub enum ReflectionDirection {
 #[serde(untagged)]
 pub enum NineSliceAmount {
     Number(#[serde(serialize_with = "number")] f64),
-    Length(Length),
+    Length(LengthSum),
     Keyword(NineSliceKeyword),
 }
 
@@ -4317,7 +4335,7 @@ pub struct FontVariationAxis {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GridTrack {
-    Length(Length),
+    Length(LengthSum),
     Fraction(FractionTrack),
     Keyword(GridTrackKeyword),
     MinMax(MinMaxTrack),
@@ -4581,10 +4599,10 @@ pub struct ClipShapeInset {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapeInsets {
-    pub top: Length,
-    pub right: Length,
-    pub bottom: Length,
-    pub left: Length,
+    pub top: LengthSum,
+    pub right: LengthSum,
+    pub bottom: LengthSum,
+    pub left: LengthSum,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub round: Option<ClipShapeCorners>,
 }
@@ -4599,10 +4617,10 @@ pub struct ClipShapeXywh {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapeXywhRect {
-    pub x: Length,
-    pub y: Length,
-    pub width: Length,
-    pub height: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
+    pub width: LengthSum,
+    pub height: LengthSum,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub round: Option<ClipShapeCorners>,
 }
@@ -4631,7 +4649,7 @@ pub struct ClipShapeRectEdges {
 #[serde(untagged)]
 pub enum ClipShapeRectEdge {
     Auto(ClipShapeRectAuto),
-    Length(Length),
+    Length(LengthSum),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -4655,8 +4673,8 @@ pub struct ClipShapeCorners {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapeCornerRadius {
-    pub x: Length,
-    pub y: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
 }
 
 /// `circle()`: radius defaults to `closestSide` and the center to the reference-box
@@ -4702,7 +4720,7 @@ pub struct ClipShapeEllipseShape {
 #[serde(untagged)]
 pub enum ClipShapeRadius {
     Extent(ClipShapeRadialExtent),
-    Length(Length),
+    Length(LengthSum),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -4728,7 +4746,7 @@ pub struct ClipShapeCenterAxis {
     #[serde(serialize_with = "number")]
     pub alignment: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub offset: Option<Length>,
+    pub offset: Option<LengthSum>,
 }
 
 /// `polygon()`: vertices in order, closed back to the first. `fillRule` is nonzero when
@@ -4746,14 +4764,14 @@ pub struct ClipShapePolygonShape {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_rule: Option<ClipShapeFillRule>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub round: Option<Length>,
+    pub round: Option<LengthSum>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapePoint {
-    pub x: Length,
-    pub y: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -5026,13 +5044,13 @@ pub enum FilterOperation {
         amount: f64,
     },
     /// A Gaussian blur whose standard deviation is `radius`.
-    Blur { radius: Length },
+    Blur { radius: LengthSum },
     /// A blurred, offset copy of the alpha channel in `color` drawn below the input. An
     /// absent color is the element's text color.
     DropShadow {
-        x: Length,
-        y: Length,
-        blur: Length,
+        x: LengthSum,
+        y: LengthSum,
+        blur: LengthSum,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<String>,
     },
@@ -5102,8 +5120,8 @@ pub enum FillCorner {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FillRadius {
-    pub x: Length,
-    pub y: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
 }
 
 /// The colour space a gradient blends its stops in. Absent means gamma-encoded sRGB.
@@ -5183,13 +5201,13 @@ pub struct FillColorStop {
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`.
     pub color: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub start: Option<Length>,
+    pub start: Option<LengthSum>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub end: Option<Length>,
+    pub end: Option<LengthSum>,
     /// Where the halfway colour between this stop and the next one falls. Absent means the
     /// middle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hint: Option<Length>,
+    pub hint: Option<LengthSum>,
 }
 
 /// The tile size of one fill layer.
@@ -5205,9 +5223,9 @@ pub enum FillSize {
     /// Explicit axis sizes; an absent axis keeps intrinsic or proportional sizing.
     Explicit {
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        width: Option<Length>,
+        width: Option<LengthSum>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        height: Option<Length>,
+        height: Option<LengthSum>,
     },
 }
 
@@ -5226,7 +5244,7 @@ pub struct FillAxisPosition {
     #[serde(serialize_with = "number")]
     pub alignment: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub offset: Option<Length>,
+    pub offset: Option<LengthSum>,
 }
 
 /// How one fill layer tiles on each axis.
@@ -5310,9 +5328,9 @@ pub struct Length {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextShadowLayer {
-    pub x: Length,
-    pub y: Length,
-    pub blur: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
+    pub blur: LengthSum,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
 }
@@ -5538,6 +5556,8 @@ pub enum ReaderFeature {
     Drawing,
     /// `anchor()` and `anchor-size()` nodes in length expressions.
     AnchorFunction,
+    /// A [`LengthSum`] of several units.
+    LengthSum,
     PlatformControl,
     Symbol,
     /// `Element.particles`.
@@ -5680,6 +5700,7 @@ impl ReaderCapabilities {
             ReaderFeature::DocumentAncestry,
             ReaderFeature::Drawing,
             ReaderFeature::AnchorFunction,
+            ReaderFeature::LengthSum,
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,
             ReaderFeature::Particles,

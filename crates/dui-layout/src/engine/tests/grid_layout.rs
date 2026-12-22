@@ -12,10 +12,13 @@ fn bare_grid_fractions_preserve_intrinsic_minima_on_both_axes() {
             max: Box::new(fraction.clone()),
         })
     };
-    let zero = sm::GridTrack::Length(sm::Length {
-        value: 0.,
-        unit: sm::LengthUnit::Px,
-    });
+    let zero = sm::GridTrack::Length(
+        sm::Length {
+            value: 0.,
+            unit: sm::LengthUnit::Px,
+        }
+        .into(),
+    );
     for (axis, size) in [
         (P::GridTemplateColumns, P::Width),
         (P::GridTemplateRows, P::Height),
@@ -334,10 +337,13 @@ fn grid_auto_unknown_winners_keep_evidence_without_reusing_overridden_values() {
         declaration(
             sm::StyleProperty::GridAutoColumns,
             sm::StyleValue::Tracks {
-                tracks: vec![sm::GridTrack::Length(sm::Length {
-                    value: 3.0,
-                    unit: sm::LengthUnit::Ex,
-                })],
+                tracks: vec![sm::GridTrack::Length(
+                    sm::Length {
+                        value: 3.0,
+                        unit: sm::LengthUnit::Ex,
+                    }
+                    .into(),
+                )],
             },
         ),
         declaration(sm::StyleProperty::GridAutoRows, fixed_grid_tracks(&[18.0])),
@@ -371,10 +377,13 @@ fn grid_span_two_places_wide_and_narrow_items_in_three_tracks() {
     let narrow = element("narrow", "div", Vec::new());
     let track = || {
         sm::GridTrack::MinMax(sm::MinMaxTrack {
-            min: Box::new(sm::GridTrack::Length(sm::Length {
-                value: 0.0,
-                unit: sm::LengthUnit::Px,
-            })),
+            min: Box::new(sm::GridTrack::Length(
+                sm::Length {
+                    value: 0.0,
+                    unit: sm::LengthUnit::Px,
+                }
+                .into(),
+            )),
             max: Box::new(sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 })),
         })
     };
@@ -615,15 +624,21 @@ fn grid_template_areas_places_multi_cell_spanning_areas_and_named_edge_lines() {
             sm::StyleProperty::GridTemplateColumns,
             sm::StyleValue::Tracks {
                 tracks: vec![
-                    sm::GridTrack::Length(sm::Length {
-                        value: 80.0,
-                        unit: sm::LengthUnit::Px,
-                    }),
+                    sm::GridTrack::Length(
+                        sm::Length {
+                            value: 80.0,
+                            unit: sm::LengthUnit::Px,
+                        }
+                        .into(),
+                    ),
                     sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
-                    sm::GridTrack::Length(sm::Length {
-                        value: 60.0,
-                        unit: sm::LengthUnit::Px,
-                    }),
+                    sm::GridTrack::Length(
+                        sm::Length {
+                            value: 60.0,
+                            unit: sm::LengthUnit::Px,
+                        }
+                        .into(),
+                    ),
                 ],
             },
         ),
@@ -631,15 +646,21 @@ fn grid_template_areas_places_multi_cell_spanning_areas_and_named_edge_lines() {
             sm::StyleProperty::GridTemplateRows,
             sm::StyleValue::Tracks {
                 tracks: vec![
-                    sm::GridTrack::Length(sm::Length {
-                        value: 40.0,
-                        unit: sm::LengthUnit::Px,
-                    }),
+                    sm::GridTrack::Length(
+                        sm::Length {
+                            value: 40.0,
+                            unit: sm::LengthUnit::Px,
+                        }
+                        .into(),
+                    ),
                     sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
-                    sm::GridTrack::Length(sm::Length {
-                        value: 30.0,
-                        unit: sm::LengthUnit::Px,
-                    }),
+                    sm::GridTrack::Length(
+                        sm::Length {
+                            value: 30.0,
+                            unit: sm::LengthUnit::Px,
+                        }
+                        .into(),
+                    ),
                 ],
             },
         ),

@@ -72,6 +72,8 @@ export function argumentsOf(rule, given = {}) {
   // A form replaces the values it is an alternative to; the others keep their defaults.
   if (form) for (const [name, value] of Object.entries(rule.defaults ?? {})) if (!springArguments(rule).includes(name)) defaults[name] ??= value;
   const values = { ...defaults, ...renamed };
+  // An argument that is on can choose other defaults.
+  for (const [name, chosen] of Object.entries(rule.switches ?? {})) if (values[name] === true) Object.assign(values, chosen, renamed);
   for (const name of written) {
     const reason = isRecord(rule.open) && own(rule.open, name);
     if (reason) gap(reason, name);
@@ -79,7 +81,7 @@ export function argumentsOf(rule, given = {}) {
   const fields = Object.entries(rule).filter(([field]) => !["ignore", "fixed", "kind", "type"].includes(field));
   // `controlPoint1.x` in a rule reads a member of the argument `controlPoint1`.
   const named = strings(Object.fromEntries(fields)).map((name) => name.replace(/^\$/, "").split(".")[0]);
-  const known = new Set([...named, ...Object.keys(rule.defaults ?? {}), ...(rule.ignore ?? [])]);
+  const known = new Set([...named, ...Object.keys(rule.defaults ?? {}), ...Object.keys(rule.switches ?? {}), ...(rule.ignore ?? [])]);
   const extra = written.filter((name) => !known.has(name));
   if (extra.length) gap("The motion rule does not read an argument", extra.join(", "));
   return values;
@@ -87,6 +89,9 @@ export function argumentsOf(rule, given = {}) {
 
 const SPRING_FIELDS = ["duration", "bounce", "response", "ratio", "mass", "stiffness", "damping"];
 const springArguments = (rule) => (rule.kind === "spring" ? SPRING_FIELDS.map((field) => rule[field]).filter(Boolean) : []);
+
+/** A list the arguments give, or the gap that names it. */
+export const listOf = (values, name) => (Array.isArray(values[name]) ? values[name] : gap("The list is not known", name));
 
 /** A number of the source, or of a constant the platform documents. */
 export function numberOf(platform, value, what) {

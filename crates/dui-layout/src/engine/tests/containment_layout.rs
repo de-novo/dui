@@ -450,7 +450,8 @@ fn a_fixed_box_inside_a_filtered_or_transformed_box_is_placed_in_it() {
             radius: sm::Length {
                 value: 1.0,
                 unit: sm::LengthUnit::Px,
-            },
+            }
+            .into(),
         }],
     };
     let placed = |mut holder: Vec<sm::StyleDeclaration>| {

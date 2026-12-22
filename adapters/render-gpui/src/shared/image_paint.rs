@@ -46,10 +46,12 @@ pub(super) fn fitted_rect(
         let offset = if let Some(offset) = axis.get("offset") {
             let font_size =
                 length_px_value(values, "fontSize").map_or(env.root_font_size, |v| v / scale);
-            match crate::length_px(offset, env, font_size, free)? {
-                crate::LengthValue::Px(v) => v * scale,
-                crate::LengthValue::Fraction(v) => free * v,
-            }
+            crate::length_sum::measured(offset, |term| {
+                Some(match crate::length_px(term, env, font_size, free)? {
+                    crate::LengthValue::Px(v) => v * scale,
+                    crate::LengthValue::Fraction(v) => free * v,
+                })
+            })?
         } else {
             0.
         };

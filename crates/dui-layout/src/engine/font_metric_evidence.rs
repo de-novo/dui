@@ -40,7 +40,7 @@ fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
 
 fn track_has_unknown_font_metric(track: &sm::GridTrack, font: FontUnitMetrics) -> bool {
     match track {
-        sm::GridTrack::Length(length) => length_metric_unknown(length, font),
+        sm::GridTrack::Length(length) => sum_metric_unknown(length, font),
         sm::GridTrack::Fraction(_) | sm::GridTrack::Keyword(_) => false,
         sm::GridTrack::MinMax(track) => {
             track_has_unknown_font_metric(&track.min, font)
@@ -126,10 +126,10 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
             [&layer.x, &layer.y, &layer.blur]
                 .into_iter()
-                .any(|length| length_metric_unknown(length, font))
+                .any(|length| sum_metric_unknown(length, font))
         }),
         sm::StyleValue::DashPattern { dashes } => {
-            dashes.iter().any(|dash| length_metric_unknown(dash, font))
+            dashes.iter().any(|dash| sum_metric_unknown(dash, font))
         }
         sm::StyleValue::Reflection { offset, mask, .. } => {
             length_metric_unknown(offset, font)
@@ -142,7 +142,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 .iter()
                 .chain(outset.iter())
                 .any(|amount| match amount {
-                    sm::NineSliceAmount::Length(length) => length_metric_unknown(length, font),
+                    sm::NineSliceAmount::Length(length) => sum_metric_unknown(length, font),
                     sm::NineSliceAmount::Number(_) | sm::NineSliceAmount::Keyword(_) => false,
                 })
         }
@@ -151,7 +151,7 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::Position { x, y } => [x, y].into_iter().any(|axis| {
             axis.offset
                 .as_ref()
-                .is_some_and(|offset| length_metric_unknown(offset, font))
+                .is_some_and(|offset| sum_metric_unknown(offset, font))
         }),
         sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Filters { .. }
@@ -167,8 +167,11 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
     }
 }
 
-fn clip_length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
-    length_metric_unknown(length, font)
+fn sum_metric_unknown(length: &sm::LengthSum, font: FontUnitMetrics) -> bool {
+    length
+        .terms()
+        .iter()
+        .any(|term| length_metric_unknown(term, font))
 }
 
 fn clip_center_has_unknown_font_metric(
@@ -178,7 +181,7 @@ fn clip_center_has_unknown_font_metric(
     [&center.x, &center.y].into_iter().any(|axis| {
         axis.offset
             .as_ref()
-            .is_some_and(|offset| clip_length_metric_unknown(offset, font))
+            .is_some_and(|offset| sum_metric_unknown(offset, font))
     })
 }
 
@@ -193,9 +196,7 @@ fn clip_corners_has_unknown_font_metric(
         &corners.bottom_left,
     ]
     .into_iter()
-    .any(|corner| {
-        clip_length_metric_unknown(&corner.x, font) || clip_length_metric_unknown(&corner.y, font)
-    })
+    .any(|corner| sum_metric_unknown(&corner.x, font) || sum_metric_unknown(&corner.y, font))
 }
 
 fn clip_radius_has_unknown_font_metric(
@@ -203,7 +204,7 @@ fn clip_radius_has_unknown_font_metric(
     font: FontUnitMetrics,
 ) -> bool {
     match radius {
-        sm::ClipShapeRadius::Length(length) => clip_length_metric_unknown(length, font),
+        sm::ClipShapeRadius::Length(length) => sum_metric_unknown(length, font),
         sm::ClipShapeRadius::Extent(_) => false,
     }
 }
@@ -218,7 +219,7 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                 &inset.inset.left,
             ]
             .into_iter()
-            .any(|length| clip_length_metric_unknown(length, font))
+            .any(|length| sum_metric_unknown(length, font))
                 || inset.inset.round.as_ref().is_some_and(|round| {
                     clip_corners_has_unknown_font_metric(round, font)
                 })
@@ -231,7 +232,7 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                 &xywh.xywh.height,
             ]
             .into_iter()
-            .any(|length| clip_length_metric_unknown(length, font))
+            .any(|length| sum_metric_unknown(length, font))
                 || xywh.xywh.round.as_ref().is_some_and(|round| {
                     clip_corners_has_unknown_font_metric(round, font)
                 })
@@ -245,7 +246,7 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
             ]
             .into_iter()
             .any(|edge| {
-                matches!(edge, sm::ClipShapeRectEdge::Length(length) if clip_length_metric_unknown(length, font))
+                matches!(edge, sm::ClipShapeRectEdge::Length(length) if sum_metric_unknown(length, font))
             })
                 || rect.rect.round.as_ref().is_some_and(|round| {
                     clip_corners_has_unknown_font_metric(round, font)
@@ -276,14 +277,14 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                 .points
                 .iter()
                 .any(|point| {
-                    clip_length_metric_unknown(&point.x, font)
-                        || clip_length_metric_unknown(&point.y, font)
+                    sum_metric_unknown(&point.x, font)
+                        || sum_metric_unknown(&point.y, font)
                 })
                 || polygon
                     .polygon
                     .round
                     .as_ref()
-                    .is_some_and(|round| clip_length_metric_unknown(round, font))
+                    .is_some_and(|round| sum_metric_unknown(round, font))
         }
         sm::ClipShape::Box(_) | sm::ClipShape::Path(_) => false,
         sm::ClipShape::Ray(ray) => ray

@@ -613,10 +613,13 @@ fn fixed_grid_tracks(sizes: &[f64]) -> sm::StyleValue {
         tracks: sizes
             .iter()
             .map(|&value| {
-                sm::GridTrack::Length(sm::Length {
-                    value,
-                    unit: sm::LengthUnit::Px,
-                })
+                sm::GridTrack::Length(
+                    sm::Length {
+                        value,
+                        unit: sm::LengthUnit::Px,
+                    }
+                    .into(),
+                )
             })
             .collect(),
     }

@@ -32,15 +32,15 @@ fn crop(shape: sm::ClipShape, width: Option<f64>) -> BoxTree {
     layout_test_tree(root)
 }
 
-fn length(value: f64, unit: sm::LengthUnit) -> sm::Length {
-    sm::Length { value, unit }
+fn length(value: f64, unit: sm::LengthUnit) -> sm::LengthSum {
+    sm::Length { value, unit }.into()
 }
 
 fn inset(
-    top: sm::Length,
-    right: sm::Length,
-    bottom: sm::Length,
-    left: sm::Length,
+    top: sm::LengthSum,
+    right: sm::LengthSum,
+    bottom: sm::LengthSum,
+    left: sm::LengthSum,
 ) -> sm::ClipShape {
     sm::ClipShape::Inset(sm::ClipShapeInset {
         inset: sm::ClipShapeInsets {

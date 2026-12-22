@@ -5,7 +5,7 @@ use super::{
     bases::{container_axis_type_unknown, container_unit_bases},
     length_evidence::{
         container_layout_property, container_property_name, grid_track_container_property,
-        length_has_container_query, value_has_container_query,
+        sum_has_container_query, value_has_container_query,
     },
 };
 use crate::{
@@ -132,11 +132,10 @@ fn resolve_container_tracks(
         bases: ContainerUnitBases,
     ) -> Option<sm::GridTrack> {
         Some(match track {
-            sm::GridTrack::Length(length) if length_has_container_query(length) => {
-                sm::GridTrack::Length(sm::Length {
-                    value: resolve_container_length(length, env, font_size, bases)?,
-                    unit: sm::LengthUnit::Px,
-                })
+            sm::GridTrack::Length(length) if sum_has_container_query(length) => {
+                sm::GridTrack::Length(sm::LengthSum::px(
+                    length.resolve(|term| resolve_container_length(term, env, font_size, bases))?,
+                ))
             }
             sm::GridTrack::Length(length) => sm::GridTrack::Length(length.clone()),
             sm::GridTrack::MinMax(minmax) => sm::GridTrack::MinMax(sm::MinMaxTrack {

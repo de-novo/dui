@@ -231,10 +231,13 @@ fn percentage_query_width_through_stretched_fractional_grid_item() {
             fr
         } else {
             sm::GridTrack::MinMax(sm::MinMaxTrack {
-                min: Box::new(sm::GridTrack::Length(sm::Length {
-                    value: 0.,
-                    unit: sm::LengthUnit::Px,
-                })),
+                min: Box::new(sm::GridTrack::Length(
+                    sm::Length {
+                        value: 0.,
+                        unit: sm::LengthUnit::Px,
+                    }
+                    .into(),
+                )),
                 max: Box::new(fr),
             })
         };
@@ -1229,10 +1232,13 @@ fn container_units_resolve_grid_tracks() {
         P::GridTemplateColumns,
         sm::StyleValue::Tracks {
             tracks: vec![
-                sm::GridTrack::Length(sm::Length {
-                    value: 10.0,
-                    unit: sm::LengthUnit::Cqw,
-                }),
+                sm::GridTrack::Length(
+                    sm::Length {
+                        value: 10.0,
+                        unit: sm::LengthUnit::Cqw,
+                    }
+                    .into(),
+                ),
                 sm::GridTrack::Fraction(sm::FractionTrack { fr: 1.0 }),
             ],
         },

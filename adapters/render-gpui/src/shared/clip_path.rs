@@ -217,7 +217,7 @@ pub(super) fn area_in(
         .map_or(f64::from(env.root_font_size), |size| {
             f64::from(size) / scale
         });
-    let length = |length: &sm::Length, basis: f64| {
+    let term = |length: &sm::Length, basis: f64| {
         if length.unit == sm::LengthUnit::Percent {
             return Some(length.value * basis / 100.0);
         }
@@ -233,6 +233,7 @@ pub(super) fn area_in(
         )
         .map(|px| px * scale)
     };
+    let length = |length: &sm::LengthSum, basis: f64| length.resolve(|length| term(length, basis));
     let corners = |round: Option<&sm::ClipShapeCorners>| {
         let Some(round) = round else {
             return Some(EllipticalRadii::default());
@@ -362,11 +363,7 @@ pub(super) fn area_in(
         }
         ClipShape::Polygon(shape) => {
             let polygon = &shape.polygon;
-            if polygon
-                .round
-                .as_ref()
-                .is_some_and(|round| round.value != 0.0)
-            {
+            if polygon.round.as_ref().is_some_and(|round| !round.is_zero()) {
                 return None;
             }
             let points = polygon

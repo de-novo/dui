@@ -11,6 +11,7 @@ import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
+import { lengthSumPictures } from "./length-sum-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -273,6 +274,7 @@ const redSvgPaint = {
       ["negative", shadows([px(-3), px(-2), px(0), "#00aa00"])],
       ["current-color", shadows([px(4), px(4), px(0)])],
       ["blur", shadows([px(4), px(4), px(4), "#000000"])],
+      ["of-two-units", shadows([{ sum: [em(0.1), px(2)] }, { sum: [em(0.25), px(-2)] }, px(0)])],
       ["wide-blur", shadows([px(0), px(0), px(16), "#ff0000"])],
       ["alpha", shadows([px(4), px(4), px(0), "#ff000080"])],
       ["em", shadows([em(0.15), em(0.1), em(0.05), "#ff0000"])],
@@ -1110,6 +1112,54 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     ],
     false,
   );
+
+{
+  // A corner whose vertical radius is not its horizontal one (CSS Backgrounds 3 §4.1).
+  const corners = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
+  const box = (style: Style, children?: Content) => [
+    div(
+      {
+        position: "absolute",
+        left: "50px",
+        top: "30px",
+        width: "120px",
+        height: "80px",
+        background: "#ddddff",
+        ...style,
+      },
+      children,
+    ),
+  ];
+  const border = { borderWidth: "4px", borderStyle: "solid", borderColor: "#aa0000" };
+  for (const corner of corners)
+    pictures(`border${corner}RadiusY`, ["10px", "50%", "0px", "auto"], (style) =>
+      box({ ...border, [`border${corner}Radius`]: "40px", ...style }),
+    );
+  const all = (horizontal: string, vertical: string): Style =>
+    Object.fromEntries(
+      corners.flatMap((corner) => [
+        [`border${corner}Radius`, horizontal],
+        [`border${corner}RadiusY`, vertical],
+      ]),
+    );
+  const flat = all("40px", "15px");
+  const scenes: [name: string, style: Style, children?: SceneNode[]][] = [
+    ["fill", flat],
+    ["overfull", all("90px", "30px")],
+    ["uneven-border", { ...flat, ...border, borderLeftWidth: "12px", borderBottomWidth: "0px" }],
+    ["dashed-border", { ...flat, ...border, borderStyle: "dashed" }],
+    ["outline", { ...flat, outlineWidth: "5px", outlineStyle: "solid", outlineColor: "#0000aa" }],
+    ["shadow", { ...flat, shadowX: "6px", shadowY: "6px", shadowColor: "#00000080" }],
+    ["inset-shadow", { ...flat, boxShadow: "inset 0 0 0 6px #00aa00" }],
+    [
+      "clip",
+      { ...flat, overflowX: "hidden", overflowY: "hidden" },
+      [div({ width: "120px", height: "80px", background: "#ff8800" })],
+    ],
+  ];
+  for (const [name, style, children] of scenes)
+    picture("borderTopLeftRadiusY", name, box(style, children));
+}
 
 // The outer edge of an outline around concave corners, and an outline wider than a corner.
 for (const [name, style] of [
@@ -3691,6 +3741,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 }
 
 scrollAnchorPictures({ pictures, div });
+for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
 
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");
