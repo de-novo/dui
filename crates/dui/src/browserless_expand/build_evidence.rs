@@ -1,6 +1,7 @@
 //! Input identity is a host concern. The worker reports the bytes it consumed,
 //! not a set of paths the host should trust or expose to a viewer client.
-use super::{SourceModel, file_sha256, sha256_hex};
+use super::hashing::{file_sha256, sha256_hex};
+use dui_core::source_model::SourceModel;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
