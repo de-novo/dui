@@ -2,6 +2,7 @@ mod balance;
 mod containment;
 mod fixed_table;
 mod pretty;
+mod text_rules;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
 use crate::style::{
@@ -575,6 +576,9 @@ impl TabStop {
 #[derive(Clone, Debug)]
 struct InlineChar {
     tab: Option<std::sync::Arc<TabStop>>,
+    rules: text_rules::TextRules,
+    /// A soft hyphen follows this character; a break there shows this text.
+    hyphen_after: Option<std::sync::Arc<str>>,
     ch: char,
     break_all: bool,
     item: Option<usize>,
@@ -611,6 +615,8 @@ struct InlineToken {
     unsupported_word_break: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
+    /// The token ends at a soft hyphen: the text and width a break after it adds.
+    hyphen: Option<(std::sync::Arc<str>, f64)>,
 }
 
 impl InlineToken {
@@ -2425,6 +2431,8 @@ fn list_marker_token(marker: &PreparedListMarker, measurer: &mut dyn TextMeasure
         .text
         .chars()
         .map(|ch| InlineChar {
+            rules: Default::default(),
+            hyphen_after: None,
             tab: None,
             ch,
             break_all: false,
@@ -6111,6 +6119,8 @@ fn append_replaced(
         style: item_text_style.clone(),
     });
     chars.push(InlineChar {
+        rules: Default::default(),
+        hyphen_after: None,
         tab: None,
         break_all: false,
         ch: '\u{fffc}',
@@ -6273,9 +6283,11 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
     if chunks.len() < 2 {
         return None;
     }
+    let last_chunk = chunks.len() - 1;
     let out = chunks
         .into_iter()
-        .map(|chunk| {
+        .enumerate()
+        .map(|(chunk_index, chunk)| {
             let mut grouped: Vec<(usize, InlineSegment)> = Vec::new();
             for unit in chunk {
                 if grouped
@@ -6309,6 +6321,10 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 grouped.into_iter().map(|(_, segment)| segment).collect();
             let width = segments.iter().map(|segment| segment.width).sum();
             InlineToken {
+                // Only the end of the word keeps its soft hyphen.
+                hyphen: (chunk_index == last_chunk)
+                    .then(|| token.hyphen.clone())
+                    .flatten(),
                 tab: None,
                 segments,
                 width,
@@ -6444,7 +6460,12 @@ fn measured_token(
             // would either erase or exaggerate the line-box expansion.
             let natural_ascent = natural_ascent.round();
             let natural_descent = natural_descent.round();
-            inline_leading_metrics(natural_ascent, natural_descent, line_height)
+            text_rules::leading(
+                natural_ascent,
+                natural_descent,
+                line_height,
+                chars[start].rules.leading_share,
+            )
         } else {
             shaped_metrics
         };
@@ -6516,6 +6537,7 @@ fn measured_token(
         start = end;
     }
     InlineToken {
+        hyphen: None,
         tab: if space && chars.len() == 1 {
             chars[0].tab.clone()
         } else {
@@ -6614,6 +6636,12 @@ fn inline_content_for_parts(
                         }
                         _ => content,
                     };
+                    let content = match text_rules::text_mask(inherited) {
+                        Some(mask) => text_rules::masked(&content, &mask),
+                        None => content,
+                    };
+                    let rules = text_rules::TextRules::of(inherited);
+                    let soft_hyphen = text_rules::soft_hyphen(inherited);
                     let break_all = keyword(&inherited.values, sm::StyleProperty::WordBreak)
                         == Some("break-all")
                         && !matches!(style.white_space.as_str(), "nowrap" | "pre");
@@ -6625,7 +6653,17 @@ fn inline_content_for_parts(
                         None
                     };
                     for ch in content.chars() {
+                        // A soft hyphen draws nothing. It is a break opportunity that
+                        // shows the hyphenation character when a line ends there.
+                        if ch == text_rules::SOFT_HYPHEN {
+                            if let Some(previous) = chars.last_mut() {
+                                previous.hyphen_after.clone_from(&soft_hyphen);
+                            }
+                            continue;
+                        }
                         chars.push(InlineChar {
+                            rules,
+                            hyphen_after: None,
                             tab: if ch == '\t' { tab.clone() } else { None },
                             break_all,
                             ch,
@@ -6726,6 +6764,8 @@ fn inline_content_for_parts(
                             continue;
                         }
                         chars.push(InlineChar {
+                            rules: Default::default(),
+                            hyphen_after: None,
                             tab: None,
                             break_all: false,
                             ch: '\n',
@@ -6943,6 +6983,8 @@ fn inline_content_for_parts(
                     if element.tag.eq_ignore_ascii_case("select") {
                         if let Some(item) = item.filter(|item| items[*item].atomic) {
                             chars.push(InlineChar {
+                                rules: Default::default(),
+                                hyphen_after: None,
                                 tab: None,
                                 break_all: false,
                                 ch: '\u{feff}',
@@ -6974,6 +7016,8 @@ fn inline_content_for_parts(
                             })
                         {
                             chars.push(InlineChar {
+                                rules: Default::default(),
+                                hyphen_after: None,
                                 tab: None,
                                 break_all: false,
                                 ch: '\u{fffc}',
@@ -7333,6 +7377,8 @@ fn inline_content_for_parts(
                                 .map(|part| part.inherited.clone())
                                 .unwrap_or_default();
                             let probe = InlineChar {
+                                rules: Default::default(),
+                                hyphen_after: None,
                                 tab: None,
                                 break_all: false,
                                 ch: 'x',
@@ -7457,7 +7503,11 @@ fn inline_content_for_parts(
                 && word
                     .last()
                     .is_some_and(|prev| prev.break_all && prev.ch.is_ascii_alphanumeric());
-            if (break_all || break_before.contains(&index)) && !word.is_empty() {
+            // CSS Text 3 §5.2: `line-break` opens breaks that the default rules forbid.
+            let tailored = word
+                .last()
+                .is_some_and(|prev| text_rules::tailored_break(prev.ch, part.ch, part.rules));
+            if (break_all || tailored || break_before.contains(&index)) && !word.is_empty() {
                 let same_atomic_item = part
                     .item
                     .filter(|item_index| items[*item_index].atomic)
@@ -7470,9 +7520,16 @@ fn inline_content_for_parts(
                 }
             }
             let break_after = part.ch == '-';
+            let hyphen = part.hyphen_after.clone();
+            let hyphen_style = part.style.clone();
             word.push(part);
-            if break_after {
-                tokens.push(measured_token(&items, &word, measurer, false));
+            if break_after || hyphen.is_some() {
+                let mut token = measured_token(&items, &word, measurer, false);
+                token.hyphen = hyphen.map(|text| {
+                    let width = measurer.measure(&text, &hyphen_style, None).width;
+                    (text, width)
+                });
+                tokens.push(token);
                 word.clear();
             }
         }
@@ -8140,7 +8197,12 @@ impl<'a> Builder<'a> {
             None
         };
         let container_strut = if inline_tokens.iter().any(inline_token_has_outside_marker) {
-            inline_strut_metrics(&text_style, container_normal_line_height, self.measurer)
+            inline_strut_metrics(
+                &text_style,
+                container_normal_line_height,
+                text_rules::TextRules::of(style).leading_share,
+                self.measurer,
+            )
         } else {
             fallback_inline_strut(container_fallback_line_height(
                 &text_style,
@@ -9770,6 +9832,7 @@ fn fallback_inline_strut(line_height: f64) -> InlineStrut {
 fn inline_strut_metrics(
     style: &TextStyle,
     normal_line_height: Option<f64>,
+    leading_share: Option<f64>,
     measurer: &mut dyn TextMeasurer,
 ) -> InlineStrut {
     let line_height = container_fallback_line_height(style, normal_line_height);
@@ -9789,7 +9852,7 @@ fn inline_strut_metrics(
     if !metrics.0.is_finite() || !metrics.1.is_finite() {
         return fallback_inline_strut(line_height);
     }
-    let (ascent, descent) = inline_leading_metrics(metrics.0, metrics.1, line_height);
+    let (ascent, descent) = text_rules::leading(metrics.0, metrics.1, line_height, leading_share);
     InlineStrut { ascent, descent }
 }
 
@@ -9799,6 +9862,9 @@ struct InlineLineEntry {
     width: f64,
     /// Space that justification adds. It is already part of `width`.
     expansion: f64,
+    /// The width of the hyphen shown where the line ends at a soft hyphen. It is already
+    /// part of `width`.
+    hyphen: f64,
 }
 
 impl InlineLineEntry {
@@ -9807,6 +9873,7 @@ impl InlineLineEntry {
             token,
             width,
             expansion: 0.0,
+            hyphen: 0.0,
         }
     }
 }
@@ -10215,11 +10282,32 @@ fn layout_inline_tokens_with_indent(
             && !token.pre_wrap_space()
             && line_width + space_before + width > limit + 0.01
         {
-            close_line!(true);
-            pending_space = 0.0;
-            pending_space_token = None;
-            space_before = 0.0;
-            width = token.width_at(line_x);
+            loop {
+                let carried = text_rules::end_line_at_hyphen(
+                    &mut entries,
+                    &mut line_width,
+                    &mut line_height,
+                    tokens,
+                    limit,
+                    fallback_line_height,
+                );
+                close_line!(true);
+                pending_space = 0.0;
+                pending_space_token = None;
+                space_before = 0.0;
+                let moved = !carried.is_empty();
+                for carried in carried {
+                    let width = tokens[carried].width_at(line_x + line_width);
+                    entries.push(InlineLineEntry::new(Some(carried), width));
+                    line_width += width;
+                    line_height = line_height.max(tokens[carried].line_height);
+                }
+                width = token.width_at(line_x + line_width);
+                // Words moved down from a soft hyphen may need another break.
+                if !moved || line_width + width <= limit + 0.01 {
+                    break;
+                }
+            }
         }
         if space_before > 0.0 {
             entries.push(InlineLineEntry::new(pending_space_token, space_before));
@@ -10305,7 +10393,11 @@ fn measure_inline_tokens_with_indent(
         let width = fitted
             .iter()
             .filter(|token| !token.space || token.preserved_space)
-            .map(|token| anywhere_min_width(token).unwrap_or(token.width))
+            .map(|token| {
+                // A word that ends at a soft hyphen may end a line with the hyphen.
+                let hyphen = token.hyphen.as_ref().map_or(0.0, |(_, width)| *width);
+                anywhere_min_width(token).unwrap_or(token.width + hyphen)
+            })
             .fold(0.0f64, f64::max);
         return measure_inline_tokens_with_indent(
             tokens,
@@ -10603,6 +10695,7 @@ fn inline_text_fragments_with_indent(
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
                 let mut segment_x = cursor;
+                let first_fragment = fragments.len();
                 for segment in &token.segments {
                     if !segment.text.is_empty() {
                         justified.push(entry.expansion > 0.0);
@@ -10621,6 +10714,14 @@ fn inline_text_fragments_with_indent(
                         });
                     }
                     segment_x += token.segment_width(segment, entry);
+                }
+                // A line that ends at a soft hyphen shows the hyphenation character.
+                if entry.hyphen > 0.0
+                    && let Some((text, _)) = &token.hyphen
+                    && let Some(fragment) = fragments[first_fragment..].last_mut()
+                {
+                    fragment.text.push_str(text);
+                    fragment.width += entry.hyphen;
                 }
             }
             cursor += entry.width;
@@ -16923,6 +17024,8 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    mod text_rules_layout;
+
     fn test_text_style() -> TextStyle {
         TextStyle {
             font: TextFont {
@@ -16944,6 +17047,7 @@ mod tests {
 
     fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
         InlineToken {
+            hyphen: None,
             tab: None,
             segments: vec![InlineSegment {
                 item,

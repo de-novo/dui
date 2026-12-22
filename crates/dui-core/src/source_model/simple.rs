@@ -226,6 +226,10 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::BalancedLineCount
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
+                | P::TextMask
+                | P::HyphenationCharacter
+                | P::LineBreakStrictness
+                | P::LeadingDistribution
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -258,6 +262,8 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         P::TextJustify => !matches!(value.as_str(), "auto" | "none" | "inter-word"),
         P::Containment => value.split(' ').any(|kind| kind == "inline-size"),
         P::ContentVisibility => value == "auto",
+        // Soft hyphens are applied; automatic hyphenation needs a dictionary.
+        P::Hyphenation => value == "auto",
         _ => true,
     }
 }
@@ -765,5 +771,27 @@ mod tests {
         assert!(!length.accepts(&px(-2.0, LengthUnit::Px)));
         assert!(!length.accepts(&px(2.0, LengthUnit::Percent)));
         assert!(length.accepts(&keyword("none")));
+    }
+
+    #[test]
+    fn applied_text_rules_leave_only_automatic_hyphenation_pending() {
+        use StyleProperty as P;
+        for property in [
+            P::TextMask,
+            P::HyphenationCharacter,
+            P::LineBreakStrictness,
+            P::LeadingDistribution,
+        ] {
+            assert!(!layout_pending(property), "{property:?}");
+        }
+        let hyphens = |value: &str| {
+            let text = r#"{"property":"hyphenation","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
+            let declaration: StyleDeclaration =
+                serde_json::from_str(&text.replace("VALUE", value)).unwrap();
+            layout_pending_style(&declaration)
+        };
+        assert!(hyphens("auto"));
+        assert!(!hyphens("manual"));
+        assert!(!hyphens("none"));
     }
 }

@@ -1404,7 +1404,13 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "maxLineBoxHeight"
         | "balancedLineCount"
         | "containedIntrinsicWidth"
-        | "containedIntrinsicHeight" => true,
+        | "containedIntrinsicHeight"
+        | "textMask"
+        | "hyphenationCharacter"
+        | "lineBreakStrictness"
+        | "leadingDistribution" => true,
+        // Soft hyphens are placed; automatic hyphenation needs a dictionary.
+        "hyphenation" => matches!(keyword(values, property), Some("none" | "manual")),
         "textJustify" => matches!(
             keyword(values, property),
             Some("auto" | "none" | "inter-word")
@@ -1444,7 +1450,9 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, "justifySelf"),
             Some("auto" | "start" | "center" | "end" | "stretch")
         ),
-        _ => crate::decoration::paints(values, property),
+        _ => {
+            crate::decoration::paints(values, property) || crate::emphasis::paints(values, property)
+        }
     }
 }
 
@@ -2162,6 +2170,14 @@ impl SharedPainter<'_> {
             width: line.width.into(),
             scale: self.scale,
             device: window.scale_factor(),
+            starts: !node.text_lines.iter().any(|other| {
+                other.node_id == fragment.node_id
+                    && (other.line, other.x) < (fragment.line, fragment.x)
+            }),
+            ends: !node.text_lines.iter().any(|other| {
+                other.node_id == fragment.node_id
+                    && (other.line, other.x) > (fragment.line, fragment.x)
+            }),
         };
         // Text without a node of its own, such as a field's value, uses its box's lines.
         let own = [Rc::new(owner.clone())];
@@ -2176,10 +2192,26 @@ impl SharedPainter<'_> {
         } else {
             &own
         };
-        let lines = boxes
+        let mut lines = boxes
             .iter()
             .filter_map(|values| crate::decoration::Lines::new(values, frame))
             .collect::<Vec<_>>();
+        if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
+            for lines in &mut lines {
+                lines.skip_ink(|top, bottom, skip, clearance| {
+                    crate::skip_ink::gaps(
+                        &line,
+                        &fragment.text,
+                        fonts.as_ref(),
+                        frame.device,
+                        top,
+                        bottom,
+                        skip,
+                        clearance,
+                    )
+                });
+            }
+        }
         self.shadows(
             owner,
             color,
@@ -2196,6 +2228,57 @@ impl SharedPainter<'_> {
         let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
         for lines in &lines {
             lines.paint(origin, true, &paint, window);
+        }
+        if !fragment.list_marker
+            && let Some(marks) = crate::emphasis::Marks::new(owner)
+        {
+            self.paint_emphasis(
+                &marks,
+                fragment,
+                &line,
+                origin,
+                paint(marks.color),
+                window,
+                cx,
+            );
+        }
+    }
+
+    /// Paint one emphasis mark over or under each marked character of the fragment.
+    #[allow(clippy::too_many_arguments)]
+    fn paint_emphasis(
+        &self,
+        marks: &crate::emphasis::Marks,
+        fragment: &dui_layout::TextLineFragment,
+        line: &gpui::ShapedLine,
+        origin: Point<Pixels>,
+        ink: Hsla,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let size = fragment.style.font.size.max(0.0) as f32 / 2.0;
+        let mut style = fragment.style.clone();
+        style.font.features.clear();
+        let mut runs = styled_runs(window.text_system(), &marks.mark, &style);
+        for run in &mut runs {
+            run.color = ink;
+        }
+        let mark = window.text_system().shape_line(
+            SharedString::from(marks.mark.clone()),
+            px(size),
+            &runs,
+            None,
+        );
+        let height = mark.ascent + mark.descent;
+        let top = if marks.under {
+            origin.y + line.ascent + line.descent
+        } else {
+            origin.y - height
+        };
+        for (start, end) in crate::emphasis::units(&fragment.text) {
+            let middle = (line.x_for_index(start) + line.x_for_index(end)) / 2.0;
+            let at = point(origin.x + middle - mark.width / 2.0, top);
+            let _ = mark.paint(at, height, TextAlign::Left, None, window, cx);
         }
     }
 

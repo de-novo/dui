@@ -24,9 +24,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod decoration;
+mod emphasis;
 mod fill_layers;
 mod gradient;
 mod shared;
+mod skip_ink;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
 
