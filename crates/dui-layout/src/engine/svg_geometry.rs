@@ -26,145 +26,135 @@ fn svg_points(text: &str) -> Vec<(f64, f64)> {
         .collect()
 }
 
-fn svg_path_bounds(data: &str) -> Option<(f64, f64, f64, f64)> {
-    #[derive(Clone, Copy)]
-    enum Token {
-        Command(char),
-        Number(f64),
-    }
+#[derive(Clone, Copy)]
+enum PathToken {
+    Command(char),
+    Number(f64),
+}
+
+fn path_tokens(data: &str) -> Vec<PathToken> {
     let mut tokens = Vec::new();
     let mut chars = data.chars().peekable();
     while let Some(ch) = chars.next() {
-        if ch.is_whitespace() || ch == ',' {
-            continue;
-        }
         if ch.is_ascii_alphabetic() {
-            tokens.push(Token::Command(ch));
+            tokens.push(PathToken::Command(ch));
             continue;
         }
-        if ch.is_ascii_digit() || ch == '-' || ch == '+' || ch == '.' {
-            let mut text = String::from(ch);
-            while let Some(&next) = chars.peek() {
-                if next.is_ascii_digit()
-                    || next == '.'
-                    || ((next == '-' || next == '+')
-                        && matches!(text.chars().last(), Some('e' | 'E')))
-                    || ((next == 'e' || next == 'E') && !text.contains(['e', 'E']))
-                {
-                    text.push(next);
-                    chars.next();
-                } else {
-                    break;
-                }
-            }
-            if let Ok(number) = text.parse::<f64>() {
-                tokens.push(Token::Number(number));
-            }
-        }
-    }
-    fn number(tokens: &[Token], index: &mut usize) -> Option<f64> {
-        match tokens.get(*index) {
-            Some(Token::Number(value)) => {
-                *index += 1;
-                Some(*value)
-            }
-            _ => None,
-        }
-    }
-    let mut points: Vec<(f64, f64)> = Vec::new();
-    let mut index = 0usize;
-    let mut command: Option<char> = None;
-    let mut x = 0.0;
-    let mut y = 0.0;
-    let mut start_x = 0.0;
-    let mut start_y = 0.0;
-    while index < tokens.len() {
-        if let Some(Token::Command(next)) = tokens.get(index) {
-            command = Some(*next);
-            index += 1;
-        }
-        let Some(cmd) = command else { break };
-        let relative = cmd.is_ascii_lowercase();
-        let upper = cmd.to_ascii_uppercase();
-        if upper == 'Z' {
-            x = start_x;
-            y = start_y;
-            command = None;
+        if !(ch.is_ascii_digit() || matches!(ch, '-' | '+' | '.')) {
             continue;
         }
-        let arity = match upper {
-            'M' | 'L' | 'T' => 2,
-            'H' | 'V' => 1,
-            'S' | 'Q' => 4,
-            'C' => 6,
-            'A' => 7,
-            _ => break,
+        let mut text = String::from(ch);
+        while let Some(next) = chars.next_if(|next| {
+            next.is_ascii_digit()
+                || *next == '.'
+                || (matches!(next, '-' | '+') && text.ends_with(['e', 'E']))
+                || (matches!(next, 'e' | 'E') && !text.contains(['e', 'E']))
+        }) {
+            text.push(next);
+        }
+        if let Ok(number) = text.parse::<f64>() {
+            tokens.push(PathToken::Number(number));
+        }
+    }
+    tokens
+}
+
+/// Follows the commands of a path and collects its points with the control points.
+struct PathWalk<'a> {
+    tokens: &'a [PathToken],
+    points: Vec<(f64, f64)>,
+    at: (f64, f64),
+    start: (f64, f64),
+}
+
+impl PathWalk<'_> {
+    /// The numbers of the next command. `None` when another command comes before the last.
+    fn numbers(&mut self, count: usize) -> Option<Vec<f64>> {
+        let (numbers, rest) = self.tokens.split_at_checked(count)?;
+        self.tokens = rest;
+        numbers
+            .iter()
+            .map(|token| match token {
+                PathToken::Number(value) => Some(*value),
+                PathToken::Command(_) => None,
+            })
+            .collect()
+    }
+
+    /// Draws one command. Points of a relative one count from where it starts.
+    fn draw(&mut self, command: char, values: &[f64]) {
+        let from = self.at;
+        let to = |from: f64, value: f64| {
+            if command.is_ascii_lowercase() {
+                from + value
+            } else {
+                value
+            }
         };
-        if index + arity > tokens.len() {
-            break;
+        match command.to_ascii_uppercase() {
+            'H' => self.at.0 = to(from.0, values[0]),
+            'V' => self.at.1 = to(from.1, values[0]),
+            'A' => self.at = (to(from.0, values[5]), to(from.1, values[6])),
+            _ => {
+                let points = values.as_chunks::<2>().0.iter();
+                self.points
+                    .extend(points.map(|[x, y]| (to(from.0, *x), to(from.1, *y))));
+                self.at = self.points.last().copied().unwrap_or(self.at);
+                return;
+            }
         }
-        match upper {
-            'M' | 'L' | 'T' => {
-                let dx = number(&tokens, &mut index)?;
-                let dy = number(&tokens, &mut index)?;
-                let nx = if relative { x + dx } else { dx };
-                let ny = if relative { y + dy } else { dy };
-                points.push((nx, ny));
-                x = nx;
-                y = ny;
-                if upper == 'M' {
-                    start_x = x;
-                    start_y = y;
-                    command = Some(if relative { 'l' } else { 'L' });
-                } else {
-                    command = Some(cmd);
-                }
-            }
-            'H' => {
-                let dx = number(&tokens, &mut index)?;
-                x = if relative { x + dx } else { dx };
-                points.push((x, y));
-                command = Some(cmd);
-            }
-            'V' => {
-                let dy = number(&tokens, &mut index)?;
-                y = if relative { y + dy } else { dy };
-                points.push((x, y));
-                command = Some(cmd);
-            }
-            'S' | 'Q' | 'C' | 'A' => {
-                let values: Option<Vec<f64>> = (0..arity).try_fold(Vec::new(), |mut values, _| {
-                    number(&tokens, &mut index).map(|value| {
-                        values.push(value);
-                        values
-                    })
-                });
-                let values = values?;
-                if upper == 'A' {
-                    let nx = if relative { x + values[5] } else { values[5] };
-                    let ny = if relative { y + values[6] } else { values[6] };
-                    points.push((nx, ny));
-                    x = nx;
-                    y = ny;
-                } else {
-                    let pair_count = if upper == 'C' { 3 } else { 2 };
-                    for pair in 0..pair_count {
-                        let dx = values[pair * 2];
-                        let dy = values[pair * 2 + 1];
-                        let nx = if relative { x + dx } else { dx };
-                        let ny = if relative { y + dy } else { dy };
-                        points.push((nx, ny));
-                        if pair + 1 == pair_count {
-                            x = nx;
-                            y = ny;
-                        }
-                    }
-                }
-                command = Some(cmd);
-            }
-            _ => break,
-        }
+        self.points.push(self.at);
     }
+
+    /// Follows the path to its end or to the first thing that is not a command. `None` when a
+    /// command lacks a number.
+    fn walk(&mut self) -> Option<()> {
+        let mut repeated: Option<char> = None;
+        while let Some(token) = self.tokens.first() {
+            if let PathToken::Command(next) = token {
+                repeated = Some(*next);
+                self.tokens = &self.tokens[1..];
+            }
+            let Some(command) = repeated else { break };
+            let count = match command.to_ascii_uppercase() {
+                'Z' => {
+                    self.at = self.start;
+                    repeated = None;
+                    continue;
+                }
+                'M' | 'L' | 'T' => 2,
+                'H' | 'V' => 1,
+                'S' | 'Q' => 4,
+                'C' => 6,
+                'A' => 7,
+                _ => break,
+            };
+            if count > self.tokens.len() {
+                break;
+            }
+            let values = self.numbers(count)?;
+            self.draw(command, &values);
+            // More points after a move are lines.
+            match command {
+                'M' => (self.start, repeated) = (self.at, Some('L')),
+                'm' => (self.start, repeated) = (self.at, Some('l')),
+                _ => {}
+            }
+        }
+        Some(())
+    }
+}
+
+fn svg_path_bounds(data: &str) -> Option<(f64, f64, f64, f64)> {
+    let tokens = path_tokens(data);
+    let mut walk = PathWalk {
+        tokens: &tokens,
+        points: Vec::new(),
+        at: (0.0, 0.0),
+        start: (0.0, 0.0),
+    };
+    walk.walk()?;
+    let points = walk.points;
     let min_x = points.iter().map(|point| point.0).reduce(f64::min)?;
     let max_x = points.iter().map(|point| point.0).reduce(f64::max)?;
     let min_y = points.iter().map(|point| point.1).reduce(f64::min)?;

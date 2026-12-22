@@ -26,6 +26,18 @@ use crate::{
 use dui_core::source_model as sm;
 use taffy::{NodeId, prelude::Size};
 
+/// The children of a block so far, and the inline content after the last one.
+struct Flow<'a> {
+    inherited: &'a ComputedStyle,
+    /// The list marker, for the first line of the flow.
+    marker: Option<&'a PreparedListMarker>,
+    children: Vec<NodeId>,
+    inline_run: Vec<FlowInlineNode<'a>>,
+    has_inflow_child: bool,
+    /// The run starts with the place of an out-of-flow box.
+    leading_place: bool,
+}
+
 impl<'a> Builder<'a> {
     pub(in crate::engine) fn build_anonymous_block(
         &mut self,
@@ -117,17 +129,6 @@ impl<'a> Builder<'a> {
         Some(node)
     }
 
-    fn flush_anonymous_block(
-        &mut self,
-        inline_run: &mut Vec<FlowInlineNode<'_>>,
-        inherited: &ComputedStyle,
-        first_inflow_child: bool,
-        marker: Option<&PreparedListMarker>,
-    ) -> Option<NodeId> {
-        let parts = std::mem::take(inline_run);
-        self.build_anonymous_block(&parts, inherited, first_inflow_child, marker)
-    }
-
     pub(in crate::engine) fn build_children_with_anonymous_tables(
         &mut self,
         element: &sm::Element,
@@ -184,134 +185,104 @@ impl<'a> Builder<'a> {
         (nodes, true)
     }
 
+    /// Ends the inline run with an anonymous block. The list marker goes to the first line of
+    /// the flow.
+    fn flush_inline_run(&mut self, flow: &mut Flow<'_>) {
+        let marker = flow.marker.filter(|_| !flow.has_inflow_child);
+        let parts = std::mem::take(&mut flow.inline_run);
+        let first = !flow.has_inflow_child;
+        if let Some(node) = self.build_anonymous_block(&parts, flow.inherited, first, marker) {
+            flow.children.push(node);
+            flow.has_inflow_child = true;
+        }
+    }
+
+    fn add_flow_child<'n>(&mut self, flow: &mut Flow<'n>, child: FlowChild<'n>) {
+        match child {
+            FlowChild::Inline(part) => {
+                let mut escaping = Vec::new();
+                escaping_out_of_flow(part.node, &part.inherited, self.env, &mut escaping);
+                let mut after_content = inline_run_has_content(&flow.inline_run, self.env);
+                after_content |= !escaping.is_empty()
+                    && inline_node_has_content(part.node, &part.inherited, self.env);
+                for child in &escaping {
+                    let (nodes, _) = self.build_out_of_flow(child, after_content);
+                    flow.children.extend(nodes);
+                }
+                flow.inline_run.push(part);
+            }
+            FlowChild::OutOfFlow(part) => {
+                let after_content = inline_run_has_content(&flow.inline_run, self.env);
+                let (nodes, keeps_place) = self.build_out_of_flow(&part, after_content);
+                flow.children.extend(nodes);
+                // The line keeps a placeholder where the box would have been.
+                if keeps_place {
+                    flow.leading_place |= !after_content;
+                    flow.inline_run.push(part);
+                }
+            }
+            FlowChild::Hidden(part) => {
+                let nodes = self.build_node(part.node, &part.inherited, None);
+                flow.children.extend(nodes);
+            }
+            FlowChild::Block { node, inherited } => {
+                if std::mem::take(&mut flow.leading_place)
+                    && !inline_run_has_content(&flow.inline_run, self.env)
+                {
+                    // Only places: no line box, so the block is still the first one.
+                    let parts = std::mem::take(&mut flow.inline_run);
+                    let first = !flow.has_inflow_child;
+                    let places = self.build_anonymous_block(&parts, flow.inherited, first, None);
+                    flow.children.extend(places);
+                }
+                self.flush_inline_run(flow);
+                let nodes = self.build_node(node, &inherited, None);
+                flow.has_inflow_child |= !nodes.is_empty();
+                flow.children.extend(nodes);
+            }
+        }
+    }
+
     pub(in crate::engine) fn build_flow_children(
         &mut self,
         nodes: &[&sm::Node],
         inherited: &ComputedStyle,
         marker: Option<&PreparedListMarker>,
     ) -> Vec<NodeId> {
-        let mut children = Vec::new();
-        let mut pending_marker = marker;
-        let mut inline_run: Vec<FlowInlineNode<'_>> = Vec::new();
-        let mut has_inflow_child = false;
-        // The run starts with the place of an out-of-flow box.
-        let mut leading_place = false;
+        let mut flow = Flow {
+            inherited,
+            marker,
+            children: Vec::new(),
+            inline_run: Vec::new(),
+            has_inflow_child: false,
+            leading_place: false,
+        };
         let child_items = self.child_item_context != ItemContext::Flow;
         let mut index = 0usize;
         while index < nodes.len() {
             let child = nodes[index];
-            if !child_items
-                && let Some((table, length)) = self.build_table_around(&nodes[index..], inherited)
-            {
-                let marker_for_line = if !has_inflow_child {
-                    pending_marker
-                } else {
-                    None
-                };
-                if let Some(node) = self.flush_anonymous_block(
-                    &mut inline_run,
-                    inherited,
-                    !has_inflow_child,
-                    marker_for_line,
-                ) {
-                    if marker_for_line.is_some() {
-                        pending_marker = None;
-                    }
-                    children.push(node);
-                }
-                children.extend(table);
-                has_inflow_child = true;
-                index += length;
+            if child_items {
+                let nodes = self.build_node(child, inherited, None);
+                flow.has_inflow_child |= !nodes.is_empty();
+                flow.children.extend(nodes);
+                index += 1;
                 continue;
             }
-            if child_items {
-                let before = children.len();
-                children.extend(self.build_node(child, inherited, None));
-                has_inflow_child |= children.len() != before;
-                index += 1;
+            if let Some((table, length)) = self.build_table_around(&nodes[index..], inherited) {
+                self.flush_inline_run(&mut flow);
+                flow.children.extend(table);
+                flow.has_inflow_child = true;
+                index += length;
                 continue;
             }
             let mut pieces = Vec::new();
             split_flow_node(child, inherited, self.env, &mut pieces);
             for piece in pieces {
-                match piece {
-                    FlowChild::Inline(part) => {
-                        let mut escaping = Vec::new();
-                        escaping_out_of_flow(part.node, &part.inherited, self.env, &mut escaping);
-                        let mut after_content = inline_run_has_content(&inline_run, self.env);
-                        after_content |= !escaping.is_empty()
-                            && inline_node_has_content(part.node, &part.inherited, self.env);
-                        for child in &escaping {
-                            children.extend(self.build_out_of_flow(child, after_content).0);
-                        }
-                        inline_run.push(part);
-                    }
-                    FlowChild::OutOfFlow(part) => {
-                        let after_content = inline_run_has_content(&inline_run, self.env);
-                        let (nodes, keeps_place) = self.build_out_of_flow(&part, after_content);
-                        children.extend(nodes);
-                        // The line keeps a placeholder where the box would have been.
-                        if keeps_place {
-                            leading_place |= !after_content;
-                            inline_run.push(part);
-                        }
-                    }
-                    FlowChild::Hidden(part) => {
-                        children.extend(self.build_node(part.node, &part.inherited, None));
-                    }
-                    FlowChild::Block {
-                        node,
-                        inherited: block_inherited,
-                    } => {
-                        if std::mem::take(&mut leading_place)
-                            && !inline_run_has_content(&inline_run, self.env)
-                        {
-                            // Only places: no line box, so the block is still the first one.
-                            children.extend(self.flush_anonymous_block(
-                                &mut inline_run,
-                                inherited,
-                                !has_inflow_child,
-                                None,
-                            ));
-                        }
-                        let marker_for_line = if !has_inflow_child {
-                            pending_marker
-                        } else {
-                            None
-                        };
-                        if let Some(anonymous) = self.flush_anonymous_block(
-                            &mut inline_run,
-                            inherited,
-                            !has_inflow_child,
-                            marker_for_line,
-                        ) {
-                            if marker_for_line.is_some() {
-                                pending_marker = None;
-                            }
-                            children.push(anonymous);
-                            has_inflow_child = true;
-                        }
-                        let before = children.len();
-                        children.extend(self.build_node(node, &block_inherited, None));
-                        has_inflow_child |= children.len() != before;
-                    }
-                }
+                self.add_flow_child(&mut flow, piece);
             }
             index += 1;
         }
-        let marker_for_line = if !has_inflow_child {
-            pending_marker
-        } else {
-            None
-        };
-        if let Some(node) = self.flush_anonymous_block(
-            &mut inline_run,
-            inherited,
-            !has_inflow_child,
-            marker_for_line,
-        ) {
-            children.push(node);
-        }
-        children
+        self.flush_inline_run(&mut flow);
+        flow.children
     }
 }

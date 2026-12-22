@@ -8,11 +8,16 @@
 
 use super::{
     html_boxes,
+    inline::items::TransformStyles,
     layout_pass::{Layout, layout_impl},
     output::{LayoutError, LayoutInput},
     root_sizing::RootSizing,
 };
-use crate::{BoxNode, TextMeasurer};
+use crate::{
+    BoxNode, TextMeasurer,
+    style::{FontUnitMetrics, LayoutEnvironment},
+    transform::TransformStyle,
+};
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
 use std::collections::{BTreeMap, BTreeSet};
@@ -230,6 +235,82 @@ fn scale(fit: &str, size: (f64, f64), area: (f64, f64)) -> (f64, f64) {
     }
 }
 
+/// The transforms that scale the content of a fitted box.
+enum Scaled {
+    /// The content already has the size of the box, or no size.
+    Same,
+    /// Some of the content cannot take the transform.
+    Blocked,
+    By(Vec<(String, TransformStyle)>),
+}
+
+/// The point of a line that stays where it is when content of `size` at `start` is scaled.
+/// The content keeps its place between the free space on both sides, which is negative
+/// where it overflows.
+fn still(start: f64, size: f64, from: f64, space: f64) -> f64 {
+    let free = space - size;
+    let share = if free.abs() < 1e-6 {
+        0.5
+    } else {
+        (start - from) / free
+    };
+    from + share * space
+}
+
+fn scaled_content(
+    node: &BoxNode,
+    fit: &str,
+    transforms: &TransformStyles,
+    env: LayoutEnvironment,
+) -> Scaled {
+    let Some((left, top, width, height)) =
+        content(node).filter(|(_, _, width, height)| *width > 0.0 && *height > 0.0)
+    else {
+        return Scaled::Same;
+    };
+    let edge = |border: f64, padding: f64| border + padding;
+    let area = (
+        node.x + edge(node.border.left, node.padding.left),
+        node.y + edge(node.border.top, node.padding.top),
+        node.width
+            - edge(node.border.left, node.padding.left)
+            - edge(node.border.right, node.padding.right),
+        node.height
+            - edge(node.border.top, node.padding.top)
+            - edge(node.border.bottom, node.padding.bottom),
+    );
+    let (x, y) = scale(fit, (width, height), (area.2, area.3));
+    if (x, y) == (1.0, 1.0) {
+        return Scaled::Same;
+    }
+    let blocked = |child: &BoxNode| transforms.contains_key(&child.id) || child.kind == "text";
+    if node.children.iter().any(blocked) {
+        return Scaled::Blocked;
+    }
+    let origin = (
+        still(left, width, area.0, area.2),
+        still(top, height, area.1, area.3),
+    );
+    let px = |value| length(value, sm::LengthUnit::Px);
+    let styled = node.children.iter().filter_map(|child| {
+        let values = BTreeMap::from([
+            (
+                P::Transform,
+                sm::StyleValue::Transforms {
+                    operations: vec![sm::TransformOperation::Scale(sm::ScaleOperation {
+                        scale: sm::ScaleAxes { x, y, z: None },
+                    })],
+                },
+            ),
+            (P::TransformOriginX, px(origin.0 - child.x)),
+            (P::TransformOriginY, px(origin.1 - child.y)),
+        ]);
+        let style = TransformStyle::of(&values, env, 16.0, false)?;
+        Some((child.id.clone(), style))
+    });
+    Scaled::By(styled.collect())
+}
+
 /// A layout with the sizes of this module. Without any it is the ordinary one.
 pub(super) fn layout(
     model: &sm::SourceModel,
@@ -281,86 +362,27 @@ pub(super) fn layout(
         true,
         sizing,
     )?;
-    let env = crate::style::LayoutEnvironment {
+    let env = LayoutEnvironment {
         width: input.width,
         height: input.height,
         root_font_size: input.root_font_size.unwrap_or(16.0),
         font_scale: input.font_scale.unwrap_or(1.0),
         zoom: input.zoom.unwrap_or(1.0),
         dark: false,
-        font: crate::style::FontUnitMetrics::default(),
+        font: FontUnitMetrics::default(),
     };
     for (id, fit) in &boxes {
-        let Some(node) = find(&layout.tree.root, id) else {
+        let Some(node) = find_mut(&mut layout.tree.root, id) else {
             continue;
         };
-        let Some((left, top, width, height)) = content(node) else {
-            continue;
-        };
-        if width <= 0.0 || height <= 0.0 {
-            continue;
+        match scaled_content(node, fit, &layout.transforms, env) {
+            Scaled::Same => {}
+            Scaled::Blocked => node.unresolved.push(
+                "subtreeFit: content that is plain text or has a transform of its own is not scaled"
+                    .to_owned(),
+            ),
+            Scaled::By(styled) => layout.transforms.extend(styled),
         }
-        let edge = |border: f64, padding: f64| border + padding;
-        let area = (
-            node.x + edge(node.border.left, node.padding.left),
-            node.y + edge(node.border.top, node.padding.top),
-            node.width
-                - edge(node.border.left, node.padding.left)
-                - edge(node.border.right, node.padding.right),
-            node.height
-                - edge(node.border.top, node.padding.top)
-                - edge(node.border.bottom, node.padding.bottom),
-        );
-        let (x, y) = scale(fit, (width, height), (area.2, area.3));
-        if (x, y) == (1.0, 1.0) {
-            continue;
-        }
-        // The content keeps its place between the free space on both sides, which is
-        // negative where it overflows.
-        let still = |start: f64, size: f64, from: f64, space: f64| {
-            let free = space - size;
-            let share = if free.abs() < 1e-6 {
-                0.5
-            } else {
-                (start - from) / free
-            };
-            from + share * space
-        };
-        let origin = (
-            still(left, width, area.0, area.2),
-            still(top, height, area.1, area.3),
-        );
-        let mut styled = Vec::new();
-        let mut blocked = false;
-        for child in &node.children {
-            blocked |= layout.transforms.contains_key(&child.id) || child.kind == "text";
-            let px = |value| length(value, sm::LengthUnit::Px);
-            let values = BTreeMap::from([
-                (
-                    P::Transform,
-                    sm::StyleValue::Transforms {
-                        operations: vec![sm::TransformOperation::Scale(sm::ScaleOperation {
-                            scale: sm::ScaleAxes { x, y, z: None },
-                        })],
-                    },
-                ),
-                (P::TransformOriginX, px(origin.0 - child.x)),
-                (P::TransformOriginY, px(origin.1 - child.y)),
-            ]);
-            if let Some(style) = crate::transform::TransformStyle::of(&values, env, 16.0, false) {
-                styled.push((child.id.clone(), style));
-            }
-        }
-        if blocked {
-            if let Some(node) = find_mut(&mut layout.tree.root, id) {
-                node.unresolved.push(
-                    "subtreeFit: content that is plain text or has a transform of its own is not scaled"
-                        .to_owned(),
-                );
-            }
-            continue;
-        }
-        layout.transforms.extend(styled);
     }
     Ok(layout)
 }
