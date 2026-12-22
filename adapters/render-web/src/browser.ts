@@ -3189,6 +3189,7 @@ function roleTag(node: Json, parentNamespace: NamespaceContext): string {
   if (typeof node.module === "string" && node.module)
     return parentNamespace === "svg" ? "g" : "span";
   const tag = String(node.tag ?? "div");
+  if (tag === "dui:before" || tag === "dui:after") return "span";
   return /^[A-Za-z][A-Za-z0-9._-]*$/.test(tag) ? tag : "div";
 }
 
@@ -4215,7 +4216,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     applyProps(element, node, scope);
     // Generated strings are data. Never interpolate them into a style sheet.
     for (const side of ["before", "after"] as const) {
-      const text = node.generatedText?.[side]?.text;
+      // A generated box is drawn as a child below; its text must not appear twice.
+      const text = node.generatedBoxes ? undefined : node.generatedText?.[side]?.text;
       if (typeof text === "string" && text) element.setAttribute("data-dui-" + side, text);
     }
     if (missingImageBytes || canvasReason || childlessPackageBoundary)
@@ -4287,7 +4289,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     const childNamespace = childNamespaceContext(element);
     // Canvas children are fallback content that a browser with canvas support never paints.
     if (!canvasReason && !frame)
-      for (const child of node.children ?? [])
+      for (const child of [
+        node.generatedBoxes?.before,
+        ...(node.children ?? []),
+        node.generatedBoxes?.after,
+      ].filter(Boolean))
         element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
     if (element instanceof HTMLSelectElement) {
       const value = evaluateExpr(node.props?.value as Json, scope);

@@ -6789,6 +6789,7 @@ impl<'a> Expander<'a> {
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
@@ -7510,6 +7511,7 @@ impl<'a> Expander<'a> {
             unresolved_style,
             unmodeled_style,
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children: expanded_children,
@@ -8942,6 +8944,7 @@ fn expand_model_inner(
             unresolved_style: Vec::new(),
             unmodeled_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children: expanded,
@@ -8987,6 +8990,7 @@ fn expand_model_inner(
     );
     simplify_proven_equality_conditions(&mut root);
     drop_empty_unresolved_values(&mut root);
+    cascade::detach_generated_boxes(&mut root);
     // Match against the full library above, then publish only the selected tree.
     let mut output = model.with_component_root(target, root);
     output.document_ancestry.clear();

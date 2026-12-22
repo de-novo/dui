@@ -235,6 +235,7 @@ fn inert_external_component(element: &super::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.generated_boxes.is_none()
         && element.children.len() == 1
 }
 
@@ -2923,6 +2924,22 @@ impl<'a> Check<'a> {
                         }
                     }
                 }
+                if let Some(boxes) = &element.generated_boxes {
+                    if boxes.before.is_none() && boxes.after.is_none() {
+                        self.error(format!("{pointer}/generatedBoxes"), "missing generated box");
+                    }
+                    for (side, tag, node) in [
+                        ("before", super::GENERATED_BEFORE_TAG, &boxes.before),
+                        ("after", super::GENERATED_AFTER_TAG, &boxes.after),
+                    ] {
+                        let Some(node) = node else { continue };
+                        let path = format!("{pointer}/generatedBoxes/{side}");
+                        if !matches!(node, Node::Element(generated) if generated.tag == tag) {
+                            self.error(&path, format!("a generated box must be a {tag} element"));
+                        }
+                        self.node(&path, node, scope);
+                    }
+                }
                 if let Some(marker) = &element.marker {
                     self.list_marker(&format!("{pointer}/marker"), marker);
                 }
@@ -4848,6 +4865,15 @@ impl FeatureScan {
                 }
                 for (index, declaration) in element.style.iter().enumerate() {
                     self.declaration(&format!("{pointer}/style/{index}"), declaration);
+                }
+                if let Some(boxes) = &element.generated_boxes {
+                    let path = format!("{pointer}/generatedBoxes");
+                    self.mark(ReaderFeature::GeneratedBoxes, &path);
+                    for (side, node) in [("before", &boxes.before), ("after", &boxes.after)] {
+                        if let Some(node) = node {
+                            self.node(&format!("{path}/{side}"), node);
+                        }
+                    }
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));

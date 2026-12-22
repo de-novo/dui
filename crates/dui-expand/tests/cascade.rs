@@ -12690,6 +12690,159 @@ fn generated_text_does_not_turn_the_host_into_a_nonempty_element() {
     assert!(icon.children.is_empty());
 }
 
+fn generated_side(css: &str, before: bool) -> Option<sm::Element> {
+    let boxes = generated_icon(css, 390.).generated_boxes?;
+    let node = if before { boxes.before } else { boxes.after };
+    match node {
+        Some(sm::Node::Element(element)) => Some(element),
+        _ => None,
+    }
+}
+
+fn generated_box_text(element: &sm::Element) -> String {
+    element
+        .children
+        .iter()
+        .filter_map(|child| match child {
+            sm::Node::Text(text) => match text.parts.as_slice() {
+                [sm::Expr::Literal { value }] => value.as_str().map(str::to_owned),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn generated_boxes_carry_their_own_cascaded_style_and_inherit_from_the_host() {
+    let css = r#"
+      .glyph { color: rgb(1, 2, 3); font-size: 20px }
+      * { width: 99px }
+      .glyph::before { content: ""; position: absolute; width: 8px; height: 1em; background-color: red }
+      .panel .glyph::before { width: 12px }
+      .glyph:after { content: "a" "b"; display: block }"#;
+    let before = generated_side(css, true).expect("before box");
+    assert_eq!(before.tag, sm::GENERATED_BEFORE_TAG);
+    assert_eq!(
+        before.id,
+        format!("{}::before", generated_icon(css, 390.).id)
+    );
+    assert!(before.children.is_empty());
+    assert_eq!(
+        px(style_value(&before, sm::StyleProperty::Width).cloned()),
+        Some(12.),
+        "* never matches a pseudo-element, and the more specific rule wins"
+    );
+    assert_eq!(
+        style_value(&before, sm::StyleProperty::Position),
+        Some(&sm::StyleValue::Keyword {
+            value: "absolute".into()
+        })
+    );
+    assert!(before.unmodeled_style.is_empty());
+    assert!(before.unresolved_style.is_empty());
+    let after = generated_side(css, false).expect("after box");
+    assert_eq!(generated_box_text(&after), "ab");
+    let host = generated_icon(css, 390.);
+    assert!(host.children.is_empty());
+    assert_eq!(
+        px(style_value(&host, sm::StyleProperty::Width).cloned()),
+        Some(99.)
+    );
+}
+
+#[test]
+fn generated_box_content_resolves_custom_properties_and_attributes() {
+    for (css, expected) in [
+        (
+            ".glyph{--c:'x'} .glyph::before{content:var(--c)}",
+            Some("x"),
+        ),
+        (
+            ".glyph{--c:'x'} .glyph::before{--c:'own';content:var(--c)}",
+            Some("own"),
+        ),
+        (
+            "::before{--c:''} .glyph::before{content:var(--c)}",
+            Some(""),
+        ),
+        (".glyph::before{content:var(--missing)}", None),
+        (".glyph::before{content:var(--missing,'f')}", Some("f")),
+        (".glyph::before{content:attr(class) '!'}", Some("glyph!")),
+        (".glyph::before{content:attr(data-none)}", Some("")),
+        (".glyph::before{content:none}", None),
+        (".glyph::before{color:red}", None),
+        (
+            ".glyph::before{content:'a'} .panel .glyph::before{content:none}",
+            None,
+        ),
+    ] {
+        assert_eq!(
+            generated_side(css, true)
+                .as_ref()
+                .map(generated_box_text)
+                .as_deref(),
+            expected,
+            "{css}"
+        );
+    }
+}
+
+#[test]
+fn generated_boxes_leave_structural_selectors_alone() {
+    let css = ".glyph:empty::before{content:'A'} .glyph:not(:empty)::after{content:'B'} \
+      .panel::before{content:'P'} .glyph:first-child:last-child{width:7px}";
+    let host = generated_icon(css, 390.);
+    assert_eq!(
+        px(style_value(&host, sm::StyleProperty::Width).cloned()),
+        Some(7.)
+    );
+    let boxes = host.generated_boxes.expect("boxes");
+    assert!(boxes.before.is_some());
+    assert!(boxes.after.is_none());
+}
+
+#[test]
+fn unproven_generated_content_is_reported_on_the_host() {
+    for css in [
+        ".glyph::before{content:counter(item)}",
+        ".glyph::before{content:url(a.png)}",
+    ] {
+        let host = generated_icon(css, 390.);
+        assert!(host.generated_boxes.is_none(), "{css}");
+        assert!(
+            host.unresolved_style
+                .iter()
+                .any(|style| style.css_property.as_deref() == Some("content")
+                    && style.reason.starts_with("::before box is not drawn")),
+            "{css}: {:?}",
+            host.unresolved_style
+        );
+    }
+}
+
+#[test]
+fn attached_generated_boxes_surround_the_children() {
+    let css = ".panel::before{content:'1'} .panel::after{content:'2'}";
+    let expanded = expand(&generated_source(css), Some(390.)).model;
+    let mut root = expanded.components[0].root.clone();
+    assert!(root.has_generated_boxes());
+    root.attach_generated_boxes();
+    assert!(!root.has_generated_boxes());
+    let tags: Vec<_> = root
+        .children()
+        .into_iter()
+        .map(|child| match child {
+            sm::Node::Element(element) => element.tag.clone(),
+            other => format!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        tags,
+        [sm::GENERATED_BEFORE_TAG, "i", sm::GENERATED_AFTER_TAG]
+    );
+}
+
 fn expand_stylesheet(css: &str, classes: &[&str]) -> Vec<sm::Element> {
     expand_stylesheet_with_media(css, classes, MediaEnvironment::default())
 }

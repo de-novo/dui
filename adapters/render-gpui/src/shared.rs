@@ -22,6 +22,7 @@ use gpui::{
 };
 use serde::Serialize;
 use serde_json::Value;
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -379,6 +380,16 @@ pub(crate) struct GpuiTextMeasurer {
     coverage: GlyphCoverage,
 }
 
+/// The text of one line without its preserved line breaks. They end a line and draw
+/// nothing, and GPUI's single-line shaper rejects them.
+fn line_glyphs(text: &str) -> Cow<'_, str> {
+    if text.contains(['\n', '\r']) {
+        Cow::Owned(text.replace(['\n', '\r'], ""))
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
 impl GpuiTextMeasurer {
     fn new(text_system: Rc<WindowTextSystem>, coverage: GlyphCoverage) -> Self {
         Self {
@@ -391,6 +402,13 @@ impl GpuiTextMeasurer {
         if text.is_empty() {
             return (0.0, 0.0, 0.0);
         }
+        let glyphs = line_glyphs(text);
+        if glyphs.is_empty() {
+            // A line break alone has the font's metrics and no advance.
+            let (_, ascent, descent) = self.shape(" ", style);
+            return (0.0, ascent, descent);
+        }
+        let text = glyphs.as_ref();
         let size = style.font.size.max(0.0) as f32;
         let runs = styled_runs(&self.text_system, text, style);
         let line =
@@ -703,12 +721,7 @@ fn flatten_evidence(
     walk(&tree.root, context, false, &mut out);
     if let Some(context) = context {
         fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
+            for child in crate::drawn_children(node) {
                 if child.get("kind").and_then(Value::as_str) == Some("element")
                     && let Some(id) = child.get("id").and_then(Value::as_str)
                 {
@@ -879,12 +892,7 @@ fn collect_shared_styles(
                     .and_then(Value::as_str)
                     .is_some_and(is_control_tag),
             );
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
+            for child in crate::drawn_children(node) {
                 collect_shared_styles(
                     child,
                     opacity,
@@ -2094,7 +2102,8 @@ impl SharedPainter<'_> {
         cx: &mut App,
     ) {
         let context = self.context;
-        if fragment.text.is_empty() {
+        let text = line_glyphs(&fragment.text);
+        if text.is_empty() {
             return;
         }
         let empty = BTreeMap::new();
@@ -2128,13 +2137,13 @@ impl SharedPainter<'_> {
         }
         let paint =
             |color: Option<u32>| color.map_or(ink, |color| with_opacity(hsla(color), opacity));
-        let mut runs = styled_runs(window.text_system(), &fragment.text, &fragment.style);
+        let mut runs = styled_runs(window.text_system(), &text, &fragment.style);
         for run in &mut runs {
             run.color = paint(color_value(owner, "textFillColor"));
         }
         let size = fragment.style.font.size.max(0.0) as f32;
         let mut line = window.text_system().shape_line(
-            SharedString::from(fragment.text.clone()),
+            SharedString::from(text.to_string()),
             px(size),
             &runs,
             None,
@@ -2143,7 +2152,7 @@ impl SharedPainter<'_> {
         let spacing = fragment.style.font.letter_spacing;
         let word_spacing = fragment.style.font.word_spacing;
         if spacing != 0.0 || word_spacing != 0.0 {
-            *line = Arc::new(tracked_layout(&line, &fragment.text, spacing, word_spacing));
+            *line = Arc::new(tracked_layout(&line, &text, spacing, word_spacing));
         }
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
@@ -2399,6 +2408,12 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         edges.right *= scale;
         edges.top *= scale;
         edges.bottom *= scale;
+    }
+    for fragment in &mut node.inline_fragments {
+        fragment.x *= scale;
+        fragment.y *= scale;
+        fragment.width *= scale;
+        fragment.height *= scale;
     }
     for anchor in &mut node.inline_ellipses {
         anchor.x *= scale;
@@ -2698,6 +2713,35 @@ fn shadow_corners(r: EllipticalRadii) -> Corners<Pixels> {
     }
 }
 
+/// One line's part of an inline box: the box to draw, and the part of it that shows. A cut
+/// end is moved past any border or corner it would draw, so clipping to the visible part
+/// leaves a straight edge there.
+fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
+    let mut part = BoxNode {
+        children: Vec::new(),
+        text_lines: Vec::new(),
+        ..node.clone()
+    };
+    let Some(fragment) = node.inline_fragments.get(index) else {
+        let visible = frame(&part);
+        return (part, visible);
+    };
+    part.x = node.x + fragment.x;
+    part.y = node.y + fragment.y;
+    part.width = fragment.width;
+    part.height = fragment.height;
+    let visible = frame(&part);
+    let overhang = fragment.height + node.border.left + node.border.right;
+    if index > 0 {
+        part.x -= overhang;
+        part.width += overhang;
+    }
+    if index + 1 < node.inline_fragments.len() {
+        part.width += overhang;
+    }
+    (part, visible)
+}
+
 fn empty_paint_leaf(node: &BoxNode) -> bool {
     node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
 }
@@ -2728,6 +2772,62 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    /// Draw the shadow, background and borders of an inline box, one line at a time. The box
+    /// is sliced where it wraps: its side borders and rounded corners are only at its real
+    /// ends (CSS Fragmentation 3 §box-decoration-break `slice`).
+    fn paint_inline_box(&self, node: &BoxNode, parent_opacity: f32, window: &mut Window) {
+        let Some(last) = node.inline_fragments.len().checked_sub(1) else {
+            return;
+        };
+        let Some(values) = self.context.styles.get(&node.id) else {
+            return;
+        };
+        let values = self.scaled(values);
+        let opacity = self
+            .context
+            .opacities
+            .get(&node.id)
+            .copied()
+            .unwrap_or(parent_opacity);
+        if opacity <= 0. {
+            return;
+        }
+        for index in 0..=last {
+            let (part, visible) = inline_box_part(node, index);
+            let mut clip = window.content_mask().bounds;
+            if index > 0 {
+                clip.size.width = clip.right() - visible.left();
+                clip.origin.x = visible.left();
+            }
+            if index < last {
+                clip.size.width = visible.right() - clip.left();
+            }
+            let rect = frame(&part);
+            with_clip(window, clip, Default::default(), |window| {
+                if let Some(shadow) = keyword(&values, "boxShadow") {
+                    let (shadows, _) = crate::parse_box_shadow(shadow, self.scale, opacity);
+                    let radii = shadow_corners(elliptical_radii(&values, rect));
+                    window.paint_drop_shadows(rect, radii, &shadows);
+                }
+                paint_fill(&part, &values, self.env, opacity, window);
+                paint_border(&part, &values, opacity, window);
+            });
+        }
+    }
+
+    fn scaled<'v>(&self, values: &'v Values) -> Cow<'v, Values> {
+        if self.scale == 1.0 {
+            return Cow::Borrowed(values);
+        }
+        let mut scaled = values.clone();
+        for value in scaled.values_mut() {
+            if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
+                *length *= self.scale;
+            }
+        }
+        Cow::Owned(scaled)
+    }
+
     fn paint_clipped_box(
         &self,
         node: &BoxNode,
@@ -2752,18 +2852,8 @@ impl<'a> SharedPainter<'a> {
         {
             return;
         }
-        let mut scaled;
-        let values = if self.scale == 1.0 {
-            values
-        } else {
-            scaled = values.clone();
-            for value in scaled.values_mut() {
-                if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
-                    *length *= self.scale;
-                }
-            }
-            &scaled
-        };
+        let values = self.scaled(values);
+        let values = values.as_ref();
         let opacity = self
             .context
             .opacities
@@ -2776,7 +2866,12 @@ impl<'a> SharedPainter<'a> {
         let rect = frame(node);
         let radii = elliptical_radii(values, rect);
         let element = node.kind != "text" && node.kind != "placeholder";
-        if element && let Some(shadow) = keyword(values, "boxShadow") {
+        // The block container already drew this box under its text.
+        let inline_box = !node.inline_fragments.is_empty();
+        if element
+            && !inline_box
+            && let Some(shadow) = keyword(values, "boxShadow")
+        {
             let (shadows, _) = crate::parse_box_shadow(shadow, self.scale, opacity);
             window.paint_drop_shadows(rect, shadow_corners(radii), &shadows);
         }
@@ -2797,10 +2892,10 @@ impl<'a> SharedPainter<'a> {
             if let Some(entry) = model_node {
                 paint_control_chrome(node, entry, opacity, window);
             }
-        } else if node.kind != "text" {
+        } else if node.kind != "text" && !inline_box {
             paint_fill(node, values, self.env, opacity, window);
         }
-        if element && !native {
+        if element && !native && !inline_box {
             paint_border(node, values, opacity, window);
         }
         if matches!(tag, "svg" | "img")
@@ -2824,6 +2919,9 @@ impl<'a> SharedPainter<'a> {
         let mut contents = |window: &mut Window| {
             if skipped {
                 return;
+            }
+            for child in &node.children {
+                self.paint_inline_box(child, opacity, window);
             }
             for fragment in &node.text_lines {
                 let mask = window.content_mask().bounds;
@@ -2921,6 +3019,25 @@ pub fn render_shared_tree(
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_wrapped_inline_box_is_cut_only_where_it_wraps() {
+        let node: BoxNode = serde_json::from_value(serde_json::json!({
+            "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 90.0, "height": 44.0,
+            "border": {"left": 1.0, "top": 1.0, "right": 1.0, "bottom": 1.0}, "children": [],
+            "inlineFragments": [
+                {"line": 0, "x": 50.0, "y": 0.0, "width": 40.0, "height": 20.0},
+                {"line": 1, "x": 0.0, "y": 24.0, "width": 30.0, "height": 20.0}
+            ]
+        }))
+        .unwrap();
+        let (first, visible) = inline_box_part(&node, 0);
+        assert_eq!((first.x, first.width), (60.0, 62.0));
+        assert_eq!((visible.left(), visible.right()), (px(60.0), px(100.0)));
+        let (second, visible) = inline_box_part(&node, 1);
+        assert_eq!((second.x, second.width), (-12.0, 52.0));
+        assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
+    }
+
     fn glyph_run(indices: &[usize]) -> gpui::ShapedRun {
         gpui::ShapedRun {
             font_id: gpui::FontId(0),
@@ -2934,6 +3051,13 @@ mod tests {
                 })
                 .collect(),
         }
+    }
+
+    #[test]
+    fn preserved_line_breaks_draw_no_glyph() {
+        assert_eq!(super::line_glyphs("plain text"), "plain text");
+        assert_eq!(super::line_glyphs("\n"), "");
+        assert_eq!(super::line_glyphs("a\r\nb\n"), "ab");
     }
 
     #[test]

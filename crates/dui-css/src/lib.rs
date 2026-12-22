@@ -9,6 +9,7 @@ pub mod cascade;
 pub mod clip;
 mod colorspace;
 pub mod combine;
+pub mod content;
 mod declaration;
 pub mod evaluation;
 pub mod fill;

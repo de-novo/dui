@@ -1959,6 +1959,20 @@
                 }
               }
             },
+            "generatedBoxes": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "description": "Boxes generated before and after the element's own content. Each is an element node outside the DOM child list.",
+              "properties": {
+                "before": {
+                  "$ref": "#/$defs/node"
+                },
+                "after": {
+                  "$ref": "#/$defs/node"
+                }
+              }
+            },
             "marker": {
               "$ref": "#/$defs/listMarker"
             },

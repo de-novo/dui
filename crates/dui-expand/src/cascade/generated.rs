@@ -1,5 +1,9 @@
-//! Literal generated text belongs to the originating box. Never insert a DOM
-//! child: that would change :empty, sibling paths and the source text inventory.
+//! Generated content: `::before` and `::after` boxes and literal generated text.
+//!
+//! While the cascade runs, a generated box is an element node inside its originating
+//! element, so inheritance, `var()`, media and container conditions and every property
+//! rule apply unchanged. It has no DOM position: selectors see neither a child nor a
+//! sibling. `detach_boxes` moves it to `Element::generated_boxes` afterwards.
 use super::{
     ClassEvidence, ElementTree, Rank, Tri, Viewport, contribution, rank, rule_state_uncached, sm,
     subject_mismatch,
@@ -7,6 +11,427 @@ use super::{
 use dui_css::syntax::ContentQuoteUse as QuoteUse;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
+
+const RULE_SUFFIX: &str = "::generated";
+const TAGS: [&str; 2] = [sm::GENERATED_BEFORE_TAG, sm::GENERATED_AFTER_TAG];
+
+pub(super) fn is_generated(tag: &str) -> bool {
+    TAGS.contains(&tag)
+}
+
+/// Whether `compound` cannot match an element with `tag` because exactly one of them is
+/// a generated box. Not even `*` matches a pseudo-element (Selectors 4 §3.6.4).
+pub(super) fn compound_excluded(compound: &sm::CssSelectorCompound, tag: &str) -> bool {
+    let wanted = compound.tag.as_deref().filter(|tag| is_generated(tag));
+    (wanted.is_some() || is_generated(tag)) && wanted != Some(tag)
+}
+
+/// The generated-box tag this rule's subject requires.
+pub(super) fn subject_tag(rule: &sm::BuiltCssRule) -> Option<&'static str> {
+    let subject = rule.selector_ast.compounds.last()?.tag.as_deref()?;
+    TAGS.into_iter().find(|tag| *tag == subject)
+}
+
+pub(super) fn source_childless(element: &sm::Element) -> bool {
+    element
+        .children
+        .iter()
+        .all(|child| matches!(child, sm::Node::Element(child) if is_generated(&child.tag)))
+}
+
+/// `X::before` as the equivalent child-box rule `X > dui:before`, keeping the declared
+/// specificity, order, layer and conditions.
+fn child_box_rule(rule: &sm::BuiltCssRule) -> Option<sm::BuiltCssRule> {
+    let subject = rule.selector_ast.compounds.last()?;
+    let pseudo = subject.pseudo_classes.last()?;
+    let slot = side(&pseudo.name)?;
+    if pseudo.argument.is_some() {
+        return None;
+    }
+    let mut out = rule.clone();
+    out.selector_ast.compounds.last_mut()?.pseudo_classes.pop();
+    if dui_css::rule_targets_pseudo_element(&out) {
+        return None;
+    }
+    out.selector_ast.compounds.push(sm::CssSelectorCompound {
+        tag: Some(TAGS[slot].to_owned()),
+        ..Default::default()
+    });
+    out.selector_ast.combinators.push(sm::CssCombinator::Child);
+    out.id.push_str(RULE_SUFFIX);
+    Some(out)
+}
+
+fn declares_content(rule: &sm::BuiltCssRule) -> bool {
+    rule.declarations
+        .iter()
+        .any(|declaration| declaration.css_property == "content")
+}
+
+/// Add the child-box form of every `::before` and `::after` rule. Returns whether any of
+/// them declares `content`; without one no box can exist and the table stays untouched.
+pub(super) fn extend_table(table: &mut sm::BuiltCssCascade) -> bool {
+    let rules: Vec<_> = table.rules.iter().filter_map(child_box_rule).collect();
+    let generates = rules.iter().any(declares_content);
+    if generates {
+        table.rules.extend(rules);
+    }
+    generates
+}
+
+/// Elements whose content is replaced or built by the engine generate no `::before` or
+/// `::after` box (HTML §15.4). Checkboxes and radios do in Chromium and WebKit.
+fn can_generate(record: &super::ElementRecord) -> bool {
+    if record.svg_namespace || record.opaque_component || is_generated(&record.tag) {
+        return false;
+    }
+    match record.tag.as_str() {
+        "img" | "br" | "wbr" | "textarea" | "select" | "option" | "optgroup" | "video"
+        | "audio" | "canvas" | "iframe" | "frame" | "object" | "embed" | "svg" | "math"
+        | "meter" | "progress" | "script" | "style" | "template" | "noscript" | "head"
+        | "title" | "meta" | "link" | "base" | "source" | "track" | "param" | "col"
+        | "colgroup" | "area" | "map" | "slot" => false,
+        "input" => record.attrs.get("type").is_some_and(|kind| {
+            kind.eq_ignore_ascii_case("checkbox") || kind.eq_ignore_ascii_case("radio")
+        }),
+        _ => true,
+    }
+}
+
+/// Insert an empty box for every side of every element that some `content` rule may
+/// match. `resolve_content` later removes the ones whose content is `none` or unproven.
+pub(super) fn insert_candidates(
+    root: &mut sm::Node,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    scheme: Option<sm::ColorScheme>,
+) -> bool {
+    let mut index = [Index::default(), Index::default()];
+    for (rule_index, rule) in table.rules.iter().enumerate() {
+        let Some(slot) = rule
+            .selector_ast
+            .compounds
+            .last()
+            .and_then(|subject| subject.pseudo_classes.last())
+            .and_then(|pseudo| side(&pseudo.name))
+            .filter(|_| declares_content(rule))
+        else {
+            continue;
+        };
+        let candidate = Candidate {
+            rule_index,
+            owner: OnceCell::new(),
+        };
+        let subject = rule.selector_ast.compounds.last();
+        match subject.and_then(|subject| subject.classes.first()) {
+            Some(name) => index[slot].classes.entry(name).or_default().push(candidate),
+            None => index[slot].common.push(candidate),
+        }
+    }
+    let possible = |element: usize, index: &Index<'_>| {
+        let record = tree.element(element);
+        let named: Vec<&Candidate> = match &record.classes {
+            ClassEvidence::Closed(classes) => classes
+                .iter()
+                .filter_map(|name| index.classes.get(name.as_str()))
+                .flatten()
+                .collect(),
+            ClassEvidence::Finite { .. } | ClassEvidence::PartiallyKnown(_) => {
+                index.classes.values().flatten().collect()
+            }
+        };
+        index.common.iter().chain(named).any(|candidate| {
+            let rule = &table.rules[candidate.rule_index];
+            if subject_mismatch(&rule.selector_ast, tree, element, 0) {
+                return false;
+            }
+            candidate
+                .owner
+                .get_or_init(|| owner_rule(rule))
+                .as_ref()
+                .is_none_or(|owner| {
+                    rule_state_uncached(
+                        owner,
+                        table.rules.len() + candidate.rule_index,
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        scheme,
+                    )
+                    .0 != Tri::No
+                })
+        })
+    };
+    fn visit(
+        node: &mut sm::Node,
+        tree: &ElementTree,
+        possible: &dyn Fn(usize, usize) -> bool,
+    ) -> bool {
+        let mut inserted = false;
+        for child in node.children_mut() {
+            inserted |= visit(child, tree, possible);
+        }
+        if let sm::Node::Element(host) = node
+            && let Some(&element) = tree.by_id.get(&host.id)
+            && can_generate(tree.element(element))
+        {
+            for slot in [0, 1] {
+                if !possible(element, slot) {
+                    continue;
+                }
+                let at = if slot == 0 { 0 } else { host.children.len() };
+                host.children.insert(at, empty_box(host, slot));
+                inserted = true;
+            }
+        }
+        inserted
+    }
+    visit(root, tree, &|element, slot| possible(element, &index[slot]))
+}
+
+fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
+    sm::Node::Element(sm::Element {
+        id: format!("{}::{}", host.id, ["before", "after"][slot]),
+        tag: TAGS[slot].to_owned(),
+        role: None,
+        role_provenance: None,
+        prop_sources: Vec::new(),
+        module: None,
+        package: None,
+        props: BTreeMap::new(),
+        class_evidence: None,
+        style: Vec::new(),
+        unresolved_style: Vec::new(),
+        unmodeled_style: Vec::new(),
+        generated_text: None,
+        generated_boxes: None,
+        marker: None,
+        omitted_component_ancestors: Vec::new(),
+        children: Vec::new(),
+        shadow_root: None,
+        location: host.location.clone(),
+    })
+}
+
+enum BoxContent {
+    None,
+    Text(String, sm::Location),
+    Unproven {
+        text: String,
+        reason: String,
+        location: Option<sm::Location>,
+    },
+}
+
+/// Compute `content` for every candidate box, fill in its text and drop boxes that do
+/// not exist. A winner that is not proven stays on the originating element as an
+/// unresolved `content` value, so the missing box is visible instead of silent.
+pub(super) fn resolve_content(
+    root: &mut sm::Node,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    viewport: Option<Viewport>,
+    scheme: Option<sm::ColorScheme>,
+) {
+    if let sm::Node::Element(host) = root {
+        let mut unproven = Vec::new();
+        host.children.retain_mut(|child| {
+            let sm::Node::Element(generated) = child else {
+                return true;
+            };
+            if !is_generated(&generated.tag) {
+                return true;
+            }
+            let content = tree
+                .by_id
+                .get(&generated.id)
+                .map_or(BoxContent::None, |&at| {
+                    box_content(super::ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: at,
+                        viewport,
+                        color_scheme: scheme,
+                    })
+                });
+            match content {
+                BoxContent::None => false,
+                BoxContent::Text(text, location) => {
+                    generated.location = location.clone();
+                    if !text.is_empty() {
+                        generated.children.push(sm::Node::Text(sm::Text {
+                            id: format!("{}/text", generated.id),
+                            parts: vec![sm::Expr::Literal { value: text.into() }],
+                            location,
+                        }));
+                    }
+                    true
+                }
+                BoxContent::Unproven {
+                    text,
+                    reason,
+                    location,
+                } => {
+                    let pseudo = generated.tag.trim_start_matches("dui:");
+                    unproven.push(sm::UnresolvedStyle {
+                        css_property: Some("content".into()),
+                        syntax: sm::StyleSyntax::Stylesheet,
+                        text,
+                        reason: format!("::{pseudo} box is not drawn: {reason}"),
+                        location: location.unwrap_or_else(|| generated.location.clone()),
+                    });
+                    false
+                }
+            }
+        });
+        host.unresolved_style.extend(unproven);
+    }
+    for child in root.children_mut() {
+        resolve_content(child, table, tree, viewport, scheme);
+    }
+}
+
+fn box_content(ctx: super::ElementCascadeCtx<'_>) -> BoxContent {
+    let rule_ids = super::exact_rule_ids(ctx.table, ctx.tree.table_identity, "content");
+    let decision = super::decide_simple(
+        ctx,
+        &rule_ids,
+        &super::singleton_cached("content"),
+        None,
+        None,
+        Some(rule_ids.identity),
+    );
+    let (value, from) = match decision {
+        super::Decision::Absent => return BoxContent::None,
+        super::Decision::Unresolved {
+            reason,
+            winner_from,
+            ..
+        } => {
+            return BoxContent::Unproven {
+                text: winner_from
+                    .as_ref()
+                    .map_or_else(|| "content".to_owned(), |from| from.text.clone()),
+                reason,
+                location: winner_from.map(|from| from.location),
+            };
+        }
+        super::Decision::Winner { value, from, .. } => (value, from),
+    };
+    let unproven = |reason: String| BoxContent::Unproven {
+        text: from.text.clone(),
+        reason,
+        location: Some(from.location.clone()),
+    };
+    let Some(raw) = quote_content_raw_text(&value) else {
+        return unproven("the content value is not text".into());
+    };
+    let substituted = if super::find_var_call(raw).is_some() {
+        match super::substitute_vars(raw, ctx, &mut BTreeSet::new(), 0) {
+            super::Substitution::Value { text, .. } => text,
+            // Invalid at computed-value time: `content` falls back to its initial
+            // `normal`, which generates no box (CSS Variables 1 §3.3).
+            super::Substitution::Invalid => return BoxContent::None,
+            super::Substitution::Unknown => {
+                return unproven("a custom property in content is not proven".into());
+            }
+        }
+    } else {
+        raw.to_owned()
+    };
+    let items = match dui_css::content::parse(&substituted) {
+        Ok(dui_css::content::Content::None) => return BoxContent::None,
+        Ok(dui_css::content::Content::Items(items)) => items,
+        Err(reason) => return unproven(reason),
+    };
+    let host = ctx
+        .tree
+        .element(ctx.element)
+        .parent
+        .map(|parent| ctx.tree.element(parent));
+    let mut text = String::new();
+    for item in items {
+        match item {
+            dui_css::content::Item::Text(part) => text.push_str(&part),
+            dui_css::content::Item::Attribute { name, fallback } => {
+                let Some(host) = host else {
+                    return unproven("the originating element is missing".into());
+                };
+                match host.attrs.get(&name) {
+                    Some(value) => text.push_str(value),
+                    None if host.attrs_open || host.unknown_attrs.contains(&name) => {
+                        return unproven(format!("attribute {name} is not proven"));
+                    }
+                    None => text.push_str(fallback.as_deref().unwrap_or_default()),
+                }
+            }
+            dui_css::content::Item::Unsupported(what) => {
+                return unproven(format!("{what} content is not modeled"));
+            }
+        }
+    }
+    if text.contains('\0') {
+        text = text.replace('\0', "\u{fffd}");
+    }
+    BoxContent::Text(text, from.location)
+}
+
+/// Rows name the author's rule, not its child-box copy.
+pub(super) fn restore_rule_ids(report: &mut super::BuiltCssCascadeReport) {
+    for row in &mut report.rows {
+        if let Some(id) = &mut row.rule_id
+            && let Some(source) = id.strip_suffix(RULE_SUFFIX)
+        {
+            *id = source.to_owned();
+        }
+    }
+    for rule in report.undecided_container_rules.values_mut().flatten() {
+        if let Some(source) = rule.rule_id.strip_suffix(RULE_SUFFIX) {
+            rule.rule_id = source.to_owned();
+        }
+    }
+}
+
+/// Move the cascade's generated boxes out of the DOM child lists.
+pub(crate) fn detach_boxes(node: &mut sm::Node) {
+    if let sm::Node::Element(host) = node
+        && host
+            .children
+            .iter()
+            .any(|child| matches!(child, sm::Node::Element(child) if is_generated(&child.tag)))
+    {
+        let mut boxes = sm::GeneratedBoxes::default();
+        for mut child in std::mem::take(&mut host.children) {
+            let slot = match &mut child {
+                sm::Node::Element(generated) if is_generated(&generated.tag) => {
+                    // The computed content is the box's child text now.
+                    generated
+                        .unmodeled_style
+                        .retain(|style| style.css_property != "content");
+                    generated
+                        .unresolved_style
+                        .retain(|style| style.css_property.as_deref() != Some("content"));
+                    if generated.tag == TAGS[0] {
+                        &mut boxes.before
+                    } else {
+                        &mut boxes.after
+                    }
+                }
+                _ => {
+                    host.children.push(child);
+                    continue;
+                }
+            };
+            *slot = Some(child);
+        }
+        host.generated_boxes = Some(Box::new(boxes));
+    }
+    for child in node.children_mut() {
+        detach_boxes(child);
+    }
+}
 
 /// Index by a required class in the subject. Icon fonts frequently ship
 /// thousands of rules even when a page uses just a handful of glyphs.

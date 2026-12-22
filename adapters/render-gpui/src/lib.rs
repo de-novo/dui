@@ -735,7 +735,12 @@ fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
             RValue::Keyword("border-box".to_owned()),
         );
     }
-    if role == "link" || tag.eq_ignore_ascii_case("a") {
+    // `:any-link` matches only an anchor that has an `href` (HTML §4.16.3).
+    let anchor_link = tag.eq_ignore_ascii_case("a")
+        && node
+            .get("props")
+            .is_some_and(|props| props.get("href").is_some());
+    if role == "link" || anchor_link {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
             // The web reference realizes the light-scheme Chromium system color as #0000ee.
@@ -2647,12 +2652,7 @@ fn flatten_inline_node(
             inline_box_exactly_flat(&computed)?;
             let start = accumulator.text.len();
             let mut child_count = 0;
-            for child in node
-                .get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
+            for child in drawn_children(node) {
                 child_count += 1;
                 flatten_inline_node(child, &computed.values, tokens, env, accumulator, depth + 1)?;
             }
@@ -3444,6 +3444,21 @@ fn svg_dom_id(node: &Value) -> Option<String> {
     Some(format!("dui-svg-{:x}", hasher.finish()))
 }
 
+/// The nodes an element draws inside itself, in order: its generated `before` box, its
+/// children and its generated `after` box.
+fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
+    let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
+    generated("before")
+        .into_iter()
+        .chain(
+            node.get("children")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten(),
+        )
+        .chain(generated("after"))
+}
+
 fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
     if let (Some(id), Some(dom_id)) = (node.get("id").and_then(Value::as_str), svg_dom_id(node)) {
         out.push((id.to_owned(), dom_id));
@@ -4163,11 +4178,7 @@ fn render_node(
                     element = element.child(text);
                 }
             } else {
-                let children = node
-                    .get("children")
-                    .and_then(Value::as_array)
-                    .cloned()
-                    .unwrap_or_default();
+                let children: Vec<Value> = drawn_children(node).cloned().collect();
                 let overlay = computed.values.get("direction").is_some_and(
                     |value| matches!(value, RValue::Keyword(keyword) if keyword == "overlay"),
                 );
@@ -4432,12 +4443,7 @@ fn collect_report_node(
                 report.push(item);
             }
         }
-        for child in node
-            .get("children")
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-        {
+        for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
         }
     } else {
@@ -5355,6 +5361,18 @@ mod tests {
             panic!("maxWidth was not encoded as an absolute length")
         };
         assert_eq!(f32::from(width), 200.0);
+    }
+
+    #[test]
+    fn only_an_anchor_with_an_href_gets_link_defaults() {
+        let link = |props: Value| {
+            let node = json!({"kind": "element", "tag": "a", "props": props, "style": []});
+            let mut computed = compute_style(&node, &BTreeMap::new(), &BTreeMap::new(), &env());
+            apply_ua_defaults(&node, &mut computed);
+            computed.values.contains_key("textDecorationLine")
+        };
+        assert!(link(json!({"href": {"kind": "literal", "value": "/docs"}})));
+        assert!(!link(json!({})));
     }
 
     #[test]

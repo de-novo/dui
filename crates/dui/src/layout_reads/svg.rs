@@ -1928,6 +1928,7 @@ mod tests {
             unmodeled_style: Vec::new(),
             unresolved_style: Vec::new(),
             generated_text: None,
+            generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
             children,
@@ -1973,6 +1974,7 @@ mod tests {
             unresolved: Vec::new(),
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
+            inline_fragments: Vec::new(),
             text_lines: Vec::new(),
             children,
         }

@@ -778,9 +778,19 @@ def paint_text_fragments(cr, fragments, rgb=None, border_left=0.0, border_top=0.
 
 
 
+def attach_generated_boxes(value):
+    """Return the model with each element's generated boxes as its first and last child."""
+    if isinstance(value,list): return [attach_generated_boxes(item) for item in value]
+    if not isinstance(value,dict): return value
+    out={key:attach_generated_boxes(item) for key,item in value.items()}
+    boxes=out.pop("generatedBoxes",None)
+    if out.get("kind")=="element" and isinstance(boxes,dict):
+        out["children"]=[box for box in [boxes.get("before"),*(out.get("children") or []),boxes.get("after")] if box]
+    return out
+
 class ExpandedBuilder:
     def __init__(self, model, env):
-        self.model=model; self.env=env
+        self.model=attach_generated_boxes(model); self.env=env
         self.tokens={t.get("id"):t for t in model.get("tokens",[]) if isinstance(t,dict)}
         self.css=[]; self.counter=0; self.records=[]; self.unresolved=[]; self.unrenderable=[]
         self.meta={}; self.svg_manual=[]

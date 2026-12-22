@@ -134,6 +134,7 @@ fn inert_external_element(element: &sm::Element) -> bool {
         && element.unresolved_style.is_empty()
         && element.unmodeled_style.is_empty()
         && element.generated_text.is_none()
+        && element.generated_boxes.is_none()
         && element.children.len() == 1
         && element.omitted_component_ancestors.is_empty()
 }

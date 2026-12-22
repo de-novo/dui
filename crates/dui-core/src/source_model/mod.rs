@@ -969,6 +969,27 @@ pub struct GeneratedText {
     pub after: Option<GeneratedString>,
 }
 
+/// Boxes an element generates around its own content without a DOM node behind them
+/// (CSS Pseudo-Elements 4 §4.1). Each side is an ordinary element node carrying its own
+/// resolved style and generated content, so every reader treats it like any other box.
+/// They stay outside `children`: they change no sibling path, `:empty` match, source
+/// text or edit target. [`Node::attach_generated_boxes`] yields the tree a renderer draws.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeneratedBoxes {
+    /// Box before the element's first child.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<Node>,
+    /// Box after the element's last child.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Node>,
+}
+
+/// Tag of the element node in [`GeneratedBoxes::before`]. No source element can use it.
+pub const GENERATED_BEFORE_TAG: &str = "dui:before";
+/// Tag of the element node in [`GeneratedBoxes::after`].
+pub const GENERATED_AFTER_TAG: &str = "dui:after";
+
 /// Where a list item's marker box participates in inline layout (CSS Lists 3 §3.5).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
@@ -1110,6 +1131,9 @@ pub struct Element {
     /// Expansion-only literal text from compiled ::before and ::after rules.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated_text: Option<Box<GeneratedText>>,
+    /// Expansion-only boxes generated before and after the element's own content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generated_boxes: Option<Box<GeneratedBoxes>>,
     /// Expansion-only marker box evidence for a list item (CSS Lists 3). Absent in
     /// models written before marker modeling and on elements that are not list items.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -4327,6 +4351,7 @@ pub enum ReaderFeature {
     FlexWrapBalance,
     LengthExpressionValue,
     ListMarker,
+    GeneratedBoxes,
     ShadowRoot,
     DocumentAncestry,
 }
@@ -4450,6 +4475,7 @@ impl ReaderCapabilities {
             ReaderFeature::FlexWrapBalance,
             ReaderFeature::LengthExpressionValue,
             ReaderFeature::ListMarker,
+            ReaderFeature::GeneratedBoxes,
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
         ] {
@@ -5016,6 +5042,32 @@ impl Node {
             Self::RenderFunction(node) => node.children.iter().collect(),
             Self::CreateElement(node) => node.children.iter().collect(),
             Self::Text(_) | Self::Outlet(_) | Self::Invoke(_) | Self::Placeholder(_) => Vec::new(),
+        }
+    }
+
+    /// Whether this node or a descendant generates a box outside its child list.
+    pub fn has_generated_boxes(&self) -> bool {
+        matches!(self, Self::Element(element) if element.generated_boxes.is_some())
+            || self
+                .children()
+                .into_iter()
+                .any(|child| child.has_generated_boxes())
+    }
+
+    /// Move every generated box to its painted position: before the first child or after
+    /// the last. Layout and renderers draw this tree; source readers keep the original.
+    pub fn attach_generated_boxes(&mut self) {
+        if let Self::Element(element) = self
+            && let Some(boxes) = element.generated_boxes.take()
+        {
+            let GeneratedBoxes { before, after } = *boxes;
+            if let Some(before) = before {
+                element.children.insert(0, before);
+            }
+            element.children.extend(after);
+        }
+        for child in self.children_mut() {
+            child.attach_generated_boxes();
         }
     }
 

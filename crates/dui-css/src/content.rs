@@ -1,0 +1,177 @@
+//! The `content` value of generated boxes (CSS Generated Content 3 §1).
+use crate::syntax::{consume_content_function, consume_content_string, consume_ident_token};
+use crate::syntax::{decode_string_token, unescape_css};
+
+/// A computed `content` value after custom-property substitution.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Content {
+    /// `normal` or `none`: `::before` and `::after` generate no box.
+    None,
+    Items(Vec<Item>),
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Item {
+    Text(String),
+    /// `attr(name)` or `attr(name, "fallback")` on the originating element. The name is
+    /// lowercase, as HTML attribute names are.
+    Attribute {
+        name: String,
+        fallback: Option<String>,
+    },
+    /// A valid component whose generated content the model cannot carry yet.
+    Unsupported(String),
+}
+
+/// Parse a whole `content` value. Alternative text after `/` is not painted and is
+/// skipped. An error is a reason, never a guess.
+pub fn parse(raw: &str) -> Result<Content, String> {
+    let invalid = || format!("content value {raw:?} is not understood");
+    let mut items = Vec::new();
+    let mut pos = 0;
+    while pos < raw.len() {
+        let rest = &raw[pos..];
+        let next = rest.chars().next().ok_or_else(invalid)?;
+        if next.is_ascii_whitespace() {
+            pos += 1;
+        } else if rest.starts_with("/*") {
+            pos += rest.find("*/").ok_or_else(invalid)? + 2;
+        } else if next == '/' {
+            break;
+        } else if matches!(next, '"' | '\'') {
+            let end = consume_content_string(raw, pos).ok_or_else(invalid)?;
+            items.push(Item::Text(
+                decode_string_token(&raw[pos..end]).ok_or_else(invalid)?,
+            ));
+            pos = end;
+        } else {
+            let end = consume_ident_token(raw, pos).ok_or_else(invalid)?;
+            let name = unescape_css(&raw[pos..end]).to_ascii_lowercase();
+            if raw[end..].starts_with('(') {
+                let close = consume_content_function(raw, end).ok_or_else(invalid)?;
+                items.push(if name == "attr" {
+                    attribute(&raw[end + 1..close - 1]).ok_or_else(invalid)?
+                } else {
+                    Item::Unsupported(format!("{name}()"))
+                });
+                pos = close;
+                continue;
+            }
+            pos = end;
+            match name.as_str() {
+                "normal" | "none" | "initial" | "inherit" | "unset" | "revert" | "revert-layer"
+                    if items.is_empty() && raw[pos..].trim().is_empty() =>
+                {
+                    // `content` is not inherited and an element's own `content` computes
+                    // to `normal`, so `inherit` finds `normal` as well.
+                    return Ok(Content::None);
+                }
+                "open-quote" | "close-quote" => items.push(Item::Unsupported(name)),
+                // Browsers do not support `contents` here, so the box keeps `normal`.
+                "contents" if items.is_empty() && raw[pos..].trim().is_empty() => {
+                    return Ok(Content::None);
+                }
+                // They only move the quote depth, which nothing here reads.
+                "no-open-quote" | "no-close-quote" => items.push(Item::Text(String::new())),
+                _ => return Err(invalid()),
+            }
+        }
+    }
+    if items.is_empty() {
+        return Err(invalid());
+    }
+    Ok(Content::Items(items))
+}
+
+fn attribute(arguments: &str) -> Option<Item> {
+    let (name, fallback) = match arguments.split_once(',') {
+        Some((name, fallback)) => (name.trim(), Some(fallback.trim())),
+        None => (arguments.trim(), None),
+    };
+    // The plain and `string`/`raw-string` forms all yield the attribute's text.
+    let mut words = name.split_ascii_whitespace();
+    let name = words.next()?;
+    if !words.all(|word| matches!(word, "string" | "raw-string"))
+        || consume_ident_token(name, 0)? != name.len()
+    {
+        return None;
+    }
+    let fallback = match fallback {
+        Some("") | None => None,
+        Some(text) => Some(decode_string_token(text)?),
+    };
+    Some(Item::Attribute {
+        name: unescape_css(name).to_ascii_lowercase(),
+        fallback,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Content, Item, parse};
+
+    fn text(raw: &str) -> String {
+        match parse(raw) {
+            Ok(Content::Items(items)) => items
+                .into_iter()
+                .map(|item| match item {
+                    Item::Text(text) => text,
+                    other => format!("{other:?}"),
+                })
+                .collect(),
+            other => format!("{other:?}"),
+        }
+    }
+
+    #[test]
+    fn strings_concatenate_and_decode_escapes() {
+        assert_eq!(text(r#""""#), "");
+        assert_eq!(text(r#" "a" 'b'/**/"c" "#), "abc");
+        assert_eq!(text(r#""\201C  x\"\a y""#), "\u{201c} x\"\ny");
+        assert_eq!(text("\"one\\\ntwo\""), "onetwo");
+        assert_eq!(text(r#""icon" / "spoken""#), "icon");
+        assert_eq!(text("'unclosed"), format!("{:?}", parse("'unclosed")));
+        assert!(parse("'unclosed").is_err());
+    }
+
+    #[test]
+    fn keywords_generate_no_box() {
+        for raw in [
+            "none", "NORMAL", "initial", "inherit", "unset", " none ", "contents",
+        ] {
+            assert_eq!(parse(raw), Ok(Content::None), "{raw}");
+        }
+        for raw in ["", "none none", "'a' none", "bogus", "12px"] {
+            assert!(parse(raw).is_err(), "{raw}");
+        }
+    }
+
+    #[test]
+    fn attributes_name_the_originating_element() {
+        let item = |name: &str, fallback: Option<&str>| {
+            Ok(Content::Items(vec![Item::Attribute {
+                name: name.into(),
+                fallback: fallback.map(str::to_owned),
+            }]))
+        };
+        assert_eq!(parse("attr(data-Label)"), item("data-label", None));
+        assert_eq!(parse("attr(title, \"-\")"), item("title", Some("-")));
+        assert_eq!(parse("attr(title raw-string)"), item("title", None));
+        assert!(parse("attr(data-n px)").is_err());
+        assert!(parse("attr()").is_err());
+    }
+
+    #[test]
+    fn unmodeled_components_stay_named() {
+        for (raw, name) in [
+            ("counter(item)", "counter()"),
+            ("url(a.png)", "url()"),
+            ("open-quote", "open-quote"),
+        ] {
+            assert_eq!(
+                parse(raw),
+                Ok(Content::Items(vec![Item::Unsupported(name.into())]))
+            );
+        }
+    }
+}
