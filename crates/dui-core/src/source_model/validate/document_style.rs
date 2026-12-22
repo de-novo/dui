@@ -8,18 +8,7 @@ use std::collections::BTreeSet;
 
 impl<'a> Check<'a> {
     pub(super) fn document_style(&mut self, document: &'a DocumentStyle) {
-        if document.page_styles.is_none()
-            && document.root.is_none()
-            && document.body.is_none()
-            && document.root_font_size.is_none()
-            && document.color_scheme.is_none()
-            && document.external_stylesheets.is_empty()
-            && document.font_faces.is_empty()
-            && document.stylesheet_containers.is_empty()
-            && document.display_classes.is_empty()
-            && document.mount_ancestors.is_empty()
-            && document.style_evidence.is_empty()
-        {
+        if document.is_empty() {
             self.error(
                 "/documentStyle",
                 "must describe the root, body or document resources",
