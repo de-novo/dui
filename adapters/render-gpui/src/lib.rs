@@ -28,6 +28,7 @@ mod blend;
 mod color_filter;
 mod decoration;
 mod effect_group;
+mod effect_limits;
 mod effects;
 mod emphasis;
 mod fill_layers;
@@ -37,14 +38,18 @@ mod gradient;
 mod inline_svg;
 mod nearest;
 mod paint_order;
+mod placement_limits;
+mod placement_visibility;
 mod raster;
 mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
+mod top_layer;
 pub use raster::EffectFailureHandler;
 mod transform;
 mod vector_image;
+mod viewer_scroll;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
@@ -2649,7 +2654,10 @@ fn apply_values(
             if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
                 continue;
             }
-            let reason = text_limits::reason(property).unwrap_or("no native GPUI API");
+            let reason = text_limits::reason(property)
+                .or_else(|| placement_limits::reason(property))
+                .or_else(|| effect_limits::reason(property))
+                .unwrap_or("no native GPUI API");
             issues.push(unsupported(property, reason));
         }
     }

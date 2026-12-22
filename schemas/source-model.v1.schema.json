@@ -489,6 +489,38 @@
         },
         "scrollbar": {
           "$ref": "#/$defs/scrollbarEnvironment"
+        },
+        "safeArea": {
+          "$ref": "#/$defs/safeAreaInsets"
+        }
+      }
+    },
+    "safeAreaInsets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "description": "How far system bars, display cutouts and rounded corners reach in from each physical edge of the viewport, in CSS pixels.",
+      "properties": {
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },
@@ -2615,6 +2647,27 @@
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
         "placementVisibility",
+        "willChange",
+        "initialScrollTarget",
+        "initialScrollPosition",
+        "scrollSnapType",
+        "scrollSnapAlign",
+        "scrollPaddingTop",
+        "scrollPaddingRight",
+        "scrollPaddingBottom",
+        "scrollPaddingLeft",
+        "scrollMarginTop",
+        "scrollMarginRight",
+        "scrollMarginBottom",
+        "scrollMarginLeft",
+        "scrollMarkerGroup",
+        "anchorName",
+        "anchorScope",
+        "placementAnchor",
+        "placementArea",
+        "placementFallbacks",
+        "placementFallbackOrder",
+        "topLayer",
         "blendMode",
         "imageSampling",
         "imageOrientation",
@@ -2709,6 +2762,29 @@
         "materialUnion",
         "surfaceLighting",
         "shaderEffect",
+        "anchorPlacement",
+        "edgeConstraint",
+        "safeAreaInsets",
+        "slotPlacement",
+        "depthAlignment",
+        "fittingAlternative",
+        "maxItemsPerLine",
+        "scrollMarkers",
+        "scrollbarPlacement",
+        "scrollbarInsetTop",
+        "scrollbarInsetBottom",
+        "scrollbarInsetStart",
+        "scrollbarInsetEnd",
+        "opticalInsetTop",
+        "opticalInsetBottom",
+        "opticalInsetStart",
+        "opticalInsetEnd",
+        "pixelSnapping",
+        "popoverArrowEdge",
+        "wheelCurvature",
+        "masonryTolerance",
+        "repeatedCopies",
+        "lensMagnification",
         "pathData",
         "vectorViewBox",
         "strokeAlignment",
@@ -2956,6 +3032,30 @@
               "$ref": "#/$defs/lengthExpressionNode"
             },
             "max": {
+              "$ref": "#/$defs/lengthExpressionNode"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "side"
+          ],
+          "properties": {
+            "kind": {
+              "const": "anchor"
+            },
+            "size": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string",
+              "pattern": "^--"
+            },
+            "side": {
+              "type": "string"
+            },
+            "fallback": {
               "$ref": "#/$defs/lengthExpressionNode"
             }
           }

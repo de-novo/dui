@@ -2,11 +2,14 @@
 //! hook must visibly read element geometry, and a first-render value must be the direct React
 //! `useState` initial returned by that hook. No layout or application code runs.
 use super::{
-    Ast, File, Files, children, collect_unresolved_reads, derived_expr, field, first, literal, m,
-    symbol, unwrap_expr,
+    derived_values::SlotReads,
+    symbols::{Files, literal, symbol},
 };
+use crate::syntax::{File, children, field, first, unwrap_expr};
+use dui_core::source_model as m;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
 
 fn react_use_state(file: &File, call: Ast<'_>) -> bool {
     if call.kind() != "call_expression" {
@@ -299,15 +302,14 @@ fn eval_first_render(
     }
 }
 
-fn measurement_dependencies(
-    file: &File,
-    slots: &[m::Slot],
-    props_object: Option<&str>,
-    node: Ast<'_>,
-) -> BTreeSet<String> {
+fn measurement_dependencies(slot_reads: SlotReads<'_>, node: Ast<'_>) -> BTreeSet<String> {
     let mut reads = Vec::new();
-    collect_unresolved_reads(file, slots, props_object, node, &mut reads, 0);
-    let ids: BTreeSet<&str> = slots.iter().map(|slot| slot.id.as_str()).collect();
+    slot_reads.collect_unresolved_reads(node, &mut reads, 0);
+    let ids: BTreeSet<&str> = slot_reads
+        .slots
+        .iter()
+        .map(|slot| slot.id.as_str())
+        .collect();
     let mut out = BTreeSet::new();
     fn visit(expr: &m::Expr, ids: &BTreeSet<&str>, out: &mut BTreeSet<String>) {
         match expr {
@@ -346,18 +348,17 @@ fn measurement_dependencies(
     out
 }
 
-/// Compute additive measurement evidence for one initializer. `slots` are the earlier slots in
-/// the same component, so dependencies are lexical and deterministic.
+/// Compute additive measurement evidence for one initializer. `slot_reads` holds the earlier slots
+/// in the same component, so dependencies are lexical and deterministic.
 pub(super) fn evidence(
     files: &Files,
-    file: &File,
-    slots: &[m::Slot],
-    props_object: Option<&str>,
+    slot_reads: SlotReads<'_>,
     node: Ast<'_>,
 ) -> Option<m::Measurement> {
+    let SlotReads { file, slots, .. } = slot_reads;
     let direct_hook = measurement_hook(files, file, node, 0);
     let direct_syntax = measurement_primitive(file, node, 0);
-    let reads = measurement_dependencies(file, slots, props_object, node);
+    let reads = measurement_dependencies(slot_reads, node);
     let measured_reads: Vec<String> = reads
         .iter()
         .filter(|id| {
@@ -528,15 +529,14 @@ fn pure_function_body(
 /// through source-declared derivations such as a tab-bar slot helper.
 pub(super) fn measurement_call_expr(
     files: &Files,
-    file: &File,
+    slot_reads: SlotReads<'_>,
     call: Ast<'_>,
-    slots: &[m::Slot],
-    props_object: Option<&str>,
 ) -> Option<m::Expr> {
+    let SlotReads { file, slots, .. } = slot_reads;
     if call.kind() != "call_expression" {
         return None;
     }
-    let dependencies = measurement_dependencies(file, slots, props_object, call);
+    let dependencies = measurement_dependencies(slot_reads, call);
     if !dependencies.iter().any(|id| {
         slots
             .iter()
@@ -559,10 +559,7 @@ pub(super) fn measurement_call_expr(
     }
     let mut env = BTreeMap::new();
     for (parameter, argument) in parameters.into_iter().zip(arguments) {
-        env.insert(
-            parameter,
-            derived_expr(file, slots, props_object, argument, 0)?,
-        );
+        env.insert(parameter, slot_reads.derived(argument, 0)?);
     }
     pure_function_body(target, function, &env, 0)
 }

@@ -3,6 +3,7 @@
 //! The library is pure: callers pass model values, viewport values and a text measurer.
 //! It performs no file, network, process, clock, environment, or random input access.
 
+pub mod containing_block;
 mod depth;
 mod effects;
 mod engine;
@@ -18,9 +19,9 @@ pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, LengthUnits, LengthUnitsById,
-    ListMarkerSymbol, NodeLayoutFacts, Size2, TextLineFragment, default_display, layout_model,
-    layout_model_with_facts, layout_model_with_inline_containment, layout_model_with_units,
-    mask_text, resolved_text_style,
+    ListMarkerSymbol, NodeLayoutFacts, ScrollPosition, Size2, TextLineFragment, default_display,
+    layout_model, layout_model_with_facts, layout_model_with_inline_containment,
+    layout_model_with_units, mask_text, resolved_text_style, scrolled,
 };
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{

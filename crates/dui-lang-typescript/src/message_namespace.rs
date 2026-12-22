@@ -16,7 +16,7 @@
 //! shadows the namespace keeps that call opaque.
 
 use crate::{
-    Files, literal,
+    symbols::{Files, literal},
     syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model as m;

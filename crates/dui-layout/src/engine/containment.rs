@@ -5,6 +5,22 @@
 
 use super::*;
 
+/// Inline-size containment of a box with element children is not laid out.
+pub(super) const INLINE_SIZE_UNSUPPORTED: &str =
+    "containment: inline-size containment of a box with element children is not laid out";
+
+/// Why the contents of a size-contained box cannot be laid out apart from it.
+const ESCAPING: &str = "a positioned descendant is placed outside the box";
+
+/// A length in pixels; percentages and calculations are not known before layout.
+fn fixed_length(value: LengthPercentage) -> Option<f64> {
+    match value.expand() {
+        taffy::style::ExpandedLengthPercentage::Length(px) => Some(f64::from(px)),
+        taffy::style::ExpandedLengthPercentage::Percent(_)
+        | taffy::style::ExpandedLengthPercentage::Calc(_) => None,
+    }
+}
+
 pub(super) struct Boundary {
     outer: NodeId,
     inner: NodeId,
@@ -81,7 +97,40 @@ impl LeafContext {
             no_content: true,
             max_lines: None,
             min_lines: 0,
-            contained_size: Some(size),
+            contained_size: Some(size.map(Some)),
+        }
+    }
+
+    /// The known sizes of a leaf with each contained axis at its contained size plus its
+    /// padding and border.
+    pub(super) fn contained_known(&self, known: Size<Option<f32>>) -> Size<Option<f32>> {
+        let Some(size) = self.contained_size else {
+            return known;
+        };
+        Size {
+            width: known.width.or(size
+                .width
+                .map(|width| (width + self.measure_insets.width) as f32)),
+            height: known.height.or(size
+                .height
+                .map(|height| (height + self.measure_insets.height) as f32)),
+        }
+    }
+}
+
+impl BoxContainment {
+    /// The contained size of a leaf: every axis of size containment, or the inline axis of
+    /// inline-size containment, whose contents are then laid out at that width (CSS
+    /// Containment 2 §3.3; Chrome 159 lays `Ag` out in a 0px wide inline-block and keeps its
+    /// height).
+    pub(super) fn leaf_size(&self) -> Option<Size<Option<f64>>> {
+        match (self.size, self.inline) {
+            (Some(size), _) => Some(size.map(|axis| Some(axis.unwrap_or(0.0)))),
+            (None, Some(width)) => Some(Size {
+                width: Some(width),
+                height: None,
+            }),
+            (None, None) => None,
         }
     }
 }
@@ -200,11 +249,14 @@ impl Builder<'_> {
                 &BTreeSet::new(),
                 style.position.is_positioned(),
             )? {
-                Some("a positioned descendant is placed outside the box")
+                Some(ESCAPING)
             } else {
                 None
             };
             if let Some(reason) = reason {
+                if reason == ESCAPING && self.hold_height(outer, &style, size.height)? {
+                    continue;
+                }
                 if let Some(record) = self.records.iter_mut().find(|r| r.taffy == outer) {
                     record_unresolved(record, &format!("containment: {reason}"));
                 }
@@ -241,6 +293,54 @@ impl Builder<'_> {
         boundaries.sort_by_key(|boundary| depth(boundary.outer));
         self.size_boundaries = boundaries;
         Ok(())
+    }
+
+    /// Size a contained in-flow block in place when its contents cannot be laid out apart
+    /// because a positioned descendant has its containing block outside it. Its width comes
+    /// from its container, so only the height depends on the contents: it becomes the
+    /// contained height plus padding and border, and the contents overflow (Chrome 159).
+    fn hold_height(
+        &mut self,
+        node: NodeId,
+        style: &Style,
+        contained: Option<f64>,
+    ) -> Result<bool, LayoutError> {
+        let in_flow_block = self.records.iter().any(|record| {
+            record.taffy == node
+                && record.float.is_none()
+                && matches!(
+                    record.display.as_deref(),
+                    Some("block" | "flow-root" | "list-item")
+                )
+        }) && !matches!(style.position, Position::Absolute | Position::Fixed)
+            && style.size.height.is_auto();
+        let parent_is_block = self
+            .tree
+            .parent(node)
+            .and_then(|parent| self.tree.style(parent).ok())
+            .is_some_and(|parent| parent.display == Display::Block);
+        if !in_flow_block || !parent_is_block {
+            return Ok(false);
+        }
+        let edges = match style.box_sizing {
+            BoxSizing::ContentBox => Some(0.0),
+            BoxSizing::BorderBox => [
+                style.padding.top,
+                style.padding.bottom,
+                style.border.top,
+                style.border.bottom,
+            ]
+            .into_iter()
+            .map(fixed_length)
+            .sum::<Option<f64>>(),
+        };
+        let Some(edges) = edges else {
+            return Ok(false);
+        };
+        let mut held = style.clone();
+        held.size.height = Dimension::length((contained.unwrap_or(0.0) + edges) as f32);
+        self.tree.set_style(node, held)?;
+        Ok(true)
     }
 
     pub(super) fn compute_layout(

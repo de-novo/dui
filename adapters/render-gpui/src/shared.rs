@@ -40,12 +40,14 @@ mod box_extras;
 mod box_shadow;
 #[cfg(test)]
 mod box_tests;
+mod clip_coverage;
 mod clip_path;
 pub(crate) mod content_limits;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
 pub(crate) mod drawing;
+mod elevation;
 pub(crate) mod font_values;
 mod gap_rule;
 mod generic_family;
@@ -57,6 +59,7 @@ mod line_style;
 mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
+mod projected_layer;
 mod text_font;
 
 pub(crate) mod vector_values;
@@ -833,7 +836,15 @@ fn flatten_evidence(
             walk(child, context, suppressed, page, out);
         }
     }
-    walk(&tree.root, context, false, None, &mut out);
+    // The boxes of the frame that is painted: scroll containers at their initial offset
+    // and sticky boxes where they stick.
+    walk(
+        &dui_layout::scrolled(&tree.root),
+        context,
+        false,
+        None,
+        &mut out,
+    );
     if let Some(context) = context {
         fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
             for child in crate::drawn_children(node) {
@@ -998,7 +1009,7 @@ fn collect_shared_styles(
             let opacity = if clips.iter().any(always_empty) {
                 0.
             } else {
-                parent_opacity
+                crate::top_layer::inherited_opacity(&computed.values, parent_opacity)
             } * number(&computed.values, "opacity")
                 .unwrap_or(1.)
                 .clamp(0., 1.) as f32;
@@ -1851,6 +1862,28 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "balancedLineCount"
         | "containedIntrinsicWidth"
         | "containedIntrinsicHeight"
+        // Layout and paint order apply the containing blocks and stacking contexts it makes.
+        | "willChange"
+        // dui-layout gives scroll containers their initial offset and places sticky boxes.
+        | "initialScrollTarget"
+        | "initialScrollPosition"
+        | "scrollSnapType"
+        | "scrollSnapAlign"
+        | "scrollPaddingTop"
+        | "scrollPaddingRight"
+        | "scrollPaddingBottom"
+        | "scrollPaddingLeft"
+        | "scrollMarginTop"
+        | "scrollMarginRight"
+        | "scrollMarginBottom"
+        | "scrollMarginLeft"
+        // dui-layout places anchored boxes against their anchors.
+        | "anchorName"
+        | "anchorScope"
+        | "placementAnchor"
+        | "placementArea"
+        | "placementFallbacks"
+        | "placementFallbackOrder"
         | "textMask"
         | "hyphenationCharacter"
         | "lineBreakStrictness"
@@ -1881,9 +1914,21 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, property),
             Some("auto" | "none" | "inter-word")
         ),
-        "containment" => keyword(values, property)
-            .is_some_and(|kinds| !kinds.split(' ').any(|kind| kind == "inline-size")),
+        // dui-layout sizes contained boxes and reports the containment it cannot lay out.
+        "containment" => true,
+        // dui-layout trims the margins; the painter draws the boxes where they are.
+        "marginTrim" => true,
+        // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
+        "placementVisibility" => true,
+        // It only lets the cascade select the current marker; by itself it draws nothing.
+        "scrollMarkers" => true,
+        // dui-layout extends the boxes into the safe area; the painter draws them there.
+        "safeAreaInsets" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
+        "scrollMarkerGroup" => keyword(values, property) == Some("none"),
+        // dui-layout places top-layer boxes against the viewport and paint order draws them
+        // last, but the `::backdrop` box behind them is not drawn.
+        "topLayer" => keyword(values, property) == Some("none"),
         "overflowClipBox" | "overflowClipMargin" => true,
         "wrap" => matches!(
             keyword(values, property),
@@ -1931,11 +1976,6 @@ fn stroke_color(values: &Values, name: &str) -> u32 {
 /// Whether the box casts a shadow or has one inside.
 pub(super) fn casts_shadow(values: &Values) -> bool {
     box_shadow::casts(values)
-}
-
-/// Whether the box draws an outline of a nonzero width.
-pub(super) fn has_outline(values: &Values) -> bool {
-    keyword(values, "outlineStyle").is_some_and(line_style::draws) && outline_width(values, 1.) > 0.
 }
 
 /// The used width of an outline: `medium` without a width of its own, and whole pixels from
@@ -2021,10 +2061,7 @@ fn outline(
         &mut radii.bottom_right,
         &mut radii.bottom_left,
     ] {
-        if r.horizontal > 0. && r.vertical > 0. && !corner_shape::notch(r.curve) {
-            r.horizontal = (r.horizontal + expansion).max(0.);
-            r.vertical = (r.vertical + expansion).max(0.);
-        }
+        *r = corner_shape::grown(*r, expansion);
     }
     Some((
         outer,
@@ -2076,14 +2113,31 @@ fn corner_points(
     if r.horizontal <= 0. || r.vertical <= 0. {
         return vec![corner];
     }
-    (0..=CORNER_STEPS)
+    let mut points: Vec<Point<Pixels>> = (0..=CORNER_STEPS)
         .map(|i| {
             let part = i as f32 / CORNER_STEPS as f32;
             let a = (225. + side as f32 * 90. + (end as f32 + part) * 45.).to_radians();
             let (x, y) = corner_shape::offset(a, r);
             corner + contour_point(sx * r.horizontal + x, sy * r.vertical + y)
         })
-        .collect()
+        .collect();
+    // A curve anchored inside the box (an outline's) meets its side in a straight step.
+    if r.beyond.0 < 0. || r.beyond.1 < 0. {
+        let on_side = |mut p: Point<Pixels>| {
+            if side.is_multiple_of(2) {
+                p.y = corner.y;
+            } else {
+                p.x = corner.x;
+            }
+            p
+        };
+        if end == 0 {
+            points.extend(points.last().copied().map(on_side));
+        } else if let Some(&first) = points.first() {
+            points.insert(0, on_side(first));
+        }
+    }
+    points
 }
 
 /// The steps of half a corner: as fine as `contour_points`, so a line and its background
@@ -2379,7 +2433,7 @@ impl SharedPaintContext {
                 .borrow()
                 .get(&node.id)
                 .copied()
-                .unwrap_or_default();
+                .unwrap_or_else(|| crate::viewer_scroll::initial_x(node));
             let content = pointer.scrolled(offset);
             if let Some(done) = node
                 .children
@@ -2404,6 +2458,8 @@ impl SharedPaintContext {
         })
     }
 
+    /// The tree as painted: the initial scroll offsets and sticky positions of layout, then the
+    /// viewer's scrolling from there (`viewer_scroll`), without the boxes their placement hides.
     pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
         fn shift(
             context: &SharedPaintContext,
@@ -2414,8 +2470,7 @@ impl SharedPaintContext {
             let own = offsets
                 .get_mut(&node.id)
                 .map(|offset| {
-                    *offset = offset.min(context.scroll_limit(node));
-                    *offset
+                    crate::viewer_scroll::painted_shift(offset, node, context.scroll_limit(node))
                 })
                 .unwrap_or_default();
             node.x -= inherited;
@@ -2436,7 +2491,10 @@ impl SharedPaintContext {
                 shift(context, child, offsets, inherited + own);
             }
         }
-        let mut projected = root.clone();
+        // The initial scroll offsets and sticky positions of layout come first; a viewer
+        // scroll moves the content from there.
+        let mut projected = dui_layout::scrolled(root);
+        crate::placement_visibility::drop_hidden(&mut projected);
         let mut offsets = self.scroll_x.borrow_mut();
         if !offsets.is_empty() {
             shift(self, &mut projected, &mut offsets, 0.);
@@ -3594,11 +3652,7 @@ fn overflow_clip(node: &BoxNode, values: &Values, parent: Rect) -> Option<(Rect,
 }
 
 fn corner_inset(radius: EllipticalRadius, distance: f32) -> f32 {
-    if distance >= radius.vertical || radius.vertical <= 0. {
-        return 0.;
-    }
-    let t = 1. - distance.max(0.) / radius.vertical;
-    radius.horizontal * (1. - corner_shape::span(t, radius.curve))
+    corner_shape::inset_at(radius, distance)
 }
 
 /// The device columns `[start, end)` of one device row that `with_clip` shows for `area`
@@ -4031,13 +4085,23 @@ impl<'a> SharedPainter<'a> {
     /// The effects of one box on everything it holds.
     fn paint_group(&self, of: &Painted<'a>, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
         let node = of.node;
+        let areas = self
+            .context
+            .clips
+            .get(&node.id)
+            .map(|clips| group::clip_areas(self, node, clips));
+        // A clip shape drawn by the CPU group has its antialiased edge and no row clip.
+        if areas.is_some() && self.paint_cpu_group(of, steps, window, cx) {
+            return;
+        }
+        let tried = areas.is_some();
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
         let matrix = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
         let mut filtered = |window: &mut Window| {
             // Opacity, a filter or a mask over content may be drawn as one CPU group.
-            if self.paint_cpu_group(of, steps, window, cx) {
+            if !tried && self.paint_cpu_group(of, steps, window, cx) {
                 return;
             }
             match matrix {
@@ -4049,15 +4113,10 @@ impl<'a> SharedPainter<'a> {
                 None => self.paint_steps(steps, window, cx),
             }
         };
-        let Some(clips) = self.context.clips.get(&node.id) else {
-            return filtered(window);
-        };
-        let values = self.values(node);
-        let areas: Vec<_> = clips
-            .iter()
-            .filter_map(|clip| clip_path::area(clip, node, &values, self.env, self.scale))
-            .collect();
-        clip_path::with_all(window, &areas, &mut filtered);
+        match areas {
+            Some(areas) => clip_path::with_all(window, &areas, &mut filtered),
+            None => filtered(window),
+        }
     }
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
@@ -4304,7 +4363,12 @@ impl<'a> SharedPainter<'a> {
             || bar.is_some()
             || self.is_image(node);
         if !crate::effects::paint_background(
-            node, values, self.env, opacity, self.scale, content, window,
+            node,
+            values,
+            self.env,
+            (opacity, self.scale),
+            content,
+            window,
         ) {
             paint_fill(node, values, self.env, opacity, window);
         }
@@ -5290,6 +5354,59 @@ mod tests {
     }
 
     #[test]
+    fn the_painted_frame_starts_at_the_initial_scroll_offset() {
+        let root: BoxNode = serde_json::from_value(json!({
+            "id":"port","kind":"element","x":0,"y":0,"width":100,"height":40,
+            "scrollOffset":{"x":0,"y":30},
+            "children":[{"id":"item","kind":"element","x":0,"y":60,"width":100,"height":20,
+                "scrollShift":{"x":0,"y":-30}}]
+        }))
+        .expect("scrolled port");
+        let projected = SharedPaintContext::default().scrolled_root(&root);
+        assert_eq!(projected.y, 0.);
+        assert_eq!(projected.children[0].y, 30.);
+    }
+
+    #[test]
+    fn viewer_scrolling_starts_at_the_initial_offset_and_reaches_the_start() {
+        // A 390px `overflow-x: auto` port with 760px of content, at `scrollLeft = 300` from
+        // layout. Chrome lets the user scroll back to 0 and on to the limit of 370.
+        let root: BoxNode = serde_json::from_value(json!({
+            "id":"port","kind":"element","x":0,"y":0,"width":390,"height":40,
+            "scrollOffset":{"x":300,"y":0},
+            "children":[{"id":"wide","kind":"element","x":0,"y":0,"width":760,"height":40,
+                "scrollShift":{"x":-300,"y":0},
+                "children":[{"id":"inner","kind":"element","x":400,"y":0,"width":100,"height":40,
+                    "scrollShift":{"x":-300,"y":0},
+                    "children":[{"id":"late","kind":"element","x":400,"y":0,"width":300,
+                        "height":40,"scrollShift":{"x":-300,"y":0}}]}]}]
+        }))
+        .expect("scrolled port");
+        let mut ctx = SharedPaintContext::default();
+        for id in ["port", "inner"] {
+            ctx.styles
+                .entry(id.into())
+                .or_default()
+                .insert("overflowX".into(), Keyword("auto".into()));
+        }
+        let at = |x: f32| point(px(x), px(20.));
+        assert_eq!(ctx.scrolled_root(&root).children[0].x, -300.);
+        // The nested port is painted at 100..200; the pointer there finds it.
+        assert!(ctx.scroll_horizontal(&root, at(150.), -50.));
+        assert_eq!(ctx.scroll_x.borrow()["inner"], 50.);
+        assert!(!ctx.scroll_x.borrow().contains_key("port"));
+        // Back to the start of the outer port, past the initial offset.
+        assert!(ctx.scroll_horizontal(&root, at(20.), 300.));
+        assert_eq!(ctx.scroll_x.borrow()["port"], 0.);
+        assert_eq!(ctx.scrolled_root(&root).children[0].x, 0.);
+        assert!(!ctx.scroll_horizontal(&root, at(20.), 10.));
+        // And on to its limit.
+        assert!(ctx.scroll_horizontal(&root, at(20.), -1000.));
+        assert_eq!(ctx.scroll_x.borrow()["port"], 370.);
+        assert_eq!(ctx.scrolled_root(&root).children[0].x, -370.);
+    }
+
+    #[test]
     fn pointers_follow_the_painted_box() {
         // Chrome, a 400px scroller at `left: 50%` of 1200px with `translateX(-50%)`: its box
         // is at x 600 in layout and 400 on the screen. `elementFromPoint(450, 270)` is in the
@@ -5421,6 +5538,24 @@ mod tests {
         assert_eq!(context.nodes["leaf"]["location"], location);
         assert_eq!(context.nodes["control"], select);
         assert_eq!(context.nodes["icon"], svg);
+    }
+
+    #[test]
+    fn a_top_layer_box_and_its_content_drop_the_opacity_of_their_ancestors() {
+        // Chrome 159: a shown popover inside an `opacity: .5` or `opacity: 0` wrapper is drawn
+        // opaque; its red child reads (255, 0, 0).
+        let faded = json!([{"property":"opacity","value":{"kind":"number","value":0.5}}]);
+        let top = json!([{"property":"topLayer","value":{"kind":"keyword","value":"auto"}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"wrapper","style":faded,
+        "children":[{"kind":"element","id":"pop","style":top,"children":[
+            {"kind":"element","id":"child","children":[]},
+            {"kind":"text","id":"leaf"}
+        ]}]}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        assert_eq!(context.opacities["wrapper"], 0.5);
+        for id in ["pop", "child", "leaf"] {
+            assert_eq!(context.opacities[id], 1., "{id}");
+        }
     }
 
     #[test]

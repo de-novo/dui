@@ -44,6 +44,18 @@ pub enum SimpleValue {
     /// One of the listed keywords, or a same-document element reference written `#id`. The
     /// leading `#` keeps a reference apart from every keyword.
     Reference(&'static [&'static str]),
+    /// One of the listed keywords, or author-chosen names that each start with `--`. With
+    /// `list`, several names may be separated by `, `.
+    Names {
+        keywords: &'static [&'static str],
+        list: bool,
+    },
+    /// One of the `single` keywords, or entries separated by `, `. Each entry matches one of
+    /// the `entries` group sets as [`SimpleValue::Groups`] does.
+    Sequence {
+        single: &'static [&'static str],
+        entries: &'static [&'static [&'static [&'static str]]],
+    },
     /// One shape of the listed kind in user units, as a clip shape list of one entry with
     /// no reference box, or one of the listed keywords.
     Shape {
@@ -125,7 +137,11 @@ impl SimpleValue {
             | SimpleValue::Text(keywords)
             | SimpleValue::Reference(keywords)
             | SimpleValue::Shape { keywords, .. }
+            | SimpleValue::Names { keywords, .. }
             | SimpleValue::Groups {
+                single: keywords, ..
+            }
+            | SimpleValue::Sequence {
                 single: keywords, ..
             } => keywords,
         }
@@ -149,6 +165,20 @@ pub fn element_reference_id(value: &str) -> Option<&str> {
                 c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '(' | ')' | '\\')
             })
     })
+}
+
+fn accepts_names(value: &str, list: bool) -> bool {
+    let mut names = value.split(", ");
+    let valid = |name: &str| {
+        name.strip_prefix("--").is_some_and(|rest| {
+            !rest.is_empty()
+                && rest
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || c == '-' || c == '_' || !c.is_ascii())
+        })
+    };
+    let first = names.next().is_some_and(valid);
+    first && (list || names.next().is_none()) && names.all(valid) && value.len() <= MAX_TEXT_BYTES
 }
 
 fn accepts_text(value: &str) -> bool {
@@ -191,6 +221,11 @@ impl SimpleStyle {
                     SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
                     SimpleValue::Text(_) => accepts_text(value),
                     SimpleValue::Reference(_) => element_reference_id(value).is_some(),
+                    SimpleValue::Names { list, .. } => accepts_names(value, list),
+                    SimpleValue::Sequence { entries, .. } => value.split(", ").all(|entry| {
+                        !entry.is_empty()
+                            && entries.iter().any(|groups| accepts_groups(entry, groups))
+                    }),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -202,7 +237,9 @@ impl SimpleStyle {
             SimpleValue::Keywords(_)
             | SimpleValue::Groups { .. }
             | SimpleValue::Text(_)
-            | SimpleValue::Reference(_) => false,
+            | SimpleValue::Reference(_)
+            | SimpleValue::Names { .. }
+            | SimpleValue::Sequence { .. } => false,
             SimpleValue::Shape { kind, .. } => kind.holds(value),
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
@@ -290,8 +327,31 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
                 | P::BalancedLineCount
+                | P::WillChange
+                | P::InitialScrollTarget
+                | P::InitialScrollPosition
+                | P::ScrollSnapType
+                | P::ScrollSnapAlign
+                | P::ScrollPaddingTop
+                | P::ScrollPaddingRight
+                | P::ScrollPaddingBottom
+                | P::ScrollPaddingLeft
+                | P::ScrollMarginTop
+                | P::ScrollMarginRight
+                | P::ScrollMarginBottom
+                | P::ScrollMarginLeft
+                | P::AnchorName
+                | P::AnchorScope
+                | P::PlacementAnchor
+                | P::PlacementArea
+                | P::PlacementFallbacks
+                | P::PlacementFallbackOrder
+                | P::TopLayer
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
+                | P::MarginTrim
+                | P::PlacementVisibility
+                | P::SafeAreaInsets
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness
@@ -558,6 +618,46 @@ simple_styles! {
     PlacementVisibility, "placementVisibility", false, true,
         SimpleInitial::Keyword("anchor-visible"), SimpleValue::Groups { single: &["always"],
         groups: &[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]] };
+    WillChange, "willChange", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto"], groups: WILL_CHANGE };
+    InitialScrollTarget, "initialScrollTarget", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "nearest"]);
+    InitialScrollPosition, "initialScrollPosition", false, true,
+        SimpleInitial::Keyword("start start"), SimpleValue::Keywords(SCROLL_POSITIONS);
+    ScrollSnapType, "scrollSnapType", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["x", "y", "block", "inline",
+        "both"], &["mandatory", "proximity"]] };
+    ScrollSnapAlign, "scrollSnapAlign", false, true, SimpleInitial::Keyword("none none"),
+        SimpleValue::Keywords(SNAP_ALIGNMENTS);
+    ScrollPaddingTop, "scrollPaddingTop", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollPaddingRight, "scrollPaddingRight", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollPaddingBottom, "scrollPaddingBottom", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollPaddingLeft, "scrollPaddingLeft", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollMarginTop, "scrollMarginTop", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarginRight, "scrollMarginRight", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarginBottom, "scrollMarginBottom", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarginLeft, "scrollMarginLeft", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarkerGroup, "scrollMarkerGroup", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "before", "after"]);
+    AnchorName, "anchorName", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Names { keywords: &["none"], list: true };
+    AnchorScope, "anchorScope", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Names { keywords: &["none", "all"], list: true };
+    PlacementAnchor, "placementAnchor", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Names { keywords: &["normal", "none", "auto"], list: false };
+    PlacementArea, "placementArea", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Sequence { single: &["none"], entries: &[PLACEMENT_AREA] };
+    PlacementFallbacks, "placementFallbacks", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Sequence { single: &["none"], entries: &[PLACEMENT_TACTICS, PLACEMENT_AREA] };
+    PlacementFallbackOrder, "placementFallbackOrder", false, true,
+        SimpleInitial::Keyword("normal"), SimpleValue::Keywords(&["normal", "most-width",
+        "most-height", "most-block-size", "most-inline-size"]);
+    TopLayer, "topLayer", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "auto"]);
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
@@ -768,6 +868,52 @@ simple_styles! {
         SimpleValue::Keywords(&["none", "ambient", "distant", "point", "spot"]);
     ShaderEffect, "shaderEffect", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Keywords(&["none", "color", "distortion", "layer"]);
+    AnchorPlacement, "anchorPlacement", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "top", "bottom", "left", "right", "start", "end", "over"]);
+    EdgeConstraint, "edgeConstraint", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none"]);
+    SafeAreaInsets, "safeAreaInsets", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto"], groups: &[&["all", "container", "keyboard"], &["top"], &["bottom"], &["start"], &["end"]] };
+    SlotPlacement, "slotPlacement", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "start", "center", "end", "bottom", "overflow", "keyboard", "status"]);
+    DepthAlignment, "depthAlignment", false, true, SimpleInitial::Keyword("center"),
+        SimpleValue::Keywords(&["front", "center", "back"]);
+    FittingAlternative, "fittingAlternative", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "horizontal", "vertical", "both"]);
+    MaxItemsPerLine, "maxItemsPerLine", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &["none"] };
+    ScrollMarkers, "scrollMarkers", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "auto"]);
+    ScrollbarPlacement, "scrollbarPlacement", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto"], groups: &[&["left", "right", "start", "end"], &["top", "bottom"]] };
+    ScrollbarInsetTop, "scrollbarInsetTop", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ScrollbarInsetBottom, "scrollbarInsetBottom", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ScrollbarInsetStart, "scrollbarInsetStart", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ScrollbarInsetEnd, "scrollbarInsetEnd", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetTop, "opticalInsetTop", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetBottom, "opticalInsetBottom", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetStart, "opticalInsetStart", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetEnd, "opticalInsetEnd", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    PixelSnapping, "pixelSnapping", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "round", "none"]);
+    PopoverArrowEdge, "popoverArrowEdge", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
+    WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &["none"] };
+    MasonryTolerance, "masonryTolerance", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["normal", "infinite"] };
+    RepeatedCopies, "repeatedCopies", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    LensMagnification, "lensMagnification", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
     PathData, "pathData", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     VectorViewBox, "vectorViewBox", false, false, SimpleInitial::Keyword("none"),
@@ -779,6 +925,123 @@ simple_styles! {
     StrokeWaveLength, "strokeWaveLength", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
 }
+
+/// The `will-change` entries that change a frame, in model order: those that make a
+/// containing block for positioned descendants or a stacking context (CSS Will Change 1
+/// §2.1). Measured in Chrome 159: every entry before `position` contains absolutely and fixed
+/// positioned boxes, `position` only absolutely positioned ones.
+pub const WILL_CHANGE: &[&[&str]] = &[
+    &["transform"],
+    &["translate"],
+    &["rotate"],
+    &["scale"],
+    &["perspective"],
+    &["transform-style"],
+    &["offset-path"],
+    &["filter"],
+    &["backdrop-filter"],
+    &["contain"],
+    &["position"],
+    &["view-transition-name"],
+    &["-webkit-box-reflect"],
+    &["opacity"],
+    &["isolation"],
+    &["mix-blend-mode"],
+    &["clip-path"],
+    &["mask"],
+    &["z-index"],
+];
+
+/// A `placementArea` cell span: the vertical, then the horizontal track words of CSS Anchor
+/// Positioning 1 §3.1, or the block, then the inline words. Each word picks the start, center or
+/// end track of its axis or spans two or all three. Physical and logical words do not mix.
+pub const PLACEMENT_AREA: &[&[&str]] = &[
+    &[
+        "top",
+        "center",
+        "bottom",
+        "span-top",
+        "span-bottom",
+        "span-all",
+        "block-start",
+        "block-end",
+        "span-block-start",
+        "span-block-end",
+    ],
+    &[
+        "left",
+        "center",
+        "right",
+        "span-left",
+        "span-right",
+        "span-all",
+        "inline-start",
+        "inline-end",
+        "span-inline-start",
+        "span-inline-end",
+    ],
+];
+
+/// The CSS Anchor Positioning 1 §5.1 try tactics: mirror the block axis, the inline axis, swap
+/// the axes, mirror the horizontal or the vertical axis.
+const TACTICS: &[&str] = &[
+    "flip-block",
+    "flip-inline",
+    "flip-start",
+    "flip-x",
+    "flip-y",
+];
+
+/// The try tactics of one `placementFallbacks` entry. They apply in the written order, which
+/// matters once `flip-start` swaps the axes (measured in Chrome 159).
+pub const PLACEMENT_TACTICS: &[&[&str]] = &[TACTICS, TACTICS, TACTICS, TACTICS, TACTICS];
+
+/// The horizontal, then vertical alignment of `initialScrollPosition`.
+const SCROLL_POSITIONS: &[&str] = &[
+    "start start",
+    "start center",
+    "start end",
+    "center start",
+    "center center",
+    "center end",
+    "end start",
+    "end center",
+    "end end",
+];
+
+/// The block-axis, then inline-axis value of `scrollSnapAlign`.
+pub const SNAP_ALIGNMENTS: &[&str] = &[
+    "none none",
+    "none start",
+    "none end",
+    "none center",
+    "start none",
+    "start start",
+    "start end",
+    "start center",
+    "end none",
+    "end start",
+    "end end",
+    "end center",
+    "center none",
+    "center start",
+    "center end",
+    "center center",
+];
+
+/// CSS Scroll Snap 1 §6.1: `auto | <length-percentage [0,∞]>`, percentages of the scrollport.
+const SCROLL_PADDING: SimpleValue = SimpleValue::Length {
+    negative: false,
+    percent: true,
+    keywords: &["auto"],
+};
+
+/// CSS Scroll Snap 1 §6.2: `<length>`, which may be negative.
+const SCROLL_MARGIN: SimpleValue = SimpleValue::Length {
+    negative: true,
+    percent: false,
+    keywords: &[],
+};
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
     negative: true,

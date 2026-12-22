@@ -2,6 +2,7 @@ type Json = Record<string, any>;
 
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
+declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
@@ -3757,6 +3758,14 @@ function applyResolvedStyle(
       scalarCss(value, input) ?? fallback;
     style.boxShadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
   }
+  // The elevation's shadows lie under the box's own.
+  const raised = elevationCss(
+    values.elevation,
+    scalarCss(values.elevationSpotColor, input) ?? "#000000",
+    scalarCss(values.elevationAmbientColor, input) ?? "#000000",
+  );
+  const own = style.boxShadow && style.boxShadow !== "none" ? `${style.boxShadow}, ` : "";
+  if (raised) style.boxShadow = `${own}${raised}`;
 
   setKeyword("direction", "writingDirection");
   setKeyword("color-scheme", "colorScheme");

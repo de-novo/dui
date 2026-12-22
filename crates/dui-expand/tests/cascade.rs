@@ -10017,6 +10017,90 @@ fn user_agent_popover_rules_follow_static_and_observed_open_state() {
     );
 }
 
+#[test]
+fn user_agent_dialog_rules_follow_the_observed_modal_state() {
+    // Chrome 159: `<dialog open>` is absolute and outside the top layer; a dialog opened by
+    // `showModal()` is fixed, limited to the viewport less 6px + 2em, and in the top layer, as
+    // is an open popover.
+    let sheet = dui_css::StylesheetFile::parse("styles/app.css", ".unused { color: red; }".into())
+        .expect("parse stylesheet");
+    let cascade = dui_css::parse_file(&sheet).model;
+    let open = || json!({"kind":"literal","value":""});
+    let shown = |value: &str| json!({"kind":"literal","value":value});
+    let root = element_with_props(
+        "root@0",
+        "main",
+        json!({}),
+        vec![
+            element_with_props("open@0", "dialog", json!({"open":open()}), vec![]),
+            element_with_props(
+                "modal@0",
+                "dialog",
+                json!({"open":open(), "data-dui-dialog-modal":shown("true")}),
+                vec![],
+            ),
+            element_with_props(
+                "popover@0",
+                "div",
+                json!({"popover":open(), "data-dui-popover-open":shown("true")}),
+                vec![],
+            ),
+        ],
+    );
+    let mut source = model_components(
+        vec![json!({"id": "root", "name": "root", "location": location(), "root": root})],
+        vec![],
+        vec![],
+    );
+    source.files.push(sm::SourceFile {
+        path: "styles/app.css".into(),
+        language: sm::Language::Css,
+        sha256: "0".repeat(64),
+        imports: vec![],
+    });
+    source.files.sort_by(|a, b| a.path.cmp(&b.path));
+    source.built_css_cascade = Some(cascade);
+    let expanded = expand(&source, Some(1440.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root");
+    };
+    let keyword = |index: usize, property: sm::StyleProperty| {
+        let sm::Node::Element(element) = &root.children[index] else {
+            panic!("child {index}");
+        };
+        element
+            .style
+            .iter()
+            .rfind(|declaration| declaration.property == property)
+            .and_then(|declaration| match &declaration.value {
+                sm::StyleValue::Keyword { value } => Some(value.clone()),
+                _ => None,
+            })
+    };
+    use sm::StyleProperty as P;
+    assert_eq!(keyword(0, P::Position).as_deref(), Some("absolute"));
+    assert_ne!(keyword(0, P::TopLayer).as_deref(), Some("auto"));
+    assert_eq!(keyword(1, P::Position).as_deref(), Some("fixed"));
+    assert_eq!(keyword(1, P::TopLayer).as_deref(), Some("auto"));
+    assert_eq!(keyword(2, P::Position).as_deref(), Some("fixed"));
+    assert_eq!(keyword(2, P::TopLayer).as_deref(), Some("auto"));
+    // Inside a `visibility: hidden` parent Chrome 159 shows only the modal dialog.
+    assert_eq!(keyword(1, P::Visibility).as_deref(), Some("visible"));
+    assert_ne!(keyword(0, P::Visibility).as_deref(), Some("visible"));
+    assert_ne!(keyword(2, P::Visibility).as_deref(), Some("visible"));
+    let sm::Node::Element(modal) = &root.children[1] else {
+        panic!("modal");
+    };
+    assert!(
+        modal
+            .style
+            .iter()
+            .any(|declaration| declaration.property == P::MaxWidth
+                && matches!(declaration.value, sm::StyleValue::LengthExpression { .. })),
+        "{modal:#?}"
+    );
+}
+
 const UNREADABLE_STYLESHEET: &str = "unreadable stylesheet: an author stylesheet whose rules could not be read may override this value";
 
 fn with_unknown_sheets(mut source: sm::SourceModel, sheets: Value) -> sm::SourceModel {

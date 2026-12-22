@@ -3962,6 +3962,11 @@ impl<'a> Context<'a> {
                     | sm::StyleProperty::Transform
                     | sm::StyleProperty::BackdropBlur
                     | sm::StyleProperty::Filter
+                    | sm::StyleProperty::WillChange
+                    | sm::StyleProperty::PerspectiveDistance
+                    | sm::StyleProperty::TransformDepthMode
+                    | sm::StyleProperty::Containment
+                    | sm::StyleProperty::ContentVisibility
             ) && value_unresolved(&declaration.value)
         }) || entry.element.unresolved_style.iter().any(|unresolved| {
             let property = unresolved
@@ -5132,7 +5137,24 @@ impl<'a> Context<'a> {
         let Some(entry) = self.elements.get(id) else {
             return true;
         };
+        // The causes the layout knows, from the same function it uses (will-change,
+        // containment, ...). Each declaration counts alone, also a conditional one. The root
+        // element's exception for filters is not taken: it only makes the answer careful.
+        let holds = |declaration: &sm::StyleDeclaration| {
+            let values = BTreeMap::from([(declaration.property, declaration.value.clone())]);
+            let holds = dui_layout::containing_block::positioned_container(
+                &values,
+                &BTreeMap::new(),
+                dui_layout::containing_block::HolderKind::Atomic,
+            );
+            holds.fixed || (holds.absolute && declaration.property != sm::StyleProperty::Position)
+        };
         self.fact(id).is_none_or(|fact| fact.moved)
+            || entry.element.style.iter().any(holds)
+            || self
+                .boxes
+                .get(id)
+                .is_some_and(|node| node.contains_positioned.fixed)
             || entry.element.style.iter().any(|declaration| {
                 matches!(
                     declaration.property,
@@ -7005,6 +7027,10 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            contains_positioned: Default::default(),
+            scroll_offset: None,
+            scroll_shift: None,
+            placement_hidden: false,
             gaps: Vec::new(),
             text_lines: Vec::new(),
             children,
@@ -7332,6 +7358,7 @@ mod tests {
                 language_source: sm::LanguageSource::State,
                 font_minimums: None,
                 scrollbar: Some(environment),
+                safe_area: None,
             }),
             executed_document: None,
         }
@@ -8141,6 +8168,81 @@ mod tests {
             None,
         );
         assert_eq!(widths.get("container"), Some(&100.0), "{widths:?}");
+    }
+
+    #[test]
+    fn will_change_on_an_ancestor_leaves_the_offset_parent_unproven() {
+        // Chrome 159, `<body style="margin:0"><div style="height:100px"></div><div
+        // style="will-change:transform;padding-top:10px"><div id=t style="height:20px">`:
+        // `t.offsetTop` is 10 against the will-change div, not 110 against body. With
+        // `will-change: opacity` it is 110.
+        use sm::StyleProperty as P;
+        let run = |will_change: &str| {
+            let mut target = element("t", "div", Vec::new());
+            xpath(&mut target, "/html[1]/body[1]/div[2]/div[1]");
+            display(&mut target, "block");
+            let mut holder = element("holder", "div", vec![sm::Node::Element(target)]);
+            xpath(&mut holder, "/html[1]/body[1]/div[2]");
+            display(&mut holder, "block");
+            keyword_style(&mut holder, P::WillChange, "will-change", will_change);
+            let mut spacer = element("spacer", "div", Vec::new());
+            xpath(&mut spacer, "/html[1]/body[1]/div[1]");
+            display(&mut spacer, "block");
+            let mut body = element(
+                "body",
+                "body",
+                vec![sm::Node::Element(spacer), sm::Node::Element(holder)],
+            );
+            xpath(&mut body, "/html[1]/body[1]");
+            display(&mut body, "block");
+            let mut html = element("html", "html", vec![sm::Node::Element(body)]);
+            xpath(&mut html, "/html[1]");
+            display(&mut html, "block");
+            let root = sm::Node::Element(html);
+            let target_box = test_box("t", "div", 0.0, 110.0, 200.0, 20.0, Vec::new());
+            let holder_box = test_box("holder", "div", 0.0, 100.0, 200.0, 30.0, vec![target_box]);
+            let spacer_box = test_box("spacer", "div", 0.0, 0.0, 200.0, 100.0, Vec::new());
+            let body_box = test_box(
+                "body",
+                "body",
+                0.0,
+                0.0,
+                200.0,
+                130.0,
+                vec![spacer_box, holder_box],
+            );
+            let html_box = test_box("html", "html", 0.0, 0.0, 200.0, 130.0, vec![body_box]);
+            let tree = BoxTree {
+                component: "html".to_owned(),
+                viewport: dui_layout::Size2 {
+                    width: 200.0,
+                    height: 200.0,
+                },
+                root: html_box,
+            };
+            let fact = || NodeLayoutFacts {
+                display: Some("block".to_owned()),
+                effective_zoom: Some(1.0),
+                ..Default::default()
+            };
+            let facts = LayoutFacts::from(
+                ["html", "body", "spacer", "holder", "t"].map(|id| (id.to_owned(), fact())),
+            );
+            let (boxes, _) = measurement_boxes(
+                measurement_elements_with_report(&root, None, None, None),
+                &tree,
+                &facts,
+                &BTreeMap::new(),
+                true,
+                None,
+                &Default::default(),
+            );
+            boxes
+                .get("/html[1]/body[1]/div[2]/div[1]")
+                .and_then(|read| read.get("offsetTop").cloned())
+        };
+        assert_eq!(run("opacity").and_then(|value| value.as_f64()), Some(110.0));
+        assert_eq!(run("transform"), None);
     }
 
     #[test]
@@ -9408,6 +9510,10 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            contains_positioned: Default::default(),
+            scroll_offset: None,
+            scroll_shift: None,
+            placement_hidden: false,
             gaps: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,

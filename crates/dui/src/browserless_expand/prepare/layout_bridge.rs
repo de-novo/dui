@@ -1,0 +1,564 @@
+//! Owns the rounds in which dui layout answers an execution's geometry reads until both agree.
+
+use super::{
+    super::{
+        canvas_sizes::attach_canvas_layout_evidence,
+        container_fixed_point::{
+            ContainerFixedPointExpansion, expand_container_query_fixed_point,
+            expand_container_query_fixed_point_with,
+        },
+        evidence_values::record_evidence,
+        grid_preview::preview_grid_slots,
+        live_snapshots::{SnapshotRoutes, measure_read_time, rectangle_reply, snapshot_boxes},
+        measurement_feedback::{
+            MeasurementViewport, feedback_boxes, measurement_feedback, rectangle_request,
+        },
+        measurement_reads::{
+            empty_measurement_input, measurement_box_lookups, measurement_read_evidence,
+            replay_limit_evidence,
+        },
+        navigation::archive_navigation_target,
+        probe::execute_probe_detailed,
+        probe_context::{ProbeContext, ProbeFailure},
+        request::PrepareModelRequest,
+        runtime_fonts,
+        verification::non_finite_layout_answers,
+    },
+    first_run::{ExecutedRun, RecoveredReads, layout_options},
+    live_replies::LiveReplies,
+    measurement_schedule::{MeasuredRound, MeasurementSchedule},
+    plan::ExecutionPlan,
+};
+use crate::{archive_text::FontSession, failure};
+use dui_core::source_model::{Component, SourceModel};
+use dui_expand::{ExpandOptions, ExpandedModel};
+use serde_json::{Value, json};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+};
+
+const MAX_ROUNDS: u32 = 4;
+
+/// Why the rounds stopped without an expansion to publish.
+pub(super) enum BridgeStop {
+    Probe(ProbeFailure),
+    /// The run's output disproves the result.
+    Unproven {
+        reason: String,
+        evidence: Option<Value>,
+    },
+    Failure((u8, Value)),
+}
+
+impl From<(u8, Value)> for BridgeStop {
+    fn from(failure: (u8, Value)) -> Self {
+        Self::Failure(failure)
+    }
+}
+
+/// The measurements the current execution was given.
+struct GivenMeasurements {
+    round: u32,
+    boxes: Option<Value>,
+    lookups: Value,
+}
+
+#[derive(Default)]
+struct BridgeReport {
+    rounds: Vec<Value>,
+    converged: bool,
+    stop_reason: Option<String>,
+    limit_evidence: Option<Value>,
+}
+
+enum RoundEnd {
+    Finished(Option<Box<ExpandedModel>>),
+    Replay {
+        feedback: Value,
+        /// Paths a live rectangle reply may answer.
+        reply_paths: BTreeSet<String>,
+    },
+}
+
+/// One round's expansion, kept apart from the component props that image measurement changes.
+struct RoundExpansion {
+    fixed_point: ContainerFixedPointExpansion,
+    /// The components to publish. `None` when a pending observer forces a new expansion.
+    published: Option<Vec<Component>>,
+}
+
+pub(super) struct LayoutBridge<'a> {
+    source: &'a SourceModel,
+    component: &'a str,
+    model_path: &'a Path,
+    context: &'a ProbeContext,
+    input_provenance: &'static str,
+    options: ExpandOptions,
+    width: f64,
+    height: f64,
+    fonts: FontSession<'a>,
+    schedule: MeasurementSchedule,
+    replies: LiveReplies,
+    given: GivenMeasurements,
+    report: BridgeReport,
+    canvas_sizes: BTreeMap<String, (f64, f64, f64)>,
+}
+
+impl<'a> LayoutBridge<'a> {
+    pub(super) fn new(
+        source: &'a SourceModel,
+        request: &PrepareModelRequest<'a>,
+        plan: &ExecutionPlan,
+        context: &'a ProbeContext,
+        expand_options: &ExpandOptions,
+        recovered: &RecoveredReads,
+    ) -> Self {
+        let viewport = expand_options.viewport;
+        Self {
+            source,
+            component: request.component,
+            model_path: request.model_path,
+            context,
+            input_provenance: plan.input_provenance,
+            options: layout_options(expand_options, context, plan.color_scheme),
+            width: viewport.map_or_else(
+                || request.width.unwrap_or(1440.0),
+                |viewport| viewport.width,
+            ),
+            height: viewport
+                .and_then(|viewport| viewport.height)
+                .unwrap_or_else(|| request.height.unwrap_or(920.0)),
+            fonts: FontSession::executing(request.model_path),
+            schedule: MeasurementSchedule::new(recovered),
+            replies: LiveReplies::new(),
+            given: GivenMeasurements {
+                round: 0,
+                boxes: None,
+                lookups: Value::Array(Vec::new()),
+            },
+            report: BridgeReport::default(),
+            canvas_sizes: BTreeMap::new(),
+        }
+    }
+
+    /// Repeats `run` until its reads agree with layout, and returns the expansion to publish.
+    pub(super) fn settle(
+        mut self,
+        run: &mut ExecutedRun,
+        recovered: &RecoveredReads,
+    ) -> Result<Option<ExpandedModel>, BridgeStop> {
+        let directory = tempfile::tempdir().map_err(internal)?;
+        let feedback_path = directory.path().join("measurements.json");
+        self.fonts
+            .set_runtime_fonts(runtime_fonts::blobs(&run.output));
+        let mut expanded = None;
+        for round in 1..=MAX_ROUNDS {
+            let routes = self.snapshot_routes(run);
+            match self.measure_round(round, run, &routes)? {
+                RoundEnd::Finished(result) => {
+                    expanded = result.map(|model| *model);
+                    break;
+                }
+                RoundEnd::Replay {
+                    feedback,
+                    reply_paths,
+                } => {
+                    let bytes = serde_json::to_vec(&feedback).map_err(internal)?;
+                    fs::write(&feedback_path, bytes).map_err(internal)?;
+                    let (output, model) = self
+                        .replay(&routes, feedback_path.clone(), &reply_paths)
+                        .map_err(BridgeStop::Probe)?;
+                    run.replace(output, model);
+                    self.fonts
+                        .set_runtime_fonts(runtime_fonts::blobs(&run.output));
+                }
+            }
+        }
+        check_result(&run.output, recovered)?;
+        attach_canvas_layout_evidence(&mut run.output, expanded.as_mut(), &self.canvas_sizes);
+        if non_finite_layout_answers(&run.output).is_some()
+            && let Some(expanded) = expanded.as_mut()
+        {
+            for component in &mut expanded.model.components {
+                preview_grid_slots(&mut component.root, &mut expanded.model.diagnostics);
+            }
+        }
+        self.report.attach(&mut run.output, recovered);
+        Ok(expanded)
+    }
+
+    fn snapshot_routes(&self, run: &ExecutedRun) -> SnapshotRoutes<'a> {
+        SnapshotRoutes {
+            request: &self.context.base_url,
+            source: (self.component, self.context.proof_url()),
+            destination: archive_navigation_target(
+                self.source,
+                self.component,
+                self.context,
+                &run.output,
+            )
+            .and_then(|(screen, proof)| {
+                Some((
+                    run.output["settledUrl"].as_str()?.to_owned(),
+                    screen.component.as_str(),
+                    proof,
+                ))
+            }),
+        }
+    }
+
+    fn measure_round(
+        &mut self,
+        round: u32,
+        run: &mut ExecutedRun,
+        routes: &SnapshotRoutes<'_>,
+    ) -> Result<RoundEnd, (u8, Value)> {
+        let snapshot = take_field(&mut run.output, "readTimeSnapshot");
+        let executor_cpu_ms = run
+            .output
+            .pointer("/metrics/cpuMs")
+            .cloned()
+            .unwrap_or(Value::Null);
+        let mut reads = measurement_read_evidence(&run.output);
+        let expansion = match self.expand_round(&run.model, &reads) {
+            Ok(expansion) => expansion,
+            Err(error) => {
+                let reason = format!("expansion-unavailable: {error}");
+                self.stop_without_layout(round, executor_cpu_ms, reads, reason);
+                return Ok(RoundEnd::Finished(None));
+            }
+        };
+        let expanded = &expansion.fixed_point.expanded;
+        let measured = measurement_feedback(
+            &mut self.fonts,
+            &mut reads,
+            &expanded.model,
+            self.component,
+            MeasurementViewport {
+                width: self.width,
+                height: self.height,
+                root_font_size: self.options.root_font_size,
+                empty_cascade_complete: false,
+            },
+            Some(&expanded.report.built_css_cascade),
+        );
+        let mut feedback = match measured {
+            Ok((feedback, canvas_sizes)) => {
+                self.canvas_sizes = canvas_sizes;
+                feedback
+            }
+            Err(error) => {
+                self.stop_without_layout(round, executor_cpu_ms, reads, error);
+                return Ok(RoundEnd::Finished(Some(Box::new(
+                    self.publish(expansion, &run.model)?,
+                ))));
+            }
+        };
+        let boxes = feedback_boxes(&feedback);
+        let lookups = measurement_box_lookups(&run.output);
+        let measured = MeasuredRound {
+            reads: &reads,
+            boxes: &boxes,
+            lookups: &lookups,
+            settled: run.output["settled"] == true,
+            first: round == 1,
+            last: round == MAX_ROUNDS,
+        };
+        let viewport_scheduled = self.schedule.add_viewport_scroll(&measured);
+        self.schedule.add_moved_rectangles(&measured);
+        let width_only = self.schedule.width_only_paths(&measured);
+        let text_probes = take_field(&mut run.output, "textProbes");
+        let targets_scheduled = self.schedule.extend(&measured, text_probes);
+        let read_scheduled =
+            self.sample_read_time(&measured, snapshot.as_ref(), &expanded.model, routes);
+        let fixed_point = !viewport_scheduled
+            && !targets_scheduled
+            && !read_scheduled
+            && self.reads_agree(&measured);
+        self.schedule.note_unstable_reads(&reads);
+        self.report.rounds.push(round_evidence(
+            json!({
+                "round": round,
+                "measurementInputRound": self.given.round,
+                "executorCpuMs": executor_cpu_ms,
+                "measurementReads": reads,
+            }),
+            &feedback,
+            &expansion.fixed_point,
+            fixed_point,
+        ));
+        if fixed_point || round == MAX_ROUNDS {
+            self.report.converged = fixed_point;
+            if !fixed_point {
+                self.report.stop_reason = Some("round-limit".to_owned());
+                self.report.limit_evidence = Some(replay_limit_evidence(
+                    self.given.boxes.as_ref() != Some(&boxes),
+                    &self.given.lookups,
+                    &lookups,
+                ));
+            }
+            return Ok(RoundEnd::Finished(Some(Box::new(
+                self.publish(expansion, &run.model)?,
+            ))));
+        }
+        self.schedule
+            .describe(&mut feedback, self.replies.compact_documents);
+        feedback["round"] = json!(round);
+        feedback["lookups"] = lookups.clone();
+        self.given = GivenMeasurements {
+            round,
+            boxes: Some(boxes),
+            lookups,
+        };
+        Ok(RoundEnd::Replay {
+            feedback,
+            reply_paths: self.schedule.reply_paths(width_only),
+        })
+    }
+
+    fn expand_round(
+        &mut self,
+        model: &SourceModel,
+        reads: &Value,
+    ) -> Result<RoundExpansion, dui_expand::ExpandError> {
+        // A pending callback cannot have changed the attributes used to
+        // calculate its own first entry. Measure this snapshot, then expand
+        // only the final round with the public observer uncertainty guard.
+        let pending_observer = reads["reads"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .any(|read| read["api"] == "IntersectionObserver" && read["status"] == "unknown");
+        let mut fixed_point = expand_container_query_fixed_point_with(
+            &mut self.fonts,
+            model,
+            &self.options,
+            if pending_observer {
+                dui_expand::expand_for_layout_feedback
+            } else {
+                dui_expand::expand_model
+            },
+        )?;
+        // Only component props can change during image measurement. Keep
+        // the public tree separate without copying the CSS or other metadata.
+        // Pending observers always re-expand before publishing.
+        let published = (!pending_observer).then(|| fixed_point.expanded.model.components.clone());
+        crate::expand_image_assets::annotate_intrinsic_dimensions(
+            &mut fixed_point.expanded.model,
+            self.model_path,
+        );
+        Ok(RoundExpansion {
+            fixed_point,
+            published,
+        })
+    }
+
+    fn publish(
+        &self,
+        expansion: RoundExpansion,
+        model: &SourceModel,
+    ) -> Result<ExpandedModel, (u8, Value)> {
+        let mut expanded = expansion.fixed_point.expanded;
+        if let Some(components) = expansion.published {
+            expanded.model.components = components;
+            return Ok(expanded);
+        }
+        drop(expanded);
+        let mut fonts = FontSession::executing(self.model_path);
+        expand_container_query_fixed_point(&mut fonts, model, &self.options)
+            .map(|fixed_point| fixed_point.expanded)
+            .map_err(internal)
+    }
+
+    /// Requests or measures the rectangle of one read. True when the next run can use it.
+    fn sample_read_time(
+        &mut self,
+        round: &MeasuredRound<'_>,
+        snapshot: Option<&Value>,
+        model: &SourceModel,
+        routes: &SnapshotRoutes<'_>,
+    ) -> bool {
+        if round.first && round.settled {
+            self.schedule.read_time =
+                rectangle_request(round.reads, round.boxes, model, self.component);
+        } else if self.schedule.wants_read_time_sample() {
+            self.schedule.read_time = self.schedule.read_time.take().and_then(|request| {
+                let document = snapshot?;
+                let current = rectangle_request(round.reads, round.boxes, model, self.component)?;
+                if current != request {
+                    return None;
+                }
+                measure_read_time(
+                    document,
+                    &request,
+                    self.context,
+                    self.source,
+                    routes,
+                    &mut self.fonts,
+                    &self.options,
+                )
+            });
+        } else {
+            return false;
+        }
+        self.schedule.read_time.is_some()
+    }
+
+    /// Whether this execution read exactly the boxes it was given.
+    fn reads_agree(&self, round: &MeasuredRound<'_>) -> bool {
+        let read_count = round.reads["count"].as_u64().unwrap_or_default();
+        read_count == 0
+            || match &self.given.boxes {
+                Some(boxes) => boxes == round.boxes && self.given.lookups == *round.lookups,
+                None => empty_measurement_input(Some(round.boxes)),
+            }
+    }
+
+    fn replay(
+        &mut self,
+        routes: &SnapshotRoutes<'_>,
+        feedback_path: PathBuf,
+        reply_paths: &BTreeSet<String>,
+    ) -> Result<(Value, SourceModel), ProbeFailure> {
+        // A sampling pass needs the pipe only if independent live
+        // rectangles can also change the execution sequence.
+        let live = !self.schedule.wants_read_time_sample() || self.schedule.has_rectangles();
+        let compact_retry = self.schedule.compact_retry;
+        let mut measure = |snapshot: &Value| {
+            // Recheck authorization even for an identical cached frame.
+            routes.resolve(snapshot)?;
+            self.replies.reply(snapshot, compact_retry, || {
+                let boxes = snapshot_boxes(
+                    snapshot,
+                    self.context,
+                    self.source,
+                    routes,
+                    &mut self.fonts,
+                    &self.options,
+                    None,
+                )?;
+                if snapshot["rectangle"] == true && snapshot.get("probeTexts").is_none() {
+                    rectangle_reply(boxes, reply_paths)
+                } else {
+                    Some(boxes)
+                }
+            })
+        };
+        execute_probe_detailed(
+            self.context,
+            self.source,
+            self.component,
+            Some(feedback_path),
+            self.input_provenance,
+            if live { Some(&mut measure) } else { None },
+        )
+    }
+
+    fn stop_without_layout(
+        &mut self,
+        round: u32,
+        executor_cpu_ms: Value,
+        reads: Value,
+        reason: String,
+    ) {
+        self.report.rounds.push(json!({
+            "round": round,
+            "measurementInputRound": self.given.round,
+            "executorCpuMs": executor_cpu_ms,
+            "measurementReads": reads,
+            "layoutError": reason,
+        }));
+        self.report.stop_reason = Some(reason);
+    }
+}
+
+impl BridgeReport {
+    fn attach(self, output: &mut Value, recovered: &RecoveredReads) {
+        let archived_fonts = self
+            .rounds
+            .iter()
+            .any(|round| round["fontAdvances"]["archivedRuns"].as_u64().unwrap_or(0) > 0);
+        let mut bridge = json!({
+            "measurer": if archived_fonts {
+                "dui-layout archived font advances with deterministic fallback"
+            } else {
+                "dui-layout deterministic text measurer"
+            },
+            "maxRounds": MAX_ROUNDS,
+            "converged": self.converged,
+            "stopReason": self.stop_reason,
+            "rounds": self.rounds,
+        });
+        if !recovered.rectangles.is_empty() {
+            bridge["recoveredRectangleSites"] = json!(recovered.rectangles.len());
+            if !recovered.sizes.is_empty() {
+                bridge["recoveredSizeReads"] = json!(recovered.sizes.len());
+            }
+        }
+        if let Some(evidence) = self.limit_evidence {
+            bridge["limitEvidence"] = evidence;
+        }
+        record_evidence(output, "layoutBridge", bridge);
+    }
+}
+
+fn round_evidence(
+    mut evidence: Value,
+    feedback: &Value,
+    containers: &ContainerFixedPointExpansion,
+    fixed_point: bool,
+) -> Value {
+    let count = |name: &str| {
+        feedback
+            .get("counts")
+            .and_then(|counts| counts.get(name))
+            .cloned()
+            .unwrap_or(json!(0))
+    };
+    evidence["knownBoxes"] = count("known");
+    evidence["fontAdvances"] = feedback["fontAdvances"].clone();
+    evidence["sizeOnlyBoxes"] = feedback["counts"]["sizeOnly"].clone();
+    evidence["unresolvedMeasurements"] = count("unresolved");
+    evidence["unresolvedMeasurementEvidence"] = feedback
+        .get("unresolved")
+        .cloned()
+        .unwrap_or_else(|| json!([]));
+    evidence["containerQueryRounds"] = json!(containers.rounds);
+    evidence["containerQueryFixedPoint"] = json!(containers.converged);
+    evidence["containerInlineSizes"] = json!(containers.proven_container_inline_sizes);
+    evidence["containerLayoutError"] = json!(containers.layout_error);
+    evidence["fixedPoint"] = json!(fixed_point);
+    evidence
+}
+
+/// Rejects a run whose selected time state failed or whose boot geometry stayed unconfirmed.
+fn check_result(output: &Value, recovered: &RecoveredReads) -> Result<(), BridgeStop> {
+    if let Some(selection_error) = output
+        .pointer("/timeStates/selectionError")
+        .and_then(Value::as_str)
+    {
+        return Err(BridgeStop::Unproven {
+            reason: format!("execution-time-state-unavailable: {selection_error}"),
+            evidence: output.get("timeStates").cloned(),
+        });
+    }
+    if !recovered.confirmed_by(output) {
+        return Err(BridgeStop::Unproven {
+            reason: "execution-proof-missing: live rectangle retry could not be confirmed".into(),
+            evidence: None,
+        });
+    }
+    Ok(())
+}
+
+fn take_field(output: &mut Value, name: &str) -> Option<Value> {
+    output
+        .as_object_mut()
+        .and_then(|fields| fields.remove(name))
+}
+
+fn internal(error: impl std::fmt::Display) -> (u8, Value) {
+    failure(3, &error.to_string())
+}

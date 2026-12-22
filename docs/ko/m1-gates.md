@@ -24,7 +24,7 @@ npm run check:m1
 | 직접·별칭 변형 | `scripts/check-m1-gates.mts`에서 생성 | import 줄을 직접 `import { useState } from "react"`와 별칭 `import { useState as useChoice } from "react"`로 치환 |
 | 전체 계획 매니페스트 | `fixtures/toggle/dui.json` (`widths: [375, 1280]`) | CLI와 MCP 전반에서 전체 쌍별 계획 소진 검증 |
 | 수렴 가드 매니페스트 | 동일 매니페스트에 `maxNoImprovementRounds: 1` | 분기 커버리지가 더 개선되지 않을 때 `termination: "no-improvement"`로 종료되며 미실행 계획 칸이 `report.json`, `graph.json`, 기존 계획 렌더 가능 `renderable` 값에는 보존되지만 `capturedRenderable` 커버리지 분모에서는 빠지는지 확인 |
-| 코어·셸 단위 테스트 | `crates/dui-core/src/discovery.rs`, `crates/dui/src/analysis.rs` | 사실 순서 불변성, 동적 ID 패턴 축약 기반 무한루프 방지 다단계 BFS, 런타임 전용 분기(`runtimeOnlyInstrumentedBranches`), 렌더 한계(`status: "unrenderable"`, `reason: "no-render-env"`) 검증 |
+| 코어·셸 단위 테스트 | `crates/dui-core/src/discovery.rs`, `crates/dui/src/analysis/capture_run.rs` | 사실 순서 불변성, 동적 ID 패턴 축약 기반 무한루프 방지 다단계 BFS, 런타임 전용 분기(`runtimeOnlyInstrumentedBranches`), 렌더 한계(`status: "unrenderable"`, `reason: "no-render-env"`) 검증 |
 
 ## 3. 검증된 기대 출력
 

@@ -4,7 +4,7 @@ use super::{
     namespace_ident, optional_call, options_locale, read_bytes, star_as, token_kind,
 };
 use crate::{
-    Files,
+    symbols::Files,
     syntax::{self, File, children, field},
 };
 use dui_core::source_model as m;
