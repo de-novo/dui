@@ -16,9 +16,9 @@
 //! its own clips, the same steps the GPU path paints; it has no order of its own.
 use super::{
     BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_extras, box_shadow,
-    color_value, decorated_box, edges, elliptical_radii, fitted_rect, frame, hidden, inset,
-    is_control_tag, keyword, line_glyphs, number, outline, overflow_clip, paints_own_style,
-    projected_layer, styled_runs, tracked_layout,
+    clip_coverage, clip_path, color_value, decorated_box, edges, elliptical_radii, fitted_rect,
+    frame, hidden, inset, is_control_tag, keyword, line_glyphs, number, outline, overflow_clip,
+    paints_own_style, projected_layer, styled_runs, tracked_layout,
 };
 use crate::paint_order::{Chain, Painted, Step};
 use crate::raster::{self, Pixel, Raster};
@@ -106,7 +106,24 @@ pub(super) fn own_effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<
     {
         return Some("opacity");
     }
-    None
+    painter
+        .context
+        .clips
+        .contains_key(&node.id)
+        .then_some(clip_coverage::PROPERTY)
+}
+
+/// The areas of a box's clip shapes, in the coordinates it is painted in.
+pub(super) fn clip_areas(
+    painter: &SharedPainter<'_>,
+    node: &BoxNode,
+    clips: &[dui_core::source_model::ClipShapeClip],
+) -> Vec<clip_path::Area> {
+    let values = painter.values(node);
+    clips
+        .iter()
+        .filter_map(|clip| clip_path::area(clip, node, &values, painter.env, painter.scale))
+        .collect()
 }
 
 /// Whether the box mixes with, or filters, the backdrop of the group around it, so it is a
@@ -818,28 +835,56 @@ fn sub_raster(like: &Raster, area: Rect) -> Option<Raster> {
     Raster::new(area, like.scale)
 }
 
-/// Fills the part of `outer` rounded by `radii` that is outside `inner` rounded by
-/// `inner_radii`, through `paint`.
+/// Paints every pixel of the rounded `outer` area outside the rounded `inner` one with
+/// its share of the ring, antialiased as Chrome draws a rounded ring.
 fn fill_ring(
     raster: &mut Raster,
     (outer, radii): (Rect, EllipticalRadii),
     inner: Option<(Rect, EllipticalRadii)>,
-    mut paint: impl FnMut(&mut Pixel),
+    mut paint: impl FnMut(&mut Pixel, f32),
 ) {
-    for row in 0..raster.height {
-        let device_row = raster.top + row;
+    let side = 1.0 / f64::from(raster.scale);
+    let share = |column: i32, row: i32| {
+        let at = (f64::from(column) * side, f64::from(row) * side);
+        let outside = clip_coverage::rounded_share((outer, radii), at, side);
+        let hole = inner.map_or(0.0, |inner| clip_coverage::rounded_share(inner, at, side));
+        (outside - hole).max(0.0) as f32
+    };
+    let rows = device_span(outer.top(), outer.bottom(), raster.scale);
+    for device_row in rows.0.max(raster.top)..rows.1.min(raster.top + raster.height) {
         let (start, end) = super::clip_row(outer, radii, device_row, raster.scale);
         let (hole_start, hole_end) = inner.map_or((0, 0), |(inner, inner_radii)| {
             super::clip_row(inner, inner_radii, device_row, raster.scale)
         });
-        for device_column in start.max(raster.left)..end.min(raster.left + raster.width) {
-            if device_column >= hole_start && device_column < hole_end {
-                continue;
+        let columns = device_span(outer.left(), outer.right(), raster.scale);
+        let row = device_row - raster.top;
+        for device_column in columns.0.max(raster.left)..columns.1.min(raster.left + raster.width) {
+            // Pixels a step away from every edge are wholly in the ring or the hole.
+            let near = |edge: i32| (device_column - edge).abs() <= 1;
+            let settled = !(near(start) || near(end - 1) || near(hole_start) || near(hole_end - 1))
+                && device_row > rows.0
+                && device_row + 1 < rows.1;
+            let share = if settled {
+                let ring = device_column >= start && device_column < end;
+                let hole = device_column >= hole_start && device_column < hole_end;
+                f32::from(u8::from(ring && !hole))
+            } else {
+                share(device_column, device_row)
+            };
+            if share > 0.0 {
+                let index = (row * raster.width + device_column - raster.left) as usize;
+                paint(&mut raster.pixels[index], share);
             }
-            let index = (row * raster.width + device_column - raster.left) as usize;
-            paint(&mut raster.pixels[index]);
         }
     }
+}
+
+/// The device pixels `[first, end)` that the span from `start` to `end` touches.
+fn device_span(start: Pixels, end: Pixels, scale: f32) -> (i32, i32) {
+    (
+        (f32::from(start) * scale).floor() as i32,
+        (f32::from(end) * scale).ceil() as i32,
+    )
 }
 
 /// Bilinear sample of straight BGRA bytes at `(x, y)` in image pixels, premultiplied.
@@ -1288,7 +1333,7 @@ impl Drawer<'_, '_> {
                 out,
                 (rect, radii),
                 Some((padding, padding_radii)),
-                |pixel| raster::over(pixel, ink),
+                |pixel, share| raster::over(pixel, ink.map(|value| value * share)),
             );
         }
         Some(())
@@ -1331,8 +1376,8 @@ impl Drawer<'_, '_> {
         ) {
             let inner = inset(outer, outer_radii, gpui::Edges::all(stroke.width));
             let ink = raster::color_pixel(stroke.color).map(|value| value * alpha);
-            fill_ring(out, (outer, outer_radii), Some(inner), |pixel| {
-                raster::over(pixel, ink)
+            fill_ring(out, (outer, outer_radii), Some(inner), |pixel, share| {
+                raster::over(pixel, ink.map(|value| value * share))
             });
         }
     }
@@ -1700,7 +1745,10 @@ impl SharedPainter<'_> {
             return true;
         }
         if let Some(reason) = refusal(self, of, steps) {
-            raster::report(property, reason);
+            // Without the group, a clip shape still clips by device pixels.
+            if property != clip_coverage::PROPERTY {
+                raster::report(property, reason);
+            }
             return false;
         }
         let empty = Values::new();
@@ -1749,6 +1797,10 @@ impl SharedPainter<'_> {
             )?;
             for pixel in &mut out.pixels {
                 *pixel = pixel.map(|value| value * of.opacity);
+            }
+            if let Some(clips) = self.context.clips.get(&node.id) {
+                let areas = clip_areas(self, node, clips);
+                clip_coverage::apply(&mut out, &areas, offset);
             }
             Some(out)
         });
@@ -3389,7 +3441,7 @@ pub(super) mod tests {
             &mut out,
             (outer, EllipticalRadii::default()),
             Some((inner, EllipticalRadii::default())),
-            |pixel| *pixel = [1.0; 4],
+            |pixel, share| *pixel = [share; 4],
         );
         let filled = out.pixels.iter().filter(|pixel| pixel[3] > 0.0).count();
         assert_eq!(filled, 12);
