@@ -273,6 +273,7 @@
               {
                 "property": "perspectiveDistance",
                 "value": {
+                  "kind": "length",
                   "value": 200,
                   "unit": "px"
                 },

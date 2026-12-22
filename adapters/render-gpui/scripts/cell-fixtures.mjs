@@ -1355,16 +1355,16 @@ function transformCases() {
       { transform: ops({ skew: { x: 45, y: 0 } }) },
       [[150, 120, NAVY], [25, 120, WHITE], [10, 28, NAVY], [110, 28, WHITE]]),
     cell("style.transformOriginX=length:px", "the transform turns around the given horizontal origin",
-      { transform: ops({ rotate: { degrees: 180 } }), transformOriginX: px(0) },
+      { transform: ops({ rotate: { degrees: 180 } }), transformOriginX: length(0, "px") },
       [[10, 74, NAVY], [30, 74, WHITE], [70, 74, WHITE]]),
     cell("style.transformOriginY=length:px", "the transform scales from the given vertical origin",
-      { transform: ops({ scale: { x: 1, y: 0.5 } }), transformOriginY: px(0) },
+      { transform: ops({ scale: { x: 1, y: 0.5 } }), transformOriginY: length(0, "px") },
       [[70, 30, NAVY], [70, 70, NAVY], [70, 80, WHITE], [70, 120, WHITE]]),
     cell("style.backFaceVisibility=hidden", "a box turned to show its back face is not painted",
       { transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 180 } }), backFaceVisibility: keyword("hidden") },
       [[70, 74, WHITE], [30, 34, WHITE]]),
     cell("style.perspectiveDistance=length:px", "children turned about the vertical axis are foreshortened by the perspective",
-      { background: color(WHITE), perspectiveDistance: px(200) },
+      { background: color(WHITE), perspectiveDistance: length(200, "px") },
       // The child turns 60° about its vertical centre line. Seen from 200px, its near (left)
       // edge spans about x 38 and y 10..138, its far (right) edge x 90 and y 33..115.
       [[70, 74, RED], [45, 20, RED], [88, 74, RED], [30, 74, WHITE], [88, 26, WHITE], [100, 74, WHITE]],
@@ -1372,6 +1372,63 @@ function transformCases() {
         width: length(100, "px"), height: length(100, "px"), shrink: number(0), background: color(RED),
         transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 60 } }),
       }))]),
+    ...motionPathCells(cell, square, px, ops, [WHITE, NAVY, RED]),
+  ];
+}
+
+// CSS Motion Path 1 and the depth order of a preserve-3d context (Transforms 2 §6).
+// Path coordinates are in the border box of the containing block, the root at (0, 0).
+function motionPathCells(cell, square, px, ops, [WHITE, NAVY, RED]) {
+  const path = (...segments) => ({ kind: "clipShape", clips: [{ shape: { path: { segments } } }] });
+  const at = (x, y) => ({ kind: "move", x, y });
+  const to = (x, y) => ({ kind: "line", x, y });
+  const across = path(at(200, 100), to(400, 100));
+  const down = path(at(200, 100), to(200, 300));
+  const len = (value) => length(value, "px");
+  const bar = { width: len(100), height: len(40) };
+  return [
+    // The box centre (offset-anchor auto) sits on the start of the path: x 150..250, y 50..150.
+    cell("style.offsetPath=clipShape:path", "the box centre is placed on the start of the path",
+      { offsetPath: across },
+      [[200, 100, NAVY], [160, 60, NAVY], [70, 74, WHITE], [140, 100, WHITE], [260, 100, WHITE]]),
+    cell("style.offsetDistance=length:px", "the box moves the given distance along the path",
+      { offsetPath: across, offsetDistance: len(100) },
+      [[300, 100, NAVY], [260, 60, NAVY], [240, 100, WHITE], [360, 100, WHITE]]),
+    // A 100x40 bar on a path heading down turns 90°: x 180..220, y 50..150.
+    cell("style.offsetRotateMode=auto", "the box turns with the direction of the path",
+      { ...bar, offsetPath: down },
+      [[200, 60, NAVY], [200, 140, NAVY], [235, 100, WHITE], [165, 100, WHITE]]),
+    cell("style.offsetRotateMode=fixed", "a fixed rotation ignores the direction of the path",
+      { ...bar, offsetPath: down, offsetRotateMode: keyword("fixed") },
+      [[160, 100, NAVY], [240, 100, NAVY], [200, 60, WHITE], [200, 140, WHITE]]),
+    // The anchor at the top-left corner: x 200..300, y 100..200.
+    cell("style.offsetAnchorX=length:px", "the given anchor point is placed on the path",
+      { offsetPath: across, offsetAnchorX: len(0), offsetAnchorY: len(0) },
+      [[210, 110, NAVY], [290, 190, NAVY], [190, 110, WHITE], [210, 90, WHITE]]),
+    // A ray bearing 90° (to the right), 100px along, from the offset position (200, 100)
+    // in the containing block's content box, which starts below the 24px padding: the box
+    // spans x 250..350, y 74..174.
+    cell("style.offsetPath=clipShape:ray", "the box is placed along a ray from its offset position",
+      {
+        offsetPath: { kind: "clipShape", clips: [{ shape: { ray: { angle: 90, contain: false } } }] },
+        offsetPositionX: len(200), offsetPositionY: len(100), offsetDistance: len(100),
+      },
+      [[300, 124, NAVY], [260, 84, NAVY], [240, 124, WHITE], [300, 64, WHITE], [70, 100, WHITE]]),
+    // The first child is 20px in front of the scene, the second, moved over it, 20px
+    // behind: tree order would paint the second on top, depth order paints the first.
+    cell("style.transformDepthMode=shared", "planes of a 3D rendering context paint back to front",
+      { background: color(WHITE), transformDepthMode: keyword("shared") },
+      [[70, 74, RED], [70, 174, WHITE]],
+      [
+        element("node:near", styles({
+          width: len(100), height: len(100), shrink: number(0), background: color(RED),
+          transform: ops({ translate: { x: px(0), y: px(0), z: px(20) } }),
+        })),
+        element("node:far", styles({
+          width: len(100), height: len(100), shrink: number(0), background: color(NAVY),
+          transform: ops({ translate: { x: px(0), y: px(-100), z: px(-20) } }),
+        })),
+      ]),
   ];
 }
 

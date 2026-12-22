@@ -297,6 +297,7 @@
               {
                 "property": "transformOriginX",
                 "value": {
+                  "kind": "length",
                   "value": 0,
                   "unit": "px"
                 },

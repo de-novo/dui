@@ -298,6 +298,7 @@
               {
                 "property": "transformOriginY",
                 "value": {
+                  "kind": "length",
                   "value": 0,
                   "unit": "px"
                 },
