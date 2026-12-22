@@ -2317,9 +2317,15 @@ fn finish_documents(
             scan_static_unknown_sheets(&doms, &html_paths, &site_root, &remote_css),
         )
     };
-    let mut font_intake = entry_site_rel
-        .as_ref()
-        .and_then(|entry| doms.get(entry))
+    // Every document of a shared directory links the same sheet sequence, so the first one
+    // declares the faces of all of them. Separate sequences are scanned per page below.
+    let font_document = match &entry_site_rel {
+        Some(entry) => Some(entry),
+        None if !separate => html_paths.first(),
+        None => None,
+    };
+    let mut font_intake = font_document
+        .and_then(|path| doms.get(path))
         .map(|entry_dom| fonts::intake(&site_root, &site_prefix, entry_dom))
         .unwrap_or_default();
     diagnostics.append(&mut font_intake.diagnostics);
@@ -3318,6 +3324,32 @@ mod tests {
         let element = find_class(root_node, "card").expect("card element");
         assert!(element.class_evidence.is_none());
         assert!(element.prop_sources.is_empty());
+    }
+
+    #[test]
+    fn directory_documents_keep_their_linked_and_inline_font_faces() {
+        let dir = tempfile::tempdir().expect("temp");
+        fs::write(dir.path().join("brand.woff2"), font_bytes()).expect("font");
+        fs::write(
+            dir.path().join("style.css"),
+            r#"@font-face { font-family: "Linked"; src: url(brand.woff2) format("woff2"); }"#,
+        )
+        .expect("css");
+        fs::write(
+            dir.path().join("index.html"),
+            r#"<!doctype html><html><head><title>t</title><link rel="stylesheet" href="style.css"><style>@font-face { font-family: Inline; src: url(brand.woff2); }</style></head><body><p>Mark</p></body></html>"#,
+        )
+        .expect("html");
+        let model = extract_directory(dir.path(), Path::new("."))
+            .expect("extract")
+            .model;
+        let document = model.document_style.expect("document");
+        let families: Vec<_> = document
+            .font_faces
+            .iter()
+            .map(|face| face.family.as_str())
+            .collect();
+        assert_eq!(families, ["Inline", "Linked"], "{:#?}", document.font_faces);
     }
 
     #[test]
