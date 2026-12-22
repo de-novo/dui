@@ -30,11 +30,7 @@ pub(super) fn locate(context: &mut SharedPaintContext, root: &BoxNode) {
                 .insert(line_box.id.clone(), entry.clone());
         }
         let letter = format!("{}::first-letter", entry.host);
-        if context
-            .styles
-            .get(&letter)
-            .is_some_and(|values| floats(values))
-        {
+        if context.styles.get(&letter).is_some_and(floats) {
             context.first_line_colors.insert(letter, entry);
         }
     }
