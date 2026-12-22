@@ -54,8 +54,32 @@ func parts(_ view: UIView) -> Facts {
   case let field as UITextField:
     return ["textRect": rect(field.textRect(forBounds: field.bounds)),
             "font": field.font.map(describe) ?? [:]]
+  case let control as UISegmentedControl:
+    return ["labels": labels(in: control)]
   default:
     return [:]
+  }
+}
+
+/// The labels with text inside a view, left to right, with their frames in the view.
+func labelViews(in view: UIView) -> [(label: UILabel, frame: CGRect)] {
+  var found: [UILabel] = []
+  func walk(_ one: UIView) {
+    for child in one.subviews {
+      if let label = child as? UILabel, !(label.text ?? "").isEmpty { found.append(label) }
+      walk(child)
+    }
+  }
+  walk(view)
+  return found
+    .map { (label: $0, frame: $0.convert($0.bounds, to: view)) }
+    .sorted { $0.frame.minX < $1.frame.minX }
+}
+
+/// The labels inside a view, left to right: where each sits in the view, its text and font.
+func labels(in view: UIView) -> [Facts] {
+  labelViews(in: view).map {
+    ["frame": rect($0.frame), "text": $0.label.text ?? "", "font": describe($0.label.font)]
   }
 }
 
@@ -115,6 +139,8 @@ func numbers(_ view: UIView) -> Facts {
     return ["value": Double(bar.progress), "minimum": 0, "maximum": 1]
   case let stepper as UIStepper:
     return ["value": stepper.value, "minimum": stepper.minimumValue, "maximum": stepper.maximumValue]
+  case let control as UISegmentedControl:
+    return ["index": Double(control.selectedSegmentIndex)]
   default:
     return [:]
   }

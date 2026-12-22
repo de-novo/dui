@@ -31,6 +31,8 @@ export const SOURCES = {
   progress: `${DOCS}uikit/uiprogressview`,
   field: `${DOCS}uikit/uitextfield`,
   search: `${DOCS}uikit/uisearchtextfield`,
+  segmented: `${DOCS}uikit/uisegmentedcontrol`,
+  stepper: `${DOCS}uikit/uistepper`,
   labeled: `${DOCS}swiftui/labeledcontent`,
   iconLabel: `${DOCS}swiftui/label`,
   picker: `${DOCS}swiftui/picker`,

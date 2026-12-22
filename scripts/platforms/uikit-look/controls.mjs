@@ -4,7 +4,8 @@
 import { button } from "./buttons.mjs";
 import { field, search } from "./fields.mjs";
 import { controlGroup, iconLabel, labeledValue, menuPicker, splitView } from "./layout.mjs";
-import { progress, slider, toggle } from "./values.mjs";
+import { segment, segmentedControl } from "./segments.mjs";
+import { progress, slider, stepper, toggle } from "./values.mjs";
 
 export const CONTROLS = {
   button,
@@ -14,8 +15,11 @@ export const CONTROLS = {
   "labeled-value": labeledValue,
   "progress-bar": progress,
   "search-field": search,
+  segment,
+  "segmented-control": segmentedControl,
   slider,
   "split-view": splitView,
+  stepper,
   switch: toggle,
   "text-field": field,
 };
