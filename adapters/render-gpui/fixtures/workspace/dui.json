@@ -13,23 +13,43 @@
         "slots": {
           "App.tsx#Orders.status": "empty",
           "App.tsx#Orders.showFilter": false
+        },
+        "execution": {
+          "sessionStorage": {
+            "orders.status": "empty"
+          }
         }
       },
       "error": {
         "slots": {
           "App.tsx#Orders.status": "error",
           "App.tsx#Orders.showFilter": false
+        },
+        "execution": {
+          "sessionStorage": {
+            "orders.status": "error"
+          }
         }
       },
       "filter-open": {
         "slots": {
           "App.tsx#Orders.status": "ready",
           "App.tsx#Orders.showFilter": true
+        },
+        "execution": {
+          "sessionStorage": {
+            "orders.filter": "open"
+          }
         }
       },
       "compact": {
         "slots": {
           "App.tsx#Settings.density": "compact"
+        },
+        "execution": {
+          "sessionStorage": {
+            "settings.density": "compact"
+          }
         }
       }
     }
