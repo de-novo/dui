@@ -95,6 +95,100 @@ export function paintDrawing(
     if (finite(c.maxWidth)) draw(c.text, c.x, c.y, c.maxWidth);
     else draw(c.text, c.x, c.y);
   }
+  // A text box is laid out by the browser itself: a hidden block with the box's font,
+  // width and `white-space: pre-wrap` gives the lines (from each character's rectangle)
+  // and the line height; each line is then drawn at the baseline the browser places in
+  // its line box.
+  function textBox(ctx: CanvasRenderingContext2D, c: Json) {
+    const families = (c.font.families as string[])
+      .map((name) =>
+        /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|math)$/.test(
+          name,
+        )
+          ? name
+          : JSON.stringify(name),
+      )
+      .join(", ");
+    const font = `${c.font.italic ? "italic " : ""}${c.font.weight} ${c.font.size}px ${families}`;
+    const block = doc.createElement("div");
+    const side = { left: "left", right: "right", center: "center" } as Json;
+    block.style.cssText = [
+      "position:absolute;left:0;top:0;visibility:hidden;white-space:pre-wrap",
+      "overflow-wrap:normal;margin:0;padding:0;border:0",
+      `font:${font}`,
+      `line-height:${finite(c.lineHeight) ? `${c.lineHeight}px` : "normal"}`,
+      `width:${finite(c.width) ? `${c.width}px` : "max-content"}`,
+      `direction:${c.rightToLeft ? "rtl" : "ltr"}`,
+      `text-align:${side[c.align] ?? c.align}`,
+    ].join(";");
+    block.textContent = c.text;
+    // A zero-size inline block sits on the baseline: its top is the baseline's offset in
+    // the first line box, the same in every line of one font.
+    const probe = doc.createElement("span");
+    probe.style.cssText =
+      "display:inline-block;width:0;height:0;vertical-align:baseline";
+    doc.body.appendChild(block);
+    const origin = block.getBoundingClientRect();
+    const node = block.firstChild;
+    const range = doc.createRange();
+    const lines: { top: number; left: number; start: number; end: number }[] =
+      [];
+    for (let at = 0; node && at < c.text.length;) {
+      const step = (c.text.codePointAt(at) ?? 0) > 0xffff ? 2 : 1;
+      range.setStart(node, at);
+      range.setEnd(node, at + step);
+      const rect = range.getClientRects()[0];
+      if (rect && rect.width > 0) {
+        const last = lines[lines.length - 1];
+        const top = rect.top - origin.top;
+        if (!last || Math.abs(top - last.top) > 0.5)
+          lines.push({
+            top,
+            left: rect.left - origin.left,
+            start: at,
+            end: at + step,
+          });
+        else {
+          last.end = at + step;
+          last.left = Math.min(last.left, rect.left - origin.left);
+        }
+      }
+      at += step;
+    }
+    const height = block.getBoundingClientRect().height;
+    const width = origin.width;
+    block.textContent = "";
+    block.style.width = "max-content";
+    block.append(c.text.slice(0, 1) || " ", probe);
+    const baselineOffset =
+      probe.getBoundingClientRect().top - block.getBoundingClientRect().top;
+    block.remove();
+    const lineHeight = finite(c.lineHeight)
+      ? c.lineHeight
+      : height / Math.max(1, lines.length);
+    const shown = finite(c.maxLines) ? lines.slice(0, c.maxLines) : lines;
+    const boxWidth = finite(c.width) ? c.width : width;
+    const boxHeight = finite(c.height) ? c.height : lineHeight * shown.length;
+    const left = c.x - c.anchor[0] * boxWidth;
+    const top = c.y - c.anchor[1] * boxHeight;
+    ctx.save();
+    if (finite(c.height)) {
+      ctx.beginPath();
+      ctx.rect(left, top, boxWidth, c.height);
+      ctx.clip();
+    }
+    ctx.font = font;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.direction = c.rightToLeft ? "rtl" : "ltr";
+    paint(ctx, c.paint, false);
+    for (const [index, line] of shown.entries()) {
+      const text = c.text.slice(line.start, line.end).replace(/[ \t]+$/, "");
+      const baseline = top + index * lineHeight + baselineOffset;
+      ctx.fillText(text, left + line.left, baseline);
+    }
+    ctx.restore();
+  }
   function draw(data: Json, depth: number): HTMLCanvasElement | undefined {
     if (!data || !finite(data.width) || !finite(data.height) || depth > 4)
       return;
@@ -125,6 +219,7 @@ export function paintDrawing(
         ctx.stroke(path(c.path));
       } else if (c.op === "clear") ctx.clearRect(c.x, c.y, c.width, c.height);
       else if (c.op === "text") text(ctx, c);
+      else if (c.op === "textBox") textBox(ctx, c);
       else if (c.op === "image") {
         const image =
           c.image?.kind === "drawing"

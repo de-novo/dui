@@ -45,6 +45,7 @@ export function simpleCss(
     gradientStopOpacity: ["stop-opacity", same],
     textAnchor: ["text-anchor", same],
     paintOrder: ["paint-order", same],
+    pathData: ["d", same],
     edgeRendering: [
       "shape-rendering",
       { speed: "optimizeSpeed", crisp: "crispEdges", precise: "geometricPrecision" },

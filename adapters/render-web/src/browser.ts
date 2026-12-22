@@ -568,7 +568,30 @@ function scalarCss(value: Json | undefined, input: Required<RenderInput>): strin
   if (value.kind === "color") return String(value.css ?? value.value);
   if (value.kind === "keyword") return String(value.value);
   if (value.kind === "cssText") return String(value.value);
+  // One path in user units: the SVG 2 `d` property.
+  const [clip, ...rest] = value.kind === "clipShape" ? (value.clips ?? []) : [];
+  if (clip?.shape?.path && !clip.referenceBox && rest.length === 0)
+    return `path("${pathDataCss(clip.shape.path.segments ?? [])}")`;
   return undefined;
+}
+
+/** A `vectorViewBox` is the `viewBox` attribute of the drawing (SVG 2 §8.6). */
+function applyVectorViewBox(
+  element: Element,
+  value: Json | undefined,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (!value || (value.kind === "keyword" && value.value === "none")) return;
+  const rect = value.kind === "clipShape" ? value.clips?.[0]?.shape?.xywh : undefined;
+  const parts = rect && [rect.x, rect.y, rect.width, rect.height];
+  if (parts?.every((part: Json) => part?.unit === "px"))
+    element.setAttribute("viewBox", parts.map((part: Json) => part.value).join(" "));
+  else
+    unresolved.push({
+      property: "vectorViewBox",
+      text: JSON.stringify(value),
+      reason: "the view box is not one rectangle in user units",
+    });
 }
 
 function keywordCss(value: Json | undefined): string | undefined {
@@ -3628,6 +3651,7 @@ function applyResolvedStyle(
   applyMaskBorder(style, values.maskBorder, input, unresolved);
   applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
+  applyVectorViewBox(element, values.vectorViewBox, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);

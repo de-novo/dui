@@ -130,6 +130,13 @@ pub trait TextMeasurer {
         None
     }
 
+    /// The horizontal ink of the glyph `text` shapes to, left and right of its pen origin in
+    /// CSS px, when the measurer has the glyph's outline. A drop cap's box is its ink (CSS
+    /// Inline 3 §7.5). Measurers without outlines keep the default `None`.
+    fn glyph_ink(&mut self, _text: &str, _style: &TextStyle) -> Option<(f64, f64)> {
+        None
+    }
+
     /// Font-relative unit metrics for the same font data used by text measurement.
     /// Implementations leave metrics they cannot prove as `None`.
     fn font_metrics(&mut self, _style: &TextStyle) -> FontMetrics {
