@@ -349,7 +349,14 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
   [
     "shadow-of-a-stroke-at-half-alpha",
     [
-      stroke(star, { ...color("#a02020ff", 0.5), shadow: { color: "#0000ffc0", blur: 2, offsetX: 5, offsetY: 5 } }, line(6)),
+      stroke(
+        star,
+        {
+          ...color("#a02020ff", 0.5),
+          shadow: { color: "#0000ffc0", blur: 2, offsetX: 5, offsetY: 5 },
+        },
+        line(6),
+      ),
     ],
   ],
   [
@@ -364,7 +371,14 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
   ],
   [
     "shadow-of-text",
-    [text("Shadow", 30, 70, { paint: { ...color("#202060ff"), shadow: { color: "#ff000080", blur: 2, offsetX: 3, offsetY: 3 } } })],
+    [
+      text("Shadow", 30, 70, {
+        paint: {
+          ...color("#202060ff"),
+          shadow: { color: "#ff000080", blur: 2, offsetX: 3, offsetY: 3 },
+        },
+      }),
+    ],
   ],
   // Paths computed from paths, as the native converter paints them
   // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
@@ -392,7 +406,10 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       ]),
       ...layer(1, [
         fill(rect(70, 30, 100, 60), color("#3070e0ff")),
-        fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff", 1, "destination-out")),
+        fill(
+          { segments: [arc(80, 60, 45, 0, 6.2831853)] },
+          color("#3070e0ff", 1, "destination-out"),
+        ),
       ]),
     ]),
   ],
@@ -400,7 +417,11 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     "path-lines-inside-an-area",
     [
       { op: "save" },
-      { op: "clip", path: { segments: [arc(60, 55, 35, 0, 6.2831853)] }, fillRule: "nonzero" },
+      {
+        op: "clip",
+        path: { segments: [arc(60, 55, 35, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
       stroke(star, color("#a02020ff"), line(4)),
       { op: "restore" },
     ],
@@ -409,7 +430,10 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     "path-lines-outside-an-area",
     layer(0.75, [
       stroke(star, color("#a02020ff"), line(4)),
-      fill({ segments: [arc(60, 55, 35, 0, 6.2831853)] }, color("#000000ff", 1, "destination-out")),
+      fill(
+        { segments: [arc(60, 55, 35, 0, 6.2831853)] },
+        color("#000000ff", 1, "destination-out"),
+      ),
     ]),
   ],
   // Text the platform lays out: lines broken inside a width, aligned and anchored.
