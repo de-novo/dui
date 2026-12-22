@@ -32,11 +32,12 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "textAutospace" | "textSpacingTrim" => {
             "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
         }
-        "textWidthBasis"
-        | "baselineSource"
-        | "firstBaselineOffset"
-        | "lastBaselineOffset"
-        | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
+        "baselineSource" => {
+            "dui-layout picks the first or last line baseline of an inline-block only; flex, grid and table items keep their own baselines"
+        }
+        "textWidthBasis" | "firstBaselineOffset" | "lastBaselineOffset" | "fontExtentPadding" => {
+            "dui-layout does not apply this text metric yet"
+        }
         _ => return None,
     })
 }

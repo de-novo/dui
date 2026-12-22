@@ -1,3 +1,4 @@
+mod atomic_baseline;
 mod balance;
 mod containment;
 mod fixed_table;
@@ -460,6 +461,8 @@ struct InlineSubtree {
     root: Option<Box<BoxNode>>,
     facts: LayoutFacts,
     width_basis: f64,
+    /// Which laid-out line gives this box its baseline; `None` keeps the measured one.
+    baseline: Option<atomic_baseline::Rule>,
 }
 
 /// How the block containing block outside an atomic inline box treats a
@@ -7327,6 +7330,9 @@ fn inline_content_for_parts(
                         if atomic && line_clamp_lines(&style, Some(display)).is_some() {
                             unresolved.push(LINE_CLAMP_ATOMIC_INLINE.to_owned());
                         }
+                        if let Some(reason) = atomic_baseline::unresolved(&style, display) {
+                            push_unresolved_once(&mut unresolved, reason);
+                        }
                         let margins = inline_item_physical_margins(&style, element_env, font_size);
                         if let Err(reason) = &margins {
                             unresolved.push(reason.clone());
@@ -7430,6 +7436,7 @@ fn inline_content_for_parts(
                                 root: None,
                                 facts: LayoutFacts::new(),
                                 width_basis: element_env.width,
+                                baseline: atomic_baseline::Rule::of(&style, display),
                             }),
                             style: item_text_style.clone(),
                         });
@@ -7809,6 +7816,7 @@ fn inline_content_for_parts(
                                     subtree.root = Some(Box::new(root));
                                     subtree.facts = facts;
                                 }
+                                atomic_baseline::apply(item);
                             }
                             Err(_) => {
                                 let item = &mut items[item_index];
@@ -11243,7 +11251,8 @@ fn inline_item_bounds_impl(
                         let baseline_atomic = items.is_some_and(|items| {
                             items[item].atomic
                                 && (items[item].margin_top != 0.0
-                                    || items[item].margin_bottom != 0.0)
+                                    || items[item].margin_bottom != 0.0
+                                    || atomic_baseline::placed(&items[item]))
                                 && matches!(
                                     items[item].vertical_align.as_deref(),
                                     None | Some("baseline")
@@ -12390,6 +12399,7 @@ fn replay_inline_atomic_contexts(
                         subtree.root = Some(Box::new(root_box));
                         subtree.facts = facts;
                     }
+                    atomic_baseline::apply(item);
                     let item = item.clone();
                     let tokens = {
                         if let Some(token) = record.inline_tokens.iter_mut().find(|token| {
@@ -12852,6 +12862,7 @@ fn resolve_inline_atomic_percentage_heights(builder: &mut Builder<'_>) -> Result
             subtree.root = Some(Box::new(root_box));
             subtree.facts = facts;
         }
+        atomic_baseline::apply(item);
         let item = item.clone();
         let tokens = {
             if let Some(token) = record.inline_tokens.iter_mut().find(|token| {

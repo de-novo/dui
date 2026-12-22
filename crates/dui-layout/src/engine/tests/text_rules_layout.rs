@@ -689,3 +689,83 @@ fn start_truncation_of_mixed_runs_is_reported() {
         "{node:#?}"
     );
 }
+
+fn inline_block_line(chip_styles: &[(P, sm::StyleValue)], content: &str) -> (BoxNode, BoxNode) {
+    let mut chip = element("chip", "span", vec![text("t", content)]);
+    chip.style.extend([
+        declaration(P::Display, keyword("inline-block")),
+        declaration(P::Width, px(20.0)),
+    ]);
+    chip.style.extend(
+        chip_styles
+            .iter()
+            .map(|(property, value)| declaration(*property, value.clone())),
+    );
+    let mut root = element(
+        "root",
+        "div",
+        vec![text("x", "x "), sm::Node::Element(chip)],
+    );
+    root.style.extend([
+        declaration(P::Width, px(200.0)),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(10.0)),
+    ]);
+    let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+    let tree = layout_test_tree_with_measurer(root, &mut measurer);
+    (
+        box_by_id(&tree, "root").clone(),
+        box_by_id(&tree, "chip").clone(),
+    )
+}
+
+#[test]
+fn a_wrapped_inline_block_aligns_its_last_line_unless_it_asks_for_the_first() {
+    // Three 10px lines with an 8px ascent: the last baseline is 28px below the box top.
+    let outer_baseline = |styles: &[(P, sm::StyleValue)]| {
+        let (root, chip) = inline_block_line(styles, "aa bb cc");
+        assert_eq!(chip.text_lines.len(), 3, "{chip:#?}");
+        (root.text_lines[0].baseline, chip.y, root.height)
+    };
+    assert_eq!(outer_baseline(&[]), (28.0, 0.0, 30.0));
+    assert_eq!(
+        outer_baseline(&[(P::BaselineSource, keyword("last"))]),
+        (28.0, 0.0, 30.0)
+    );
+    // The first line sits on the outer baseline and the box hangs 22px below it.
+    assert_eq!(
+        outer_baseline(&[(P::BaselineSource, keyword("first"))]),
+        (8.0, 0.0, 30.0)
+    );
+}
+
+#[test]
+fn an_inline_block_scroll_container_aligns_its_margin_edge_only_by_default() {
+    let hidden = (P::OverflowY, keyword("hidden"));
+    let (root, chip) = inline_block_line(&[hidden.clone()], "aa bb cc");
+    // The bottom margin edge (30px) sits on the outer baseline.
+    assert_eq!(
+        (root.text_lines[0].baseline, chip.y),
+        (30.0, 0.0),
+        "{root:#?}"
+    );
+    let (root, _) = inline_block_line(&[hidden, (P::BaselineSource, keyword("last"))], "aa bb cc");
+    assert_eq!(root.text_lines[0].baseline, 28.0);
+}
+
+#[test]
+fn baseline_source_on_an_inline_flex_box_is_reported() {
+    let (_, chip) = inline_block_line(
+        &[
+            (P::Display, keyword("inline-flex")),
+            (P::BaselineSource, keyword("first")),
+        ],
+        "aa",
+    );
+    assert!(
+        chip.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("baselineSource:")),
+        "{chip:#?}"
+    );
+}
