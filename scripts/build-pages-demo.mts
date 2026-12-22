@@ -677,12 +677,31 @@ async function main() {
   const runs: Array<Record<string, unknown>> = [];
 
   try {
-    await exportModel(
-      "workspace",
-      ["adapters/render-gpui/fixtures/workspace", "--entry", "App.tsx"],
-      archiveDir,
-      tmpHome,
-    );
+    // Map a standalone app so discovery resolves its own dist even from a
+    // linked worktree. Keep installed packages outside the mapped source tree.
+    const fixture = path.join(root, "adapters/render-gpui/fixtures/workspace");
+    const workspace = path.join(tmpHome, "workspace");
+    const build = path.join(tmpHome, "workspace-build");
+    fs.mkdirSync(workspace);
+    fs.mkdirSync(build);
+    for (const file of [
+      "App.tsx",
+      "dui.json",
+      "client.tsx",
+      "index.html",
+      "package.json",
+      "package-lock.json",
+    ]) {
+      fs.copyFileSync(path.join(fixture, file), path.join(build, file));
+      fs.copyFileSync(path.join(fixture, file), path.join(workspace, file));
+    }
+    execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
+      cwd: build,
+      stdio: "inherit",
+    });
+    execFileSync("npm", ["run", "build"], { cwd: build, stdio: "inherit" });
+    fs.renameSync(path.join(build, "dist"), path.join(workspace, "dist"));
+    await exportModel("workspace", [workspace, "--entry", "App.tsx"], archiveDir, tmpHome);
     await exportModel("dispatch", ["examples/dispatch"], archiveDir, tmpHome);
     runs.push(
       { key: "workspace", project: "Workspace · TSX" },
