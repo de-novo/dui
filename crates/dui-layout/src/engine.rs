@@ -12410,13 +12410,11 @@ fn atomic_containing_block_height_basis(
                     return Ok(AtomicOuterHeightBasis::Definite(used));
                 }
             }
-            Display::Grid => {
-                // CSS Grid 1 §11: after track sizing the grid area is definite for
-                // laying out the item, and a stretched item's resulting size is
-                // therefore definite for its contents.
-                if atomic_item_stretches_in_block_axis(style, parent_style) {
-                    return Ok(AtomicOuterHeightBasis::Definite(used));
-                }
+            // CSS Grid 1 §11: after track sizing the grid area is definite for laying out
+            // the item, and a stretched item's resulting size is therefore definite for its
+            // contents.
+            Display::Grid if atomic_item_stretches_in_block_axis(style, parent_style) => {
+                return Ok(AtomicOuterHeightBasis::Definite(used));
             }
             _ => {}
         }
@@ -14644,8 +14642,8 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 )
         })
         .collect();
-    for index in 0..builder.records.len() {
-        let pending: Vec<_> = builder.records[index]
+    for (record, type_unknown) in builder.records.iter_mut().zip(type_unknown) {
+        let pending: Vec<_> = record
             .unresolved_values
             .iter()
             .filter(|(property, value)| {
@@ -14656,7 +14654,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
         if pending.is_empty() {
             continue;
         }
-        let suffix = if type_unknown[index] {
+        let suffix = if type_unknown {
             "an ancestor container-type is unresolved"
         } else {
             "the query-container geometry is not proven"
@@ -14666,8 +14664,8 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 "{}: container query length is unresolved because {suffix}",
                 container_property_name(property)
             );
-            if !builder.records[index].unresolved.contains(&message) {
-                builder.records[index].unresolved.push(message);
+            if !record.unresolved.contains(&message) {
+                record.unresolved.push(message);
             }
         }
     }

@@ -69,6 +69,20 @@ impl ExecutedImages {
         };
         for component in &mut model.components {
             self.visit(&mut component.root, &root, dependencies);
+            self.css_images(&mut component.root, &root);
+        }
+    }
+
+    /// See [`materialize_css_images`]. A tree that does not read back keeps its images.
+    fn css_images(&mut self, node: &mut Node, served_root: &Path) {
+        let Ok(mut value) = serde_json::to_value(&*node) else {
+            return;
+        };
+        self.0.served_root = Some(served_root.to_path_buf());
+        materialize_css_images(&mut value, &mut self.0, &mut MaterializeOutcome::default());
+        self.0.served_root = None;
+        if let Ok(updated) = serde_json::from_value(value) {
+            *node = updated;
         }
     }
 
@@ -733,6 +747,71 @@ fn materialize_css_image(
     }
 }
 
+/// The list-marker image of an element: its marker content and its `listStyleImage` winners.
+fn materialize_marker_images(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if let Some(image) = node
+        .pointer_mut("/marker/content")
+        .filter(|content| content["kind"] == "image")
+        .and_then(|content| content.get_mut("image"))
+    {
+        materialize_css_image(image, materializer, outcome);
+    }
+    for declaration in node
+        .get_mut("style")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        if declaration["property"] == "listStyleImage"
+            && let Some(value) = declaration.get_mut("value")
+        {
+            materialize_css_image(value, materializer, outcome);
+        }
+    }
+}
+
+/// Generated boxes hold the anonymous image boxes of `content: url()`.
+fn materialize_generated_boxes(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if let Some(boxes) = node
+        .get_mut("generatedBoxes")
+        .and_then(Value::as_object_mut)
+    {
+        for side in ["before", "after"] {
+            if let Some(generated) = boxes.get_mut(side) {
+                materialize_node_in(generated, materializer, outcome, true);
+            }
+        }
+    }
+}
+
+/// The CSS images of an executed tree: list-marker images and the image boxes of
+/// `content: url()`. They come from the built CSS, not from a load the runtime saw, so they
+/// are read from the served output with the containment, digest and magic checks of
+/// published CSS images. Elements' own `img` loads are left to [`ExecutedImages::visit`].
+fn materialize_css_images(
+    node: &mut Value,
+    materializer: &mut Materializer,
+    outcome: &mut MaterializeOutcome,
+) {
+    if node.get("kind").and_then(Value::as_str) == Some("element") {
+        materialize_marker_images(node, materializer, outcome);
+        materialize_generated_boxes(node, materializer, outcome);
+    }
+    if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
+        for child in children {
+            materialize_css_images(child, materializer, outcome);
+        }
+    }
+}
+
 fn materialize_node(
     node: &mut Value,
     materializer: &mut Materializer,
@@ -750,25 +829,7 @@ fn materialize_node_in(
     generated: bool,
 ) {
     if node.get("kind").and_then(Value::as_str) == Some("element") {
-        if let Some(image) = node
-            .pointer_mut("/marker/content")
-            .filter(|content| content["kind"] == "image")
-            .and_then(|content| content.get_mut("image"))
-        {
-            materialize_css_image(image, materializer, outcome);
-        }
-        for declaration in node
-            .get_mut("style")
-            .and_then(Value::as_array_mut)
-            .into_iter()
-            .flatten()
-        {
-            if declaration["property"] == "listStyleImage"
-                && let Some(value) = declaration.get_mut("value")
-            {
-                materialize_css_image(value, materializer, outcome);
-            }
-        }
+        materialize_marker_images(node, materializer, outcome);
         let is_img = node.get("tag").and_then(Value::as_str) == Some("img");
         if let Some(props) = node.get_mut("props").and_then(Value::as_object_mut) {
             let archived = props
@@ -812,17 +873,7 @@ fn materialize_node_in(
                 outcome.linked += 1;
             }
         }
-        // Generated boxes hold the anonymous image boxes of `content: url()`.
-        if let Some(boxes) = node
-            .get_mut("generatedBoxes")
-            .and_then(Value::as_object_mut)
-        {
-            for side in ["before", "after"] {
-                if let Some(generated) = boxes.get_mut(side) {
-                    materialize_node_in(generated, materializer, outcome, true);
-                }
-            }
-        }
+        materialize_generated_boxes(node, materializer, outcome);
         if let Some(children) = node.get_mut("children").and_then(Value::as_array_mut) {
             for child in children {
                 materialize_node_in(child, materializer, outcome, generated);
@@ -1051,6 +1102,45 @@ mod tests {
         );
         std::fs::write(&file, b"<svg/>").expect("changed");
         assert!(copy(&mut images, "/product.svg").is_none());
+    }
+
+    #[test]
+    fn executed_css_images_are_read_from_the_served_output() {
+        // `.icon::before { content: url(dot.png) }` and `list-style-image: url(dot.png)` on
+        // an executed page: the runtime loads no CSS image, so the bytes come from the
+        // served output.
+        let site = tempfile::tempdir().expect("site");
+        let output = tempfile::tempdir().expect("output");
+        let mut images = super::ExecutedImages::new(&output.path().join("expanded.json"));
+        let bytes = b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='10'/>";
+        std::fs::write(site.path().join("dot.svg"), bytes).expect("image");
+        let digest = format!("{:x}", sha2::Sha256::digest(bytes));
+        let location = serde_json::json!({"file":"a.css","line":1,"column":1,"start":0,"end":0});
+        let image = serde_json::json!({"kind":"image","paint":{"kind":"image",
+            "reference":{"kind":"project","path":"dot.svg"}}});
+        let mut node: super::Node = serde_json::from_value(serde_json::json!({
+            "kind":"element","id":"li","tag":"li","location":location,
+            "marker":{"position":{"kind":"outside"},
+                "content":{"kind":"image","image":image},
+                "font":{"kind":"unresolved","reason":"test"},"location":location},
+            "generatedBoxes":{"before":{"kind":"element","id":"li::before","tag":"dui:before",
+                "location":location,"children":[{"kind":"element","id":"li::before/image-0",
+                "tag":"img","location":location,
+                "props":{"src":{"kind":"literal","value":"dot.svg"}}}]}},
+        }))
+        .expect("node");
+        images.css_images(&mut node, site.path());
+        let value = serde_json::to_value(&node).expect("value");
+        let asset = format!("asset-{digest}.svg");
+        assert_eq!(
+            value.pointer("/marker/content/image/paint/reference/asset"),
+            Some(&serde_json::json!(asset))
+        );
+        assert_eq!(
+            value.pointer("/generatedBoxes/before/children/0/props/assetSrc/value"),
+            Some(&serde_json::json!(asset))
+        );
+        assert!(output.path().join(&asset).is_file());
     }
 
     #[test]
