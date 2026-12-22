@@ -20,7 +20,7 @@ use super::substituted_value::parse_substituted_value;
 use super::value_text::{
     CustomEnvironmentValue, custom_declaration_raw_text, style_value_css_text,
 };
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};

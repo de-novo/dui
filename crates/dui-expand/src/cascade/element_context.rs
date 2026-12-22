@@ -8,10 +8,10 @@ use super::identity::{
 };
 use super::presentation::presentation_attribute_signature;
 use super::rule_state::rule_state_uncached;
-use super::selectors::language::html_directionality;
 use super::subject_index::rightmost_positive_definitely_no;
 use super::writing_proof::attribute_direction;
-use crate::Viewport;
+use crate::cascade::selectors::language::html_directionality;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::rc::Rc;
 

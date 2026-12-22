@@ -10,14 +10,14 @@ use super::media::style_condition_state;
 use super::presentation::presentation_properties;
 use super::report::{BuiltCssCascadeRowReport, CASCADE_REASON, CascadeDecisionItem};
 use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference, singleton};
-use super::settled_animation;
 use super::transform::{initial_grid_template_none_decision, initial_transform_none_decision};
 use super::user_agent::{
     important_element_attached_challenger, user_agent_has_important_candidate,
     user_agent_properties, winner_is_important,
 };
 use super::value_text::css_wide_keyword_name;
-use crate::Viewport;
+use crate::cascade::settled_animation;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::{BTreeMap, BTreeSet};

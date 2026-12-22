@@ -5,7 +5,7 @@ use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 fn relative_font_weight(inherited: f64, bolder: bool) -> f64 {

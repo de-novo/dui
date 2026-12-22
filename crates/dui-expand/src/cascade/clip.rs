@@ -7,7 +7,7 @@ use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// `clip-path: none` and the legacy `clip: auto` are the initial values of their

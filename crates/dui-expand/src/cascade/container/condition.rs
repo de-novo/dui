@@ -10,7 +10,6 @@ use super::size::{
     CONTAINER_EVAL_DEPTH, CONTAINER_RESOLUTION_CACHE, container_condition_requires_size,
     container_side_decision,
 };
-use crate::Viewport;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{Decision, Tri, WritingProof};
@@ -18,6 +17,7 @@ use crate::cascade::report::BuiltCssUndecidedContainerRule;
 use crate::cascade::rule_lookup::exact_rule_ids;
 use crate::cascade::rule_state::rule_state;
 use crate::cascade::writing_proof::writing_proof;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -2,7 +2,7 @@
 
 use super::font_state::FontSizeState;
 use super::length::resolve_inherited_length_px;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// Text-indent percentages keep their layout basis, and underline-offset percentages stay

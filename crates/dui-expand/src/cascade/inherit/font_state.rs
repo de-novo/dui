@@ -1,6 +1,6 @@
 //! The font size and font facts that travel down the tree during inheritance.
 
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

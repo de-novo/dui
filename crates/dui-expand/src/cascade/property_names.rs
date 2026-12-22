@@ -2,7 +2,7 @@
 
 use super::cache::{CSS_PROPERTY_IDS, CSS_PROPERTY_NEXT_ID};
 use super::logical_competitors::writing_independent_competitors;
-use super::writing_mode;
+use crate::cascade::writing_mode;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

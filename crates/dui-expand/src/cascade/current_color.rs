@@ -6,12 +6,12 @@ use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
-use super::inherit::user_agent::user_agent_inherited_uncertainty;
 use super::rule_lookup::{exact_rule_ids, singleton};
-use super::settled_animation;
 use super::substitution::resolve_custom_properties;
 use super::system_color::{system_color_value, used_color_scheme};
-use crate::Viewport;
+use crate::cascade::inherit::user_agent::user_agent_inherited_uncertainty;
+use crate::cascade::settled_animation;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 

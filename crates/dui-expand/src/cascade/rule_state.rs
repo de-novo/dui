@@ -1,15 +1,15 @@
 //! Whether a whole rule applies to an element: selector, media, containers and browser support.
 
 use super::cache::{ELEMENT_STATE_ROWS, RULE_STATE_CACHE};
-use super::container::condition::container_condition_state;
 use super::element_tree::ElementTree;
 use super::evidence::{ClassEvidence, Tri};
 use super::identity::rule_selector_identity;
 use super::media::media_state;
 use super::precedence::rule_is_user_agent;
-use super::selectors::matching::match_complex;
-use super::selectors::state::focus_state;
-use crate::Viewport;
+use crate::cascade::container::condition::container_condition_state;
+use crate::cascade::selectors::matching::match_complex;
+use crate::cascade::selectors::state::focus_state;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn class_only_subject(rule: &sm::BuiltCssRule) -> bool {

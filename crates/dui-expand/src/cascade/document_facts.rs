@@ -1,10 +1,10 @@
 //! Document facts and the synthetic `html`, `body` and mount elements they stand for.
 
-use super::directionality;
 use super::element_facts::element_facts;
 use super::element_tree::ElementRecord;
 use super::evidence::{ClassEvidence, Tri};
 use super::source_index::SourceElementKey;
+use crate::cascade::directionality;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 

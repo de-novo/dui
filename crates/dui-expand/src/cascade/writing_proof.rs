@@ -7,11 +7,11 @@ use super::element_tree::ElementTree;
 use super::evidence::{Decision, InheritedKeyword, SelectorDirectionality, Tri, WritingProof};
 use super::identity::rule_selector_identity;
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id, singleton};
-use super::selectors::language::html_directionality;
-use super::selectors::matching::match_complex;
 use super::user_agent::{winner_is_important, winner_is_user_agent_important};
-use super::{directionality, writing_mode};
-use crate::Viewport;
+use crate::cascade::selectors::language::html_directionality;
+use crate::cascade::selectors::matching::match_complex;
+use crate::cascade::{directionality, writing_mode};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

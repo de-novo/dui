@@ -1,7 +1,7 @@
 //! OpenType features composed from the `font-variant` longhands and `font-feature-settings`.
 
 use super::states::{FontInputState, effective_style_declaration};
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

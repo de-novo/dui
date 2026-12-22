@@ -1,7 +1,7 @@
 //! What the cascade can prove about one element: three-valued answers, decisions and animation
 //! evidence.
 
-use super::{directionality, writing_mode};
+use crate::cascade::{directionality, writing_mode};
 use dui_core::source_model as sm;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};

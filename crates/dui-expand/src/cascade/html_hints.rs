@@ -453,7 +453,7 @@ pub(super) fn declarations(elements: &[ElementRecord], at: usize) -> Hints {
     // HTML §3.2.6.2: `lang` sets the content language of the element and what is in it.
     match element.attr("lang") {
         Some("") => out.push(("-webkit-locale", "auto".into())),
-        Some(tag) if crate::valid_bcp47_language_tag(tag) => {
+        Some(tag) if crate::environment_layer::valid_bcp47_language_tag(tag) => {
             out.push(("-webkit-locale", format!("\"{tag}\"")));
         }
         Some(_) | None => {}

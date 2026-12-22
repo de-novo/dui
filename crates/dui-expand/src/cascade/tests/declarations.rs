@@ -102,9 +102,9 @@ fn built_css_float_and_clear_reach_the_expanded_style() {
     let model: sm::SourceModel = serde_json::from_value(value).expect("float source model");
     let expanded = crate::expand_model(
         &model,
-        &crate::ExpandOptions {
+        &crate::options::ExpandOptions {
             component: "root".into(),
-            values: crate::InputValues::default(),
+            values: crate::options::InputValues::default(),
             viewport: None,
             root_font_size: None,
             settled_execution: false,
@@ -326,9 +326,9 @@ fn expanded_declaration_style(declarations: &[(&str, &str, bool)]) -> Vec<sm::St
     }
     let expanded = crate::expand_model(
         &model,
-        &crate::ExpandOptions {
+        &crate::options::ExpandOptions {
             component: "root".into(),
-            values: crate::InputValues::default(),
+            values: crate::options::InputValues::default(),
             viewport: None,
             root_font_size: None,
             settled_execution: false,
@@ -411,9 +411,9 @@ fn scrollbar_color_inherits_and_scrollbar_properties_leave_unmodeled_style() {
     }
     let expanded = crate::expand_model(
         &model,
-        &crate::ExpandOptions {
+        &crate::options::ExpandOptions {
             component: "root".into(),
-            values: crate::InputValues::default(),
+            values: crate::options::InputValues::default(),
             viewport: None,
             root_font_size: None,
             settled_execution: false,
@@ -652,9 +652,9 @@ fn built_css_multicol_longhands_reach_the_expanded_style() {
     let model: sm::SourceModel = serde_json::from_value(value).expect("multicol source model");
     let expanded = crate::expand_model(
         &model,
-        &crate::ExpandOptions {
+        &crate::options::ExpandOptions {
             component: "root".into(),
-            values: crate::InputValues::default(),
+            values: crate::options::InputValues::default(),
             viewport: None,
             root_font_size: None,
             settled_execution: false,

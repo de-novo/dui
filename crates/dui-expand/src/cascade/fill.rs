@@ -12,7 +12,7 @@ use super::property_names::cascade_css_property_id;
 use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
 use super::value_text::style_value_css_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

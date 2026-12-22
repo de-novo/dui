@@ -1,7 +1,6 @@
 //! Root font size, scrollbars and layout effects that can change a container's content width.
 
 use super::size::{container_horizontal_side_decision, container_side_decision};
-use crate::Viewport;
 use crate::cascade::animation_override::{animation_override_evidence, css_animation_may_override};
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
@@ -12,6 +11,7 @@ use crate::cascade::rule_lookup::singleton_cached;
 use crate::cascade::unmodeled::{
     author_css_properties, is_layout_applied_css_property, unmodeled_candidate_rule_ids,
 };
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// The root element's font-relative size as compile-time evidence: a proven absolute

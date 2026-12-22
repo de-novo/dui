@@ -1,9 +1,9 @@
 //! The flat element tree selectors are matched against, with the attribute and class evidence of
 //! each element.
 
-use super::directionality;
 use super::evidence::{ClassEvidence, Tri};
-use crate::Viewport;
+use crate::cascade::directionality;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use serde::Serialize;
 use std::cell::OnceCell;

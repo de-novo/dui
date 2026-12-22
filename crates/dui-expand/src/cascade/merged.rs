@@ -5,7 +5,6 @@ use super::apply::apply_decisions;
 use super::build_tree::build_tree;
 use super::cache::{LAST_DECISION_ENVIRONMENT, LAST_DECISION_TREE};
 use super::collect::{CollectDecisionsCtx, collect_decisions, collect_user_agent_decisions};
-use super::container::condition::collect_undecided_container_rules;
 use super::contribution::contribution;
 use super::custom_properties::clear_custom_value_cache;
 use super::decide::decide_declaration;
@@ -13,18 +12,11 @@ use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::{ElementTree, SubjectIndex};
 use super::evidence::{CandidateRuleIds, Decision, Tri};
 use super::fingerprint::{cascade_relevant_attribute_names, tree_cascade_fingerprint};
-use super::font_shaping::evidence::collect_font_inline_evidence;
-use super::font_shaping::resolve::{apply_font_shaping_resolution_node, initial_font_scalars};
-use super::font_shaping::states::compute_font_input_states;
 use super::grid_placement::compose_grid_placement_node;
 use super::identity::{
     cascade_environment_key, cascade_table_identity, next_evaluation_scope, next_table_identity,
     reset_identity_interns,
 };
-use super::inherit::context::{CascadeEnv, inherited_context, initial_root_font_size};
-use super::inherit::explicit::resolve_explicit_inherit_node;
-use super::inherit::initial::{ComputedValueProjection, spec_initial_model_projection};
-use super::inherit::keywords::resolve_inherited_keywords_node;
 use super::inline_competition::{InlineCascadeCompetitionCtx, apply_inline_cascade_competition};
 use super::line_widths::{
     border_width_keyword_value, compute_border_widths_node, compute_outline_widths_node,
@@ -47,10 +39,20 @@ use super::unmodeled::{
     unmodeled_css_properties,
 };
 use super::white_space::WrapCascade;
-use super::{
+use crate::cascade::container::condition::collect_undecided_container_rules;
+use crate::cascade::font_shaping::evidence::collect_font_inline_evidence;
+use crate::cascade::font_shaping::resolve::{
+    apply_font_shaping_resolution_node, initial_font_scalars,
+};
+use crate::cascade::font_shaping::states::compute_font_input_states;
+use crate::cascade::inherit::context::{CascadeEnv, inherited_context, initial_root_font_size};
+use crate::cascade::inherit::explicit::resolve_explicit_inherit_node;
+use crate::cascade::inherit::initial::{ComputedValueProjection, spec_initial_model_projection};
+use crate::cascade::inherit::keywords::resolve_inherited_keywords_node;
+use crate::cascade::{
     composed, generated, line_clamp, marker, prefixed_axes, settled_animation, writing_pass,
 };
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -61,7 +63,7 @@ pub(super) struct MergedTableCascadeOptions<'a> {
     pub(super) viewport: Option<Viewport>,
     pub(super) base_initial_font_size: f64,
     pub(super) color_scheme: Option<sm::ColorScheme>,
-    pub(super) dom_facts: &'a BTreeMap<String, crate::DomFacts>,
+    pub(super) dom_facts: &'a BTreeMap<String, crate::dom_facts::DomFacts>,
     pub(super) settled_execution: bool,
     pub(super) font_minimums: Option<sm::FontSizeMinimums>,
     pub(super) scrollbar: Option<sm::ScrollbarEnvironment>,

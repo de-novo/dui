@@ -6,8 +6,8 @@ use super::element_tree::{
 use super::evidence::{ClassEvidence, Tri};
 use super::identity::shared_reasons;
 use super::rule_state::{class_only_subject, rule_state_uncached};
-use super::selectors::state::attr_state;
-use crate::Viewport;
+use crate::cascade::selectors::state::attr_state;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

@@ -5,9 +5,9 @@ use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
-use super::inherit::font_state::InheritedContext;
 use super::rule_lookup::{exact_rule_ids, rule_by_id};
-use crate::Viewport;
+use crate::cascade::inherit::font_state::InheritedContext;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 

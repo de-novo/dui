@@ -10,7 +10,6 @@ use super::initial::{
 use super::properties::inherited_properties;
 use super::user_agent::user_agent_inherited_uncertainty;
 use super::value::compute_inherited_value;
-use crate::Viewport;
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
@@ -22,6 +21,7 @@ use crate::cascade::report::UNREADABLE_STYLESHEET_REASON;
 use crate::cascade::rule_lookup::{exact_rule_ids, singleton};
 use crate::cascade::substitution::resolve_custom_properties;
 use crate::cascade::unknown_sheets::applicable_unknown_sheets;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeMap;

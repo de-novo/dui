@@ -2,12 +2,12 @@
 
 use super::initial::ComputedValueProjection;
 use super::length::{is_box_length, value_compounds_on_inheritance};
-use crate::Viewport;
 use crate::cascade::evidence::Tri;
 use crate::cascade::line_widths::{border_width_property, computed_border_width_value};
 use crate::cascade::media::style_condition_state;
 use crate::cascade::property_names::style_css_property;
 use crate::cascade::text_align::unresolved_match_parent;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 

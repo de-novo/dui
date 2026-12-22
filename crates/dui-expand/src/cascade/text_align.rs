@@ -2,10 +2,10 @@
 
 use super::element_tree::ElementTree;
 use super::evidence::{InheritedKeyword, SelectorDirectionality};
-use super::inherit::context::{InheritedSpecified, inherited_specified_value};
 use super::inherited_keyword::inherited_keyword;
-use super::selectors::language::selector_directionality;
-use crate::Viewport;
+use crate::cascade::inherit::context::{InheritedSpecified, inherited_specified_value};
+use crate::cascade::selectors::language::selector_directionality;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 

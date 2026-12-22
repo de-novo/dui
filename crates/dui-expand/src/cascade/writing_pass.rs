@@ -8,9 +8,9 @@ use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{InheritedKeyword, WritingProof};
 use super::inline_competition::InlineCascadeCompetitionCtx;
 use super::property_names::model_property_for_css_property;
-use super::writing_mode;
 use super::writing_mode::WritingMode;
 use super::writing_proof::{attribute_direction, writing_proof};
+use crate::cascade::writing_mode;
 use dui_core::source_model as sm;
 
 const SHORTHANDS: [&str; 10] = [

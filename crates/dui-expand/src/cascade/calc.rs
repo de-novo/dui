@@ -1,7 +1,7 @@
 //! Evaluates `calc()` and the other math functions in substituted text.
 
-use super::inherit::font_state::FontSizeState;
-use crate::Viewport;
+use crate::cascade::inherit::font_state::FontSizeState;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn parse_length_text(text: &str) -> Option<sm::StyleValue> {

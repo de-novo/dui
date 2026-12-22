@@ -1,7 +1,7 @@
 //! The table, tree, element and environment one cascade question is about.
 
 use super::element_tree::ElementTree;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 #[derive(Clone, Copy)]

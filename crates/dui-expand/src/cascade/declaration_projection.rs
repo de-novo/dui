@@ -8,7 +8,7 @@ use super::property_names::model_properties_for_css_property;
 use super::shadow::declaration_value_without_importance;
 use super::substituted_value::evaluate_shorthand_components;
 use super::value_text::style_value_css_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 use std::rc::Rc;

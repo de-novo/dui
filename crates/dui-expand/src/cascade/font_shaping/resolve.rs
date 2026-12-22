@@ -7,9 +7,9 @@ use super::features::{
     font_scalar_inheritance_update,
 };
 use super::states::FontInputState;
-use crate::Viewport;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::inherit::initial::inherited_initial_source;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 

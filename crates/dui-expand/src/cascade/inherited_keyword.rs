@@ -5,7 +5,7 @@ use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{Decision, InheritedKeyword};
 use super::rule_lookup::singleton;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

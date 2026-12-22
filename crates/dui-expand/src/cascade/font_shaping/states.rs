@@ -1,7 +1,6 @@
 //! The cascaded state of every property that feeds font shaping.
 
 use super::evidence::{FONT_SHAPING_INPUT_PROPERTIES, FontInlineEvidence};
-use crate::Viewport;
 use crate::cascade::animation_override::css_animation_may_override;
 use crate::cascade::cache::INFERRED_RULE_IDS_CACHE;
 use crate::cascade::contribution::contribution;
@@ -19,6 +18,7 @@ use crate::cascade::substituted_value::css_token_stream_empty;
 use crate::cascade::user_agent::{
     important_element_attached_challenger, winner_is_important, winner_is_user_agent_important,
 };
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;

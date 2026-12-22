@@ -5,7 +5,7 @@ use super::element_tree::ElementTree;
 use super::evidence::{AnimationLookup, AnimationOverrideEvidence, Tri};
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id};
 use super::rule_state::rule_state;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn physical_size_property(css_property: &str) -> bool {

@@ -17,7 +17,7 @@ use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
 use super::user_agent::{winner_is_important, winner_is_user_agent_important};
 use super::value_text::style_value_css_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_css::mask::Geometry;
 

@@ -107,7 +107,7 @@ pub(crate) use style_evidence::web_document_input;
 pub(crate) use unmodeled::is_handled_css_property;
 pub(crate) use writing_pass::horizontal_ltr_target;
 
-use crate::Viewport;
+use crate::options::Viewport;
 use axis_gap::canonicalize_axis_gap_declarations;
 use chromium_select::apply_chromium_select_control_values;
 use dui_core::source_model as sm;
@@ -124,7 +124,7 @@ pub(crate) struct CascadeOptions<'a> {
     pub(crate) viewport: Option<Viewport>,
     pub(crate) base_initial_font_size: f64,
     pub(crate) color_scheme: Option<sm::ColorScheme>,
-    pub(crate) dom_facts: &'a BTreeMap<String, crate::DomFacts>,
+    pub(crate) dom_facts: &'a BTreeMap<String, crate::dom_facts::DomFacts>,
     pub(crate) settled_execution: bool,
     pub(crate) before_observer_delivery: bool,
     pub(crate) font_minimums: Option<sm::FontSizeMinimums>,

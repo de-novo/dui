@@ -1,7 +1,6 @@
 //! Indexes, caches and identities agree with an exhaustive evaluation.
 
 use super::support::{animation_table, expansion_model, measured_tree};
-use crate::Viewport;
 use crate::cascade::animation_override::animation_override_evidence_uncached;
 use crate::cascade::cache::{
     CANDIDATE_CONTENT_IDS, CONTEXT_INTERNS, ELEMENT_STATE_ROWS, RULE_STATE_CACHE,
@@ -18,6 +17,7 @@ use crate::cascade::selectors::state::{
 };
 use crate::cascade::source_index::{index_source_nodes, source_element_key};
 use crate::cascade::subject_index::{rightmost_positive_definitely_no, subject_mismatch};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use serde_json::json;
 use std::collections::BTreeSet;
@@ -454,9 +454,9 @@ fn content_language_changes_invalidate_nested_rule_matches_across_expansions() {
         );
         let result = crate::expand_model(
             &model,
-            &crate::ExpandOptions {
+            &crate::options::ExpandOptions {
                 component: "root".into(),
-                values: crate::InputValues::default(),
+                values: crate::options::InputValues::default(),
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,
@@ -501,9 +501,9 @@ fn identity_interns_reset_without_reusing_ids() {
         let model = expansion_model(round);
         crate::expand_model(
             &model,
-            &crate::ExpandOptions {
+            &crate::options::ExpandOptions {
                 component: "root".into(),
-                values: crate::InputValues::default(),
+                values: crate::options::InputValues::default(),
                 viewport: None,
                 root_font_size: None,
                 settled_execution: false,

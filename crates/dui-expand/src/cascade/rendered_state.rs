@@ -5,8 +5,8 @@ use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::{Decision, Tri};
 use super::rule_lookup::{exact_rule_ids, singleton};
-use super::selectors::state::attr_presence_state;
-use crate::Viewport;
+use crate::cascade::selectors::state::attr_presence_state;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn compute_rendered_states(

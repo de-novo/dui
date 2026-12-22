@@ -1,6 +1,6 @@
 //! Model values written back as CSS text.
 
-use super::grid_areas;
+use crate::cascade::grid_areas;
 use dui_core::source_model as sm;
 
 #[derive(Clone, Debug)]

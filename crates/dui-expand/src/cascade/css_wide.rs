@@ -12,7 +12,7 @@ use super::property_names::style_css_property;
 use super::rule_lookup::rule_by_id;
 use super::substitution::resolve_custom_properties;
 use super::value_text::css_wide_keyword_name;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

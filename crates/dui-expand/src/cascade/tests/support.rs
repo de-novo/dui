@@ -1,10 +1,10 @@
 //! Trees, tables and lookups shared by the cascade tests.
 
-use crate::Viewport;
 use crate::cascade::element_tree::{ElementRecord, ElementTree};
 use crate::cascade::evidence::{ClassEvidence, Tri};
 use crate::cascade::identity::next_evaluation_scope;
 use crate::cascade::inline_evidence::literal;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -203,11 +203,11 @@ pub(super) fn expand_tree_with_minimums(
         }
     }))
     .expect("source model");
-    let mut values = crate::InputValues::default();
+    let mut values = crate::options::InputValues::default();
     values.environment.font_minimums = font_minimums;
     let expanded = crate::expand_model(
         &source,
-        &crate::ExpandOptions {
+        &crate::options::ExpandOptions {
             component: "root".into(),
             values,
             viewport: Some(Viewport {
@@ -215,7 +215,7 @@ pub(super) fn expand_tree_with_minimums(
                 height: Some(900.0),
                 initial_font_size: 16.0,
                 color_scheme: None,
-                media: crate::MediaEnvironment::default(),
+                media: crate::options::MediaEnvironment::default(),
             }),
             root_font_size: None,
             settled_execution: false,
@@ -338,15 +338,15 @@ pub(super) fn expand_tree_with_css(root: serde_json::Value, css: &str) -> sm::No
     source.built_css_cascade = Some(table);
     let expanded = crate::expand_model(
         &source,
-        &crate::ExpandOptions {
+        &crate::options::ExpandOptions {
             component: "root".into(),
-            values: crate::InputValues::default(),
+            values: crate::options::InputValues::default(),
             viewport: Some(Viewport {
                 width: 1440.0,
                 height: Some(900.0),
                 initial_font_size: 16.0,
                 color_scheme: None,
-                media: crate::MediaEnvironment::default(),
+                media: crate::options::MediaEnvironment::default(),
             }),
             root_font_size: None,
             settled_execution: false,

@@ -15,7 +15,7 @@ use super::identity::intern_candidate_rule_ids;
 use super::logical_competitors::logical_competitors;
 use super::property_names::model_properties_for_css_property;
 use super::value_text::custom_declaration_raw_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;

@@ -5,10 +5,10 @@ use super::custom_properties::{Substitution, substitute_vars};
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
-use super::inherit::font_state::InheritedContext;
 use super::presentation::svg_presentation_attribute_name;
 use super::rule_lookup::singleton_cached;
 use super::unmodeled::unmodeled_candidate_rule_ids;
+use crate::cascade::inherit::font_state::InheritedContext;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

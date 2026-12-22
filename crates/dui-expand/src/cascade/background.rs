@@ -10,7 +10,7 @@ use super::evidence::Decision;
 use super::fill::raw_fill_geometry_decision;
 use super::fill_geometry::FillGeometry;
 use super::value_text::style_value_css_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// Applies one cascaded longhand value to the layers. `None` means the value is outside

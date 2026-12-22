@@ -6,12 +6,12 @@ use crate::cascade::media::media_state;
 #[test]
 fn screen_negation_requires_a_complete_type_or_single_width_feature() {
     let evaluate = |query: &str, width: Option<f64>| {
-        let viewport = width.map(|width| crate::Viewport {
+        let viewport = width.map(|width| crate::options::Viewport {
             width,
             height: None,
             initial_font_size: 20.0,
             color_scheme: None,
-            media: crate::MediaEnvironment::default(),
+            media: crate::options::MediaEnvironment::default(),
         });
         media_state(&dui_css::cascade::media_condition(query), viewport, None).0
     };
@@ -44,7 +44,7 @@ fn screen_negation_requires_a_complete_type_or_single_width_feature() {
 fn flat_media_lists_evaluate_whole_screen_conjunctions() {
     let matches = |query: &str, width| {
         let condition = dui_css::cascade::media_condition(query);
-        let viewport = crate::Viewport {
+        let viewport = crate::options::Viewport {
             width,
             height: Some(840.),
             initial_font_size: 16.,
@@ -79,7 +79,7 @@ fn flat_media_lists_evaluate_whole_screen_conjunctions() {
 #[test]
 fn media_preference_is_separate_from_document_scheme_and_unknown_logic() {
     use dui_core::source_model::ColorScheme::{Dark, Light};
-    let mut viewport = crate::Viewport {
+    let mut viewport = crate::options::Viewport {
         width: 390.,
         height: Some(844.),
         initial_font_size: 16.,
@@ -122,12 +122,12 @@ fn media_preference_is_separate_from_document_scheme_and_unknown_logic() {
 #[test]
 fn flat_media_list_matches_either_axis_and_retains_missing_evidence() {
     let query = dui_css::cascade::media_condition("(max-height: 500px),(max-width: 320px)");
-    let mut viewport = crate::Viewport {
+    let mut viewport = crate::options::Viewport {
         width: 1440.0,
         height: Some(920.0),
         initial_font_size: 16.0,
         color_scheme: None,
-        media: crate::MediaEnvironment::default(),
+        media: crate::options::MediaEnvironment::default(),
     };
     assert_eq!(media_state(&query, Some(viewport), None).0, Tri::No);
     viewport.width = 390.0;
@@ -144,12 +144,12 @@ fn flat_media_list_matches_either_axis_and_retains_missing_evidence() {
 
 #[test]
 fn device_media_needs_screen_evidence_and_keeps_viewport_separate() {
-    let mut viewport = crate::Viewport {
+    let mut viewport = crate::options::Viewport {
         width: 390.0,
         height: Some(844.0),
         initial_font_size: 16.0,
         color_scheme: None,
-        media: crate::MediaEnvironment::default(),
+        media: crate::options::MediaEnvironment::default(),
     };
     let evaluate =
         |query, v| media_state(&dui_css::cascade::media_condition(query), Some(v), None).0;
@@ -194,12 +194,12 @@ fn desktop_media_baseline_decides_height_and_user_device_features() {
         boolean_features: vec![],
         unsupported: vec![],
     };
-    let viewport = crate::Viewport {
+    let viewport = crate::options::Viewport {
         width: 1440.0,
         height: Some(480.0),
         initial_font_size: 16.0,
         color_scheme: None,
-        media: crate::MediaEnvironment::default(),
+        media: crate::options::MediaEnvironment::default(),
     };
     assert_eq!(media_state(&condition, Some(viewport), None).0, Tri::Yes);
     let mut reduced = viewport;

@@ -8,10 +8,10 @@ use super::layout_evidence::{
     container_unmodeled_animation_layout_uncertain, container_unmodeled_layout_uncertain,
 };
 use super::size::{container_horizontal_side_decision, container_side_decision};
-use crate::Viewport;
 use crate::cascade::animation_override::css_animation_may_override;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::Decision;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// Prove the content-box inline size of a query container whose writing mode is horizontal.

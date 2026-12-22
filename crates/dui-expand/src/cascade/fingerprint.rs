@@ -1,9 +1,9 @@
 //! Fingerprints of an element tree that tell when cached cascade results no longer apply.
 
-use super::directionality;
 use super::element_tree::ElementTree;
 use super::evidence::{ClassEvidence, Tri};
 use super::presentation::{HTML_ALIGN_ATTRIBUTE, svg_presentation_attribute_name};
+use crate::cascade::directionality;
 use dui_core::source_model as sm;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};

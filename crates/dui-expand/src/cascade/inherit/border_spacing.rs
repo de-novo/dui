@@ -3,7 +3,7 @@
 use super::computed_math::{inherited_math_length_px, spacing_dimension};
 use super::font_state::FontSizeState;
 use super::length::length_unit_compounds_on_inheritance;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 fn spacing_expression_has_local_context_unit(expression: &sm::LengthExpressionNode) -> bool {

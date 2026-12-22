@@ -18,7 +18,7 @@ use super::rule_state::rule_state_uncached;
 use super::subject_index::subject_mismatch;
 use super::substitution::property_text;
 use super::value_text::raw_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_css::syntax::ContentQuoteUse as QuoteUse;
 use std::cell::OnceCell;

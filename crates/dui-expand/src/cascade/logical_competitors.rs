@@ -1,6 +1,6 @@
 //! Logical and physical spellings that set the same side, corner or axis.
 
-use super::writing_mode;
+use crate::cascade::writing_mode;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;

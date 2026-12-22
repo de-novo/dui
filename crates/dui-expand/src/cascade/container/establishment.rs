@@ -1,9 +1,9 @@
 //! Which ancestor establishes the container a query asks about.
 
 use super::size::container_side_decision;
-use crate::Viewport;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{Decision, Tri};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn display_has_inner_type(display: &str, inner: &str) -> bool {

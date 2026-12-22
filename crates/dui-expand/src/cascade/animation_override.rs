@@ -18,9 +18,9 @@ use super::logical_competitors::{
 };
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id};
 use super::rule_state::rule_state_uncached;
-use super::writing_mode;
 use super::writing_proof::writing_proof;
-use crate::Viewport;
+use crate::cascade::writing_mode;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;

@@ -2,7 +2,7 @@
 
 use super::evidence::Tri;
 use super::media::style_condition_state;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(super) fn border_width_property(property: sm::StyleProperty) -> bool {
@@ -130,7 +130,7 @@ fn specified_border_width_keyword_px(value: &sm::StyleValue) -> Option<f64> {
     match value {
         sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value),
         sm::StyleValue::Unresolved { text, reason, .. }
-            if reason == crate::NO_NEUTRAL_TYPED_REPRESENTATION =>
+            if reason == crate::runtime::style_input::NO_NEUTRAL_TYPED_REPRESENTATION =>
         {
             dui_css::value::border_width_keyword_px(text.trim())
         }
@@ -293,7 +293,7 @@ fn specified_outline_width_keyword_px(value: &sm::StyleValue) -> Option<f64> {
     match value {
         sm::StyleValue::Keyword { value } => dui_css::value::border_width_keyword_px(value),
         sm::StyleValue::Unresolved { text, reason, .. }
-            if reason == crate::NO_NEUTRAL_TYPED_REPRESENTATION =>
+            if reason == crate::runtime::style_input::NO_NEUTRAL_TYPED_REPRESENTATION =>
         {
             dui_css::value::border_width_keyword_px(text.trim())
         }

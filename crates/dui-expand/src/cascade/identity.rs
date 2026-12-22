@@ -10,7 +10,7 @@ use super::element_tree::ElementTree;
 use super::evidence::{
     CandidateRuleIds, ElementCascadeSignature, ElementStateRows, SelectorDirectionality,
 };
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;

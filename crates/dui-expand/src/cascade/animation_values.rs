@@ -10,7 +10,7 @@ use super::identity::intern_candidate_rule_ids;
 use super::precedence::rule_is_user_agent;
 use super::rule_lookup::rule_by_id;
 use super::value_text::custom_declaration_raw_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 use std::rc::Rc;

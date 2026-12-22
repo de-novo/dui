@@ -7,7 +7,7 @@ use super::logical_competitors::logical_competitors;
 use super::property_names::{model_property_for_css_property, style_css_property};
 use super::rule_lookup::{rule_by_id, rule_index_by_id};
 use super::rule_state::rule_state;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};

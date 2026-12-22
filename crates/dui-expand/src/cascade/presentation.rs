@@ -1,10 +1,10 @@
 //! Presentation attributes: SVG attributes and the HTML `align` attribute as CSS declarations.
 
 use super::element_tree::{ElementRecord, ElementTree};
-use super::html_hints;
 use super::inline_evidence::{literal, scalar_text};
 use super::property_names::{inherited_property_css, model_properties_for_css_property};
 use super::report::FONT_WEIGHT_CSS_PROPERTY;
+use crate::cascade::html_hints;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use serde_json::Value;

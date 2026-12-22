@@ -1,7 +1,7 @@
 //! Media queries and style conditions evaluated in the viewport's environment.
 
 use super::evidence::Tri;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use serde_json::Value;
 

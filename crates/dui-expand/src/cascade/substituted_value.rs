@@ -3,7 +3,7 @@
 use super::calc::{parse_calc_length_viewport, parse_length_text};
 use super::color::{parse_color_text, split_top_level_whitespace};
 use super::value_text::style_value_css_text;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

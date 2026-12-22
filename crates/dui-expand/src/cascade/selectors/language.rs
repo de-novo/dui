@@ -155,7 +155,8 @@ fn content_language(tree: &ElementTree, index: usize) -> Option<&str> {
             return None;
         }
         if let Some(lang) = element.attrs.get("lang") {
-            return (lang.is_empty() || crate::valid_bcp47_language_tag(lang)).then_some(lang);
+            return (lang.is_empty() || crate::environment_layer::valid_bcp47_language_tag(lang))
+                .then_some(lang);
         }
         next = element.parent;
     }

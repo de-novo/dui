@@ -1,6 +1,5 @@
 //! The container features and `display` values that decide whether size containment applies.
 
-use crate::Viewport;
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
@@ -8,6 +7,7 @@ use crate::cascade::evidence::{Decision, Tri, WritingProof, unresolved_decision}
 use crate::cascade::logical_competitors::{logical_competitors, logical_competitors_in};
 use crate::cascade::rule_lookup::{exact_rule_ids, inferred_candidate_rule_ids, singleton};
 use crate::cascade::writing_proof::writing_proof;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::cell::RefCell;
 use std::collections::BTreeMap;

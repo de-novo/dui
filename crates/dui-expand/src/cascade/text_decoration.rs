@@ -6,7 +6,7 @@ use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 

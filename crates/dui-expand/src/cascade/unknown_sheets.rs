@@ -4,7 +4,7 @@ use super::evidence::{Decision, Tri};
 use super::media::media_state;
 use super::report::UNREADABLE_STYLESHEET_REASON;
 use super::rule_lookup::rule_by_id;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// Unknown sheets that may contribute rules in this media environment. A sheet is

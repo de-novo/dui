@@ -8,7 +8,7 @@ use super::generated_tags::pseudo_owner_rule;
 use super::precedence::rank;
 use super::rule_state::rule_state_uncached;
 use super::subject_index::subject_mismatch;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};

@@ -1,7 +1,6 @@
 //! Initial values of inherited properties and of the document element.
 
 use super::properties::is_inherited_property;
-use crate::Viewport;
 use crate::cascade::alignment::derive_alignment_normal_decision;
 use crate::cascade::css_wide::{css_initial_value, initial_model_value};
 use crate::cascade::declaration_projection::project_shared_css_declaration;
@@ -17,6 +16,7 @@ use crate::cascade::shadow::derive_shadow_scalar_decision;
 use crate::cascade::transform::{
     initial_grid_template_none_decision, initial_transform_none_decision,
 };
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeMap;

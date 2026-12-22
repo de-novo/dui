@@ -25,7 +25,7 @@ use super::user_agent::{
     important_element_attached_challenger, winner_is_important, winner_is_user_agent_important,
 };
 use super::value_text::css_wide_keyword_name;
-use super::{border_image, composed};
+use crate::cascade::{border_image, composed};
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
@@ -46,7 +46,7 @@ pub(super) fn settles(declaration: &sm::StyleDeclaration) -> bool {
             V::Unresolved { reason, .. }
                 if reason == dui_css::border_image::UNORDERED_SHORTHAND
                     || reason == dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON
-                    || reason == crate::UNKNOWN_INLINE_INPUT
+                    || reason == crate::runtime::style_input::UNKNOWN_INLINE_INPUT
         )
 }
 

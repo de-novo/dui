@@ -14,7 +14,7 @@ use super::inline_evidence::{
 };
 use super::presentation::{html_presentation_rule, svg_presentation_rule};
 use super::source_index::{SourceElementKey, source_element_key};
-use super::{directionality, generated, settled_animation};
+use crate::cascade::{directionality, generated, settled_animation};
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -23,7 +23,7 @@ pub(super) fn build_tree(
     root: &sm::Node,
     source_index: &BTreeMap<SourceElementKey, &sm::Node>,
     color_scheme: Option<sm::ColorScheme>,
-    dom_facts: &BTreeMap<String, crate::DomFacts>,
+    dom_facts: &BTreeMap<String, crate::dom_facts::DomFacts>,
     mount_ancestors: &[sm::DocumentElementFacts],
     font_minimums: Option<sm::FontSizeMinimums>,
     scrollbar: Option<sm::ScrollbarEnvironment>,
@@ -127,7 +127,7 @@ pub(super) fn build_tree(
         by_id: &mut BTreeMap<String, usize>,
         source_index: &BTreeMap<SourceElementKey, &sm::Node>,
         uncertain_children: &mut BTreeMap<usize, bool>,
-        dom_facts: &BTreeMap<String, crate::DomFacts>,
+        dom_facts: &BTreeMap<String, crate::dom_facts::DomFacts>,
     ) {
         match node {
             sm::Node::Element(element) => {

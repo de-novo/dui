@@ -7,15 +7,15 @@ use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
-use super::font_shaping::evidence::inline_font_or_color_value;
 use super::property_names::style_css_property;
 use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference};
 use super::user_agent::{
     important_element_attached_challenger, winner_is_important, winner_is_user_agent_important,
 };
 use super::vector_paint::resolve_stop_color;
-use super::{background, inline, mask, settled_animation};
-use crate::Viewport;
+use crate::cascade::font_shaping::evidence::inline_font_or_color_value;
+use crate::cascade::{background, inline, mask, settled_animation};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 

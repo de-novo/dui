@@ -10,7 +10,6 @@ use super::initial::initial_inherited_value;
 use super::properties::{inherited_properties, is_inherited_property};
 use super::user_agent::user_agent_inherited_uncertainty;
 use super::value::compute_inherited_value;
-use crate::Viewport;
 use crate::cascade::evidence::Tri;
 use crate::cascade::media::style_condition_state;
 use crate::cascade::property_names::inherited_property_css;
@@ -18,6 +17,7 @@ use crate::cascade::text_align::unresolved_match_parent;
 use crate::cascade::vector_paint::resolve_vector_paint_current_color;
 use crate::cascade::white_space::WrapCascade;
 use crate::cascade::{font_size, vector_inheritance};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 pub(in crate::cascade) fn resolve_inherited_keywords_node(

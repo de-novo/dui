@@ -43,8 +43,8 @@ use super::transform::{
 };
 use super::value_text::style_value_css_text;
 use super::writing_proof::writing_proof;
-use super::{border_image, mask, settled_animation};
-use crate::Viewport;
+use crate::cascade::{border_image, mask, settled_animation};
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeSet;

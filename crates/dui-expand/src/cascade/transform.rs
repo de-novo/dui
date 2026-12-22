@@ -8,7 +8,7 @@ use super::evidence::Decision;
 use super::presentation::{svg_presentation_attribute_applies, svg_presentation_attribute_name};
 use super::rule_lookup::{exact_rule_ids, singleton};
 use super::substitution::resolve_custom_properties;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// `translate(0px, 0px)`, the identity as a model transform list.

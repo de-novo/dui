@@ -1,9 +1,9 @@
 //! Lengths computed where they are declared, before a child inherits them.
 
 use super::font_state::FontSizeState;
-use crate::Viewport;
 use crate::cascade::border_image;
 use crate::cascade::property_names::inherited_property_css;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in

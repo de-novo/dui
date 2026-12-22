@@ -5,7 +5,7 @@ use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, InheritedKeyword};
 use super::inherited_keyword::inherited_keyword;
 use super::rule_lookup::exact_rule_ids;
-use crate::Viewport;
+use crate::options::Viewport;
 use dui_core::source_model as sm;
 
 /// The scheme a system color resolves against: the document-proven scheme when the
