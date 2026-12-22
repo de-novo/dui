@@ -1,0 +1,5072 @@
+[
+ {
+  "input": "Android/R.attr.alpha",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.antialias",
+  "value": true,
+  "style": [
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.autoMirrored",
+  "value": true,
+  "style": [
+   [
+    "contentMirroring",
+    {
+     "kind": "keyword",
+     "value": "rtl"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.background",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.breakStrategy",
+  "value": "simple",
+  "style": [
+   [
+    "lineBreakStrategy",
+    {
+     "kind": "keyword",
+     "value": "greedy"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.elevation",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "elevation",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.ellipsize",
+  "value": "start",
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.fadingEdgeLength",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "scrollEdgeEffectLength",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.fillAlpha",
+  "value": 0.5,
+  "style": [
+   [
+    "fillOpacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.fillColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "fillPaint",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.fillType",
+  "value": "nonZero",
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "nonzero"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.firstBaselineToTopHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "firstBaselineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.fontFamily",
+  "value": "Inter",
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "Inter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.forceHasOverlappingRendering",
+  "value": true,
+  "style": [
+   [
+    "opacityCompositing",
+    {
+     "kind": "keyword",
+     "value": "group"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.hyphenationFrequency",
+  "value": "none",
+  "style": [
+   [
+    "hyphenation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.includeFontPadding",
+  "value": true,
+  "style": [
+   [
+    "fontExtentPadding",
+    {
+     "kind": "keyword",
+     "value": "font-extents"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.justificationMode",
+  "value": "inter_word",
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "justify"
+    }
+   ],
+   [
+    "textJustify",
+    {
+     "kind": "keyword",
+     "value": "inter-word"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.justificationMode",
+  "value": "none",
+  "style": [
+   [
+    "textJustify",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.lastBaselineToBottomHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "lastBaselineOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layoutDirection",
+  "value": "ltr",
+  "style": [
+   [
+    "writingDirection",
+    {
+     "kind": "keyword",
+     "value": "ltr"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_height",
+  "value": "match_parent",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_margin",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_marginBottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_marginEnd",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_marginHorizontal",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_marginStart",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_marginTop",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_marginVertical",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_weight",
+  "value": 1,
+  "style": [
+   [
+    "grow",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.layout_width",
+  "value": "match_parent",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.letterSpacing",
+  "value": 0.05,
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 0.05,
+     "unit": "em"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.lineHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.lineSpacingExtra",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "lineSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.lines",
+  "value": 2,
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ],
+   [
+    "minLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.lines",
+  "value": 1,
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ],
+   [
+    "minLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.maxHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.maxLines",
+  "value": 2,
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.maxWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.minHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.minLines",
+  "value": 1,
+  "style": [
+   [
+    "minLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.minWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.orientation",
+  "value": "horizontal",
+  "style": [
+   [
+    "direction",
+    {
+     "kind": "keyword",
+     "value": "row"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.outlineAmbientShadowColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "elevationAmbientColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.outlineSpotShadowColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "elevationSpotColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.padding",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.paddingBottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.paddingEnd",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.paddingHorizontal",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.paddingStart",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.paddingTop",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.paddingVertical",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.scaleType",
+  "value": "fitXY",
+  "style": [
+   [
+    "replacedContentFit",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.scaleType",
+  "value": "centerCrop",
+  "style": [
+   [
+    "replacedContentFit",
+    {
+     "kind": "keyword",
+     "value": "cover"
+    }
+   ],
+   [
+    "replacedContentPosition",
+    {
+     "kind": "position",
+     "x": {
+      "alignment": 0.5
+     },
+     "y": {
+      "alignment": 0.5
+     }
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.strokeAlpha",
+  "value": 0.5,
+  "style": [
+   [
+    "strokeOpacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.strokeColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "strokePaint",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.strokeLineCap",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.strokeLineJoin",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.strokeMiterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.strokeWidth",
+  "value": 1.5,
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 1.5,
+     "unit": "px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textAlignment",
+  "value": "center",
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "center"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textAllCaps",
+  "value": true,
+  "style": [
+   [
+    "textTransform",
+    {
+     "kind": "keyword",
+     "value": "uppercase"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textFontWeight",
+  "value": 700,
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textScaleX",
+  "value": 1.5,
+  "style": [
+   [
+    "glyphScaleX",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.textStyle",
+  "value": "normal",
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 400
+    }
+   ],
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.tint",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "contentTintColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ],
+   [
+    "contentTintMode",
+    {
+     "kind": "keyword",
+     "value": "source-atop"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.tintMode",
+  "value": "src_in",
+  "style": [
+   [
+    "contentTintMode",
+    {
+     "kind": "keyword",
+     "value": "source-in"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.transformPivotX",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "transformOriginX",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.transformPivotY",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "transformOriginY",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.trimPathEnd",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimEnd",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.trimPathOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimOffset",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.trimPathStart",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimStart",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.typeface",
+  "value": "monospace",
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "monospace"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.visibility",
+  "value": "visible",
+  "style": [
+   [
+    "visibility",
+    {
+     "kind": "keyword",
+     "value": "visible"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.visibility",
+  "value": "gone",
+  "style": [
+   [
+    "display",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.BackgroundKt.background",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.AspectRatioKt.aspectRatio",
+  "value": {
+   "ratio": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "aspectRatio",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.ColumnScope.weight",
+  "value": {
+   "weight": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "grow",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ],
+   [
+    "flexBasis",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.OffsetKt.absoluteOffset",
+  "value": {
+   "x": {
+    "value": 0,
+    "unit": "dp"
+   },
+   "y": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "dp"
+        },
+        "y": {
+         "value": 2,
+         "unit": "dp"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.OffsetKt.offset",
+  "value": {
+   "x": {
+    "value": 0,
+    "unit": "dp"
+   },
+   "y": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "translate": {
+        "x": {
+         "value": 0,
+         "unit": "dp"
+        },
+        "y": {
+         "value": 2,
+         "unit": "dp"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "all": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "horizontal": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "vertical": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "start": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "end": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "paddingValues.start": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "paddingValues.top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "paddingValues.end": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.PaddingKt.padding",
+  "value": {
+   "paddingValues.bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.RowScope.weight",
+  "value": {
+   "weight": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "grow",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ],
+   [
+    "flexBasis",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxHeight",
+  "value": {
+   "fraction": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxSize",
+  "value": {
+   "fraction": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.fillMaxWidth",
+  "value": {
+   "fraction": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "keyword",
+     "value": "fill"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.height",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.heightIn",
+  "value": {
+   "min": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.heightIn",
+  "value": {
+   "max": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+  "value": {
+   "size": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+  "value": {
+   "width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+  "value": {
+   "height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+  "value": {
+   "size.width": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.size",
+  "value": {
+   "size.height": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.sizeIn",
+  "value": {
+   "minWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.sizeIn",
+  "value": {
+   "minHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.sizeIn",
+  "value": {
+   "maxWidth": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.sizeIn",
+  "value": {
+   "maxHeight": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.widthIn",
+  "value": {
+   "min": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.foundation.layout.SizeKt.widthIn",
+  "value": {
+   "max": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "fontSize": {
+    "value": 2,
+    "unit": "sp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "fontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "fontStyle": {
+    "value": "Normal"
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "fontFamily": {
+    "value": "SansSerif"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "sans-serif"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "letterSpacing": {
+    "value": 2,
+    "unit": "sp"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "lineHeight": {
+    "value": 2,
+    "unit": "sp"
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "textAlign": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "textDecoration": {
+    "value": [
+     "Underline"
+    ]
+   }
+  },
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "underline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "hyphens": {
+    "value": "None"
+   }
+  },
+  "style": [
+   [
+    "hyphenation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.color": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.fontSize": {
+    "value": 2,
+    "unit": "sp"
+   }
+  },
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.fontWeight": {
+    "value": 700
+   }
+  },
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.fontStyle": {
+    "value": "Normal"
+   }
+  },
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.fontFamily": {
+    "value": "SansSerif"
+   }
+  },
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "sans-serif"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.letterSpacing": {
+    "value": 2,
+    "unit": "sp"
+   }
+  },
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.lineHeight": {
+    "value": 2,
+    "unit": "sp"
+   }
+  },
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.textAlign": {
+    "value": "Start"
+   }
+  },
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.textDecoration": {
+    "value": [
+     "Underline"
+    ]
+   }
+  },
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "underline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "style.hyphens": {
+    "value": "None"
+   }
+  },
+  "style": [
+   [
+    "hyphenation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "overflow": {
+    "value": "Clip"
+   }
+  },
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "clip"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "no-ellipsis"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "overflow": {
+    "value": "Ellipsis"
+   }
+  },
+  "style": [
+   [
+    "inlineTruncation",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "blockEllipsis",
+    {
+     "kind": "keyword",
+     "value": "ellipsis"
+    }
+   ],
+   [
+    "truncationPosition",
+    {
+     "kind": "keyword",
+     "value": "end"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "maxLines": {
+    "value": 2147483647
+   }
+  },
+  "style": [
+   [
+    "maxLines",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.material3.TextKt.Text",
+  "value": {
+   "minLines": {
+    "value": 1
+   }
+  },
+  "style": [
+   [
+    "minLines",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
+  "value": {
+   "zIndex": {
+    "value": 3
+   }
+  },
+  "style": [
+   [
+    "zIndex",
+    {
+     "kind": "number",
+     "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.AlphaKt.alpha",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ClipKt.clip",
+  "value": {
+   "shape": {
+    "value": "RectangleShape"
+   }
+  },
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "dp"
+         },
+         "right": {
+          "value": 0,
+          "unit": "dp"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "dp"
+         },
+         "left": {
+          "value": 0,
+          "unit": "dp"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ClipKt.clipToBounds",
+  "value": true,
+  "style": [
+   [
+    "clipShape",
+    {
+     "kind": "clipShape",
+     "clips": [
+      {
+       "shape": {
+        "inset": {
+         "top": {
+          "value": 0,
+          "unit": "dp"
+         },
+         "right": {
+          "value": 0,
+          "unit": "dp"
+         },
+         "bottom": {
+          "value": 0,
+          "unit": "dp"
+         },
+         "left": {
+          "value": 0,
+          "unit": "dp"
+         }
+        }
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.RotateKt.rotate",
+  "value": {
+   "degrees": {
+    "value": 45
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "rotate": {
+        "degrees": 45
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ScaleKt.scale",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "scale": {
+        "x": 1.5,
+        "y": 1.5
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ScaleKt.scale",
+  "value": {
+   "scaleX": {
+    "value": 2
+   },
+   "scaleY": {
+    "value": 3
+   }
+  },
+  "style": [
+   [
+    "transform",
+    {
+     "kind": "transforms",
+     "operations": [
+      {
+       "scale": {
+        "x": 2,
+        "y": 3
+       }
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
+  "value": {
+   "elevation": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "elevation",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
+  "value": {
+   "ambientColor": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "elevationAmbientColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.draw.ShadowKt.shadow",
+  "value": {
+   "spotColor": {
+    "value": [
+     0,
+     1,
+     254,
+     255
+    ]
+   }
+  },
+  "style": [
+   [
+    "elevationSpotColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.Paint.isAntiAlias",
+  "value": true,
+  "style": [
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.Paint.strokeCap",
+  "value": "Butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.Paint.strokeJoin",
+  "value": "Miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.Paint.strokeMiterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.Path.fillType",
+  "value": "NonZero",
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "nonzero"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.fillAlpha",
+  "value": 0.5,
+  "style": [
+   [
+    "fillOpacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.pathFillType",
+  "value": "NonZero",
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "nonzero"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeAlpha",
+  "value": 0.5,
+  "style": [
+   [
+    "strokeOpacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineCap",
+  "value": "Butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineJoin",
+  "value": "Miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineMiter",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineWidth",
+  "value": 1.5,
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 1.5,
+     "unit": "px"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.trimPathEnd",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimEnd",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.trimPathOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimOffset",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.trimPathStart",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimStart",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.SpanStyle.shadow",
+  "value": {
+   "offset": {
+    "x": -2,
+    "y": 1
+   },
+   "color": [
+    0,
+    1,
+    254,
+    255
+   ],
+   "blurRadius": 5
+  },
+  "unit": "px",
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "px"
+       },
+       "y": {
+        "value": 1,
+        "unit": "px"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "px"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.fontFamily",
+  "value": "SansSerif",
+  "style": [
+   [
+    "fontFamily",
+    {
+     "kind": "keyword",
+     "value": "sans-serif"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.fontSize",
+  "value": 2,
+  "unit": "sp",
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.fontStyle",
+  "value": "Normal",
+  "style": [
+   [
+    "fontStyle",
+    {
+     "kind": "keyword",
+     "value": "normal"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.fontWeight",
+  "value": 700,
+  "style": [
+   [
+    "fontWeight",
+    {
+     "kind": "number",
+     "value": 700
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.hyphens",
+  "value": "None",
+  "style": [
+   [
+    "hyphenation",
+    {
+     "kind": "keyword",
+     "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.letterSpacing",
+  "value": 2,
+  "unit": "sp",
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.lineHeight",
+  "value": 2,
+  "unit": "sp",
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "sp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.shadow",
+  "value": {
+   "offset": {
+    "x": -2,
+    "y": 1
+   },
+   "color": [
+    0,
+    1,
+    254,
+    255
+   ],
+   "blurRadius": 5
+  },
+  "unit": "px",
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "px"
+       },
+       "y": {
+        "value": 1,
+        "unit": "px"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "px"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.textAlign",
+  "value": "Start",
+  "style": [
+   [
+    "textAlign",
+    {
+     "kind": "keyword",
+     "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Compose/androidx.compose.ui.text.TextStyle.textDecoration",
+  "value": [
+   "Underline"
+  ],
+  "style": [
+   [
+    "textDecorationLine",
+    {
+     "kind": "keyword",
+     "value": "underline"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/dart:ui.Paint.isAntiAlias",
+  "value": true,
+  "style": [
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/dart:ui.Paint.strokeCap",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/dart:ui.Paint.strokeJoin",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/dart:ui.Paint.strokeMiterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/dart:ui.Paint.strokeWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/dart:ui.Path.fillType",
+  "value": "nonZero",
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "nonzero"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.TextStyle.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.TextStyle.fontSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.TextStyle.letterSpacing",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.TextStyle.shadows",
+  "value": [
+   {
+    "offset": {
+     "dx": -2,
+     "dy": 1
+    },
+    "color": [
+     0,
+     1,
+     254,
+     255
+    ],
+    "blurSigma": 2.5
+   }
+  ],
+  "unit": "dp",
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 1,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "dp"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/painting.TextStyle.wordSpacing",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "wordSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.AspectRatio.aspectRatio",
+  "value": 1.5,
+  "style": [
+   [
+    "aspectRatio",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Container.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Image.height",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Image.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.Opacity.opacity",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.SizedBox.height",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Flutter/widgets.SizedBox.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GPUI/Style.aspect_ratio",
+  "value": 1.5,
+  "style": [
+   [
+    "aspectRatio",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GPUI/Style.border_color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GPUI/Style.flex_grow",
+  "value": 1,
+  "style": [
+   [
+    "grow",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GPUI/Style.flex_shrink",
+  "value": 1,
+  "style": [
+   [
+    "shrink",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GPUI/Style.opacity",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GPUI/TextStyle.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Gtk.text-shadow",
+  "value": [
+   {
+    "x": -2,
+    "y": 1,
+    "color": [
+     0,
+     1,
+     254,
+     255
+    ],
+    "blur": 5
+   }
+  ],
+  "unit": "px",
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "px"
+       },
+       "y": {
+        "value": 1,
+        "unit": "px"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "px"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "GTK/Widget.opacity",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.antialiasing",
+  "value": true,
+  "style": [
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.height",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.opacity",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Qt/Item.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.color",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "color",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.fontSize",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "fontSize",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.letterSpacing",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "letterSpacing",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/TextStyle.lineHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "lineHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.aspectRatio",
+  "value": 1.5,
+  "style": [
+   [
+    "aspectRatio",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.backgroundColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "background",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.borderColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "borderColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.borderRadius",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "borderRadius",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.borderWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "borderWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.columnGap",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "columnGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.flexBasis",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "flexBasis",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.flexGrow",
+  "value": 1,
+  "style": [
+   [
+    "grow",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.flexShrink",
+  "value": 1,
+  "style": [
+   [
+    "shrink",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.gap",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "gap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.height",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "height",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.marginBottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.marginEnd",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.marginStart",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.marginTop",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "marginTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.maxHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "maxHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.maxWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "maxWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.minHeight",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minHeight",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.minWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "minWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.opacity",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.paddingBottom",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.paddingEnd",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.paddingStart",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.paddingTop",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "paddingTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.rowGap",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "rowGap",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "ReactNative/ViewStyle.width",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "width",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "WinUI/UIElement.Opacity",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.fillColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "fillPaint",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.fillRule",
+  "value": "nonZero",
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "nonzero"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.lineCap",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.lineDashPattern",
+  "value": [
+   2,
+   1
+  ],
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashArray",
+    {
+     "kind": "dashPattern",
+     "dashes": [
+      {
+       "value": 2,
+       "unit": "dp"
+      },
+      {
+       "value": 1,
+       "unit": "dp"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.lineDashPhase",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.lineJoin",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.lineWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.miterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.strokeColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "strokePaint",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.strokeEnd",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimEnd",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAShapeLayer.strokeStart",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimStart",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.FillStyle.isAntialiased",
+  "value": true,
+  "style": [
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.FillStyle.isEOFilled",
+  "value": true,
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "evenodd"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.StrokeStyle.dash",
+  "value": [
+   2,
+   1
+  ],
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashArray",
+    {
+     "kind": "dashPattern",
+     "dashes": [
+      {
+       "value": 2,
+       "unit": "dp"
+      },
+      {
+       "value": 1,
+       "unit": "dp"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.StrokeStyle.dashPhase",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.StrokeStyle.lineCap",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.StrokeStyle.lineJoin",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.StrokeStyle.lineWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.StrokeStyle.miterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.View.opacity(_:)",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.NSAttributedString.Key.shadow",
+  "value": {
+   "shadowOffset": {
+    "width": -2,
+    "height": 1
+   },
+   "shadowColor": [
+    0,
+    1,
+    254,
+    255
+   ],
+   "shadowBlurRadius": 5
+  },
+  "unit": "dp",
+  "style": [
+   [
+    "textShadow",
+    {
+     "kind": "textShadows",
+     "layers": [
+      {
+       "x": {
+        "value": -2,
+        "unit": "dp"
+       },
+       "y": {
+        "value": 1,
+        "unit": "dp"
+       },
+       "blur": {
+        "value": 5,
+        "unit": "dp"
+       },
+       "color": "#0001feff"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.lineCapStyle",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.lineJoinStyle",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.lineWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.miterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIBezierPath.usesEvenOddFillRule",
+  "value": true,
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "evenodd"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alpha",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alphaValue",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.fillColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "fillPaint",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.fillRule",
+  "value": "nonZero",
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "nonzero"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.lineCap",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.lineDashPattern",
+  "value": [
+   2,
+   1
+  ],
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashArray",
+    {
+     "kind": "dashPattern",
+     "dashes": [
+      {
+       "value": 2,
+       "unit": "dp"
+      },
+      {
+       "value": 1,
+       "unit": "dp"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.lineDashPhase",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.lineJoin",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.lineWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.miterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.strokeColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "strokePaint",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.strokeEnd",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimEnd",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAShapeLayer.strokeStart",
+  "value": 0.5,
+  "style": [
+   [
+    "pathTrimStart",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.FillStyle.isAntialiased",
+  "value": true,
+  "style": [
+   [
+    "edgeRendering",
+    {
+     "kind": "keyword",
+     "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.FillStyle.isEOFilled",
+  "value": true,
+  "style": [
+   [
+    "fillRule",
+    {
+     "kind": "keyword",
+     "value": "evenodd"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.StrokeStyle.dash",
+  "value": [
+   2,
+   1
+  ],
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashArray",
+    {
+     "kind": "dashPattern",
+     "dashes": [
+      {
+       "value": 2,
+       "unit": "dp"
+      },
+      {
+       "value": 1,
+       "unit": "dp"
+      }
+     ]
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.StrokeStyle.dashPhase",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeDashOffset",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.StrokeStyle.lineCap",
+  "value": "butt",
+  "style": [
+   [
+    "strokeLineCap",
+    {
+     "kind": "keyword",
+     "value": "butt"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.StrokeStyle.lineJoin",
+  "value": "miter",
+  "style": [
+   [
+    "strokeLineJoin",
+    {
+     "kind": "keyword",
+     "value": "miter"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.StrokeStyle.lineWidth",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "strokeWidth",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.StrokeStyle.miterLimit",
+  "value": 1,
+  "style": [
+   [
+    "strokeMiterlimit",
+    {
+     "kind": "number",
+     "value": 1
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.opacity(_:)",
+  "value": 0.5,
+  "style": [
+   [
+    "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ }
+]

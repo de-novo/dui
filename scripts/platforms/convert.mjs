@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import { convertNativeStyles } from "../../adapters/native-map/style-facts.mjs";
+import { convertNativeStyles, inputWrites } from "../../adapters/native-map/style-facts.mjs";
 
 const schema = JSON.parse(
   readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"),
@@ -16,7 +16,41 @@ const checks = {
   unresolvedStyle: validate("unresolvedStyle"),
 };
 
-export function convertElement(facts, sourceForGroup) {
+// Source order of XML attributes carries no meaning. The SDK instead documents which
+// attribute wins when several set one property. Order each property's declarations by
+// that precedence. A tie between different attributes, or an unresolved attribute that
+// would win, leaves the property unresolved instead of letting source order decide.
+function orderByPrecedence(results) {
+  const byProperty = new Map();
+  const unresolved = [];
+  for (const result of results) {
+    if (result.style) {
+      const list = byProperty.get(result.style.property) ?? [];
+      byProperty.set(result.style.property, list);
+      list.push(result);
+    } else unresolved.push(result);
+  }
+  const blocked = new Map();
+  for (const { input } of unresolved)
+    for (const { property, precedence } of inputWrites(input))
+      blocked.set(property, Math.max(blocked.get(property) ?? -Infinity, precedence));
+  const ordered = [];
+  for (const [property, list] of byProperty) {
+    list.sort((a, b) => a.precedence - b.precedence);
+    const top = list.at(-1).precedence;
+    const winners = list.filter((r) => r.precedence === top);
+    const tie = new Set(winners.map((r) => r.input)).size > 1;
+    if (tie || (blocked.get(property) ?? -Infinity) >= top) {
+      const reason = tie
+        ? "Unordered attributes set this property and the SDK documents no precedence"
+        : "An attribute that takes precedence for this property is unresolved";
+      for (const { style } of winners) unresolved.push({ unresolvedStyle: { ...style.from, reason } });
+    } else ordered.push(...list);
+  }
+  return [...ordered, ...unresolved];
+}
+
+export function convertElement(facts, sourceForGroup, { unordered = false } = {}) {
   if (!Array.isArray(facts)) throw new Error("Expected an array of native style facts");
   const output = { style: [], unresolvedStyle: [] };
   for (const fact of facts) {
@@ -32,8 +66,12 @@ export function convertElement(facts, sourceForGroup) {
     )
       throw new Error("Invalid native source fact");
   }
-  for (const result of convertNativeStyles(facts, sourceForGroup)) {
-    for (const [key, item] of Object.entries(result)) {
+  let results = convertNativeStyles(facts, sourceForGroup);
+  if (unordered) results = orderByPrecedence(results);
+  for (const result of results) {
+    for (const key of ["style", "unresolvedStyle"]) {
+      const item = result[key];
+      if (!item) continue;
       if (!checks[key](item)) throw new Error(ajv.errorsText(checks[key].errors));
       output[key].push(item);
     }

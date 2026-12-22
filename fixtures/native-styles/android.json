@@ -1,0 +1,296 @@
+{
+ "cases": [
+  {
+   "name": "layout size constants",
+   "facts": [
+    {
+     "input": "Android/R.attr.layout_width",
+     "value": "match_parent"
+    },
+    {
+     "input": "Android/R.attr.layout_height",
+     "value": "wrap_content"
+    }
+   ],
+   "style": [
+    {
+     "property": "width",
+     "value": {
+      "kind": "keyword",
+      "value": "fill"
+     }
+    },
+    {
+     "property": "height",
+     "value": {
+      "kind": "keyword",
+      "value": "fit"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "padding writes all four edges",
+   "facts": [
+    {
+     "input": "Android/R.attr.padding",
+     "value": 8,
+     "unit": "dp"
+    }
+   ],
+   "style": [
+    {
+     "property": "paddingTop",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingBottom",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingStart",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "dp"
+     }
+    },
+    {
+     "property": "paddingEnd",
+     "value": {
+      "kind": "length",
+      "value": 8,
+      "unit": "dp"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "text style flags write weight and slant",
+   "facts": [
+    {
+     "input": "Android/R.attr.textStyle",
+     "value": "bold|italic"
+    }
+   ],
+   "style": [
+    {
+     "property": "fontWeight",
+     "value": {
+      "kind": "number",
+      "value": 700
+     }
+    },
+    {
+     "property": "fontStyle",
+     "value": {
+      "kind": "keyword",
+      "value": "italic"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "ellipsize writes truncation, ellipsis and position",
+   "facts": [
+    {
+     "input": "Android/R.attr.ellipsize",
+     "value": "middle"
+    }
+   ],
+   "style": [
+    {
+     "property": "inlineTruncation",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "blockEllipsis",
+     "value": {
+      "kind": "keyword",
+      "value": "ellipsis"
+     }
+    },
+    {
+     "property": "truncationPosition",
+     "value": {
+      "kind": "keyword",
+      "value": "middle"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "gone removes the box, invisible keeps it",
+   "facts": [
+    {
+     "input": "Android/R.attr.visibility",
+     "value": "gone"
+    },
+    {
+     "input": "Android/R.attr.visibility",
+     "value": "invisible"
+    }
+   ],
+   "style": [
+    {
+     "property": "display",
+     "value": {
+      "kind": "keyword",
+      "value": "none"
+     }
+    },
+    {
+     "property": "visibility",
+     "value": {
+      "kind": "keyword",
+      "value": "hidden"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "tint uses SRC_ATOP until tintMode says otherwise",
+   "facts": [
+    {
+     "input": "Android/R.attr.tint",
+     "value": [
+      255,
+      0,
+      0,
+      255
+     ]
+    }
+   ],
+   "style": [
+    {
+     "property": "contentTintColor",
+     "value": {
+      "kind": "color",
+      "value": "#ff0000ff"
+     }
+    },
+    {
+     "property": "contentTintMode",
+     "value": {
+      "kind": "keyword",
+      "value": "source-atop"
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "center crop fits and centers",
+   "facts": [
+    {
+     "input": "Android/R.attr.scaleType",
+     "value": "centerCrop"
+    }
+   ],
+   "style": [
+    {
+     "property": "replacedContentFit",
+     "value": {
+      "kind": "keyword",
+      "value": "cover"
+     }
+    },
+    {
+     "property": "replacedContentPosition",
+     "value": {
+      "kind": "position",
+      "x": {
+       "alignment": 0.5
+      },
+      "y": {
+       "alignment": 0.5
+      }
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "letter spacing is in ems, lines fixes both line counts",
+   "facts": [
+    {
+     "input": "Android/R.attr.letterSpacing",
+     "value": 0.1
+    },
+    {
+     "input": "Android/R.attr.lines",
+     "value": 3
+    }
+   ],
+   "style": [
+    {
+     "property": "letterSpacing",
+     "value": {
+      "kind": "length",
+      "value": 0.1,
+      "unit": "em"
+     }
+    },
+    {
+     "property": "maxLines",
+     "value": {
+      "kind": "number",
+      "value": 3
+     }
+    },
+    {
+     "property": "minLines",
+     "value": {
+      "kind": "number",
+      "value": 3
+     }
+    }
+   ],
+   "unresolved": 0
+  },
+  {
+   "name": "physical sides, marquee and the matrix scale type stay unresolved",
+   "facts": [
+    {
+     "input": "Android/R.attr.paddingLeft",
+     "value": 4,
+     "unit": "dp"
+    },
+    {
+     "input": "Android/R.attr.ellipsize",
+     "value": "marquee"
+    },
+    {
+     "input": "Android/R.attr.scaleType",
+     "value": "matrix"
+    },
+    {
+     "input": "Android/R.attr.textAlignment",
+     "value": "viewStart"
+    },
+    {
+     "input": "Android/R.attr.fontFamily",
+     "value": "@font/inter"
+    }
+   ],
+   "style": [],
+   "unresolved": 5
+  }
+ ]
+}

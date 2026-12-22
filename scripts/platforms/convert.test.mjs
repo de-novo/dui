@@ -4,6 +4,8 @@ import test from "node:test";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import matrix from "../../rules/support-matrix.v1.json" with { type: "json" };
 import { convertElement } from "./convert.mjs";
+import { SAMPLES, samples } from "./native-samples.mjs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const from = {
   syntax: "inline",
@@ -54,69 +56,54 @@ function layer(unit) {
     color: "#0001feff",
   };
 }
-test("every binding produces a schema-valid declaration for a model concept", () => {
+test("the registry names model properties once, sorted, with a reason for every gap", () => {
   assert(matrix.inputConverters.entries.includes("rules/input/native.v1.json"));
-  for (const { input, kind, property, values } of registry.entries) {
-    assert(matrix.modelProperties.some((row) => row.property === property));
-    if (Object.hasOwn(shadowGroups, kind)) {
-      const group = shadowGroups[kind];
-      const field = group.find((f) => f.platform + "/" + f.path === input);
-      assert(field, input);
-      assert.equal(property, "textShadow");
-      const expected = layer(group[0].unit);
-      if (kind === "labelShadow") expected.blur.value = 0;
-      assert.deepEqual(convertElement(group), {
-        style: [{ property, from, value: { kind: "textShadows", layers: [expected] } }],
-        unresolvedStyle: [],
-      });
-      assert.equal(convertElement([field]).unresolvedStyle.length, 1);
-      continue;
-    }
-    if (Object.hasOwn(shadowFacts, kind)) {
-      const [value, unit] = shadowFacts[kind];
-      assert.equal(property, "textShadow");
-      assert.deepEqual(convertElement([fact(input, value, unit)]), {
-        style: [{ property, from, value: { kind: "textShadows", layers: [layer(unit)] } }],
-        unresolvedStyle: [],
-      });
-      continue;
-    }
-    if (kind === "keyword" || kind === "dashes") {
-      const cases = values
-        ? Object.entries(values).map(([name, value]) => [
-            name === "true" || (name !== "false" && name),
-            { kind, value },
-          ])
-        : [[[0.5], { kind: "dashPattern", dashes: [{ value: 0.5, unit: "dp" }] }]];
-      for (const [raw, value] of cases) {
-        assert.deepEqual(
-          convertElement([fact(input, raw, values ? undefined : "dp")]),
-          { style: [{ property, from, value }], unresolvedStyle: [] },
-          input,
-        );
-      }
-      continue;
-    }
-    const length = ["dimension", "signedDimension", "dp", "signedDp", "positiveDp"].includes(kind);
-    const { style, unresolvedStyle } = convertElement([
-      fact(input, kind === "rgba" ? [0, 1, 254, 255] : 0.5, length ? "dp" : undefined),
-    ]);
-    assert.deepEqual(unresolvedStyle, [], input);
-    assert.deepEqual(
-      style,
-      [
-        {
-          property,
-          from,
-          value: length || kind === "userUnits"
-            ? { kind: "length", unit: length ? "dp" : "px", value: 0.5 }
-            : kind === "rgba"
-              ? { kind: "color", value: "#0001feff" }
-              : { kind: "number", value: 0.5 },
-        },
-      ],
-      input,
-    );
+  const known = new Set(matrix.modelProperties.map((row) => row.property));
+  const inputs = registry.entries.map((e) => e.input);
+  assert.deepEqual(inputs, [...inputs].sort());
+  assert.equal(new Set(inputs).size, inputs.length);
+  for (const entry of registry.entries) {
+    const properties = entry.writes ? entry.writes.map((w) => w.property) : [entry.property];
+    for (const property of properties) assert(known.has(property), entry.input + " " + property);
+    if (entry.writes && entry.writes.length === 0) assert(entry.noEffect, entry.input);
+  }
+  const gaps = registry.unconverted.map((e) => e.input);
+  assert.deepEqual(gaps, [...gaps].sort());
+  for (const { input, reason } of registry.unconverted) {
+    assert(Object.hasOwn(registry.reasons, reason), input);
+    assert(!inputs.includes(input), input);
+  }
+  const gap = registry.unconverted[0];
+  const [platform, ...path] = gap.input.split("/");
+  const result = convertElement([{ platform, path: path.join("/"), value: 1, from }]);
+  assert.equal(result.unresolvedStyle[0].reason, "Not converted: " + registry.reasons[gap.reason]);
+});
+test("every binding has a recorded sample, and the record is current", () => {
+  const current = samples();
+  assert.deepEqual(JSON.parse(readFileSync(SAMPLES, "utf8")), JSON.parse(JSON.stringify(current)));
+  for (const entry of registry.entries) {
+    const mine = current.filter((s) => s.input === entry.input);
+    if (entry.part) continue;
+    assert(mine.length, entry.input);
+    if (entry.writes?.length !== 0) assert(mine.some((s) => s.style.length), entry.input);
+  }
+});
+test("shadow groups combine every field and reject a lone field", () => {
+  for (const [kind, group] of Object.entries(shadowGroups)) {
+    const expected = layer(group[0].unit);
+    if (kind === "labelShadow") expected.blur.value = 0;
+    assert.deepEqual(convertElement(group), {
+      style: [{ property: "textShadow", from, value: { kind: "textShadows", layers: [expected] } }],
+      unresolvedStyle: [],
+    });
+    for (const field of group) assert.equal(convertElement([field]).unresolvedStyle.length, 1);
+  }
+  for (const [kind, [value, unit]] of Object.entries(shadowFacts)) {
+    const entry = registry.entries.find((e) => e.kind === kind);
+    assert.deepEqual(convertElement([fact(entry.input, value, unit)]).style[0].value, {
+      kind: "textShadows",
+      layers: [layer(unit)],
+    });
   }
 });
 test("shadow inputs keep paint order, current ink, zero blur and explicit clears", () => {
@@ -419,4 +406,57 @@ test("Android XML preserves namespaces, Unicode spans, resource gaps and element
 test("Android XML rejects DTDs and malformed markup", () => {
   for (const xml of ['<!DOCTYPE node [<!ENTITY value "test">]><node/>', "<node>"])
     assert.throws(() => androidLayout("test.xml", xml));
+});
+
+test("platform fixtures: converted values, values that stay unresolved and compound inputs", () => {
+  const directory = new URL("../../fixtures/native-styles/", import.meta.url);
+  const files = readdirSync(directory).filter((name) => name !== "samples.json");
+  assert(files.length > 0);
+  for (const file of files) {
+    const { cases } = JSON.parse(readFileSync(new URL(file, directory), "utf8"));
+    for (const { name, facts, style, unresolved } of cases) {
+      const result = convertElement(facts.map(({ input, value, unit }) => fact(input, value, unit)));
+      assert.deepEqual(
+        result.style.map(({ property, value }) => ({ property, value })),
+        style,
+        file + ": " + name,
+      );
+      assert.equal(result.unresolvedStyle.length, unresolved, file + ": " + name);
+    }
+  }
+});
+
+test("Android XML ranks shorthand attributes by documented precedence, not source order", () => {
+  const xml = `<LinearLayout xmlns:a="http://schemas.android.com/apk/res/android"
+  a:paddingTop="2dp" a:padding="8dp" a:paddingStart="4dp" a:orientation="vertical">
+  <TextView a:layout_marginStart="1dp" a:layout_marginHorizontal="2dp" a:textStyle="bold"
+    a:fontFamily="sans-serif-medium" a:rotation="15" a:scaleX="2" a:scaleY="2" a:translationX="4dp"/>
+  <TextView a:padding="@dimen/gutter" a:paddingTop="3dp" a:rotation="15" a:scaleX="2"/>
+</LinearLayout>`;
+  const [root, text, gap] = androidLayout("res/layout/main.xml", xml);
+  assert.deepEqual(root.unresolvedStyle, []);
+  const winner = (element, property) =>
+    element.style.filter((d) => d.property === property).at(-1)?.value;
+  assert.deepEqual(winner(root, "paddingTop"), { kind: "length", value: 8, unit: "dp" });
+  assert.deepEqual(winner(root, "paddingStart"), { kind: "length", value: 4, unit: "dp" });
+  assert.deepEqual(winner(root, "paddingEnd"), { kind: "length", value: 8, unit: "dp" });
+  assert.deepEqual(winner(root, "direction"), { kind: "keyword", value: "column" });
+  // marginStart and marginHorizontal have no documented order, so both stay unresolved.
+  assert.equal(winner(text, "marginStart"), undefined);
+  assert.deepEqual(winner(text, "marginEnd"), { kind: "length", value: 2, unit: "dp" });
+  assert.deepEqual(winner(text, "fontFamily"), { kind: "keyword", value: "sans-serif-medium" });
+  assert.deepEqual(winner(text, "transform"), {
+    kind: "transforms",
+    operations: [
+      { translate: { x: { value: 4, unit: "dp" }, y: { value: 0, unit: "px" } } },
+      { rotate: { degrees: 15 } },
+      { scale: { x: 2, y: 2 } },
+    ],
+  });
+  assert(text.unresolvedStyle.some((u) => u.text === 'a:layout_marginStart="1dp"'));
+  // An unresolved `padding` outranks paddingTop, and a non-uniform scale with rotation
+  // has no documented order.
+  assert.equal(winner(gap, "paddingTop"), undefined);
+  assert.equal(winner(gap, "transform"), undefined);
+  assert.equal(gap.unresolvedStyle.length, 4);
 });
