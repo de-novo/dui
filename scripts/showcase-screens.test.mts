@@ -71,7 +71,7 @@ test("samples inside the selected card and excludes the rail, toolbar, inspector
       390,
       844,
     ),
-    { x: 45, y: 78, width: 300, height: 706, scale: 1 },
+    { x: 41, y: 74, width: 308, height: 710, scale: 1 },
   );
   assert.throws(() => bodyClip(state, plan[1]!, 390, 844));
 });
@@ -101,4 +101,42 @@ test("per-screen diagnostics distinguish execution, limitations and fallback on 
     })[0]?.provenance,
     "executed",
   );
+});
+
+test("the first line remains visible inside the rounded selection stroke", () => {
+  const clip = bodyClip({ ...state, selectedBounds: [278, 220, 792, 506] }, plan[1]!, 1440, 920);
+  // The first text line of a fitted card can end nine pixels below its top.
+  assert(clip.y < 229);
+  const corners = [
+    [clip.x, clip.y],
+    [clip.x + clip.width, clip.y + clip.height],
+  ] as const;
+  for (const [i, [x, y]] of corners.entries()) {
+    const radius = Math.hypot(x - (i ? 1061 : 287), y - (i ? 717 : 229));
+    assert(radius < 9 - 2 - 1, "rounded stroke or antialiasing inside sample");
+  }
+});
+
+test("a blank rounded shell with a two-pixel selection stroke fails the body check", () => {
+  const size = 96;
+  const bounds = [300, 100, size, size];
+  const clip = bodyClip({ ...state, selectedBounds: bounds }, plan[1]!, 1440, 920);
+  assert.equal(clip.x - bounds[0]!, 6);
+  const shell = new Uint8ClampedArray(size * size * 4).fill(255);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = Math.max(0, 9 - Math.min(x + 0.5, size - x - 0.5));
+      const dy = Math.max(0, 9 - Math.min(y + 0.5, size - y - 0.5));
+      const distance = Math.hypot(dx, dy);
+      // Include an extra antialiasing pixel on each side of the stroke.
+      if (distance >= 6 && distance <= 10) shell[(y * size + x) * 4 + 1] = 0;
+    }
+  }
+  assert(hasBodyDetail(shell, size), "the border alone would fool a full-frame sample");
+  const body = new Uint8ClampedArray(clip.width * clip.height * 4);
+  for (let row = 0; row < clip.height; row++) {
+    const start = ((clip.y - bounds[1]! + row) * size + clip.x - bounds[0]!) * 4;
+    body.set(shell.subarray(start, start + clip.width * 4), row * clip.width * 4);
+  }
+  assert(!hasBodyDetail(body, clip.width));
 });
