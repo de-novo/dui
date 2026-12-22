@@ -319,6 +319,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
                 | P::ImageOrientation
+                | P::ImageResolution
                 // Paint transforms of a motion path.
                 | P::OffsetDistance
                 | P::OffsetRotateMode
@@ -642,6 +643,9 @@ simple_styles! {
     ImageOrientation, "imageOrientation", true, true, SimpleInitial::Keyword("from-image"),
         SimpleValue::Keywords(&["from-image", "none", "rotate-90", "rotate-180", "rotate-270",
         "flip", "flip-rotate-90", "flip-rotate-180", "flip-rotate-270"]);
+    ImageResolution, "imageResolution", false, true, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false,
+        keywords: &[] };
     DynamicRangeLimit, "dynamicRangeLimit", true, false, SimpleInitial::Keyword("no-limit"),
         SimpleValue::Keywords(&["standard", "constrained", "no-limit"]);
     SystemColorOverride, "systemColorOverride", true, false, SimpleInitial::Keyword("auto"),

@@ -12,6 +12,7 @@
 //! styles); the model never invents them.
 
 mod drawing;
+mod first_letter;
 #[macro_use]
 mod simple;
 mod tab_stops;
@@ -1009,12 +1010,26 @@ pub struct GeneratedBoxes {
     /// Box after the element's last child.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<Node>,
+    /// `::first-letter` (CSS Pseudo-Elements 4 §2.3): an element with the box's own style
+    /// and no children. [`Node::attach_generated_boxes`] wraps the first letter of the
+    /// element's first formatted line in it, or drops it when there is no letter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_letter: Option<Node>,
+    /// `::first-line` (CSS Pseudo-Elements 4 §2.2): an element with the style of the
+    /// element's first formatted line and no children. Readers apply it to that line;
+    /// attached, it is the element's last child and generates no box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_line: Option<Node>,
 }
 
 /// Tag of the element node in [`GeneratedBoxes::before`]. No source element can use it.
 pub const GENERATED_BEFORE_TAG: &str = "dui:before";
 /// Tag of the element node in [`GeneratedBoxes::after`].
 pub const GENERATED_AFTER_TAG: &str = "dui:after";
+/// Tag of the element node in [`GeneratedBoxes::first_letter`].
+pub const GENERATED_FIRST_LETTER_TAG: &str = "dui:first-letter";
+/// Tag of the element node in [`GeneratedBoxes::first_line`].
+pub const GENERATED_FIRST_LINE_TAG: &str = "dui:first-line";
 
 /// Where a list item's marker box participates in inline layout (CSS Lists 3 §3.5).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -1049,6 +1064,11 @@ pub enum ListMarkerContent {
     },
     Image {
         image: Box<StyleValue>,
+        /// The image is the `::marker` box's `content` rather than `list-style-image`.
+        /// A content image is laid out like marker text; a `list-style-image` marker
+        /// keeps the user agent's gap before the list item's content. Absent means false.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        from_content: bool,
     },
     Unresolved {
         reason: String,
@@ -3318,6 +3338,36 @@ pub enum StyleProperty {
     /// CSS Shapes 1 shape-image-threshold: the alpha above which an image pixel belongs to the
     /// float shape.
     WrapShapeImageThreshold,
+    /// CSS Shapes 1 shape-outside: the float area that the lines next to a float wrap
+    /// around. The value is `none` or a clip shape list of one entry: a basic shape, a
+    /// `path`, or a box outline, sized against its reference box. An absent reference box
+    /// means the margin box, the shape-outside default. Image and gradient alpha shapes
+    /// stay unresolved.
+    WrapShape,
+    /// The part of a replaced element's image that is shown in its box (CSS Images 5
+    /// object-view-box, Core Animation `contentsRect`): `none`, or a clip shape list of one
+    /// `inset()`, `xywh()` or `rect()` with no reference box, resolved against the image's
+    /// natural size. The view box becomes the element's natural size, and what lies outside
+    /// it is not drawn.
+    ImageCrop,
+    /// The nine-part cut of a content image whose corners keep their size while the rest
+    /// stretches or tiles to fill the box: `none` or an image slice value. The image then
+    /// fills the content box, so replaced-content fit and position do not apply to it.
+    ImageSlice,
+    /// Fill layers painted over the content of a box (Android and Compose `foreground`,
+    /// Flutter `foregroundDecoration`): `none` or a fill layer list, laid out like
+    /// `fillLayers` over the box. They are painted after the box's descendants in tree order,
+    /// at the layer of a positioned box without a z-index, so a later positioned box or one
+    /// with a positive z-index lies over them.
+    ForegroundLayers,
+    /// CSS Borders 4 border-shape: the free outline that a box's border, background and
+    /// shadow follow instead of its rectangle. `none`, or a clip shape list of one or two
+    /// basic shapes. One shape is a path whose border is a stroke of the border width centred
+    /// on it, against the box inset by half its border widths by default; the background
+    /// fills the path. Two shapes are the outer and inner edges of the border, against the
+    /// border box and the padding box by default; the background fills the inner one. Layout
+    /// and the content are not affected.
+    BoxShape,
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
@@ -3387,6 +3437,10 @@ pub enum StyleProperty {
     /// CSS Images 3 image-orientation: the quarter turns and mirroring applied to image pixels
     /// before layout.
     ImageOrientation,
+    /// Image pixels per layout unit of a content image (UIKit and SwiftUI image `scale`, Core
+    /// Animation `contentsScale`): the natural size is the pixel size divided by it. Chrome
+    /// draws no CSS image-resolution, so web input never sets it.
+    ImageResolution,
     /// CSS Color HDR 1 dynamic-range-limit: how far content may exceed standard white.
     DynamicRangeLimit,
     /// CSS Color Adjustment 1 forced-color-adjust: whether a forced system palette replaces the
@@ -3874,6 +3928,16 @@ pub enum StyleValue {
         fill: bool,
         width: Box<NineSliceEdges>,
         outset: Box<NineSliceEdges>,
+        repeat: NineSliceRepeatAxes,
+    },
+    /// The cut of a content image into nine parts (UIKit `capInsets` and
+    /// `resizableImage(withCapInsets:resizingMode:)`, Core Animation `contentsCenter`,
+    /// Flutter `centerSlice`). `slice` cuts the image as a nine-slice does: numbers are image
+    /// pixels and percentages are of the image's size. The image is then drawn over the
+    /// content box: the corners keep their natural size, the edges and the middle fill
+    /// what is left between them as `repeat` says.
+    ImageSlice {
+        slice: Box<NineSliceEdges>,
         repeat: NineSliceRepeatAxes,
     },
     /// A mirror image of the box's painting beside it: flipped across the side named by
@@ -5334,6 +5398,11 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::MaskBorder),
             ReaderFeature::StyleProperty(StyleProperty::Reflection),
             ReaderFeature::StyleProperty(StyleProperty::OffsetPath),
+            ReaderFeature::StyleProperty(StyleProperty::WrapShape),
+            ReaderFeature::StyleProperty(StyleProperty::ImageCrop),
+            ReaderFeature::StyleProperty(StyleProperty::ImageSlice),
+            ReaderFeature::StyleProperty(StyleProperty::ForegroundLayers),
+            ReaderFeature::StyleProperty(StyleProperty::BoxShape),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,
@@ -5946,11 +6015,27 @@ impl Node {
         if let Self::Element(element) = self
             && let Some(boxes) = element.generated_boxes.take()
         {
-            let GeneratedBoxes { before, after } = *boxes;
+            let GeneratedBoxes {
+                before,
+                after,
+                first_letter,
+                first_line,
+            } = *boxes;
             if let Some(before) = before {
                 element.children.insert(0, before);
             }
             element.children.extend(after);
+            // Descendants first: a nested block's own first letter wins over this one
+            // (Chrome 160 applies only the innermost rule), and its `::before` text is in
+            // place before this element searches.
+            for child in &mut element.children {
+                child.attach_generated_boxes();
+            }
+            if let Some(Node::Element(letter)) = first_letter {
+                first_letter::wrap(element, letter);
+            }
+            element.children.extend(first_line);
+            return;
         }
         for child in self.children_mut() {
             child.attach_generated_boxes();

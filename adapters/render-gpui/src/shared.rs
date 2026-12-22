@@ -38,6 +38,7 @@ mod blur_style;
 mod border_image;
 mod box_extras;
 mod box_shadow;
+mod box_shape;
 #[cfg(test)]
 mod box_tests;
 mod clip_coverage;
@@ -48,17 +49,24 @@ mod control_value;
 mod corner_shape;
 pub(crate) mod drawing;
 mod elevation;
+mod first_line;
 pub(crate) mod font_values;
+mod foreground;
+mod fragment_parts;
 mod gap_rule;
+mod gap_segments;
 mod generic_family;
 mod group;
 mod image_content;
+mod image_loads;
+mod image_slice;
+mod image_view_box;
 mod invisible_marks;
 mod lighting;
 mod line_pattern;
 mod line_rules;
 mod line_style;
-mod marker_image;
+pub(crate) mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
 mod projected_layer;
@@ -705,7 +713,10 @@ impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
-        paint_context(model, env, Some(&self.tree.component), self.units.clone())
+        let mut context =
+            paint_context(model, env, Some(&self.tree.component), self.units.clone())?;
+        first_line::locate(&mut context, &self.tree.root);
+        Some(context)
     }
 }
 
@@ -925,6 +936,12 @@ pub struct SharedPaintContext {
     units: Rc<LengthUnitsById>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
+    /// The `::first-line` colour of each element that has one (CSS Pseudo-Elements 4 §2.2),
+    /// and of the box that holds its first line once the layout is known
+    /// ([`first_line::locate`]).
+    first_line_colors: BTreeMap<String, first_line::FirstLine>,
+    /// Elements that declare their own colour, which a first-line colour does not reach.
+    declared_colors: BTreeSet<String>,
     /// The elements around each text node whose text clip or colour filter applies to
     /// its glyphs, outermost first.
     inline_effects: BTreeMap<String, Vec<String>>,
@@ -944,11 +961,38 @@ fn paint_node(node: &Value) -> Value {
         return node.clone();
     }
     Value::Object(
-        ["tag", "location"]
+        // The marker carries the image of a `list-style-image` marker.
+        ["tag", "location", "marker"]
             .into_iter()
             .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
             .collect(),
     )
+}
+
+/// The `::first-line` colour of a fragment on the first line of `node`, unless an element
+/// between the fragment's owner and `node` declares its own colour.
+fn first_line_color(
+    context: &SharedPaintContext,
+    node: &BoxNode,
+    fragment: &dui_layout::TextLineFragment,
+    owner: &str,
+) -> Option<u32> {
+    if fragment.line != 0 {
+        return None;
+    }
+    let entry = context.first_line_colors.get(&node.id)?;
+    let mut id = owner;
+    for _ in 0..256 {
+        // The box with the line, or its host when the line is in an anonymous block.
+        if id == node.id || id == entry.host {
+            return Some(entry.color);
+        }
+        if context.declared_colors.contains(id) {
+            return None;
+        }
+        id = context.parents.get(id)?;
+    }
+    None
 }
 
 /// Whether the node shows an image instead of its children: an image element, or a node of
@@ -983,6 +1027,14 @@ fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext
     }
 }
 
+/// `node` with its generated boxes attached (`Node::attach_generated_boxes`), the tree
+/// layout draws, or `None` when it is not a source model node.
+fn attached_first_letter(node: &Value) -> Option<Value> {
+    let mut node: sm::Node = serde_json::from_value(node.clone()).ok()?;
+    node.attach_generated_boxes();
+    serde_json::to_value(node).ok()
+}
+
 fn collect_shared_styles(
     node: &Value,
     parent_opacity: f32,
@@ -993,6 +1045,21 @@ fn collect_shared_styles(
     context: &mut SharedPaintContext,
 ) {
     let kind = node.get("kind").and_then(Value::as_str).unwrap_or_default();
+    // The first letter sits inside the element that holds the first text, as layout puts
+    // it, and inherits colour, opacity and decorations from there (CSS Pseudo 4 §2.3).
+    if node.pointer("/generatedBoxes/firstLetter").is_some()
+        && let Some(attached) = attached_first_letter(node)
+    {
+        return collect_shared_styles(
+            &attached,
+            parent_opacity,
+            parent_values,
+            decorations,
+            tokens,
+            env,
+            context,
+        );
+    }
     match kind {
         "element" | "layer" => {
             let units = context.units.clone();
@@ -1025,9 +1092,35 @@ fn collect_shared_styles(
                     context.clips.insert(id.into(), clips);
                 }
                 context.opacities.insert(id.into(), opacity);
+                // The UA link colour is the element's own too: `::first-line` does not
+                // recolour a link (Chrome 160 keeps it #0000ee).
+                if crate::is_link(node) {
+                    context.declared_colors.insert(id.to_owned());
+                }
+                if computed.declared.contains("color") {
+                    context.declared_colors.insert(id.to_owned());
+                    if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
+                        && let Some(host) = context.parents.get(id).cloned()
+                        && let Some(color) = color_value(&computed.values, "color")
+                    {
+                        let entry = first_line::FirstLine {
+                            color,
+                            host: host.clone(),
+                        };
+                        context.first_line_colors.insert(host, entry);
+                    }
+                }
                 context
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
+                // Attaching the boxes moves the first letter into a text child named after
+                // the box (`Node::attach_generated_boxes`); an unattached model has none.
+                if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LETTER_TAG) {
+                    let text = format!("{id}/text");
+                    context.opacities.insert(text.clone(), opacity);
+                    context.parents.insert(text.clone(), id.to_owned());
+                    context.styles.insert(text, computed.values.clone());
+                }
                 // SVG painting walks the children of the drawing.
                 let entry = if node["tag"] == "svg" {
                     vector_values::drawing(node, parent_values, tokens, env, &own_units, true)
@@ -1778,12 +1871,16 @@ pub(super) fn support(
             .or_else(|| clip_path::support(values, property, env))
             .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
+            .or_else(|| image_slice::support(values, property))
+            .or_else(|| foreground::support(values, property, env))
+            .or_else(|| box_shape::support(values, property, env))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| blur_style::support(values, property))
             .or_else(|| platform_effects::support(values, property))
             .or_else(|| font_values::support(values, property))
             .or_else(|| line_rules::support(values, property))
-            .or_else(|| invisible_marks::support(values, property)),
+            .or_else(|| invisible_marks::support(values, property))
+            .or_else(|| marker_image::support(property)),
     }
 }
 
@@ -1899,7 +1996,23 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "leadingDistribution"
         | "lineSpacing"
         | "paragraphSpacing"
-        | "textBoxTrim" => true,
+        | "textBoxTrim"
+        // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
+        // columns and shortens the lines beside a float shape. What it cannot place is
+        // reported as unresolved on the box.
+        | "breakBefore"
+        | "breakAfter"
+        | "breakInside"
+        | "columnSpan"
+        | "columnHeight"
+        | "columnWrap"
+        | "minimumLinesBeforeBreak"
+        | "minimumLinesAfterBreak"
+        | "wrapShape"
+        | "wrapShapeMargin"
+        // dui-layout crops the natural size of an img and gives the view box to the image
+        // painter; on other elements it reports the crop as unresolved.
+        | "imageCrop" => true,
         "textBoxEdge" => {
             !keyword(values, property).is_some_and(|edge| edge.contains("ideographic"))
         }
@@ -2335,6 +2448,8 @@ struct Images {
     drawn: BTreeMap<(String, u32), (u32, u32, Option<Image>)>,
     // Keep only the last zoom level of each inline SVG.
     svg: BTreeMap<String, (DrawnSize, Option<Image>)>,
+    /// The visible texels of cropped images: see [`image_view_box`].
+    parts: image_view_box::Parts,
 }
 
 impl SharedPaintContext {
@@ -2524,6 +2639,7 @@ impl SharedPaintContext {
         images.decoded.clear();
         images.vectors.clear();
         images.drawn.clear();
+        images.parts.clear();
     }
 
     /// The bytes of a content image: preloaded, in a data URL, or in the project.
@@ -2786,6 +2902,16 @@ fn paint_image_node(
             return;
         };
         (image, snapped)
+    } else if image_slice::applies(values) {
+        image_slice::paint_node(
+            painter,
+            (node, model_node),
+            values,
+            (area, radii),
+            opacity,
+            window,
+        );
+        return;
     } else {
         let adjust = image_content::adjust(values);
         let vector = painter.context.vector_image(model_node, painter.env);
@@ -2805,13 +2931,23 @@ fn paint_image_node(
             }
             (None, Some(image)) => {
                 let pixels = image.size(0);
-                (pixels.width.0 as f32, pixels.height.0 as f32)
+                let resolution = image_content::resolution(values);
+                (
+                    pixels.width.0 as f32 / resolution,
+                    pixels.height.0 as f32 / resolution,
+                )
             }
             (None, None) => return,
         };
-        let Some(draw) = fitted_rect(area, natural, values, painter.env, painter.scale) else {
+        // `imageCrop`: the view box is fitted like a whole image and the image is drawn
+        // around it. Chrome 159 clips it to the content box only, not to the view box.
+        let view_box = node.image_view_box.as_ref();
+        let shown_natural = image_view_box::natural(natural, view_box);
+        let Some(shown) = fitted_rect(area, shown_natural, values, painter.env, painter.scale)
+        else {
             return;
         };
+        let draw = image_view_box::whole(shown, view_box);
         let image = decoded.or_else(|| {
             let device = window.scale_factor() * crate::transform::raster_stretch(draw);
             let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
@@ -2826,10 +2962,18 @@ fn paint_image_node(
         let device = window.scale_factor() * crate::transform::raster_stretch(draw);
         let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
         let covered = (side(draw.size.width), side(draw.size.height));
-        (
-            crate::nearest::sampled(values, image, covered, window),
-            draw,
-        )
+        let image = crate::nearest::sampled(values, image, covered, window);
+        if view_box.is_none() {
+            (image, draw)
+        } else {
+            let Some(part) = painter
+                .context
+                .visible_part(image, draw, area.intersect(&draw))
+            else {
+                return;
+            };
+            part
+        }
     };
     // GPUI rounds the visible intersection. For a letterboxed image, round
     // only the content box, never the interior edges of the image itself.
@@ -3013,7 +3157,7 @@ impl SharedPainter<'_> {
                     frame,
                 );
                 backgrounds.push(crate::glyph_paint::TextBackground {
-                    bounds,
+                    parts: vec![(bounds, bounds)],
                     values: Rc::new(self.scaled_values(values).into_owned()),
                     opacity: self.context.opacities.get(id).copied().unwrap_or(opacity),
                 });
@@ -3089,7 +3233,7 @@ impl SharedPainter<'_> {
         let color = if fragment.list_marker {
             context.marker_color_overrides.get(owner_id).copied()
         } else {
-            own_color
+            own_color.or_else(|| first_line_color(context, node, fragment, owner_id))
         }
         .or_else(|| color_value(owner, "color"))
         .or_else(|| color_value(fallback, "color"))
@@ -3500,8 +3644,18 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         gap.y = f32::from(origin.y) as f64 + gap.y * scale;
         gap.width *= scale;
         gap.height *= scale;
+        for cell in &mut gap.cells {
+            cell.start *= scale;
+            cell.end *= scale;
+        }
     }
     for fragment in &mut node.inline_fragments {
+        fragment.x *= scale;
+        fragment.y *= scale;
+        fragment.width *= scale;
+        fragment.height *= scale;
+    }
+    for fragment in &mut node.block_fragments {
         fragment.x *= scale;
         fragment.y *= scale;
         fragment.width *= scale;
@@ -3747,35 +3901,6 @@ pub(super) fn with_clip(
     }
 }
 
-/// One line's part of an inline box: the box to draw, and the part of it that shows. A cut
-/// end is moved past any border or corner it would draw, so clipping to the visible part
-/// leaves a straight edge there.
-fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
-    let mut part = BoxNode {
-        children: Vec::new(),
-        text_lines: Vec::new(),
-        ..node.clone()
-    };
-    let Some(fragment) = node.inline_fragments.get(index) else {
-        let visible = frame(&part);
-        return (part, visible);
-    };
-    part.x = node.x + fragment.x;
-    part.y = node.y + fragment.y;
-    part.width = fragment.width;
-    part.height = fragment.height;
-    let visible = frame(&part);
-    let overhang = fragment.height + node.border.left + node.border.right;
-    if index > 0 {
-        part.x -= overhang;
-        part.width += overhang;
-    }
-    if index + 1 < node.inline_fragments.len() {
-        part.width += overhang;
-    }
-    (part, visible)
-}
-
 /// Gives a box the border and padding widths layout used. Layout resolves percentages and
 /// font-relative lengths, snaps border widths and drops those of a side without a style.
 fn use_edges(values: &mut Values, node: &BoxNode) {
@@ -3837,8 +3962,11 @@ fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
                 out.insert(of.node.id.clone());
             }
             Step::Group(_, _, steps) => collect_raised(steps, out),
-            Step::Decoration(..) | Step::TableLines(..) | Step::Content(..) | Step::Outline(..) => {
-            }
+            Step::Decoration(..)
+            | Step::TableLines(..)
+            | Step::Content(..)
+            | Step::Outline(..)
+            | Step::Foreground(..) => {}
         }
     }
 }
@@ -4024,6 +4152,13 @@ impl<'a> SharedPainter<'a> {
                         self.within(clips, window, &mut |window| self.paint_outline(of, window));
                     }
                 }
+                Step::Foreground(of, clips) => {
+                    if of.opacity > 0.0 {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_foreground(of, window)
+                        });
+                    }
+                }
                 Step::Group(of, clips, steps) => {
                     if of.opacity > 0.0 {
                         self.within(clips, window, &mut |window| {
@@ -4043,8 +4178,8 @@ impl<'a> SharedPainter<'a> {
         self.within(&link.outer, window, &mut |window| {
             let node = link.of.node;
             let values = self.values(node);
-            let _glyphs =
-                crate::glyph_paint::enter(&node.id, frame(node), &values, link.of.opacity);
+            let parts = fragment_parts::background_areas(node, &values);
+            let _glyphs = crate::glyph_paint::enter(&node.id, parts, &values, link.of.opacity);
             match overflow_clip(node, &values, crate::transform::local_mask(window)) {
                 Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
                 None => paint(window),
@@ -4151,7 +4286,7 @@ impl<'a> SharedPainter<'a> {
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
     /// is sliced where it wraps: its side borders and rounded corners are only at its real
-    /// ends (CSS Fragmentation 3 §box-decoration-break `slice`).
+    /// ends (CSS Fragmentation 3 §box-decoration-break `slice`), unless it is cloned.
     fn paint_inline_box(&self, node: &'a BoxNode, parent_opacity: f32, window: &mut Window) {
         let Some(last) = node.inline_fragments.len().checked_sub(1) else {
             return;
@@ -4161,8 +4296,10 @@ impl<'a> SharedPainter<'a> {
         if opacity <= 0. || hidden(&values) {
             return;
         }
+        // A cloned box is a whole box on every line (layout gave each fragment its edges).
+        let clone = keyword(&values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
-            let (part, visible) = inline_box_part(node, index);
+            let (part, visible) = fragment_parts::inline_part(node, index, clone);
             let rect = frame(&part);
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
@@ -4177,27 +4314,57 @@ impl<'a> SharedPainter<'a> {
                 box_shadow::paint_inset(window, padding, padding_radii, &shadows);
                 self.paint_border_lines(&part, &values, opacity, window);
             };
-            if last == 0 {
+            // A cloned part is a whole box with its own edges, so nothing is cut.
+            if last == 0 || clone {
                 paint(window);
                 continue;
             }
-            // Only the ends where the box wraps are cut.
             let mask = crate::transform::local_mask(window);
-            let left = if index > 0 {
-                visible.left()
-            } else {
-                mask.left()
-            };
-            let right = if index < last {
-                visible.right()
-            } else {
-                mask.right()
-            };
-            let clip = Bounds::from_corners(
-                point(left, mask.top()),
-                point(right.max(left), mask.bottom()),
-            );
+            let clip =
+                fragment_parts::inline_clip((index, last), visible, mask, window.scale_factor());
             with_clip(window, clip, Default::default(), paint);
+        }
+    }
+
+    /// Draw the shadow, background and borders of a block box split over columns, one
+    /// fragment at a time (CSS Fragmentation 3 §box-decoration-break).
+    fn paint_block_box(&self, node: &BoxNode, values: &Values, opacity: f32, window: &mut Window) {
+        let Some(last) = node.block_fragments.len().checked_sub(1) else {
+            return;
+        };
+        let clone = keyword(values, "boxDecorationBreak") == Some("clone");
+        for index in 0..=last {
+            let (part, visible) = fragment_parts::block_part(node, index, clone);
+            let mut clip = crate::transform::local_mask(window);
+            if !clone && index > 0 {
+                clip.size.height = clip.bottom() - visible.top();
+                clip.origin.y = visible.top();
+            }
+            if !clone && index < last {
+                clip.size.height = visible.bottom() - clip.top();
+            }
+            let rect = frame(&part);
+            // The part has no children or lines of its own; the box's content counts.
+            let content = !node.children.is_empty() || !node.text_lines.is_empty();
+            with_clip(window, clip, Default::default(), |window| {
+                let radii = elliptical_radii(values, rect);
+                let shadows = box_shadow::layers(values, self.scale, opacity);
+                let style = blur_style::BlurStyle::of(values);
+                box_shadow::paint_outer(window, (rect, radii), &shadows, style);
+                if !crate::effects::paint_background(
+                    &part,
+                    values,
+                    self.env,
+                    (opacity, self.scale),
+                    content,
+                    window,
+                ) {
+                    paint_fill(&part, values, self.env, opacity, window);
+                }
+                let (padding, padding_radii) = inset(rect, radii, edges(part.border));
+                box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+                self.paint_border_lines(&part, values, opacity, window);
+            });
         }
     }
 
@@ -4359,11 +4526,19 @@ impl<'a> SharedPainter<'a> {
         if !box_shadow::casts(values)
             && !values.contains_key("filter")
             && !values.contains_key("borderImage")
+            && !values.contains_key("boxShape")
             && !rect.intersects(&crate::transform::local_mask(window))
         {
             return;
         }
         if box_extras::hidden_empty_cell(node, values, self.context) {
+            return;
+        }
+        if !node.block_fragments.is_empty() && self.native(node, values).is_none() {
+            self.paint_block_box(node, values, opacity, window);
+            return;
+        }
+        if box_shape::applies(values) && self.paint_box_shape(node, values, opacity, window) {
             return;
         }
         let radii = elliptical_radii(values, rect);
@@ -4735,25 +4910,6 @@ mod tests {
         assert_eq!(shown_text(&part("(", false)), "(");
         // The font system mirrors a bracket beside a letter itself.
         assert_eq!(shown_text(&part("(שלום", true)), "(שלום");
-    }
-
-    #[test]
-    fn a_wrapped_inline_box_is_cut_only_where_it_wraps() {
-        let node: BoxNode = serde_json::from_value(serde_json::json!({
-            "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 90.0, "height": 44.0,
-            "border": {"left": 1.0, "top": 1.0, "right": 1.0, "bottom": 1.0}, "children": [],
-            "inlineFragments": [
-                {"line": 0, "x": 50.0, "y": 0.0, "width": 40.0, "height": 20.0},
-                {"line": 1, "x": 0.0, "y": 24.0, "width": 30.0, "height": 20.0}
-            ]
-        }))
-        .unwrap();
-        let (first, visible) = inline_box_part(&node, 0);
-        assert_eq!((first.x, first.width), (60.0, 62.0));
-        assert_eq!((visible.left(), visible.right()), (px(60.0), px(100.0)));
-        let (second, visible) = inline_box_part(&node, 1);
-        assert_eq!((second.x, second.width), (-12.0, 52.0));
-        assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
     }
 
     #[test]
@@ -5335,6 +5491,111 @@ mod tests {
         )
         .expect("rect");
         assert!(always_empty(&clip));
+    }
+
+    #[test]
+    fn the_first_line_colour_reaches_the_first_line_and_the_first_letter() {
+        let color = |hex: &str| json!([{"property":"color","value":{"kind":"color","value":hex}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","children":[
+            {"kind":"text","id":"t"},
+            {"kind":"element","id":"own","tag":"span","style":color("#00ff00"),"children":[{"kind":"text","id":"u"}]}],
+            "generatedBoxes":{
+                "firstLetter":{"kind":"element","id":"p::first-letter","tag":"dui:first-letter","children":[]},
+                "firstLine":{"kind":"element","id":"p::first-line","tag":"dui:first-line","style":color("#0000ff"),"children":[]}}}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment = |line: usize| -> dui_layout::TextLineFragment {
+            serde_json::from_value(json!({"line":line,"text":"a","x":0,"y":0,"width":5,"height":12,
+                "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+                "whiteSpace":"normal","overflowWrap":"normal"}}))
+            .expect("fragment")
+        };
+        let blue = color_value(&context.styles["p::first-line"], "color");
+        assert!(blue.is_some());
+        assert_eq!(first_line_color(&context, &node, &fragment(0), "t"), blue);
+        assert_eq!(
+            first_line_color(&context, &node, &fragment(0), "p::first-letter/text"),
+            blue
+        );
+        // Not the second line, and not an element that declares its own colour.
+        assert_eq!(first_line_color(&context, &node, &fragment(1), "t"), None);
+        assert_eq!(first_line_color(&context, &node, &fragment(0), "u"), None);
+    }
+
+    #[test]
+    fn the_first_letter_inherits_from_the_element_that_holds_the_text() {
+        // Chrome 160: `<p><b style="color:blue;opacity:.3">Hello</b> x</p>` with
+        // `p::first-letter{font-size:30px}` and `p::first-line{color:red}` paints a faded
+        // blue H: the letter sits in the <b>, and the <b>'s colour beats the first line's.
+        let at = json!({"file":"app.html","line":1,"column":1,"start":0,"end":0});
+        let text = |id: &str, value: &str| json!({"kind":"text","id":id,"location":at,"parts":[{"kind":"literal","value":value}]});
+        let declare = |property: &str, value: Value| {
+            json!({"property":property,"value":value,
+            "from":{"syntax":"inline","text":"","location":at}})
+        };
+        let bold = json!({"kind":"element","id":"b","tag":"b","location":at,
+            "style":[declare("color", json!({"kind":"color","value":"#0000ff"})),
+                declare("opacity", json!({"kind":"number","value":0.3}))],
+            "children":[text("hello", "Hello")]});
+        let letter = json!({"kind":"element","id":"p::first-letter","tag":sm::GENERATED_FIRST_LETTER_TAG,
+            "location":at,"children":[]});
+        let line = json!({"kind":"element","id":"p::first-line","tag":sm::GENERATED_FIRST_LINE_TAG,
+            "location":at,"style":[declare("color", json!({"kind":"color","value":"#ff0000"}))],"children":[]});
+        let host = json!({"kind":"element","id":"p","tag":"p","location":at,
+            "children":[bold, text("x", " x")],
+            "generatedBoxes":{"firstLetter":letter,"firstLine":line}});
+        assert!(
+            attached_first_letter(&host).is_some(),
+            "a source model node"
+        );
+        let model = json!({"components":[{"root":host}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let letter_text = "p::first-letter/text";
+        assert_eq!(context.parents["p::first-letter"], "b");
+        assert_eq!(
+            color_value(&context.styles[letter_text], "color"),
+            color_value(&context.styles["b"], "color")
+        );
+        assert!((context.opacities[letter_text] - 0.3).abs() < 1e-6);
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment: dui_layout::TextLineFragment = serde_json::from_value(json!({"line":0,"text":"H","x":0,"y":0,"width":5,"height":12,
+            "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+            "whiteSpace":"normal","overflowWrap":"normal"}}))
+        .expect("fragment");
+        assert_eq!(
+            first_line_color(&context, &node, &fragment, letter_text),
+            None
+        );
+        assert!(first_line_color(&context, &node, &fragment, "x").is_some());
+    }
+
+    #[test]
+    fn the_first_line_colour_does_not_recolour_a_link() {
+        // Chrome 160: `p::first-line{color:red}` on `<p><a href=x>Link</a> after</p>` keeps
+        // the link #0000ee and paints only ` after` red.
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","children":[
+            {"kind":"element","id":"a","tag":"a","props":{"href":{"kind":"literal","value":"x"}},
+                "children":[{"kind":"text","id":"link"}]},
+            {"kind":"text","id":"after"}],
+            "generatedBoxes":{"firstLine":{"kind":"element","id":"p::first-line","tag":"dui:first-line",
+                "style":[{"property":"color","value":{"kind":"color","value":"#ff0000"}}],"children":[]}}}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment: dui_layout::TextLineFragment = serde_json::from_value(json!({"line":0,"text":"a","x":0,"y":0,"width":5,"height":12,
+            "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+            "whiteSpace":"normal","overflowWrap":"normal"}}))
+        .expect("fragment");
+        assert_eq!(first_line_color(&context, &node, &fragment, "link"), None);
+        assert!(first_line_color(&context, &node, &fragment, "after").is_some());
     }
 
     #[test]

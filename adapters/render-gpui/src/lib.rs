@@ -502,14 +502,22 @@ fn resolve_style_value(
         "transforms" => Ok(RValue::Transforms(value.clone())),
         // A motion path is a paint-transform input that layout turns into the box
         // matrix; it is kept as JSON like a transform list.
-        // So is a clip shape, which the painter measures against the laid out box.
-        "clipShape" if property == "offsetPath" || property == "clipShape" => {
+        // So is a clip shape, which the painter measures against the laid out box, and a
+        // float shape, a layout input: dui-layout places the lines beside it.
+        "clipShape"
+            if matches!(
+                property,
+                "offsetPath" | "clipShape" | "wrapShape" | "imageCrop" | "boxShape"
+            ) =>
+        {
             Ok(RValue::Transforms(value.clone()))
         }
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
+        // A content image's nine-part cut has the slice and repeat of a nine-slice value.
+        "imageSlice" if property == "imageSlice" => Ok(RValue::NineSlice(value.clone())),
         // A reflection is a structured value like a filter list; `shared::group` reads it.
         "reflection" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
@@ -791,9 +799,19 @@ fn document_inherited_values(
     values
 }
 
+/// Whether the UA sheet styles `node` as a link: `:any-link` matches only an anchor that
+/// has an `href` (HTML §4.16.3), and the link role is drawn the same way.
+pub(crate) fn is_link(node: &Value) -> bool {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    node.get("role").and_then(Value::as_str) == Some("link")
+        || tag.eq_ignore_ascii_case("a")
+            && node
+                .get("props")
+                .is_some_and(|props| props.get("href").is_some())
+}
+
 fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    let role = node.get("role").and_then(Value::as_str).unwrap_or_default();
     if matches!(tag, "button" | "input" | "select" | "textarea")
         && !computed.declared.contains("boxSizing")
     {
@@ -803,12 +821,7 @@ fn apply_ua_defaults(node: &Value, computed: &mut ComputedStyle) {
             RValue::Keyword("border-box".to_owned()),
         );
     }
-    // `:any-link` matches only an anchor that has an `href` (HTML §4.16.3).
-    let anchor_link = tag.eq_ignore_ascii_case("a")
-        && node
-            .get("props")
-            .is_some_and(|props| props.get("href").is_some());
-    if role == "link" || anchor_link {
+    if is_link(node) {
         if !computed.declared.contains("color") {
             // WHATWG HTML Rendering §15.3.4: `:link { color: LinkText; }`.
             // The web reference realizes the light-scheme Chromium system color as #0000ee.
@@ -1350,7 +1363,12 @@ fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
     }
     for (property, value) in values.iter_mut() {
         match value {
-            RValue::FillLayers(layers) if property == "fillLayers" || property == "maskLayers" => {
+            RValue::FillLayers(layers)
+                if matches!(
+                    property.as_str(),
+                    "fillLayers" | "maskLayers" | "foregroundLayers"
+                ) =>
+            {
                 for layer in layers
                     .get_mut("layers")
                     .and_then(Value::as_array_mut)
@@ -3683,7 +3701,9 @@ fn svg_dom_id(node: &Value) -> Option<String> {
 }
 
 /// The nodes an element draws inside itself, in order: its generated `before` box, its
-/// children and its generated `after` box.
+/// children and its generated `after` box, then the `firstLetter` and `firstLine` style
+/// boxes. Layout places the first letter inside the first line; the first line generates
+/// no box. Both inherit from the element.
 fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
     let fallback = matches!(
@@ -3701,6 +3721,8 @@ fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
                 .flatten(),
         )
         .chain(generated("after"))
+        .chain(generated("firstLetter"))
+        .chain(generated("firstLine"))
 }
 
 fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
@@ -4874,6 +4896,30 @@ fn collect_report_node(
             ElementUnits::Unknown
         };
         let computed = compute_style_in(node, parent_values, tokens, env, units);
+        // CSS Pseudo-Elements 4 §2.2: the first-line style changes only the first line.
+        // The painter draws its colour there; everything else would change the line
+        // layout, which dui-layout does not do for the first line.
+        if node.get("tag").and_then(Value::as_str)
+            == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
+        {
+            for property in &computed.declared {
+                // The `background` shorthand resets the clip to its initial value.
+                let initial_clip = property == "backgroundClip"
+                    && matches!(computed.values.get("backgroundClip"),
+                        Some(RValue::Keyword(clip)) if clip == "border-box");
+                if property != "color" && !initial_clip {
+                    report.push(unsupported(
+                        property,
+                        "dui-layout lays out the first line with the element's own style; only the first-line color is drawn",
+                    ));
+                }
+            }
+            // A value that did not resolve, the colour included, is not drawn.
+            for item in computed.issues {
+                report.push(item);
+            }
+            return;
+        }
         if shared && let Some(item) = shared::content_limits::issue(node) {
             report.push(item);
         }
@@ -4881,7 +4927,10 @@ fn collect_report_node(
             report.push(issue("drawing", &name, reason, true));
         }
         for item in &computed.issues {
-            if shared && shared::font_values::layout_resolves(node, &item.property) {
+            if shared
+                && (shared::font_values::layout_resolves(node, &item.property)
+                    || shared::marker_image::drawn_by_marker(&item.property))
+            {
                 continue;
             }
             report.push(item.clone());
@@ -5521,6 +5570,29 @@ mod tests {
             "textTransform":{"kind":"keyword","value":"none"},
             "variantNumeric":{"kind":"keyword","value":"tabular-nums"}
         })
+    }
+
+    #[test]
+    fn an_unresolved_first_line_colour_is_reported() {
+        // `p::first-line{color:var(--c)}` with an unproven `--c`: Chrome draws the line in
+        // the declared colour, dui in the element's own, so the report must say so.
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+            "components":[{"root":{"kind":"element","id":"p","tag":"p","style":[],"children":[],
+                "generatedBoxes":{"firstLine":{"kind":"element","id":"p::first-line",
+                    "tag":dui_core::source_model::GENERATED_FIRST_LINE_TAG,"children":[],
+                    "style":[{"property":"color","value":{"kind":"unresolved","text":"var(--c)",
+                        "reason":"custom property --c is not proven"}}]}}}}]
+        });
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .any(|item| item.property == "color"),
+            "{report:?}"
+        );
     }
 
     #[test]
@@ -6979,6 +7051,29 @@ mod tests {
                 "{property} must stay unrenderable: {report:?}"
             );
         }
+        // The legacy Div path draws no list-marker image. The shared layout draws it through
+        // the item's model marker, which reports its own content (`listMarkerContent`).
+        let image = proven_model(json!([decl(
+            "listStyleImage",
+            json!({"kind": "image", "paint": {"kind": "image",
+                "reference": {"kind": "project", "path": "x.png"}}})
+        )]));
+        let legacy = analyze_for_layout(&image, &env(), false);
+        assert!(
+            legacy
+                .unrenderable
+                .iter()
+                .any(|item| item.property == "listStyleImage" && item.unrenderable),
+            "{legacy:?}"
+        );
+        let shared = analyze_model(&image, &env());
+        assert!(
+            shared
+                .unrenderable
+                .iter()
+                .all(|item| item.property != "listStyleImage"),
+            "{shared:?}"
+        );
         // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
         let spaced = proven_model(json!([decl(
             "letterSpacing",

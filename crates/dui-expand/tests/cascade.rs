@@ -13470,7 +13470,8 @@ fn unproven_generated_content_is_reported_on_the_host() {
     for css in [
         ".glyph::before{content:counter(item,unknown-style)}",
         ".glyph::before{content:counter(list-item)}",
-        ".glyph::before{content:url(a.png)}",
+        // A url() image becomes an image box; a gradient has no natural size.
+        ".glyph::before{content:linear-gradient(red,blue)}",
     ] {
         let host = generated_icon(css, 390.);
         assert!(host.generated_boxes.is_none(), "{css}");
@@ -14514,6 +14515,66 @@ fn list_markers_follow_type_none_alpha_and_marker_content_font_rules() {
             value: 24.0,
             unit: sm::LengthUnit::Px
         }
+    );
+}
+
+#[test]
+fn marker_content_url_becomes_a_content_image_and_list_style_image_does_not() {
+    let content = element("content@0", "li", "content", vec![], vec![]);
+    let styled = element("styled@0", "li", "styled", vec![], vec![]);
+    let gradient = element("gradient@0", "li", "gradient", vec![], vec![]);
+    // A string with a multi-byte character at byte 4 followed by a counter (Chrome draws
+    // "😀 1") is not a url() and must not stop the cascade.
+    let emoji = element("emoji@0", "li", "emoji", vec![], vec![]);
+    let list = element_with_props(
+        "list@0",
+        "ul",
+        json!({}),
+        vec![content, styled, gradient, emoji],
+    );
+    let root = element("root@0", "main", "root", vec![list], vec![]);
+    let source = marker_source(
+        root,
+        ".root { font-family: Arial; }\n\
+         .content::marker { content: url(images/dot.png); }\n\
+         .styled { list-style-image: url(images/dot.png); }\n\
+         .gradient::marker { content: linear-gradient(red, blue); }\n\
+         .emoji::marker { content: \"😀 \" counter(list-item); }",
+    );
+    let markers = expanded_li_markers(&source);
+    assert_eq!(markers.len(), 4, "{markers:#?}");
+    assert!(
+        !matches!(markers[3].content, sm::ListMarkerContent::Image { .. }),
+        "{markers:#?}"
+    );
+    let image_of = |content: &sm::ListMarkerContent| match content {
+        sm::ListMarkerContent::Image {
+            image,
+            from_content,
+        } => match image.as_ref() {
+            sm::StyleValue::Image {
+                paint: sm::FillPaint::Image { reference },
+                ..
+            } => Some((format!("{reference:?}"), *from_content)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let content = image_of(&markers[0].content);
+    assert!(
+        content
+            .as_ref()
+            .is_some_and(|(reference, from)| reference.contains("images/dot.png") && *from),
+        "{markers:#?}"
+    );
+    let styled = image_of(&markers[1].content);
+    assert!(
+        styled.as_ref().is_some_and(|(_, from)| !*from),
+        "{markers:#?}"
+    );
+    assert!(
+        matches!(markers[2].content, sm::ListMarkerContent::Unresolved { .. }),
+        "{markers:#?}"
     );
 }
 
@@ -17255,6 +17316,162 @@ fn a_keyframe_endpoint_with_depth_is_not_a_valid_model() {
         assert!(sm::validate(&source).is_err(), "start: {start}");
         source = saved;
     }
+}
+
+#[test]
+fn first_letter_and_first_line_rules_become_style_boxes_with_only_the_properties_that_apply() {
+    let css = r#"
+      .glyph::first-letter { font-size: 20px; color: red; padding: 2px; width: 50px; position: absolute }
+      .glyph::first-line { color: blue; margin-left: 4px }"#;
+    let host = generated_panel(&css.replace(".glyph", ".panel"));
+    let boxes = host.generated_boxes.expect("typographic boxes");
+    assert!(boxes.before.is_none() && boxes.after.is_none());
+    let Some(sm::Node::Element(letter)) = boxes.first_letter else {
+        panic!("first letter box");
+    };
+    assert_eq!(letter.tag, sm::GENERATED_FIRST_LETTER_TAG);
+    assert_eq!(letter.id, format!("{}::first-letter", host.id));
+    assert!(letter.children.is_empty());
+    assert_eq!(
+        px(style_value(&letter, sm::StyleProperty::FontSize).cloned()),
+        Some(20.)
+    );
+    assert!(style_value(&letter, sm::StyleProperty::PaddingTop).is_some());
+    // CSS Pseudo-Elements 4 §2.3.2: sizing and positioning do not apply.
+    assert!(style_value(&letter, sm::StyleProperty::Width).is_none());
+    assert!(style_value(&letter, sm::StyleProperty::Position).is_none());
+    let Some(sm::Node::Element(line)) = boxes.first_line else {
+        panic!("first line box");
+    };
+    assert_eq!(line.tag, sm::GENERATED_FIRST_LINE_TAG);
+    assert!(style_value(&line, sm::StyleProperty::Color).is_some());
+    // Box edges apply to the first letter only.
+    assert!(style_value(&line, sm::StyleProperty::MarginStart).is_none());
+    // Without a rule there is no box.
+    assert!(
+        generated_panel(".panel { color: red }")
+            .generated_boxes
+            .is_none()
+    );
+}
+
+#[test]
+fn a_text_clipped_drop_cap_keeps_its_clip_and_visibility() {
+    // Chrome 160: getComputedStyle(p, '::first-letter') reports backgroundClip `text` and
+    // the gradient fills the letter H; visibility: hidden hides it.
+    let css = ".panel::first-letter { font-size: 30px; background: linear-gradient(red, blue); \
+        -webkit-background-clip: text; color: transparent; visibility: hidden }";
+    let host = generated_panel(css);
+    let Some(sm::Node::Element(letter)) = host.generated_boxes.and_then(|boxes| boxes.first_letter)
+    else {
+        panic!("first letter box");
+    };
+    assert!(style_value(&letter, sm::StyleProperty::BackgroundClip).is_some());
+    assert!(style_value(&letter, sm::StyleProperty::Visibility).is_some());
+    assert!(style_value(&letter, sm::StyleProperty::FillLayers).is_some());
+}
+
+#[test]
+fn a_first_line_keeps_only_the_unresolved_values_that_apply_to_it() {
+    let host = generated_panel(
+        ".panel::first-line { color: env(project-color); width: env(project-width) }",
+    );
+    let Some(sm::Node::Element(line)) = host.generated_boxes.and_then(|boxes| boxes.first_line)
+    else {
+        panic!("first line box");
+    };
+    let unresolved = |name: &str, property: sm::StyleProperty| {
+        line.unresolved_style
+            .iter()
+            .any(|style| style.css_property.as_deref() == Some(name))
+            || line.style.iter().any(|declaration| {
+                declaration.property == property
+                    && matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+            })
+    };
+    assert!(unresolved("color", sm::StyleProperty::Color), "{line:#?}");
+    assert!(!unresolved("width", sm::StyleProperty::Width), "{line:#?}");
+}
+
+#[test]
+fn url_content_becomes_an_image_box_inside_the_generated_box() {
+    let css = r#".glyph::before { content: url(images/dot.png) " x" }"#;
+    let before = generated_side(css, true).expect("before box");
+    let [sm::Node::Element(image), sm::Node::Text(_)] = before.children.as_slice() else {
+        panic!("image then text: {:?}", before.children);
+    };
+    assert_eq!(image.tag, "img");
+    assert_eq!(image.id, format!("{}/image-0", before.id));
+    let Some(sm::Expr::Literal { value }) = image.props.get("src") else {
+        panic!("src: {:?}", image.props);
+    };
+    assert!(
+        value
+            .as_str()
+            .is_some_and(|src| src.ends_with("images/dot.png")),
+        "{value}"
+    );
+    assert_eq!(generated_box_text(&before), " x");
+    // A gradient is valid content the model cannot carry: the box is left out.
+    let host = generated_icon(
+        ".glyph::before { content: linear-gradient(red, blue) }",
+        390.,
+    );
+    assert!(host.generated_boxes.is_none());
+    assert!(
+        host.unresolved_style
+            .iter()
+            .any(|style| style.css_property.as_deref() == Some("content"))
+    );
+}
+
+/// The `div.panel` host of `generated_source`, after expansion.
+fn generated_panel(css: &str) -> sm::Element {
+    let expanded = expand(&generated_source(css), Some(390.)).model;
+    let sm::Node::Element(root) = &expanded.components[0].root else {
+        panic!("root");
+    };
+    root.clone()
+}
+
+#[test]
+fn first_letters_and_first_lines_exist_only_on_block_containers() {
+    // Chrome 160 enlarges the first letter of a block, a floated span and a flex item, and
+    // leaves an inline span and a flex or grid host alone.
+    let letter = ".glyph::first-letter { font-size: 30px } .glyph::first-line { color: red }";
+    let boxes = |host: &sm::Element| {
+        host.generated_boxes
+            .as_ref()
+            .map(|boxes| (boxes.first_letter.is_some(), boxes.first_line.is_some()))
+    };
+    let inline = generated_icon(letter, 390.);
+    assert_eq!(boxes(&inline), None);
+    let floated = generated_icon(&format!("{letter} .glyph {{ float: left }}"), 390.);
+    assert_eq!(boxes(&floated), Some((true, true)));
+    let item = generated_icon(&format!("{letter} .panel {{ display: flex }}"), 390.);
+    assert_eq!(boxes(&item), Some((true, true)));
+    let block = generated_icon(
+        &format!("{letter} .glyph {{ display: inline-block }}"),
+        390.,
+    );
+    assert_eq!(boxes(&block), Some((true, true)));
+    let host = letter.replace(".glyph", ".panel");
+    assert_eq!(boxes(&generated_panel(&host)), Some((true, true)));
+    for display in ["flex", "grid", "inline", "contents"] {
+        let panel = generated_panel(&format!("{host} .panel {{ display: {display} }}"));
+        assert_eq!(boxes(&panel), None, "{display}");
+    }
+    // A display the model cannot carry is reported, not guessed.
+    let unknown = generated_panel(&format!("{host} .panel {{ display: -webkit-box }}"));
+    assert_eq!(boxes(&unknown), None);
+    assert!(
+        unknown
+            .unresolved_style
+            .iter()
+            .any(|style| style.reason.contains("block container")),
+        "{:#?}",
+        unknown.unresolved_style
+    );
 }
 
 /// An inherited copy of a vector style records that it is inherited, so a drawing can leave

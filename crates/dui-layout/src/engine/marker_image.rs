@@ -6,7 +6,8 @@
 //! layout rounds it (9px for Arial at 20px, 7px at 16px); the image's bottom edge sits on
 //! the baseline; and 7px, scaled by zoom, separate it from the list item's text. An
 //! outside marker ends 7px before the item's content edge; an inside marker's image
-//! starts at it and the text follows the gap.
+//! starts at it and the text follows the gap. A `::marker` `content` image has no gap,
+//! like marker text.
 
 use super::{ListMarkerSymbol, MarkerMetrics, PreparedListMarker, positive_zoom};
 use crate::measure::{TextMeasurer, TextStyle};
@@ -20,7 +21,7 @@ const GAP: f64 = 7.0;
 /// renderer replaces with the image in the symbol's rectangle.
 pub(super) fn prepare(
     element: &sm::Element,
-    image: &sm::StyleValue,
+    (image, from_content): (&sm::StyleValue, bool),
     (style, outside): (TextStyle, bool),
     env: LayoutEnvironment,
     leading_share: Option<f64>,
@@ -44,14 +45,15 @@ pub(super) fn prepare(
         ratio: *intrinsic_ratio,
     };
     let (image_width, image_height) = concrete_size(paint, natural, metrics.content_ascent / 2.0)?;
-    if image_height > metrics.content_ascent {
-        return Err("a list marker image taller than the font's ascent is not modeled".to_owned());
-    }
-    let width = image_width + GAP * positive_zoom(env.zoom);
+    // An image taller than the font's ascent raises the line like any atomic inline box
+    // whose bottom sits on the baseline (CSS 2 §10.8.1).
+    let raise = |ascent: f64| ascent.max(image_height);
+    let gap = if from_content { 0.0 } else { GAP };
+    let width = image_width + gap * positive_zoom(env.zoom);
     let box_ascent = if outside {
-        metrics.line_ascent
+        raise(metrics.line_ascent)
     } else {
-        metrics.content_ascent
+        raise(metrics.content_ascent)
     };
     Ok(PreparedListMarker {
         owner_id: element.id.clone(),
@@ -62,10 +64,10 @@ pub(super) fn prepare(
         margin_start: if outside { -width } else { 0.0 },
         margin_end: 0.0,
         rtl: false,
-        line_height: metrics.line_height,
-        line_ascent: metrics.line_ascent,
+        line_height: metrics.line_height + raise(metrics.line_ascent) - metrics.line_ascent,
+        line_ascent: raise(metrics.line_ascent),
         line_descent: metrics.line_descent,
-        content_ascent: metrics.content_ascent,
+        content_ascent: raise(metrics.content_ascent),
         content_descent: metrics.content_descent,
         symbol: Some(ListMarkerSymbol {
             kind: "image".to_owned(),

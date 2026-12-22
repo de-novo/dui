@@ -7735,6 +7735,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Token { .. } => None,
     }
@@ -9873,6 +9874,9 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
         P::OffsetPath => "offset-path",
+        P::WrapShape => "shape-outside",
+        P::ImageCrop => "object-view-box",
+        P::BoxShape => "border-shape",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -10111,6 +10115,9 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "shape-outside" => P::WrapShape,
+        "object-view-box" => P::ImageCrop,
+        "border-shape" => P::BoxShape,
         "outline-color" => P::OutlineColor,
         "outline-style" => P::OutlineStyle,
         "outline-width" => P::OutlineWidth,
@@ -11304,6 +11311,7 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::FontVariationAxes { .. }
                     | sm::StyleValue::DashPattern { .. }
                     | sm::StyleValue::NineSlice { .. }
+                    | sm::StyleValue::ImageSlice { .. }
                     | sm::StyleValue::Reflection { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
@@ -13758,6 +13766,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Filters { .. } => "filter list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::NineSlice { .. } => "nine-slice value",
+                sm::StyleValue::ImageSlice { .. } => "image slice value",
                 sm::StyleValue::Reflection { .. } => "reflection value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
@@ -17213,6 +17222,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
@@ -17732,6 +17742,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -17878,6 +17889,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -18177,6 +18189,8 @@ fn compute_inherited_value(
                 (value.clone(), None)
             }
         }
+        // A slice holds no font-relative length.
+        sm::StyleValue::ImageSlice { .. } => (value.clone(), None),
         sm::StyleValue::BorderSpacing {
             horizontal,
             vertical,
@@ -18305,6 +18319,7 @@ fn value_compounds_on_inheritance(
         }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
+        sm::StyleValue::ImageSlice { .. } => false,
         sm::StyleValue::Reflection { .. } => {
             border_image::reflection_font_relative(value, compounds)
         }
@@ -24977,6 +24992,30 @@ mod cascade_determinism_tests {
                 "{keyword}: {fit:?}"
             );
         }
+    }
+
+    #[test]
+    fn shape_outside_winners_become_wrap_shapes_with_the_margin_box_default() {
+        let style = expanded_declaration_style(&[
+            ("shape-outside", "circle(50%)", false),
+            ("shape-margin", "10px", false),
+        ]);
+        let wrap = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::WrapShape)
+            .map(|declaration| declaration.value.clone());
+        let Some(sm::StyleValue::ClipShape { clips }) = wrap else {
+            panic!("wrap shape: {style:?}");
+        };
+        assert_eq!(
+            clips[0].reference_box,
+            Some(sm::ClipShapeReferenceBox::MarginBox)
+        );
+        assert!(
+            style
+                .iter()
+                .any(|declaration| declaration.property == sm::StyleProperty::WrapShapeMargin)
+        );
     }
 
     #[test]

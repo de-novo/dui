@@ -342,6 +342,7 @@ fn collect_style_value_attr_refs(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { resolved: None, .. } => true,

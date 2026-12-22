@@ -7,6 +7,7 @@ pub mod containing_block;
 mod depth;
 mod effects;
 mod engine;
+mod gap_cells;
 mod gaps;
 mod measure;
 mod motion;
@@ -23,6 +24,7 @@ pub use engine::{
     layout_model, layout_model_with_facts, layout_model_with_inline_containment,
     layout_model_with_units, mask_text, resolved_text_style, scrolled,
 };
+pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,

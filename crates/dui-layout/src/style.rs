@@ -712,6 +712,7 @@ pub fn value_length_px(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -841,6 +842,7 @@ fn resolve_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -1113,6 +1115,11 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::MaskLayers => "maskLayers",
             sm::StyleProperty::Filter => "filter",
             sm::StyleProperty::OffsetPath => "offsetPath",
+            sm::StyleProperty::WrapShape => "wrapShape",
+            sm::StyleProperty::ImageCrop => "imageCrop",
+            sm::StyleProperty::ImageSlice => "imageSlice",
+            sm::StyleProperty::ForegroundLayers => "foregroundLayers",
+            sm::StyleProperty::BoxShape => "boxShape",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1220,6 +1227,11 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::OutlineOffset
         // CSS Backgrounds 3 §6.5: a border image outset extends only the ink overflow.
         | sm::StyleProperty::BorderImage
+        // The cut image fills the content box it already has.
+        | sm::StyleProperty::ImageSlice
+        | sm::StyleProperty::ForegroundLayers
+        // CSS Borders 4: the shape changes what is painted, not the box.
+        | sm::StyleProperty::BoxShape
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint
@@ -1339,6 +1351,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Filter
         // CSS Motion Path 1 §2.1: an offset path is a transform.
         | sm::StyleProperty::OffsetPath
+        // CSS Shapes 1 §3: a float shape moves the lines next to the float.
+        | sm::StyleProperty::WrapShape
+        // CSS Images 5 §object-view-box: the view box is the image's natural size.
+        | sm::StyleProperty::ImageCrop
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize
