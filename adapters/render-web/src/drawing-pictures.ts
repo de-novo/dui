@@ -329,6 +329,43 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       { op: "endLayer" },
     ],
   ],
+  // Shadows (HTML Standard, canvas shadows): the shape's alpha in the shadow color,
+  // blurred and moved in the drawing's own space, under the shape.
+  ...(
+    [
+      ["sharp-offset", 0, 8, 6],
+      ["blurred", 4, 6, 6],
+      ["blurred-without-offset", 6, 0, 0],
+    ] as const
+  ).map(([name, blur, x, y]): [string, Json[]] => [
+    `shadow-${name}`,
+    [
+      fill(rect(30, 25, 100, 50), {
+        ...color("#3070e0ff"),
+        shadow: { color: "#00000080", blur, offsetX: x, offsetY: y },
+      }),
+    ],
+  ]),
+  [
+    "shadow-of-a-stroke-at-half-alpha",
+    [
+      stroke(star, { ...color("#a02020ff", 0.5), shadow: { color: "#0000ffc0", blur: 2, offsetX: 5, offsetY: 5 } }, line(6)),
+    ],
+  ],
+  [
+    "shadow-is-not-rotated",
+    [
+      { op: "transform", matrix: [0.7071, 0.7071, -0.7071, 0.7071, 100, 10] },
+      fill(rect(0, 0, 60, 40), {
+        ...color("#30a060ff"),
+        shadow: { color: "#000000a0", blur: 3, offsetX: 10, offsetY: 0 },
+      }),
+    ],
+  ],
+  [
+    "shadow-of-text",
+    [text("Shadow", 30, 70, { paint: { ...color("#202060ff"), shadow: { color: "#ff000080", blur: 2, offsetX: 3, offsetY: 3 } } })],
+  ],
   // Paths computed from paths, as the native converter paints them
   // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
   // layer with the operator that keeps or removes the overlap, and the lines of a path

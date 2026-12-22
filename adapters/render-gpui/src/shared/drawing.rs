@@ -9,7 +9,7 @@
 //! pixels transparent black. A command that this writer cannot draw is left out and named
 //! by [`issues`]; nothing is drawn in its place.
 
-use super::{SharedPainter, draw_composite, image_content};
+use super::{SharedPainter, draw_composite, draw_shadow, image_content};
 use crate::vector_image::Vector;
 use dui_core::source_model as sm;
 use dui_layout::drawing_text::TextBoxLayout;
@@ -301,8 +301,11 @@ impl<'f> Markup<'f> {
                 None => return,
             },
         };
-        if paint.shadow.is_some() {
-            self.issue("shadow", "a drawing's shadow is not drawn yet");
+        if operator.is_some() && paint.shadow.is_some() {
+            self.issue(
+                "shadow",
+                "a shadow under a masking compositing operator is not drawn",
+            );
             return;
         }
         let Some(fill) = self.paint(paint) else {
@@ -324,10 +327,20 @@ impl<'f> Markup<'f> {
             "{open}{attributes} transform=\"{}\"{blend}/>",
             matrix_text(self.state.matrix)
         );
+        let content = self.shadowed(paint, &blend, &content);
         match operator {
             Some(operator) => self.composite(operator, &content),
             None => self.clipped(&content),
         }
+    }
+
+    /// `content` with the paint's shadow under it (`draw_shadow`).
+    fn shadowed(&mut self, paint: &sm::DrawPaint, blend: &str, content: &str) -> String {
+        let Some(shadow) = &paint.shadow else {
+            return content.to_owned();
+        };
+        let id = self.id("shadow");
+        draw_shadow::shadowed(&mut self.defs, (&id, blend), shadow, self.size, content)
     }
 
     /// Replaces what the current layer holds with `source` composited onto it.
@@ -606,6 +619,7 @@ impl<'f> Markup<'f> {
             matrix_text(self.state.matrix),
             escape(text)
         );
+        let content = self.shadowed(paint, &blend, &content);
         self.clipped(&content);
     }
 
