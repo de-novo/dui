@@ -1,7 +1,7 @@
 //! Resolves a manifest and starts its capture run with a renderer and a cell cache.
 
 use super::{
-    capture_run::execute_with_locales,
+    capture_run::{CaptureRequest, execute},
     json_store::store,
     locales::{LocaleEvidence, resolve_catalogs},
     screen_assertions::apply_derived_screen_assertions,
@@ -83,7 +83,7 @@ pub(crate) fn exercise_manifest(
     let ResolvedManifest {
         path: manifest,
         mut spec,
-        locales: (locales, missing_by_locale),
+        locales,
     } = manifest;
     if matches!(
         dui_core::surface::resolve_surface_id(&spec),
@@ -155,22 +155,22 @@ pub(crate) fn exercise_manifest(
         browser_version.as_ref(),
         force,
     );
-    execute_with_locales(
-        renderer,
-        &analysis,
-        &spec,
+    let request = CaptureRequest {
+        analysis: &analysis,
+        spec: &spec,
         out,
-        &widths,
-        browser_version,
-        &locales,
-        &missing_by_locale,
-        Some(&mut cache),
-    )
+        widths: &widths,
+        locales: &locales,
+    };
+    execute(renderer, &request, browser_version, Some(&mut cache))
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::analysis::{capture_run::execute_with_locales, locales::resolve_locales};
+    use crate::analysis::{
+        capture_run::{CaptureRequest, execute},
+        locales::resolve_locales,
+    };
     use serde_json::json;
     use std::{collections::BTreeSet, fs};
 
@@ -191,16 +191,17 @@ mod tests {
             "scenarios":[{"path":"/two?view=all"},{"path":"/common"}],
             "routeLocales":{"/one":"ko", "/two":"en"}
         });
-        let (locales, missing) = resolve_locales(&spec, Some(app.path()));
-        let report = execute_with_locales(
+        let locales = resolve_locales(&spec, Some(app.path()));
+        let report = execute(
             None,
-            &json!({"facts":[],"diagnostics":[]}),
-            &spec,
-            staged.path(),
-            &BTreeSet::from([390, 1440]),
+            &CaptureRequest {
+                analysis: &json!({"facts":[],"diagnostics":[]}),
+                spec: &spec,
+                out: staged.path(),
+                widths: &BTreeSet::from([390, 1440]),
+                locales: &locales,
+            },
             None,
-            &locales,
-            &missing,
             None,
         )
         .expect("locale fixture");

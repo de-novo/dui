@@ -1,7 +1,9 @@
 //! Owns which languages a run captures: catalogs, route bindings and the audit of one screen.
 
 use crate::failure;
-use dui_core::locale::{flatten_message_keys, is_rtl_locale, missing_translation_keys};
+use dui_core::locale::{
+    flatten_message_keys, is_rtl_locale, missing_translation_keys, summarize_by_locale,
+};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -127,9 +129,90 @@ pub(super) fn resolve_catalogs(
     (configured, missing)
 }
 
+/// The languages each path of a run is captured in, and what their catalogs miss.
+pub(super) struct Languages<'a> {
+    configured: &'a [String],
+    missing_keys: &'a BTreeMap<String, Vec<String>>,
+    bindings: BTreeMap<&'a str, &'a str>,
+}
+
+impl<'a> Languages<'a> {
+    pub fn new(
+        spec: &'a Value,
+        (configured, missing_keys): &'a LocaleEvidence,
+    ) -> Result<Self, (u8, Value)> {
+        Ok(Self {
+            configured,
+            missing_keys,
+            bindings: route_locale_bindings(spec)?,
+        })
+    }
+
+    /// The only language of a path that the manifest binds to one.
+    pub fn bound(&self, path: &str) -> Option<&'a str> {
+        self.bindings
+            .get(route_without_query_or_fragment(path))
+            .copied()
+    }
+
+    /// The languages to capture a path in; `None` leaves the choice to the app.
+    pub fn of(&self, path: &str) -> Vec<Option<&'a str>> {
+        if let Some(locale) = self.bound(path) {
+            vec![Some(locale)]
+        } else if self.configured.is_empty() {
+            vec![None]
+        } else {
+            self.configured
+                .iter()
+                .map(|locale| Some(locale.as_str()))
+                .collect()
+        }
+    }
+
+    /// The report's summary by language, when the run chooses languages at all.
+    pub fn summary(&self, cells: &[Value]) -> Option<Value> {
+        (!self.configured.is_empty() || !self.bindings.is_empty())
+            .then(|| summarize_by_locale(cells, self.missing_keys))
+    }
+
+    /// What one capture shows about its language: missing keys, overflowing text, direction.
+    pub fn audit(&self, locale: &str, observation: &Value) -> Value {
+        let raw = &observation["localeAudit"];
+        let missing: BTreeSet<&str> = self
+            .missing_keys
+            .get(locale)
+            .into_iter()
+            .flatten()
+            .map(String::as_str)
+            .chain(
+                raw["runtimeMissingKeys"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str),
+            )
+            .collect();
+        let rtl_expected = is_rtl_locale(locale);
+        let document_dir = raw["documentDir"].as_str().unwrap_or("ltr");
+        let rtl_mismatch = if rtl_expected && document_dir != "rtl" {
+            json!({"expected": "rtl", "observed": document_dir})
+        } else {
+            Value::Null
+        };
+        json!({
+            "locale": locale,
+            "missingKeys": missing,
+            "overflows": raw["overflows"].as_array().cloned().unwrap_or_default(),
+            "rtlExpected": rtl_expected,
+            "documentDir": document_dir,
+            "rtlMismatch": rtl_mismatch,
+        })
+    }
+}
+
 /// A binding narrows a pathname's locale dimension. It never creates a route
 /// or adds a locale to another path's choices.
-pub(super) fn route_locale_bindings(spec: &Value) -> Result<BTreeMap<&str, &str>, (u8, Value)> {
+fn route_locale_bindings(spec: &Value) -> Result<BTreeMap<&str, &str>, (u8, Value)> {
     let mut bindings = BTreeMap::new();
     if spec["scenarios"]
         .as_array()
@@ -180,44 +263,6 @@ pub(super) fn route_locale_bindings(spec: &Value) -> Result<BTreeMap<&str, &str>
         bindings.insert(path.as_str(), locale);
     }
     Ok(bindings)
-}
-
-pub(super) fn build_locale_audit(
-    locale: &str,
-    obs: &Value,
-    missing_by_locale: &BTreeMap<String, Vec<String>>,
-) -> Value {
-    let raw = &obs["localeAudit"];
-    let mut missing: BTreeSet<String> = missing_by_locale
-        .get(locale)
-        .into_iter()
-        .flatten()
-        .cloned()
-        .collect();
-    for key in raw["runtimeMissingKeys"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(Value::as_str)
-    {
-        missing.insert(key.to_owned());
-    }
-    let overflows = raw["overflows"].as_array().cloned().unwrap_or_default();
-    let rtl_expected = is_rtl_locale(locale);
-    let document_dir = raw["documentDir"].as_str().unwrap_or("ltr");
-    let rtl_mismatch = if rtl_expected && document_dir != "rtl" {
-        json!({"expected": "rtl", "observed": document_dir})
-    } else {
-        Value::Null
-    };
-    json!({
-        "locale": locale,
-        "missingKeys": missing.into_iter().collect::<Vec<_>>(),
-        "overflows": overflows,
-        "rtlExpected": rtl_expected,
-        "documentDir": document_dir,
-        "rtlMismatch": rtl_mismatch,
-    })
 }
 
 #[cfg(test)]
