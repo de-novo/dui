@@ -2617,6 +2617,7 @@
         "wrapShape",
         "imageCrop",
         "imageSlice",
+        "foregroundLayers",
         "placementVisibility",
         "blendMode",
         "imageSampling",

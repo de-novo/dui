@@ -1631,6 +1631,69 @@ function applyFillLayers(style: CSSStyleDeclaration, value: Json, input: Require
   style.backgroundBlendMode = list.blends.join(", ") || "normal";
 }
 
+/** Whether a model node has an absolutely positioned descendant. */
+function hasAbsoluteDescendant(node: Json): boolean {
+  return (node.children ?? []).some(
+    (child: Json) =>
+      (child.style ?? []).some(
+        (declaration: Json) =>
+          declaration.property === "position" && declaration.value?.value === "absolute",
+      ) || hasAbsoluteDescendant(child),
+  );
+}
+
+/**
+ * Fill layers over the content of a box (`foregroundLayers`). The web has no such property;
+ * the reference draws them on an absolutely positioned last child that covers the border box
+ * and repeats the box's border widths, padding and corners, so each layer has the same origin
+ * and clip boxes as on the box itself. A static box becomes `position: relative` for it,
+ * unless that would move an absolutely positioned descendant, which is reported instead.
+ */
+function foregroundOverlay(
+  element: HTMLElement,
+  node: Json,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): HTMLElement | undefined {
+  const layers = values.foregroundLayers;
+  if (layers?.kind !== "fillLayers") return undefined;
+  const style = element.style;
+  if (!style.position || style.position === "static") {
+    if (hasAbsoluteDescendant(node)) {
+      unresolved.push({
+        property: "foregroundLayers",
+        text: "foreground layers",
+        reason:
+          "the reference overlay needs the box as containing block, which would move its absolutely positioned descendants",
+      });
+      return undefined;
+    }
+    style.position = "relative";
+  }
+  const overlay = document.createElement("div");
+  overlay.dataset.duiForeground = "";
+  const sides = ["Top", "Right", "Bottom", "Left"] as const;
+  for (const side of sides) {
+    const lineStyle = style.getPropertyValue(`border-${side.toLowerCase()}-style`);
+    const width =
+      !lineStyle || lineStyle === "none" || lineStyle === "hidden"
+        ? "0px"
+        : style.getPropertyValue(`border-${side.toLowerCase()}-width`) || "medium";
+    overlay.style.setProperty(side.toLowerCase(), `calc(-1 * ${width})`);
+  }
+  // `inherit` takes the box's computed edges, whichever properties set them.
+  overlay.style.borderWidth = "inherit";
+  overlay.style.padding = "inherit";
+  overlay.style.position = "absolute";
+  overlay.style.borderStyle = "solid";
+  overlay.style.borderColor = "transparent";
+  overlay.style.borderRadius = "inherit";
+  overlay.style.pointerEvents = "none";
+  applyFillLayers(overlay.style, layers, input);
+  return overlay;
+}
+
 function applyMaskLayers(
   style: CSSStyleDeclaration,
   value: Json | undefined,
@@ -3405,6 +3468,12 @@ function applyResolvedStyle(
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);
   applyImageSlice(element, values, input, unresolved);
+  // The containing block of the `foregroundLayers` overlay, when the box has one.
+  if (
+    (!style.position || style.position === "static") &&
+    element.querySelector(":scope > [data-dui-foreground]")
+  )
+    style.position = "relative";
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
@@ -4713,6 +4782,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
     applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
+    const foreground = foregroundOverlay(
+      element,
+      node,
+      computed.values,
+      input,
+      computed.unresolved,
+    );
     clearUncertainPositionStyles(element, computed.unresolved);
     if (renderedEntry.presenceUnproven) {
       clearSolidPaint(element);
@@ -4745,6 +4821,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         node.generatedBoxes?.after,
       ].filter(Boolean))
         holder.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
+    if (foreground) element.append(foreground);
     if (element instanceof HTMLSelectElement) {
       const value = evaluateExpr(node.props?.value as Json, scope);
       if (typeof value === "string" || typeof value === "number") element.value = String(value);

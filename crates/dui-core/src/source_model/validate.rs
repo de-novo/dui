@@ -4638,6 +4638,7 @@ impl FeatureScan {
                     | P::WrapShape
                     | P::ImageCrop
                     | P::ImageSlice
+                    | P::ForegroundLayers
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -5523,6 +5524,19 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        P::ForegroundLayers => {
+            return match value {
+                StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
+                    layer.mode.is_none()
+                        && layer.composite.is_none()
+                        && layer.clip != Some(super::FillBox::NoClip)
+                        && layer.origin != Some(super::FillBox::NoClip)
+                }),
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
         P::MaskLayers => {
             return match value {
                 StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
@@ -6242,6 +6256,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::WrapShape
         | P::ImageCrop
         | P::ImageSlice
+        | P::ForegroundLayers
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures

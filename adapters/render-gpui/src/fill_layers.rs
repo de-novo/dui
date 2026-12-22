@@ -14,7 +14,7 @@ use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 /// zoom, or a box under `scale()`, would keep its tiles and gradient stops at scale 1.
 pub(crate) fn scale_value(name: &str, value: &mut RValue, scale: f32, env: &RenderEnv) {
     match (name, value) {
-        ("fillLayers" | "maskLayers", RValue::FillLayers(layers)) => {
+        ("fillLayers" | "maskLayers" | "foregroundLayers", RValue::FillLayers(layers)) => {
             scale_lengths(layers, scale, env);
         }
         // Widths, outsets and slices are scaled where they are resolved; a gradient source
@@ -545,12 +545,16 @@ fn unsupported_reason(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
 }
 
 pub(crate) fn validate(value: &Value, env: &RenderEnv) -> Option<RenderIssue> {
+    unsupported_layer(value, env).map(|reason| unsupported("fillLayers", reason))
+}
+
+/// Why a layer of a fill layer list is not painted, for the first such layer.
+pub(crate) fn unsupported_layer(value: &Value, env: &RenderEnv) -> Option<&'static str> {
     value
         .get("layers")
         .and_then(Value::as_array)?
         .iter()
         .find_map(|layer| unsupported_reason(layer, env))
-        .map(|reason| unsupported("fillLayers", reason))
 }
 
 #[cfg(test)]

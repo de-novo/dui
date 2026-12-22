@@ -46,6 +46,7 @@ mod control_value;
 mod corner_shape;
 mod first_line;
 pub(crate) mod font_values;
+mod foreground;
 mod fragment_parts;
 mod gap_rule;
 mod gap_segments;
@@ -1811,6 +1812,7 @@ pub(super) fn support(
             .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
             .or_else(|| image_slice::support(values, property))
+            .or_else(|| foreground::support(values, property, env))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| font_values::support(values, property)),
     }
@@ -3717,8 +3719,11 @@ fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
                 out.insert(of.node.id.clone());
             }
             Step::Group(_, _, steps) => collect_raised(steps, out),
-            Step::Decoration(..) | Step::TableLines(..) | Step::Content(..) | Step::Outline(..) => {
-            }
+            Step::Decoration(..)
+            | Step::TableLines(..)
+            | Step::Content(..)
+            | Step::Outline(..)
+            | Step::Foreground(..) => {}
         }
     }
 }
@@ -3877,6 +3882,13 @@ impl<'a> SharedPainter<'a> {
                         self.within(clips, window, &mut |window| self.paint_outline(of, window));
                     }
                 }
+                Step::Foreground(of, clips) => {
+                    if of.opacity > 0.0 {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_foreground(of, window)
+                        });
+                    }
+                }
                 Step::Group(of, clips, steps) => {
                     if of.opacity > 0.0 {
                         self.within(clips, window, &mut |window| {
@@ -4024,22 +4036,8 @@ impl<'a> SharedPainter<'a> {
                 paint(window);
                 continue;
             }
-            // Only the ends where the box wraps are cut.
             let mask = crate::transform::local_mask(window);
-            let left = if index > 0 {
-                visible.left()
-            } else {
-                mask.left()
-            };
-            let right = if index < last {
-                visible.right()
-            } else {
-                mask.right()
-            };
-            let clip = Bounds::from_corners(
-                point(left, mask.top()),
-                point(right.max(left), mask.bottom()),
-            );
+            let clip = fragment_parts::inline_clip((index, last), visible, mask);
             with_clip(window, clip, Default::default(), paint);
         }
     }

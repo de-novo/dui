@@ -1100,6 +1100,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::WrapShape => "wrapShape",
             sm::StyleProperty::ImageCrop => "imageCrop",
             sm::StyleProperty::ImageSlice => "imageSlice",
+            sm::StyleProperty::ForegroundLayers => "foregroundLayers",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1207,6 +1208,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::BorderImage
         // The cut image fills the content box it already has.
         | sm::StyleProperty::ImageSlice
+        | sm::StyleProperty::ForegroundLayers
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint

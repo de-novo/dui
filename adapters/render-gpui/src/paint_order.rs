@@ -51,6 +51,9 @@ pub(crate) enum Step<'a> {
     /// container that holds its text.
     Raised(Painted<'a>, &'a BoxNode, Chain<'a>),
     Outline(Painted<'a>, Chain<'a>),
+    /// The fill layers painted over a box and its descendants (`foregroundLayers`), under
+    /// the clips of the box itself.
+    Foreground(Painted<'a>, Chain<'a>),
     /// Steps under the effects of one box, such as a filter, all inside the clips.
     Group(Painted<'a>, Chain<'a>, Vec<Step<'a>>),
 }
@@ -220,6 +223,34 @@ struct Entry<'a> {
     container: &'a BoxNode,
     place: Placement,
     clips: Clips<'a>,
+    /// The entry paints the foreground of its box, not the box.
+    foreground: bool,
+}
+
+/// Whether a box has fill layers painted over its content.
+fn has_foreground<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode) -> bool {
+    matches!(
+        styles
+            .style(node)
+            .and_then(|values| values.get("foregroundLayers")),
+        Some(RValue::FillLayers(_))
+    )
+}
+
+/// The foreground of the box of `entry`, layered like a positioned box without a z-index
+/// that follows the box's descendants in tree order: in the box's own stacking context if it
+/// has one.
+fn foreground<'a>(entry: &Entry<'a>) -> Entry<'a> {
+    Entry {
+        place: Placement {
+            layered: true,
+            context: false,
+            z: 0,
+            ..entry.place
+        },
+        foreground: true,
+        ..entry.clone()
+    }
 }
 
 fn entries<'a, S: Styles<'a>>(
@@ -248,6 +279,7 @@ fn entries<'a, S: Styles<'a>>(
             },
             place: placement(styles, node, items),
             clips: inside.clone(),
+            foreground: false,
         })
         .collect()
 }
@@ -268,6 +300,9 @@ fn layered<'a, S: Styles<'a>>(
         if !place.context {
             let clips = inside.inside(styles, entry.of, place, inside.of(place));
             layered(styles, entry.of, entry.container, &clips, out);
+            if has_foreground(styles, entry.of.node) {
+                out.push(foreground(&entry));
+            }
         }
     }
 }
@@ -328,6 +363,7 @@ fn order_flow<'a, S: Styles<'a>>(
         container,
         place,
         clips,
+        ..
     } = entry;
     let own = clips.of(*place);
     let inside = clips.inside(styles, *of, *place, own.clone());
@@ -367,7 +403,9 @@ fn order_flow<'a, S: Styles<'a>>(
 }
 
 fn order_entry<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<Step<'a>>) {
-    if entry.place.context {
+    if entry.foreground {
+        out.push(Step::Foreground(entry.of, entry.clips.of(entry.place)));
+    } else if entry.place.context {
         order_context(styles, entry, out);
     } else {
         order_flow(styles, entry, &[], out);
@@ -398,10 +436,14 @@ fn order_layers<'a, S: Styles<'a>>(styles: &S, entry: &Entry<'a>, out: &mut Vec<
         container,
         place,
         clips,
+        ..
     } = entry;
     let inside = clips.inside(styles, *of, *place, clips.of(*place));
     let mut entries = Vec::new();
     layered(styles, *of, container, &inside, &mut entries);
+    if has_foreground(styles, of.node) {
+        entries.push(foreground(entry));
+    }
     entries.sort_by_key(|entry| entry.place.z);
     let split = entries.partition_point(|entry| entry.place.z < 0);
     let (negative, rest) = entries.split_at(split);
@@ -422,6 +464,7 @@ pub(crate) fn order<'a, S: Styles<'a>>(styles: &S, root: &'a BoxNode) -> Vec<Ste
         container: root,
         place: placement(styles, root, false),
         clips: Clips::default(),
+        foreground: false,
     };
     order_context(styles, &entry, &mut out);
     out
@@ -435,6 +478,7 @@ pub(crate) fn order_inside<'a, S: Styles<'a>>(styles: &S, of: Painted<'a>) -> Ve
         container: of.node,
         place: placement(styles, of.node, false),
         clips: Clips::default(),
+        foreground: false,
     };
     order_layers(styles, &entry, &mut out);
     out
@@ -511,6 +555,9 @@ mod tests {
                         out.push(format!("{}:outline", of.node.id));
                     }
                 }
+                Step::Foreground(of, clips) => {
+                    out.push(format!("{}:foreground{}", of.node.id, chain(clips)));
+                }
                 Step::Group(of, clips, steps) => {
                     out.push(format!("({}{}", of.node.id, chain(clips)));
                     describe(given, steps, out);
@@ -532,6 +579,7 @@ mod tests {
             .map(|(name, value)| {
                 let value = match value {
                     Value::Number(number) => RValue::Number(number.as_f64().unwrap()),
+                    _ if name == "foregroundLayers" => RValue::FillLayers(json!({"layers": []})),
                     other => RValue::Keyword(other.as_str().unwrap().to_owned()),
                 };
                 (name.clone(), value)
@@ -636,6 +684,29 @@ mod tests {
                 ["still!", {"zIndex": 9}, []]
             ]])),
             "root under still root:text still:text auto deep up"
+        );
+    }
+
+    #[test]
+    fn a_foreground_follows_its_box_and_descendants_at_the_positioned_layer() {
+        // As an absolutely positioned last child of the box: over the text of the box and
+        // its later in-flow siblings, after the positioned boxes inside it, under a later
+        // positioned box and in a stacking context of its own box under positive z-indices.
+        assert_eq!(
+            order(json!(["root", {}, [
+                ["over", {"foregroundLayers": "layers"}, [
+                    ["text!", {}, []],
+                    ["inner", {"position": "relative"}, []]
+                ]],
+                ["after!", {}, []],
+                ["later", {"position": "relative"}, []],
+                ["own", {"position": "relative", "zIndex": 1, "foregroundLayers": "layers"}, [
+                    ["top", {"position": "relative", "zIndex": 2}, []],
+                    ["flat!", {}, []]
+                ]]
+            ]])),
+            "root over text after text:text after:text inner over:foreground later own flat \
+             flat:text own:foreground top"
         );
     }
 

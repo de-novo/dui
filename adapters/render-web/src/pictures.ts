@@ -2427,6 +2427,80 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ["0.5", 0.5],
   ] as const)
     picture("imageResolution", name, cropped({ imageResolution: resolution }));
+  // Paint over a box's content: the text, an inner positioned box and the border all lie
+  // under it; a later positioned sibling lies over it.
+  const veil = (...layers: Json[]): Json => ({ kind: "fillLayers", layers });
+  const half = { kind: "solid", color: "#0000ff80" };
+  const covered = (style: Style, later = false) => [
+    div(
+      {
+        width: "120px",
+        height: "50px",
+        paddingTop: "8px",
+        paddingEnd: "8px",
+        paddingBottom: "8px",
+        paddingStart: "8px",
+        borderWidth: "4px",
+        borderStyle: "solid",
+        borderColor: "#333333",
+        borderRadius: "10px",
+        background: "#ffe0a0",
+        fontFamily: "monospace",
+        fontSize: "10px",
+        lineHeight: "12px",
+        letterSpacing: "-0.822px",
+        ...style,
+      },
+      [
+        run("Ag Ag"),
+        div({
+          position: "relative",
+          left: "30px",
+          width: "40px",
+          height: "20px",
+          background: "#00a000",
+        }),
+      ],
+    ),
+    ...(later
+      ? [
+          div({
+            position: "relative",
+            top: "-40px",
+            left: "60px",
+            width: "40px",
+            height: "20px",
+            background: "#d00000",
+          }),
+        ]
+      : []),
+  ];
+  for (const [name, style, later] of [
+    ["none", { foregroundLayers: "none" }, false],
+    ["solid", { foregroundLayers: veil({ paint: half }) }, false],
+    [
+      "content-box",
+      {
+        foregroundLayers: veil({
+          paint: {
+            kind: "linearGradient",
+            angle: 90,
+            stops: [{ color: "#ff000080" }, { color: "#0000ff80" }],
+          },
+          origin: "contentBox",
+          clip: "paddingBox",
+        }),
+      },
+      false,
+    ],
+    [
+      "image",
+      { foregroundLayers: veil({ paint: checkerPaint, size: { kind: "contain" } }) },
+      false,
+    ],
+    ["later", { foregroundLayers: veil({ paint: half }) }, true],
+  ] as const)
+    picture("foregroundLayers", name, covered(style, later));
   // A 12x12 image cut 3 pixels in: red corners, green-then-blue edges and a yellow-then-
   // magenta middle, so stretching and tiling show which part goes where.
   const nine = png(12, 12, (x, y) => {

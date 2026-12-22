@@ -10,6 +10,7 @@
 
 use super::{Rect, frame};
 use dui_layout::BoxNode;
+use gpui::{Bounds, point};
 
 /// The axis a box breaks along.
 #[derive(Clone, Copy)]
@@ -70,6 +71,25 @@ fn part(node: &BoxNode, index: usize, axis: Axis, clone: bool) -> (BoxNode, Rect
 /// The part of an inline box on its `index`th line.
 pub(super) fn inline_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode, Rect) {
     part(node, index, Axis::Inline, clone)
+}
+
+/// The clip of the `index`th of `last + 1` parts of a sliced inline box: only the ends where
+/// the box wraps are cut, at the edges of the part that is `visible`.
+pub(super) fn inline_clip((index, last): (usize, usize), visible: Rect, mask: Rect) -> Rect {
+    let left = if index > 0 {
+        visible.left()
+    } else {
+        mask.left()
+    };
+    let right = if index < last {
+        visible.right()
+    } else {
+        mask.right()
+    };
+    Bounds::from_corners(
+        point(left, mask.top()),
+        point(right.max(left), mask.bottom()),
+    )
 }
 
 /// The part of a block box in its `index`th column.

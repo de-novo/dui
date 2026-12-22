@@ -1,4 +1,5 @@
 [English](../en/render-web.md) | 简体中文 | [한국어](../ko/render-web.md)
+> 2026-12-23：英文版新增了用覆盖子元素绘制 `foregroundLayers` 的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了把 `imageSlice` 画成 img 自身边框图像的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了把 `imageResolution` 写成 `srcset` 密度描述符的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了把 `imageCrop` 写成 `object-view-box` 的规则。本译文尚未同步。

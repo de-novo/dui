@@ -5640,6 +5640,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         // A content image's nine-part cut is native input (UIKit cap insets, Flutter
         // `centerSlice`); CSS has no property for it.
         P::ImageSlice => return None,
+        // Paint over a box's content is native input (Android `foreground`, Flutter
+        // `foregroundDecoration`); CSS has no property for it.
+        P::ForegroundLayers => return None,
         dui_core::simple_style_properties!() => return crate::simple::css_property(property),
     })
 }
