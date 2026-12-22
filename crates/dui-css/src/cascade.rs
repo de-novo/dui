@@ -24,7 +24,6 @@ mod walk;
 pub use container::condition::container_condition;
 pub use container::names::{container_name_idents, container_shorthand_parts};
 pub use diagnostics::{INVALID_CSS_DECLARATION_CODE, invalid_css_declaration_diagnostic};
-pub(crate) use ident::css_wide_keyword;
 pub use media::media_condition;
 pub use property_name::css_property;
 pub use selector::{
@@ -38,7 +37,6 @@ pub use shorthand::background::{
 pub(crate) use shorthand::border::{color_like, parse_border_parts};
 pub use shorthand::expand::expand_declaration;
 pub use shorthand::list_style::parse_list_style;
-pub(crate) use shorthand::words::css_words;
 pub use stylesheet::{
     IndependentStylesheet, parse_concatenated_file, parse_file, parse_independent_files,
 };

@@ -1,7 +1,8 @@
 //! Spacing, indentation and wrapping of text.
 
-use super::keyword::{css_wide_keyword, keyword_value};
+use super::keyword::keyword_value;
 use super::text_indent::text_indent_value;
+use crate::css_text::css_wide_keyword;
 use crate::value::length;
 use dui_core::source_model::{LengthUnit, StyleProperty as P, StyleValue as V};
 
@@ -10,7 +11,9 @@ pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
         "text-shadow" => (
             P::TextShadow,
             css_wide_keyword(raw)
-                .map(|value| V::Keyword { value })
+                .map(|keyword| V::Keyword {
+                    value: keyword.to_owned(),
+                })
                 .or_else(|| crate::evaluation::text_shadow(raw)),
         ),
         "word-spacing" => (P::WordSpacing, crate::value::word_spacing(raw)),

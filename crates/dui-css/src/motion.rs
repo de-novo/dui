@@ -74,7 +74,7 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
         return None;
     }
     let raw = raw.trim();
-    let raw = match crate::cascade::css_wide_keyword(raw) {
+    let raw = match crate::css_text::css_wide_keyword(raw) {
         // None of these properties inherits, so `unset` is `initial`.
         Some("initial" | "unset") => crate::property_values::facts(css_property)?
             .initial

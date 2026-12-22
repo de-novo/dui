@@ -1,21 +1,13 @@
 //! Keyword values and the CSS-wide keywords.
 
+use crate::css_text::css_wide_keyword;
 use dui_core::source_model::StyleValue as V;
-
-pub(super) fn css_wide_keyword(raw: &str) -> Option<String> {
-    match raw.trim().to_ascii_lowercase().as_str() {
-        "initial" => Some("initial".into()),
-        "inherit" => Some("inherit".into()),
-        "unset" => Some("unset".into()),
-        "revert" => Some("revert".into()),
-        "revert-layer" => Some("revert-layer".into()),
-        _ => None,
-    }
-}
 
 pub(super) fn keyword_value(raw: &str, values: &[(&str, &str)]) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return Some(V::Keyword { value: keyword });
+        return Some(V::Keyword {
+            value: keyword.to_owned(),
+        });
     }
     let lower = raw.trim().to_ascii_lowercase();
     values

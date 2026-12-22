@@ -1,7 +1,7 @@
 //! `text-indent`.
 
 use super::grid::numeric_or_calc_length;
-use super::keyword::css_wide_keyword;
+use crate::css_text::css_wide_keyword;
 use crate::value::length;
 use dui_core::source_model::StyleValue as V;
 
@@ -18,7 +18,9 @@ pub(super) fn length_or_calc(raw: &str) -> Option<V> {
 /// representation for the hanging or each-line line-selection modifiers.
 pub(super) fn text_indent_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let Some(parts) = crate::value::css_components(raw) else {
         return V::Unresolved {

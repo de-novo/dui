@@ -66,7 +66,7 @@ pub(crate) fn range(start: RangeEdge, end: RangeEdge) -> Option<Option<TimelineR
 }
 
 fn words(item: &str) -> Vec<String> {
-    let words = crate::animation::css_words(item).into_iter();
+    let words = crate::css_text::css_words(item).into_iter();
     words.map(|word| word.to_ascii_lowercase()).collect()
 }
 

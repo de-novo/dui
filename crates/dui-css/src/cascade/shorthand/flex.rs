@@ -1,7 +1,7 @@
 //! The parts of `flex`.
 
 use super::expansion::Expansion;
-use super::words::css_words;
+use crate::css_text::css_words;
 
 fn flex_basis_word(word: &str) -> bool {
     let css_dimension = word

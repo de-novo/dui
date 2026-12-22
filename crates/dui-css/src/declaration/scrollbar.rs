@@ -1,7 +1,8 @@
 //! `scrollbar-gutter` and `scrollbar-color`.
 
 use super::grid::split_track_list;
-use super::keyword::{css_wide_keyword, keyword_value};
+use super::keyword::keyword_value;
+use crate::css_text::css_wide_keyword;
 use crate::value::color;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
@@ -9,7 +10,9 @@ use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 /// the model keeps one canonical keyword serialization.
 pub(super) fn scrollbar_gutter_value(raw: &str) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return Some(V::Keyword { value: keyword });
+        return Some(V::Keyword {
+            value: keyword.to_owned(),
+        });
     }
     let parts = split_track_list(raw)
         .into_iter()
@@ -36,7 +39,9 @@ pub(super) fn scrollbar_gutter_value(raw: &str) -> Option<V> {
 /// converted by the shared color parser.
 pub(super) fn scrollbar_color_value(raw: &str) -> Option<V> {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return Some(V::Keyword { value: keyword });
+        return Some(V::Keyword {
+            value: keyword.to_owned(),
+        });
     }
     if raw.trim().eq_ignore_ascii_case("auto") {
         return Some(V::Keyword {

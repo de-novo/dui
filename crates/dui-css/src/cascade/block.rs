@@ -1,13 +1,13 @@
 //! The declarations of one rule block, longhands and rejected ones alike.
 
 use super::diagnostics::parse_drop_diagnostic;
-use super::ident::css_wide_keyword;
 use super::namespace::apply_default_namespace;
 use super::selector::{parse_selector, split_selector_list};
 use super::shorthand::expand::expand_declaration;
 use super::shorthand::targets::shorthand_targets;
 use super::table::{Context, WalkState};
 use super::unresolved::{raw_unresolved, unresolved_declaration};
+use crate::css_text::css_wide_keyword;
 use crate::legacy::LegacyValue;
 use crate::source::{Stylesheet, children};
 use dui_core::source_model as m;

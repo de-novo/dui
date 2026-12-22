@@ -2,7 +2,7 @@
 
 use super::expansion::Expansion;
 use super::targets::shorthand_targets;
-use super::words::css_words;
+use crate::css_text::css_words;
 use crate::declaration::declaration;
 use dui_core::source_model as m;
 use std::collections::BTreeMap;

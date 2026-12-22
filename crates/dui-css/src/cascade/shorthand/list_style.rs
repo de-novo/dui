@@ -1,6 +1,6 @@
 //! The parts of `list-style`.
 
-use super::words::css_words;
+use crate::css_text::css_words;
 
 /// Expand a list marker shorthand to its three component values, including
 /// resets for omitted components. Callers handle CSS-wide keywords first.

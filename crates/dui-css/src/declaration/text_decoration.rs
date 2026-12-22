@@ -1,7 +1,8 @@
 //! Text decoration longhands.
 
-use super::keyword::{css_wide_keyword, keyword_value};
+use super::keyword::keyword_value;
 use super::text_indent::length_or_calc;
+use crate::css_text::css_wide_keyword;
 use crate::value::color;
 use dui_core::source_model as m;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
@@ -26,7 +27,9 @@ fn font_metric_decoration_unresolved(raw: &str, keyword: &str, reason: &str) -> 
 
 pub(super) fn text_decoration_line_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let Some(parts) = crate::value::css_components(raw.trim()) else {
         return decoration_unresolved(raw, "Unsupported text-decoration-line value");
@@ -88,7 +91,9 @@ pub(super) fn text_decoration_line_value(raw: &str) -> V {
 
 pub(super) fn text_decoration_color_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     if raw.trim().eq_ignore_ascii_case("currentcolor") {
         return V::Keyword {
@@ -104,7 +109,9 @@ pub(super) fn text_decoration_color_value(raw: &str) -> V {
 
 pub(super) fn text_decoration_thickness_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let lower = raw.trim().to_ascii_lowercase();
     if lower == "auto" {
@@ -140,7 +147,9 @@ pub(super) fn text_decoration_thickness_value(raw: &str) -> V {
 
 pub(super) fn text_underline_offset_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     if raw.trim().eq_ignore_ascii_case("auto") {
         return V::Keyword {
@@ -153,7 +162,9 @@ pub(super) fn text_underline_offset_value(raw: &str) -> V {
 
 pub(super) fn text_underline_position_value(raw: &str) -> V {
     if let Some(keyword) = css_wide_keyword(raw) {
-        return V::Keyword { value: keyword };
+        return V::Keyword {
+            value: keyword.to_owned(),
+        };
     }
     let Some(parts) = crate::value::css_components(raw.trim()) else {
         return decoration_unresolved(raw, "Unsupported text-underline-position value");

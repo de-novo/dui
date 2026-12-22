@@ -188,7 +188,7 @@ pub fn standard_declaration<'n, 'v>(name: &'n str, value: &'v str) -> (&'n str, 
 fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
     use LegacyValue::{Invalid, Standard, Unsupported};
     let same = Standard(Cow::Borrowed(value));
-    if crate::cascade::css_wide_keyword(value).is_some() {
+    if crate::css_text::css_wide_keyword(value).is_some() {
         return same;
     }
     let lower = value.trim().to_ascii_lowercase();
@@ -202,7 +202,7 @@ fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
             .find(|(legacy, _)| *legacy == lower)
             .map_or(Invalid, |(_, standard)| Standard(Cow::Borrowed(*standard)))
     };
-    let words = || crate::cascade::css_words(value.trim());
+    let words = || crate::css_text::css_words(value.trim());
     match name {
         // CSS Compat and Chromium: two radii are the horizontal and the vertical axis of
         // every corner, not two pairs of corners.

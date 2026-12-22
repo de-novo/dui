@@ -1,6 +1,7 @@
 //! CSS animation-name evidence parsing. The result is data only: callers decide how
 //! conservative an unknown value must be in their cascade proof.
 
+use crate::css_text::css_words;
 use crate::syntax::is_css_ident_with_escapes;
 use std::collections::BTreeSet;
 
@@ -78,48 +79,6 @@ impl Default for SingleAnimationTiming {
 pub enum AnimationTimings {
     Items(Vec<SingleAnimationTiming>),
     Unknown,
-}
-
-pub(crate) fn css_words(raw: &str) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut start = None;
-    let mut depth = 0usize;
-    let mut quote = None;
-    let mut escaped = false;
-    for (index, c) in raw.char_indices() {
-        if escaped {
-            escaped = false;
-            continue;
-        }
-        if c == '\\' {
-            escaped = true;
-            continue;
-        }
-        if let Some(mark) = quote {
-            if c == mark {
-                quote = None;
-            }
-            continue;
-        }
-        match c {
-            '"' | '\'' => quote = Some(c),
-            '(' | '[' => depth += 1,
-            ')' | ']' => depth = depth.saturating_sub(1),
-            c if c.is_whitespace() && depth == 0 => {
-                if let Some(from) = start.take() {
-                    out.push(&raw[from..index]);
-                }
-            }
-            _ => {}
-        }
-        if !c.is_whitespace() && start.is_none() {
-            start = Some(index);
-        }
-    }
-    if let Some(from) = start {
-        out.push(&raw[from..]);
-    }
-    out
 }
 
 fn css_unescape(raw: &str) -> String {

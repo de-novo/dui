@@ -1,6 +1,6 @@
 //! The `transition-*` properties as one list (CSS Transitions 1 and 2).
 
-use crate::animation::css_words;
+use crate::css_text::css_words;
 use crate::easing::easing;
 use crate::evaluation::split_top_level;
 use crate::time::milliseconds;

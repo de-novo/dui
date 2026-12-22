@@ -1,8 +1,8 @@
 //! The model value of one longhand.
 
 use super::container::names::container_name_idents;
-use super::ident::css_wide_keyword;
 use super::unresolved::raw_unresolved;
+use crate::css_text::css_wide_keyword;
 use crate::declaration::declaration;
 use dui_core::source_model as m;
 

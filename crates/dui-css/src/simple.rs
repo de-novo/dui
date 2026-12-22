@@ -597,7 +597,7 @@ pub fn keyword_text(property: P, value: &V) -> Option<String> {
 /// model, so that no part of it is guessed.
 pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
     let raw = raw.trim();
-    let raw = match crate::cascade::css_wide_keyword(raw) {
+    let raw = match crate::css_text::css_wide_keyword(raw) {
         // None of these properties inherits, so `unset` is `initial`.
         Some("initial" | "unset") => crate::property_values::facts(css_property)?
             .initial
@@ -738,7 +738,7 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
 pub fn declaration(css_property: &str, raw: &str) -> Option<(P, V)> {
     let row = css(css_property)?;
     let raw = raw.trim();
-    let value = if let Some(keyword) = crate::cascade::css_wide_keyword(raw) {
+    let value = if let Some(keyword) = crate::css_text::css_wide_keyword(raw) {
         V::Keyword {
             value: keyword.into(),
         }
