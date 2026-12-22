@@ -1,3 +1,4 @@
+mod after_layout;
 mod anchor;
 mod atomic_baseline;
 mod balance;
@@ -48,6 +49,7 @@ mod tab_stops;
 mod table;
 mod text_fit;
 mod text_rules;
+mod text_width_basis;
 mod tightening;
 mod truncation;
 mod units;
@@ -68,7 +70,9 @@ use crate::style::{
     value_length_px,
 };
 use dui_core::source_model as sm;
-pub use scroll::{IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled};
+pub use scroll::{
+    EdgeFade, IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled,
+};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -242,6 +246,14 @@ pub struct BoxNode {
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
+    /// How far the content of this scroll container fades toward its edges
+    /// (`scrollEdgeEffect`), at its initial scroll position.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_fade: Option<EdgeFade>,
+    /// The notch cut into one of the box's edges (`edgeCutout`), which its background,
+    /// border, shadow and clip follow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_cutout: Option<crate::edge_cutout::EdgeCutout>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
     /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
     /// another child.
@@ -258,6 +270,16 @@ pub struct BoxNode {
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_indicators: Option<ScrollIndicators>,
+    /// A transform layout itself gives the box, in its border-box coordinates and under its
+    /// own `transform`: the projection of a wheel's row, the enlargement under its lens, a
+    /// depth alignment or the step of a repeated copy. [`crate::transform`] composes it into
+    /// [`BoxNode::transform`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placed_transform: Option<crate::transform::Matrix4>,
+    /// On a copy that `repeatedCopies` adds: the factors its colors and opacity are
+    /// multiplied by ([`crate::repeated_copies`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_tint: Option<crate::repeated_copies::CopyTint>,
     /// The gaps of a grid container, and of a multi-column container between columns
     /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1076,6 +1098,10 @@ struct Record {
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     truncation_position: truncation::Position,
+    /// The box is as wide as its longest line (`textWidthBasis`).
+    longest_line: bool,
+    /// The notch cut into one of the box's edges (`edgeCutout`), resolved once it is sized.
+    edge_cutout: Option<crate::edge_cutout::Spec>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -1265,6 +1291,10 @@ struct Builder<'a> {
     optical_frames_kept: BTreeSet<String>,
     /// The elements whose computed `pixelSnapping` is `round`.
     pixel_snapped: BTreeSet<String>,
+    /// The boxes whose children are rows of a wheel or under a lens ([`crate::wheel`]).
+    wheels: BTreeMap<String, crate::wheel::Wheel>,
+    /// The boxes that draw copies of their content ([`crate::repeated_copies`]).
+    replicators: BTreeMap<String, crate::repeated_copies::Replicator>,
     /// The bar slots of the elements that have one, by model id.
     slots: BTreeMap<String, slot_placement::Slot>,
     /// Containers whose own size ignores their contents, by layout node.
@@ -1709,11 +1739,29 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             features,
             variation_axes,
             variant_numeric: None,
+            synthesis: font_synthesis(style, italic),
+            palette: keyword(&style.values, sm::StyleProperty::FontPalette)
+                .filter(|palette| *palette != "normal")
+                .map(str::to_owned),
             glyphs: text_rules::glyph_shape(style, env, size),
         },
         line_height,
         white_space,
         overflow_wrap,
+    }
+}
+
+/// CSS Fonts 4 §5.3: `font-synthesis-weight: none` forbids a faked bold face, and
+/// `font-synthesis-style` `none` or `oblique-only` a faked italic one.
+fn font_synthesis(style: &ComputedStyle, italic: bool) -> crate::FontSynthesis {
+    let slant = keyword(&style.values, sm::StyleProperty::FontSynthesisStyle);
+    crate::FontSynthesis {
+        weight: keyword(&style.values, sm::StyleProperty::FontSynthesisWeight) != Some("none"),
+        style: match slant {
+            Some("none") => false,
+            Some("oblique-only") => !italic,
+            Some(_) | None => true,
+        },
     }
 }
 
@@ -2680,7 +2728,7 @@ fn list_marker_text_style(
             features: Vec::new(),
             variation_axes: Vec::new(),
             variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
-            glyphs: None,
+            ..Default::default()
         },
         line_height,
         white_space: marker_style_keyword(&font.white_space, "white-space")?,
@@ -8925,6 +8973,15 @@ impl<'a> Builder<'a> {
         if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
             self.pixel_snapped.insert(id.to_owned());
         }
+        if let Some(wheel) = crate::wheel::Wheel::of(&style.values) {
+            self.wheels.insert(id.to_owned(), wheel);
+        }
+        let font_size = specified_font_size_of(style, self.env, self.env.root_font_size);
+        if let Some(copies) =
+            crate::repeated_copies::Replicator::of(&style.values, self.env, font_size)
+        {
+            self.replicators.insert(id.to_owned(), copies);
+        }
     }
 
     /// The positioned descendants this box holds (see [`crate::containing_block`]).
@@ -9332,6 +9389,8 @@ impl<'a> Builder<'a> {
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::of(style),
+            longest_line: text_width_basis::longest_line(style),
+            edge_cutout: crate::edge_cutout::spec(style, self.env, font_size),
         });
         node
     }
@@ -9855,6 +9914,8 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
+            edge_cutout: None,
         });
         Ok(node)
     }
@@ -10579,6 +10640,8 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
+            edge_cutout: crate::edge_cutout::spec(&style, self.env, font_size),
         });
         if let Some(part) = part {
             self.table_parts.insert(u64::from(node), part);
@@ -12034,12 +12097,16 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
+            edge_fade: None,
+            edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
             popover_arrow: None,
             pixel_snapped: false,
             scroll_indicators: None,
+            placed_transform: None,
+            copy_tint: None,
             placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
@@ -12159,6 +12226,8 @@ fn absolute_box(
         decoration_area: None,
         image_view_box: record.image_view_box,
         block_fragments: Vec::new(),
+        edge_fade: None,
+        edge_cutout: None,
         contains_positioned: record.contains,
         scroll_offset: None,
         scroll_shift: None,
@@ -12166,6 +12235,8 @@ fn absolute_box(
         popover_arrow: None,
         pixel_snapped: false,
         scroll_indicators: None,
+        placed_transform: None,
+        copy_tint: None,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -12338,12 +12409,16 @@ fn absolute_box(
                         decoration_area: None,
                         image_view_box: item.image_view_box,
                         block_fragments: Vec::new(),
+                        edge_fade: None,
+                        edge_cutout: None,
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
                         popover_arrow: None,
                         pixel_snapped: false,
                         scroll_indicators: None,
+                        placed_transform: None,
+                        copy_tint: None,
                         placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
@@ -12431,6 +12506,12 @@ fn absolute_box(
         .is_ok_and(|style| style.display == Display::None);
     if not_displayed {
         hide_box_content(&mut out);
+    }
+    if record.longest_line {
+        text_width_basis::narrow(&mut out);
+    }
+    if let Some(spec) = &record.edge_cutout {
+        crate::edge_cutout::place(&mut out, spec);
     }
     out
 }
@@ -17669,7 +17750,15 @@ impl Layout {
                 }
             }
         }
-        crate::transform::apply(&mut self.tree.root, &self.transforms);
+        let mut fits = std::collections::BTreeMap::new();
+        if let Some(component) = model
+            .components
+            .iter()
+            .find(|component| component.id == self.tree.component)
+        {
+            crate::subtree_fit::Fits::of(&component.root).place(&mut self.tree.root, &mut fits);
+        }
+        crate::transform::apply(&mut self.tree.root, &self.transforms, fits);
         (self.tree, self.facts)
     }
 }
@@ -17931,6 +18020,8 @@ fn layout_pass(
         fitting_alternatives: BTreeMap::new(),
         optical_frames_kept: BTreeSet::new(),
         pixel_snapped: BTreeSet::new(),
+        wheels: BTreeMap::new(),
+        replicators: BTreeMap::new(),
         slots: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
@@ -18131,34 +18222,16 @@ fn layout_pass(
         },
         outer.is_some(),
     )?;
-    if outer.is_none() {
-        safe_area::apply(
-            &mut root_box,
-            &builder.safe_area_ignores,
-            model
-                .environment
-                .as_ref()
-                .and_then(|environment| environment.safe_area)
-                .unwrap_or_default(),
-            Size2 {
-                width: input.width,
-                height: input.height,
-            },
-        );
-    }
-    let anchors: BTreeMap<String, String> = builder
-        .records
-        .iter()
-        .filter_map(|record| Some((record.model_id.clone(), record.placement_anchor.clone()?)))
-        .collect();
-    crate::popover_arrow::apply(
+    after_layout::apply(
+        &builder,
         &mut root_box,
-        &crate::popover_arrow::Arrows {
-            wanted: &builder.popover_arrows,
-            anchors: &anchors,
+        model,
+        Size2 {
+            width: input.width,
+            height: input.height,
         },
+        outer.is_none(),
     );
-    crate::pixel_snapping::mark(&mut root_box, &builder.pixel_snapped);
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -18455,7 +18528,9 @@ mod tests {
     mod box_sizes_layout;
     mod clone_edges_layout;
     mod containment_layout;
+    mod depth_alignment_layout;
     mod edge_constraint_layout;
+    mod edge_fade_layout;
     mod first_letter_layout;
     mod fitting_alternative_layout;
     mod flexible_rows_layout;
@@ -18473,6 +18548,7 @@ mod tests {
     mod optical_insets_layout;
     mod pixel_snapping_layout;
     mod placement_layout;
+    mod repeated_copies_layout;
     mod safe_area_layout;
     mod scroll_indicators_layout;
     mod slot_placement_layout;
@@ -18482,6 +18558,7 @@ mod tests {
     mod transform_layout;
     mod units_layout;
     mod values_layout;
+    mod wheel_layout;
 
     fn test_text_style() -> TextStyle {
         TextStyle {
@@ -18495,7 +18572,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
-                glyphs: None,
+                ..Default::default()
             },
             line_height: Some(12.0),
             white_space: "normal".to_owned(),

@@ -1,9 +1,10 @@
 //! Model node readers: text content, literal props, proven image paths, drawn children and select
 //! options.
 
-use crate::{RenderEnv, eval_expr};
+use crate::eval_expr;
 use serde_json::Value;
-use std::path::PathBuf;
+#[cfg(not(target_family = "wasm"))]
+use {crate::RenderEnv, std::path::PathBuf};
 
 pub(crate) fn text_content(node: &Value) -> Result<String, String> {
     let mut out = String::new();
@@ -41,6 +42,9 @@ pub(crate) fn string_prop(node: &Value, name: &str) -> Option<String> {
     }
 }
 
+/// The image file a node names, proven to lie inside the asset folder. The browser viewer
+/// reads no files.
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
     const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
     let valid_file = |path: PathBuf| {

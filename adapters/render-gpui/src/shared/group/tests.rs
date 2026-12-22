@@ -610,7 +610,13 @@ fn groups_start_where_the_backdrop_is_bounded() {
     assert_eq!(case(isolate.clone(), blend.clone()), Some("blendMode"));
     assert_eq!(case(isolate, blur.clone()), None);
     assert_eq!(case(json!([]), blend), None);
-    assert_eq!(case(opacity, blur), Some("opacity"));
+    assert_eq!(case(opacity.clone(), blur), Some("opacity"));
+    // Opacity composited per drawing step fades each step on the GPU path, no group
+    // (Android `View.hasOverlappingRendering()` false).
+    let per_draw = json!([{"property":"opacity","value":{"kind":"number","value":0.5}},
+        {"property":"opacityCompositing","value":keyword("per-draw")}]);
+    assert_eq!(case(per_draw, json!([])), None);
+    assert_eq!(case(opacity, json!([])), Some("opacity"));
 }
 
 #[test]

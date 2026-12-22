@@ -1427,6 +1427,7 @@ impl Card {
         crate::report_layout(&mut report, &layout.tree);
         crate::glyph_smoothing::report_in_shared_window(&model, &mut report);
         context.report_unloaded_images(&env, &mut report);
+        layout.report_page_fonts(&mut report);
         let background = canvas_background(&model, &env);
         Ok(Rc::new(Frame {
             layout,
@@ -1484,6 +1485,10 @@ impl Archive {
         for card in self.other_viewports.values_mut().flatten() {
             card.images
                 .load(&card.component, &mut cache, &mut read)
+                .await;
+        }
+        if let Some(card) = self.cards.first() {
+            super::page_font_files::load(&card.metadata, &card.images.base, &mut cache, &mut read)
                 .await;
         }
     }

@@ -49,6 +49,13 @@ pub struct TextFont {
     /// has them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub glyphs: Option<GlyphShape>,
+    /// Whether a bold or slanted face may be faked where the font has none.
+    #[serde(default, skip_serializing_if = "FontSynthesis::is_allowed")]
+    pub synthesis: FontSynthesis,
+    /// CSS Fonts 4 `font-palette` of a colour font: `light`, `dark` or the `--name` of an
+    /// `@font-palette-values` rule. Absent is `normal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub palette: Option<String>,
 }
 
 /// What `glyphScaleX`, `glyphSkewX` and `fixedGlyphAdvance` do to every glyph.
@@ -91,6 +98,30 @@ impl GlyphShape {
     /// glyphs.
     pub fn advance(self, advance: f64) -> f64 {
         self.fixed_advance.unwrap_or(advance * self.scale_x)
+    }
+}
+
+/// CSS Fonts 4 `font-synthesis-weight` and `font-synthesis-style`: whether a missing bold or
+/// slanted face may be faked. Both may be by default.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FontSynthesis {
+    pub weight: bool,
+    pub style: bool,
+}
+
+impl Default for FontSynthesis {
+    fn default() -> Self {
+        Self {
+            weight: true,
+            style: true,
+        }
+    }
+}
+
+impl FontSynthesis {
+    pub fn is_allowed(&self) -> bool {
+        *self == Self::default()
     }
 }
 
@@ -499,7 +530,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
-                glyphs: None,
+                ..Default::default()
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),

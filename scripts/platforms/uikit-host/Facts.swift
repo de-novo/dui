@@ -1,0 +1,89 @@
+// What UIKit answers about one view through public API, in points.
+import UIKit
+
+func size(_ size: CGSize) -> Facts { ["width": number(size.width), "height": number(size.height)] }
+
+func rect(_ rect: CGRect) -> Facts {
+  ["x": number(rect.minX), "y": number(rect.minY), "width": number(rect.width),
+   "height": number(rect.height)]
+}
+
+func geometry(_ view: UIView) -> Facts {
+  let intrinsic = view.intrinsicContentSize
+  let insets = view.alignmentRectInsets
+  return [
+    "frame": size(view.frame.size),
+    "intrinsicContentSize": [
+      "width": intrinsic.width == UIView.noIntrinsicMetric ? nil : number(intrinsic.width),
+      "height": intrinsic.height == UIView.noIntrinsicMetric ? nil : number(intrinsic.height),
+    ].compactMapValues { $0 },
+    "alignmentRectInsets": ["top": number(insets.top), "left": number(insets.left),
+                            "bottom": number(insets.bottom), "right": number(insets.right)],
+  ]
+}
+
+func describe(_ font: UIFont) -> Facts {
+  let traits = font.fontDescriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]
+  return ["family": font.familyName, "pointSize": number(font.pointSize),
+          "weight": number((traits?[.weight] as? CGFloat) ?? 0),
+          "ascender": number(font.ascender), "descender": number(font.descender),
+          "capHeight": number(font.capHeight), "lineHeight": number(font.lineHeight)]
+}
+
+/// Parts UIKit publishes: a button's configuration, a slider's track and thumb.
+func parts(_ view: UIView) -> Facts {
+  switch view {
+  case let button as UIButton:
+    guard let configuration = button.configuration else { return [:] }
+    let insets = configuration.contentInsets
+    var facts: Facts = [
+      "contentInsets": ["top": number(insets.top), "leading": number(insets.leading),
+                        "bottom": number(insets.bottom), "trailing": number(insets.trailing)],
+      "cornerRadius": number(configuration.background.cornerRadius),
+      "cornerStyle": "\(configuration.cornerStyle)",
+    ]
+    if let label = button.titleLabel {
+      facts["titleFrame"] = rect(label.frame)
+      facts["font"] = describe(label.font)
+    }
+    return facts
+  case let slider as UISlider:
+    let track = slider.trackRect(forBounds: slider.bounds)
+    return ["trackRect": rect(track),
+            "thumbRect": rect(slider.thumbRect(forBounds: slider.bounds, trackRect: track, value: slider.value))]
+  case let field as UITextField:
+    return ["textRect": rect(field.textRect(forBounds: field.bounds)),
+            "font": field.font.map(describe) ?? [:]]
+  default:
+    return [:]
+  }
+}
+
+let colorNames: [(String, UIColor)] = [
+  ("systemBlue", .systemBlue), ("tintColor", .tintColor), ("label", .label),
+  ("secondaryLabel", .secondaryLabel), ("tertiaryLabel", .tertiaryLabel),
+  ("placeholderText", .placeholderText), ("separator", .separator),
+  ("systemBackground", .systemBackground),
+  ("secondarySystemBackground", .secondarySystemBackground), ("systemFill", .systemFill),
+  ("secondarySystemFill", .secondarySystemFill), ("tertiarySystemFill", .tertiarySystemFill),
+  ("quaternarySystemFill", .quaternarySystemFill), ("systemGray", .systemGray),
+]
+
+func colors() -> Facts {
+  var output: Facts = [:]
+  for (name, color) in colorNames {
+    var values: Facts = [:]
+    for dark in [false, true] {
+      let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+      let resolved = color.resolvedColor(with: traits).cgColor
+      if let converted = resolved.converted(
+        to: CGColorSpace(name: CGColorSpace.sRGB)!, intent: .relativeColorimetric, options: nil),
+        let components = converted.components, components.count == 4
+      {
+        values[dark ? "dark" : "light"] = hex(components.map { Int(($0 * 255).rounded()) })
+      }
+    }
+    output[name] = values
+  }
+  return output
+}

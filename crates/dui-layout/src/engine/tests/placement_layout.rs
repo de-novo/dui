@@ -1994,3 +1994,44 @@ fn boxes_against_the_viewport_ignore_a_margin_that_moved_the_root() {
     assert_eq!(at("f"), (0.0, 10.0));
     assert_eq!(at("a"), (0.0, 10.0));
 }
+
+#[test]
+fn fixed_boxes_ignore_a_margin_that_moved_a_positioned_root() {
+    // Chrome 161: a relative root moved down 30px by its child's joined top margin holds the
+    // absolute box (`top: 0` at 30), while the fixed box with `top: 10px` stays at 10.
+    let placed = |id: &str, position: &str, top: f64| {
+        styled(
+            element(id, "div", Vec::new()),
+            vec![
+                (P::Position, keyword(position)),
+                (P::Top, px(top)),
+                (P::Width, px(40.0)),
+                (P::Height, px(30.0)),
+            ],
+        )
+    };
+    let parent = styled(
+        element(
+            "t",
+            "div",
+            children(vec![
+                placed("f", "fixed", 10.0),
+                placed("a", "absolute", 0.0),
+            ]),
+        ),
+        vec![(P::MarginTop, px(30.0)), (P::Height, px(70.0))],
+    );
+    let root = styled(
+        element("root", "div", children(vec![parent])),
+        vec![(P::Position, keyword("relative")), (P::Height, px(160.0))],
+    );
+    let tree = layout_test_tree(root);
+    let at = |id: &str| {
+        let node = box_by_id(&tree, id);
+        (node.x, node.y)
+    };
+    assert_eq!(at("root"), (0.0, 30.0));
+    assert_eq!(at("t"), (0.0, 30.0));
+    assert_eq!(at("f"), (0.0, 10.0));
+    assert_eq!(at("a"), (0.0, 30.0));
+}
