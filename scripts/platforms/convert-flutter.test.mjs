@@ -391,3 +391,36 @@ test("the tick marks of a macOS slider convert with their side", () => {
   assert.deepEqual(slider("above"), { tickMarks: number(5), tickMarkSide: word("before") });
   assert.deepEqual(slider("trailing"), { tickMarks: number(5), tickMarkSide: word("after") });
 });
+
+test("Flutter wheels, magnifiers, slider marks, image scales and anchored menus follow api.flutter.dev", () => {
+  // ListWheelScrollView.diameterRatio: "A ratio between the diameter of the cylinder and the
+  // viewport's size in the main axis"; magnification is "the zoomed-in rate of the magnifier,
+  // if it is used".
+  const W = "widgets.ListWheelScrollView.";
+  assert.deepEqual(resolved("Flutter", [[W + "diameterRatio", 1.5]]), { wheelCurvature: number(1.5) });
+  assert.deepEqual(resolved("Flutter", [[W + "useMagnifier", true], [W + "magnification", 1.4]]), {
+    lensMagnification: number(1.4),
+  });
+  assert.deepEqual(resolved("Flutter", [[W + "useMagnifier", false]]), { lensMagnification: number(1) });
+  open("Flutter", [[W + "magnification", 1.4]]);
+  assert.deepEqual(resolved("Flutter", [["widgets.RawMagnifier.magnificationScale", 2]]), { lensMagnification: number(2) });
+  // Slider.divisions: "the number of discrete intervals", so its marks are one more.
+  assert.deepEqual(resolved("Flutter", [["material.Slider.divisions", 5]]), { tickMarks: number(6) });
+  open("Flutter", [["material.Slider.divisions", 0]]);
+  // RawImage.scale: "the linear scale factor for drawing this image at its intended size".
+  assert.deepEqual(resolved("Flutter", [["painting.NetworkImage.scale", 2]]), { imageResolution: number(2) });
+  // Tooltip.preferBelow, OptionsViewOpenDirection and PopupMenuPosition name the side.
+  assert.deepEqual(resolved("Flutter", [["material.Tooltip.preferBelow", false]]), { anchorPlacement: word("top") });
+  for (const [direction, side] of [["up", "top"], ["down", "bottom"], ["mostSpace", "auto"]])
+    assert.deepEqual(resolved("Flutter", [["material.Autocomplete.optionsViewOpenDirection", direction]]), {
+      anchorPlacement: word(side),
+    });
+  assert.deepEqual(resolved("Flutter", [["material.PopupMenuButton.position", "over"]]), { anchorPlacement: word("over") });
+  assert.deepEqual(resolved("Flutter", [["material.Scrollbar.scrollbarOrientation", "left"]]), {
+    scrollbarPlacement: word("left"),
+  });
+  // TextField.showCursor: "Whether to show cursor"; a hidden caret draws nothing.
+  const caret = [["material.TextField.cursorColor", RED], ["material.TextField.showCursor", false]];
+  assert.deepEqual(resolved("Flutter", caret, unordered), { caretColor: { kind: "color", value: "#00000000" } });
+  assert.deepEqual(resolved("Flutter", [["material.TextField.showCursor", true]]), {});
+});

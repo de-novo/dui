@@ -375,6 +375,8 @@ function convertValue(kind, value, unit, values, options = {}) {
     default:
       throw new Error("Unknown conversion " + kind);
   }
+  // A count the model makes from another one, such as the marks of a slider's divisions.
+  if (options.add !== undefined) value += options.add;
   // A write may bound a number to the range of its model property, as `[min, max]`.
   if (options.range && (value < options.range[0] || value > options.range[1])) return;
   if (unit === undefined) return { kind: "number", value };

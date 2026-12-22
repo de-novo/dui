@@ -8340,6 +8340,11 @@
       "kind": "signedDp"
     },
     {
+      "input": "Flutter/cupertino.CupertinoMagnifier.magnificationScale",
+      "property": "lensMagnification",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/cupertino.CupertinoNavigationBar.enableBackgroundFilterBlur",
       "property": "backdropBlur",
       "kind": "keyword",
@@ -8355,6 +8360,49 @@
           "unit": "dp"
         }
       }
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
     },
     {
       "input": "Flutter/cupertino.CupertinoPopupSurface.blurSigma",
@@ -8409,6 +8457,26 @@
             }
           },
           "partial": true
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoTextField.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
         }
       ],
       "noEffect": [
@@ -8563,6 +8631,16 @@
         false
       ],
       "derived": true
+    },
+    {
+      "input": "Flutter/material.Autocomplete.optionsViewOpenDirection",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "up": "top",
+        "down": "bottom",
+        "mostSpace": "auto"
+      }
     },
     {
       "input": "Flutter/material.Badge.isLabelVisible",
@@ -9680,6 +9758,75 @@
       }
     },
     {
+      "input": "Flutter/material.PopupMenuButton.position",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "over": "over",
+        "under": "bottom"
+      }
+    },
+    {
+      "input": "Flutter/material.PopupMenuThemeData.position",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "over": "over",
+        "under": "bottom"
+      }
+    },
+    {
+      "input": "Flutter/material.RangeSlider.divisions",
+      "property": "tickMarks",
+      "kind": "positiveInteger",
+      "add": 1,
+      "range": [
+        0,
+        1000
+      ]
+    },
+    {
+      "input": "Flutter/material.Scrollbar.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
+      }
+    },
+    {
+      "input": "Flutter/material.SelectableText.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/material.Slider.divisions",
+      "property": "tickMarks",
+      "kind": "positiveInteger",
+      "add": 1,
+      "range": [
+        0,
+        1000
+      ]
+    },
+    {
       "input": "Flutter/material.Slider.showValueIndicator",
       "writes": [
         {
@@ -9899,6 +10046,26 @@
       }
     },
     {
+      "input": "Flutter/material.TextField.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/material.ToggleButtons.borderColor",
       "writes": [
         {
@@ -9920,6 +10087,24 @@
           "constant": "solid"
         }
       ]
+    },
+    {
+      "input": "Flutter/material.Tooltip.preferBelow",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "true": "bottom",
+        "false": "top"
+      }
+    },
+    {
+      "input": "Flutter/material.TooltipThemeData.preferBelow",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "true": "bottom",
+        "false": "top"
+      }
     },
     {
       "input": "Flutter/material.VerticalDivider.endIndent",
@@ -10233,6 +10418,26 @@
       "derived": true
     },
     {
+      "input": "Flutter/painting.ExactAssetImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/painting.FileImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/painting.MemoryImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/painting.NetworkImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
       "input": "Flutter/painting.OutlinedBorder.side",
       "writes": [
         {
@@ -10506,6 +10711,74 @@
       "property": "opacity",
       "kind": "opacity",
       "factor": 0.00392156862745098
+    },
+    {
+      "input": "Flutter/rendering.RenderEditable.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
     },
     {
       "input": "Flutter/rendering.RenderSliverConstrainedCrossAxis.maxExtent",
@@ -11236,6 +11509,26 @@
       }
     },
     {
+      "input": "Flutter/widgets.EditableText.showCursor",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/widgets.FittedBox.fit",
       "property": "subtreeFit",
       "kind": "keyword",
@@ -11604,6 +11897,92 @@
       ]
     },
     {
+      "input": "Flutter/widgets.ListWheelScrollView.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.diameterRatio",
+      "property": "wheelCurvature",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.magnification",
+      "property": "lensMagnification",
+      "kind": "positive",
+      "context": [
+        {
+          "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+          "when": "missing",
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        },
+        {
+          "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+          "when": {
+            "any": [
+              false
+            ]
+          },
+          "reason": "The wheel magnifies its center row only with useMagnifier"
+        }
+      ]
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+      "writes": [
+        {
+          "property": "lensMagnification",
+          "kind": "keyword",
+          "values": {
+            "false": 1
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Flutter/widgets.MediaQueryData.boldText",
       "writes": [
         {
@@ -11858,6 +12237,16 @@
       ]
     },
     {
+      "input": "Flutter/widgets.RawAutocomplete.optionsViewOpenDirection",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "up": "top",
+        "down": "bottom",
+        "mostSpace": "auto"
+      }
+    },
+    {
       "input": "Flutter/widgets.RawImage.invertColors",
       "property": "filter",
       "kind": "keyword",
@@ -11876,6 +12265,16 @@
           "operations": []
         }
       }
+    },
+    {
+      "input": "Flutter/widgets.RawImage.scale",
+      "property": "imageResolution",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.RawMagnifier.magnificationScale",
+      "property": "lensMagnification",
+      "kind": "positive"
     },
     {
       "input": "Flutter/widgets.RawScrollbar.minThumbLength",
@@ -11932,6 +12331,17 @@
           "equal": "y"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
+      }
     },
     {
       "input": "Flutter/widgets.RawScrollbar.thickness",
@@ -12094,6 +12504,17 @@
           "constant": "none"
         }
       ]
+    },
+    {
+      "input": "Flutter/widgets.ScrollbarPainter.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
+      }
     },
     {
       "input": "Flutter/widgets.SizedBox.height",
