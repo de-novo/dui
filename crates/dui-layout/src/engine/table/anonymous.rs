@@ -280,7 +280,7 @@ impl Builder<'_> {
             position: None,
             float: None,
             transformed: false,
-            filtered: false,
+            contains: crate::containing_block::PositionedContainer::default(),
             display: None,
             break_inside: None,
             column_span: None,

@@ -224,6 +224,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
                 | P::BalancedLineCount
+                | P::WillChange
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
                 | P::TextMask
@@ -469,6 +470,8 @@ simple_styles! {
     PlacementVisibility, "placementVisibility", false, true,
         SimpleInitial::Keyword("anchor-visible"), SimpleValue::Groups { single: &["always"],
         groups: &[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]] };
+    WillChange, "willChange", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto"], groups: WILL_CHANGE };
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
@@ -652,6 +655,30 @@ simple_styles! {
     MinLines, "minLines", false, true, SimpleInitial::Number(0.0), SimpleValue::Number { min: 0.0,
         max: f64::MAX, integer: true, keywords: &[] };
 }
+
+/// The `will-change` entries that change a frame, in model order: those that make a
+/// containing block for positioned descendants or a stacking context (CSS Will Change 1
+/// §2.1). Measured in Chrome 159: every entry before `position` contains absolutely and fixed
+/// positioned boxes, `position` only absolutely positioned ones.
+pub const WILL_CHANGE: &[&[&str]] = &[
+    &["transform"],
+    &["translate"],
+    &["rotate"],
+    &["scale"],
+    &["perspective"],
+    &["transform-style"],
+    &["offset-path"],
+    &["filter"],
+    &["backdrop-filter"],
+    &["contain"],
+    &["position"],
+    &["opacity"],
+    &["isolation"],
+    &["mix-blend-mode"],
+    &["clip-path"],
+    &["mask"],
+    &["z-index"],
+];
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
     negative: true,

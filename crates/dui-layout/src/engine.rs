@@ -1,10 +1,12 @@
 mod balance;
 mod containment;
+mod fixed;
 mod intrinsic_limits;
 mod pretty;
 mod table;
 mod text_rules;
 
+use crate::containing_block::PositionedContainer;
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
 use crate::style::{
     ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, compute_style,
@@ -143,6 +145,10 @@ pub struct BoxNode {
     /// the whole box: a table without its captions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decoration_area: Option<BoxArea>,
+    /// The positioned descendants this box is the containing block of. Paint order clips and
+    /// stacks them by the same answer.
+    #[serde(default, skip_serializing_if = "PositionedContainer::is_none")]
+    pub contains_positioned: PositionedContainer,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
 }
@@ -786,9 +792,8 @@ struct Record {
     position: Option<String>,
     float: Option<String>,
     transformed: bool,
-    /// A filter other than `none` makes the box contain absolutely and fixed positioned
-    /// descendants (Filter Effects 1 §5) without moving it.
-    filtered: bool,
+    /// The positioned descendants this box is the containing block of.
+    contains: crate::containing_block::PositionedContainer,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -3832,20 +3837,9 @@ impl BoxContainment {
 }
 
 /// Whether a box with `position: static` still holds its absolutely positioned descendants
-/// (CSS Transforms 1 §transform-rendering, CSS Transforms 2 §perspective-property and
-/// CSS Containment 2 §containment-layout).
-fn holds_positioned_descendants(style: &ComputedStyle, containment: BoxContainment) -> bool {
-    use sm::StyleProperty as P;
-    containment.layout
-        || containment.paint
-        || matches!(
-            style.values.get(&P::Transform),
-            Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-        )
-        || matches!(
-            style.values.get(&P::PerspectiveDistance),
-            Some(sm::StyleValue::Length { .. })
-        )
+/// (see [`crate::containing_block`]).
+fn holds_positioned_descendants(style: &ComputedStyle) -> bool {
+    crate::containing_block::positioned_container(&style.values).absolute
 }
 
 /// CSS Text 3 §text-justify: `auto` and `inter-word` expand word separators. `none`
@@ -4273,7 +4267,7 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
         out.inset.left = value;
     }
-    if out.position == Position::Static && holds_positioned_descendants(style, containment) {
+    if out.position == Position::Static && holds_positioned_descendants(style) {
         // Insets do not move a static box.
         out.position = Position::Relative;
         out.inset = Rect::auto();
@@ -8627,7 +8621,7 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
-            filtered: crate::effects::filtered(&style.values),
+            contains: crate::containing_block::positioned_container(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9109,7 +9103,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
-            filtered: false,
+            contains: crate::containing_block::PositionedContainer::default(),
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -9800,7 +9794,7 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
-            filtered: crate::effects::filtered(&style.values),
+            contains: crate::containing_block::positioned_container(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -11095,6 +11089,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            contains_positioned: PositionedContainer::default(),
             children: Vec::new(),
         },
     );
@@ -11218,6 +11213,7 @@ fn absolute_box(
         inline_fragments: Vec::new(),
         collapsed_borders: None,
         decoration_area: None,
+        contains_positioned: record.contains,
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -11382,6 +11378,7 @@ fn absolute_box(
                         inline_fragments: Vec::new(),
                         collapsed_borders: None,
                         decoration_area: None,
+                        contains_positioned: PositionedContainer::default(),
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -14089,7 +14086,7 @@ fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<u
     while let Some(taffy) = parent {
         let parent_index = records.iter().position(|record| record.taffy == taffy)?;
         let candidate = &records[parent_index];
-        if candidate.positioned || candidate.transformed || candidate.filtered {
+        if candidate.contains.absolute {
             return Some(parent_index);
         }
         parent = candidate.parent;
@@ -14453,13 +14450,14 @@ fn percentage_containing_bases(
     root_bases: RootPercentageBases,
 ) -> Result<PercentageContainingBases, LayoutError> {
     let record = &builder.records[index];
-    if record.position.as_deref() == Some("fixed") {
+    let rehomed = fixed::rehomed(builder, record);
+    if record.position.as_deref() == Some("fixed") && !rehomed {
         return Ok(PercentageContainingBases {
             width: Some(viewport.width),
             height: Some(viewport.height),
         });
     }
-    if record.position.as_deref() == Some("absolute") {
+    if record.position.as_deref() == Some("absolute") || rehomed {
         let Some(parent_index) = absolute_containing_block_index(&builder.records, index) else {
             // Without a positioned ancestor the containing block is outside this
             // layout pass. That is the initial containing block for the primary
@@ -16659,6 +16657,7 @@ fn layout_impl(
             "component expands to no layout nodes".to_owned(),
         ));
     };
+    builder.rehome_fixed_boxes()?;
     let mut root_style = builder
         .tree
         .style(root)
@@ -17199,6 +17198,7 @@ mod tests {
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     mod box_sizes_layout;
+    mod placement_layout;
     mod table_layout;
     mod text_rules_layout;
 

@@ -16,7 +16,8 @@ mod simple;
 mod validate;
 
 pub use simple::{
-    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, layout_pending, layout_pending_style,
+    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, WILL_CHANGE, layout_pending,
+    layout_pending_style,
 };
 
 /// Returns whether a typed style value is representable for a model property.
@@ -3241,6 +3242,10 @@ pub enum StyleProperty {
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
+    /// CSS Will Change 1 will-change: the properties the author expects to change. Only the
+    /// ones whose non-initial value would make a containing block or a stacking context are
+    /// kept, because only those change what a frame shows (CSS Will Change 1 §2.1).
+    WillChange,
     /// How the element mixes with what is behind it: the CSS Compositing 2 blend modes and the
     /// Porter-Duff operators of native canvases.
     BlendMode,

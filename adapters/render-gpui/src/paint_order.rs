@@ -139,15 +139,27 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         Some("auto" | "hidden")
     );
     let effect = styles.effect(node);
+    // CSS Will Change 1 §2.1: an entry whose non-initial value makes a stacking context makes
+    // one now. `position` and `z-index` alone do not.
+    let anticipated = keyword(values, "willChange").is_some_and(|entries| {
+        entries
+            .split(' ')
+            .any(|entry| !matches!(entry, "auto" | "position" | "z-index"))
+    });
+    // Layout and paint use one answer for the boxes that hold positioned descendants
+    // (`dui_layout::containing_block`).
+    let holds = node.contains_positioned;
     let context = z.is_some()
         || matches!(position, "fixed" | "sticky")
         || translucent
         || blended
         || isolated
         || contained
+        || anticipated
         || effect.group
-        || effect.holds_fixed;
-    let holds_fixed = contained || effect.holds_fixed;
+        || effect.holds_fixed
+        || holds.fixed;
+    let holds_fixed = holds.fixed;
     let display = keyword(values, "display").unwrap_or_default();
     Placement {
         layered: positioned || context,
@@ -155,7 +167,7 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         z: z.unwrap_or(0),
         absolute: position == "absolute",
         fixed: position == "fixed",
-        holds_absolute: positioned || holds_fixed,
+        holds_absolute: holds.absolute || holds_fixed,
         holds_fixed,
         float: !item && matches!(keyword(values, "float"), Some(side) if side != "none"),
         atomic: item
@@ -512,7 +524,7 @@ mod tests {
     fn build(node: &Value, styles: &mut BTreeMap<String, Values>) -> BoxNode {
         let name = node[0].as_str().unwrap();
         let id = name.trim_end_matches('!').trim_start_matches('~');
-        let values = node[1]
+        let values: Values = node[1]
             .as_object()
             .unwrap()
             .iter()
@@ -524,12 +536,23 @@ mod tests {
                 (name.clone(), value)
             })
             .collect();
+        // Layout answers which boxes hold positioned descendants; these cases need only
+        // `position`, `filter`, `containment` and `willChange`.
+        let contains_fixed = values.contains_key("filter")
+            || keyword(&values, "containment").is_some_and(|kinds| kinds != "none")
+            || keyword(&values, "willChange") == Some("transform");
+        let contains_absolute = contains_fixed
+            || keyword(&values, "position").is_some_and(|position| position != "static");
         styles.insert(id.to_owned(), values);
         let mut out: BoxNode = serde_json::from_value(json!({
             "id": id, "kind": "element", "x": 0.0, "y": 0.0, "width": 10.0, "height": 10.0,
             "children": []
         }))
         .unwrap();
+        out.contains_positioned = dui_layout::containing_block::PositionedContainer {
+            absolute: contains_absolute,
+            fixed: contains_fixed,
+        };
         if name.ends_with('!') {
             out.text_lines = vec![dui_layout::TextLineFragment {
                 line: 0,
@@ -674,6 +697,23 @@ mod tests {
                 ]]
             ]])),
             "root (blur[root] blur fixed )"
+        );
+    }
+
+    #[test]
+    fn a_box_expecting_a_transform_keeps_fixed_descendants_under_its_clips() {
+        // The fixed box escapes the clip of `root` unless `holder` contains it.
+        let tree = |will_change| {
+            json!(["root", {"overflow": "hidden"}, [
+                ["holder", {"willChange": will_change}, [
+                    ["fixed", {"position": "fixed"}, []]
+                ]]
+            ]])
+        };
+        assert_eq!(order(tree("auto")), "root holder[root] fixed");
+        assert_eq!(
+            order(tree("transform")),
+            "root (holder[root] holder fixed )"
         );
     }
 

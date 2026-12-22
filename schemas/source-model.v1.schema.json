@@ -2606,6 +2606,7 @@
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
         "placementVisibility",
+        "willChange",
         "blendMode",
         "imageSampling",
         "imageOrientation",

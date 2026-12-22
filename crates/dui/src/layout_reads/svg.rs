@@ -1977,6 +1977,7 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            contains_positioned: Default::default(),
             text_lines: Vec::new(),
             children,
         }

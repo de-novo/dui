@@ -271,6 +271,7 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         P::PlacementVisibility,
         CssInput::Set(&[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]]),
     ),
+    row("will-change", P::WillChange, CssInput::With(will_change)),
     row(
         "mix-blend-mode",
         P::BlendMode,
@@ -743,6 +744,40 @@ fn containment(raw: &str) -> Option<V> {
     })
 }
 
+/// CSS Will Change 1 §2: `auto | <animateable-feature>#`. Entries that change no frame,
+/// such as `scroll-position`, `contents` or a property without a containing block or stacking
+/// effect, are dropped; a list left empty is `auto`.
+fn will_change(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let groups = dui_core::source_model::WILL_CHANGE;
+    let mut chosen = vec![false; groups.len()];
+    for entry in lower.split(',').map(str::trim) {
+        if entry.is_empty() || entry.contains(char::is_whitespace) {
+            return None;
+        }
+        // `auto` and the CSS-wide keywords are not list entries (CSS Will Change 1 §2).
+        if matches!(entry, "auto" | "will-change" | "none" | "all") {
+            if entry == "auto" && !lower.contains(',') {
+                return words("auto".into());
+            }
+            return None;
+        }
+        if let Some(index) = groups.iter().position(|group| group.contains(&entry)) {
+            chosen[index] = true;
+        }
+    }
+    let kept: Vec<&str> = groups
+        .iter()
+        .zip(chosen)
+        .filter_map(|(group, on)| on.then_some(group[0]))
+        .collect();
+    words(if kept.is_empty() {
+        "auto".into()
+    } else {
+        kept.join(" ")
+    })
+}
+
 /// `auto? [ none | <length> ]`: a first frame has no remembered size.
 fn contained_size(raw: &str) -> Option<V> {
     let lower = raw.to_ascii_lowercase();
@@ -969,6 +1004,26 @@ mod tests {
 
     fn value(css: &str, raw: &str) -> V {
         crate::cascade::typed_value(css, raw)
+    }
+
+    #[test]
+    fn will_change_keeps_the_entries_that_change_a_frame() {
+        for (raw, expected) in [
+            ("auto", "auto"),
+            ("transform, opacity", "transform opacity"),
+            ("Opacity,TRANSFORM", "transform opacity"),
+            ("scroll-position, contents", "auto"),
+            ("left, position", "position"),
+            ("backdrop-filter", "backdrop-filter"),
+        ] {
+            assert_eq!(value("will-change", raw), keyword(expected), "{raw}");
+        }
+        for raw in ["none", "all", "auto, transform", "transform opacity", ""] {
+            assert!(
+                matches!(value("will-change", raw), V::Unresolved { .. }),
+                "{raw}"
+            );
+        }
     }
 
     #[test]

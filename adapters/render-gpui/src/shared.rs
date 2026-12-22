@@ -1489,6 +1489,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "balancedLineCount"
         | "containedIntrinsicWidth"
         | "containedIntrinsicHeight"
+        // Layout and paint order apply the containing blocks and stacking contexts it makes.
+        | "willChange"
         | "textMask"
         | "hyphenationCharacter"
         | "lineBreakStrictness"

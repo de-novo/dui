@@ -6948,6 +6948,7 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            contains_positioned: Default::default(),
             text_lines: Vec::new(),
             children,
         }
@@ -9334,6 +9335,7 @@ mod tests {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            contains_positioned: Default::default(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,
