@@ -7358,6 +7358,7 @@ mod tests {
                 language_source: sm::LanguageSource::State,
                 font_minimums: None,
                 scrollbar: Some(environment),
+                safe_area: None,
             }),
             executed_document: None,
         }

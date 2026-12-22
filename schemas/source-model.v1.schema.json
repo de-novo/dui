@@ -489,6 +489,38 @@
         },
         "scrollbar": {
           "$ref": "#/$defs/scrollbarEnvironment"
+        },
+        "safeArea": {
+          "$ref": "#/$defs/safeAreaInsets"
+        }
+      }
+    },
+    "safeAreaInsets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "top",
+        "right",
+        "bottom",
+        "left"
+      ],
+      "description": "How far system bars, display cutouts and rounded corners reach in from each physical edge of the viewport, in CSS pixels.",
+      "properties": {
+        "top": {
+          "type": "number",
+          "minimum": 0
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0
+        },
+        "bottom": {
+          "type": "number",
+          "minimum": 0
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0
         }
       }
     },

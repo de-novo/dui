@@ -40,9 +40,19 @@ fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Va
     let environment = object(value, context)?;
     reject_unknown(
         environment,
-        &["language", "resources", "fontMinimums", "scrollbar"],
+        &[
+            "language",
+            "resources",
+            "fontMinimums",
+            "scrollbar",
+            "safeArea",
+        ],
         context,
     )?;
+    if let Some(raw) = environment.get("safeArea") {
+        dui_expand::safe_area_input(raw)
+            .map_err(|problem| invalid(format!("{context}.safeArea {problem}")))?;
+    }
     if let Some(language) = environment.get("language") {
         match language {
             Value::Null => {}
@@ -3678,6 +3688,16 @@ export default function Panel(){
             normalized(&json!({"defaultState":"missing","states":{"populated":{"slots":{"a":1}}}}))
                 .is_err()
         );
+    }
+
+    #[test]
+    fn normalization_validates_safe_area_environment_facts() {
+        let state = |safe_area: Value| {
+            normalized(&json!({"states":{"populated":{"environment":{"safeArea":safe_area}}}}))
+        };
+        assert!(state(json!({"top":47,"right":0,"bottom":34,"left":0})).is_ok());
+        assert!(state(json!({"top":-1,"right":0,"bottom":0,"left":0})).is_err());
+        assert!(state(json!({"top":1})).is_err());
     }
 
     #[test]
