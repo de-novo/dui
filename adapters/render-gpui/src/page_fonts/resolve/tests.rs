@@ -4,7 +4,8 @@ use crate::page_fonts::descriptors::FaceRanges;
 use crate::page_fonts::plan::PlannedFace;
 
 fn face(file: &str, weight: Option<&str>) -> (PageFace, Rc<FaceFile>) {
-    let file = Rc::new(FaceFile::read(&fixture(file)).expect("face"));
+    let file =
+        Rc::new(FaceFile::read(&fixture(file), crate::font_files::Origin::Download).expect("face"));
     let planned = PlannedFace {
         family: "T".to_owned(),
         ranges: FaceRanges::parse(weight, None, None, None).expect("ranges"),
