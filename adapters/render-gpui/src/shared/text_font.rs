@@ -320,6 +320,35 @@ pub(super) fn table_offset(data: &[u8], index: u32, tag: &[u8; 4]) -> Option<usi
     long(record + 8)
 }
 
+/// How far the bounding box of the first available font reaches above and below the
+/// baseline at the style's size: `yMax` and `-yMin` of the OpenType `head` table over its
+/// `unitsPerEm` (https://learn.microsoft.com/en-us/typography/opentype/spec/head).
+pub(super) fn font_bounds(
+    system: &WindowTextSystem,
+    style: &TextStyle,
+    web: bool,
+) -> Option<(f64, f64)> {
+    let run = styled_runs(system, "x", style, web).into_iter().next()?;
+    let (up, down) = with_face_data(&run.font, head_bounds)?;
+    let size = style.font.size.max(0.0);
+    Some((up * size, down * size))
+}
+
+/// `yMax` and `-yMin` of the `head` table, in ems.
+fn head_bounds(data: &[u8], index: u32) -> Option<(f64, f64)> {
+    let word = |at: usize| {
+        data.get(at..at + 2)?
+            .try_into()
+            .ok()
+            .map(u16::from_be_bytes)
+    };
+    let table = table_offset(data, index, b"head")?;
+    let units = f64::from(word(table + 18)?);
+    let y_min = f64::from(word(table + 38)?.cast_signed());
+    let y_max = f64::from(word(table + 42)?.cast_signed());
+    (units > 0.0).then(|| (y_max / units, -y_min / units))
+}
+
 /// `sTypoDescender` as a part of the typographic height (OpenType `OS/2` table).
 fn typographic_descent(data: &[u8], index: u32) -> Option<f32> {
     let short = |at: usize| {

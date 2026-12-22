@@ -34,6 +34,7 @@ mod emphasis;
 mod fill_layers;
 mod glyph_paint;
 pub mod glyph_smoothing;
+mod glyph_transform;
 mod gradient;
 mod inline_svg;
 mod nearest;

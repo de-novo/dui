@@ -45,6 +45,22 @@ pub struct TextFont {
     /// dependent measurement unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub variant_numeric: Option<String>,
+    /// The horizontal scale and lean of the glyphs (`glyphScaleX`, `glyphSkewX`). Absent draws
+    /// them as the font has them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub glyph_transform: Option<GlyphTransform>,
+}
+
+/// Glyphs stretched along the line and leaning about their baseline, as a native text
+/// system's horizontal text scale and skew set them.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlyphTransform {
+    /// The factor of the glyphs' widths and advances. 1 keeps them.
+    pub scale: f64,
+    /// The horizontal shift of the glyphs per unit of height above the baseline; positive
+    /// leans toward the end of the line. Advances do not change.
+    pub skew: f64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -146,6 +162,13 @@ pub trait TextMeasurer {
     /// draws it, its ascent and descent each rounded to whole pixels, as Chrome measures it.
     /// Measurers that cannot tell the font keep the default `None`.
     fn upright_advance(&mut self, _ch: char, _style: &TextStyle) -> Option<f64> {
+        None
+    }
+
+    /// How far the tallest glyph of the style's first font reaches above its baseline and
+    /// the lowest below it: the font's bounding box (`head` table `yMax` and `yMin`) at the
+    /// style's size. Measurers that cannot read the font keep the default `None`.
+    fn font_bounds(&mut self, _style: &TextStyle) -> Option<(f64, f64)> {
         None
     }
 }
@@ -364,6 +387,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyph_transform: None,
             },
             line_height: Some(line_height),
             white_space: "normal".to_owned(),

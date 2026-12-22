@@ -164,6 +164,10 @@ impl TextMeasurer for UprightAdvances<'_> {
     fn upright_advance(&mut self, ch: char, style: &TextStyle) -> Option<f64> {
         self.inner.upright_advance(ch, style)
     }
+
+    fn font_bounds(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        self.inner.font_bounds(style)
+    }
 }
 
 #[cfg(test)]

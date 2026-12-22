@@ -6,6 +6,7 @@ mod clone_edges;
 mod containment;
 mod fixed;
 mod float_shape;
+mod font_extent;
 mod font_size;
 mod generated_content;
 mod image_crop;
@@ -27,6 +28,7 @@ mod static_position;
 mod tab_stops;
 mod table;
 mod text_rules;
+mod text_width_basis;
 mod truncation;
 mod units;
 mod vertical_reach;
@@ -112,7 +114,8 @@ pub struct TextLineFragment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn: Option<GlyphTurn>,
     /// The horizontal scale the glyphs are drawn at about the left edge, for text squeezed
-    /// into a cell narrower than it (`combinedUprightText`). The rectangle is the squeezed one.
+    /// into a cell narrower than it (`combinedUprightText`) or stretched (`glyphScaleX`). The
+    /// rectangle is the scaled one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squeeze: Option<f64>,
     pub x: f64,
@@ -1008,6 +1011,8 @@ struct Record {
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     truncation_position: truncation::Position,
+    /// The box is as wide as its longest line (`textWidthBasis`).
+    longest_line: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -1623,6 +1628,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             features,
             variation_axes,
             variant_numeric: None,
+            glyph_transform: crate::glyph_transform::of(style),
         },
         line_height,
         white_space,
@@ -2599,6 +2605,7 @@ fn list_marker_text_style(
             features: Vec::new(),
             variation_axes: Vec::new(),
             variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
+            glyph_transform: None,
         },
         line_height,
         white_space: marker_style_keyword(&font.white_space, "white-space")?,
@@ -9000,8 +9007,14 @@ impl<'a> Builder<'a> {
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("span")));
         let mut baseline_offset_reason = None;
+        let mut font_extent_reason = None;
         if text_rules::trims_its_lines(display) {
-            let trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+            let mut trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+            trim.font_extent =
+                font_extent::of(style, &text_style, self.measurer).unwrap_or_else(|reason| {
+                    font_extent_reason = Some(reason);
+                    None
+                });
             container_strut.trim = trim
                 .with_baseline_offsets(style, self.env, font_size)
                 .unwrap_or_else(|reason| {
@@ -9076,7 +9089,10 @@ impl<'a> Builder<'a> {
             .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
         let (mut unresolved, scroll_indicator_evidence) =
             split_scrollbar_unresolved(style.unresolved.clone());
-        if let Some(reason) = baseline_offset_reason {
+        for reason in [baseline_offset_reason, font_extent_reason]
+            .into_iter()
+            .flatten()
+        {
             unresolved.push(reason.to_owned());
         }
         for reason in bidi::unresolved(&inline_tokens) {
@@ -9226,6 +9242,7 @@ impl<'a> Builder<'a> {
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::of(style),
+            longest_line: text_width_basis::longest_line(style),
         });
         node
     }
@@ -9739,6 +9756,7 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
         });
         Ok(node)
     }
@@ -10543,6 +10561,7 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
         });
         if let Some(part) = part {
             self.table_parts.insert(u64::from(node), part);
@@ -11570,7 +11589,12 @@ fn inline_text_fragments_with_indent(
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
                             turn: None,
-                            squeeze: None,
+                            squeeze: segment
+                                .style
+                                .font
+                                .glyph_transform
+                                .map(|glyphs| glyphs.scale)
+                                .filter(|scale| *scale != 1.0),
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -12287,6 +12311,9 @@ fn absolute_box(
         .is_ok_and(|style| style.display == Display::None);
     if not_displayed {
         hide_box_content(&mut out);
+    }
+    if record.longest_line {
+        text_width_basis::narrow(&mut out);
     }
     out
 }
@@ -17545,6 +17572,8 @@ fn layout_impl(
     resolve_flow: bool,
     root_sizing: RootSizing<'_>,
 ) -> Result<Layout, LayoutError> {
+    let mut scaled = crate::glyph_transform::Scaled::new(measurer);
+    let measurer: &mut dyn TextMeasurer = &mut scaled;
     let wanted = units::wants_containers(model, &input.component);
     let mut containers = units::Containers::new();
     let mut layout = layout_pass(
@@ -18315,6 +18344,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyph_transform: None,
             },
             line_height: Some(12.0),
             white_space: "normal".to_owned(),

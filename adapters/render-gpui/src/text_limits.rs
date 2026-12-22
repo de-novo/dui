@@ -36,7 +36,9 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
         }
         "bidiMode" => "text overridden against its own direction is shaped in its natural order",
-        "textWidthBasis" | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
+        "truncationTightening" => {
+            "SwiftUI `allowsTightening` and `NSParagraphStyle.allowsDefaultTighteningForTruncation` document no amount by which letters move closer"
+        }
         _ => return None,
     })
 }
@@ -48,6 +50,7 @@ mod tests {
     #[test]
     fn known_text_limits_name_their_cause() {
         assert!(reason("fontPalette").is_some_and(|text| text.contains("palette")));
+        assert!(reason("truncationTightening").is_some_and(|text| text.contains("no amount")));
         assert!(reason("bidiMode").is_some_and(|text| text.contains("overridden")));
         assert_eq!(reason("width"), None);
     }

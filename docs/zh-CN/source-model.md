@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了 `glyphScaleX`、`glyphSkewX`、`textWidthBasis`、`fontExtentPadding`、`truncationTightening` 的布局说明，以及中间截断先放尾部的规则。本译文尚未同步。
 > 2026-12-23：英文版新增不可见字符标记属性 `invisibleCharacterMarks`。本译文尚未同步。
 > 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。
 > 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。

@@ -9,6 +9,7 @@ mod effects;
 mod engine;
 mod gap_cells;
 mod gaps;
+mod glyph_transform;
 mod measure;
 mod motion;
 mod style;
@@ -27,8 +28,8 @@ pub use engine::{
 pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
-    DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
-    inline_leading_metrics, is_word_separator, measure_with_advances,
+    DeterministicTextMeasurer, FontMetrics, GlyphTransform, TextFont, TextMeasure, TextMeasurer,
+    TextStyle, inline_leading_metrics, is_word_separator, measure_with_advances,
     measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};

@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 `glyphScaleX`, `glyphSkewX`, `textWidthBasis`, `fontExtentPadding`, `truncationTightening`의 레이아웃 설명과 가운데 줄임의 꼬리 우선 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 보이지 않는 문자 표시 속성 `invisibleCharacterMarks`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 문단의 명시적 탭 위치 속성 `tabStops`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.

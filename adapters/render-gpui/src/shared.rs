@@ -560,6 +560,10 @@ impl TextMeasurer for GpuiTextMeasurer {
         (over + under > 0.0).then_some((over, under))
     }
 
+    fn font_bounds(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        text_font::font_bounds(&self.text_system, style, self.web)
+    }
+
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
         let font = text_font::first_metrics(&self.text_system, style, self.web);
         (font.ascent + font.descent > 0.0).then_some((font.ascent, font.descent))
@@ -750,6 +754,7 @@ pub fn layout_shared(
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyph_transform: None,
             },
             line_height: None,
             white_space: "normal".to_owned(),
@@ -2021,6 +2026,10 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "lastBaselineOffset"
         | "tabSize"
         | "tabStops"
+        | "glyphScaleX"
+        | "glyphSkewX"
+        | "textWidthBasis"
+        | "fontExtentPadding"
         | "maxLines"
         | "blockEllipsis"
         | "baselineSource"

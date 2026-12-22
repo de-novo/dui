@@ -744,6 +744,28 @@ fn truncation_at_the_start_or_middle_keeps_the_end_or_both_ends() {
 }
 
 #[test]
+fn middle_truncation_fits_the_tail_in_half_the_room_first() {
+    // Android TextUtils.ellipsize, TruncateAt.MIDDLE: `right = len - breakText(len, false,
+    // avail / 2); avail -= measure(right, len); left = breakText(right, true, avail)`
+    // (android.googlesource.com/platform/frameworks/base/+/refs/heads/main/core/java/
+    // android/text/TextUtils.java). In a 58px line 42px stay: the tail fits 2 glyphs
+    // (16.64px) in 21px, and the head 3 glyphs in the 25.36px left.
+    let mut node = inline_truncation_case("t", vec![text("tt", "abcdefgh")], "ellipsis");
+    node.style[1] = declaration(P::Width, px(58.0));
+    node.style
+        .push(declaration(P::TruncationPosition, keyword("middle")));
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(node)]));
+    let mut parts: Vec<_> = box_by_id(&tree, "t")
+        .text_lines
+        .iter()
+        .map(|part| (part.x, part.text.clone()))
+        .collect();
+    parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let texts: Vec<_> = parts.into_iter().map(|(_, text)| text).collect();
+    assert_eq!(texts, ["abc", "…", "gh"]);
+}
+
+#[test]
 fn start_truncation_of_mixed_runs_is_reported() {
     let bold = sm::Node::Element(element("b", "b", vec![text("bt", "efgh")]));
     let mut node = inline_truncation_case("t", vec![text("tt", "abcd"), bold], "ellipsis");
@@ -1920,4 +1942,73 @@ fn letters_are_kerned_with_the_spaces_beside_them() {
             ],
         ),
     ]);
+}
+
+/// The bounding box of Roboto Regular, Android's system font: `head` `yMax` 2163 and
+/// `yMin` -555 over 2048 units per em
+/// (https://github.com/googlefonts/roboto/raw/main/src/hinted/Roboto-Regular.ttf).
+struct RobotoBounds(MetricMeasurer);
+
+impl TextMeasurer for RobotoBounds {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.0.measure(text, style, width)
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        self.0.first_available_font_metrics(style)
+    }
+
+    fn font_bounds(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        let size = style.font.size;
+        Some((2163.0 / 2048.0 * size, 555.0 / 2048.0 * size))
+    }
+}
+
+#[test]
+fn font_extent_padding_keeps_room_for_the_font_bounding_box() {
+    // Android `includeFontPadding`: the first line reaches `FontMetrics.top` above its
+    // baseline and the last `bottom` below it
+    // (https://developer.android.com/reference/android/graphics/Paint.FontMetrics#top).
+    let layout = |padding: Option<&str>| {
+        let mut root = sized_text_root("root", "aa\nbb", 100.0);
+        root.style.extend([
+            declaration(P::FontSize, px(20.0)),
+            declaration(P::LineHeight, px(20.0)),
+            declaration(P::WhiteSpace, keyword("pre")),
+        ]);
+        if let Some(padding) = padding {
+            root.style
+                .push(declaration(P::FontExtentPadding, keyword(padding)));
+        }
+        let mut measurer = RobotoBounds(MetricMeasurer(DeterministicTextMeasurer::default()));
+        box_by_id(&layout_test_tree_with_measurer(root, &mut measurer), "root").clone()
+    };
+    let plain = layout(None);
+    assert_eq!(plain, layout(Some("none")));
+    let (top, bottom) = (2163.0 / 2048.0 * 20.0, 555.0 / 2048.0 * 20.0);
+    let node = layout(Some("font-extents"));
+    assert!(node.unresolved.is_empty(), "{node:#?}");
+    let first = node.text_lines[0].baseline - node.y;
+    let last = node.text_lines[1].baseline - node.y;
+    // 16px of ascent and 4px of descent fill the 20px line: the baseline is 16px down.
+    assert_eq!(plain.text_lines[0].baseline - plain.y, 16.0);
+    assert!((first - top).abs() < 1e-9, "{first}");
+    assert_eq!(last - first, 20.0);
+    // 4px of the last line lies below its baseline; the box keeps the font's 5.42px.
+    assert!((node.height - (last + bottom)).abs() < 1e-9, "{node:#?}");
+}
+
+#[test]
+fn font_extent_padding_without_the_font_box_is_reported() {
+    let mut root = sized_text_root("root", "aa", 100.0);
+    root.style
+        .push(declaration(P::FontExtentPadding, keyword("font-extents")));
+    let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+    let node = box_by_id(&layout_test_tree_with_measurer(root, &mut measurer), "root").clone();
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("fontExtentPadding:")),
+        "{node:#?}"
+    );
 }
