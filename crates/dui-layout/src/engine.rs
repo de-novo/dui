@@ -672,8 +672,6 @@ struct InlineToken {
     replaced: Option<ReplacedInline>,
     /// The token ends at a soft hyphen: the text and width a break after it adds.
     hyphen: Option<(std::sync::Arc<str>, f64)>,
-    /// The extra space between lines and between paragraphs of the text.
-    spacing: (f64, f64),
 }
 
 impl InlineToken {
@@ -6602,7 +6600,6 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 hyphen: (chunk_index == last_chunk)
                     .then(|| token.hyphen.clone())
                     .flatten(),
-                spacing: token.spacing,
                 tab: None,
                 segments,
                 width,
@@ -6829,9 +6826,6 @@ fn measured_token(
     }
     InlineToken {
         hyphen: None,
-        spacing: chars.first().map_or((0.0, 0.0), |part| {
-            (part.rules.line_spacing, part.rules.paragraph_spacing)
-        }),
         tab: if space && chars.len() == 1 {
             chars[0].tab.clone()
         } else {
@@ -8759,6 +8753,9 @@ impl<'a> Builder<'a> {
         if text_rules::trims_its_lines(display) {
             container_strut.trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
         }
+        // Line and paragraph spacing belong to the block, not to its first token.
+        let rules = text_rules::TextRules::of(style, self.env);
+        container_strut.spacing = (rules.line_spacing, rules.paragraph_spacing);
         let mut text_indent = style
             .values
             .get(&sm::StyleProperty::TextIndent)
@@ -9360,6 +9357,12 @@ impl<'a> Builder<'a> {
             return None;
         }
         let mut style = inherited_only(inherited);
+        // The lines of an anonymous block are the containing block's lines.
+        if let Some(spacing) = inherited.values.get(&sm::StyleProperty::LineSpacing) {
+            style
+                .values
+                .insert(sm::StyleProperty::LineSpacing, spacing.clone());
+        }
         if !first_inflow_child {
             // CSS Text 3 §8.1: without each-line only the element's first formatted
             // line is indented. A later anonymous block is not that line.
@@ -10433,6 +10436,8 @@ struct InlineStrut {
     descent: f64,
     /// The block's `text-box-trim` edges, in its first available font.
     trim: text_rules::BoxTrim,
+    /// The block's own `lineSpacing` and `paragraphSpacing`.
+    spacing: (f64, f64),
 }
 
 fn fallback_inline_strut(line_height: f64) -> InlineStrut {
@@ -10440,6 +10445,7 @@ fn fallback_inline_strut(line_height: f64) -> InlineStrut {
         ascent: line_height * 0.8,
         descent: line_height * 0.2,
         trim: text_rules::BoxTrim::default(),
+        spacing: (0.0, 0.0),
     }
 }
 
@@ -10474,6 +10480,7 @@ fn inline_strut_metrics(
         ascent,
         descent,
         trim: text_rules::BoxTrim::default(),
+        spacing: (0.0, 0.0),
     }
 }
 
@@ -10966,9 +10973,9 @@ fn layout_inline_tokens_with_indent(
             strut,
         );
     }
-    let (line_spacing, paragraph_spacing) = tokens[0].spacing;
-    text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
     if let Some(strut) = strut {
+        let (line_spacing, paragraph_spacing) = strut.spacing;
+        text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
         strut.trim.apply(&mut lines);
     }
     lines
@@ -17906,7 +17913,6 @@ mod tests {
     fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
         InlineToken {
             hyphen: None,
-            spacing: (0.0, 0.0),
             tab: None,
             segments: vec![InlineSegment {
                 item,

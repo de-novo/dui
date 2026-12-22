@@ -489,3 +489,44 @@ fn the_end_trim_shortens_the_block_but_keeps_the_line_for_its_contents() {
         "the badge keeps its place in the line"
     );
 }
+
+/// The height of a 3-line block whose content starts with `first`.
+fn spaced_height(first: sm::Node, spacing: Option<f64>, list_item: bool) -> f64 {
+    let mut block = element("block", "div", vec![first, text("rest", " bb cc")]);
+    block.style.extend([
+        declaration(P::Width, px(20.0)),
+        declaration(P::FontSize, px(10.0)),
+    ]);
+    if list_item {
+        block.style.extend([
+            declaration(P::Display, keyword("list-item")),
+            declaration(P::ListStyleType, keyword("disc")),
+            declaration(P::MarginStart, px(40.0)),
+        ]);
+    }
+    if let Some(spacing) = spacing {
+        block.style.push(declaration(P::LineSpacing, px(spacing)));
+    }
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(block)]));
+    let block = box_by_id(&tree, "block");
+    assert_eq!(
+        block.text_lines.iter().map(|line| line.line).max(),
+        Some(2),
+        "{block:?}"
+    );
+    block.height
+}
+
+#[test]
+fn line_spacing_belongs_to_the_block_whatever_its_first_content() {
+    let span = || sm::Node::Element(element("span", "span", vec![text("t", "aa")]));
+    let words = || text("t", "aa");
+    for (first, list_item) in [(span as fn() -> sm::Node, false), (words, true)] {
+        let plain = spaced_height(first(), None, list_item);
+        let spaced = spaced_height(first(), Some(5.0), list_item);
+        assert!(
+            (spaced - plain - 10.0).abs() < 0.01,
+            "{plain} {spaced} {list_item}"
+        );
+    }
+}
