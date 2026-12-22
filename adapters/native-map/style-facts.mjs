@@ -3,9 +3,9 @@
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 
 const rules = new Map();
-for (const { input, property, kind, part } of registry.entries) {
+for (const { input, property, kind, part, values } of registry.entries) {
   if (rules.has(input)) throw new Error("Duplicate style binding " + input);
-  rules.set(input, { property, kind, part });
+  rules.set(input, { property, kind, part, values });
 }
 
 function hasOnly(record, keys) {
@@ -86,9 +86,27 @@ function textShadows(kind, value, unit) {
   return { kind: "textShadows", layers };
 }
 
-function convertValue(kind, value, unit) {
+function convertValue(kind, value, unit, values) {
   if (["composeShadow", "flutterShadows", "cssShadows", "attributedShadow"].includes(kind))
     return textShadows(kind, value, unit);
+  // A closed set of platform constants or a switch. The entry lists what each one means.
+  if (kind === "keyword") {
+    const known = ["string", "boolean"].includes(typeof value) && Object.hasOwn(values, value);
+    return unit === undefined && known ? { kind, value: values[value] } : undefined;
+  }
+  // Alternating dash and gap lengths. A list of zeros has no repeatable pattern.
+  if (kind === "dashes") {
+    if (value === null || (Array.isArray(value) && value.length === 0))
+      return { kind: "keyword", value: "none" };
+    if (
+      unit !== "dp" ||
+      !Array.isArray(value) ||
+      !Array.from(value).every((n) => Number.isFinite(n) && n >= 0) ||
+      !value.some((n) => n > 0)
+    )
+      return;
+    return { kind: "dashPattern", dashes: value.map((n) => ({ value: n, unit })) };
+  }
   // Only accept a resolved RGBA tuple. Raw platform strings and packed ARGB
   // integers have different byte orders and cannot be interpreted generically.
   if (kind === "rgba") {
@@ -111,11 +129,20 @@ function convertValue(kind, value, unit) {
       if (unit === "dp" && (kind === "signedDp" || value >= 0))
         return { kind: "length", value, unit };
       return;
+    // Zero is a hairline or a platform default here, not an absent stroke.
+    case "positiveDp":
+      return unit === "dp" && value > 0 ? { kind: "length", value, unit } : undefined;
+    // Vector drawing coordinates. The model writes user units of a drawing as px.
+    case "userUnits":
+      if (unit === undefined && value >= 0) return { kind: "length", value, unit: "px" };
+      return;
     case "dimension":
     case "signedDimension":
       if (["dp", "px", "sp"].includes(unit) && (kind === "signedDimension" || value >= 0))
         return { kind: "length", value, unit };
       return;
+    case "number":
+      break;
     case "opacity":
       if (value < 0 || value > 1) return;
       break;
@@ -133,7 +160,7 @@ function convertValue(kind, value, unit) {
 
 export function convertNativeStyle({ platform, path, value, unit, from }) {
   const rule = rules.get(platform + "/" + path);
-  const converted = rule && !rule.part && convertValue(rule.kind, value, unit);
+  const converted = rule && !rule.part && convertValue(rule.kind, value, unit, rule.values);
   if (!converted)
     return {
       unresolvedStyle: {

@@ -67,6 +67,8 @@ def parse(data, file):
             location = dict(file=file, line=line, column=column, start=attr.start(), end=cursor)
             origin = dict(syntax="inline", text=attr[0].decode(), location=location)
             value = literal(raw)
+            if raw in fields[key].get("values", {}):
+                value = {"value": raw == "true" if raw in ("true", "false") else raw}
             if fields[key].get("part") in ("x", "y", "blur"):
                 # TextView.shadowDx/Dy/Radius use raw drawing coordinates.
                 # XML dimension suffixes are invalid for these float fields.

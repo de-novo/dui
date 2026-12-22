@@ -7,9 +7,37 @@
       "kind": "opacity"
     },
     {
+      "input": "Android/R.attr.antialias",
+      "property": "edgeRendering",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "crisp"
+      }
+    },
+    {
       "input": "Android/R.attr.background",
       "property": "background",
       "kind": "rgba"
+    },
+    {
+      "input": "Android/R.attr.fillAlpha",
+      "property": "fillOpacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Android/R.attr.fillColor",
+      "property": "fillPaint",
+      "kind": "rgba"
+    },
+    {
+      "input": "Android/R.attr.fillType",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "nonZero": "nonzero",
+        "evenOdd": "evenodd"
+      }
     },
     {
       "input": "Android/R.attr.layout_height",
@@ -101,6 +129,46 @@
       "part": "blur"
     },
     {
+      "input": "Android/R.attr.strokeAlpha",
+      "property": "strokeOpacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Android/R.attr.strokeColor",
+      "property": "strokePaint",
+      "kind": "rgba"
+    },
+    {
+      "input": "Android/R.attr.strokeLineCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "Android/R.attr.strokeLineJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "Android/R.attr.strokeMiterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "Android/R.attr.strokeWidth",
+      "property": "strokeWidth",
+      "kind": "userUnits"
+    },
+    {
       "input": "Android/R.attr.textColor",
       "property": "color",
       "kind": "rgba"
@@ -109,6 +177,21 @@
       "input": "Android/R.attr.textSize",
       "property": "fontSize",
       "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.trimPathEnd",
+      "property": "pathTrimEnd",
+      "kind": "opacity"
+    },
+    {
+      "input": "Android/R.attr.trimPathOffset",
+      "property": "pathTrimOffset",
+      "kind": "number"
+    },
+    {
+      "input": "Android/R.attr.trimPathStart",
+      "property": "pathTrimStart",
+      "kind": "opacity"
     },
     {
       "input": "Compose/androidx.compose.foundation.layout.SizeKt.height",
@@ -126,6 +209,113 @@
       "kind": "opacity"
     },
     {
+      "input": "Compose/androidx.compose.ui.graphics.Paint.isAntiAlias",
+      "property": "edgeRendering",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "crisp"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Paint.strokeCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "Butt": "butt",
+        "Round": "round",
+        "Square": "square"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Paint.strokeJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "Miter": "miter",
+        "Round": "round",
+        "Bevel": "bevel"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Paint.strokeMiterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.Path.fillType",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "NonZero": "nonzero",
+        "EvenOdd": "evenodd"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.fillAlpha",
+      "property": "fillOpacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.pathFillType",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "NonZero": "nonzero",
+        "EvenOdd": "evenodd"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeAlpha",
+      "property": "strokeOpacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "Butt": "butt",
+        "Round": "round",
+        "Square": "square"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "Miter": "miter",
+        "Round": "round",
+        "Bevel": "bevel"
+      }
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineMiter",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.strokeLineWidth",
+      "property": "strokeWidth",
+      "kind": "userUnits"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.trimPathEnd",
+      "property": "pathTrimEnd",
+      "kind": "opacity"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.trimPathOffset",
+      "property": "pathTrimOffset",
+      "kind": "number"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.graphics.vector.VectorPath.trimPathStart",
+      "property": "pathTrimStart",
+      "kind": "opacity"
+    },
+    {
       "input": "Compose/androidx.compose.ui.text.SpanStyle.shadow",
       "property": "textShadow",
       "kind": "composeShadow"
@@ -134,6 +324,54 @@
       "input": "Compose/androidx.compose.ui.text.TextStyle.shadow",
       "property": "textShadow",
       "kind": "composeShadow"
+    },
+    {
+      "input": "Flutter/dart:ui.Paint.isAntiAlias",
+      "property": "edgeRendering",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "crisp"
+      }
+    },
+    {
+      "input": "Flutter/dart:ui.Paint.strokeCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "Flutter/dart:ui.Paint.strokeJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "Flutter/dart:ui.Paint.strokeMiterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "Flutter/dart:ui.Paint.strokeWidth",
+      "property": "strokeWidth",
+      "kind": "positiveDp"
+    },
+    {
+      "input": "Flutter/dart:ui.Path.fillType",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "nonZero": "nonzero",
+        "evenOdd": "evenodd"
+      }
     },
     {
       "input": "Flutter/painting.TextStyle.color",
@@ -234,6 +472,15 @@
       "input": "GTK/Widget.opacity",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "Qt/Item.antialiasing",
+      "property": "edgeRendering",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "crisp"
+      }
     },
     {
       "input": "Qt/Item.height",
@@ -424,6 +671,133 @@
       "kind": "opacity"
     },
     {
+      "input": "iOS/QuartzCore.CAShapeLayer.fillColor",
+      "property": "fillPaint",
+      "kind": "rgba"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.fillRule",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "nonZero": "nonzero",
+        "evenOdd": "evenodd"
+      }
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.lineCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.lineDashPattern",
+      "property": "strokeDashArray",
+      "kind": "dashes"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.lineDashPhase",
+      "property": "strokeDashOffset",
+      "kind": "signedDp"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.lineJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.lineWidth",
+      "property": "strokeWidth",
+      "kind": "positiveDp"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.miterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.strokeColor",
+      "property": "strokePaint",
+      "kind": "rgba"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.strokeEnd",
+      "property": "pathTrimEnd",
+      "kind": "opacity"
+    },
+    {
+      "input": "iOS/QuartzCore.CAShapeLayer.strokeStart",
+      "property": "pathTrimStart",
+      "kind": "opacity"
+    },
+    {
+      "input": "iOS/SwiftUICore.FillStyle.isAntialiased",
+      "property": "edgeRendering",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "crisp"
+      }
+    },
+    {
+      "input": "iOS/SwiftUICore.FillStyle.isEOFilled",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "true": "evenodd",
+        "false": "nonzero"
+      }
+    },
+    {
+      "input": "iOS/SwiftUICore.StrokeStyle.dash",
+      "property": "strokeDashArray",
+      "kind": "dashes"
+    },
+    {
+      "input": "iOS/SwiftUICore.StrokeStyle.dashPhase",
+      "property": "strokeDashOffset",
+      "kind": "signedDp"
+    },
+    {
+      "input": "iOS/SwiftUICore.StrokeStyle.lineCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "iOS/SwiftUICore.StrokeStyle.lineJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "iOS/SwiftUICore.StrokeStyle.lineWidth",
+      "property": "strokeWidth",
+      "kind": "positiveDp"
+    },
+    {
+      "input": "iOS/SwiftUICore.StrokeStyle.miterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
       "input": "iOS/SwiftUICore.View.opacity(_:)",
       "property": "opacity",
       "kind": "opacity"
@@ -432,6 +806,45 @@
       "input": "iOS/UIKit.NSAttributedString.Key.shadow",
       "property": "textShadow",
       "kind": "attributedShadow"
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.lineCapStyle",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.lineJoinStyle",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.lineWidth",
+      "property": "strokeWidth",
+      "kind": "positiveDp"
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.miterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "iOS/UIKit.UIBezierPath.usesEvenOddFillRule",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "true": "evenodd",
+        "false": "nonzero"
+      }
     },
     {
       "input": "iOS/UIKit.UILabel.shadowColor",
@@ -454,6 +867,133 @@
       "input": "macOS/AppKit.NSView.alphaValue",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.fillColor",
+      "property": "fillPaint",
+      "kind": "rgba"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.fillRule",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "nonZero": "nonzero",
+        "evenOdd": "evenodd"
+      }
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.lineCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.lineDashPattern",
+      "property": "strokeDashArray",
+      "kind": "dashes"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.lineDashPhase",
+      "property": "strokeDashOffset",
+      "kind": "signedDp"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.lineJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.lineWidth",
+      "property": "strokeWidth",
+      "kind": "positiveDp"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.miterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.strokeColor",
+      "property": "strokePaint",
+      "kind": "rgba"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.strokeEnd",
+      "property": "pathTrimEnd",
+      "kind": "opacity"
+    },
+    {
+      "input": "macOS/QuartzCore.CAShapeLayer.strokeStart",
+      "property": "pathTrimStart",
+      "kind": "opacity"
+    },
+    {
+      "input": "macOS/SwiftUICore.FillStyle.isAntialiased",
+      "property": "edgeRendering",
+      "kind": "keyword",
+      "values": {
+        "true": "auto",
+        "false": "crisp"
+      }
+    },
+    {
+      "input": "macOS/SwiftUICore.FillStyle.isEOFilled",
+      "property": "fillRule",
+      "kind": "keyword",
+      "values": {
+        "true": "evenodd",
+        "false": "nonzero"
+      }
+    },
+    {
+      "input": "macOS/SwiftUICore.StrokeStyle.dash",
+      "property": "strokeDashArray",
+      "kind": "dashes"
+    },
+    {
+      "input": "macOS/SwiftUICore.StrokeStyle.dashPhase",
+      "property": "strokeDashOffset",
+      "kind": "signedDp"
+    },
+    {
+      "input": "macOS/SwiftUICore.StrokeStyle.lineCap",
+      "property": "strokeLineCap",
+      "kind": "keyword",
+      "values": {
+        "butt": "butt",
+        "round": "round",
+        "square": "square"
+      }
+    },
+    {
+      "input": "macOS/SwiftUICore.StrokeStyle.lineJoin",
+      "property": "strokeLineJoin",
+      "kind": "keyword",
+      "values": {
+        "miter": "miter",
+        "round": "round",
+        "bevel": "bevel"
+      }
+    },
+    {
+      "input": "macOS/SwiftUICore.StrokeStyle.lineWidth",
+      "property": "strokeWidth",
+      "kind": "positiveDp"
+    },
+    {
+      "input": "macOS/SwiftUICore.StrokeStyle.miterLimit",
+      "property": "strokeMiterlimit",
+      "kind": "nonnegative"
     },
     {
       "input": "macOS/SwiftUICore.View.opacity(_:)",

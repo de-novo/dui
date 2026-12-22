@@ -56,7 +56,7 @@ function layer(unit) {
 }
 test("every binding produces a schema-valid declaration for a model concept", () => {
   assert(matrix.inputConverters.entries.includes("rules/input/native.v1.json"));
-  for (const { input, kind, property } of registry.entries) {
+  for (const { input, kind, property, values } of registry.entries) {
     assert(matrix.modelProperties.some((row) => row.property === property));
     if (Object.hasOwn(shadowGroups, kind)) {
       const group = shadowGroups[kind];
@@ -81,7 +81,23 @@ test("every binding produces a schema-valid declaration for a model concept", ()
       });
       continue;
     }
-    const length = ["dimension", "signedDimension", "dp", "signedDp"].includes(kind);
+    if (kind === "keyword" || kind === "dashes") {
+      const cases = values
+        ? Object.entries(values).map(([name, value]) => [
+            name === "true" || (name !== "false" && name),
+            { kind, value },
+          ])
+        : [[[0.5], { kind: "dashPattern", dashes: [{ value: 0.5, unit: "dp" }] }]];
+      for (const [raw, value] of cases) {
+        assert.deepEqual(
+          convertElement([fact(input, raw, values ? undefined : "dp")]),
+          { style: [{ property, from, value }], unresolvedStyle: [] },
+          input,
+        );
+      }
+      continue;
+    }
+    const length = ["dimension", "signedDimension", "dp", "signedDp", "positiveDp"].includes(kind);
     const { style, unresolvedStyle } = convertElement([
       fact(input, kind === "rgba" ? [0, 1, 254, 255] : 0.5, length ? "dp" : undefined),
     ]);
@@ -92,8 +108,8 @@ test("every binding produces a schema-valid declaration for a model concept", ()
         {
           property,
           from,
-          value: length
-            ? { kind: "length", unit: "dp", value: 0.5 }
+          value: length || kind === "userUnits"
+            ? { kind: "length", unit: length ? "dp" : "px", value: 0.5 }
             : kind === "rgba"
               ? { kind: "color", value: "#0001feff" }
               : { kind: "number", value: 0.5 },
@@ -254,6 +270,76 @@ test("Flutter word spacing accepts signed logical pixels and keeps unknown units
     { property: "wordSpacing", value: { kind: "length", unit: "dp", value: -2 }, from },
   ]);
   assert.equal(result.unresolvedStyle.length, 1);
+});
+
+test("vector paint inputs convert platform constants, switches, dashes and drawing units", () => {
+  const result = convertElement([
+    fact("Android/R.attr.fillType", "evenOdd"),
+    fact("Compose/androidx.compose.ui.graphics.vector.VectorPath.pathFillType", "NonZero"),
+    fact("iOS/SwiftUICore.FillStyle.isEOFilled", true),
+    fact("Flutter/dart:ui.Paint.isAntiAlias", false),
+    fact("Android/R.attr.strokeWidth", 1.5),
+    fact("Flutter/dart:ui.Paint.strokeWidth", 2, "dp"),
+    fact("Android/R.attr.trimPathStart", 0.25),
+    fact("macOS/QuartzCore.CAShapeLayer.strokeEnd", 1),
+    fact("Android/R.attr.trimPathOffset", -0.5),
+    fact("iOS/QuartzCore.CAShapeLayer.lineDashPattern", [4, 0], "dp"),
+    fact("iOS/QuartzCore.CAShapeLayer.lineDashPattern", null),
+  ]);
+  assert.deepEqual(result.unresolvedStyle, []);
+  assert.deepEqual(
+    result.style.map(({ property, value }) => [property, value.dashes ?? value.value]),
+    [
+      ["fillRule", "evenodd"],
+      ["fillRule", "nonzero"],
+      ["fillRule", "evenodd"],
+      ["edgeRendering", "crisp"],
+      ["strokeWidth", 1.5],
+      ["strokeWidth", 2],
+      ["pathTrimStart", 0.25],
+      ["pathTrimEnd", 1],
+      ["pathTrimOffset", -0.5],
+      ["strokeDashArray", [{ value: 4, unit: "dp" }, { value: 0, unit: "dp" }]],
+      ["strokeDashArray", "none"],
+    ],
+  );
+  assert.deepEqual(
+    result.style.slice(4, 6).map(({ value }) => value.unit),
+    ["px", "dp"],
+  );
+  const bad = [
+    fact("Android/R.attr.fillType", "toString"),
+    fact("Android/R.attr.fillType", "evenodd"),
+    fact("Android/R.attr.strokeWidth", 1.5, "dp"),
+    fact("Flutter/dart:ui.Paint.strokeWidth", 0, "dp"),
+    fact("Android/R.attr.trimPathEnd", 1.5),
+    fact("iOS/QuartzCore.CAShapeLayer.lineDashPattern", [0, 0], "dp"),
+    fact("iOS/SwiftUICore.FillStyle.isEOFilled", 1),
+  ];
+  const unresolved = convertElement(bad);
+  assert.deepEqual(unresolved.style, []);
+  assert.equal(unresolved.unresolvedStyle.length, bad.length);
+});
+
+test("Android vector drawables read fill rules, switches and path numbers", () => {
+  const xml = `<vector xmlns:a="http://schemas.android.com/apk/res/android">
+ <path a:fillType="evenOdd" a:strokeLineCap="round" a:strokeWidth="2" a:trimPathEnd="0.5"
+   a:fillColor="#102030" a:strokeLineJoin="@string/join"/>
+ <bitmap a:antialias="false"/>
+</vector>`;
+  const [, path, bitmap] = androidLayout("res/drawable/check.xml", xml);
+  assert.deepEqual(
+    path.style.map(({ property, value }) => [property, value.value]),
+    [
+      ["fillRule", "evenodd"],
+      ["strokeLineCap", "round"],
+      ["strokeWidth", 2],
+      ["pathTrimEnd", 0.5],
+      ["fillPaint", "#102030ff"],
+    ],
+  );
+  assert.equal(path.unresolvedStyle[0].text, 'a:strokeLineJoin="@string/join"');
+  assert.deepEqual(bitmap.style[0].value, { kind: "keyword", value: "crisp" });
 });
 
 test("unsupported semantics, units and expressions stay unresolved with provenance", () => {

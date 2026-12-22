@@ -28,6 +28,8 @@ Android 命令读取 UTF-8 布局 XML，保留层级、未匹配属性及原文�
 
 模型将 CSS `word-spacing` 和 Flutter `painting.TextStyle.wordSpacing` 映射到 `wordSpacing`。Web 输入支持 `normal` 和带符号的长度，百分比保留为未解析值。Flutter 离线转换要求明确指定 `dp` 单位。GPUI 在处理空白后，测量行宽和定位字形时都对分词符应用间距。
 
+矢量绘制输入同样只接受已解析的值。Android 矢量图和 Compose `VectorPath` 的描边宽度是不带单位的视口坐标，模型将其存为图形的用户单位。Flutter、Core Animation 和 SwiftUI 的描边宽度要求 `dp` 且必须为正数，因为在这些平台上 0 表示最细的线或平台默认值。`evenOdd`、`Round` 等常量以及布尔开关只按注册表条目中列出的值转换。`Shape.trim(from:to:)` 会设置两个属性，目前尚未转换。
+
 [文字阴影模型](source-model.md#6-样式) 统一使用 `textShadow` 属性。下表的原生平台输入是提供给离线转换器的已解析值。颜色使用 RGBA 字节元组。必填字段缺失或不受支持时，整个列表保留为未解析值。
 
 | 输入 | 值和单位 | 顺序和转换 |

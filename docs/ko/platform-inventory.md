@@ -28,6 +28,8 @@ Android 명령은 UTF-8 레이아웃 XML의 계층, 미대응 속성, 원문 범
 
 CSS `word-spacing`과 Flutter `painting.TextStyle.wordSpacing`은 모델의 `wordSpacing`에 연결된다. 웹은 `normal`과 음수를 포함한 길이를 지원하며 백분율은 미확정으로 남긴다. Flutter 오프라인 변환에는 `dp` 단위를 명시해야 한다. GPUI는 공백 처리 후 줄 너비를 측정할 때와 글리프를 배치할 때 모두 단어 구분자에 간격을 적용한다.
 
+벡터 그리기 입력도 확정된 값만 받는다. Android 벡터 드로어블과 Compose `VectorPath`의 선 두께는 단위 없는 뷰포트 좌표이며, 모델은 이를 그림의 사용자 단위로 저장한다. Flutter, Core Animation, SwiftUI의 선 두께는 `dp`와 양수가 필요하다. 이들 플랫폼에서 0은 가장 가는 선이나 기본값을 뜻하기 때문이다. `evenOdd`, `Round` 같은 상수와 참/거짓 값은 레지스트리 항목에 적힌 값으로만 변환한다. `Shape.trim(from:to:)`은 속성 두 개를 설정하므로 아직 변환하지 않는다.
+
 [글자 그림자 모델](source-model.md#6-스타일)은 `textShadow` 속성 하나를 쓴다. 아래 네이티브 입력은 오프라인 변환기에 전달하는 확정된 값이다. 색상은 RGBA 바이트 네 개로 나타낸다. 필수 필드가 누락되거나 지원 범위를 벗어나면 목록 전체를 미확정으로 남긴다.
 
 | 입력 | 값과 단위 | 순서와 변환 |
