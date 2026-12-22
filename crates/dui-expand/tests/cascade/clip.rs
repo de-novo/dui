@@ -24,8 +24,14 @@ fn clip_path_inset_winner_becomes_one_clip() {
     let sm::ClipShape::Inset(inset) = &clips[0].shape else {
         panic!("expected an inset shape: {:#?}", elements[0])
     };
-    assert_eq!(inset.inset.top.value, 50.0);
-    assert_eq!(inset.inset.top.unit, sm::LengthUnit::Percent);
+    assert_eq!(
+        inset.inset.top,
+        sm::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent
+        }
+        .into()
+    );
 }
 
 #[test]

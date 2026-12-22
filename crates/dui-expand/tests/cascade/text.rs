@@ -148,7 +148,7 @@ fn text_shadow_substitutes_custom_properties_and_preserves_current_ink() {
         panic!("shadow {:?}", target.style)
     };
     assert_eq!(layers.len(), 2);
-    assert_eq!(layers[0].x.value, -2.);
+    assert_eq!(layers[0].x, sm::LengthSum::px(-2.));
     assert_eq!(layers[0].color, None);
     assert_eq!(layers[1].color.as_deref(), Some("#ff0000"));
     assert!(
@@ -195,20 +195,8 @@ fn inherited_text_shadows_freeze_parent_lengths_and_explicit_none_clears_them() 
         else {
             panic!("typed shadows {:?}", element.style)
         };
-        assert_eq!(
-            layers[0].x,
-            sm::Length {
-                value: -2.,
-                unit: sm::LengthUnit::Px
-            }
-        );
-        assert_eq!(
-            layers[0].blur,
-            sm::Length {
-                value: 10.,
-                unit: sm::LengthUnit::Px
-            }
-        );
+        assert_eq!(layers[0].x, sm::LengthSum::px(-2.));
+        assert_eq!(layers[0].blur, sm::LengthSum::px(10.));
     }
     assert!(
         matches!(style_value(clear, sm::StyleProperty::TextShadow),Some(sm::StyleValue::TextShadows{layers}) if layers.is_empty())

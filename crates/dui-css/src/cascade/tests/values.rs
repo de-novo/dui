@@ -46,12 +46,19 @@ fn text_shadows_are_atomic_and_keep_the_first_css_layer_on_top() {
     assert_eq!(layers.len(), 3);
     assert_eq!(layers[0].color, None);
     assert_eq!(layers[1].color, None);
-    assert_eq!(layers[1].x.value, 4.);
-    assert_eq!(layers[1].y.unit, m::LengthUnit::Em);
-    assert_eq!(layers[1].blur.value, 0.);
+    assert_eq!(layers[1].x, m::LengthSum::px(4.));
+    assert_eq!(
+        layers[1].y,
+        m::Length {
+            value: -1.,
+            unit: m::LengthUnit::Em
+        }
+        .into()
+    );
+    assert_eq!(layers[1].blur, m::LengthSum::px(0.));
     assert_eq!(layers[2].color.as_deref(), Some("#0f172a14"));
-    assert_eq!(layers[2].x.value, -1.);
-    assert_eq!(layers[2].blur.value, 3.);
+    assert_eq!(layers[2].x, m::LengthSum::px(-1.));
+    assert_eq!(layers[2].blur, m::LengthSum::px(3.));
     assert_eq!(
         typed_value("text-shadow", "NONE"),
         m::StyleValue::TextShadows { layers: vec![] }
@@ -187,7 +194,6 @@ fn implicit_grid_rejects_dense_and_non_track_patterns() {
         ("grid-auto-rows", "20px -1px"),
         ("grid-auto-rows", "minmax(1fr, 30px)"),
         ("grid-auto-rows", "minmax(0, minmax(0, 1fr))"),
-        ("grid-auto-rows", "calc(20px + 1rem)"),
         ("grid-auto-rows", "none"),
         ("grid-auto-rows", ""),
     ] {

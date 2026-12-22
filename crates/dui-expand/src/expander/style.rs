@@ -354,6 +354,12 @@ impl<'a> Expander<'a> {
                                     reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
                                     refinement: None,
                                 }
+                            } else if let Some(radius) = dui_css::corner_radius::inline_value(
+                                &longhand.css_property,
+                                property,
+                                &longhand.value,
+                            ) {
+                                radius
                             } else if sm::accepts_style_value(property, &longhand.value)
                                 || cascade::border_width_keyword_value(property, &longhand.value)
                                 || cascade::outline_width_keyword_value(property, &longhand.value)

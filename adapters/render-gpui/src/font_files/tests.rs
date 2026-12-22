@@ -28,7 +28,7 @@ fn every_container_becomes_a_face_under_its_own_name() {
         "DuiTestColor-COLRv1.ttf",
     ] {
         let prepared = prepare(
-            &decode(&fixture(file)).expect(file),
+            &decode(&fixture(file), Origin::Download).expect(file),
             &FaceChanges::default(),
         )
         .expect(file);
@@ -46,7 +46,7 @@ fn the_same_bytes_unwrap_to_the_same_outlines() {
     // WOFF and WOFF2 carry the TrueType file they were made from.
     let advance = |file: &str| {
         let prepared = prepare(
-            &decode(&fixture(file)).expect(file),
+            &decode(&fixture(file), Origin::Download).expect(file),
             &FaceChanges::default(),
         )
         .expect(file);
@@ -62,7 +62,7 @@ fn the_same_bytes_unwrap_to_the_same_outlines() {
 #[test]
 fn a_collection_gives_its_first_face() {
     let prepared = prepare(
-        &decode(&fixture("DuiTestPair.ttc")).expect("ttc"),
+        &decode(&fixture("DuiTestPair.ttc"), Origin::Download).expect("ttc"),
         &FaceChanges::default(),
     )
     .expect("ttc");
@@ -73,9 +73,9 @@ fn a_collection_gives_its_first_face() {
 
 #[test]
 fn broken_and_foreign_bytes_say_why() {
-    let broken = decode(&fixture("DuiTestBroken.woff2"));
+    let broken = decode(&fixture("DuiTestBroken.woff2"), Origin::Download);
     assert!(broken.is_err_and(|reason| reason.contains("WOFF2")));
-    let html = decode(b"<!doctype html>");
+    let html = decode(b"<!doctype html>", Origin::Download);
     assert!(html.is_err_and(|reason| reason.contains("not a font")));
 }
 
@@ -90,7 +90,7 @@ fn metric_descriptors_are_written_into_the_face() {
         },
         ..FaceChanges::default()
     };
-    let face = decode(&fixture("DuiTestTall.ttf")).expect("tall");
+    let face = decode(&fixture("DuiTestTall.ttf"), Origin::Download).expect("tall");
     let prepared = prepare(&face, &changes).expect("tall");
     let face = ttf_parser::Face::parse(&prepared.bytes, 0).expect("face");
     // Twice the size: the overrides are parts of the doubled size, so of the original em.

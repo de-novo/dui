@@ -370,15 +370,9 @@ fn runtime_replaced_content_fit_and_position_reach_the_model() {
         )
     };
     assert_eq!(x.alignment, 1.0);
-    assert!(matches!(
-        x.offset,
-        Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0
-    ));
+    assert_eq!(x.offset, Some(sm::LengthSum::px(-10.0)));
     assert_eq!(y.alignment, 1.0);
-    assert!(matches!(
-        y.offset,
-        Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0
-    ));
+    assert_eq!(y.offset, Some(sm::LengthSum::px(-20.0)));
 }
 
 #[test]
@@ -468,6 +462,33 @@ fn a_runtime_mask_box_image_composes_into_one_mask_border() {
 }
 
 #[test]
+fn a_runtime_corner_writes_both_radii() {
+    let root = expand_inline_style_object(json!({
+        "borderRadius":{"kind":"literal","value":"30px / 10px"},
+        "borderTopLeftRadius":{"kind":"literal","value":5}
+    }));
+    let value = |property| {
+        let mut declarations = root.style.iter().rev();
+        declarations
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| declaration.value.clone())
+    };
+    let px = |value| {
+        Some(sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    let auto = Some(sm::StyleValue::Keyword {
+        value: "auto".into(),
+    });
+    assert_eq!(value(sm::StyleProperty::BorderTopRightRadius), px(30.0));
+    assert_eq!(value(sm::StyleProperty::BorderTopRightRadiusY), px(10.0));
+    assert_eq!(value(sm::StyleProperty::BorderTopLeftRadius), px(5.0));
+    assert_eq!(value(sm::StyleProperty::BorderTopLeftRadiusY), auto);
+}
+
+#[test]
 fn a_runtime_logical_corner_shape_sets_no_physical_corner() {
     let root = expand_inline_style_object(json!({
         "borderRadius":{"kind":"literal","value":"20px"},
@@ -527,7 +548,7 @@ fn background_longhands_from_separate_rules_apply_to_the_winning_image() {
     let layer = &layers[0];
     let position = layer.position.as_ref().expect("position");
     assert_eq!((position.x.alignment, position.y.alignment), (1.0, 0.5));
-    assert_eq!(position.x.offset.as_ref().map(|o| o.value), Some(-4.0));
+    assert_eq!(position.x.offset, Some(sm::LengthSum::px(-4.0)));
     assert_eq!(layer.origin, Some(sm::FillBox::ContentBox));
     assert_eq!(layer.clip, Some(sm::FillBox::PaddingBox));
     assert!(matches!(

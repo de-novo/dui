@@ -87,3 +87,35 @@ func colors() -> Facts {
   }
   return output
 }
+
+/// The texts the control shows, as its public properties hold them.
+func texts(_ view: UIView) -> Facts {
+  switch view {
+  case let button as UIButton:
+    return button.configuration?.title.map { ["title": $0] } ?? [:]
+  case let field as UITextField:
+    var texts: Facts = [:]
+    if let text = field.text, !text.isEmpty { texts["string"] = text }
+    if let placeholder = field.placeholder, !placeholder.isEmpty { texts["placeholder"] = placeholder }
+    return texts
+  case let segments as UISegmentedControl:
+    return ["segments": (0..<segments.numberOfSegments).map { segments.titleForSegment(at: $0) ?? "" }]
+  default:
+    return [:]
+  }
+}
+
+/// The value and range of a control that shows a number.
+func numbers(_ view: UIView) -> Facts {
+  switch view {
+  case let slider as UISlider:
+    return ["value": Double(slider.value), "minimum": Double(slider.minimumValue),
+            "maximum": Double(slider.maximumValue)]
+  case let bar as UIProgressView:
+    return ["value": Double(bar.progress), "minimum": 0, "maximum": 1]
+  case let stepper as UIStepper:
+    return ["value": stepper.value, "minimum": stepper.minimumValue, "maximum": stepper.maximumValue]
+  default:
+    return [:]
+  }
+}

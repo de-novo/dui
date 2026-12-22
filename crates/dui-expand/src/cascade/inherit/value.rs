@@ -188,7 +188,8 @@ pub(super) fn compute_inherited_value(
         sm::StyleValue::TextShadows { layers } => {
             let mut computed = layers.clone();
             for layer in &mut computed {
-                for length in [&mut layer.x, &mut layer.y, &mut layer.blur] {
+                let lengths = [&mut layer.x, &mut layer.y, &mut layer.blur];
+                for length in lengths.into_iter().flat_map(sm::LengthSum::terms_mut) {
                     let result = resolve_inherited_length_px(
                         length,
                         property,
@@ -232,6 +233,11 @@ pub(super) fn compute_inherited_value(
                     );
                 }
             }
+            for layer in &mut computed {
+                for length in [&mut layer.x, &mut layer.y, &mut layer.blur] {
+                    *length = sm::LengthSum::of(length.terms().iter().cloned());
+                }
+            }
             (sm::StyleValue::TextShadows { layers: computed }, None)
         }
         sm::StyleValue::DashPattern { dashes } => {
@@ -245,34 +251,41 @@ pub(super) fn compute_inherited_value(
                     None,
                 );
             }
-            let mut computed = Vec::with_capacity(dashes.len());
             let mut first_px = None;
-            for dash in dashes {
-                if dash.unit == sm::LengthUnit::Percent {
-                    computed.push(dash.clone());
-                    continue;
+            let mut term = |length: &sm::Length| -> Result<Option<sm::Length>, String> {
+                if length.unit == sm::LengthUnit::Percent {
+                    return Ok(Some(length.clone()));
                 }
-                match resolve_inherited_length_px(
-                    dash,
+                let px = resolve_inherited_length_px(
+                    length,
                     property,
                     reference_font_size,
                     root_font_size,
                     viewport,
-                ) {
-                    Ok(Some(px)) if px.is_finite() => {
-                        if first_px.is_none() {
-                            first_px = Some(px);
-                        }
-                        if length_unit_compounds_on_inheritance(dash.unit) {
-                            computed.push(sm::Length {
-                                value: px,
-                                unit: sm::LengthUnit::Px,
-                            });
-                        } else {
-                            computed.push(dash.clone());
-                        }
+                )?;
+                let Some(px) = px.filter(|px| px.is_finite()) else {
+                    return Ok(None);
+                };
+                first_px.get_or_insert(px);
+                Ok(Some(if length_unit_compounds_on_inheritance(length.unit) {
+                    sm::Length {
+                        value: px,
+                        unit: sm::LengthUnit::Px,
                     }
-                    Ok(_) => return (value.clone(), None),
+                } else {
+                    length.clone()
+                }))
+            };
+            let mut computed = Vec::with_capacity(dashes.len());
+            for dash in dashes {
+                let terms = dash
+                    .terms()
+                    .iter()
+                    .map(&mut term)
+                    .collect::<Result<Option<Vec<_>>, String>>();
+                match terms.map(|terms| terms.map(sm::LengthSum::of)) {
+                    Ok(Some(dash)) => computed.push(dash),
+                    Ok(None) => return (value.clone(), None),
                     Err(reason) => {
                         return (
                             sm::StyleValue::Unresolved {

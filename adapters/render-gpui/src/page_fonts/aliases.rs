@@ -159,6 +159,7 @@ mod tests {
                 .collect(),
             refused: Vec::new(),
             unprepared: Default::default(),
+            limited: Default::default(),
             palettes: Vec::new(),
         }
     }

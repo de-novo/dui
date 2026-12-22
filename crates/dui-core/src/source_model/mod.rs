@@ -37,6 +37,7 @@ mod grid_areas;
 mod item_schema;
 mod json;
 mod length;
+mod length_sum;
 mod list_marker;
 mod model;
 mod motion;
@@ -102,8 +103,8 @@ pub use document_style::{
 };
 pub use drawing::{
     DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
-    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop,
-    DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread,
+    DrawStop, DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use edge::{
     Edge, EdgeKind, EdgeTarget, RedirectEdge, RedirectResolution, RedirectTarget, normalize_route,
@@ -140,6 +141,7 @@ pub use json::ScreenEdge;
 pub use length::{
     Length, LengthExpressionNode, LengthUnit, MAX_TEXT_SHADOWS, TextShadowLayer, anchor_side_valid,
 };
+pub use length_sum::{LengthSum, LengthTerms};
 pub use list_marker::{
     ListMarker, ListMarkerContent, ListMarkerFont, ListMarkerFontResolved, ListMarkerPosition,
 };

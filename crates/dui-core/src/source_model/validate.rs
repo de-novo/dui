@@ -19,6 +19,7 @@ mod execution;
 mod expr;
 mod features;
 mod font_face;
+mod length_sum;
 mod model;
 mod motion;
 mod node;

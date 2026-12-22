@@ -1050,4 +1050,20 @@ pub enum StyleProperty {
     /// What each next copy of `repeatedCopies` adds to its opacity, which is 1 for the first
     /// copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`).
     RepeatedCopyOpacityStep,
+    /// The vertical radius of the top-left corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-top-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-top-left-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderTopLeftRadiusY,
+    /// The vertical radius of the top-right corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-top-right-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-top-right-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderTopRightRadiusY,
+    /// The vertical radius of the bottom-right corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-bottom-right-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-bottom-right-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderBottomRightRadiusY,
+    /// The vertical radius of the bottom-left corner; `auto` is the horizontal one (CSS
+    /// Backgrounds 3 [`border-bottom-left-radius`](https://www.w3.org/TR/css-backgrounds-3/#propdef-border-bottom-left-radius),
+    /// Flutter `Radius.elliptical`).
+    BorderBottomLeftRadiusY,
 }

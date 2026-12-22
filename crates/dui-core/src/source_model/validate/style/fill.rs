@@ -4,7 +4,6 @@ use crate::source_model::fill::{
     FillColorStop, FillImageReference, FillLayer, FillPaint, FillPosition, FillSize,
     FilterOperation,
 };
-use crate::source_model::length::LengthUnit;
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_relative_path, is_sha256};
 
@@ -40,24 +39,11 @@ impl<'a> Check<'a> {
                 }
             }
             F::Blur { radius } => {
-                if !radius.value.is_finite() || radius.value < 0.0 {
-                    self.error(
-                        format!("{pointer}/radius/value"),
-                        "must be a finite non-negative number",
-                    );
-                }
-                if radius.unit == LengthUnit::Percent {
-                    self.error(format!("{pointer}/radius/unit"), "must not be a percentage");
-                }
+                self.absolute_length_sum(&format!("{pointer}/radius"), radius, true);
             }
             F::DropShadow { x, y, blur, color } => {
                 for (name, length) in [("x", x), ("y", y), ("blur", blur)] {
-                    if !length.value.is_finite() || name == "blur" && length.value < 0.0 {
-                        self.error(format!("{pointer}/{name}/value"), "must be a finite number");
-                    }
-                    if length.unit == LengthUnit::Percent {
-                        self.error(format!("{pointer}/{name}/unit"), "must not be a percentage");
-                    }
+                    self.absolute_length_sum(&format!("{pointer}/{name}"), length, name == "blur");
                 }
                 if let Some(color) = color
                     && !is_hex_color(color)
@@ -81,13 +67,8 @@ impl<'a> Check<'a> {
                 );
             }
             for (name, length) in [("width", width), ("height", height)] {
-                if let Some(length) = length
-                    && (!length.value.is_finite() || length.value < 0.0)
-                {
-                    self.error(
-                        format!("{pointer}/size/{name}/value"),
-                        "must be a finite non-negative number",
-                    );
+                if let Some(length) = length {
+                    self.length_sum(&format!("{pointer}/size/{name}"), length, true);
                 }
             }
         }
@@ -116,13 +97,8 @@ impl<'a> Check<'a> {
                 ("end", &stop.end),
                 ("hint", &stop.hint),
             ] {
-                if let Some(length) = length
-                    && !length.value.is_finite()
-                {
-                    self.error(
-                        format!("{stop_pointer}/{name}/value"),
-                        "must be a finite number",
-                    );
+                if let Some(length) = length {
+                    self.length_sum(&format!("{stop_pointer}/{name}"), length, false);
                 }
             }
         }
@@ -152,12 +128,7 @@ impl<'a> Check<'a> {
             } => {
                 if let Some(radius) = radius {
                     for (axis, length) in [("x", &radius.x), ("y", &radius.y)] {
-                        if !length.value.is_finite() || length.value < 0.0 {
-                            self.error(
-                                format!("{paint_pointer}/radius/{axis}/value"),
-                                "must be a finite non-negative number",
-                            );
-                        }
+                        self.length_sum(&format!("{paint_pointer}/radius/{axis}"), length, true);
                     }
                 }
                 self.fill_position(&format!("{paint_pointer}/center"), center);
@@ -224,13 +195,8 @@ impl<'a> Check<'a> {
                     "must be a finite number",
                 );
             }
-            if let Some(offset) = &value.offset
-                && !offset.value.is_finite()
-            {
-                self.error(
-                    format!("{pointer}/{axis}/offset/value"),
-                    "must be a finite number",
-                );
+            if let Some(offset) = &value.offset {
+                self.length_sum(&format!("{pointer}/{axis}/offset"), offset, false);
             }
         }
     }

@@ -41,6 +41,8 @@ pub enum ReaderFeature {
     Drawing,
     /// `anchor()` and `anchor-size()` nodes in length expressions.
     AnchorFunction,
+    /// A [`LengthSum`] of several units.
+    LengthSum,
     PlatformControl,
     Symbol,
     /// `Element.particles`.
@@ -183,6 +185,7 @@ impl ReaderCapabilities {
             ReaderFeature::DocumentAncestry,
             ReaderFeature::Drawing,
             ReaderFeature::AnchorFunction,
+            ReaderFeature::LengthSum,
             ReaderFeature::PlatformControl,
             ReaderFeature::Symbol,
             ReaderFeature::Particles,

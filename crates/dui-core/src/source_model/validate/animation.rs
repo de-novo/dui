@@ -191,7 +191,9 @@ impl<'a> Check<'a> {
             .then_some(
                 "a spring has positive mass, stiffness and step and a damping of at least 0",
             ),
-            Easing::Decay { rate } | Easing::Power { exponent: rate } => {
+            Easing::Decay { rate }
+            | Easing::Power { exponent: rate }
+            | Easing::Elastic { period: rate } => {
                 (!(rate.is_finite() && *rate > 0.0)).then_some("must be a finite positive number")
             }
             Easing::Cycle { count } => (!count.is_finite()).then_some("must be a finite number"),

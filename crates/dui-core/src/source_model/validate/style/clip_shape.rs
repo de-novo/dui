@@ -4,19 +4,9 @@ use crate::source_model::clip_shape::{
     ClipShape, ClipShapeCenter, ClipShapeClip, ClipShapeCorners, ClipShapeRadius,
     ClipShapeRectEdge, PathSegment,
 };
-use crate::source_model::length::Length;
 use crate::source_model::validate::check::Check;
 
 impl<'a> Check<'a> {
-    pub(super) fn clip_length(&mut self, pointer: &str, length: &Length, nonnegative: bool) {
-        if !length.value.is_finite() {
-            self.error(format!("{pointer}/value"), "must be a finite number");
-        }
-        if nonnegative && length.value < 0.0 {
-            self.error(format!("{pointer}/value"), "must not be negative");
-        }
-    }
-
     fn clip_shape_corners(&mut self, pointer: &str, corners: &ClipShapeCorners) {
         for (name, corner) in [
             ("topLeft", &corners.top_left),
@@ -25,7 +15,7 @@ impl<'a> Check<'a> {
             ("bottomLeft", &corners.bottom_left),
         ] {
             for (axis, length) in [("x", &corner.x), ("y", &corner.y)] {
-                self.clip_length(&format!("{pointer}/{name}/{axis}"), length, false);
+                self.length_sum(&format!("{pointer}/{name}/{axis}"), length, false);
             }
         }
     }
@@ -39,14 +29,14 @@ impl<'a> Check<'a> {
                 );
             }
             if let Some(offset) = &value.offset {
-                self.clip_length(&format!("{pointer}/{axis}/offset"), offset, false);
+                self.length_sum(&format!("{pointer}/{axis}/offset"), offset, false);
             }
         }
     }
 
     fn clip_shape_radius(&mut self, pointer: &str, radius: &ClipShapeRadius) {
         if let ClipShapeRadius::Length(length) = radius {
-            self.clip_length(pointer, length, true);
+            self.length_sum(pointer, length, true);
         }
     }
 
@@ -64,7 +54,7 @@ impl<'a> Check<'a> {
                     ("bottom", &inset.inset.bottom),
                     ("left", &inset.inset.left),
                 ] {
-                    self.clip_length(&format!("{shape_pointer}/inset/{name}"), length, false);
+                    self.length_sum(&format!("{shape_pointer}/inset/{name}"), length, false);
                 }
                 if let Some(round) = &inset.inset.round {
                     self.clip_shape_corners(&format!("{shape_pointer}/inset/round"), round);
@@ -77,7 +67,7 @@ impl<'a> Check<'a> {
                     ("width", &xywh.xywh.width, true),
                     ("height", &xywh.xywh.height, true),
                 ] {
-                    self.clip_length(&format!("{shape_pointer}/xywh/{name}"), length, nonnegative);
+                    self.length_sum(&format!("{shape_pointer}/xywh/{name}"), length, nonnegative);
                 }
                 if let Some(round) = &xywh.xywh.round {
                     self.clip_shape_corners(&format!("{shape_pointer}/xywh/round"), round);
@@ -91,7 +81,7 @@ impl<'a> Check<'a> {
                     ("left", &rect.rect.left),
                 ] {
                     if let ClipShapeRectEdge::Length(length) = edge {
-                        self.clip_length(&format!("{shape_pointer}/rect/{name}"), length, false);
+                        self.length_sum(&format!("{shape_pointer}/rect/{name}"), length, false);
                     }
                 }
                 if let Some(round) = &rect.rect.round {
@@ -151,7 +141,7 @@ impl<'a> Check<'a> {
                 }
                 for (index, point) in polygon.polygon.points.iter().enumerate() {
                     for (axis, length) in [("x", &point.x), ("y", &point.y)] {
-                        self.clip_length(
+                        self.length_sum(
                             &format!("{shape_pointer}/polygon/points/{index}/{axis}"),
                             length,
                             false,
@@ -159,7 +149,7 @@ impl<'a> Check<'a> {
                     }
                 }
                 if let Some(round) = &polygon.polygon.round {
-                    self.clip_length(&format!("{shape_pointer}/polygon/round"), round, false);
+                    self.length_sum(&format!("{shape_pointer}/polygon/round"), round, false);
                 }
             }
         }

@@ -32,10 +32,7 @@ fn mask_geometry_survives_custom_property_substitution() {
         y: sm::FillRepeatMode::NoRepeat,
     };
     let twenty = sm::FillSize::Explicit {
-        width: Some(sm::Length {
-            value: 20.0,
-            unit: sm::LengthUnit::Px,
-        }),
+        width: Some(sm::LengthSum::px(20.0)),
         height: None,
     };
     // A substituted shorthand keeps its repeat, position and size.
@@ -168,10 +165,7 @@ fn inline_mask_longhands_lose_only_to_important_stylesheet_longhands() {
     };
     let px = |value: f64| {
         Some(sm::FillSize::Explicit {
-            width: Some(sm::Length {
-                value,
-                unit: sm::LengthUnit::Px,
-            }),
+            width: Some(sm::LengthSum::px(value)),
             height: None,
         })
     };
@@ -287,10 +281,10 @@ fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
     let [layer] = layers.as_slice() else {
         panic!("{layers:#?}")
     };
-    let half = sm::Length {
+    let half = sm::LengthSum::Length(sm::Length {
         value: 50.0,
         unit: sm::LengthUnit::Percent,
-    };
+    });
     assert_eq!(
         layer.size,
         Some(sm::FillSize::Explicit {
@@ -314,10 +308,7 @@ fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
             operations: vec![
                 sm::FilterOperation::Grayscale { amount: 1.0 },
                 sm::FilterOperation::Blur {
-                    radius: sm::Length {
-                        value: 2.0,
-                        unit: sm::LengthUnit::Px
-                    }
+                    radius: sm::LengthSum::px(2.0)
                 },
             ]
         })
@@ -346,10 +337,13 @@ fn mask_box_image_longhands_compose_into_the_mask_border() {
     assert!(fill);
     assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
     let px = |value| {
-        sm::NineSliceAmount::Length(sm::Length {
-            value,
-            unit: sm::LengthUnit::Px,
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }
+            .into(),
+        )
     };
     assert_eq!(width.left, px(4.0));
     assert_eq!(outset.top, px(2.0));
@@ -400,10 +394,13 @@ fn an_inline_mask_box_image_part_leaves_the_others_to_the_stylesheet() {
         };
         (slice.top.clone(), width.top.clone(), repeat.x)
     };
-    let px = sm::NineSliceAmount::Length(sm::Length {
-        value: 5.0,
-        unit: sm::LengthUnit::Px,
-    });
+    let px = sm::NineSliceAmount::Length(
+        sm::Length {
+            value: 5.0,
+            unit: sm::LengthUnit::Px,
+        }
+        .into(),
+    );
     for executed in [false, true] {
         assert_eq!(
             part("-webkit-mask-box-image-slice: 10", executed),

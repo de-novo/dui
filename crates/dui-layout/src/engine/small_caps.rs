@@ -6,6 +6,18 @@ use super::*;
 /// capitals is as wide as the `A` of 70px text.
 const SIZE: f64 = 0.7;
 
+/// The size of a made-up small capital as a part of the text's `size`. Chrome 161 rounds it to
+/// whole pixels, half up: in 25px and 45px small capitals, an `a` is as wide as the `A` of
+/// 18px and 32px text, for an installed font and a page's own font alike. Chrome multiplies in
+/// single precision, where 45 × 0.7 is 31.5 and not a little less.
+fn scale(size: f64) -> f64 {
+    if size > 0.0 {
+        f64::from((size as f32 * SIZE as f32).round()) / size
+    } else {
+        SIZE
+    }
+}
+
 /// Which characters become smaller capitals.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Which {
@@ -64,7 +76,7 @@ impl Faked {
             return None;
         }
         plain.font.glyphs = Some(crate::measure::GlyphShape {
-            size: SIZE,
+            size: scale(style.font.size),
             ..plain.font.glyphs.unwrap_or_default()
         });
         Some(Self {
@@ -86,5 +98,24 @@ impl Faked {
             Which::NotLowercase => !lowercase,
         };
         small.then_some((capital, &self.style))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scale;
+
+    #[test]
+    fn a_made_up_small_capital_has_a_whole_pixel_size() {
+        // Chrome 161: the size each small capital `a` measured as.
+        for (size, drawn) in [
+            (10.0, 7.0),
+            (25.0, 18.0),
+            (28.0, 20.0),
+            (33.3, 23.0),
+            (45.0, 32.0),
+        ] {
+            assert!((scale(size) * size - drawn).abs() < 1e-9, "{size}px");
+        }
     }
 }

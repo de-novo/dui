@@ -107,7 +107,6 @@ fn expand<'v>(name: &str, value: &'v str) -> Expansion<'v> {
         | "inset-block" => box_sides::logical_sides(name, into),
         "gap" | "grid-gap" => box_sides::axes(name, ["row-gap", "column-gap"], into),
         "overflow" => box_sides::axes(name, ["overflow-x", "overflow-y"], into),
-        "border-radius" => box_sides::corners(name, into),
         "border-width" | "border-style" | "border-color" => box_sides::border_sides(name, into),
         "border" => expand_border(name, &["top", "right", "bottom", "left"], into),
         "border-top" => expand_border(name, &["top"], into),

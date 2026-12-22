@@ -153,15 +153,9 @@ fn object_fit_and_position_reach_the_expanded_style() {
         panic!("replacedContentPosition must be typed: {position:?}")
     };
     assert_eq!(x.alignment, 1.0);
-    assert_eq!(
-        x.offset.as_ref().map(|length| (length.value, length.unit)),
-        Some((-10.0, sm::LengthUnit::Px))
-    );
+    assert_eq!(x.offset, Some(sm::LengthSum::px(-10.0)));
     assert_eq!(y.alignment, 1.0);
-    assert_eq!(
-        y.offset.as_ref().map(|length| (length.value, length.unit)),
-        Some((-20.0, sm::LengthUnit::Px))
-    );
+    assert_eq!(y.offset, Some(sm::LengthSum::px(-20.0)));
 }
 
 #[test]
@@ -188,9 +182,9 @@ fn object_fit_and_position_use_the_consuming_grammar_after_substitution() {
             &position.value,
             sm::StyleValue::Position { x, y }
                 if x.alignment == 1.0
-                    && matches!(x.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0)
+                    && x.offset == Some(sm::LengthSum::px(-10.0))
                     && y.alignment == 1.0
-                    && matches!(y.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0)
+                    && y.offset == Some(sm::LengthSum::px(-20.0))
         ),
         "substituted position: {position:?}"
     );
@@ -539,7 +533,7 @@ fn implicit_grid_winners_use_the_consuming_grammar_after_substitution() {
     };
     assert!(matches!(value(P::GridAutoFlow), V::Keyword { value } if value == "column"));
     assert!(matches!(value(P::GridAutoColumns), V::Tracks { tracks }
-        if matches!(tracks.as_slice(), [sm::GridTrack::Length(length)] if length.value == 42. && length.unit == sm::LengthUnit::Px)));
+        if matches!(tracks.as_slice(), [sm::GridTrack::Length(length)] if *length == sm::LengthSum::px(42.))));
     assert!(matches!(value(P::GridAutoRows), V::Tracks { tracks }
         if matches!(tracks.as_slice(), [sm::GridTrack::MinMax(_), sm::GridTrack::Length(_)])));
 }

@@ -2,7 +2,7 @@
 
 use crate::source_model::fill::{FillLayer, FillPaint, FillPosition};
 use crate::source_model::font::{FontFeatureSetting, FontVariationAxis};
-use crate::source_model::length::{LengthUnit, TextShadowLayer};
+use crate::source_model::length::TextShadowLayer;
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_opentype_tag};
 use crate::source_model::value::StyleValue;
@@ -152,7 +152,7 @@ impl<'a> Check<'a> {
                     );
                 }
                 for (index, dash) in dashes.iter().enumerate() {
-                    self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
+                    self.length_sum(&format!("{pointer}/dashes/{index}"), dash, true);
                 }
             }
             StyleValue::Reflection { offset, mask, .. } => {
@@ -236,17 +236,9 @@ impl<'a> Check<'a> {
         }
         for (index, layer) in layers.iter().enumerate() {
             let at = format!("{pointer}/layers/{index}");
-            for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
-                if !length.value.is_finite() || length.unit == LengthUnit::Percent {
-                    self.error(
-                        format!("{at}/{key}"),
-                        "expected a finite non-percentage length",
-                    );
-                }
-            }
-            if layer.blur.value < 0. {
-                self.error(format!("{at}/blur"), "blur cannot be negative");
-            }
+            self.absolute_length_sum(&format!("{at}/x"), &layer.x, false);
+            self.absolute_length_sum(&format!("{at}/y"), &layer.y, false);
+            self.absolute_length_sum(&format!("{at}/blur"), &layer.blur, true);
             if layer
                 .color
                 .as_ref()

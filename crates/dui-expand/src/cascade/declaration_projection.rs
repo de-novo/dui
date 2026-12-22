@@ -2,6 +2,7 @@
 //! declarations.
 
 use super::cache::CANDIDATE_RULE_IDS_CACHE;
+use super::corner_radius;
 use super::evidence::{CandidateRuleIds, Decision};
 use super::identity::intern_candidate_rule_ids;
 use super::property_names::model_properties_for_css_property;
@@ -58,6 +59,14 @@ pub(super) fn project_shared_css_declaration(
         && projection != property
     {
         return Decision::Absent;
+    }
+    if let Some(radius) = corner_radius::project(property, &value, viewport) {
+        return radius.map_or(Decision::Absent, |value| Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        });
     }
     let shared = model_properties_for_css_property(&declaration_css_property);
     if shared.len() < 2 || !shared.contains(&property) {

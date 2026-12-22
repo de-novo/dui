@@ -4,6 +4,7 @@ use super::clip_shape::ClipShapeClip;
 use super::fill::{FillAxisPosition, FillLayer, FillPaint, FilterOperation};
 use super::font::{FontFeatureSetting, FontVariationAxis};
 use super::length::{Length, LengthExpressionNode, LengthUnit, TextShadowLayer};
+use super::length_sum::LengthSum;
 use super::number::{is_false, number};
 use super::transform::TransformOperation;
 use serde::{Deserialize, Serialize};
@@ -152,7 +153,7 @@ pub enum StyleValue {
     /// Entries are nonnegative lengths; percentages stay symbolic against the normalized
     /// diagonal of the current SVG viewport.
     DashPattern {
-        dashes: Vec<Length>,
+        dashes: Vec<LengthSum>,
     },
     /// An image cut into nine regions and drawn around a box (CSS Backgrounds 3 §5
     /// `border-image`, CSS Masking 1 `mask-border`). `slice` cuts the source by four inward
@@ -230,7 +231,7 @@ pub enum ReflectionDirection {
 #[serde(untagged)]
 pub enum NineSliceAmount {
     Number(#[serde(serialize_with = "number")] f64),
-    Length(Length),
+    Length(LengthSum),
     Keyword(NineSliceKeyword),
 }
 
@@ -279,7 +280,7 @@ pub struct NineSliceRepeatAxes {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum GridTrack {
-    Length(Length),
+    Length(LengthSum),
     Fraction(FractionTrack),
     Keyword(GridTrackKeyword),
     MinMax(MinMaxTrack),

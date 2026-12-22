@@ -60,12 +60,6 @@ pub(in crate::cascade) fn shorthand_targets(name: &str) -> Option<Vec<&'static s
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
         // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
         "marker" => Some(vec!["marker-start", "marker-mid", "marker-end"]),
-        "border-radius" => Some(vec![
-            "border-top-left-radius",
-            "border-top-right-radius",
-            "border-bottom-right-radius",
-            "border-bottom-left-radius",
-        ]),
         "border-inline-width" => Some(vec!["border-inline-start-width", "border-inline-end-width"]),
         "border-block-width" => Some(vec!["border-block-start-width", "border-block-end-width"]),
         "border-inline-style" => Some(vec!["border-inline-start-style", "border-inline-end-style"]),

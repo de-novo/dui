@@ -3788,7 +3788,6 @@
      "inputs": [
       "androidx.compose.material3.DefaultTooltipCaretShape.caretSize",
       "androidx.compose.material3.DefaultTooltipCaretShape.createOutline",
-      "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin",
       "androidx.compose.material3.ExposedDropdownMenuBoxScope.exposedDropdownSize",
       "androidx.compose.material3.FabPosition.Companion.Center",
       "androidx.compose.material3.FabPosition.Companion.End",
@@ -3800,12 +3799,10 @@
       "androidx.compose.material3.FloatingToolbarVerticalFabPosition.Companion.Top",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Above",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Below",
-      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
       "androidx.compose.material3.MenuAnchorPosition.Companion.End",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Left",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Right",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Start",
-      "androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Above",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Below",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.End",
@@ -3813,11 +3810,7 @@
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Right",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Start",
       "androidx.compose.material3.TooltipDefaults.caretShape",
-      "androidx.compose.material3.TooltipDefaults.caretSize",
-      "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
-      "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
-      "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
-      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
+      "androidx.compose.material3.TooltipDefaults.caretSize"
      ]
     },
     {
@@ -4211,6 +4204,21 @@
      "reason": "runtime-state",
      "inputs": [
       "androidx.compose.material3.TextFieldLabelPosition.Attached.alwaysMinimize"
+     ]
+    },
+    {
+     "reason": "measure-code",
+     "needs": "candidate positions computed by code",
+     "inputs": [
+      "androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
+      "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
+     ]
+    },
+    {
+     "reason": "not-visual",
+     "needs": "the origin of the menu's opening animation",
+     "inputs": [
+      "androidx.compose.material3.DropdownMenuPopupPositionProvider.transformOrigin"
      ]
     }
    ]
@@ -6350,19 +6358,10 @@
      "reason": "no-model-property",
      "needs": "anchorPlacement",
      "inputs": [
-      "R.attr.dropDownAnchor",
       "R.attr.dropDownHorizontalOffset",
       "R.attr.dropDownVerticalOffset",
       "R.attr.fastScrollOverlayPosition",
-      "R.attr.keyPreviewOffset",
-      "R.attr.overlapAnchor"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "the text cursor as a picture",
-     "inputs": [
-      "R.attr.textCursorDrawable"
+      "R.attr.keyPreviewOffset"
      ]
     },
     {
@@ -6376,7 +6375,6 @@
      "reason": "no-model-property",
      "needs": "foregroundLayers",
      "inputs": [
-      "R.attr.foreground",
       "R.attr.foregroundGravity",
       "R.attr.foregroundTint",
       "R.attr.foregroundTintMode"
@@ -6472,24 +6470,9 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "slotPlacement",
-     "inputs": [
-      "R.attr.showAsAction",
-      "R.attr.uiOptions"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "a gap in the track around the thumb",
      "inputs": [
       "R.attr.splitTrack"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "scrollbarPlacement",
-     "inputs": [
-      "R.attr.verticalScrollbarPosition"
      ]
     },
     {
@@ -6498,13 +6481,6 @@
      "inputs": [
       "R.attr.viewportHeight",
       "R.attr.viewportWidth"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "whether the text cursor is shown",
-     "inputs": [
-      "R.attr.cursorVisible"
      ]
     },
     {
@@ -6573,6 +6549,27 @@
       "R.attr.fadeScrollbars",
       "R.attr.fastScrollEnabled",
       "R.attr.stateListAnimator"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "a bottom bar that the system adds when the screen is narrow",
+     "inputs": [
+      "R.attr.uiOptions"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "another view, named by its id, that the dropdown hangs from",
+     "inputs": [
+      "R.attr.dropDownAnchor"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the text cursor as a drawable",
+     "inputs": [
+      "R.attr.textCursorDrawable"
      ]
     }
    ]

@@ -15,6 +15,7 @@ mod naming;
 mod outlines;
 mod palette;
 pub(crate) mod sfnt;
+mod web_tables;
 
 pub(crate) use metrics::Metrics;
 pub(crate) use outlines::Shape;
@@ -41,16 +42,29 @@ pub(crate) struct PreparedFace {
     pub bytes: Vec<u8>,
 }
 
+/// Where a face's file comes from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Origin {
+    /// Downloaded by the page: a browser reads only the tables of a web font.
+    Download,
+    /// An installed font a `local()` source names, which a browser reads as it is.
+    Installed,
+}
+
 /// The tables GPUI needs before it draws a single glyph of a face.
 const REQUIRED: [&[u8; 4]; 5] = [b"cmap", b"head", b"hhea", b"hmtx", b"maxp"];
 
 /// The first face of `file` as a font file of its own: unwrapped from WOFF or WOFF2, taken
-/// out of a collection, and checked for the tables every reader needs. The error names why
+/// out of a collection, without the tables a browser does not read of a download, and checked for the tables every reader needs. The error names why
 /// the face cannot be used; the page's text then falls back as it would in a browser that
 /// cannot load the face.
-pub(crate) fn decode(file: &[u8]) -> Result<Vec<u8>, String> {
+pub(crate) fn decode(file: &[u8], origin: Origin) -> Result<Vec<u8>, String> {
     let sfnt = container::unwrap(file)?;
-    let tables = sfnt::Tables::read(&sfnt, 0)?;
+    let mut tables = sfnt::Tables::read(&sfnt, 0)?;
+    match origin {
+        Origin::Download => web_tables::keep(&mut tables),
+        Origin::Installed => {}
+    }
     if let Some(missing) = REQUIRED.iter().find(|tag| tables.get(tag).is_none()) {
         return Err(format!("the font has no {} table", sfnt::tag_name(missing)));
     }

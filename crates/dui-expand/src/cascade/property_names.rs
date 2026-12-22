@@ -78,10 +78,10 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
         P::BorderRadius => "border-radius",
-        P::BorderTopLeftRadius => "border-top-left-radius",
-        P::BorderTopRightRadius => "border-top-right-radius",
-        P::BorderBottomRightRadius => "border-bottom-right-radius",
-        P::BorderBottomLeftRadius => "border-bottom-left-radius",
+        P::BorderTopLeftRadius | P::BorderTopLeftRadiusY => "border-top-left-radius",
+        P::BorderTopRightRadius | P::BorderTopRightRadiusY => "border-top-right-radius",
+        P::BorderBottomRightRadius | P::BorderBottomRightRadiusY => "border-bottom-right-radius",
+        P::BorderBottomLeftRadius | P::BorderBottomLeftRadiusY => "border-bottom-left-radius",
         P::Opacity => "opacity",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",
@@ -373,6 +373,10 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
             P::ShadowSpread,
             P::ShadowColor,
         ],
+        _ if let Some(vertical) = dui_css::corner_radius::vertical(css_property) => {
+            let horizontal = model_property_for_css_property(css_property);
+            horizontal.into_iter().chain([vertical]).collect()
+        }
         // A logical corner shape is decided as the physical corner it competes with.
         _ if let Some(physical) = dui_css::simple::logical_corner_shape(css_property) => {
             model_property_for_css_property(physical)

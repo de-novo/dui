@@ -96,7 +96,7 @@ impl FeatureScan {
         }
     }
 
-    pub(super) fn length(&mut self, pointer: &str, length: &Length) {
+    pub(in crate::source_model::validate) fn length(&mut self, pointer: &str, length: &Length) {
         if length.unit == LengthUnit::Sp {
             self.mark(ReaderFeature::SpLength, pointer);
         }
@@ -259,7 +259,7 @@ impl FeatureScan {
             StyleValue::TextShadows { layers } => {
                 for (index, layer) in layers.iter().enumerate() {
                     for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
-                        self.length(&format!("{pointer}/layers/{index}/{key}"), length);
+                        self.length_sum(&format!("{pointer}/layers/{index}/{key}"), length);
                     }
                 }
             }
@@ -294,7 +294,7 @@ impl FeatureScan {
             StyleValue::FontFeatures { .. } | StyleValue::FontVariationAxes { .. } => {}
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
-                    self.length(&format!("{pointer}/dashes/{index}"), dash);
+                    self.length_sum(&format!("{pointer}/dashes/{index}"), dash);
                 }
             }
             StyleValue::Reflection { offset, mask, .. } => {
@@ -309,7 +309,7 @@ impl FeatureScan {
                         ["top", "right", "bottom", "left"].iter().zip(edges.iter())
                     {
                         if let NineSliceAmount::Length(length) = amount {
-                            self.length(&format!("{pointer}/{name}/{side}"), length);
+                            self.length_sum(&format!("{pointer}/{name}/{side}"), length);
                         }
                     }
                 }
@@ -319,7 +319,7 @@ impl FeatureScan {
             StyleValue::Position { x, y } => {
                 for (axis, value) in [("x", x), ("y", y)] {
                     if let Some(offset) = &value.offset {
-                        self.length(&format!("{pointer}/{axis}/offset"), offset);
+                        self.length_sum(&format!("{pointer}/{axis}/offset"), offset);
                     }
                 }
             }
@@ -348,20 +348,20 @@ impl FeatureScan {
                 &corners.bottom_right,
                 &corners.bottom_left,
             ] {
-                scan.length(pointer, &corner.x);
-                scan.length(pointer, &corner.y);
+                scan.length_sum(pointer, &corner.x);
+                scan.length_sum(pointer, &corner.y);
             }
         };
         let scan_center = |scan: &mut Self, center: &ClipShapeCenter| {
             for axis in [&center.x, &center.y] {
                 if let Some(offset) = &axis.offset {
-                    scan.length(pointer, offset);
+                    scan.length_sum(pointer, offset);
                 }
             }
         };
         let scan_radius = |scan: &mut Self, radius: &ClipShapeRadius| {
             if let ClipShapeRadius::Length(length) = radius {
-                scan.length(pointer, length);
+                scan.length_sum(pointer, length);
             }
         };
         match &clip.shape {
@@ -372,7 +372,7 @@ impl FeatureScan {
                     &inset.inset.bottom,
                     &inset.inset.left,
                 ] {
-                    self.length(pointer, length);
+                    self.length_sum(pointer, length);
                 }
                 if let Some(round) = &inset.inset.round {
                     scan_corners(self, pointer, round);
@@ -385,7 +385,7 @@ impl FeatureScan {
                     &xywh.xywh.width,
                     &xywh.xywh.height,
                 ] {
-                    self.length(pointer, length);
+                    self.length_sum(pointer, length);
                 }
                 if let Some(round) = &xywh.xywh.round {
                     scan_corners(self, pointer, round);
@@ -399,7 +399,7 @@ impl FeatureScan {
                     &rect.rect.left,
                 ] {
                     if let ClipShapeRectEdge::Length(length) = edge {
-                        self.length(pointer, length);
+                        self.length_sum(pointer, length);
                     }
                 }
                 if let Some(round) = &rect.rect.round {
@@ -433,11 +433,11 @@ impl FeatureScan {
             }
             ClipShape::Polygon(polygon) => {
                 for point in &polygon.polygon.points {
-                    self.length(pointer, &point.x);
-                    self.length(pointer, &point.y);
+                    self.length_sum(pointer, &point.x);
+                    self.length_sum(pointer, &point.y);
                 }
                 if let Some(round) = &polygon.polygon.round {
-                    self.length(pointer, round);
+                    self.length_sum(pointer, round);
                 }
             }
         }
@@ -449,7 +449,7 @@ impl FeatureScan {
         track: &GridTrack,
     ) {
         match track {
-            GridTrack::Length(length) => self.length(pointer, length),
+            GridTrack::Length(length) => self.length_sum(pointer, length),
             GridTrack::Fraction(_) | GridTrack::Keyword(_) => {}
             GridTrack::MinMax(minmax) => {
                 self.grid_track(&format!("{pointer}/min"), &minmax.min);

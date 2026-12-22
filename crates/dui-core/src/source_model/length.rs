@@ -1,5 +1,6 @@
 //! Lengths, length expressions and text shadows.
 
+use super::length_sum::LengthSum;
 use super::number::number;
 use serde::{Deserialize, Serialize};
 
@@ -56,9 +57,9 @@ pub struct Length {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TextShadowLayer {
-    pub x: Length,
-    pub y: Length,
-    pub blur: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
+    pub blur: LengthSum,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
 }

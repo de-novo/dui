@@ -42,10 +42,13 @@ fn border_image_longhands_compose_into_the_source_winner() {
     assert!(fill);
     assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
     let px = |value| {
-        sm::NineSliceAmount::Length(sm::Length {
-            value,
-            unit: sm::LengthUnit::Px,
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }
+            .into(),
+        )
     };
     assert_eq!(width.left, px(4.0));
     assert_eq!(outset.bottom, px(2.0));
@@ -64,10 +67,13 @@ fn a_border_image_source_alone_keeps_initial_parts_and_none_stays_a_keyword() {
     };
     assert_eq!(
         slice.left,
-        sm::NineSliceAmount::Length(sm::Length {
-            value: 30.0,
-            unit: sm::LengthUnit::Percent
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value: 30.0,
+                unit: sm::LengthUnit::Percent
+            }
+            .into()
+        )
     );
     assert_eq!(width.top, sm::NineSliceAmount::Number(1.0));
     assert!(matches!(
@@ -110,10 +116,13 @@ fn substituted_border_image_parts_keep_their_values() {
     assert_eq!(slice.top, sm::NineSliceAmount::Number(1.0));
     assert_eq!(
         width.top,
-        sm::NineSliceAmount::Length(sm::Length {
-            value: 4.0,
-            unit: sm::LengthUnit::Px
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value: 4.0,
+                unit: sm::LengthUnit::Px
+            }
+            .into()
+        )
     );
     let value = border_image_of(
         ".panel { --s: 30; border-image: url(f.png); border-image-slice: var(--s) }",
@@ -200,10 +209,13 @@ fn substituted_nine_slice_parts_keep_their_slice_width_and_repeat() {
         assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0), "{css}");
         assert_eq!(
             width.top,
-            sm::NineSliceAmount::Length(sm::Length {
-                value: 4.0,
-                unit: sm::LengthUnit::Px
-            }),
+            sm::NineSliceAmount::Length(
+                sm::Length {
+                    value: 4.0,
+                    unit: sm::LengthUnit::Px
+                }
+                .into()
+            ),
             "{css}"
         );
         assert_eq!(repeat.x, sm::NineSliceRepeat::Round, "{css}");

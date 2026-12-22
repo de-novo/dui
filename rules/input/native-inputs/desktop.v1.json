@@ -1232,15 +1232,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "anchorPlacement",
-          "inputs": [
-            "MenuButton.direction",
-            "Popover.pointing-to",
-            "Popover.position"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "baseline child: which child or row gives the container its baseline",
           "inputs": [
             "Box.baseline-child",
@@ -1264,35 +1255,6 @@
           "inputs": [
             "Settings.gtk-cursor-aspect-ratio",
             "Settings.gtk-split-cursor"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "caretColor",
-          "inputs": [
-            "Gtk.-gtk-secondary-caret-color",
-            "Gtk.caret-color"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "edgeConstraint",
-          "inputs": [
-            "Constraint.constant",
-            "Constraint.multiplier",
-            "Constraint.relation",
-            "Constraint.source",
-            "Constraint.source-attribute",
-            "Constraint.strength",
-            "Constraint.target",
-            "Constraint.target-attribute",
-            "ConstraintGuide.max-height",
-            "ConstraintGuide.max-width",
-            "ConstraintGuide.min-height",
-            "ConstraintGuide.min-width",
-            "ConstraintGuide.nat-height",
-            "ConstraintGuide.nat-width",
-            "ConstraintGuide.strength"
           ]
         },
         {
@@ -1762,6 +1724,41 @@
           "inputs": [
             "Gtk.text-decoration"
           ]
+        },
+        {
+          "reason": "context",
+          "needs": "constraints between views or guides, which the caller resolves into edgeConstraint",
+          "inputs": [
+            "Constraint.constant",
+            "Constraint.multiplier",
+            "Constraint.relation",
+            "Constraint.source",
+            "Constraint.source-attribute",
+            "Constraint.strength",
+            "Constraint.target",
+            "Constraint.target-attribute",
+            "ConstraintGuide.max-height",
+            "ConstraintGuide.max-width",
+            "ConstraintGuide.min-height",
+            "ConstraintGuide.min-width",
+            "ConstraintGuide.nat-height",
+            "ConstraintGuide.nat-width",
+            "ConstraintGuide.strength"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
+          "inputs": [
+            "Popover.pointing-to"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "the second caret, drawn only for a split cursor in mixed-direction text",
+          "inputs": [
+            "Gtk.-gtk-secondary-caret-color"
+          ]
         }
       ]
     },
@@ -1830,7 +1827,21 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "edgeConstraint",
+          "needs": "pixelSnapping",
+          "inputs": [
+            "Item.anchors.alignWhenCentered"
+          ]
+        },
+        {
+          "reason": "no-model-property",
+          "needs": "shader effect: a custom shader applied to the finished layer",
+          "inputs": [
+            "Item.layer.effect"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "an anchor names another item, which the caller resolves into edgeConstraint",
           "inputs": [
             "Item.anchors",
             "Item.anchors.baseline",
@@ -1844,20 +1855,6 @@
             "Item.anchors.top",
             "Item.anchors.verticalCenter",
             "Item.anchors.verticalCenterOffset"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "pixelSnapping",
-          "inputs": [
-            "Item.anchors.alignWhenCentered"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "shader effect: a custom shader applied to the finished layer",
-          "inputs": [
-            "Item.layer.effect"
           ]
         }
       ]

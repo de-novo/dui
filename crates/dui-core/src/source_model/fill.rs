@@ -1,6 +1,6 @@
 //! Fill layers: paint, size, position and blending.
 
-use super::length::Length;
+use super::length_sum::LengthSum;
 use super::number::number;
 use serde::{Deserialize, Serialize};
 
@@ -115,13 +115,13 @@ pub enum FilterOperation {
         amount: f64,
     },
     /// A Gaussian blur whose standard deviation is `radius`.
-    Blur { radius: Length },
+    Blur { radius: LengthSum },
     /// A blurred, offset copy of the alpha channel in `color` drawn below the input. An
     /// absent color is the element's text color.
     DropShadow {
-        x: Length,
-        y: Length,
-        blur: Length,
+        x: LengthSum,
+        y: LengthSum,
+        blur: LengthSum,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         color: Option<String>,
     },
@@ -191,8 +191,8 @@ pub enum FillCorner {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct FillRadius {
-    pub x: Length,
-    pub y: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
 }
 
 /// The colour space a gradient blends its stops in. Absent means gamma-encoded sRGB.
@@ -272,13 +272,13 @@ pub struct FillColorStop {
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`.
     pub color: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub start: Option<Length>,
+    pub start: Option<LengthSum>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub end: Option<Length>,
+    pub end: Option<LengthSum>,
     /// Where the halfway colour between this stop and the next one falls. Absent means the
     /// middle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hint: Option<Length>,
+    pub hint: Option<LengthSum>,
 }
 
 /// The tile size of one fill layer.
@@ -294,9 +294,9 @@ pub enum FillSize {
     /// Explicit axis sizes; an absent axis keeps intrinsic or proportional sizing.
     Explicit {
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        width: Option<Length>,
+        width: Option<LengthSum>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        height: Option<Length>,
+        height: Option<LengthSum>,
     },
 }
 
@@ -315,7 +315,7 @@ pub struct FillAxisPosition {
     #[serde(serialize_with = "number")]
     pub alignment: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub offset: Option<Length>,
+    pub offset: Option<LengthSum>,
 }
 
 /// How one fill layer tiles on each axis.

@@ -9,6 +9,19 @@ func pixel(_ rep: NSBitmapImageRep, _ x: Int, _ y: Int) -> [Int] {
   return bytes
 }
 
+/// An AppKit picture as the shared code reads it.
+struct Bitmap: Raster {
+  let rep: NSBitmapImageRep
+  let scale: CGFloat
+  var width: Int { rep.pixelsWide }
+  var height: Int { rep.pixelsHigh }
+  func pixel(_ x: Int, _ y: Int) -> [Int] {
+    var bytes = [Int](repeating: 0, count: 4)
+    rep.getPixel(&bytes, atX: x, y: y)
+    return bytes
+  }
+}
+
 func hex(_ bytes: [Int]) -> String {
   let text = bytes.prefix(bytes[3] == 255 ? 3 : 4).map { String(format: "%02x", $0) }.joined()
   return "#" + text
@@ -121,11 +134,11 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
     case .corner(let fill, let column):
       facts[name] = corner(rep, scale: scale, fill: fill, column: column)
     case .mark(let rect, let background):
-      facts[name] = mark(rep, scale: scale, in: rect, on: background ?? (rect.minX, rect.minY))
+      facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: background ?? (rect.minX, rect.minY))
     case .fill(let rect, let background):
-      facts[name] = mark(rep, scale: scale, in: rect, on: background, filled: true)
+      facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: background, filled: true)
     case .markOnFill(let rect):
-      facts[name] = mark(rep, scale: scale, in: rect, on: (rect.minX, rect.minY), onFill: true)
+      facts[name] = mark(Bitmap(rep: rep, scale: scale), in: rect, on: (rect.minX, rect.minY), onFill: true)
     }
   }
   return facts

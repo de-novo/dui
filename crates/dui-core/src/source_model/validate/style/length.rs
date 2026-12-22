@@ -1,6 +1,6 @@
 //! Lengths, length expressions, grid tracks and slice edges.
 
-use crate::source_model::length::{LengthExpressionNode, LengthUnit};
+use crate::source_model::length::{Length, LengthExpressionNode, LengthUnit};
 use crate::source_model::validate::check::Check;
 use crate::source_model::value::{GridTrack, NineSliceAmount, NineSliceEdges, NineSliceKeyword};
 
@@ -81,11 +81,7 @@ impl<'a> Check<'a> {
         track: &GridTrack,
     ) {
         match track {
-            GridTrack::Length(length) => {
-                if !length.value.is_finite() {
-                    self.error(format!("{pointer}/value"), "must be a finite number");
-                }
-            }
+            GridTrack::Length(length) => self.length_sum(pointer, length, false),
             GridTrack::Fraction(fraction) => {
                 if !fraction.fr.is_finite() {
                     self.error(format!("{pointer}/fr"), "must be a finite number");
@@ -118,11 +114,11 @@ impl<'a> Check<'a> {
                     }
                 }
                 NineSliceAmount::Length(length) => {
-                    self.clip_length(&at, length, true);
-                    let is_percent = length.unit == LengthUnit::Percent;
-                    if slice && !is_percent {
+                    self.length_sum(&at, length, true);
+                    let is_percent = |term: &Length| term.unit == LengthUnit::Percent;
+                    if slice && !length.terms().iter().all(is_percent) {
                         self.error(at, "a slice length must be a percentage");
-                    } else if is_percent && !percent {
+                    } else if !percent && length.terms().iter().any(is_percent) {
                         self.error(at, "must not be a percentage");
                     }
                 }

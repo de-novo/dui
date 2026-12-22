@@ -1,6 +1,6 @@
 //! Clip shapes.
 
-use super::length::Length;
+use super::length_sum::LengthSum;
 use super::number::{is_false, number};
 use serde::{Deserialize, Serialize};
 
@@ -70,10 +70,10 @@ pub struct ClipShapeInset {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapeInsets {
-    pub top: Length,
-    pub right: Length,
-    pub bottom: Length,
-    pub left: Length,
+    pub top: LengthSum,
+    pub right: LengthSum,
+    pub bottom: LengthSum,
+    pub left: LengthSum,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub round: Option<ClipShapeCorners>,
 }
@@ -88,10 +88,10 @@ pub struct ClipShapeXywh {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapeXywhRect {
-    pub x: Length,
-    pub y: Length,
-    pub width: Length,
-    pub height: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
+    pub width: LengthSum,
+    pub height: LengthSum,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub round: Option<ClipShapeCorners>,
 }
@@ -120,7 +120,7 @@ pub struct ClipShapeRectEdges {
 #[serde(untagged)]
 pub enum ClipShapeRectEdge {
     Auto(ClipShapeRectAuto),
-    Length(Length),
+    Length(LengthSum),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -144,8 +144,8 @@ pub struct ClipShapeCorners {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapeCornerRadius {
-    pub x: Length,
-    pub y: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
 }
 
 /// `circle()`: radius defaults to `closestSide` and the center to the reference-box
@@ -191,7 +191,7 @@ pub struct ClipShapeEllipseShape {
 #[serde(untagged)]
 pub enum ClipShapeRadius {
     Extent(ClipShapeRadialExtent),
-    Length(Length),
+    Length(LengthSum),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -217,7 +217,7 @@ pub struct ClipShapeCenterAxis {
     #[serde(serialize_with = "number")]
     pub alignment: f64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub offset: Option<Length>,
+    pub offset: Option<LengthSum>,
 }
 
 /// `polygon()`: vertices in order, closed back to the first. `fillRule` is nonzero when
@@ -235,14 +235,14 @@ pub struct ClipShapePolygonShape {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_rule: Option<ClipShapeFillRule>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub round: Option<Length>,
+    pub round: Option<LengthSum>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ClipShapePoint {
-    pub x: Length,
-    pub y: Length,
+    pub x: LengthSum,
+    pub y: LengthSum,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]

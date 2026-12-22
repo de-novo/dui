@@ -284,7 +284,7 @@ fn text_decoration_line_combinations_canonicalize_and_ua_lines_stay_unresolved()
 }
 
 #[test]
-fn explicit_grid_tracks_fold_only_proven_same_unit_sums() {
+fn explicit_grid_tracks_add_up_lengths() {
     for axis in ["grid-template-columns", "grid-template-rows"] {
         let actual = declaration(axis, "calc(1rem + .5rem) 1fr 3rem");
         assert!(actual.is_some());
@@ -294,16 +294,33 @@ fn explicit_grid_tracks_fold_only_proven_same_unit_sums() {
             declaration(axis, "minmax(22px, 1fr) minmax(22px, 1fr)")
         );
         for raw in [
-            "calc(1rem + 4px)",
             "calc(0 + 4px)",
             "calc(1rem+.5rem)",
             "calc(1rem + NaNpx)",
             "calc(var(--width) + .5rem)",
-            "calc(50% - 1px)",
             "calc(3rem + )",
         ] {
             assert!(declaration(axis, raw).is_none(), "{raw}");
         }
+        let length = |value, unit| m::Length { value, unit };
+        let Some((_, V::Tracks { tracks })) = declaration(axis, "calc(50% - 1px) calc(1rem + 4px)")
+        else {
+            panic!("tracks of two units: {axis}")
+        };
+        assert_eq!(
+            tracks,
+            [
+                [
+                    length(50.0, m::LengthUnit::Percent),
+                    length(-1.0, m::LengthUnit::Px),
+                ],
+                [
+                    length(1.0, m::LengthUnit::Rem),
+                    length(4.0, m::LengthUnit::Px),
+                ],
+            ]
+            .map(|terms| m::GridTrack::Length(m::LengthSum::of(terms)))
+        );
     }
 }
 
@@ -395,17 +412,9 @@ fn object_position_parses_spec_position_forms() {
         };
         assert_eq!(props, vec![P::ReplacedContentPosition]);
         assert_eq!(x.alignment, x_alignment, "{raw}");
-        assert_eq!(
-            x.offset.as_ref().map(|length| length.value),
-            x_offset,
-            "{raw}"
-        );
+        assert_eq!(x.offset, x_offset.map(m::LengthSum::px), "{raw}");
         assert_eq!(y.alignment, y_alignment, "{raw}");
-        assert_eq!(
-            y.offset.as_ref().map(|length| length.value),
-            y_offset,
-            "{raw}"
-        );
+        assert_eq!(y.offset, y_offset.map(m::LengthSum::px), "{raw}");
     }
     for raw in [
         "top 20px",

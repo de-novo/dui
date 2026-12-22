@@ -6,9 +6,9 @@
 //   node scripts/platforms/uikit-controls.mjs            measure and compare with the file
 //   node scripts/platforms/uikit-controls.mjs --write    measure and record
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { compact, format } from "./appkit-controls.mjs";
+import { compact, format, swiftSources } from "./appkit-controls.mjs";
 
 const root = new URL("../../", import.meta.url);
 const path = (relative) => fileURLToPath(new URL(relative, root));
@@ -22,7 +22,7 @@ function measure() {
   mkdirSync(bundle + "MacOS", { recursive: true });
   copyFileSync(HOST + "Info.plist", bundle + "Info.plist");
   const sdk = run("xcrun", ["--sdk", "macosx", "--show-sdk-path"]).trim();
-  const sources = readdirSync(HOST).filter((name) => name.endsWith(".swift")).map((name) => HOST + name);
+  const sources = swiftSources(HOST);
   run("xcrun", [
     "--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-ios26.0-macabi",
     "-Fsystem", `${sdk}/System/iOSSupport/System/Library/Frameworks`,

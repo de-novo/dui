@@ -163,19 +163,11 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
     };
     assert_eq!(layers.len(), 1);
     assert!(
-        matches!(
-            &layers[0].size,
-            Some(sm::FillSize::Explicit {
-                width: Some(sm::Length {
-                    value: 20.0,
-                    unit: sm::LengthUnit::Px
-                }),
-                height: Some(sm::Length {
-                    value: 20.0,
-                    unit: sm::LengthUnit::Px
-                }),
-            })
-        ),
+        layers[0].size
+            == Some(sm::FillSize::Explicit {
+                width: Some(sm::LengthSum::px(20.0)),
+                height: Some(sm::LengthSum::px(20.0)),
+            }),
         "{layers:#?}"
     );
 }

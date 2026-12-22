@@ -29,7 +29,7 @@ pub(super) struct ExpandArguments<'a> {
     pub(super) language: Option<String>,
     pub(super) resources: Vec<(String, ResourceAvailability)>,
     pub(super) execute: ExecuteOptions,
-    /// The moment of the motion to stop at.
+    /// The moments of the motion to stop at.
     pub(super) frame: motion_frame::Request,
 }
 
@@ -48,7 +48,7 @@ impl<'a> ExpandArguments<'a> {
             if parsed.model.is_some() {
                 return Err(failure(
                     2,
-                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
+                    "expected expand MODEL (--component ID | --screen ID) [--inputs FILE] [--state NAME] [--width PX] [--height PX] [--font-size PX] [--media-env NAME=VALUE] [--language TAG] [--resource-availability RESOURCE=STATE] [--out FILE [--omit-expansion-report]] [--cascade-report FILE] [--at-time MS[,MS…] [--from-state NAME] [--start ANIMATION=MS] [--progress ANIMATION=FRACTION]] [--execute …]",
                 ));
             }
             parsed.model = Some(Path::new(argument));

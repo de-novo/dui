@@ -30,7 +30,9 @@ pub(super) fn font_relative(
         .iter()
         .chain(outset.iter())
         .any(|amount| match amount {
-            sm::NineSliceAmount::Length(length) => compounds(length.unit),
+            sm::NineSliceAmount::Length(length) => {
+                length.terms().iter().any(|term| compounds(term.unit))
+            }
             sm::NineSliceAmount::Number(_) | sm::NineSliceAmount::Keyword(_) => false,
         })
 }

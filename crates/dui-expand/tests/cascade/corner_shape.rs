@@ -86,6 +86,40 @@ fn corner_shorthands_set_the_radius_and_the_shape_of_their_corners() {
 }
 
 #[test]
+fn a_corner_keeps_the_two_radii_of_its_winning_declaration() {
+    let radii = |css: &str| {
+        [
+            sm::StyleProperty::BorderTopLeftRadius,
+            sm::StyleProperty::BorderTopLeftRadiusY,
+        ]
+        .map(|property| corner_shape_of(css, property))
+    };
+    let px = |value| {
+        let unit = sm::LengthUnit::Px;
+        Some(sm::StyleValue::Length { value, unit })
+    };
+    let two = [px(30.0), px(10.0)];
+    assert_eq!(
+        radii(".panel { border-radius: 30px 0 / 10px 20px }"),
+        two.clone()
+    );
+    assert_eq!(radii(".panel { border-radius: 30px / 10px }"), two.clone());
+    assert_eq!(
+        radii(".panel { border-top-left-radius: 30px calc(4px + 6px) }"),
+        two
+    );
+    // A later corner with one radius has it in both directions.
+    assert_eq!(
+        radii(".panel { border-radius: 30px / 10px; border-top-left-radius: 5px }"),
+        [px(5.0), None]
+    );
+    assert_eq!(
+        radii(".panel { border-radius: 5px / 5px }"),
+        [px(5.0), None]
+    );
+}
+
+#[test]
 fn a_physical_corner_shape_needs_no_writing_mode_without_logical_competitors() {
     assert_eq!(
         corner_shape_of(

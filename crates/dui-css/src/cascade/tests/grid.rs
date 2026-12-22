@@ -272,10 +272,13 @@ fn grid_template_and_grid_shorthands_decompose_areas_and_reject_invalid_matrices
         value(&grid_areas_shorthand, "grid-template-rows"),
         &m::StyleValue::Tracks {
             tracks: vec![
-                m::GridTrack::Length(m::Length {
-                    value: 30.0,
-                    unit: m::LengthUnit::Px,
-                }),
+                m::GridTrack::Length(
+                    m::Length {
+                        value: 30.0,
+                        unit: m::LengthUnit::Px,
+                    }
+                    .into()
+                ),
                 m::GridTrack::Keyword(m::GridTrackKeyword::Auto),
             ],
         }

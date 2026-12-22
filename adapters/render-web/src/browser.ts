@@ -344,7 +344,7 @@ function isFontRelativeValue(value: Json | undefined): boolean {
   }
   if (value.kind === "dashPattern") {
     return ((value.dashes ?? []) as Json[]).some((dash) =>
-      FONT_RELATIVE_UNITS.has(String(dash?.unit)),
+      lengthTerms(dash).some((term) => FONT_RELATIVE_UNITS.has(String(term?.unit))),
     );
   }
   return false;
@@ -389,9 +389,13 @@ const LENGTH_PROPERTIES = new Set([
   "shadowBlur",
   "shadowSpread",
   "borderTopLeftRadius",
+  "borderTopLeftRadiusY",
   "borderTopRightRadius",
+  "borderTopRightRadiusY",
   "borderBottomRightRadius",
+  "borderBottomRightRadiusY",
   "borderBottomLeftRadius",
+  "borderBottomLeftRadiusY",
   "borderTopWidth",
   "borderRightWidth",
   "borderBottomWidth",
@@ -438,6 +442,11 @@ function lookupPath(value: unknown, path: string[] | undefined): unknown {
 
 function deepEqual(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** The lengths a length adds up: a sum of several units has `sum`, any other is itself. */
+function lengthTerms(length: Json | undefined): (Json | undefined)[] {
+  return Array.isArray(length?.sum) ? (length.sum as Json[]) : [length];
 }
 
 function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
@@ -487,6 +496,10 @@ function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0)
 }
 
 function lengthCss(length: Json, input: Required<RenderInput>): string {
+  if (Array.isArray(length?.sum))
+    return `calc(${lengthTerms(length)
+      .map((term) => lengthCss(term as Json, input))
+      .join(" + ")})`;
   const value = Number(length?.value ?? 0);
   switch (length?.unit) {
     case "percent":
@@ -2072,7 +2085,7 @@ function clipRoundCss(round: Json | undefined, input: Required<RenderInput>): st
 
 function clipRadiusCss(radius: unknown, input: Required<RenderInput>): string | undefined {
   if (typeof radius === "string") return radius.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-  if (radius && typeof radius === "object" && (radius as Json).unit)
+  if (radius && typeof radius === "object" && ("unit" in radius || "sum" in radius))
     return clipLengthCss(radius as Json, input);
   return undefined;
 }
@@ -3498,10 +3511,19 @@ function applyResolvedStyle(
 
   const radius = scalarCss(values.borderRadius, input);
   if (radius) style.borderRadius = radius;
-  setLength("border-top-left-radius", "borderTopLeftRadius");
-  setLength("border-top-right-radius", "borderTopRightRadius");
-  setLength("border-bottom-right-radius", "borderBottomRightRadius");
-  setLength("border-bottom-left-radius", "borderBottomLeftRadius");
+  for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]) {
+    const horizontal = values[`border${corner}Radius`];
+    const vertical = values[`border${corner}RadiusY`];
+    if (!horizontal && !vertical) continue;
+    // A corner without a radius of its own has that of the box in this direction.
+    const own = horizontal ?? values.borderRadius ?? { kind: "length", value: 0, unit: "px" };
+    const radii = [own, vertical]
+      .filter((value) => value && keywordCss(value) !== "auto")
+      .map((value) => scalarCss(value, input));
+    const name = corner.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    if (radii.every((radius) => radius !== undefined))
+      style.setProperty(`border${name}-radius`, radii.join(" "));
+  }
   const borderWidth = scalarCss(values.borderWidth, input);
   if (borderWidth) style.borderWidth = borderWidth;
   setLength("border-top-width", "borderTopWidth");

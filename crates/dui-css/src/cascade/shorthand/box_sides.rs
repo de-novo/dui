@@ -1,4 +1,4 @@
-//! Shorthands of the four sides, two axes and four corners of a box.
+//! Shorthands of the four sides and two axes of a box.
 
 use super::expansion::Expansion;
 use super::words::{css_words, four_sides};
@@ -58,20 +58,6 @@ pub(super) fn axes(name: &str, [first, second]: [&str; 2], expansion: &mut Expan
             expansion.set(second, other);
         }
         _ => expansion.fail_shorthand(name),
-    }
-}
-
-/// `border-radius`. Only the horizontal radii are kept.
-pub(super) fn corners(name: &str, expansion: &mut Expansion<'_>) {
-    let value = expansion.value;
-    let Some(values) = four_sides(value.split('/').next().unwrap_or(value).trim()) else {
-        return expansion.fail_shorthand(name);
-    };
-    for (corner, value) in ["top-left", "top-right", "bottom-right", "bottom-left"]
-        .iter()
-        .zip(values)
-    {
-        expansion.set(&format!("border-{corner}-radius"), value);
     }
 }
 

@@ -1,5 +1,6 @@
 //! Model values written back as CSS text.
 
+use super::length_text::{css_length_text, css_number, length_sum, position_axis};
 use crate::cascade::grid_areas;
 use dui_core::source_model as sm;
 
@@ -13,60 +14,6 @@ pub(super) enum CustomEnvironmentValue {
         element: Option<usize>,
     },
     Unknown,
-}
-
-fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
-    match unit {
-        sm::LengthUnit::Vw => "vw",
-        sm::LengthUnit::Vh => "vh",
-        sm::LengthUnit::Svw => "svw",
-        sm::LengthUnit::Svh => "svh",
-        sm::LengthUnit::Lvw => "lvw",
-        sm::LengthUnit::Lvh => "lvh",
-        sm::LengthUnit::Dvw => "dvw",
-        sm::LengthUnit::Dvh => "dvh",
-        sm::LengthUnit::Vmin => "vmin",
-        sm::LengthUnit::Vmax => "vmax",
-        sm::LengthUnit::Cqw => "cqw",
-        sm::LengthUnit::Cqh => "cqh",
-        sm::LengthUnit::Cqi => "cqi",
-        sm::LengthUnit::Cqb => "cqb",
-        sm::LengthUnit::Cqmin => "cqmin",
-        sm::LengthUnit::Cqmax => "cqmax",
-        sm::LengthUnit::Px => "px",
-        sm::LengthUnit::Rem => "rem",
-        sm::LengthUnit::Em => "em",
-        sm::LengthUnit::Ch => "ch",
-        sm::LengthUnit::Ex => "ex",
-        sm::LengthUnit::Cap => "cap",
-        sm::LengthUnit::Ic => "ic",
-        sm::LengthUnit::Lh => "lh",
-        sm::LengthUnit::Rlh => "rlh",
-        sm::LengthUnit::Rex => "rex",
-        sm::LengthUnit::Rch => "rch",
-        sm::LengthUnit::Rcap => "rcap",
-        sm::LengthUnit::Ric => "ric",
-        sm::LengthUnit::Percent => "%",
-        sm::LengthUnit::Pt => "pt",
-        sm::LengthUnit::Dp => "dp",
-        sm::LengthUnit::Sp => "sp",
-    }
-}
-
-fn css_number(value: f64) -> String {
-    let mut out = format!("{value}");
-    if out.ends_with(".0") {
-        out.truncate(out.len() - 2);
-    }
-    out
-}
-
-fn css_length_text(length: &sm::Length) -> String {
-    format!(
-        "{}{}",
-        css_number(length.value),
-        length_unit_name(length.unit)
-    )
 }
 
 fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
@@ -140,36 +87,6 @@ fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
     }
 }
 
-fn position_axis_css_text(axis: &sm::FillAxisPosition) -> String {
-    let alignment = css_number(axis.alignment * 100.0);
-    let Some(offset) = &axis.offset else {
-        return format!("{alignment}%");
-    };
-    let offset_text = css_length_text(offset);
-    if axis.alignment == 0.0 {
-        return offset_text;
-    }
-    if axis.alignment == 1.0 && offset.value < 0.0 {
-        return format!(
-            "calc(100% - {})",
-            css_length_text(&sm::Length {
-                value: -offset.value,
-                unit: offset.unit,
-            })
-        );
-    }
-    if offset.value < 0.0 {
-        return format!(
-            "calc({alignment}% - {})",
-            css_length_text(&sm::Length {
-                value: -offset.value,
-                unit: offset.unit,
-            })
-        );
-    }
-    format!("calc({alignment}% + {offset_text})")
-}
-
 pub(super) fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     match value {
         sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
@@ -214,11 +131,9 @@ pub(super) fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         )),
         sm::StyleValue::Number { value } => Some(css_number(*value)),
         sm::StyleValue::Keyword { value } => Some(value.clone()),
-        sm::StyleValue::Position { x, y } => Some(format!(
-            "{} {}",
-            position_axis_css_text(x),
-            position_axis_css_text(y)
-        )),
+        sm::StyleValue::Position { x, y } => {
+            Some(format!("{} {}", position_axis(x), position_axis(y)))
+        }
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
         sm::StyleValue::FontFeatures { settings } => Some(
             settings
@@ -255,21 +170,17 @@ pub(super) fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
                     format!(
                         "{} {} {} {}",
                         layer.color.as_deref().unwrap_or("currentcolor"),
-                        css_length_text(&layer.x),
-                        css_length_text(&layer.y),
-                        css_length_text(&layer.blur)
+                        length_sum(&layer.x),
+                        length_sum(&layer.y),
+                        length_sum(&layer.blur)
                     )
                 })
                 .collect::<Vec<_>>()
                 .join(", ")
         }),
-        sm::StyleValue::DashPattern { dashes } => Some(
-            dashes
-                .iter()
-                .map(css_length_text)
-                .collect::<Vec<_>>()
-                .join(" "),
-        ),
+        sm::StyleValue::DashPattern { dashes } => {
+            Some(dashes.iter().map(length_sum).collect::<Vec<_>>().join(" "))
+        }
         sm::StyleValue::GridAreas { rows } => Some(grid_areas::format_grid_areas(rows)),
         sm::StyleValue::GridLine { name, index, span } => {
             Some(grid_areas::format_grid_line(name, *index, *span))

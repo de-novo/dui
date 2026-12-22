@@ -196,9 +196,13 @@ pub(super) fn value_compounds_on_inheritance(
         sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
             [&layer.x, &layer.y, &layer.blur]
                 .into_iter()
+                .flat_map(sm::LengthSum::terms)
                 .any(|length| compounds(length.unit))
         }),
-        sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
+        sm::StyleValue::DashPattern { dashes } => dashes
+            .iter()
+            .flat_map(sm::LengthSum::terms)
+            .any(|dash| compounds(dash.unit)),
         sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
         sm::StyleValue::ImageSlice { .. } => false,
         sm::StyleValue::Reflection { .. } => {

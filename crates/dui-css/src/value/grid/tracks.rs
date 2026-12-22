@@ -4,31 +4,15 @@ use crate::value::length::{css_components, numeric_length};
 use dui_core::source_model as m;
 use dui_core::source_model::StyleValue as V;
 
-/// Fold additive tracks without assuming a root font size or percentage basis.
-/// Keep CSS's required whitespace around binary signs through tokenization.
-pub(crate) fn grid_length(raw: &str) -> Option<m::Length> {
-    let Some(inner) = raw.strip_prefix("calc(").and_then(|v| v.strip_suffix(')')) else {
-        return numeric_length(raw);
+/// A track length. A calculation below zero counts as zero.
+pub(crate) fn grid_length(raw: &str) -> Option<m::LengthSum> {
+    let length = if raw.starts_with("calc(") {
+        crate::length_sum::length_from_zero(raw)?
+    } else {
+        numeric_length(raw)?.into()
     };
-    // Unitless zero is a number inside a calculation, even in a length context.
-    let length = |s: &str| if s == "0" { None } else { numeric_length(s) };
-    let mut terms = inner.split_ascii_whitespace();
-    let mut total = length(terms.next()?)?;
-    for _ in 0..64 {
-        let Some(sign) = terms.next() else {
-            return (total.value >= 0.0 && total.value.is_finite()).then_some(total);
-        };
-        let term = length(terms.next()?)?;
-        if term.unit != total.unit {
-            return None;
-        }
-        match sign {
-            "+" => total.value += term.value,
-            "-" => total.value -= term.value,
-            _ => return None,
-        }
-    }
-    None
+    let finite = length.terms().iter().all(|term| term.value.is_finite());
+    finite.then_some(length)
 }
 
 pub(super) fn grid_track(raw: &str) -> Option<m::GridTrack> {
@@ -67,7 +51,8 @@ fn grid_breadth(raw: &str) -> Option<m::GridTrack> {
             .then_some(m::GridTrack::Fraction(m::FractionTrack { fr }));
     }
     let length = grid_length(raw)?;
-    (length.value >= 0.).then_some(m::GridTrack::Length(length))
+    let below_zero = length.single().is_some_and(|only| only.value < 0.);
+    (!below_zero).then_some(m::GridTrack::Length(length))
 }
 
 pub fn grid_tracks(raw: &str) -> Option<V> {
