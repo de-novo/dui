@@ -1,7 +1,7 @@
 //! Paints the text fragments of a box with their decorations, emphasis and shadows.
 
 use super::{
-    context::first_line_color,
+    context::{SharedPaintContext, first_line_color},
     glyph_ink, marker_image,
     marker_symbol::paint_marker_symbol,
     native_paint,
@@ -13,7 +13,10 @@ use super::{
 };
 use crate::{decoration::DecoratingBox, hsla};
 use dui_layout::{BoxNode, TextStyle};
-use gpui::{App, Bounds, Hsla, Pixels, Point, SharedString, Window, point, px, size};
+use gpui::{
+    App, Bounds, Hsla, LineLayout, Pixels, Point, ShapedLine, SharedString, TextRun, Window, point,
+    px, size,
+};
 use std::{borrow::Cow, collections::BTreeMap, rc::Rc, sync::Arc};
 use unicode_segmentation::UnicodeSegmentation;
 
@@ -35,6 +38,20 @@ fn shown_text(fragment: &dui_layout::TextLineFragment) -> Cow<'_, str> {
             .map(|ch| unicode_bidi_mirroring::get_mirrored(ch).unwrap_or(ch))
             .collect(),
     )
+}
+
+/// The color a list marker or a first line gives a fragment over that of its element.
+fn fragment_color(
+    context: &SharedPaintContext,
+    node: &BoxNode,
+    fragment: &dui_layout::TextLineFragment,
+    owner_id: &str,
+) -> Option<u32> {
+    if fragment.list_marker {
+        context.marker_color_overrides.get(owner_id).copied()
+    } else {
+        first_line_color(context, node, fragment, owner_id)
+    }
 }
 
 /// What a line of text is painted with besides its style.
@@ -171,14 +188,12 @@ impl SharedPainter<'_> {
         if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
             return;
         }
-        let color = if fragment.list_marker {
-            context.marker_color_overrides.get(owner_id).copied()
-        } else {
-            own_color.or_else(|| first_line_color(context, node, fragment, owner_id))
-        }
-        .or_else(|| color_value(owner, "color"))
-        .or_else(|| color_value(fallback, "color"))
-        .unwrap_or(0x000000ff);
+        let color = own_color
+            .filter(|_| !fragment.list_marker)
+            .or_else(|| fragment_color(context, node, fragment, owner_id))
+            .or_else(|| color_value(owner, "color"))
+            .or_else(|| color_value(fallback, "color"))
+            .unwrap_or(0x000000ff);
         let ink = with_opacity(hsla(color), opacity);
         if fragment.list_marker
             && let Some(symbol) = &fragment.marker_symbol
@@ -199,21 +214,7 @@ impl SharedPainter<'_> {
         for run in &mut runs {
             run.color = paint(fill);
         }
-        let size = text_font::glyph_size(&fragment.style);
-        let mut line = window.text_system().shape_line(
-            SharedString::from(text.to_string()),
-            px(size),
-            &runs,
-            None,
-        );
-        self.coverage.count_line(&line);
-        let spacing = fragment.style.font.letter_spacing;
-        let word_spacing = fragment.style.font.word_spacing;
-        let plain = (*line).clone();
-        let shape = fragment.style.font.glyphs;
-        if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
-            *line = Arc::new(tracked_layout(&line, &text, spacing, word_spacing, shape));
-        }
+        let (line, plain) = self.shaped_line(fragment, &text, &runs, window);
         // The fragment baseline is exact shared-layout output. Painting with a line height of
         // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -229,8 +230,9 @@ impl SharedPainter<'_> {
         );
         if native_paint::redacted(owner) {
             let fonts = window.text_system();
+            let size = px(text_font::glyph_size(&fragment.style));
             let capitals = runs.first().map_or(px(0.0), |run| {
-                fonts.cap_height(fonts.resolve_font(&run.font), px(size))
+                fonts.cap_height(fonts.resolve_font(&run.font), size)
             });
             native_paint::paint_bar(
                 (f32::from(origin.x), (node.y + fragment.baseline) as f32),
@@ -241,70 +243,14 @@ impl SharedPainter<'_> {
             );
             return;
         }
-        // Text without a node of its own, such as a field's value, uses its box's lines.
-        let own;
-        // Chrome leaves out the decoration of a tab, which is the last character here.
-        let solid = text.trim_end_matches('\t');
-        let boxes: &[Rc<DecoratingBox>] = if fragment.list_marker || solid.is_empty() {
-            &[]
-        } else if context
-            .nodes
-            .get(owner_id)
-            .is_some_and(|node| node.get("tag").is_none())
-        {
-            context.decorations.get(owner_id).map_or(&[], Vec::as_slice)
-        } else {
-            own = crate::decoration::propagate(&[], owner_id, owner, false);
-            &own
-        };
-        let device = window.scale_factor();
-        let width = if solid.len() < text.len() {
-            f32::from(line.x_for_index(solid.len()))
-        } else {
-            f32::from(line.width)
-        };
-        let mut lines = boxes
-            .iter()
-            .filter_map(|decorating| {
-                let place = self.decorating_line(node, fragment, decorating);
-                let system = window.text_system();
-                let frame = crate::decoration::TextFrame {
-                    face: text_font::face(system, &place.style, context.web, device),
-                    baseline: f32::from(ascent) + (place.baseline - fragment.baseline) as f32,
-                    top: f32::from(ascent)
-                        - text_font::face(system, &fragment.style, context.web, device).ascent,
-                    width,
-                    scale: self.scale,
-                    device,
-                    reach: place.reach.unwrap_or(crate::decoration::Reach {
-                        left: 0.0,
-                        right: width,
-                        first: true,
-                        last: true,
-                    }),
-                };
-                crate::decoration::Lines::new(&decorating.values, frame)
-            })
-            .collect::<Vec<_>>();
-        if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
-            for lines in &mut lines {
-                lines.skip_ink(|top, bottom, skip, clearance| {
-                    crate::skip_ink::gaps(
-                        &line,
-                        &text,
-                        fonts.as_ref(),
-                        device,
-                        top,
-                        bottom,
-                        skip,
-                        clearance,
-                    )
-                });
-            }
-        }
-        for lines in &mut lines {
-            lines.skip_spaces(&text, |at| f32::from(line.x_for_index(at)));
-        }
+        let lines = self.decoration_lines(
+            node,
+            fragment,
+            (owner_id, owner),
+            (&text, &line),
+            window,
+            cx,
+        );
         crate::glyph_paint::paint_backgrounds(&line, origin, backgrounds, self.env, window, cx);
         if crate::color_filter::filtering()
             && line
@@ -356,6 +302,111 @@ impl SharedPainter<'_> {
                 cx,
             );
         }
+    }
+
+    /// The line the text of a fragment is shaped to, and the same line before its spacing
+    /// and glyph shape are applied.
+    fn shaped_line(
+        &self,
+        fragment: &dui_layout::TextLineFragment,
+        text: &str,
+        runs: &[TextRun],
+        window: &Window,
+    ) -> (ShapedLine, Arc<LineLayout>) {
+        let mut line = window.text_system().shape_line(
+            SharedString::from(text.to_string()),
+            px(text_font::glyph_size(&fragment.style)),
+            runs,
+            None,
+        );
+        self.coverage.count_line(&line);
+        let plain = (*line).clone();
+        let font = &fragment.style.font;
+        let (spacing, word_spacing, shape) = (font.letter_spacing, font.word_spacing, font.glyphs);
+        if spacing != 0.0 || word_spacing != 0.0 || shape.is_some() {
+            *line = Arc::new(tracked_layout(&line, text, spacing, word_spacing, shape));
+        }
+        (line, plain)
+    }
+
+    /// The decoration lines of every box that decorates a fragment, clear of the glyphs and
+    /// spaces they skip.
+    fn decoration_lines(
+        &self,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        (owner_id, owner): (&str, &Values),
+        (text, line): (&str, &ShapedLine),
+        window: &Window,
+        cx: &App,
+    ) -> Vec<crate::decoration::Lines> {
+        let context = self.context;
+        let ascent = f32::from(line.ascent);
+        // Text without a node of its own, such as a field's value, uses its box's lines.
+        let own;
+        // Chrome leaves out the decoration of a tab, which is the last character here.
+        let solid = text.trim_end_matches('\t');
+        let boxes: &[Rc<DecoratingBox>] = if fragment.list_marker || solid.is_empty() {
+            &[]
+        } else if context
+            .nodes
+            .get(owner_id)
+            .is_some_and(|node| node.get("tag").is_none())
+        {
+            context.decorations.get(owner_id).map_or(&[], Vec::as_slice)
+        } else {
+            own = crate::decoration::propagate(&[], owner_id, owner, false);
+            &own
+        };
+        let device = window.scale_factor();
+        let width = if solid.len() < text.len() {
+            f32::from(line.x_for_index(solid.len()))
+        } else {
+            f32::from(line.width)
+        };
+        let mut lines = boxes
+            .iter()
+            .filter_map(|decorating| {
+                let place = self.decorating_line(node, fragment, decorating);
+                let system = window.text_system();
+                let frame = crate::decoration::TextFrame {
+                    face: text_font::face(system, &place.style, context.web, device),
+                    baseline: ascent + (place.baseline - fragment.baseline) as f32,
+                    top: ascent
+                        - text_font::face(system, &fragment.style, context.web, device).ascent,
+                    width,
+                    scale: self.scale,
+                    device,
+                    reach: place.reach.unwrap_or(crate::decoration::Reach {
+                        left: 0.0,
+                        right: width,
+                        first: true,
+                        last: true,
+                    }),
+                };
+                crate::decoration::Lines::new(&decorating.values, frame)
+            })
+            .collect::<Vec<_>>();
+        if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
+            for lines in &mut lines {
+                lines.skip_ink(|top, bottom, skip, clearance| {
+                    crate::skip_ink::gaps(
+                        line,
+                        text,
+                        fonts.as_ref(),
+                        device,
+                        top,
+                        bottom,
+                        skip,
+                        clearance,
+                    )
+                });
+            }
+        }
+        for lines in &mut lines {
+            lines.skip_spaces(text, |at| f32::from(line.x_for_index(at)));
+        }
+        lines
     }
 
     /// Where the line of a decorating box is beside a fragment: the font and the baseline of

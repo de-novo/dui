@@ -74,18 +74,63 @@ pub(super) fn proven_box_json(
     node: &BoxNode,
     visual: Option<VisualRect>,
 ) -> Value {
-    let inline_item = ctx.fact(id).and_then(|fact| fact.inline_item);
     let mut out = rectangle_fields(ctx, id, node, visual);
-    fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
-        out.insert(key.to_owned(), json!(value));
-    }
-    let zoom = ctx.effective_zoom(id);
     if let Some(width) = ctx.unscaled_rounded_size(id, node.width) {
         put(&mut out, "offsetWidth", width);
     }
     if let Some(height) = ctx.unscaled_rounded_size(id, node.height) {
         put(&mut out, "offsetHeight", height);
     }
+    match ctx.fact(id).and_then(|fact| fact.inline_item) {
+        Some(false) => inline_box_fields(&mut out),
+        // An atomic inline box's padding and border are not in the box tree.
+        Some(true) => {}
+        None => content_box_fields(ctx, id, node, &mut out),
+    }
+    if let Some((left, top)) = ctx.offset_position(id, node) {
+        out.insert("offsetLeft".to_owned(), json!(left));
+        out.insert("offsetTop".to_owned(), json!(top));
+    }
+    Value::Object(out)
+}
+
+fn put(out: &mut Map<String, Value>, key: &str, value: f64) {
+    out.insert(key.to_owned(), json!(value));
+}
+
+/// A non-atomic inline box has no client area and no scrolling area (CSSOM View §4),
+/// and a ResizeObserver reports zero sizes for it.
+fn inline_box_fields(out: &mut Map<String, Value>) {
+    for key in [
+        "clientWidth",
+        "clientHeight",
+        "clientLeft",
+        "clientTop",
+        "scrollWidth",
+        "scrollHeight",
+    ] {
+        put(out, key, 0.0);
+    }
+    out.insert("inline".to_owned(), json!(true));
+    out.insert(
+        "resize".to_owned(),
+        json!({"contentWidth": 0.0, "contentHeight": 0.0, "paddingLeft": 0.0,
+               "paddingTop": 0.0, "borderWidth": 0.0, "borderHeight": 0.0}),
+    );
+}
+
+/// Unproven classic scroll-indicator space consumes content-box size on one
+/// axis only. It never moves or sizes the outer border box, so the box stays
+/// proven while exactly the affected content-box measurements stay unknown.
+fn content_box_fields(
+    ctx: &mut Context<'_>,
+    id: &str,
+    node: &BoxNode,
+    out: &mut Map<String, Value>,
+) {
+    let fact = ctx.fact(id);
+    let inline_unknowns: &[String] = fact.map_or(&[], |fact| &fact.scrollbar_inline_unknowns);
+    let block_unknowns: &[String] = fact.map_or(&[], |fact| &fact.scrollbar_block_unknowns);
     let client_width = (node.width
         - node.border.left
         - node.border.right
@@ -98,105 +143,48 @@ pub(super) fn proven_box_json(
         - node.scrollbar.top
         - node.scrollbar.bottom)
         .max(0.0);
-    match inline_item {
-        // A non-atomic inline box has no client area and no scrolling area (CSSOM View §4),
-        // and a ResizeObserver reports zero sizes for it.
-        Some(false) => {
-            for key in [
-                "clientWidth",
-                "clientHeight",
-                "clientLeft",
-                "clientTop",
-                "scrollWidth",
-                "scrollHeight",
+    let mut unproven = Map::new();
+    let mut metric =
+        |out: &mut Map<String, Value>, key: &str, unknowns: &[String], value: Option<f64>| {
+            if !unknowns.is_empty() {
+                unproven.insert(key.to_owned(), json!(unknowns));
+            } else if let Some(value) = value {
+                put(out, key, value);
+            }
+        };
+    let width = ctx.unscaled_rounded_size(id, client_width);
+    metric(out, "clientWidth", inline_unknowns, width);
+    let height = ctx.unscaled_rounded_size(id, client_height);
+    metric(out, "clientHeight", block_unknowns, height);
+    if let Some(left) = ctx.unscaled_rounded(id, node.border.left + node.scrollbar.left) {
+        put(out, "clientLeft", left);
+    }
+    if let Some(top) = ctx.unscaled_rounded(id, node.border.top + node.scrollbar.top) {
+        put(out, "clientTop", top);
+    }
+    if let Some(zoom) = ctx.effective_zoom(id) {
+        let mut resize = resize_dimensions(node, zoom);
+        if let Some(sizes) = resize.as_object_mut() {
+            for (key, unknowns) in [
+                ("contentWidth", inline_unknowns),
+                ("contentHeight", block_unknowns),
             ] {
-                put(&mut out, key, 0.0);
-            }
-            out.insert("inline".to_owned(), json!(true));
-            out.insert(
-                "resize".to_owned(),
-                json!({"contentWidth": 0.0, "contentHeight": 0.0, "paddingLeft": 0.0,
-                       "paddingTop": 0.0, "borderWidth": 0.0, "borderHeight": 0.0}),
-            );
-        }
-        // An atomic inline box's padding and border are not in the box tree.
-        Some(true) => {}
-        None => {
-            // Unproven classic scroll-indicator space consumes content-box size on one
-            // axis only. It never moves or sizes the outer border box, so the box stays
-            // proven while exactly the affected content-box measurements stay unknown.
-            let (inline_unknowns, block_unknowns) = ctx
-                .fact(id)
-                .map(|fact| {
-                    (
-                        fact.scrollbar_inline_unknowns.clone(),
-                        fact.scrollbar_block_unknowns.clone(),
-                    )
-                })
-                .unwrap_or_default();
-            let inline_unknown = !inline_unknowns.is_empty();
-            let block_unknown = !block_unknowns.is_empty();
-            let mut unproven_metrics = Map::new();
-            let mut unproven = |out: &mut Map<String, Value>, key: &str, reasons: &[String]| {
-                out.remove(key);
-                unproven_metrics.insert(
-                    key.to_owned(),
-                    Value::Array(reasons.iter().map(|r| json!(r)).collect()),
-                );
-            };
-            if inline_unknown {
-                unproven(&mut out, "clientWidth", &inline_unknowns);
-            } else if let Some(width) = ctx.unscaled_rounded_size(id, client_width) {
-                put(&mut out, "clientWidth", width);
-            }
-            if block_unknown {
-                unproven(&mut out, "clientHeight", &block_unknowns);
-            } else if let Some(height) = ctx.unscaled_rounded_size(id, client_height) {
-                put(&mut out, "clientHeight", height);
-            }
-            if let Some(left) = ctx.unscaled_rounded(id, node.border.left + node.scrollbar.left) {
-                put(&mut out, "clientLeft", left);
-            }
-            if let Some(top) = ctx.unscaled_rounded(id, node.border.top + node.scrollbar.top) {
-                put(&mut out, "clientTop", top);
-            }
-            if let Some(zoom) = zoom {
-                let mut resize = resize_dimensions(node, zoom);
-                if inline_unknown {
-                    resize.as_object_mut().map(|r| r.remove("contentWidth"));
+                if !unknowns.is_empty() {
+                    sizes.remove(key);
                 }
-                if block_unknown {
-                    resize.as_object_mut().map(|r| r.remove("contentHeight"));
-                }
-                out.insert("resize".to_owned(), resize);
-            }
-            if let Some((width, height)) = ctx.scroll_size(id, node) {
-                if let Some(width) = width {
-                    if inline_unknown {
-                        unproven(&mut out, "scrollWidth", &inline_unknowns);
-                    } else {
-                        put(&mut out, "scrollWidth", width);
-                    }
-                }
-                if let Some(height) = height {
-                    if block_unknown {
-                        unproven(&mut out, "scrollHeight", &block_unknowns);
-                    } else {
-                        put(&mut out, "scrollHeight", height);
-                    }
-                }
-            }
-            if !unproven_metrics.is_empty() {
-                out.insert(
-                    "unprovenMetrics".to_owned(),
-                    Value::Object(unproven_metrics),
-                );
             }
         }
+        out.insert("resize".to_owned(), resize);
     }
-    if let Some((left, top)) = ctx.offset_position(id, node) {
-        out.insert("offsetLeft".to_owned(), json!(left));
-        out.insert("offsetTop".to_owned(), json!(top));
+    if let Some((width, height)) = ctx.scroll_size(id, node) {
+        if width.is_some() {
+            metric(out, "scrollWidth", inline_unknowns, width);
+        }
+        if height.is_some() {
+            metric(out, "scrollHeight", block_unknowns, height);
+        }
     }
-    Value::Object(out)
+    if !unproven.is_empty() {
+        out.insert("unprovenMetrics".to_owned(), Value::Object(unproven));
+    }
 }

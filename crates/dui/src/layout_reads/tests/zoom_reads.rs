@@ -3,10 +3,10 @@
 use super::*;
 use crate::layout_reads::{measurement_boxes, proven_container_inline_sizes};
 use dui_layout::BoxTree;
+use sm::StyleProperty as P;
 
 #[test]
 fn zoomed_boxes_report_scaled_rectangles_and_unscaled_cssom_metrics() {
-    use sm::StyleProperty as P;
     let mut child_element = element("zoomed", "div", Vec::new());
     xpath(&mut child_element, "/root[1]/div[1]");
     display(&mut child_element, "block");
@@ -81,7 +81,6 @@ fn zoomed_boxes_report_scaled_rectangles_and_unscaled_cssom_metrics() {
 
 #[test]
 fn zoomed_query_container_width_is_unscaled_for_container_queries() {
-    use sm::StyleProperty as P;
     let mut container_element = element("container", "div", Vec::new());
     display(&mut container_element, "block");
     keyword_style(
@@ -129,74 +128,61 @@ fn zoomed_query_container_width_is_unscaled_for_container_queries() {
     assert_eq!(widths.get("container"), Some(&100.0), "{widths:?}");
 }
 
-#[test]
-fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
-    use sm::StyleProperty as P;
-    let push_decl = |el: &mut sm::Element, property: P, text: &str, value: sm::StyleValue| {
-        el.style.push(sm::StyleDeclaration {
-            important: None,
-            property,
-            value,
-            when: None,
-            provenance: None,
-            cascade: None,
-            font_size_evidence: None,
-            from: sm::StyleSource {
-                syntax: sm::StyleSyntax::Stylesheet,
-                text: text.to_owned(),
-                location: location(),
-            },
-        });
-    };
-    let mut small_li = element("small-li", "li", Vec::new());
-    xpath(&mut small_li, "/root[1]/ul[1]/li[1]");
-    display(&mut small_li, "list-item");
-    number_style(&mut small_li, P::Zoom, "zoom", 0.5);
-    push_decl(
-        &mut small_li,
+fn declare(element: &mut sm::Element, property: P, text: &str, value: sm::StyleValue) {
+    element.style.push(sm::StyleDeclaration {
+        important: None,
+        property,
+        value,
+        when: None,
+        provenance: None,
+        cascade: None,
+        font_size_evidence: None,
+        from: sm::StyleSource {
+            syntax: sm::StyleSyntax::Stylesheet,
+            text: text.to_owned(),
+            location: location(),
+        },
+    });
+}
+
+/// A list item with a square marker image of `size` pixels.
+fn item_with_marker_image(id: &str, index: u32, zoom: f64, image: &str, size: f64) -> sm::Node {
+    let mut item = element(id, "li", Vec::new());
+    xpath(&mut item, &format!("/root[1]/ul[1]/li[{index}]"));
+    display(&mut item, "list-item");
+    number_style(&mut item, P::Zoom, "zoom", zoom);
+    declare(
+        &mut item,
         P::ListStyleImage,
-        "list-style-image: url(dot.svg);",
+        &format!("list-style-image: url({image});"),
         sm::StyleValue::Image {
             paint: sm::FillPaint::Image {
-                reference: sm::FillImageReference::Project {
-                    path: "dot.svg".into(),
-                },
+                reference: sm::FillImageReference::Project { path: image.into() },
             },
-            intrinsic_width: Some(18.0),
-            intrinsic_height: Some(18.0),
+            intrinsic_width: Some(size),
+            intrinsic_height: Some(size),
             intrinsic_ratio: Some(1.0),
         },
     );
-    let mut tall_li = element("tall-li", "li", Vec::new());
-    xpath(&mut tall_li, "/root[1]/ul[1]/li[2]");
-    display(&mut tall_li, "list-item");
-    number_style(&mut tall_li, P::Zoom, "zoom", 2.0);
-    push_decl(
-        &mut tall_li,
-        P::ListStyleImage,
-        "list-style-image: url(dot2.svg);",
-        sm::StyleValue::Image {
-            paint: sm::FillPaint::Image {
-                reference: sm::FillImageReference::Project {
-                    path: "dot2.svg".into(),
-                },
-            },
-            intrinsic_width: Some(10.0),
-            intrinsic_height: Some(10.0),
-            intrinsic_ratio: Some(1.0),
-        },
-    );
+    sm::Node::Element(item)
+}
+
+/// A zoomed scroll container with a fixed size and a list with zoomed marker images.
+fn zoomed_scroller_and_list() -> sm::Node {
     let mut ul = element(
         "ul",
         "ul",
-        vec![sm::Node::Element(small_li), sm::Node::Element(tall_li)],
+        vec![
+            item_with_marker_image("small-li", 1, 0.5, "dot.svg", 18.0),
+            item_with_marker_image("tall-li", 2, 2.0, "dot2.svg", 10.0),
+        ],
     );
     xpath(&mut ul, "/root[1]/ul[1]");
     display(&mut ul, "block");
 
     let mut unknown_child = element("scroller-child", "div", Vec::new());
     xpath(&mut unknown_child, "/root[1]/div[1]/div[1]");
-    push_decl(
+    declare(
         &mut unknown_child,
         P::Display,
         "display: ruby;",
@@ -209,30 +195,9 @@ fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
     let mut scroller = element("scroller", "div", vec![sm::Node::Element(unknown_child)]);
     xpath(&mut scroller, "/root[1]/div[1]");
     display(&mut scroller, "block");
-    push_decl(
-        &mut scroller,
-        P::BoxSizing,
-        "box-sizing: border-box;",
-        sm::StyleValue::Keyword {
-            value: "border-box".into(),
-        },
-    );
-    push_decl(
-        &mut scroller,
-        P::OverflowX,
-        "overflow-x: auto;",
-        sm::StyleValue::Keyword {
-            value: "auto".into(),
-        },
-    );
-    push_decl(
-        &mut scroller,
-        P::OverflowY,
-        "overflow-y: auto;",
-        sm::StyleValue::Keyword {
-            value: "auto".into(),
-        },
-    );
+    keyword_style(&mut scroller, P::BoxSizing, "box-sizing", "border-box");
+    keyword_style(&mut scroller, P::OverflowX, "overflow-x", "auto");
+    keyword_style(&mut scroller, P::OverflowY, "overflow-y", "auto");
     length_style(&mut scroller, P::Width, "width", 100.0, sm::LengthUnit::Px);
     length_style(&mut scroller, P::Height, "height", 60.0, sm::LengthUnit::Px);
     number_style(&mut scroller, P::Zoom, "zoom", 2.0);
@@ -244,8 +209,10 @@ fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
     );
     xpath(&mut root_el, "/root[1]");
     display(&mut root_el, "block");
-    let root = sm::Node::Element(root_el);
+    sm::Node::Element(root_el)
+}
 
+fn zoomed_scroller_and_list_boxes() -> BoxTree {
     let line = |text: &str| dui_layout::TextLineFragment {
         line: 0,
         x: 0.0,
@@ -301,7 +268,7 @@ fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
         32.0,
         vec![small_box, tall_box],
     );
-    let tree = BoxTree {
+    BoxTree {
         component: "root".to_owned(),
         viewport: dui_layout::Size2 {
             width: 400.0,
@@ -316,27 +283,27 @@ fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
             400.0,
             vec![scroller_box, ul_box],
         ),
-    };
-    let mut root_fact = fact("block");
-    root_fact.effective_zoom = Some(1.0);
-    let mut ul_fact = fact("block");
-    ul_fact.effective_zoom = Some(1.0);
-    let mut small_fact = fact("list-item");
-    small_fact.effective_zoom = Some(0.5);
-    let mut tall_fact = fact("list-item");
-    tall_fact.effective_zoom = Some(2.0);
-    let mut scroller_fact = fact("block");
-    scroller_fact.effective_zoom = Some(2.0);
-    let mut scroller_child_fact = fact("block");
-    scroller_child_fact.effective_zoom = Some(2.0);
-    let facts = LayoutFacts::from([
-        ("root".to_owned(), root_fact),
-        ("ul".to_owned(), ul_fact),
-        ("small-li".to_owned(), small_fact),
-        ("tall-li".to_owned(), tall_fact),
-        ("scroller".to_owned(), scroller_fact),
-        ("scroller-child".to_owned(), scroller_child_fact),
-    ]);
+    }
+}
+
+#[test]
+fn zoomed_marker_image_and_fixed_scroll_container_scale_declared_dimensions() {
+    let root = zoomed_scroller_and_list();
+    let tree = zoomed_scroller_and_list_boxes();
+    let facts = [
+        ("root", "block", 1.0),
+        ("ul", "block", 1.0),
+        ("small-li", "list-item", 0.5),
+        ("tall-li", "list-item", 2.0),
+        ("scroller", "block", 2.0),
+        ("scroller-child", "block", 2.0),
+    ]
+    .map(|(id, display, zoom)| {
+        let mut fact = fact(display);
+        fact.effective_zoom = Some(zoom);
+        (id.to_owned(), fact)
+    });
+    let facts = LayoutFacts::from(facts);
     let elements = measurement_elements_with_report(&root, None, None, None);
     let (boxes, unresolved) = measurement_boxes(
         elements,
