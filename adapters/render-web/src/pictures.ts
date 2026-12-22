@@ -686,9 +686,24 @@ pictures(
     ["group", "per-draw"],
     (style) => [
       div({ position: "relative", width: "160px", height: "90px", opacity: 0.5, ...style }, [
-        div({ position: "absolute", left: "0px", top: "0px", width: "100px", height: "60px", background: "#ff0000" }),
+        div({
+          position: "absolute",
+          left: "0px",
+          top: "0px",
+          width: "100px",
+          height: "60px",
+          background: "#ff0000",
+        }),
         div(
-          { position: "absolute", left: "50px", top: "30px", width: "100px", height: "60px", background: "#0000ff", color: "#ffffff" },
+          {
+            position: "absolute",
+            left: "50px",
+            top: "30px",
+            width: "100px",
+            height: "60px",
+            background: "#0000ff",
+            color: "#ffffff",
+          },
           "Ag",
         ),
       ]),
@@ -719,7 +734,10 @@ pictures(
     );
   const scroller = (style: Style) =>
     div({ display: "flex", columnGap: "10px", background: "#ffffff" }, [
-      div({ width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style }, stripes(8)),
+      div(
+        { width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style },
+        stripes(8),
+      ),
       div({ width: "80px", height: "60px", overflowX: "hidden", overflowY: "hidden", ...style }, [
         div({ width: "200px", height: "60px", background: "#00a060" }, "Wide row"),
       ]),
@@ -789,9 +807,12 @@ pictures(
   pictures("edgeCutoutCenter", ["50%", "30%", "40px"], notched, false);
   pictures("edgeCutoutRadius", ["0px", "12px", "30px"], notched, false);
   pictures("edgeCutoutMargin", ["0px", "10px"], notched, false);
-  pictures("edgeCutoutFilletRadius", ["0px", "8px", "60px"], (style) =>
-    notched({ edgeCutoutCenter: "50px", ...style }),
-  false);
+  pictures(
+    "edgeCutoutFilletRadius",
+    ["0px", "8px", "60px"],
+    (style) => notched({ edgeCutoutCenter: "50px", ...style }),
+    false,
+  );
   pictures("edgeCutoutOffset", ["0px", "12px", "-10px", "30px"], notched, false);
 }
 
@@ -2847,6 +2868,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         "Ag Moon",
       ),
     ]);
+  // A baseline that `scale(2.5)` puts exactly halfway between two device rows.
+  picture("transform", "scale-half-row", [
+    div(
+      {
+        width: "28px",
+        height: "21px",
+        background: "#4080ff",
+        color: "#ffffff",
+        transformOriginX: "0px",
+        transformOriginY: "0px",
+        transform: [{ scale: { x: 2.5, y: 2.5 } }],
+      },
+      [span({}, "Fit")],
+    ),
+  ]);
   pictures(
     "transformOriginZ",
     ["0px", "40px", "-40px"],

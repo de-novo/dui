@@ -1,6 +1,7 @@
 [English](../en/platform-inventory.md) | [简体中文](../zh-CN/platform-inventory.md) | 한국어
 
 # 플랫폼 목록
+> 2026-12-23: 영어판에 iOS 26의 `uikit` 룩(UIKit 측정에서 생성, `cupertino` 확장), Mac Catalyst가 iPhone과 다르게 그리는 값, UIKit 그림 비교 결과가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 AppKit 측정 호스트, `appkit` 룩, UIKit 측정 호스트와 macOS 바인딩 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 기하 도형으로 그린 표시, AppKit 그림 비교, UIKit 측정으로 다시 확인한 `cupertino` 룩과 남은 차이 표가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판의 움직임 절에 값의 출처(공식 문서와 Android·Compose·Flutter의 공개 소스의 상수와 공식), 처음 속도에서 정해지는 감속 움직임, 덮는 화면과 덮이는 화면의 규칙 이름, 스플라인 키프레임의 범위가 추가되었다. 이 번역은 아직 동기화되지 않았다.

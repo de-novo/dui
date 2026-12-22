@@ -994,3 +994,247 @@ fn an_avoid_box_taller_than_its_column_is_reported() {
     resolved(&tree);
     assert_fragments(box_by_id(&tree, "short"), &[]);
 }
+
+fn multicol_card(id: &str, height: f64, avoid: bool) -> sm::Node {
+    let mut card = element(id, "div", vec![text(&format!("{id}-text"), "card")]);
+    card.style
+        .push(declaration(sm::StyleProperty::Height, px(height)));
+    if avoid {
+        card.style.push(declaration(
+            sm::StyleProperty::BreakInside,
+            keyword("avoid"),
+        ));
+    }
+    sm::Node::Element(card)
+}
+
+#[test]
+fn multicol_balances_whole_break_inside_avoid_boxes_in_flow_order() {
+    let mut container = element(
+        "columns",
+        "div",
+        vec![
+            multicol_card("card-1", 100.0, true),
+            multicol_card("card-2", 120.0, true),
+            multicol_card("card-3", 80.0, true),
+            multicol_card("card-4", 60.0, true),
+            multicol_card("card-5", 40.0, true),
+        ],
+    );
+    container.style.push(declaration(
+        sm::StyleProperty::ColumnCount,
+        sm::StyleValue::Number { value: 3.0 },
+    ));
+    container
+        .style
+        .push(declaration(sm::StyleProperty::ColumnGap, px(10.0)));
+    let tree = layout_test_tree(container);
+    let container_box = box_by_id(&tree, "columns");
+    assert!(
+        (container_box.height - 180.0).abs() < 0.5,
+        "{container_box:?}"
+    );
+    let expected = [
+        ("card-1", 0.0, 0.0),
+        ("card-2", 170.0, 0.0),
+        ("card-3", 340.0, 0.0),
+        ("card-4", 340.0, 80.0),
+        ("card-5", 340.0, 140.0),
+    ];
+    for (id, x, y) in expected {
+        let card = box_by_id(&tree, id);
+        assert!(
+            (card.x - x).abs() < 0.5 && (card.y - y).abs() < 0.5,
+            "{id}: expected ({x},{y}), got ({},{})",
+            card.x,
+            card.y
+        );
+        assert!((card.width - 160.0).abs() < 0.5, "{id}: {}", card.width);
+        let line = card.text_lines.first().expect("card text line");
+        assert!(
+            line.x.abs() < 0.5 && line.y.abs() < 0.5 && line.baseline > 0.0,
+            "{id} node-relative line: {line:?}"
+        );
+    }
+}
+
+#[test]
+fn multicol_balance_counts_margins_inside_columns_and_truncates_them_at_breaks() {
+    let children = [100.0, 120.0, 80.0, 60.0, 40.0]
+        .iter()
+        .enumerate()
+        .map(|(index, height)| {
+            let mut card = element(&format!("margin-card-{}", index + 1), "div", Vec::new());
+            card.style
+                .push(declaration(sm::StyleProperty::Height, px(*height)));
+            card.style
+                .push(declaration(sm::StyleProperty::MarginBottom, px(12.0)));
+            card.style.push(declaration(
+                sm::StyleProperty::BreakInside,
+                keyword("avoid"),
+            ));
+            sm::Node::Element(card)
+        })
+        .collect();
+    let mut container = element("margin-columns", "div", children);
+    container.style.push(declaration(
+        sm::StyleProperty::ColumnCount,
+        sm::StyleValue::Number { value: 3.0 },
+    ));
+    container
+        .style
+        .push(declaration(sm::StyleProperty::ColumnGap, px(10.0)));
+    let tree = layout_test_tree(container);
+    let container_box = box_by_id(&tree, "margin-columns");
+    assert!(
+        (container_box.height - 204.0).abs() < 0.5,
+        "{container_box:?}"
+    );
+    for (id, x, y) in [
+        ("margin-card-1", 0.0, 0.0),
+        ("margin-card-2", 170.0, 0.0),
+        ("margin-card-3", 340.0, 0.0),
+        ("margin-card-4", 340.0, 92.0),
+        ("margin-card-5", 340.0, 164.0),
+    ] {
+        let card = box_by_id(&tree, id);
+        assert!(
+            (card.x - x).abs() < 0.5 && (card.y - y).abs() < 0.5,
+            "{id}: expected ({x},{y}), got ({},{})",
+            card.x,
+            card.y
+        );
+    }
+}
+
+#[test]
+fn multicol_column_fill_auto_uses_the_definite_column_height() {
+    let children = [40.0, 50.0, 30.0]
+        .iter()
+        .enumerate()
+        .map(|(index, height)| {
+            let mut card = element(&format!("fill-card-{}", index + 1), "div", Vec::new());
+            card.style
+                .push(declaration(sm::StyleProperty::Height, px(*height)));
+            card.style.push(declaration(
+                sm::StyleProperty::BreakInside,
+                keyword("avoid"),
+            ));
+            sm::Node::Element(card)
+        })
+        .collect();
+    let mut container = element("fill-columns", "div", children);
+    container.style.extend([
+        declaration(
+            sm::StyleProperty::ColumnCount,
+            sm::StyleValue::Number { value: 2.0 },
+        ),
+        declaration(sm::StyleProperty::ColumnFill, keyword("auto")),
+        declaration(sm::StyleProperty::ColumnGap, px(10.0)),
+        declaration(sm::StyleProperty::Height, px(100.0)),
+    ]);
+    let tree = layout_test_tree(container);
+    assert!(
+        (box_by_id(&tree, "fill-columns").height - 100.0).abs() < 0.5,
+        "{tree:#?}"
+    );
+    for (id, x, y) in [
+        ("fill-card-1", 0.0, 0.0),
+        ("fill-card-2", 0.0, 40.0),
+        ("fill-card-3", 255.0, 0.0),
+    ] {
+        let card = box_by_id(&tree, id);
+        assert!(
+            (card.x - x).abs() < 0.5 && (card.y - y).abs() < 0.5,
+            "{id}: expected ({x},{y}), got ({},{})",
+            card.x,
+            card.y
+        );
+    }
+}
+
+#[test]
+fn multicol_column_width_drives_used_count_and_width() {
+    let children = (1..=4)
+        .map(|index| multicol_card(&format!("width-card-{index}"), 20.0, true))
+        .collect();
+    let mut container = element("width-columns", "div", children);
+    container
+        .style
+        .push(declaration(sm::StyleProperty::ColumnWidth, px(100.0)));
+    container
+        .style
+        .push(declaration(sm::StyleProperty::ColumnGap, px(10.0)));
+    let tree = layout_test_tree(container);
+    let first = box_by_id(&tree, "width-card-1");
+    let fourth = box_by_id(&tree, "width-card-4");
+    assert!((first.width - 117.5).abs() < 0.75, "{}", first.width);
+    assert!((fourth.x - 382.5).abs() < 0.75, "{}", fourth.x);
+}
+
+#[test]
+fn multicol_single_breakable_child_splits_after_its_line() {
+    // Chrome 159: a 50px block with one line in two columns of a 500px container is cut
+    // in the empty space after the line, 25px in each column.
+    let mut container = element(
+        "single-breakable-columns",
+        "div",
+        vec![multicol_card("single-breakable", 50.0, false)],
+    );
+    container.style.push(declaration(
+        sm::StyleProperty::ColumnCount,
+        sm::StyleValue::Number { value: 2.0 },
+    ));
+    let tree = layout_test_tree(container);
+    let columns = box_by_id(&tree, "single-breakable-columns");
+    assert!(columns.unresolved.is_empty(), "{columns:?}");
+    assert!((columns.height - 25.0).abs() < 0.01, "{columns:?}");
+    let card = box_by_id(&tree, "single-breakable");
+    let fragments: Vec<_> = card
+        .block_fragments
+        .iter()
+        .map(|f| (card.x + f.x, card.y + f.y, f.width, f.height))
+        .collect();
+    assert_eq!(
+        fragments,
+        vec![(0.0, 0.0, 242.0, 25.0), (258.0, 0.0, 242.0, 25.0)],
+        "{card:?}"
+    );
+}
+
+#[test]
+fn multicol_floating_children_stay_explicitly_unresolved() {
+    let mut floating = element("floating", "div", Vec::new());
+    floating
+        .style
+        .push(declaration(sm::StyleProperty::Float, keyword("left")));
+    let mut container = element(
+        "unresolved-columns",
+        "div",
+        vec![
+            multicol_card("breakable", 50.0, false),
+            sm::Node::Element(floating),
+        ],
+    );
+    container.style.push(declaration(
+        sm::StyleProperty::ColumnCount,
+        sm::StyleValue::Number { value: 2.0 },
+    ));
+    let tree = layout_test_tree(container);
+    let container_box = box_by_id(&tree, "unresolved-columns");
+    assert!(
+        container_box
+            .unresolved
+            .iter()
+            .any(|entry| entry.contains("multicol unresolved")),
+        "{container_box:?}"
+    );
+    let floating = box_by_id(&tree, "floating");
+    assert!(
+        floating
+            .unresolved
+            .iter()
+            .any(|entry| entry.contains("non-floating")),
+        "{floating:?}"
+    );
+}

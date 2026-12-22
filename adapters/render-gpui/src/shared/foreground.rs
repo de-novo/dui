@@ -6,12 +6,17 @@
 //! (`paint_order`). A box split over columns or lines gets them on each part, cut where the
 //! box is cut.
 
-use super::{Painted, SharedPainter, Values, fragment_parts, frame, hidden, with_clip};
-use crate::{RValue, RenderEnv};
+use super::{
+    clips::with_clip,
+    fragment_parts,
+    painter::{SharedPainter, hidden},
+    style_values::{Values, frame},
+};
+use crate::{RValue, RenderEnv, paint_order::Painted};
 use gpui::Window;
 
 /// Whether `foregroundLayers` is drawn, and why not. `None` for other properties.
-pub(super) fn support(
+pub(crate) fn support(
     values: &Values,
     property: &str,
     env: &RenderEnv,
@@ -52,7 +57,7 @@ impl<'a> SharedPainter<'a> {
             }
             return;
         };
-        let clone = super::keyword(&values, "boxDecorationBreak") == Some("clone");
+        let clone = super::style_values::keyword(&values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
             let (part, visible) = fragment_parts::inline_part(node, index, clone);
             let mask = crate::transform::local_mask(window);

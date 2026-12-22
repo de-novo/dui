@@ -1,6 +1,5 @@
 // Dividers, boxes, rows and windows.
-import { round, sized } from "./facts.mjs";
-import { plain, text, without } from "./shared.mjs";
+import { text } from "./shared.mjs";
 
 /// A separator box: one line in the separator color, inside its alignment insets.
 export function divider(facts) {

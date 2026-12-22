@@ -35085,6 +35085,25 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "repeatedCopyColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
   "value": 2,
   "style": [
@@ -43498,6 +43517,110 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.flipsForRightToLeftLayoutDirection",
   "value": true,
   "style": [
@@ -44545,6 +44668,110 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UISearchBar.showsBookmarkButton",
   "on": "bookmarkButton",
   "value": false,
@@ -45106,6 +45333,110 @@
     {
      "kind": "keyword",
      "value": "\"en\""
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIView.alignmentRectInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
     }
    ]
   ],
@@ -46513,6 +46844,110 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "scrollbarInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "scrollbarInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
   "value": 1,
   "style": [
@@ -47019,6 +47454,110 @@
   "unresolved": 0
  },
  {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "top": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetTop",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "bottom": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetBottom",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/AppKit.NSView.alignmentRectInsets",
+  "value": {
+   "right": {
+    "value": 2,
+    "unit": "dp"
+   },
+   "left": {
+    "value": 2,
+    "unit": "dp"
+   }
+  },
+  "style": [
+   [
+    "opticalInsetStart",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ],
+   [
+    "opticalInsetEnd",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "macOS/AppKit.NSView.alphaValue",
   "value": 0.5,
   "style": [
@@ -47355,6 +47894,25 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "repeatedCopyColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
     }
    ]
   ],

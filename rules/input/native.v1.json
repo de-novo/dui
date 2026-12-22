@@ -20685,6 +20685,11 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": "repeatedCopyColor",
+      "kind": "rgba"
+    },
+    {
       "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
       "property": "repeatedCopies",
       "kind": "positiveInteger"
@@ -24942,6 +24947,35 @@
       }
     },
     {
+      "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UIImage.flipsForRightToLeftLayoutDirection",
       "property": "contentMirroring",
       "kind": "keyword",
@@ -25633,6 +25667,35 @@
       ]
     },
     {
+      "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+      "writes": [
+        {
+          "property": "scrollbarInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "scrollbarInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "scrollbarInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "scrollbarInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "iOS/UIKit.UISearchBar.showsBookmarkButton",
       "writes": [
         {
@@ -25950,6 +26013,35 @@
       "input": "iOS/UIKit.UITraitCollection.typesettingLanguage",
       "property": "contentLanguage",
       "kind": "quotedText"
+    },
+    {
+      "input": "iOS/UIKit.UIView.alignmentRectInsets",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
     },
     {
       "input": "iOS/UIKit.UIView.alpha",
@@ -27170,6 +27262,35 @@
       }
     },
     {
+      "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+      "writes": [
+        {
+          "property": "scrollbarInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "scrollbarInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "scrollbarInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "scrollbarInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSSlider.numberOfTickMarks",
       "property": "tickMarks",
       "kind": "nonnegativeInteger",
@@ -27477,6 +27598,35 @@
       ]
     },
     {
+      "input": "macOS/AppKit.NSView.alignmentRectInsets",
+      "writes": [
+        {
+          "property": "opticalInsetTop",
+          "kind": "dp",
+          "field": "top"
+        },
+        {
+          "property": "opticalInsetBottom",
+          "kind": "dp",
+          "field": "bottom"
+        },
+        {
+          "property": "opticalInsetStart",
+          "kind": "dp",
+          "field": "left",
+          "equal": "right",
+          "mirrored": true
+        },
+        {
+          "property": "opticalInsetEnd",
+          "kind": "dp",
+          "field": "right",
+          "equal": "left",
+          "mirrored": true
+        }
+      ]
+    },
+    {
       "input": "macOS/AppKit.NSView.alphaValue",
       "property": "opacity",
       "kind": "opacity"
@@ -27753,6 +27903,11 @@
         -1,
         1
       ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": "repeatedCopyColor",
+      "kind": "rgba"
     },
     {
       "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",

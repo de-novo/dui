@@ -778,7 +778,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | Field | Meaning |
 | --- | --- |
 | `kind` | The control, such as `button`, `switch` or `tab-strip` |
-| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick` or `appkit` |
+| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit` or `uikit` |
 | `variant`, `size` | The SDK's variant and size class, when the source names one |
 | `scheme` | `light` or `dark`. Absent means the scheme the caller of the expansion selects |
 | `state` | Conditions that hold: `disabled`, `checked`, `mixed`, `selected`, `hovered`, `pressed`, `focused`, `expanded`, `error`, `indeterminate`, `inactive` (the window that holds the control is not the active one; absent means the active window) |
@@ -792,7 +792,8 @@ One table per look, `rules/controls/<look>.v1.json`, holds the data:
 
 | Table field | Meaning |
 | --- | --- |
-| `extends` | A look that supplies every control, color, text style and glyph this one does not define |
+| `extends` | One look that supplies every control, color, text style and glyph this one does not define. That look extends none. The control's `open` names each entry taken from it as not measured for this look |
+| `system` | The system release whose controls the table describes, such as `iOS 26` |
 | `sources` | Short name to the official page. Every color, text style, glyph and control names one |
 | `colors` | Token to `light` and `dark`. `author` names the style property, such as `accentColor`, with which an app replaces the color on one control |
 | `text`, `glyphs` | Text styles, and shapes with a view box |
@@ -1016,10 +1017,11 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `repeatedCopyOffsetY` | signed length without `%` | The vertical move from one copy of `repeatedCopies` to the next (the translation of Core Animation `CAReplicatorLayer.instanceTransform`). |
 | `repeatedCopyScale` | positive number | The scale from one copy of `repeatedCopies` to the next, around the center of the box (the scale of Core Animation `CAReplicatorLayer.instanceTransform`). |
 | `repeatedCopyTurn` | number of degrees | The clockwise rotation in degrees from one copy of `repeatedCopies` to the next, around the center of the box (the rotation of Core Animation `CAReplicatorLayer.instanceTransform`). |
-| `repeatedCopyRedStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to the factor its red is multiplied by, which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceRedOffset`). |
-| `repeatedCopyGreenStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to the factor its green is multiplied by, which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceGreenOffset`). |
-| `repeatedCopyBlueStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to the factor its blue is multiplied by, which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceBlueOffset`). |
-| `repeatedCopyOpacityStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to its opacity, which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`). |
+| `repeatedCopyRedStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to the factor its red is multiplied by, which starts at that of `repeatedCopyColor` for the first copy (Core Animation `CAReplicatorLayer.instanceRedOffset`). |
+| `repeatedCopyGreenStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to the factor its green is multiplied by, which starts at that of `repeatedCopyColor` for the first copy (Core Animation `CAReplicatorLayer.instanceGreenOffset`). |
+| `repeatedCopyBlueStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to the factor its blue is multiplied by, which starts at that of `repeatedCopyColor` for the first copy (Core Animation `CAReplicatorLayer.instanceBlueOffset`). |
+| `repeatedCopyColor` | color | The colour every copy of `repeatedCopies`, the first included, is multiplied by before the steps move it: its red, green, blue and opacity are the factors of the first copy, and each step adds to them (Core Animation `CAReplicatorLayer.instanceColor`, opaque white by default). |
+| `repeatedCopyOpacityStep` | number from -1 to 1 | What each next copy of `repeatedCopies` adds to its opacity, which starts at that of `repeatedCopyColor` for the first copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`). |
 | `lensMagnification` | positive number | The enlargement of the content seen under a lens area (Flutter `ListWheelScrollView.magnification`, `RawMagnifier.magnificationScale`). 1 shows it unchanged. |
 | `verticalGlyphOrientation` | keyword: `mixed`, `upright`, `sideways` | Inherited. CSS Writing Modes 4 [`text-orientation`](https://drafts.csswg.org/css-writing-modes-4/#propdef-text-orientation): how glyphs stand in a vertical line. |
 | `combinedUprightText` | keyword: `none`, `all`, `digits 2`, `digits 3`, `digits 4` | Inherited. CSS Writing Modes 4 [`text-combine-upright`](https://drafts.csswg.org/css-writing-modes-4/#propdef-text-combine-upright): which run is squeezed into one upright cell of a vertical line. |

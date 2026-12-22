@@ -3,7 +3,8 @@
 //! it, as Chrome sizes an image chosen with a density descriptor (`srcset="a.png 2x"`).
 //! Other replaced elements are laid out at their own size, so the value is reported there.
 
-use super::*;
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
 
 pub(super) const OTHER_ELEMENT: &str = "imageResolution: only an img's natural size is scaled; this element is laid out at its own size";
 

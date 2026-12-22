@@ -22,7 +22,7 @@
 //! container, which the painter does not have; such a border image is reported and the
 //! border styles are drawn instead.
 
-use super::{Rect, Values};
+use super::style_values::{Rect, Values};
 
 pub(super) mod cpu;
 use crate::{RValue, RenderEnv, fill_paint_image, gradient, pixels_f32};
@@ -77,7 +77,7 @@ pub(super) fn paints(values: &Values) -> bool {
 
 /// Whether the border image is one this painter draws, and why not. `none` draws nothing,
 /// so it is drawn as well. With an environment an image source must also decode.
-pub(super) fn support(values: &Values, env: Option<&RenderEnv>) -> Result<(), &'static str> {
+pub(crate) fn support(values: &Values, env: Option<&RenderEnv>) -> Result<(), &'static str> {
     let value = match values.get("borderImage") {
         Some(RValue::Keyword(keyword)) if keyword == "none" => return Ok(()),
         None => return Ok(()),

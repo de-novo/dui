@@ -369,10 +369,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       [
         "wound-twice",
         {
-          segments: [
-            ...rect(50, 20, 100, 80).segments,
-            ...rect(80, 40, 40, 40).segments,
-          ],
+          segments: [...rect(50, 20, 100, 80).segments, ...rect(80, 40, 40, 40).segments],
         },
         "nonzero",
         10,
@@ -380,10 +377,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       [
         "evenodd",
         {
-          segments: [
-            ...rect(50, 20, 100, 80).segments,
-            ...rect(80, 40, 40, 40).segments,
-          ],
+          segments: [...rect(50, 20, 100, 80).segments, ...rect(80, 40, 40, 40).segments],
         },
         "evenodd",
         1,
@@ -411,21 +405,23 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     const clips =
       fillRule === "evenodd"
         ? [clip(1, "evenodd")]
-        : Array.from({ length: bound }, (_, k) => [clip(k + 1, "nonzero"), clip(-k - 1, "nonzero")]).flat();
+        : Array.from({ length: bound }, (_, k) => [
+            clip(k + 1, "nonzero"),
+            clip(-k - 1, "nonzero"),
+          ]).flat();
     return [
       `inverse-clip-${name}`,
-      [
-        { op: "save" },
-        ...clips,
-        fill(rect(0, 0, 200, 120), color("#3070e0ff")),
-        { op: "restore" },
-      ],
+      [{ op: "save" }, ...clips, fill(rect(0, 0, 200, 120), color("#3070e0ff")), { op: "restore" }],
     ];
   }),
   // Gradients that repeat or reflect their stops past their ends.
   ...(
     [
-      ["linear-repeat", { kind: "linearGradient", x0: 40, y0: 0, x1: 70, y1: 0, spread: "repeat" }, []],
+      [
+        "linear-repeat",
+        { kind: "linearGradient", x0: 40, y0: 0, x1: 70, y1: 0, spread: "repeat" },
+        [],
+      ],
       [
         "linear-reflect",
         { kind: "linearGradient", x0: 60, y0: 30, x1: 90, y1: 50, spread: "reflect" },
@@ -438,12 +434,30 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       ],
       [
         "radial-repeat",
-        { kind: "radialGradient", x0: 100, y0: 60, r0: 0, x1: 100, y1: 60, r1: 20, spread: "repeat" },
+        {
+          kind: "radialGradient",
+          x0: 100,
+          y0: 60,
+          r0: 0,
+          x1: 100,
+          y1: 60,
+          r1: 20,
+          spread: "repeat",
+        },
         [],
       ],
       [
         "radial-reflect-focal",
-        { kind: "radialGradient", x0: 90, y0: 55, r0: 0, x1: 100, y1: 60, r1: 25, spread: "reflect" },
+        {
+          kind: "radialGradient",
+          x0: 90,
+          y0: 55,
+          r0: 0,
+          x1: 100,
+          y1: 60,
+          r1: 25,
+          spread: "reflect",
+        },
         [],
       ],
     ] as [string, Json, Json[]][]
@@ -479,8 +493,8 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
           {
             kind: "colorMatrix",
             values: [
-              0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33,
-              0, 0.2, 0, 0, 0, 0.8, 0,
+              0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0.2, 0, 0, 0,
+              0.8, 0,
             ],
           },
         ],
@@ -499,10 +513,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       { op: "save" },
       { op: "beginLayer", opacity: 1, blend: "source-over", filters },
       fill(rect(30, 30, 80, 50), color("#3070e0ff")),
-      fill(
-        { segments: [arc(140, 60, 30, 0, Math.PI * 2)] },
-        color("#e04040ff"),
-      ),
+      fill({ segments: [arc(140, 60, 30, 0, Math.PI * 2)] }, color("#e04040ff")),
       { op: "endLayer" },
       { op: "restore" },
     ],
@@ -520,10 +531,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
   ).map(([style, sharp]): [string, Json[]] => {
     const shape = (blend: string, paint: string) => [
       fill(rect(40, 40, 100, 60), color(paint, 1, blend)),
-      fill(
-        { segments: [arc(190, 70, 35, 0, Math.PI * 2)] },
-        color(paint, 1, blend),
-      ),
+      fill({ segments: [arc(190, 70, 35, 0, Math.PI * 2)] }, color(paint, 1, blend)),
     ];
     return [
       `mask-blur-${style}`,
@@ -611,10 +619,7 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
     "path-lines-outside-an-area",
     layer(0.75, [
       stroke(star, color("#a02020ff"), line(4)),
-      fill(
-        { segments: [arc(60, 55, 35, 0, 6.2831853)] },
-        color("#000000ff", 1, "destination-out"),
-      ),
+      fill({ segments: [arc(60, 55, 35, 0, 6.2831853)] }, color("#000000ff", 1, "destination-out")),
     ]),
   ],
   // Text the platform lays out: lines broken inside a width, aligned and anchored.
