@@ -497,6 +497,7 @@ fn page_styles_with_limits(
             fonts.remote_resources.extend(intake.remote_resources);
             group.external_stylesheets = intake.external_stylesheets;
             group.font_faces = intake.faces;
+            group.font_palette_values = intake.palettes;
             if conditional {
                 // A sheet whose owner cannot be proven may replace or remove any face of the
                 // page, so none of them is applicable yet. Each stays a named fact.

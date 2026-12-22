@@ -907,7 +907,17 @@ impl<'a> Check<'a> {
                 }
                 for (at, source) in face.sources.iter().enumerate() {
                     let source_pointer = format!("{pointer}/sources/{at}");
+                    let tech = match source {
+                        FontSource::Local { .. } => &[][..],
+                        FontSource::Asset { tech, .. } | FontSource::External { tech, .. } => tech,
+                    };
+                    for (index, keyword) in tech.iter().enumerate() {
+                        self.non_empty(format!("{source_pointer}/tech/{index}"), keyword);
+                    }
                     match source {
+                        FontSource::Local { name } => {
+                            self.non_empty(format!("{source_pointer}/name"), name);
+                        }
                         FontSource::Asset {
                             path,
                             asset,
@@ -915,6 +925,7 @@ impl<'a> Check<'a> {
                             bytes,
                             format,
                             license,
+                            ..
                         } => {
                             if !is_relative_path(path) {
                                 self.error(
@@ -930,12 +941,12 @@ impl<'a> Check<'a> {
                             }
                             let extension = path.rsplit_once('.').map(|(_, ext)| ext);
                             let expected = extension.map(|ext| format!("asset-{sha256}.{ext}"));
-                            if !matches!(extension, Some("woff2" | "woff" | "ttf" | "otf"))
+                            if !extension.is_some_and(|ext| super::FONT_EXTENSIONS.contains(&ext))
                                 || expected.as_deref() != Some(asset.as_str())
                             {
                                 self.error(
                                     format!("{source_pointer}/asset"),
-                                    "must be asset-<sha256>.<woff2|woff|ttf|otf> for its source path",
+                                    "must be asset-<sha256>.<woff2|woff|ttf|otf|ttc|otc> for its source path",
                                 );
                             }
                             if *bytes == 0 || *bytes > 4 * 1024 * 1024 {
@@ -959,6 +970,7 @@ impl<'a> Check<'a> {
                             bytes,
                             retrieved_url,
                             license,
+                            ..
                         } => {
                             if !(url.starts_with("https://")
                                 || url.starts_with("http://")
@@ -996,13 +1008,14 @@ impl<'a> Check<'a> {
                                     );
                                 }
                                 let extension = asset.rsplit_once('.').map(|(_, ext)| ext);
-                                if !matches!(extension, Some("woff2" | "woff" | "ttf" | "otf"))
+                                if !extension
+                                    .is_some_and(|ext| super::FONT_EXTENSIONS.contains(&ext))
                                     || *asset
                                         != format!("asset-{sha256}.{}", extension.unwrap_or(""))
                                 {
                                     self.error(
                                         format!("{source_pointer}/asset"),
-                                        "must be asset-<sha256>.<woff2|woff|ttf|otf>",
+                                        "must be asset-<sha256>.<woff2|woff|ttf|otf|ttc|otc>",
                                     );
                                 }
                                 if *bytes == 0 || *bytes > 4 * 1024 * 1024 {

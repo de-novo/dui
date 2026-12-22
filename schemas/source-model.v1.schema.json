@@ -3762,6 +3762,12 @@
                   "$ref": "#/$defs/fontFace"
                 }
               },
+              "fontPaletteValues": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/fontPaletteValues"
+                }
+              },
               "externalStylesheets": {
                 "type": "array",
                 "items": {
@@ -3804,6 +3810,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/fontFace"
+          }
+        },
+        "fontPaletteValues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fontPaletteValues"
           }
         },
         "stylesheetContainers": {
@@ -4052,6 +4064,34 @@
         "unicodeRange": {
           "$ref": "#/$defs/text"
         },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "sizeAdjust": {
+              "$ref": "#/$defs/text"
+            },
+            "ascentOverride": {
+              "$ref": "#/$defs/text"
+            },
+            "descentOverride": {
+              "$ref": "#/$defs/text"
+            },
+            "lineGapOverride": {
+              "$ref": "#/$defs/text"
+            },
+            "featureSettings": {
+              "$ref": "#/$defs/text"
+            },
+            "variationSettings": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
         "stylesheet": {
           "$ref": "#/$defs/text"
         },
@@ -4100,12 +4140,56 @@
         }
       }
     },
+    "fontPaletteValues": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "location"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^--"
+        },
+        "family": {
+          "$ref": "#/$defs/text"
+        },
+        "basePalette": {
+          "$ref": "#/$defs/text"
+        },
+        "overrideColors": {
+          "$ref": "#/$defs/text"
+        },
+        "stylesheet": {
+          "$ref": "#/$defs/text"
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
     "fontSource": {
       "type": "object",
       "required": [
         "kind"
       ],
       "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "name"
+          ],
+          "properties": {
+            "kind": {
+              "const": "local"
+            },
+            "name": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
         {
           "additionalProperties": false,
           "required": [
@@ -4124,7 +4208,7 @@
             },
             "asset": {
               "type": "string",
-              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf)$"
+              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf|ttc|otc)$"
             },
             "sha256": {
               "type": "string",
@@ -4137,6 +4221,12 @@
             },
             "format": {
               "$ref": "#/$defs/text"
+            },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
             },
             "license": {
               "$ref": "#/$defs/text"
@@ -4160,9 +4250,15 @@
             "format": {
               "$ref": "#/$defs/text"
             },
+            "tech": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/text"
+              }
+            },
             "asset": {
               "type": "string",
-              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf)$"
+              "pattern": "^asset-[0-9a-f]{64}\\.(woff2|woff|ttf|otf|ttc|otc)$"
             },
             "sha256": {
               "type": "string",

@@ -28,6 +28,7 @@ const MAX_TOTAL_FONT_BYTES: u64 = 12 * 1024 * 1024;
 #[derive(Default)]
 pub(crate) struct FontIntake {
     pub(crate) faces: Vec<m::FontFace>,
+    pub(crate) palettes: Vec<m::FontPaletteValues>,
     pub(crate) external_stylesheets: Vec<String>,
     pub(crate) diagnostics: Vec<m::Diagnostic>,
     pub(crate) files: BTreeMap<String, String>,
@@ -59,17 +60,7 @@ fn remote_url(url: &str) -> bool {
     url.starts_with("//") || url.contains("://")
 }
 
-fn extension(path: &str) -> Option<&'static str> {
-    Some(
-        match path.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
-            "woff2" => "woff2",
-            "woff" => "woff",
-            "ttf" => "ttf",
-            "otf" => "otf",
-            _ => return None,
-        },
-    )
-}
+use m::font_extension as extension;
 
 /// Resolve a CSS URL against the remote sheet that declared it, or absolutely when there is
 /// no remote base. Protocol-relative URLs inherit the base scheme and default to HTTPS, the
@@ -410,6 +401,16 @@ impl ScanContext<'_> {
         for face in scan.faces {
             self.face(intake, base, owner, &bytes_hash, face, &evidence);
         }
+        intake
+            .palettes
+            .extend(scan.palettes.into_iter().map(|rule| m::FontPaletteValues {
+                family: rule.descriptors.get("font-family").map(|raw| unquote(raw)),
+                base_palette: rule.descriptors.get("base-palette").cloned(),
+                override_colors: rule.descriptors.get("override-colors").cloned(),
+                name: rule.name,
+                stylesheet: Some(owner.to_owned()),
+                location: rule.location,
+            }));
     }
 
     /// Fetch one remote font through the shared bounded intake. Every response is recorded as
@@ -477,6 +478,7 @@ impl ScanContext<'_> {
             m::FontSource::External {
                 url: key.clone(),
                 format: format.clone(),
+                tech: Vec::new(),
                 asset,
                 sha256,
                 bytes,
@@ -526,106 +528,18 @@ impl ScanContext<'_> {
         };
         let mut sources = Vec::new();
         if let Some(src) = face.descriptors.get("src") {
-            for (url, format) in dui_css::fonts::parse_font_src(src) {
-                let Some(url) = url else {
-                    intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!("{family}: local() font names are not archive assets"),
-                    ));
-                    continue;
-                };
-                if url.starts_with("data:") {
-                    intake.diagnostics.push(diagnostic(
-                        Some(face.location.clone()),
-                        format!("{family}: embedded data font URLs are not extracted"),
-                    ));
-                    continue;
-                }
-                match base {
-                    SheetBase::Remote(sheet_url) => {
-                        if let Some(source) = self.remote_font_source(
-                            intake,
-                            &url,
-                            Some(sheet_url),
-                            format,
-                            &face.location,
-                        ) {
-                            sources.push(source);
-                        }
-                    }
-                    SheetBase::Local(base_site_path) => {
-                        if remote_url(&url) {
-                            if let Some(source) =
-                                self.remote_font_source(intake, &url, None, format, &face.location)
-                            {
-                                sources.push(source);
-                            }
-                            continue;
-                        }
-                        let Some(font_site) = normalize_relative(base_site_path, &url) else {
-                            intake.diagnostics.push(diagnostic(
-                                Some(face.location.clone()),
-                                format!(
-                                    "{url}: font path escapes the HTML root or is not a file URL"
-                                ),
-                            ));
-                            continue;
-                        };
-                        let font_project = project_relative(self.site_prefix, &font_site);
-                        let Some(ext) = extension(&font_project) else {
-                            intake.diagnostics.push(diagnostic(
-                                Some(face.location.clone()),
-                                format!(
-                                    "{font_project}: font extension is not woff2, woff, ttf or otf"
-                                ),
-                            ));
-                            continue;
-                        };
-                        let Some(full) = safe_project_path(self.site_root, &font_site) else {
-                            intake.diagnostics.push(diagnostic(
-                                Some(face.location.clone()),
-                                format!("{font_project}: font file is unavailable"),
-                            ));
-                            continue;
-                        };
-                        match fs::read(&full) {
-                            Ok(bytes) => {
-                                let digest = sha256(&bytes);
-                                if bytes.is_empty()
-                                    || bytes.len() as u64 > MAX_FONT_BYTES
-                                    || !dui_css::fonts::font_magic_matches(ext, &bytes)
-                                {
-                                    intake.diagnostics.push(diagnostic(
-                                        Some(face.location.clone()),
-                                        format!(
-                                            "{font_project}: font bytes are empty, oversized or do not match their extension"
-                                        ),
-                                    ));
-                                    continue;
-                                }
-                                self.total_font_bytes += bytes.len() as u64;
-                                if self.total_font_bytes > MAX_TOTAL_FONT_BYTES {
-                                    intake.diagnostics.push(diagnostic(
-                                        Some(face.location.clone()),
-                                        format!("{font_project}: project font assets exceed the bounded total size"),
-                                    ));
-                                    continue;
-                                }
-                                sources.push(m::FontSource::Asset {
-                                    path: font_project,
-                                    asset: format!("asset-{digest}.{ext}"),
-                                    sha256: digest,
-                                    bytes: bytes.len() as u64,
-                                    format,
-                                    license: None,
-                                });
-                            }
-                            Err(error) => intake.diagnostics.push(diagnostic(
-                                Some(face.location.clone()),
-                                format!("{font_project}: {error}"),
-                            )),
-                        }
-                    }
+            for entry in dui_css::fonts::parse_font_src(src) {
+                let count = sources.len();
+                self.source(
+                    intake,
+                    base,
+                    &family,
+                    &face.location,
+                    &mut sources,
+                    entry.clone(),
+                );
+                if let Some(source) = sources.get_mut(count..).and_then(<[_]>::first_mut) {
+                    source.set_tech(entry.tech);
                 }
             }
         }
@@ -635,12 +549,16 @@ impl ScanContext<'_> {
         sources.dedup();
         intake.faces.push(m::FontFace {
             id: format!("{owner}#font-face-{}", face.start),
+            order: u32::try_from(intake.faces.len()).ok(),
             family,
             style: face.descriptors.get("font-style").cloned(),
             weight: face.descriptors.get("font-weight").cloned(),
             stretch: face.descriptors.get("font-stretch").cloned(),
             display: face.descriptors.get("font-display").cloned(),
             unicode_range: face.descriptors.get("unicode-range").cloned(),
+            settings: m::FontFaceSettings::from_descriptors(|name| {
+                face.descriptors.get(name).cloned()
+            }),
             stylesheet: Some(owner.to_owned()),
             stylesheet_sha256: Some(bytes_hash.to_owned()),
             screen_evidence: evidence.clone(),
@@ -648,6 +566,113 @@ impl ScanContext<'_> {
             origin: m::Origin::Syntax,
             location: face.location,
         });
+    }
+
+    /// The archive source of one `src` entry, appended to `sources` when it can be named.
+    fn source(
+        &mut self,
+        intake: &mut FontIntake,
+        base: &SheetBase,
+        family: &str,
+        location: &m::Location,
+        sources: &mut Vec<m::FontSource>,
+        entry: dui_css::fonts::FontSrc,
+    ) {
+        let format = entry.format;
+        let Some(url) = entry.url else {
+            if let Some(name) = entry.local {
+                sources.push(m::FontSource::Local { name });
+            }
+            return;
+        };
+        if url.starts_with("data:") {
+            intake.diagnostics.push(diagnostic(
+                Some(location.clone()),
+                format!("{family}: embedded data font URLs are not extracted"),
+            ));
+            return;
+        }
+        match base {
+            SheetBase::Remote(sheet_url) => {
+                if let Some(source) =
+                    self.remote_font_source(intake, &url, Some(sheet_url), format, location)
+                {
+                    sources.push(source);
+                }
+            }
+            SheetBase::Local(base_site_path) => {
+                if remote_url(&url) {
+                    if let Some(source) =
+                        self.remote_font_source(intake, &url, None, format, location)
+                    {
+                        sources.push(source);
+                    }
+                    return;
+                }
+                let Some(font_site) = normalize_relative(base_site_path, &url) else {
+                    intake.diagnostics.push(diagnostic(
+                        Some(location.clone()),
+                        format!("{url}: font path escapes the HTML root or is not a file URL"),
+                    ));
+                    return;
+                };
+                let font_project = project_relative(self.site_prefix, &font_site);
+                let Some(ext) = extension(&font_project) else {
+                    intake.diagnostics.push(diagnostic(
+                        Some(location.clone()),
+                        format!(
+                            "{font_project}: font extension is not woff2, woff, ttf, otf, ttc or otc"
+                        ),
+                    ));
+                    return;
+                };
+                let Some(full) = safe_project_path(self.site_root, &font_site) else {
+                    intake.diagnostics.push(diagnostic(
+                        Some(location.clone()),
+                        format!("{font_project}: font file is unavailable"),
+                    ));
+                    return;
+                };
+                match fs::read(&full) {
+                    Ok(bytes) => {
+                        let digest = sha256(&bytes);
+                        if bytes.is_empty()
+                            || bytes.len() as u64 > MAX_FONT_BYTES
+                            || !dui_css::fonts::font_magic_matches(ext, &bytes)
+                        {
+                            intake.diagnostics.push(diagnostic(
+                                Some(location.clone()),
+                                format!(
+                                    "{font_project}: font bytes are empty, oversized or do not match their extension"
+                                ),
+                            ));
+                            return;
+                        }
+                        self.total_font_bytes += bytes.len() as u64;
+                        if self.total_font_bytes > MAX_TOTAL_FONT_BYTES {
+                            intake.diagnostics.push(diagnostic(
+                                Some(location.clone()),
+                                format!("{font_project}: project font assets exceed the bounded total size"),
+                            ));
+                            return;
+                        }
+                        sources.push(m::FontSource::Asset {
+                            path: font_project,
+                            asset: format!("asset-{digest}.{ext}"),
+                            sha256: digest,
+                            bytes: bytes.len() as u64,
+                            format,
+                            tech: Vec::new(),
+                            license: None,
+                        });
+                    }
+                    Err(error) => intake.diagnostics.push(diagnostic(
+                        Some(location.clone()),
+                        format!("{font_project}: {error}"),
+                    )),
+                }
+            }
+        }
     }
 }
 

@@ -1782,15 +1782,7 @@ pub(crate) fn project_model(model: &SourceModel) -> SourceProjection {
     }
 }
 
-fn font_magic_matches(extension: &str, bytes: &[u8]) -> bool {
-    match extension {
-        "woff2" => bytes.starts_with(b"wOF2"),
-        "woff" => bytes.starts_with(b"wOFF"),
-        "ttf" => bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true"),
-        "otf" => bytes.starts_with(b"OTTO"),
-        _ => false,
-    }
-}
+use dui_core::source_model::font_magic_matches;
 
 /// Copy only the bounded local font assets named by the model. The archive write re-checks
 /// path, type, byte length and digest instead of trusting the model JSON in memory.
@@ -1863,7 +1855,7 @@ pub(crate) fn copy_font_assets(
                         })?;
                     (asset, sha256, bytes, data, url.clone())
                 }
-                FontSource::External { .. } => continue,
+                FontSource::External { .. } | FontSource::Local { .. } => continue,
             };
             if copied.insert(asset.clone(), ()).is_some() {
                 continue;

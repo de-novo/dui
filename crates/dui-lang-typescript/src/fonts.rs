@@ -388,28 +388,6 @@ fn unquote_css(raw: &str) -> String {
         .to_owned()
 }
 
-fn parse_font_src(raw: &str) -> Vec<(String, Option<String>)> {
-    let mut out = Vec::new();
-    let mut rest = raw;
-    while let Some(at) = rest.find("url(") {
-        let after = &rest[at + 4..];
-        let Some(end) = after.find(')') else { break };
-        let url = unquote_css(&after[..end]);
-        let mut format = None;
-        let tail = after[end + 1..].trim_start();
-        if let Some(args) = tail.strip_prefix("format(")
-            && let Some(close) = args.find(')')
-        {
-            format = Some(unquote_css(&args[..close]));
-        }
-        if !url.is_empty() {
-            out.push((url, format));
-        }
-        rest = &after[end + 1..];
-    }
-    out
-}
-
 fn percent_decode_path(raw: &str) -> Option<String> {
     fn hex(byte: u8) -> Option<u8> {
         match byte {
@@ -474,15 +452,7 @@ fn normalize_local_path(css_path: &str, url: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
-fn font_magic_matches(extension: &str, bytes: &[u8]) -> bool {
-    match extension {
-        "woff2" => bytes.starts_with(b"wOF2"),
-        "woff" => bytes.starts_with(b"wOFF"),
-        "ttf" => bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true"),
-        "otf" => bytes.starts_with(b"OTTO"),
-        _ => false,
-    }
-}
+use dui_core::source_model::font_magic_matches;
 
 fn font_diagnostic(
     diagnostics: &mut Vec<m::Diagnostic>,
@@ -835,24 +805,12 @@ fn font_extension(url: &str, format: Option<&str>, bytes: &[u8]) -> Option<Strin
     let extension = clean
         .rsplit_once('.')
         .map(|(_, ext)| ext.to_ascii_lowercase());
-    let detected = if bytes.starts_with(b"wOF2") {
-        Some("woff2")
-    } else if bytes.starts_with(b"wOFF") {
-        Some("woff")
-    } else if bytes.starts_with(&[0, 1, 0, 0]) || bytes.starts_with(b"true") {
-        Some("ttf")
-    } else if bytes.starts_with(b"OTTO") {
-        Some("otf")
-    } else {
-        None
-    };
+    let detected = m::font_type_of(bytes);
     let declared = extension.or_else(|| format.map(str::to_ascii_lowercase));
     match (declared, detected) {
         (Some(declared), Some(detected)) if declared == detected => Some(declared),
         (None, Some(detected)) => Some(detected.into()),
-        (Some(declared), None) if matches!(declared.as_str(), "woff2" | "woff" | "ttf" | "otf") => {
-            Some(declared)
-        }
+        (Some(declared), None) if m::FONT_EXTENSIONS.contains(&declared.as_str()) => Some(declared),
         _ => None,
     }
 }
@@ -927,6 +885,7 @@ fn local_font_source(
         sha256,
         bytes: len,
         format,
+        tech: Vec::new(),
         license,
     };
     cache.insert(path, Some(source.clone()));
@@ -957,6 +916,7 @@ fn remote_font_source(
         m::FontSource::External {
             url: url_for_evidence.clone(),
             format: format.clone(),
+            tech: Vec::new(),
             asset,
             sha256,
             bytes,
@@ -1183,8 +1143,8 @@ fn scanned_face_proof(
         return None;
     }
     let mut asset_hashes = BTreeSet::new();
-    for (url, _) in entries {
-        let url = url?;
+    for entry in entries {
+        let url = entry.url?;
         if url.starts_with("data:")
             || url.starts_with("http:")
             || url.starts_with("https:")
@@ -1374,9 +1334,15 @@ fn intake_sheet(
                             value.split_whitespace().collect::<Vec<_>>().join(" "),
                         );
                     }
-                    "unicode-range" => {
+                    "unicode-range"
+                    | "size-adjust"
+                    | "ascent-override"
+                    | "descent-override"
+                    | "line-gap-override"
+                    | "font-feature-settings"
+                    | "font-variation-settings" => {
                         descriptors.insert(
-                            "unicode-range".into(),
+                            name.trim().to_owned(),
                             value.split_whitespace().collect::<Vec<_>>().join(" "),
                         );
                     }
@@ -1387,7 +1353,15 @@ fn intake_sheet(
                 continue;
             };
             let mut sources = Vec::new();
-            for (url, format) in parse_font_src(&src) {
+            for entry in dui_css::fonts::parse_font_src(&src) {
+                let (format, tech) = (entry.format, entry.tech);
+                let Some(url) = entry.url else {
+                    if let Some(name) = entry.local {
+                        sources.push(m::FontSource::Local { name });
+                    }
+                    continue;
+                };
+                let count = sources.len();
                 if url.starts_with("https://")
                     || url.starts_with("http://")
                     || url.starts_with("//")
@@ -1434,12 +1408,19 @@ fn intake_sheet(
                 {
                     sources.push(source);
                 }
+                if let Some(source) = sources.get_mut(count..).and_then(<[_]>::first_mut) {
+                    source.set_tech(tech);
+                }
             }
             if sources.is_empty() {
                 continue;
             }
             faces.push(m::FontFace {
                 id: format!("{}#font-face-{}", sheet.id, node.start_byte()),
+                order: u32::try_from(faces.len()).ok(),
+                settings: m::FontFaceSettings::from_descriptors(|name| {
+                    descriptors.get(name).cloned()
+                }),
                 family,
                 style: descriptors.get("style").cloned(),
                 weight: descriptors.get("weight").cloned(),

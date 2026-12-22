@@ -9144,6 +9144,7 @@ pub fn select_page_styles(model: &mut sm::SourceModel, component: &str) -> Resul
         model.built_css_cascade = Some(table);
     }
     document.font_faces = group.font_faces;
+    document.font_palette_values = group.font_palette_values;
     document.external_stylesheets = group.external_stylesheets;
     if *document == sm::DocumentStyle::default() {
         model.document_style = None;
@@ -13576,6 +13577,8 @@ mod tests {
     fn static_font_media_unknown_refines_by_viewport_but_handler_stays_unknown() {
         let face = |handler| sm::FontFace {
             id: "sheet.css#font-face-0".into(),
+            order: None,
+            settings: Default::default(),
             family: "Evidence".into(),
             style: None,
             weight: None,
@@ -13593,6 +13596,7 @@ mod tests {
             sources: vec![sm::FontSource::External {
                 url: "https://fonts.example.test/evidence.woff2".into(),
                 format: Some("woff2".into()),
+                tech: vec![],
                 asset: None,
                 sha256: None,
                 bytes: None,
