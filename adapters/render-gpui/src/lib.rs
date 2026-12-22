@@ -4104,6 +4104,10 @@ fn svg_options(svg: &str) -> usvg::Options<'static> {
                 db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
                     &include_bytes!("../fonts/DroidSansFallback.ttf")[..],
                 )));
+                // The platform's own fonts, which the box painter's text uses too, give
+                // the glyphs of scripts the bundled fonts lack.
+                #[cfg(not(target_family = "wasm"))]
+                db.load_system_fonts();
                 db.set_serif_family("Roboto");
                 db.set_sans_serif_family("Roboto");
                 std::sync::Arc::new(db)

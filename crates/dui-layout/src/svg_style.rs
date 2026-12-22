@@ -201,6 +201,9 @@ pub fn svg_style(
         P::GradientStopColor => on(&["stop"], color("stop-color")),
         P::GradientStopOpacity => on(&["stop"], number("stop-opacity")),
         P::TextAnchor => keyword("text-anchor", &[]),
+        // SVG 2 §11.10.1: the inline base direction decides which side `start` and `end`
+        // anchor, and the order of bidirectional runs.
+        P::WritingDirection => on(&["text", "tspan", "textPath"], keyword("direction", &[])),
         P::PaintOrder => keyword("paint-order", &[]),
         P::EdgeRendering => keyword(
             "shape-rendering",
@@ -662,6 +665,19 @@ mod tests {
         );
         assert_eq!(
             style("marker", P::Display, keyword("none")),
+            Some(SvgStyle::Inert)
+        );
+    }
+
+    #[test]
+    fn text_direction_reaches_text_only() {
+        // Chrome anchors `text-anchor: end` of `direction: rtl` text at its left edge.
+        assert_eq!(
+            style("text", P::WritingDirection, keyword("rtl")),
+            Some(SvgStyle::Attribute("direction", "rtl".into()))
+        );
+        assert_eq!(
+            style("rect", P::WritingDirection, keyword("rtl")),
             Some(SvgStyle::Inert)
         );
     }
