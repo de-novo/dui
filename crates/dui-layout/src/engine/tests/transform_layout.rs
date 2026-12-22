@@ -554,7 +554,7 @@ fn shape_clip(
 fn at(x: sm::Length, y: sm::Length) -> sm::ClipShapeCenter {
     let axis = |offset| sm::ClipShapeCenterAxis {
         alignment: 0.0,
-        offset: Some(offset),
+        offset: Some(sm::LengthSum::Length(offset)),
     };
     sm::ClipShapeCenter {
         x: axis(x),
@@ -576,7 +576,7 @@ fn ray(contain: bool, center: Option<sm::ClipShapeCenter>) -> sm::ClipShape {
 fn circle(radius: f64, center: Option<sm::ClipShapeCenter>) -> sm::ClipShape {
     sm::ClipShape::Circle(sm::ClipShapeCircle {
         circle: sm::ClipShapeCircleShape {
-            radius: Some(sm::ClipShapeRadius::Length(length_px(radius))),
+            radius: Some(sm::ClipShapeRadius::Length(length_px(radius).into())),
             center,
         },
     })
@@ -763,11 +763,13 @@ fn an_atomic_inline_box_follows_a_path_in_the_box_of_its_line() {
                         x: sm::Length {
                             value: x,
                             unit: sm::LengthUnit::Percent,
-                        },
+                        }
+                        .into(),
                         y: sm::Length {
                             value: y,
                             unit: sm::LengthUnit::Percent,
-                        },
+                        }
+                        .into(),
                     })
                     .to_vec(),
                 fill_rule: None,

@@ -3056,10 +3056,12 @@ fn fitted_rect(
         let offset = if let Some(offset) = axis.get("offset") {
             let font_size =
                 length_px_value(values, "fontSize").map_or(env.root_font_size, |v| v / scale);
-            match crate::length_px(offset, env, font_size, free)? {
-                crate::LengthValue::Px(v) => v * scale,
-                crate::LengthValue::Fraction(v) => free * v,
-            }
+            crate::length_sum::measured(offset, |term| {
+                Some(match crate::length_px(term, env, font_size, free)? {
+                    crate::LengthValue::Px(v) => v * scale,
+                    crate::LengthValue::Fraction(v) => free * v,
+                })
+            })?
         } else {
             0.
         };
@@ -3976,20 +3978,26 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
     use sm::{ClipShape, ClipShapeRectEdge::Length};
     match &clip.shape {
         ClipShape::Inset(shape) => {
-            let closed = |a: &sm::Length, b: &sm::Length| {
-                a.unit == sm::LengthUnit::Percent
-                    && b.unit == sm::LengthUnit::Percent
-                    && a.value + b.value >= 100.0
+            let closed = |a: &sm::LengthSum, b: &sm::LengthSum| {
+                a.plus(b)
+                    .single()
+                    .is_some_and(|both| both.unit == sm::LengthUnit::Percent && both.value >= 100.0)
             };
             let i = &shape.inset;
             closed(&i.left, &i.right) || closed(&i.top, &i.bottom)
         }
         ClipShape::Rect(shape) => {
-            let closed = |a: &sm::ClipShapeRectEdge, b: &sm::ClipShapeRectEdge| matches!((a,b), (Length(start),Length(end)) if start.unit == end.unit && start.value >= end.value);
+            let closed = |a: &sm::ClipShapeRectEdge, b: &sm::ClipShapeRectEdge| match (a, b) {
+                (Length(start), Length(end)) => start
+                    .plus(&end.clone().map(|value| -value))
+                    .single()
+                    .is_some_and(|past| past.value >= 0.0),
+                _ => false,
+            };
             let r = &shape.rect;
             closed(&r.left, &r.right) || closed(&r.top, &r.bottom)
         }
-        ClipShape::Xywh(shape) => shape.xywh.width.value == 0. || shape.xywh.height.value == 0.,
+        ClipShape::Xywh(shape) => shape.xywh.width.is_zero() || shape.xywh.height.is_zero(),
         ClipShape::Box(_)
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)

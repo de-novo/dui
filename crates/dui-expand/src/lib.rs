@@ -12477,15 +12477,9 @@ mod tests {
             )
         };
         assert_eq!(x.alignment, 1.0);
-        assert!(matches!(
-            x.offset,
-            Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0
-        ));
+        assert_eq!(x.offset, Some(sm::LengthSum::px(-10.0)));
         assert_eq!(y.alignment, 1.0);
-        assert!(matches!(
-            y.offset,
-            Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0
-        ));
+        assert_eq!(y.offset, Some(sm::LengthSum::px(-20.0)));
     }
 
     #[test]
@@ -12665,7 +12659,7 @@ mod tests {
         let layer = &layers[0];
         let position = layer.position.as_ref().expect("position");
         assert_eq!((position.x.alignment, position.y.alignment), (1.0, 0.5));
-        assert_eq!(position.x.offset.as_ref().map(|o| o.value), Some(-4.0));
+        assert_eq!(position.x.offset, Some(sm::LengthSum::px(-4.0)));
         assert_eq!(layer.origin, Some(sm::FillBox::ContentBox));
         assert_eq!(layer.clip, Some(sm::FillBox::PaddingBox));
         assert!(matches!(

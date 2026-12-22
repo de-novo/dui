@@ -69,8 +69,8 @@ impl WrapInput {
         })
     }
 
-    fn length(&self, length: &sm::Length, basis: f64) -> Result<f64, String> {
-        crate::style::length_px(length, self.env, self.font_size, basis)
+    fn length(&self, length: &sm::LengthSum, basis: f64) -> Result<f64, String> {
+        crate::length_sum::px(length, self.env, self.font_size, basis)
             .filter(|value| value.is_finite())
             .ok_or_else(|| "wrapShape: a shape length is unresolved".to_owned())
     }
@@ -304,7 +304,7 @@ impl WrapInput {
                     .polygon
                     .round
                     .as_ref()
-                    .is_some_and(|round| round.value != 0.0)
+                    .is_some_and(|round| !round.is_zero())
                 {
                     return Err("wrapShape: a rounded polygon is not modeled".to_owned());
                 }

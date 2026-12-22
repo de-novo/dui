@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了一节，说明填充图层、形状、阴影、滤镜、虚线、九宫格和网格轨道可以使用把多个单位相加的长度 `{"sum": […]}`（length sum）。本译文尚未同步。
 > 2026-12-23：英文版新增了 `dui expand --at-time MS,MS,…`（一次把多个时刻输出到文件夹）的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了圆角的垂直半径属性 `borderTopLeftRadiusY`、`borderTopRightRadiusY`、`borderBottomRightRadiusY`、`borderBottomLeftRadiusY`。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。

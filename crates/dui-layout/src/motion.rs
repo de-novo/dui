@@ -378,14 +378,7 @@ fn center_point(
     let axis = |axis: &sm::ClipShapeCenterAxis, size: f64| -> Result<f64, String> {
         let offset = match &axis.offset {
             None => 0.0,
-            Some(length) => (input.lengths)(
-                &sm::StyleValue::Length {
-                    value: length.value,
-                    unit: length.unit,
-                },
-                size,
-            )
-            .ok_or("offsetPath: a position length is unresolved")?,
+            Some(length) => length_px(input, length, size)?,
         };
         Ok(axis.alignment * size + offset)
     };
@@ -395,15 +388,18 @@ fn center_point(
     ))
 }
 
-fn length_px(input: &MotionInput<'_>, length: &sm::Length, basis: f64) -> Result<f64, String> {
-    (input.lengths)(
-        &sm::StyleValue::Length {
-            value: length.value,
-            unit: length.unit,
-        },
-        basis,
-    )
-    .ok_or_else(|| "offsetPath: a shape length is unresolved".into())
+fn length_px(input: &MotionInput<'_>, length: &sm::LengthSum, basis: f64) -> Result<f64, String> {
+    length
+        .resolve(|term| {
+            (input.lengths)(
+                &sm::StyleValue::Length {
+                    value: term.value,
+                    unit: term.unit,
+                },
+                basis,
+            )
+        })
+        .ok_or_else(|| "offsetPath: a shape length is unresolved".into())
 }
 
 /// The equivalent path of a basic shape (CSS Motion Path 1 §3) in page coordinates.
@@ -530,7 +526,7 @@ fn shape_path(
                 .polygon
                 .round
                 .as_ref()
-                .is_some_and(|round| round.value != 0.0)
+                .is_some_and(|round| !round.is_zero())
             {
                 return Err("offsetPath: a rounded polygon is not modeled".into());
             }

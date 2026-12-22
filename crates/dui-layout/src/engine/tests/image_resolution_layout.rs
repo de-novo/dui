@@ -39,19 +39,23 @@ fn the_natural_size_is_the_pixel_size_over_the_resolution() {
             top: sm::Length {
                 value: 0.0,
                 unit: sm::LengthUnit::Px,
-            },
+            }
+            .into(),
             right: sm::Length {
                 value: 50.0,
                 unit: sm::LengthUnit::Percent,
-            },
+            }
+            .into(),
             bottom: sm::Length {
                 value: 0.0,
                 unit: sm::LengthUnit::Px,
-            },
+            }
+            .into(),
             left: sm::Length {
                 value: 0.0,
                 unit: sm::LengthUnit::Px,
-            },
+            }
+            .into(),
             round: None,
         },
     });

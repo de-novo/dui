@@ -4585,7 +4585,7 @@ fn text_shadow_substitutes_custom_properties_and_preserves_current_ink() {
         panic!("shadow {:?}", target.style)
     };
     assert_eq!(layers.len(), 2);
-    assert_eq!(layers[0].x.value, -2.);
+    assert_eq!(layers[0].x, sm::LengthSum::px(-2.));
     assert_eq!(layers[0].color, None);
     assert_eq!(layers[1].color.as_deref(), Some("#ff0000"));
     assert!(
@@ -4632,20 +4632,8 @@ fn inherited_text_shadows_freeze_parent_lengths_and_explicit_none_clears_them() 
         else {
             panic!("typed shadows {:?}", element.style)
         };
-        assert_eq!(
-            layers[0].x,
-            sm::Length {
-                value: -2.,
-                unit: sm::LengthUnit::Px
-            }
-        );
-        assert_eq!(
-            layers[0].blur,
-            sm::Length {
-                value: 10.,
-                unit: sm::LengthUnit::Px
-            }
-        );
+        assert_eq!(layers[0].x, sm::LengthSum::px(-2.));
+        assert_eq!(layers[0].blur, sm::LengthSum::px(10.));
     }
     assert!(
         matches!(style_value(clear, sm::StyleProperty::TextShadow),Some(sm::StyleValue::TextShadows{layers}) if layers.is_empty())
@@ -7529,19 +7517,11 @@ fn independent_background_size_composes_with_the_winning_image_layers() {
     };
     assert_eq!(layers.len(), 1);
     assert!(
-        matches!(
-            &layers[0].size,
-            Some(sm::FillSize::Explicit {
-                width: Some(sm::Length {
-                    value: 20.0,
-                    unit: sm::LengthUnit::Px
-                }),
-                height: Some(sm::Length {
-                    value: 20.0,
-                    unit: sm::LengthUnit::Px
-                }),
-            })
-        ),
+        layers[0].size
+            == Some(sm::FillSize::Explicit {
+                width: Some(sm::LengthSum::px(20.0)),
+                height: Some(sm::LengthSum::px(20.0)),
+            }),
         "{layers:#?}"
     );
 }
@@ -7584,10 +7564,7 @@ fn mask_geometry_survives_custom_property_substitution() {
         y: sm::FillRepeatMode::NoRepeat,
     };
     let twenty = sm::FillSize::Explicit {
-        width: Some(sm::Length {
-            value: 20.0,
-            unit: sm::LengthUnit::Px,
-        }),
+        width: Some(sm::LengthSum::px(20.0)),
         height: None,
     };
     // A substituted shorthand keeps its repeat, position and size.
@@ -7720,10 +7697,7 @@ fn inline_mask_longhands_lose_only_to_important_stylesheet_longhands() {
     };
     let px = |value: f64| {
         Some(sm::FillSize::Explicit {
-            width: Some(sm::Length {
-                value,
-                unit: sm::LengthUnit::Px,
-            }),
+            width: Some(sm::LengthSum::px(value)),
             height: None,
         })
     };
@@ -8035,10 +8009,10 @@ fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
     let [layer] = layers.as_slice() else {
         panic!("{layers:#?}")
     };
-    let half = sm::Length {
+    let half = sm::LengthSum::Length(sm::Length {
         value: 50.0,
         unit: sm::LengthUnit::Percent,
-    };
+    });
     assert_eq!(
         layer.size,
         Some(sm::FillSize::Explicit {
@@ -8062,10 +8036,7 @@ fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
             operations: vec![
                 sm::FilterOperation::Grayscale { amount: 1.0 },
                 sm::FilterOperation::Blur {
-                    radius: sm::Length {
-                        value: 2.0,
-                        unit: sm::LengthUnit::Px
-                    }
+                    radius: sm::LengthSum::px(2.0)
                 },
             ]
         })
@@ -15072,8 +15043,14 @@ fn clip_path_inset_winner_becomes_one_clip() {
     let sm::ClipShape::Inset(inset) = &clips[0].shape else {
         panic!("expected an inset shape: {:#?}", elements[0])
     };
-    assert_eq!(inset.inset.top.value, 50.0);
-    assert_eq!(inset.inset.top.unit, sm::LengthUnit::Percent);
+    assert_eq!(
+        inset.inset.top,
+        sm::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent
+        }
+        .into()
+    );
 }
 
 #[test]
@@ -16511,10 +16488,13 @@ fn border_image_longhands_compose_into_the_source_winner() {
     assert!(fill);
     assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
     let px = |value| {
-        sm::NineSliceAmount::Length(sm::Length {
-            value,
-            unit: sm::LengthUnit::Px,
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }
+            .into(),
+        )
     };
     assert_eq!(width.left, px(4.0));
     assert_eq!(outset.bottom, px(2.0));
@@ -16533,10 +16513,13 @@ fn a_border_image_source_alone_keeps_initial_parts_and_none_stays_a_keyword() {
     };
     assert_eq!(
         slice.left,
-        sm::NineSliceAmount::Length(sm::Length {
-            value: 30.0,
-            unit: sm::LengthUnit::Percent
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value: 30.0,
+                unit: sm::LengthUnit::Percent
+            }
+            .into()
+        )
     );
     assert_eq!(width.top, sm::NineSliceAmount::Number(1.0));
     assert!(matches!(
@@ -16608,10 +16591,13 @@ fn mask_box_image_longhands_compose_into_the_mask_border() {
     assert!(fill);
     assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
     let px = |value| {
-        sm::NineSliceAmount::Length(sm::Length {
-            value,
-            unit: sm::LengthUnit::Px,
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            }
+            .into(),
+        )
     };
     assert_eq!(width.left, px(4.0));
     assert_eq!(outset.top, px(2.0));
@@ -16807,10 +16793,13 @@ fn substituted_border_image_parts_keep_their_values() {
     assert_eq!(slice.top, sm::NineSliceAmount::Number(1.0));
     assert_eq!(
         width.top,
-        sm::NineSliceAmount::Length(sm::Length {
-            value: 4.0,
-            unit: sm::LengthUnit::Px
-        })
+        sm::NineSliceAmount::Length(
+            sm::Length {
+                value: 4.0,
+                unit: sm::LengthUnit::Px
+            }
+            .into()
+        )
     );
     let value = border_image_of(
         ".panel { --s: 30; border-image: url(f.png); border-image-slice: var(--s) }",
@@ -16942,10 +16931,13 @@ fn substituted_nine_slice_parts_keep_their_slice_width_and_repeat() {
         assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0), "{css}");
         assert_eq!(
             width.top,
-            sm::NineSliceAmount::Length(sm::Length {
-                value: 4.0,
-                unit: sm::LengthUnit::Px
-            }),
+            sm::NineSliceAmount::Length(
+                sm::Length {
+                    value: 4.0,
+                    unit: sm::LengthUnit::Px
+                }
+                .into()
+            ),
             "{css}"
         );
         assert_eq!(repeat.x, sm::NineSliceRepeat::Round, "{css}");
@@ -17641,10 +17633,13 @@ fn an_inline_mask_box_image_part_leaves_the_others_to_the_stylesheet() {
         };
         (slice.top.clone(), width.top.clone(), repeat.x)
     };
-    let px = sm::NineSliceAmount::Length(sm::Length {
-        value: 5.0,
-        unit: sm::LengthUnit::Px,
-    });
+    let px = sm::NineSliceAmount::Length(
+        sm::Length {
+            value: 5.0,
+            unit: sm::LengthUnit::Px,
+        }
+        .into(),
+    );
     for executed in [false, true] {
         assert_eq!(
             part("-webkit-mask-box-image-slice: 10", executed),

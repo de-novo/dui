@@ -341,7 +341,7 @@ function isFontRelativeValue(value: Json | undefined): boolean {
   }
   if (value.kind === "dashPattern") {
     return ((value.dashes ?? []) as Json[]).some((dash) =>
-      FONT_RELATIVE_UNITS.has(String(dash?.unit)),
+      lengthTerms(dash).some((term) => FONT_RELATIVE_UNITS.has(String(term?.unit))),
     );
   }
   return false;
@@ -441,6 +441,11 @@ function deepEqual(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
+/** The lengths a length adds up: a sum of several units has `sum`, any other is itself. */
+function lengthTerms(length: Json | undefined): (Json | undefined)[] {
+  return Array.isArray(length?.sum) ? (length.sum as Json[]) : [length];
+}
+
 function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
   const value = Number(length?.value ?? 0);
   switch (length?.unit) {
@@ -488,6 +493,10 @@ function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0)
 }
 
 function lengthCss(length: Json, input: Required<RenderInput>): string {
+  if (Array.isArray(length?.sum))
+    return `calc(${lengthTerms(length)
+      .map((term) => lengthCss(term as Json, input))
+      .join(" + ")})`;
   const value = Number(length?.value ?? 0);
   switch (length?.unit) {
     case "percent":
@@ -2073,7 +2082,7 @@ function clipRoundCss(round: Json | undefined, input: Required<RenderInput>): st
 
 function clipRadiusCss(radius: unknown, input: Required<RenderInput>): string | undefined {
   if (typeof radius === "string") return radius.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-  if (radius && typeof radius === "object" && (radius as Json).unit)
+  if (radius && typeof radius === "object" && ("unit" in radius || "sum" in radius))
     return clipLengthCss(radius as Json, input);
   return undefined;
 }

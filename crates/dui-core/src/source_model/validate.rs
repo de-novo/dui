@@ -3,6 +3,7 @@
 //! aliases do not loop.
 
 mod animation;
+mod length_sum;
 
 use super::{
     BuiltCssDeclaration, Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr,
@@ -1291,17 +1292,9 @@ impl<'a> Check<'a> {
                 }
                 for (index, layer) in layers.iter().enumerate() {
                     let at = format!("{pointer}/layers/{index}");
-                    for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
-                        if !length.value.is_finite() || length.unit == super::LengthUnit::Percent {
-                            self.error(
-                                format!("{at}/{key}"),
-                                "expected a finite non-percentage length",
-                            );
-                        }
-                    }
-                    if layer.blur.value < 0. {
-                        self.error(format!("{at}/blur"), "blur cannot be negative");
-                    }
+                    self.absolute_length_sum(&format!("{at}/x"), &layer.x, false);
+                    self.absolute_length_sum(&format!("{at}/y"), &layer.y, false);
+                    self.absolute_length_sum(&format!("{at}/blur"), &layer.blur, true);
                     if layer
                         .color
                         .as_ref()
@@ -1504,7 +1497,7 @@ impl<'a> Check<'a> {
                     );
                 }
                 for (index, dash) in dashes.iter().enumerate() {
-                    self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
+                    self.length_sum(&format!("{pointer}/dashes/{index}"), dash, true);
                 }
             }
             StyleValue::Reflection { offset, mask, .. } => {
@@ -1703,24 +1696,11 @@ impl<'a> Check<'a> {
                 }
             }
             F::Blur { radius } => {
-                if !radius.value.is_finite() || radius.value < 0.0 {
-                    self.error(
-                        format!("{pointer}/radius/value"),
-                        "must be a finite non-negative number",
-                    );
-                }
-                if radius.unit == super::LengthUnit::Percent {
-                    self.error(format!("{pointer}/radius/unit"), "must not be a percentage");
-                }
+                self.absolute_length_sum(&format!("{pointer}/radius"), radius, true);
             }
             F::DropShadow { x, y, blur, color } => {
                 for (name, length) in [("x", x), ("y", y), ("blur", blur)] {
-                    if !length.value.is_finite() || name == "blur" && length.value < 0.0 {
-                        self.error(format!("{pointer}/{name}/value"), "must be a finite number");
-                    }
-                    if length.unit == super::LengthUnit::Percent {
-                        self.error(format!("{pointer}/{name}/unit"), "must not be a percentage");
-                    }
+                    self.absolute_length_sum(&format!("{pointer}/{name}"), length, name == "blur");
                 }
                 if let Some(color) = color
                     && !is_hex_color(color)
@@ -1754,13 +1734,8 @@ impl<'a> Check<'a> {
                     ("end", &stop.end),
                     ("hint", &stop.hint),
                 ] {
-                    if let Some(length) = length
-                        && !length.value.is_finite()
-                    {
-                        check.error(
-                            format!("{stop_pointer}/{name}/value"),
-                            "must be a finite number",
-                        );
+                    if let Some(length) = length {
+                        check.length_sum(&format!("{stop_pointer}/{name}"), length, false);
                     }
                 }
             }
@@ -1788,12 +1763,7 @@ impl<'a> Check<'a> {
             } => {
                 if let Some(radius) = radius {
                     for (axis, length) in [("x", &radius.x), ("y", &radius.y)] {
-                        if !length.value.is_finite() || length.value < 0.0 {
-                            self.error(
-                                format!("{paint_pointer}/radius/{axis}/value"),
-                                "must be a finite non-negative number",
-                            );
-                        }
+                        self.length_sum(&format!("{paint_pointer}/radius/{axis}"), length, true);
                     }
                 }
                 self.fill_position(&format!("{paint_pointer}/center"), center);
@@ -1862,13 +1832,8 @@ impl<'a> Check<'a> {
                 );
             }
             for (name, length) in [("width", width), ("height", height)] {
-                if let Some(length) = length
-                    && (!length.value.is_finite() || length.value < 0.0)
-                {
-                    self.error(
-                        format!("{pointer}/size/{name}/value"),
-                        "must be a finite non-negative number",
-                    );
+                if let Some(length) = length {
+                    self.length_sum(&format!("{pointer}/size/{name}"), length, true);
                 }
             }
         }
@@ -1885,24 +1850,15 @@ impl<'a> Check<'a> {
                     "must be a finite number",
                 );
             }
-            if let Some(offset) = &value.offset
-                && !offset.value.is_finite()
-            {
-                self.error(
-                    format!("{pointer}/{axis}/offset/value"),
-                    "must be a finite number",
-                );
+            if let Some(offset) = &value.offset {
+                self.length_sum(&format!("{pointer}/{axis}/offset"), offset, false);
             }
         }
     }
 
     fn grid_track(&mut self, pointer: &str, track: &GridTrack) {
         match track {
-            GridTrack::Length(length) => {
-                if !length.value.is_finite() {
-                    self.error(format!("{pointer}/value"), "must be a finite number");
-                }
-            }
+            GridTrack::Length(length) => self.length_sum(pointer, length, false),
             GridTrack::Fraction(fraction) => {
                 if !fraction.fr.is_finite() {
                     self.error(format!("{pointer}/fr"), "must be a finite number");
@@ -2031,11 +1987,11 @@ impl<'a> Check<'a> {
                     }
                 }
                 super::NineSliceAmount::Length(length) => {
-                    self.clip_length(&at, length, true);
-                    let is_percent = length.unit == super::LengthUnit::Percent;
-                    if slice && !is_percent {
+                    self.length_sum(&at, length, true);
+                    let is_percent = |term: &super::Length| term.unit == super::LengthUnit::Percent;
+                    if slice && !length.terms().iter().all(is_percent) {
                         self.error(at, "a slice length must be a percentage");
-                    } else if is_percent && !percent {
+                    } else if !percent && length.terms().iter().any(is_percent) {
                         self.error(at, "must not be a percentage");
                     }
                 }
@@ -2048,15 +2004,6 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn clip_length(&mut self, pointer: &str, length: &super::Length, nonnegative: bool) {
-        if !length.value.is_finite() {
-            self.error(format!("{pointer}/value"), "must be a finite number");
-        }
-        if nonnegative && length.value < 0.0 {
-            self.error(format!("{pointer}/value"), "must not be negative");
-        }
-    }
-
     fn clip_shape_corners(&mut self, pointer: &str, corners: &super::ClipShapeCorners) {
         for (name, corner) in [
             ("topLeft", &corners.top_left),
@@ -2065,7 +2012,7 @@ impl<'a> Check<'a> {
             ("bottomLeft", &corners.bottom_left),
         ] {
             for (axis, length) in [("x", &corner.x), ("y", &corner.y)] {
-                self.clip_length(&format!("{pointer}/{name}/{axis}"), length, false);
+                self.length_sum(&format!("{pointer}/{name}/{axis}"), length, false);
             }
         }
     }
@@ -2079,14 +2026,14 @@ impl<'a> Check<'a> {
                 );
             }
             if let Some(offset) = &value.offset {
-                self.clip_length(&format!("{pointer}/{axis}/offset"), offset, false);
+                self.length_sum(&format!("{pointer}/{axis}/offset"), offset, false);
             }
         }
     }
 
     fn clip_shape_radius(&mut self, pointer: &str, radius: &super::ClipShapeRadius) {
         if let super::ClipShapeRadius::Length(length) = radius {
-            self.clip_length(pointer, length, true);
+            self.length_sum(pointer, length, true);
         }
     }
 
@@ -2100,7 +2047,7 @@ impl<'a> Check<'a> {
                     ("bottom", &inset.inset.bottom),
                     ("left", &inset.inset.left),
                 ] {
-                    self.clip_length(&format!("{shape_pointer}/inset/{name}"), length, false);
+                    self.length_sum(&format!("{shape_pointer}/inset/{name}"), length, false);
                 }
                 if let Some(round) = &inset.inset.round {
                     self.clip_shape_corners(&format!("{shape_pointer}/inset/round"), round);
@@ -2113,7 +2060,7 @@ impl<'a> Check<'a> {
                     ("width", &xywh.xywh.width, true),
                     ("height", &xywh.xywh.height, true),
                 ] {
-                    self.clip_length(&format!("{shape_pointer}/xywh/{name}"), length, nonnegative);
+                    self.length_sum(&format!("{shape_pointer}/xywh/{name}"), length, nonnegative);
                 }
                 if let Some(round) = &xywh.xywh.round {
                     self.clip_shape_corners(&format!("{shape_pointer}/xywh/round"), round);
@@ -2127,7 +2074,7 @@ impl<'a> Check<'a> {
                     ("left", &rect.rect.left),
                 ] {
                     if let super::ClipShapeRectEdge::Length(length) = edge {
-                        self.clip_length(&format!("{shape_pointer}/rect/{name}"), length, false);
+                        self.length_sum(&format!("{shape_pointer}/rect/{name}"), length, false);
                     }
                 }
                 if let Some(round) = &rect.rect.round {
@@ -2187,7 +2134,7 @@ impl<'a> Check<'a> {
                 }
                 for (index, point) in polygon.polygon.points.iter().enumerate() {
                     for (axis, length) in [("x", &point.x), ("y", &point.y)] {
-                        self.clip_length(
+                        self.length_sum(
                             &format!("{shape_pointer}/polygon/points/{index}/{axis}"),
                             length,
                             false,
@@ -2195,7 +2142,7 @@ impl<'a> Check<'a> {
                     }
                 }
                 if let Some(round) = &polygon.polygon.round {
-                    self.clip_length(&format!("{shape_pointer}/polygon/round"), round, false);
+                    self.length_sum(&format!("{shape_pointer}/polygon/round"), round, false);
                 }
             }
         }
@@ -4981,7 +4928,7 @@ impl FeatureScan {
             StyleValue::TextShadows { layers } => {
                 for (index, layer) in layers.iter().enumerate() {
                     for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
-                        self.length(&format!("{pointer}/layers/{index}/{key}"), length);
+                        self.length_sum(&format!("{pointer}/layers/{index}/{key}"), length);
                     }
                 }
             }
@@ -5016,7 +4963,7 @@ impl FeatureScan {
             StyleValue::FontFeatures { .. } | StyleValue::FontVariationAxes { .. } => {}
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
-                    self.length(&format!("{pointer}/dashes/{index}"), dash);
+                    self.length_sum(&format!("{pointer}/dashes/{index}"), dash);
                 }
             }
             StyleValue::Reflection { offset, mask, .. } => {
@@ -5031,7 +4978,7 @@ impl FeatureScan {
                         ["top", "right", "bottom", "left"].iter().zip(edges.iter())
                     {
                         if let super::NineSliceAmount::Length(length) = amount {
-                            self.length(&format!("{pointer}/{name}/{side}"), length);
+                            self.length_sum(&format!("{pointer}/{name}/{side}"), length);
                         }
                     }
                 }
@@ -5041,7 +4988,7 @@ impl FeatureScan {
             StyleValue::Position { x, y } => {
                 for (axis, value) in [("x", x), ("y", y)] {
                     if let Some(offset) = &value.offset {
-                        self.length(&format!("{pointer}/{axis}/offset"), offset);
+                        self.length_sum(&format!("{pointer}/{axis}/offset"), offset);
                     }
                 }
             }
@@ -5066,20 +5013,20 @@ impl FeatureScan {
                 &corners.bottom_right,
                 &corners.bottom_left,
             ] {
-                scan.length(pointer, &corner.x);
-                scan.length(pointer, &corner.y);
+                scan.length_sum(pointer, &corner.x);
+                scan.length_sum(pointer, &corner.y);
             }
         };
         let scan_center = |scan: &mut Self, center: &super::ClipShapeCenter| {
             for axis in [&center.x, &center.y] {
                 if let Some(offset) = &axis.offset {
-                    scan.length(pointer, offset);
+                    scan.length_sum(pointer, offset);
                 }
             }
         };
         let scan_radius = |scan: &mut Self, radius: &super::ClipShapeRadius| {
             if let super::ClipShapeRadius::Length(length) = radius {
-                scan.length(pointer, length);
+                scan.length_sum(pointer, length);
             }
         };
         match &clip.shape {
@@ -5090,7 +5037,7 @@ impl FeatureScan {
                     &inset.inset.bottom,
                     &inset.inset.left,
                 ] {
-                    self.length(pointer, length);
+                    self.length_sum(pointer, length);
                 }
                 if let Some(round) = &inset.inset.round {
                     scan_corners(self, pointer, round);
@@ -5103,7 +5050,7 @@ impl FeatureScan {
                     &xywh.xywh.width,
                     &xywh.xywh.height,
                 ] {
-                    self.length(pointer, length);
+                    self.length_sum(pointer, length);
                 }
                 if let Some(round) = &xywh.xywh.round {
                     scan_corners(self, pointer, round);
@@ -5117,7 +5064,7 @@ impl FeatureScan {
                     &rect.rect.left,
                 ] {
                     if let super::ClipShapeRectEdge::Length(length) = edge {
-                        self.length(pointer, length);
+                        self.length_sum(pointer, length);
                     }
                 }
                 if let Some(round) = &rect.rect.round {
@@ -5151,11 +5098,11 @@ impl FeatureScan {
             }
             super::ClipShape::Polygon(polygon) => {
                 for point in &polygon.polygon.points {
-                    self.length(pointer, &point.x);
-                    self.length(pointer, &point.y);
+                    self.length_sum(pointer, &point.x);
+                    self.length_sum(pointer, &point.y);
                 }
                 if let Some(round) = &polygon.polygon.round {
-                    self.length(pointer, round);
+                    self.length_sum(pointer, round);
                 }
             }
         }
@@ -5163,7 +5110,7 @@ impl FeatureScan {
 
     fn grid_track(&mut self, pointer: &str, track: &GridTrack) {
         match track {
-            GridTrack::Length(length) => self.length(pointer, length),
+            GridTrack::Length(length) => self.length_sum(pointer, length),
             GridTrack::Fraction(_) | GridTrack::Keyword(_) => {}
             GridTrack::MinMax(minmax) => {
                 self.grid_track(&format!("{pointer}/min"), &minmax.min);

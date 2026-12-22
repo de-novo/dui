@@ -2869,13 +2869,13 @@ mod tests {
             panic!("background shorthand must compose fill layers: {declarations:?}")
         };
         assert_eq!(layers.len(), 1);
-        assert!(matches!(
+        assert_eq!(
             layers[0].size,
             Some(m::FillSize::Explicit {
-                width: Some(m::Length { value: 20.0, .. }),
-                height: Some(m::Length { value: 20.0, .. }),
+                width: Some(m::LengthSum::px(20.0)),
+                height: Some(m::LengthSum::px(20.0)),
             })
-        ));
+        );
         assert!(matches!(
             value(P::DotColor),
             Some(m::StyleValue::Color { value, .. }) if value == "#cecece"

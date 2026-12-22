@@ -26,6 +26,7 @@ pub mod grammar;
 pub mod image_crop;
 mod keyframe_offsets;
 pub mod legacy;
+mod length_sum;
 pub mod mask;
 pub mod mask_border;
 pub mod math;
