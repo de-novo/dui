@@ -318,6 +318,7 @@ impl Builder<'_> {
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
             longest_line: false,
+            edge_cutout: None,
         });
         node
     }

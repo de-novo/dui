@@ -2811,7 +2811,13 @@
         "vectorViewBox",
         "strokeAlignment",
         "strokeWaveAmplitude",
-        "strokeWaveLength"
+        "strokeWaveLength",
+        "edgeCutoutEdge",
+        "edgeCutoutCenter",
+        "edgeCutoutRadius",
+        "edgeCutoutMargin",
+        "edgeCutoutFilletRadius",
+        "edgeCutoutOffset"
       ]
     },
     "length": {

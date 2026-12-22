@@ -6,6 +6,7 @@
 pub mod containing_block;
 mod depth;
 pub mod drawing_text;
+mod edge_cutout;
 mod effects;
 mod engine;
 mod gap_cells;
@@ -21,6 +22,7 @@ mod svg_instance;
 mod svg_style;
 pub mod transform;
 
+pub use edge_cutout::{CutoutEdge, EdgeCutout};
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeFade, EdgeSizes, GlyphTurn,

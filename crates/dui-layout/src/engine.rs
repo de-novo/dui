@@ -227,6 +227,10 @@ pub struct BoxNode {
     /// (`scrollEdgeEffect`), at its initial scroll position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub edge_fade: Option<EdgeFade>,
+    /// The notch cut into one of the box's edges (`edgeCutout`), which its background,
+    /// border, shadow and clip follow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_cutout: Option<crate::edge_cutout::EdgeCutout>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
     /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
     /// another child.
@@ -1045,6 +1049,8 @@ struct Record {
     truncation_position: truncation::Position,
     /// The box is as wide as its longest line (`textWidthBasis`).
     longest_line: bool,
+    /// The notch cut into one of the box's edges (`edgeCutout`), resolved once it is sized.
+    edge_cutout: Option<crate::edge_cutout::Spec>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -9333,6 +9339,7 @@ impl<'a> Builder<'a> {
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::of(style),
             longest_line: text_width_basis::longest_line(style),
+            edge_cutout: crate::edge_cutout::spec(style, self.env, font_size),
         });
         node
     }
@@ -9848,6 +9855,7 @@ impl<'a> Builder<'a> {
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
             longest_line: false,
+            edge_cutout: None,
         });
         Ok(node)
     }
@@ -10657,6 +10665,7 @@ impl<'a> Builder<'a> {
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
             longest_line: false,
+            edge_cutout: crate::edge_cutout::spec(&style, self.env, font_size),
         });
         if let Some(part) = part {
             self.table_parts.insert(u64::from(node), part);
@@ -12020,6 +12029,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             image_view_box: None,
             block_fragments: Vec::new(),
             edge_fade: None,
+            edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -12146,6 +12156,7 @@ fn absolute_box(
         image_view_box: record.image_view_box,
         block_fragments: Vec::new(),
         edge_fade: None,
+        edge_cutout: None,
         contains_positioned: record.contains,
         scroll_offset: None,
         scroll_shift: None,
@@ -12326,6 +12337,7 @@ fn absolute_box(
                         image_view_box: item.image_view_box,
                         block_fragments: Vec::new(),
                         edge_fade: None,
+                        edge_cutout: None,
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
@@ -12421,6 +12433,9 @@ fn absolute_box(
     }
     if record.longest_line {
         text_width_basis::narrow(&mut out);
+    }
+    if let Some(spec) = &record.edge_cutout {
+        crate::edge_cutout::place(&mut out, spec);
     }
     out
 }

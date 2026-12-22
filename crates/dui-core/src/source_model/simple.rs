@@ -983,6 +983,18 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     StrokeWaveLength, "strokeWaveLength", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutEdge, "edgeCutoutEdge", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "top", "right", "bottom", "left"]);
+    EdgeCutoutCenter, "edgeCutoutCenter", false, false, SimpleInitial::Percent(50.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &[] };
+    EdgeCutoutRadius, "edgeCutoutRadius", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutMargin, "edgeCutoutMargin", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutFilletRadius, "edgeCutoutFilletRadius", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutOffset, "edgeCutoutOffset", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a
