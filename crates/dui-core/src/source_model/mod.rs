@@ -3001,6 +3001,11 @@ pub enum StyleProperty {
     /// CSS Basic User Interface 4 outline-offset: the signed distance from the border-box
     /// edge at which the outline ring is drawn.
     OutlineOffset,
+    /// An image drawn over the border area in nine slices instead of the border lines (CSS
+    /// Backgrounds 3 §5 `border-image`). The same on-screen concept as Android nine-patch
+    /// drawables, UIKit resizable images with cap insets, Flutter `centerSlice` and WinUI
+    /// `NineGrid`. Paint-only: the border widths still size the box.
+    BorderImage,
 
     // Simple styles. Their value space, inheritance and layout effect are the rows of
     // `SIMPLE_STYLES`; keep both in the same order.
@@ -3536,6 +3541,22 @@ pub enum StyleValue {
     DashPattern {
         dashes: Vec<Length>,
     },
+    /// An image cut into nine regions and drawn around a box (CSS Backgrounds 3 §5
+    /// `border-image`, CSS Masking 1 `mask-border`). `slice` cuts the source by four inward
+    /// offsets into four corners, four edges and a middle. `width` and `outset` place the
+    /// drawing area: its outer edge is the border box moved out by `outset`, and its inner
+    /// edge is `width` inside that. Corners are scaled into the corner regions, edges are
+    /// stretched, tiled, rounded or spaced along their side as `repeat` says, and the
+    /// middle is drawn only with `fill`.
+    NineSlice {
+        source: FillPaint,
+        slice: Box<NineSliceEdges>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        fill: bool,
+        width: Box<NineSliceEdges>,
+        outset: Box<NineSliceEdges>,
+        repeat: NineSliceRepeatAxes,
+    },
     /// A two-axis alignment point. `alignment` is the fraction of the positioning
     /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
     /// offset. This is the `<position>` value reduced to axes.
@@ -3557,6 +3578,59 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// One edge amount of a nine-slice value. A number is a multiple: image pixels of the source
+/// for a slice, and border widths for a width or an outset. A length is absolute; a
+/// percentage is of the source size for a slice and of the drawing area for a width.
+/// `auto` is a width taken from the slice, and is valid only there.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum NineSliceAmount {
+    Number(#[serde(serialize_with = "number")] f64),
+    Length(Length),
+    Keyword(NineSliceKeyword),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NineSliceKeyword {
+    Auto,
+}
+
+/// The four edge amounts of a nine-slice value, in physical order.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NineSliceEdges {
+    pub top: NineSliceAmount,
+    pub right: NineSliceAmount,
+    pub bottom: NineSliceAmount,
+    pub left: NineSliceAmount,
+}
+
+impl NineSliceEdges {
+    pub fn iter(&self) -> impl Iterator<Item = &NineSliceAmount> {
+        [&self.top, &self.right, &self.bottom, &self.left].into_iter()
+    }
+}
+
+/// How the edge and middle slices fill their regions along one axis (CSS Backgrounds 3
+/// §5.5): scaled to the region, tiled from its center, tiled after scaling to a whole count,
+/// or tiled whole with the remainder shared between the tiles.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NineSliceRepeat {
+    Stretch,
+    Repeat,
+    Round,
+    Space,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NineSliceRepeatAxes {
+    pub x: NineSliceRepeat,
+    pub y: NineSliceRepeat,
 }
 
 /// One glyph-shaping feature setting. `tag` is exactly four printable ASCII bytes.
@@ -4425,6 +4499,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::OutlineStyle),
             ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
             ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
+            ReaderFeature::StyleProperty(StyleProperty::BorderImage),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

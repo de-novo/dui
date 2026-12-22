@@ -4,6 +4,7 @@
 //! stylesheet text and ordering evidence; output is deterministic model data.
 
 pub mod animation;
+pub mod border_image;
 pub mod candidate;
 pub mod cascade;
 pub mod clip;

@@ -2208,6 +2208,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FontFeatures { .. }
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
+            | m::StyleValue::NineSlice { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
@@ -2882,6 +2883,27 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     if css_property == "box-shadow" {
         return box_shadow_typed_value(raw);
     }
+    // The cascade composes these parts with the winning source; keep their checked text.
+    if matches!(
+        css_property,
+        "border-image-slice" | "border-image-width" | "border-image-outset" | "border-image-repeat"
+    ) {
+        use crate::border_image as b;
+        let valid = css_wide_keyword(raw).is_some()
+            || match css_property {
+                "border-image-slice" => b::parse_slice(raw).is_some(),
+                "border-image-width" => b::parse_width(raw).is_some(),
+                "border-image-outset" => b::parse_outset(raw).is_some(),
+                _ => b::parse_repeat(raw).is_some(),
+            };
+        return if valid {
+            m::StyleValue::Keyword {
+                value: raw.trim().to_ascii_lowercase(),
+            }
+        } else {
+            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
+        };
+    }
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
@@ -3399,6 +3421,11 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "text-decoration-color",
             "text-decoration-thickness",
         ]),
+        "border-image" => Some(
+            crate::border_image::LONGHANDS
+                .map(|(name, _)| name)
+                .to_vec(),
+        ),
         "background" => Some(vec![
             "background-color",
             "background-image",
@@ -5202,6 +5229,27 @@ pub fn expand_declaration(
                 );
             }
         }
+        "border-image" => {
+            if let Some(parts) = crate::border_image::split_shorthand(value) {
+                for ((property, initial), part) in crate::border_image::LONGHANDS.iter().zip(parts)
+                {
+                    match part {
+                        Some(token) => longhands.push(longhand(property, &token)),
+                        None => resets.push(m::BuiltCssLonghand {
+                            css_property: (*property).into(),
+                            value: typed_value(property, initial),
+                        }),
+                    }
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &crate::border_image::LONGHANDS
+                        .map(|(name, _)| name.to_owned())
+                        .to_vec(),
+                );
+            }
+        }
         "background" => {
             if let Some(parts) = parse_background(value) {
                 let explicit: BTreeSet<String> = parts
@@ -5518,6 +5566,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
+        P::BorderImage => "border-image-source",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.
@@ -6892,6 +6941,43 @@ mod tests {
                 .iter()
                 .any(|longhand| longhand.css_property == "border-top-color")
         );
+    }
+
+    #[test]
+    fn border_image_shorthand_writes_every_part_and_resets_the_omitted_ones() {
+        let declaration = expand_declaration(
+            "border-image",
+            "url(frame.png) 30 fill / 4px round",
+            false,
+            source("border-image: url(frame.png) 30 fill / 4px round;"),
+        );
+        let written = |property: &str| {
+            declaration
+                .longhands
+                .iter()
+                .find(|longhand| longhand.css_property == property)
+                .map(|longhand| longhand.value.clone())
+        };
+        assert!(matches!(
+            written("border-image-source"),
+            Some(m::StyleValue::NineSlice { .. })
+        ));
+        assert_eq!(written("border-image-slice"), Some(keyword("30 fill")));
+        assert_eq!(written("border-image-width"), Some(keyword("4px")));
+        assert_eq!(written("border-image-repeat"), Some(keyword("round")));
+        assert_eq!(
+            declaration
+                .omitted_longhand_resets
+                .iter()
+                .map(|longhand| (longhand.css_property.as_str(), longhand.value.clone()))
+                .collect::<Vec<_>>(),
+            vec![("border-image-outset", keyword("0"))]
+        );
+        assert!(matches!(
+            typed_value("border-image-slice", "30px"),
+            m::StyleValue::Unresolved { .. }
+        ));
+        assert_eq!(typed_value("border-image-source", "none"), keyword("none"));
     }
 
     #[test]
@@ -8479,10 +8565,17 @@ mod tests {
         // still exactly the declared longhand (CSS Variables 1 §3.2).
         assert!(!custom.properties_unknown);
         assert!(custom.properties.iter().any(|p| p == "width"));
-        // A shorthand without a local longhand list keeps the set unknown, with or
-        // without `var()` in the value.
-        assert!(table.keyframes[2].properties_unknown);
-        assert!(table.keyframes[3].properties_unknown);
+        // The border-image shorthand decomposes locally into its five longhands (CSS
+        // Backgrounds 3 §6.6), with or without `var()` in the value.
+        for frames in &table.keyframes[2..4] {
+            assert!(!frames.properties_unknown, "{frames:#?}");
+            for (property, _) in crate::border_image::LONGHANDS {
+                assert!(
+                    frames.properties.iter().any(|p| p == property),
+                    "{frames:#?}"
+                );
+            }
+        }
         // The outline shorthand decomposes locally into its three longhands (CSS Basic
         // User Interface 4 §3.1), so the animated property set is exactly enumerated.
         let outline = &table.keyframes[4];

@@ -1,5 +1,6 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod border_image;
 mod composed;
 mod generated;
 mod grid_areas;
@@ -3815,6 +3816,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        "border-image" => dui_css::border_image::longhand(css_property),
         // CSS Cascading 5 §3.1: `all` resets every property except custom
         // properties, `direction`, and `unicode-bidi`.
         "all" => {
@@ -7442,6 +7444,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         | sm::StyleValue::FillLayers { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9607,6 +9610,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
+        P::BorderImage => "border-image-source",
         _ => return dui_css::simple::css_property(property),
     })
 }
@@ -9748,6 +9752,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "outline-style" => P::OutlineStyle,
         "outline-width" => P::OutlineWidth,
         "outline-offset" => P::OutlineOffset,
+        "border-image-source" => P::BorderImage,
         "fill" => P::FillPaint,
         "fill-opacity" => P::FillOpacity,
         "stroke" => P::StrokePaint,
@@ -10879,6 +10884,7 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::FontFeatures { .. }
                     | sm::StyleValue::FontVariationAxes { .. }
                     | sm::StyleValue::DashPattern { .. }
+                    | sm::StyleValue::NineSlice { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
                     | sm::StyleValue::Position { .. }
@@ -13188,6 +13194,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
+                sm::StyleValue::NineSlice { .. } => "nine-slice value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
@@ -13581,6 +13588,11 @@ fn decide_declaration_uncached(
     };
     let decision = if property == sm::StyleProperty::FillLayers {
         compose_fill_geometry_decision(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
+    let decision = if property == sm::StyleProperty::BorderImage {
+        border_image::compose(decision, table, tree, element, viewport, color_scheme)
     } else {
         decision
     };
@@ -14287,6 +14299,7 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
                 | "grid-row-gap"
                 | "grid-column-gap"
         )
+        || dui_css::border_image::longhand(css_property)
 }
 
 /// Whether the layout already accounts for a CSS property: the model holds it, and it is not
@@ -16486,6 +16499,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -16998,6 +17012,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -17141,6 +17156,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -17411,6 +17427,20 @@ fn compute_inherited_value(
             }
             (sm::StyleValue::DashPattern { dashes: computed }, first_px)
         }
+        sm::StyleValue::NineSlice { .. } => {
+            if border_image::font_relative(value, length_unit_compounds_on_inheritance) {
+                (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: border_image::INHERITED_FONT_RELATIVE.into(),
+                        refinement: None,
+                    },
+                    None,
+                )
+            } else {
+                (value.clone(), None)
+            }
+        }
         sm::StyleValue::BorderSpacing {
             horizontal,
             vertical,
@@ -17537,6 +17567,7 @@ fn value_compounds_on_inheritance(
                 .any(|length| compounds(length.unit))
         }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
+        sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {

@@ -15567,3 +15567,74 @@ fn inline_background_color_requires_a_proven_variable_and_winning_longhand() {
         }
     }
 }
+
+fn border_image_of(css: &str) -> Option<sm::StyleValue> {
+    let panel = keyframe_var_panel(&keyframe_var_source(css));
+    panel
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::BorderImage)
+        .map(|declaration| declaration.value.clone())
+}
+
+#[test]
+fn border_image_longhands_compose_into_the_source_winner() {
+    // CSS Backgrounds 3 §6: each longhand cascades on its own; a later longhand
+    // overrides the shorthand's part and omitted parts reset to their initial values.
+    let value = border_image_of(
+        ".panel { border-image: linear-gradient(red, blue) 10 fill / 4px / 2px round; \
+         border-image-repeat: space }",
+    );
+    let Some(sm::StyleValue::NineSlice {
+        source,
+        slice,
+        fill,
+        width,
+        outset,
+        repeat,
+    }) = value
+    else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert!(
+        matches!(source, sm::FillPaint::LinearGradient { .. }),
+        "{source:#?}"
+    );
+    assert!(fill);
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(10.0));
+    let px = |value| {
+        sm::NineSliceAmount::Length(sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    assert_eq!(width.left, px(4.0));
+    assert_eq!(outset.bottom, px(2.0));
+    assert_eq!(
+        (repeat.x, repeat.y),
+        (sm::NineSliceRepeat::Space, sm::NineSliceRepeat::Space)
+    );
+}
+
+#[test]
+fn a_border_image_source_alone_keeps_initial_parts_and_none_stays_a_keyword() {
+    let value =
+        border_image_of(".panel { border-image-source: url(frame.png); border-image-slice: 30% }");
+    let Some(sm::StyleValue::NineSlice { slice, width, .. }) = value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert_eq!(
+        slice.left,
+        sm::NineSliceAmount::Length(sm::Length {
+            value: 30.0,
+            unit: sm::LengthUnit::Percent
+        })
+    );
+    assert_eq!(width.top, sm::NineSliceAmount::Number(1.0));
+    assert!(matches!(
+        border_image_of(".panel { border-image: none 10 }"),
+        Some(sm::StyleValue::Keyword { value }) if value == "none"
+    ));
+    // Parts without a source draw nothing and add no value.
+    assert_eq!(border_image_of(".panel { border-image-width: 3px }"), None);
+}
