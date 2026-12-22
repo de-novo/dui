@@ -251,6 +251,16 @@ pub fn initial(css_property: &str) -> Option<&'static str> {
         .map(|(_, initial)| *initial)
 }
 
+/// Whether an inline declaration sets part of the composed `borderImage` value. `border`
+/// resets all of it (CSS Backgrounds 3 §4.4).
+pub fn input_property(css_property: &str) -> bool {
+    matches!(css_property, "border" | "border-image") || longhand(css_property)
+}
+
+/// Why a style object with a shorthand and another border-image input is not composed.
+pub const UNORDERED_SHORTHAND: &str =
+    "a style object gives no order between a border-image shorthand and the declarations it resets";
+
 /// The value of a `border-image` shorthand on its own, with omitted parts initial.
 pub fn shorthand_value(raw: &str) -> Option<m::StyleValue> {
     let parts = split_shorthand(raw)?;

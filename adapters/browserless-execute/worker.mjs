@@ -4548,6 +4548,7 @@ function serializedImageEvidence(element) {
     currentSrc: state.currentSrc ?? '',
     naturalWidth: state.status === 'loaded' ? state.width : 0,
     naturalHeight: state.status === 'loaded' ? state.height : 0,
+    ...(state.status === 'loaded' && state.orientation ? { orientation: state.orientation } : {}),
   };
 }
 function noteImageNetwork(status, url, extra = {}) {
@@ -4912,14 +4913,71 @@ function webpImageDimensions(bytes) {
   }
   return bitstreamDimensions && bitstreamDimensions.width > 0 && bitstreamDimensions.height > 0 ? bitstreamDimensions : null;
 }
+// The orientation in the first directory of an Exif block (Exif 2.3 §4.6.4), 1 when upright.
+function exifOrientation(exif) {
+  if (exif.length < 8) return 1;
+  const little = exif.toString('latin1', 0, 4) === 'II*\0';
+  if (!little && exif.toString('latin1', 0, 4) !== 'MM\0*') return 1;
+  const short = (at) => little ? exif.readUInt16LE(at) : exif.readUInt16BE(at);
+  const long = (at) => little ? exif.readUInt32LE(at) : exif.readUInt32BE(at);
+  const directory = long(4);
+  if (directory + 2 > exif.length) return 1;
+  for (let index = 0; index < short(directory); index += 1) {
+    const entry = directory + 2 + index * 12;
+    if (entry + 12 > exif.length) return 1;
+    if (short(entry) !== 0x0112) continue;
+    const value = short(entry + 8);
+    return short(entry + 2) === 3 && long(entry + 4) === 1 && value >= 1 && value <= 8 ? value : 1;
+  }
+  return 1;
+}
+function jpegOrientation(bytes) {
+  let at = 2;
+  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+    // A marker may have any number of fill bytes before it.
+    if (bytes[at + 1] === 0xff) {
+      at += 1;
+      continue;
+    }
+    const end = at + 2 + bytes.readUInt16BE(at + 2);
+    if (bytes[at + 1] === 0xda || end > bytes.length) return 1;
+    if (bytes[at + 1] === 0xe1 && bytes.toString('latin1', at + 4, at + 10) === 'Exif\0\0') {
+      return exifOrientation(bytes.subarray(at + 10, end));
+    }
+    at = end;
+  }
+  return 1;
+}
+// The Exif block of a PNG image is known before its picture data (PNG 3 §11.3.4.5).
+function pngOrientation(bytes) {
+  let at = 8;
+  while (at + 8 <= bytes.length) {
+    const end = at + 8 + bytes.readUInt32BE(at);
+    const kind = bytes.toString('latin1', at + 4, at + 8);
+    if (kind === 'IDAT' || end > bytes.length) return 1;
+    if (kind === 'eXIf') return exifOrientation(bytes.subarray(at + 8, end));
+    at = end + 4;
+  }
+  return 1;
+}
+// The size an image is shown at. Orientations 5 to 8 turn it by a quarter.
+function shownDimensions(stored, orientation) {
+  if (!stored || orientation === 1) return stored;
+  return orientation < 5
+    ? { ...stored, orientation }
+    : { width: stored.height, height: stored.width, orientation };
+}
 function imageDimensions(bytes, type) {
   if (!bytes?.length) return null;
-  if (type?.includes('png')) return pngImageDimensions(bytes);
+  const png = () => shownDimensions(pngImageDimensions(bytes), pngOrientation(bytes));
+  const jpeg = () => shownDimensions(jpegImageDimensions(bytes), jpegOrientation(bytes));
+  if (type?.includes('png')) return png();
   if (type?.includes('gif')) return gifImageDimensions(bytes);
-  if (type?.includes('jpeg') || type?.includes('jpg')) return jpegImageDimensions(bytes);
+  if (type?.includes('jpeg') || type?.includes('jpg')) return jpeg();
   if (type?.includes('svg')) return svgImageDimensions(bytes);
+  // Chrome ignores the Exif data of a WebP image.
   if (type?.includes('webp')) return webpImageDimensions(bytes);
-  return pngImageDimensions(bytes) ?? gifImageDimensions(bytes) ?? jpegImageDimensions(bytes) ?? svgImageDimensions(bytes) ?? webpImageDimensions(bytes);
+  return png() ?? gifImageDimensions(bytes) ?? jpeg() ?? svgImageDimensions(bytes) ?? webpImageDimensions(bytes);
 }
 function imageBytesFromDataUrl(src) {
   if (!src.startsWith('data:image/')) return null;
@@ -4986,6 +5044,7 @@ function settleImage(element, token, outcome) {
     state.servedPath = outcome.servedPath;
     state.width = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.width / density) : 0;
     state.height = outcome.dimensions && density > 0 ? Math.floor(outcome.dimensions.height / density) : 0;
+    state.orientation = outcome.dimensions?.orientation;
     state.reason = outcome.dimensions && density > 0 ? 'loaded' : 'loaded-dimensions-unknown';
     element.dispatchEvent(new window.Event('load'));
     settleImageDecodeWaiters(state, true);

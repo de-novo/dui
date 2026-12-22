@@ -7600,6 +7600,101 @@ rule.setAttribute('data-metrics', [item.offsetHeight, rule.offsetHeight, rule.ge
 }
 
 #[test]
+fn stylesheet_transforms_move_bounding_rects_but_not_layout() {
+    // Layout boxes exclude paint transforms. A rectangle read answers with the
+    // transformed box, as CSSOM View getBoundingClientRect does.
+    for (transform, expected) in [
+        ("translate(10px,5px)", "10,5,73"),
+        ("scale(2)", "-36.5,-10,146"),
+        ("rotate(90deg)", "26.5,-26.5,20"),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style = document.createElement('style');
+style.textContent = '.cell{{width:73px;height:20px;transform:{transform}}}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const cell = document.createElement('div');
+cell.className = 'cell';
+root.appendChild(cell);
+document.body.appendChild(root);
+const outer = root.getBoundingClientRect();
+const inner = cell.getBoundingClientRect();
+root.dataset.measured = [inner.x - outer.x, inner.y - outer.y, inner.width]
+  .map((value) => Math.round(value * 1000) / 1000).join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("model.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let panel = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            panel["props"]["data-measured"]["value"], expected,
+            "{transform}"
+        );
+    }
+}
+
+#[test]
+fn offset_paths_move_bounding_rects_along_the_path() {
+    // CSS Motion Path 1: the anchor point (the centre) lands on the path point; the
+    // path is laid in the border box of the containing block.
+    for (motion, expected) in [
+        (
+            "offset-path:path(\"M 50 0 L 100 0\");offset-rotate:0deg",
+            "40,-10,20",
+        ),
+        (
+            "offset-path:path(\"M 50 0 L 100 0\");offset-distance:50%;offset-rotate:0deg",
+            "65,-10,20",
+        ),
+        (
+            "offset-path:path(\"M 50 0 L 50 100\");offset-distance:10px",
+            "40,0,20",
+        ),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style = document.createElement('style');
+style.textContent = '.cell{{width:20px;height:20px;{motion}}}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const cell = document.createElement('div');
+cell.className = 'cell';
+root.appendChild(cell);
+document.body.appendChild(root);
+const outer = root.getBoundingClientRect();
+const inner = cell.getBoundingClientRect();
+root.dataset.measured = [inner.x - outer.x, inner.y - outer.y, inner.width]
+  .map((value) => Math.round(value * 1000) / 1000).join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("model.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let panel = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            panel["props"]["data-measured"]["value"], expected,
+            "{motion}"
+        );
+    }
+}
+
+#[test]
 fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
     for (parent, child, proven) in [
         ("", "", true),
@@ -7621,9 +7716,15 @@ fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
             "-webkit-backface-visibility:hidden",
             false,
         ),
+        // A half turn puts the box back in its plane. Chrome 151 answers 73 too.
         (
             "",
             "backface-visibility:hidden;transform:rotateY(180deg)",
+            true,
+        ),
+        (
+            "",
+            "backface-visibility:hidden;transform:rotateY(60deg)",
             false,
         ),
     ] {
@@ -8698,7 +8799,7 @@ fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.strict{width:50px;height:10px;line-break:strict}',
+  '.autospace{width:50px;height:10px;text-autospace:ideograph-alpha}',
   '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
   '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
   '.indent-unset{width:53px;height:10px;text-indent:unset}',
@@ -8719,7 +8820,7 @@ root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 document.body.appendChild(root);
 const reads = [];
 for (const className of [
-  'strict',
+  'autospace',
   'spacing-var',
   'indent-inherit',
   'indent-unset',
@@ -9555,6 +9656,8 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "automatic",
             false,
         ),
+        // dui-layout applies soft hyphens under `none` and `manual`, so these reads are
+        // proven.
         ("main { hyphens:none }", "soft\u{ad}hyphen", true),
         ("main { hyphens:manual }", "soft\u{ad}hyphen", true),
         (

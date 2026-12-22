@@ -3,19 +3,24 @@
 //! The library is pure: callers pass model values, viewport values and a text measurer.
 //! It performs no file, network, process, clock, environment, or random input access.
 
+mod depth;
 mod effects;
 mod engine;
+mod gaps;
 mod measure;
+mod motion;
 mod style;
 mod svg_style;
+pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
     Size2, TextLineFragment, default_display, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment, resolved_text_style,
+    layout_model_with_inline_containment, mask_text, resolved_text_style,
 };
+pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
     inline_leading_metrics, is_word_separator, measure_with_advances,
@@ -25,3 +30,4 @@ pub use style::{inherited, paint_length_px, property_affects_geometry, unresolve
 pub use svg_style::{
     SvgStyle, activated_by, is_svg_content_tag, only_affects_vectors, svg_attribute_name, svg_style,
 };
+pub use transform::BoxTransform;

@@ -65,6 +65,7 @@ BoxTree
       blockEllipsis?: { line, x, y, height, baseline, available, style },
       inlineEllipses?: [ { line, x, y, height, baseline, available, style } ],
       inlineFragments?: [ { line, x, y, width, height } ],
+      gaps?: [ { axis, x, y, width, height } ],
       children
     }
 ```
@@ -76,6 +77,8 @@ Coordinates are CSS pixels in viewport space. Sizes are border-box sizes. The ad
 `inlineEllipses` is additive output for inline overflow truncation (see §6). It uses the same anchor shape because both concepts place one measured ellipsis on a line, but the inline-overflow fragments in `textLines` have already been clipped or hidden around the ellipsis by layout. A renderer paints the fragments and the ellipsis; it must not displace them again.
 
 `inlineFragments` is additive output for a non-atomic inline box, such as a `span` or `code` in a sentence: the part of the box on each line it is on, relative to the box. The text of such a box is in its block container's `textLines`, so a renderer paints the box's shadow, background and borders, one line at a time, before it paints that text ([CSS 2.1 §E.2](https://www.w3.org/TR/CSS21/zindex.html#painting-order)). A box that wraps is sliced: its side borders and rounded corners are only at its first and last fragment. Horizontal margins, borders and padding of an inline box take space on the line; vertical ones extend the box but not the line ([CSS 2.1 §10.6.1](https://www.w3.org/TR/CSS21/visudet.html#inline-non-replaced)). An absolutely positioned box in inline content does not split its line. When an inline-level one has no horizontal inset and follows inline content, its static position is not proven and the box says so. A block-level one takes the static position of its hypothetical block box (CSS 2.1 §10.3.7, §10.6.4): the containing block's inline start edge, below the lines before it. When more inline content follows it in the same run, that split is not laid out, so its block-axis static position is reported unproven.
+
+`gaps` is additive output for a grid container: each gap between two adjacent column tracks (`axis: column`) or row tracks (`axis: row`), in absolute coordinates like the box. A column gap runs from the start of the first row track to the end of the last, and a row gap across all column tracks. Collapsed `auto-fit` tracks are skipped, so the gutters around them are one gap ([CSS Gaps 1 §2](https://drafts.csswg.org/css-gaps-1/#gaps)). A renderer centres gap decorations in them and does not lay them out again. Gaps are not split at their crossings, because the Gaps 1 drafts still change where a decoration breaks at spanning items.
 
 Translation transforms are applied to the emitted visual rectangle because renderer verification compares painted geometry; they must not affect the layout of siblings.
 

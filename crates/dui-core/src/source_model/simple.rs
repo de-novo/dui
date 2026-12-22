@@ -232,6 +232,21 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
+                | P::ImageOrientation
+                // Paint transforms of a motion path.
+                | P::OffsetDistance
+                | P::OffsetRotateMode
+                | P::OffsetRotateAngle
+                | P::OffsetAnchorX
+                | P::OffsetAnchorY
+                | P::OffsetPositionX
+                | P::OffsetPositionY
+                | P::TextEmphasisMark
+                | P::TextEmphasisPosition
+                | P::TruncationPosition
+                | P::FirstBaselineOffset
+                | P::LastBaselineOffset
+                | P::BidiMode
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -420,6 +435,8 @@ simple_styles! {
         SimpleValue::Keywords(&["flat", "shared"]);
     BackFaceVisibility, "backFaceVisibility", false, true, SimpleInitial::Keyword("visible"),
         SimpleValue::Keywords(&["visible", "hidden"]);
+    TransformOriginZ, "transformOriginZ", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     VerticalGlyphOrientation, "verticalGlyphOrientation", true, true,
         SimpleInitial::Keyword("mixed"), SimpleValue::Keywords(&["mixed", "upright", "sideways"]);
     CombinedUprightText, "combinedUprightText", true, true, SimpleInitial::Keyword("none"),
@@ -510,6 +527,12 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "light", "dark"]);
+    FontSizeAdjust, "fontSizeAdjust", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["none",
+        "from-font"] };
+    FontSizeAdjustMetric, "fontSizeAdjustMetric", true, true,
+        SimpleInitial::Keyword("ex-height"), SimpleValue::Keywords(&["ex-height", "cap-height",
+        "ch-width", "ic-width", "ic-height"]);
     TextSizeAdjust, "textSizeAdjust", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["auto",
         "none"] };
@@ -651,6 +674,19 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "solid", "double", "dotted", "dashed", "wavy"]);
     MinLines, "minLines", false, true, SimpleInitial::Number(0.0), SimpleValue::Number { min: 0.0,
         max: f64::MAX, integer: true, keywords: &[] };
+    OffsetDistance, "offsetDistance", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    OffsetRotateMode, "offsetRotateMode", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "reverse", "fixed"]);
+    OffsetRotateAngle, "offsetRotateAngle", false, true, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    OffsetAnchorX, "offsetAnchorX", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    OffsetAnchorY, "offsetAnchorY", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    OffsetPositionX, "offsetPositionX", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
+    OffsetPositionY, "offsetPositionY", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
     WritingMode, "writingMode", true, true, SimpleInitial::Keyword("horizontal-tb"),
         SimpleValue::Keywords(&["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl",
         "sideways-lr"]);
@@ -790,6 +826,12 @@ mod tests {
             P::LeadingDistribution,
             P::ParagraphSpacing,
             P::TextBoxTrim,
+            P::TextEmphasisMark,
+            P::TextEmphasisPosition,
+            P::TruncationPosition,
+            P::FirstBaselineOffset,
+            P::LastBaselineOffset,
+            P::BidiMode,
         ] {
             assert!(!layout_pending(property), "{property:?}");
         }

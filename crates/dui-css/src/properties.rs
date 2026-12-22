@@ -41,6 +41,7 @@ const DIRECT: &[(&str, P)] = &[
     ("transform", P::Transform),
     ("transform-origin", P::TransformOriginX),
     ("transform-origin", P::TransformOriginY),
+    ("transform-origin", P::TransformOriginZ),
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
@@ -328,6 +329,19 @@ pub fn grid_column_projection(value: &V) -> Option<P> {
     }
 }
 
+/// The model value that a CSS property is only one input of. Each input cascades on its own
+/// (CSS Cascade 5 §6), so an inline declaration cannot decide the whole value.
+pub fn composition_input(name: &str) -> Option<P> {
+    let name = canonical_property_name(name);
+    if matches!(name, "transform" | "translate" | "rotate" | "scale") {
+        Some(P::Transform)
+    } else if crate::border_image::input_property(name) {
+        Some(P::BorderImage)
+    } else {
+        None
+    }
+}
+
 pub fn projected(name: &str, value: &V) -> Vec<P> {
     if name == "grid-template-columns"
         && let Some(property) = grid_column_projection(value)
@@ -377,7 +391,13 @@ pub fn affected(name: &str) -> Vec<P> {
                 P::GridColumnEnd,
             ];
         }
-        "transform-origin" => return vec![P::TransformOriginX, P::TransformOriginY],
+        "transform-origin" => {
+            return vec![
+                P::TransformOriginX,
+                P::TransformOriginY,
+                P::TransformOriginZ,
+            ];
+        }
         "list-style" => {
             return vec![P::ListStyleType, P::ListStyleImage, P::ListStylePosition];
         }

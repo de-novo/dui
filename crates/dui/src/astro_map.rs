@@ -176,7 +176,12 @@ fn enrich_static_elements(
             .get(&static_element_exact_key(element))
             .or_else(|| by_line.get(&static_element_line_key(element)));
         if let Some(donor) = donor {
-            for name in ["assetSrc", "intrinsicWidth", "intrinsicHeight"] {
+            for name in [
+                "assetSrc",
+                "intrinsicWidth",
+                "intrinsicHeight",
+                "intrinsicOrientation",
+            ] {
                 if let Some(value) = donor.props.get(name) {
                     element.props.insert(name.to_owned(), value.clone());
                 }

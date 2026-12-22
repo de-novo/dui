@@ -268,8 +268,7 @@ impl Builder<'_> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
+            paint_transform: None,
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
@@ -309,6 +308,7 @@ impl Builder<'_> {
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
         });
         node
     }

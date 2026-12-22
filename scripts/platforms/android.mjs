@@ -26,7 +26,7 @@ export function androidLayout(file, input) {
       location: { ...location, end },
     };
   };
-  return elements.map(({ facts, ...element }) => ({ ...element, ...convertElement(facts, span) }));
+  return elements.map(({ facts, ...element }) => ({ ...element, ...convertElement(facts, span, { unordered: true }) }));
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   console.log(JSON.stringify(androidLayout(process.argv[2], readFileSync(0))));
