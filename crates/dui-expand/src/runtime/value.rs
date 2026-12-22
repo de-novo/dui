@@ -27,6 +27,30 @@ pub(crate) enum RuntimeValue {
     PureFunction(Rc<PureFunction>),
 }
 
+impl RuntimeValue {
+    pub(crate) fn local_array(items: Vec<RuntimeValue>) -> Self {
+        Self::LocalArray(Rc::new(RefCell::new(items)))
+    }
+
+    /// An object that may have more keys than the known ones.
+    pub(crate) fn open_object(fields: BTreeMap<String, RuntimeValue>) -> Self {
+        Self::Object(Rc::new(RuntimeObject {
+            fields,
+            closed: false,
+            excluded_keys: BTreeSet::new(),
+        }))
+    }
+
+    /// An object whose own keys are all known.
+    pub(crate) fn closed_object(fields: BTreeMap<String, RuntimeValue>) -> Self {
+        Self::Object(Rc::new(RuntimeObject {
+            fields,
+            closed: true,
+            excluded_keys: BTreeSet::new(),
+        }))
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct RuntimeObject {
     pub(crate) fields: BTreeMap<String, RuntimeValue>,
@@ -82,6 +106,15 @@ impl Eval {
             known: false,
             value: RuntimeValue::Unknown,
         }
+    }
+    pub(crate) fn proven(self) -> Option<RuntimeValue> {
+        self.known.then_some(self.value)
+    }
+}
+
+impl From<Option<RuntimeValue>> for Eval {
+    fn from(value: Option<RuntimeValue>) -> Self {
+        value.map_or_else(Self::unknown, Self::known)
     }
 }
 
