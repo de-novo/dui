@@ -3,6 +3,7 @@ mod containment;
 mod fixed_table;
 mod pretty;
 mod text_rules;
+mod truncation;
 pub use text_rules::mask_text;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
@@ -821,6 +822,7 @@ struct Record {
     inline_rtl: bool,
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
+    truncation_position: truncation::Position,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -8961,6 +8963,7 @@ impl<'a> Builder<'a> {
             inline_rtl: keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::of(style),
         });
         node
     }
@@ -9207,6 +9210,7 @@ impl<'a> Builder<'a> {
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
         });
         if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
             table_context.rows.push(node);
@@ -9294,6 +9298,7 @@ impl<'a> Builder<'a> {
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
         });
         self.tables.push(TableLayoutPlan {
             fixed: None,
@@ -9708,6 +9713,7 @@ impl<'a> Builder<'a> {
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
         });
         Ok(node)
     }
@@ -10429,6 +10435,7 @@ impl<'a> Builder<'a> {
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
         });
         if role == Some(TableRole::Row)
             && let Some(table_context) = self.table_columns.as_mut()
@@ -16494,6 +16501,42 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 &bounds,
                 &item_lines,
             );
+            let position = record.truncation_position;
+            if position != truncation::Position::End {
+                let single = match line_fragments.as_slice() {
+                    [only] if units.len() == 1 && !record.inline_rtl => Some(only),
+                    _ => None,
+                };
+                let available = if line.available_width.is_finite() {
+                    line.available_width
+                } else {
+                    content_width.max(0.0)
+                };
+                match single {
+                    Some(only) => {
+                        if let Some(fragments) = truncation::truncate_single_run(
+                            position,
+                            only,
+                            line,
+                            available,
+                            ellipsis_measure,
+                            &record.inline_container_style,
+                            measurer,
+                        ) {
+                            truncations.insert(
+                                line_index,
+                                InlineTruncationLine {
+                                    fragments,
+                                    hidden_items: BTreeSet::new(),
+                                    anchor: None,
+                                },
+                            );
+                        }
+                    }
+                    None => push_unresolved_once(&mut record.unresolved, truncation::MIXED_CONTENT),
+                }
+                continue;
+            }
             if let Some(truncation) = truncate_inline_line(
                 InlineTruncationLineInput {
                     line_index,

@@ -32,7 +32,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "textAutospace" | "textSpacingTrim" => {
             "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
         }
-        "truncationPosition" => "dui-layout truncates only at the end of a line",
         "textWidthBasis"
         | "baselineSource"
         | "firstBaselineOffset"

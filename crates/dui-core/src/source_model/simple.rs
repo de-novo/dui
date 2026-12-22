@@ -234,6 +234,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TextBoxTrim
                 | P::TextEmphasisMark
                 | P::TextEmphasisPosition
+                | P::TruncationPosition
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(

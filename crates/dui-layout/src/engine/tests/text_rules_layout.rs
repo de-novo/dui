@@ -650,3 +650,42 @@ fn emphasis_marks_grow_a_line_whose_leading_cannot_hold_them() {
     assert_eq!(layout(40.0, "over right"), (40.0, 26.0));
     assert_eq!(layout(40.0, "under right"), (40.0, 26.0));
 }
+
+#[test]
+fn truncation_at_the_start_or_middle_keeps_the_end_or_both_ends() {
+    // 16px ASCII glyphs are 8.32px and the ellipsis 16px, so 34px of a 50px line stay.
+    let shown = |position: &str| {
+        let mut node = inline_truncation_case("t", vec![text("tt", "abcdefgh")], "ellipsis");
+        node.style
+            .push(declaration(P::TruncationPosition, keyword(position)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(node)]));
+        let node = box_by_id(&tree, "t");
+        assert!(node.unresolved.is_empty(), "{node:#?}");
+        let mut parts: Vec<_> = node
+            .text_lines
+            .iter()
+            .map(|part| (part.x, part.text.clone()))
+            .collect();
+        parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        parts.into_iter().map(|(_, text)| text).collect::<Vec<_>>()
+    };
+    assert_eq!(shown("start"), ["…", "efgh"]);
+    assert_eq!(shown("middle"), ["ab", "…", "gh"]);
+    assert_eq!(shown("end"), ["abcd", "…"]);
+}
+
+#[test]
+fn start_truncation_of_mixed_runs_is_reported() {
+    let bold = sm::Node::Element(element("b", "b", vec![text("bt", "efgh")]));
+    let mut node = inline_truncation_case("t", vec![text("tt", "abcd"), bold], "ellipsis");
+    node.style
+        .push(declaration(P::TruncationPosition, keyword("start")));
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(node)]));
+    let node = box_by_id(&tree, "t");
+    assert!(
+        node.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("truncationPosition:")),
+        "{node:#?}"
+    );
+}
