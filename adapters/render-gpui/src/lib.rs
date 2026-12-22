@@ -100,7 +100,7 @@ pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
     render_image,
 };
-pub use report::{LayoutBox, RenderIssue, RenderReport, analyze_for_layout, analyze_model};
+pub use report::{LayoutBox, RenderIssue, RenderReport, analyze_model};
 pub(crate) use report::{
     css_paint_noop, decoration_detail_relevant, issue, simple_style_shows_nothing, unsupported,
 };

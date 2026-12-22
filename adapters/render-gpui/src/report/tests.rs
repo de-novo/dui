@@ -257,7 +257,6 @@ fn vector_styles_are_reported_only_where_the_rasterizer_cannot_draw_them() {
         let mut report = RenderReport::default();
         let root = &model["components"][0]["root"];
         collect_report_node(
-            true,
             false,
             root,
             &BTreeMap::new(),
@@ -291,15 +290,6 @@ fn css_initial_values_produce_no_unrenderable_issues() {
     assert!(
         report.unrenderable.is_empty(),
         "0px letter-spacing must not warn: {report:?}"
-    );
-
-    // GPUI's own text-style default is phi, not CSS normal, so the legacy
-    // div path still reports line-height. The other initials match both paths.
-    let legacy = analyze_for_layout(&proven_model(initial_style()), &env(), false);
-    assert_eq!(
-        unrenderable_properties(&legacy),
-        vec!["lineHeight".to_owned()],
-        "legacy report: {legacy:?}"
     );
 }
 
@@ -410,21 +400,13 @@ fn non_default_unsupported_values_stay_unrenderable() {
             "{property} must stay unrenderable: {report:?}"
         );
     }
-    // The legacy Div path draws no list-marker image. The shared layout draws it through
-    // the item's model marker, which reports its own content (`listMarkerContent`).
+    // The shared layout draws a list-marker image through the item's model marker, which
+    // reports its own content (`listMarkerContent`).
     let image = proven_model(json!([decl(
         "listStyleImage",
         json!({"kind": "image", "paint": {"kind": "image",
             "reference": {"kind": "project", "path": "x.png"}}})
     )]));
-    let legacy = analyze_for_layout(&image, &env(), false);
-    assert!(
-        legacy
-            .unrenderable
-            .iter()
-            .any(|item| item.property == "listStyleImage" && item.unrenderable),
-        "{legacy:?}"
-    );
     let shared = analyze_model(&image, &env());
     assert!(
         shared
@@ -433,7 +415,7 @@ fn non_default_unsupported_values_stay_unrenderable() {
             .all(|item| item.property != "listStyleImage"),
         "{shared:?}"
     );
-    // The shared painter tracks shaped glyphs; only the legacy Div path lacks the field.
+    // The shared painter tracks shaped glyphs.
     let spaced = proven_model(json!([decl(
         "letterSpacing",
         json!({"kind": "length", "value": 2, "unit": "px"})
@@ -445,25 +427,6 @@ fn non_default_unsupported_values_stay_unrenderable() {
             .iter()
             .any(|item| item.property == "letterSpacing"),
         "{shared:?}"
-    );
-    let legacy = analyze_for_layout(&spaced, &env(), false);
-    assert!(
-        legacy
-            .unrenderable
-            .iter()
-            .any(|item| item.property == "letterSpacing" && item.reason.contains("letter-spacing")),
-        "{legacy:?}"
-    );
-
-    let mut style = initial_style();
-    style.as_array_mut().expect("style").push(decl(
-        "letterSpacing",
-        json!({"kind": "length", "value": 2, "unit": "px"}),
-    ));
-    let report = analyze_for_layout(&proven_model(style), &env(), false);
-    assert!(
-        unrenderable_properties(&report).contains(&"letterSpacing".to_owned()),
-        "a real spacing must survive beside initials: {report:?}"
     );
 }
 
@@ -553,17 +516,6 @@ fn shared_text_transform_keywords_are_not_false_unrenderable() {
                 .iter()
                 .all(|item| item.property != "textTransform"),
             "{value} is already in laid-out text: {shared:?}"
-        );
-        if value == "none" {
-            continue;
-        }
-        let legacy = analyze_for_layout(&model, &env(), false);
-        assert!(
-            legacy
-                .unrenderable
-                .iter()
-                .any(|item| item.property == "textTransform"),
-            "legacy divs do not transform text ({value}): {legacy:?}"
         );
     }
 }
@@ -718,7 +670,7 @@ fn justify_model(container_value: Value, child_value: Option<Value>) -> Value {
 }
 
 #[test]
-fn shared_mode_accepts_proven_justify_items_and_self_while_legacy_reports_fallback() {
+fn shared_mode_accepts_proven_justify_items_and_self() {
     for container_keyword in ["start", "center", "end", "stretch"] {
         for child_keyword in ["auto", "start", "center", "end", "stretch"] {
             let model = justify_model(
@@ -734,26 +686,6 @@ fn shared_mode_accepts_proven_justify_items_and_self_while_legacy_reports_fallba
                 shared_report.unresolved.is_empty(),
                 "shared mode unexpectedly reported unresolved for justifyItems:{container_keyword} justifySelf:{child_keyword}: {shared_report:?}"
             );
-
-            let legacy_report = analyze_for_layout(&model, &env(), false);
-            let justify_items = legacy_report
-                .unrenderable
-                .iter()
-                .find(|item| item.property == "justifyItems")
-                .expect("legacy mode must report justifyItems fallback marker");
-            assert!(
-                justify_items.reason.contains("justify_items"),
-                "{justify_items:?}"
-            );
-            let justify_self = legacy_report
-                .unrenderable
-                .iter()
-                .find(|item| item.property == "justifySelf")
-                .expect("legacy mode must report justifySelf fallback marker");
-            assert!(
-                justify_self.reason.contains("justify_self"),
-                "{justify_self:?}"
-            );
         }
     }
 }
@@ -761,21 +693,14 @@ fn shared_mode_accepts_proven_justify_items_and_self_while_legacy_reports_fallba
 #[test]
 fn justify_items_and_self_baseline_unknown_and_unresolved_stay_explicitly_reported() {
     let baseline_model = justify_model(keyword_value("baseline"), Some(keyword_value("baseline")));
-    for shared in [true, false] {
-        let report = analyze_for_layout(&baseline_model, &env(), shared);
-        for property in ["justifyItems", "justifySelf"] {
-            let issue = report
-                .unrenderable
-                .iter()
-                .find(|item| item.property == property)
-                .unwrap_or_else(|| {
-                    panic!("shared={shared} must report {property}:baseline as unrenderable")
-                });
-            assert!(
-                issue.reason.contains("baseline"),
-                "shared={shared} {property}: {issue:?}"
-            );
-        }
+    let report = analyze_model(&baseline_model, &env());
+    for property in ["justifyItems", "justifySelf"] {
+        let issue = report
+            .unrenderable
+            .iter()
+            .find(|item| item.property == property)
+            .unwrap_or_else(|| panic!("the report must name {property}:baseline as unrenderable"));
+        assert!(issue.reason.contains("baseline"), "{property}: {issue:?}");
     }
 
     let unknown_model = justify_model(keyword_value("left"), Some(keyword_value("self-end")));
