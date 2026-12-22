@@ -326,24 +326,39 @@ export function pullDown(facts) {
   return popup(facts, "menu-button", { arrow: "down" });
 }
 
-/// A stepper: one bezel that holds both arrows.
+/// A stepper: one bezel that holds both arrows, its corner from the filled shape, which a
+/// title does not cover.
 export function stepper(facts) {
   const id = (size) => ["stepper", size].join("-");
   const { regular, entries } = sized((size) => ({
     width: facts.frame(id(size)).width,
     height: facts.frame(id(size)).height,
-    borderRadius: facts.probe(id(size), "corner"),
+    borderRadius: shapeRadius(facts, id(size)),
   }));
+  // The line between the arrows, read just above the bezel's middle.
+  const line = sized((size) => {
+    const { x, y, width, height } = facts.probe(id(size), "middle");
+    return { left: x, top: y, width, height };
+  });
+  const divider = {
+    name: "divider",
+    source: "measured",
+    style: { position: "absolute", background: facts.color("stepperDivider", id("regular"), "middle", "color"), ...line.regular },
+    when: [
+      ...line.entries,
+      { if: ["disabled"], style: { background: facts.color("stepperDividerDisabled", "stepper-regular-disabled", "middle", "color") } },
+    ],
+  };
   return {
     source: "stepper",
-    plain: plain(entries),
+    plain: plain([...entries, ...line.entries]),
     open: [DRAWN("The arrow")],
     root: {
       name: "bezel",
       source: "measured",
       style: { position: "relative", background: "$buttonFill", ...regular },
       when: [...entries, { if: ["disabled"], style: { background: "$buttonDisabled" } }],
-      parts: arrows(facts, "stepper", { upArrow: "up", downArrow: "down" }),
+      parts: [divider, ...arrows(facts, "stepper", { upArrow: "up", downArrow: "down" })],
     },
   };
 }

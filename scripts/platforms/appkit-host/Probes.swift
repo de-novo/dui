@@ -15,7 +15,7 @@ func probes(for kind: String) -> (NSView) -> [String: Probe] {
   case "text-field", "password-field": return field
   case "autocomplete-field": return { view in field(view).merging(comboButton(view)) { $1 } }
   case "segmented-control": return segments
-  case "stepper": return { view in bezel(view).merging(arrows(view, from: 2)) { $1 } }
+  case "stepper": return stepper
   case "group-box": return box
   case "progress-ring": return ring
   case "list-row":
@@ -64,6 +64,14 @@ func edges(_ view: NSView) -> [String: Probe] {
   ]
 }
 
+/// A stepper: its bezel and both arrows, read apart from the line that a large stepper
+/// draws between them, and that line, read just above the middle.
+func stepper(_ view: NSView) -> [String: Probe] {
+  let size = view.frame.size
+  return bezel(view).merging(arrows(view, from: 2, apart: 1, onFill: true)) { $1 }.merging(
+    ["middle": .extent(size.width / 2, size.height / 2 - 0.25)]) { $1 }
+}
+
 /// The box or circle of a checkbox or radio button, and the mark inside it.
 func choice(_ view: NSView) -> [String: Probe] {
   guard let box = (view as? NSControl)?.cell?.imageRect(forBounds: view.bounds) else { return [:] }
@@ -83,14 +91,22 @@ func popUp(_ view: NSView) -> [String: Probe] {
 }
 
 /// The ink right of `x`, inside the bezel's height, as a whole and in its upper and lower
-/// halves.
-func arrows(_ view: NSView, from x: CGFloat) -> [String: Probe] {
+/// halves, which leave `apart` points between them. With `onFill`, each half is read on the
+/// color in the middle of the gap's side, which lies on the fill between the arrows rather
+/// than at a round bezel's corner.
+func arrows(
+  _ view: NSView, from x: CGFloat, apart: CGFloat = 0, onFill: Bool = false
+) -> [String: Probe] {
   let size = view.frame.size
   let area = NSRect(x: x, y: 2, width: size.width - x - 2, height: size.height - 4)
-  let (upper, lower) = area.divided(atDistance: area.height / 2, from: .minYEdge)
+  var (upper, lower) = area.divided(atDistance: area.height / 2, from: .minYEdge)
+  upper.size.height -= apart / 2
+  lower = lower.insetBy(dx: 0, dy: apart / 4).offsetBy(dx: 0, dy: apart / 4)
+  let gap = { (x: CGFloat, y: CGFloat) -> (CGFloat, CGFloat)? in onFill ? (x, y) : nil }
   return [
-    "arrow": .mark(area, background: nil), "upArrow": .mark(upper, background: nil),
-    "downArrow": .mark(lower, background: nil),
+    "arrow": .mark(area, background: nil),
+    "upArrow": .mark(upper, background: gap(upper.midX, upper.maxY - 0.5)),
+    "downArrow": .mark(lower, background: gap(lower.midX, lower.minY + 0.5)),
   ]
 }
 
