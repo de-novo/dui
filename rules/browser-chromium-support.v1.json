@@ -1,9 +1,11 @@
 {
   "engine": "chromium",
-  "dataVersion": "chromium-support-v1.2026-12-08",
+  "dataVersion": "chromium-support-v1.2026-12-22",
   "baseline": "current Chromium stable, measured 2026-12-03",
   "propertyNamesMeasured": "Google Chrome 158.0.8127.108 on macOS arm64, measured 2026-12-08: names reflected by CSSStyleDeclaration, hyphenated, and kept only when CSS.supports(<name>, \"initial\") was true",
+  "labDeclarationMeasured": "Chrome for Testing 161.0.8219.4 on macOS arm64, measured 2026-12-22 with CSS.supports",
   "declarations": {
+    "color:lab(0% 0 0)": true,
     "color:color-mix(in lab,red,red)": true,
     "color:rgb(from red r g b)": true,
     "background-image:linear-gradient(in lab,red,red)": true,
