@@ -396,12 +396,9 @@ setTimeout(() => {
     }
 }
 
-#[test]
-fn canvas_chart_widget_keeps_card_title_legend_and_reports_unrenderable_with_size() {
-    let directory = tempfile::tempdir().expect("tempdir");
-    write_fixture(
-        directory.path(),
-        r#"
+/// A card with a title, a legend and a chart that is drawn on a canvas. The script checks
+/// what the 2D context answers.
+const CHART_WIDGET: &str = r#"
 const main = document.createElement('main');
 main.id = 'executed-card';
 main.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
@@ -516,8 +513,12 @@ canvas.toBlob(async (blob) => {
   ];
   summary.textContent = `defaults=${initialDefaults.every(Boolean)} state=${stateChecks.every(Boolean)} exports=${exportChecks.every(Boolean)}`;
 }, 'image/png');
-"#,
-    );
+"#;
+
+#[test]
+fn canvas_chart_widget_keeps_card_title_legend_and_reports_unrenderable_with_size() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    write_fixture(directory.path(), CHART_WIDGET);
 
     let out = directory.path().join("canvas-card.json");
     let report_path = directory.path().join("canvas-card-report.json");
@@ -564,6 +565,19 @@ canvas.toBlob(async (blob) => {
                 .find(|entry| entry["id"] == "src/routes/login.tsx#LoginCard")
         })
         .expect("LoginCard component");
+    assert_chart_canvas_is_unrenderable(&expanded, component);
+
+    let report: Value =
+        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
+    assert_eq!(report["settled"], true);
+    assert_eq!(report["errors"], serde_json::json!([]));
+    let canvases = report["canvases"].as_array().expect("canvases array");
+    assert_eq!(canvases.len(), 2, "{canvases:?}");
+    assert_chart_canvas_calls(&canvases[0], &canvases[1]);
+}
+
+/// The model says that the chart is not drawn, and how large it is.
+fn assert_chart_canvas_is_unrenderable(expanded: &Value, component: &Value) {
     let canvas_node =
         find_expanded_element(&component["root"], "metrics-canvas").expect("canvas element");
     assert_eq!(
@@ -597,14 +611,10 @@ canvas.toBlob(async (blob) => {
         }),
         "expected unrenderable-canvas diagnostic with laid-out size: {diagnostics:?}"
     );
+}
 
-    let report: Value =
-        serde_json::from_slice(&fs::read(&report_path).expect("report")).expect("report json");
-    assert_eq!(report["settled"], true);
-    assert_eq!(report["errors"], serde_json::json!([]));
-    let canvases = report["canvases"].as_array().expect("canvases array");
-    assert_eq!(canvases.len(), 2, "{canvases:?}");
-    let dom_canvas = &canvases[0];
+/// The report counts what was drawn on the canvas of the page and on the offscreen one.
+fn assert_chart_canvas_calls(dom_canvas: &Value, offscreen_canvas: &Value) {
     assert_eq!(dom_canvas["kind"], "html-canvas");
     assert_eq!(dom_canvas["status"], "unrenderable");
     assert_eq!(dom_canvas["reason"], "canvas drawing not rasterized");
@@ -632,7 +642,6 @@ canvas.toBlob(async (blob) => {
         ])
     );
 
-    let offscreen_canvas = &canvases[1];
     assert_eq!(offscreen_canvas["kind"], "offscreen-canvas");
     assert_eq!(offscreen_canvas["status"], "unrenderable");
     assert_eq!(offscreen_canvas["calls"]["byMethod"]["fillRect"], 1);

@@ -13,9 +13,7 @@ use crate::route_fixture::{
 use serde_json::Value;
 use std::{fs, path::Path};
 
-#[test]
-fn wrong_route_redirect_or_wrong_component_is_never_accepted() {
-    let angular_json = r#"{
+const ANGULAR_WORKSPACE: &str = r#"{
   "version": 1,
   "projects": {
     "app": {
@@ -36,9 +34,40 @@ fn wrong_route_redirect_or_wrong_component_is_never_accepted() {
   }
 }"#;
 
-    // Case 1: App redirects /secret to #/login (settled route != requested route).
-    let redirect_dir = tempfile::tempdir().expect("redirect tempdir");
-    let redirect_js = r#"
+/// Runs the page of `/secret` with `script`, which must not be accepted because of `found`.
+fn assert_secret_route_is_rejected(script: &str, found: &str) {
+    let dir = tempfile::tempdir().expect("tempdir");
+    write_route_inventory_shell_fixture(
+        dir.path(),
+        ANGULAR_WORKSPACE,
+        Some("dist/app/client/index.html"),
+        script,
+        &[("/secret", "src/app/secret.component.ts", "SecretComponent")],
+        "./",
+    );
+    let (response, stderr) = run_expand_component(
+        &dir.path().join("model/source-model.json"),
+        "src/app/secret.component.ts#SecretComponent",
+        &dir.path().join("out.json"),
+        &["--execute"],
+    );
+    assert_eq!(response["status"], "ok", "{stderr} {response}");
+    assert_eq!(
+        response["execution"]["status"], "execution-failed",
+        "a page with {found} must never be accepted: {response}"
+    );
+    let reason = response["execution"]["reason"].as_str();
+    assert!(
+        reason.is_some_and(|r| r.contains("execution-route-mismatch") && r.contains(found)),
+        "unexpected reason: {reason:?}"
+    );
+}
+
+#[test]
+fn wrong_route_redirect_or_wrong_component_is_never_accepted() {
+    // The app redirects /secret to #/login (settled route != requested route).
+    assert_secret_route_is_rejected(
+        r#"
 window.addEventListener('hashchange', () => {});
 window.location.hash = '#/login';
 const host = document.querySelector('app-root');
@@ -48,41 +77,12 @@ const view = document.createElement('section');
 view.textContent = 'Redirected to login';
 host.appendChild(outlet);
 host.appendChild(view);
-"#;
-    write_route_inventory_shell_fixture(
-        redirect_dir.path(),
-        angular_json,
-        Some("dist/app/client/index.html"),
-        redirect_js,
-        &[("/secret", "src/app/secret.component.ts", "SecretComponent")],
-        "./",
+"#,
+        "/login",
     );
-    let redirect_out = redirect_dir.path().join("redirect-out.json");
-    let (redirect_res, redirect_err) = run_expand_component(
-        &redirect_dir.path().join("model/source-model.json"),
-        "src/app/secret.component.ts#SecretComponent",
-        &redirect_out,
-        &["--execute"],
-    );
-    assert_eq!(
-        redirect_res["status"], "ok",
-        "{redirect_err} {redirect_res}"
-    );
-    assert_eq!(
-        redirect_res["execution"]["status"], "execution-failed",
-        "redirected wrong route must never be accepted: {redirect_res}"
-    );
-    assert!(
-        redirect_res["execution"]["reason"]
-            .as_str()
-            .is_some_and(|r| r.contains("execution-route-mismatch") && r.contains("/login")),
-        "unexpected reason: {}",
-        redirect_res["execution"]["reason"]
-    );
-
-    // Case 2: Location stays on /secret, but app mounts a conflicting component marker.
-    let wrong_comp_dir = tempfile::tempdir().expect("wrong comp tempdir");
-    let wrong_comp_js = r#"
+    // The location stays on /secret, but the app mounts a conflicting component marker.
+    assert_secret_route_is_rejected(
+        r#"
 window.addEventListener('hashchange', () => {});
 const host = document.querySelector('app-root');
 host.replaceChildren();
@@ -92,39 +92,14 @@ view.setAttribute('data-dui-component', 'src/app/other.component.ts#OtherCompone
 view.textContent = 'Wrong screen';
 host.appendChild(outlet);
 host.appendChild(view);
-"#;
-    write_route_inventory_shell_fixture(
-        wrong_comp_dir.path(),
-        angular_json,
-        Some("dist/app/client/index.html"),
-        wrong_comp_js,
-        &[("/secret", "src/app/secret.component.ts", "SecretComponent")],
-        "./",
+"#,
+        "OtherComponent",
     );
-    let wrong_comp_out = wrong_comp_dir.path().join("wrong-comp-out.json");
-    let (wrong_comp_res, wrong_comp_err) = run_expand_component(
-        &wrong_comp_dir.path().join("model/source-model.json"),
-        "src/app/secret.component.ts#SecretComponent",
-        &wrong_comp_out,
-        &["--execute"],
-    );
-    assert_eq!(
-        wrong_comp_res["status"], "ok",
-        "{wrong_comp_err} {wrong_comp_res}"
-    );
-    assert_eq!(
-        wrong_comp_res["execution"]["status"], "execution-failed",
-        "conflicting component marker must never be accepted: {wrong_comp_res}"
-    );
-    assert!(
-        wrong_comp_res["execution"]["reason"]
-            .as_str()
-            .is_some_and(|r| r.contains("execution-route-mismatch") && r.contains("OtherComponent")),
-        "unexpected reason: {}",
-        wrong_comp_res["execution"]["reason"]
-    );
+}
 
-    // Case 3: Parameterized routeTemplate uses the deterministic mock route input with mock
+#[test]
+fn parameterized_route_takes_the_mock_input_or_the_selected_one() {
+    // Parameterized routeTemplate uses the deterministic mock route input with mock
     // provenance when no concrete input is selected; explicit mocked state inputs can still
     // choose a concrete URL.
     let template_dir = tempfile::tempdir().expect("template tempdir");
@@ -143,7 +118,7 @@ fetch('/api/item/42').then((r) => r.json()).then((data) => {
 "#;
     write_route_inventory_shell_fixture(
         template_dir.path(),
-        angular_json,
+        ANGULAR_WORKSPACE,
         Some("dist/app/client/index.html"),
         template_js,
         &[(

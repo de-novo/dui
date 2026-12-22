@@ -4,11 +4,19 @@ use super::*;
 
 #[test]
 fn svg_all_primitives_and_transforms_match_chrome() {
+    type Shape = (
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static [(&'static str, &'static str)],
+        (f64, f64, f64, f64),
+    );
     // Matches live Chromium probe 1/2/3/4/5/8 values to 4 decimal places.
-    let rect_rot = with_xpath(
-        el(
+    let shapes: [Shape; 11] = [
+        (
             "r-rot",
             "rect",
+            "/svg[1]/rect[1]",
             &[
                 ("x", "10"),
                 ("y", "20"),
@@ -16,14 +24,12 @@ fn svg_all_primitives_and_transforms_match_chrome() {
                 ("height", "40"),
                 ("transform", "rotate(45 25 40)"),
             ],
-            Vec::new(),
+            (20.2513, 45.2513, 49.4975, 49.4975),
         ),
-        "/svg[1]/rect[1]",
-    );
-    let rect_skewx = with_xpath(
-        el(
+        (
             "r-skewx",
             "rect",
+            "/svg[1]/rect[2]",
             &[
                 ("x", "10"),
                 ("y", "20"),
@@ -31,14 +37,12 @@ fn svg_all_primitives_and_transforms_match_chrome() {
                 ("height", "40"),
                 ("transform", "skewX(30)"),
             ],
-            Vec::new(),
+            (41.5470, 50.0, 53.0940, 40.0),
         ),
-        "/svg[1]/rect[2]",
-    );
-    let rect_skewy = with_xpath(
-        el(
+        (
             "r-skewy",
             "rect",
+            "/svg[1]/rect[3]",
             &[
                 ("x", "10"),
                 ("y", "20"),
@@ -46,14 +50,12 @@ fn svg_all_primitives_and_transforms_match_chrome() {
                 ("height", "40"),
                 ("transform", "skewY(30)"),
             ],
-            Vec::new(),
+            (30.0, 55.7735, 30.0, 57.3205),
         ),
-        "/svg[1]/rect[3]",
-    );
-    let rect_matrix = with_xpath(
-        el(
+        (
             "r-mat",
             "rect",
+            "/svg[1]/rect[4]",
             &[
                 ("x", "0"),
                 ("y", "0"),
@@ -61,78 +63,66 @@ fn svg_all_primitives_and_transforms_match_chrome() {
                 ("height", "20"),
                 ("transform", "matrix(1, 0.5, -0.5, 1, 10, 20)"),
             ],
-            Vec::new(),
+            (20.0, 50.0, 20.0, 25.0),
         ),
-        "/svg[1]/rect[4]",
-    );
-    let ellipse_auto = with_xpath(
-        el(
+        (
             "ell-auto",
             "ellipse",
+            "/svg[1]/ellipse[1]",
             &[("cx", "50"), ("cy", "50"), ("rx", "10")],
-            Vec::new(),
+            (60.0, 70.0, 20.0, 20.0),
         ),
-        "/svg[1]/ellipse[1]",
-    );
-    let line = with_xpath(
-        el(
+        (
             "ln",
             "line",
+            "/svg[1]/line[1]",
             &[("x1", "10"), ("y1", "20"), ("x2", "50"), ("y2", "60")],
-            Vec::new(),
+            (30.0, 50.0, 40.0, 40.0),
         ),
-        "/svg[1]/line[1]",
-    );
-    let polyline = with_xpath(
-        el(
+        (
             "pl",
             "polyline",
+            "/svg[1]/polyline[1]",
             &[("points", "0,0 10,20 30,5")],
-            Vec::new(),
+            (20.0, 30.0, 30.0, 20.0),
         ),
-        "/svg[1]/polyline[1]",
-    );
-    let polygon = with_xpath(
-        el(
+        (
             "pg",
             "polygon",
+            "/svg[1]/polygon[1]",
             &[("points", "5 5, 25 5, 15 35")],
-            Vec::new(),
+            (25.0, 35.0, 20.0, 30.0),
         ),
-        "/svg[1]/polygon[1]",
-    );
-    let path_quad_rel = with_xpath(
-        el(
+        (
             "pq",
             "path",
+            "/svg[1]/path[1]",
             &[("d", "M0 0 Q50 100 100 0 t100 0 h-20 v10 z")],
-            Vec::new(),
+            (20.0, -20.0, 200.0, 100.0),
         ),
-        "/svg[1]/path[1]",
-    );
-    let path_arc_large = with_xpath(
-        el(
+        (
             "pa",
             "path",
+            "/svg[1]/path[2]",
             &[("d", "M50 50 A30 20 45 1 0 80 60")],
-            Vec::new(),
+            (60.6475, 80.0, 50.9902, 49.9195),
         ),
-        "/svg[1]/path[2]",
-    );
-    let circle_rot = with_xpath(
-        el(
+        (
             "c-rot",
             "circle",
+            "/svg[1]/circle[1]",
             &[
                 ("cx", "50"),
                 ("cy", "50"),
                 ("r", "10"),
                 ("transform", "rotate(45 50 50)"),
             ],
-            Vec::new(),
+            (55.8579, 65.8579, 28.2843, 28.2843),
         ),
-        "/svg[1]/circle[1]",
-    );
+    ];
+    let children = shapes.map(|(id, tag, xpath, attributes, _)| {
+        sm::Node::Element(with_xpath(el(id, tag, attributes, Vec::new()), xpath))
+    });
     let svg = el(
         "svg",
         "svg",
@@ -141,19 +131,7 @@ fn svg_all_primitives_and_transforms_match_chrome() {
             ("height", "200"),
             ("viewBox", "0 0 200 200"),
         ],
-        vec![
-            sm::Node::Element(rect_rot),
-            sm::Node::Element(rect_skewx),
-            sm::Node::Element(rect_skewy),
-            sm::Node::Element(rect_matrix),
-            sm::Node::Element(ellipse_auto),
-            sm::Node::Element(line),
-            sm::Node::Element(polyline),
-            sm::Node::Element(polygon),
-            sm::Node::Element(path_quad_rel),
-            sm::Node::Element(path_arc_large),
-            sm::Node::Element(circle_rot),
-        ],
+        children.into(),
     );
     let vis = visual_matrix(
         20.0,
@@ -171,57 +149,9 @@ fn svg_all_primitives_and_transforms_match_chrome() {
     );
     let (boxes, unresolved) = run_svg_fixture(svg, (20.0, 30.0), (200.0, 200.0), Some(vis));
     assert!(unresolved.is_empty(), "{unresolved:?}");
-    assert_rect_close(
-        &boxes["/svg[1]/rect[1]"],
-        (20.2513, 45.2513, 49.4975, 49.4975),
-        "rect_rot",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/rect[2]"],
-        (41.5470, 50.0, 53.0940, 40.0),
-        "rect_skewx",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/rect[3]"],
-        (30.0, 55.7735, 30.0, 57.3205),
-        "rect_skewy",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/rect[4]"],
-        (20.0, 50.0, 20.0, 25.0),
-        "rect_matrix",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/ellipse[1]"],
-        (60.0, 70.0, 20.0, 20.0),
-        "ellipse_auto",
-    );
-    assert_rect_close(&boxes["/svg[1]/line[1]"], (30.0, 50.0, 40.0, 40.0), "line");
-    assert_rect_close(
-        &boxes["/svg[1]/polyline[1]"],
-        (20.0, 30.0, 30.0, 20.0),
-        "polyline",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/polygon[1]"],
-        (25.0, 35.0, 20.0, 30.0),
-        "polygon",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/path[1]"],
-        (20.0, -20.0, 200.0, 100.0),
-        "path_quad_rel",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/path[2]"],
-        (60.6475, 80.0, 50.9902, 49.9195),
-        "path_arc_large",
-    );
-    assert_rect_close(
-        &boxes["/svg[1]/circle[1]"],
-        (55.8579, 65.8579, 28.2843, 28.2843),
-        "circle_rot",
-    );
+    for (id, _, xpath, _, rect) in shapes {
+        assert_rect_close(&boxes[xpath], rect, id);
+    }
 }
 
 #[test]
