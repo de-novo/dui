@@ -1232,15 +1232,6 @@
         },
         {
           "reason": "no-model-property",
-          "needs": "anchorPlacement",
-          "inputs": [
-            "MenuButton.direction",
-            "Popover.pointing-to",
-            "Popover.position"
-          ]
-        },
-        {
-          "reason": "no-model-property",
           "needs": "baseline child: which child or row gives the container its baseline",
           "inputs": [
             "Box.baseline-child",
@@ -1264,14 +1255,6 @@
           "inputs": [
             "Settings.gtk-cursor-aspect-ratio",
             "Settings.gtk-split-cursor"
-          ]
-        },
-        {
-          "reason": "no-model-property",
-          "needs": "caretColor",
-          "inputs": [
-            "Gtk.-gtk-secondary-caret-color",
-            "Gtk.caret-color"
           ]
         },
         {
@@ -1761,6 +1744,20 @@
             "ConstraintGuide.nat-height",
             "ConstraintGuide.nat-width",
             "ConstraintGuide.strength"
+          ]
+        },
+        {
+          "reason": "context",
+          "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
+          "inputs": [
+            "Popover.pointing-to"
+          ]
+        },
+        {
+          "reason": "runtime-state",
+          "needs": "the second caret, drawn only for a split cursor in mixed-direction text",
+          "inputs": [
+            "Gtk.-gtk-secondary-caret-color"
           ]
         }
       ]

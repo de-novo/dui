@@ -5486,6 +5486,35 @@
       "generic": true
     },
     {
+      "input": "Compose/androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "field": "dropdownMenuAnchorPosition",
+          "values": {
+            "Above": "top",
+            "Below": "bottom",
+            "Left": "left",
+            "Right": "right",
+            "Start": "start",
+            "End": "end"
+          }
+        }
+      ],
+      "accepts": {
+        "offset.x": [
+          0
+        ],
+        "offset.y": [
+          0
+        ]
+      },
+      "required": [
+        "dropdownMenuAnchorPosition"
+      ]
+    },
+    {
       "input": "Compose/androidx.compose.material3.NonInteractiveScrollbar.crossAxisTrackInset",
       "writes": [
         {
@@ -6312,6 +6341,127 @@
         }
       ],
       "generic": true
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "constant",
+          "constant": "top",
+          "always": true
+        },
+        {
+          "property": "marginBottom",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "constant",
+          "constant": "top",
+          "always": true
+        },
+        {
+          "property": "marginBottom",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor"
+        }
+      ]
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "field": "positioning",
+          "values": {
+            "Above": "top",
+            "Below": "bottom",
+            "Left": "left",
+            "Right": "right",
+            "Start": "start",
+            "End": "end"
+          }
+        },
+        {
+          "property": "marginBottom",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Above"
+            ]
+          }
+        },
+        {
+          "property": "marginTop",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Below"
+            ]
+          }
+        },
+        {
+          "property": "marginEnd",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Left"
+            ]
+          },
+          "mirrored": true
+        },
+        {
+          "property": "marginStart",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Right"
+            ]
+          },
+          "mirrored": true
+        },
+        {
+          "property": "marginEnd",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "Start"
+            ]
+          }
+        },
+        {
+          "property": "marginStart",
+          "kind": "dp",
+          "field": "spacingBetweenTooltipAndAnchor",
+          "when": {
+            "field": "positioning",
+            "any": [
+              "End"
+            ]
+          }
+        }
+      ],
+      "required": [
+        "positioning"
+      ]
     },
     {
       "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
@@ -14860,6 +15010,11 @@
       "order": "css"
     },
     {
+      "input": "GTK/Gtk.caret-color",
+      "property": "caretColor",
+      "kind": "rgba"
+    },
+    {
       "input": "GTK/Gtk.color",
       "property": "color",
       "kind": "rgba"
@@ -15555,6 +15710,18 @@
       ]
     },
     {
+      "input": "GTK/MenuButton.direction",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "up": "top",
+        "down": "bottom",
+        "left": "left",
+        "right": "right",
+        "none": "bottom"
+      }
+    },
+    {
       "input": "GTK/Notebook.tab-pos",
       "property": "direction",
       "kind": "keyword",
@@ -15731,6 +15898,17 @@
       "values": {
         "true": "contain",
         "false": "fill"
+      }
+    },
+    {
+      "input": "GTK/Popover.position",
+      "property": "anchorPlacement",
+      "kind": "keyword",
+      "values": {
+        "left": "left",
+        "right": "right",
+        "top": "top",
+        "bottom": "bottom"
       }
     },
     {
@@ -25266,6 +25444,33 @@
           "constant": "border-box",
           "default": true,
           "field": "width"
+        }
+      ]
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "values": {
+            "up": "bottom",
+            "down": "top",
+            "left": "right",
+            "right": "left",
+            "any": "auto"
+          }
+        },
+        {
+          "property": "popoverArrowEdge",
+          "kind": "keyword",
+          "values": {
+            "up": "top",
+            "down": "bottom",
+            "left": "left",
+            "right": "right",
+            "any": "auto"
+          }
         }
       ]
     },

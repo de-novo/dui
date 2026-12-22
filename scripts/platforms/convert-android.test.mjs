@@ -570,3 +570,41 @@ test("Android popups, scroll bars, cursors, menu items and foregrounds follow R.
   const tinted = attributes([["foreground", [0, 0, 0, 128]], ["foregroundTint", [255, 0, 0, 255]]]);
   assert.ok(problems(tinted).length >= 1);
 });
+
+test("Compose tooltip and menu position providers name a side of the anchor", () => {
+  // TooltipDefaults: `rememberTooltipPositionProvider(positioning: TooltipAnchorPosition,
+  // spacingBetweenTooltipAndAnchor: Dp)`; Above "places the tooltip above the anchor", and the
+  // spacing lies between the tooltip and the anchor, so it is the margin toward the anchor.
+  const tooltip = "material3.TooltipDefaults.rememberTooltipPositionProvider";
+  const placed = (positioning) =>
+    chain([[tooltip, { positioning: v(positioning), spacingBetweenTooltipAndAnchor: dp(4) }]]);
+  assert.deepEqual(winners(placed("Above"), "anchorPlacement", "marginBottom", "marginTop"), {
+    anchorPlacement: word("top"),
+    marginBottom: len(4),
+    marginTop: undefined,
+  });
+  assert.deepEqual(winners(placed("Start"), "anchorPlacement", "marginEnd"), {
+    anchorPlacement: word("start"),
+    marginEnd: len(4),
+  });
+  // Left ignores the layout direction, so its gap is on the physical right side.
+  assert.deepEqual(winners(placed("Left"), "anchorPlacement", "marginEnd"), {
+    anchorPlacement: word("left"),
+    marginEnd: len(4),
+  });
+  assert.equal(problems(placed("Left")).length, 0);
+  // The deprecated providers place the tooltip as Above does.
+  const plain = chain([["material3.TooltipDefaults.rememberPlainTooltipPositionProvider", { spacingBetweenTooltipAndAnchor: dp(8) }]]);
+  assert.deepEqual(winners(plain, "anchorPlacement", "marginBottom"), {
+    anchorPlacement: word("top"),
+    marginBottom: len(8),
+  });
+  // MenuDefaults: `rememberDropdownMenuPopupPositionProvider(dropdownMenuAnchorPosition,
+  // offset: DpOffset = DpOffset(0.dp, 0.dp))`; the offset moves the final position.
+  const menu = "material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider";
+  const at = (position, x = 0) =>
+    chain([[menu, { dropdownMenuAnchorPosition: v(position), "offset.x": dp(x), "offset.y": dp(0) }]]);
+  assert.deepEqual(winner(at("Below"), "anchorPlacement"), word("bottom"));
+  assert.deepEqual(winner(at("End"), "anchorPlacement"), word("end"));
+  assert.equal(problems(at("Below", 8)).length, 1);
+});

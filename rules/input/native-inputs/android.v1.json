@@ -3805,7 +3805,6 @@
       "androidx.compose.material3.MenuAnchorPosition.Companion.Left",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Right",
       "androidx.compose.material3.MenuAnchorPosition.Companion.Start",
-      "androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Above",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Below",
       "androidx.compose.material3.TooltipAnchorPosition.Companion.End",
@@ -3814,9 +3813,6 @@
       "androidx.compose.material3.TooltipAnchorPosition.Companion.Start",
       "androidx.compose.material3.TooltipDefaults.caretShape",
       "androidx.compose.material3.TooltipDefaults.caretSize",
-      "androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
-      "androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
-      "androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
       "androidx.compose.ui.window.PopupPositionProvider.calculatePosition"
      ]
     },

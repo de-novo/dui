@@ -3854,27 +3854,16 @@
      "reason": "no-model-property",
      "needs": "anchorPlacement: a floating element placed from its source element",
      "inputs": [
-      "UIKit.UIMenuController.setTargetRect(_:in:)",
       "UIKit.UIPopoverArrowDirection.left",
       "UIKit.UIPopoverArrowDirection.right",
-      "UIKit.UIPopoverBackgroundView.arrowDirection",
       "UIKit.UIPopoverBackgroundView.arrowOffset",
       "UIKit.UIPopoverBackgroundView.wantsDefaultContentAppearance",
       "UIKit.UIPopoverBackgroundViewMethods.arrowBase()",
       "UIKit.UIPopoverBackgroundViewMethods.arrowHeight()",
       "UIKit.UIPopoverBackgroundViewMethods.contentViewInsets()",
-      "UIKit.UIPopoverController.arrowDirection",
       "UIKit.UIPopoverController.layoutMargins",
-      "UIKit.UIPopoverPresentationController.arrowDirection",
-      "UIKit.UIPopoverPresentationController.barButtonItem",
       "UIKit.UIPopoverPresentationController.canOverlapSourceViewRect",
-      "UIKit.UIPopoverPresentationController.permittedArrowDirections",
-      "UIKit.UIPopoverPresentationController.popoverLayoutMargins",
-      "UIKit.UIPopoverPresentationController.sourceItem",
-      "UIKit.UIPopoverPresentationController.sourceRect",
-      "UIKit.UIPopoverPresentationController.sourceView",
-      "UIKit.UISheetPresentationController.sourceView",
-      "UIKit.UIToolTipConfiguration.sourceRect"
+      "UIKit.UIPopoverPresentationController.popoverLayoutMargins"
      ]
     },
     {
@@ -5635,6 +5624,28 @@
       "UIKit.UIView.contentHuggingPriority(for:)",
       "UIKit.UIView.setContentCompressionResistancePriority(_:for:)",
       "UIKit.UIView.setContentHuggingPriority(_:for:)"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
+     "inputs": [
+      "UIKit.UIMenuController.setTargetRect(_:in:)",
+      "UIKit.UIPopoverPresentationController.barButtonItem",
+      "UIKit.UIPopoverPresentationController.sourceItem",
+      "UIKit.UIPopoverPresentationController.sourceRect",
+      "UIKit.UIPopoverPresentationController.sourceView",
+      "UIKit.UISheetPresentationController.sourceView",
+      "UIKit.UIToolTipConfiguration.sourceRect"
+     ]
+    },
+    {
+     "reason": "layout-result",
+     "needs": "the arrow direction the system chose after placing the popover",
+     "inputs": [
+      "UIKit.UIPopoverBackgroundView.arrowDirection",
+      "UIKit.UIPopoverController.arrowDirection",
+      "UIKit.UIPopoverPresentationController.arrowDirection"
      ]
     }
    ]
@@ -7736,8 +7747,7 @@
      "needs": "anchorPlacement: a floating element placed from its source element",
      "inputs": [
       "AppKit.NSPopUpButton.preferredEdge",
-      "AppKit.NSPopUpButtonCell.preferredEdge",
-      "AppKit.NSPopover.positioningRect"
+      "AppKit.NSPopUpButtonCell.preferredEdge"
      ]
     },
     {
@@ -8985,6 +8995,13 @@
       "QuartzCore.CAConstraint.sourceAttribute",
       "QuartzCore.CAConstraint.sourceName",
       "QuartzCore.CALayer.constraints"
+     ]
+    },
+    {
+     "reason": "context",
+     "needs": "the anchor rectangle, view or item, which the caller resolves into the element the box is anchored to",
+     "inputs": [
+      "AppKit.NSPopover.positioningRect"
      ]
     }
    ]

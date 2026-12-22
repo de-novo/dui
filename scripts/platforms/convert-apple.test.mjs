@@ -421,3 +421,13 @@ test("ignoresSafeArea names its regions, then its edges, both .all by default", 
   assert.equal(reasons([call, { regions: v("everything") }]).length, 1);
   assert.equal(reasons([V + "edgesIgnoringSafeArea(_:)", v("all")]).length, 1);
 });
+
+test("a permitted popover arrow direction names the arrow edge and the side of the source", () => {
+  // UIPopoverArrowDirection: `.up` is "an arrow that points upward", so the arrow is on the
+  // top edge of the popover, which sits below its source; `.any` leaves the choice to UIKit.
+  const permitted = U + "UIPopoverPresentationController.permittedArrowDirections";
+  assert.deepEqual(drawn([[permitted, "up"]]), { anchorPlacement: "bottom", popoverArrowEdge: "top" });
+  assert.deepEqual(drawn([[permitted, "left"]]), { anchorPlacement: "right", popoverArrowEdge: "left" });
+  assert.deepEqual(drawn([[permitted, "any"]]), { anchorPlacement: "auto", popoverArrowEdge: "auto" });
+  assert.equal(reasons([permitted, ["up", "down"]]).length, 1);
+});

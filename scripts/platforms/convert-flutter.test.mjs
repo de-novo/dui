@@ -424,3 +424,13 @@ test("Flutter wheels, magnifiers, slider marks, image scales and anchored menus 
   assert.deepEqual(resolved("Flutter", caret, unordered), { caretColor: { kind: "color", value: "#00000000" } });
   assert.deepEqual(resolved("Flutter", [["material.TextField.showCursor", true]]), {});
 });
+
+test("GTK popovers, menu buttons and carets follow the GTK 4 reference", () => {
+  // GtkPopover:position is "how to place the popover, relative to its parent"; a
+  // GtkMenuButton direction NONE "will behave as if you passed GTK_ARROW_DOWN".
+  assert.deepEqual(resolved("GTK", [["Popover.position", "left"]]).anchorPlacement, word("left"));
+  assert.deepEqual(resolved("GTK", [["MenuButton.direction", "up"]]).anchorPlacement, word("top"));
+  assert.deepEqual(resolved("GTK", [["MenuButton.direction", "none"]]).anchorPlacement, word("bottom"));
+  assert.deepEqual(resolved("GTK", [["Gtk.caret-color", RED]]).caretColor, { kind: "color", value: "#ff0000ff" });
+  open("GTK", [["Gtk.-gtk-secondary-caret-color", RED]]);
+});
