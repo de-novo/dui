@@ -409,3 +409,15 @@ test("replicator copies, tick marks and image scales follow the SDK headers", ()
   assert.equal(drawn([[V.replace("View.", "Image.") + "init(decorative:scale:orientation:)", { cgImage: v("photo"), scale: v(3) }]]).imageResolution, 3);
   assert.equal(drawn([[L + "contentsScale", 2]]).imageResolution, 2);
 });
+
+test("ignoresSafeArea names its regions, then its edges, both .all by default", () => {
+  // SwiftUICore.swiftinterface: `ignoresSafeArea(_ regions: SafeAreaRegions = .all,
+  // edges: Edge.Set = .all)`.
+  const call = V + "ignoresSafeArea(_:edges:)";
+  assert.equal(drawn([[call, {}]]).safeAreaInsets, "all");
+  assert.equal(drawn([[call, { regions: v("keyboard") }]]).safeAreaInsets, "keyboard");
+  assert.equal(drawn([[call, { regions: v("container"), edges: v("vertical") }]]).safeAreaInsets, "container top bottom");
+  assert.equal(drawn([[call, { edges: v(["leading", "top"]) }]]).safeAreaInsets, "all top start");
+  assert.equal(reasons([call, { regions: v("everything") }]).length, 1);
+  assert.equal(reasons([V + "edgesIgnoringSafeArea(_:)", v("all")]).length, 1);
+});

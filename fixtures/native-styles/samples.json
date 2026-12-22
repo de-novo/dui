@@ -40085,6 +40085,27 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+  "value": {
+   "regions": {
+    "value": "container"
+   },
+   "edges": {
+    "value": "top"
+   }
+  },
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "container top"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/SwiftUICore.View.italic(_:)",
   "value": {
    "isActive": {
@@ -48205,6 +48226,27 @@
      "kind": "length",
      "value": 2,
      "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+  "value": {
+   "regions": {
+    "value": "container"
+   },
+   "edges": {
+    "value": "top"
+   }
+  },
+  "style": [
+   [
+    "safeAreaInsets",
+    {
+     "kind": "keyword",
+     "value": "container top"
     }
    ]
   ],

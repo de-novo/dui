@@ -22975,6 +22975,28 @@
       "modifier": "inner-first"
     },
     {
+      "input": "iOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+      "writes": [
+        {
+          "property": "safeAreaInsets",
+          "kind": "safeAreaIgnore",
+          "fields": {
+            "regions": "regions",
+            "edges": "edges"
+          },
+          "defaults": {
+            "regions": {
+              "value": "all"
+            },
+            "edges": {
+              "value": "all"
+            }
+          },
+          "bare": true
+        }
+      ]
+    },
+    {
       "input": "iOS/SwiftUICore.View.italic(_:)",
       "writes": [
         {
@@ -27984,6 +28006,28 @@
       ],
       "modifier": "inner-first",
       "box": "size"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+      "writes": [
+        {
+          "property": "safeAreaInsets",
+          "kind": "safeAreaIgnore",
+          "fields": {
+            "regions": "regions",
+            "edges": "edges"
+          },
+          "defaults": {
+            "regions": {
+              "value": "all"
+            },
+            "edges": {
+              "value": "all"
+            }
+          },
+          "bare": true
+        }
+      ]
     },
     {
       "input": "macOS/SwiftUICore.View.italic(_:)",
