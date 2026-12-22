@@ -358,6 +358,16 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MarginTrim
                 | P::PlacementVisibility
                 | P::SafeAreaInsets
+                | P::EdgeConstraint
+                | P::AnchorPlacement
+                | P::MaxItemsPerLine
+                | P::FittingAlternative
+                | P::SlotPlacement
+                | P::ScrollbarPlacement
+                | P::OpticalInsetTop
+                | P::OpticalInsetBottom
+                | P::OpticalInsetStart
+                | P::OpticalInsetEnd
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness
