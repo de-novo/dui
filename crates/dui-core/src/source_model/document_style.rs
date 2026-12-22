@@ -4,6 +4,7 @@ use super::document_element::{ClassDisplay, DocumentElementFacts, DocumentElemen
 use super::environment::ColorScheme;
 use super::execution::RemoteResource;
 use super::font_face::FontFace;
+use super::font_palette::FontPaletteValues;
 use super::length::Length;
 use super::page_styles::PageStyles;
 use super::stylesheet::StylesheetContainerProof;
@@ -53,6 +54,9 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    /// `@font-palette-values` rules declared by the same stylesheets, in source order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub font_palette_values: Vec<FontPaletteValues>,
     /// Exact byte-concatenation proofs from build output, keyed by the retained constituent
     /// stylesheet they describe. A consumer may treat the constituent as represented when the
     /// combined artifact itself is the loaded sheet.

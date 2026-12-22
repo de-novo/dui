@@ -94,6 +94,7 @@ fn content_language_uses_nearest_closed_ancestor_and_nested_selectors() {
         font_minimums: None,
         scrollbar: None,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     };
     let check = |tree: &ElementTree, index, selector: &str, expected| {
         let (ast, _, _) = dui_css::parse_selector(selector);
@@ -154,6 +155,7 @@ fn browserless_autofill_pseudo_classes_do_not_match() {
         font_minimums: None,
         scrollbar: None,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     };
     for (selector, expected) in [
         ("input:autofill", Tri::No),
@@ -232,6 +234,7 @@ fn canonical_foreign_object_case_returns_children_to_the_html_namespace() {
         font_minimums: None,
         scrollbar: None,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     };
     assert_eq!(
         element_namespace_state(

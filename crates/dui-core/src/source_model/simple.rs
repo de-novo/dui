@@ -350,6 +350,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::GlyphScaleX
                 | P::TextWidthBasis
                 | P::FontExtentPadding
+                | P::SubtreeFit
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
@@ -385,6 +386,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FittingAlternative
                 | P::SlotPlacement
                 | P::ScrollbarPlacement
+                | P::DepthAlignment
                 | P::OpticalInsetTop
                 | P::OpticalInsetBottom
                 | P::OpticalInsetStart
@@ -417,7 +419,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::InitialLetterSink
                 | P::ListMarkerGap
                 | P::ListMarkerSize
-                | P::SubtreeFit
                 | P::SpacePriority
                 | P::HyphenationLimits
                 | P::ContentLanguage
@@ -777,7 +778,7 @@ simple_styles! {
     FontSynthesisPosition, "fontSynthesisPosition", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
-        SimpleValue::Keywords(&["normal", "light", "dark"]);
+        SimpleValue::Names { keywords: &["normal", "light", "dark"], list: false };
     FontSizeAdjust, "fontSizeAdjust", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["none",
         "from-font"] };
@@ -1061,6 +1062,34 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     StrokeWaveLength, "strokeWaveLength", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutEdge, "edgeCutoutEdge", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "top", "right", "bottom", "left"]);
+    EdgeCutoutCenter, "edgeCutoutCenter", false, false, SimpleInitial::Percent(50.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &[] };
+    EdgeCutoutRadius, "edgeCutoutRadius", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutMargin, "edgeCutoutMargin", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutFilletRadius, "edgeCutoutFilletRadius", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutOffset, "edgeCutoutOffset", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    RepeatedCopyOffsetX, "repeatedCopyOffsetX", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    RepeatedCopyOffsetY, "repeatedCopyOffsetY", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    RepeatedCopyScale, "repeatedCopyScale", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
+    RepeatedCopyTurn, "repeatedCopyTurn", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    RepeatedCopyRedStep, "repeatedCopyRedStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyGreenStep, "repeatedCopyGreenStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyBlueStep, "repeatedCopyBlueStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyOpacityStep, "repeatedCopyOpacityStep", false, false, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

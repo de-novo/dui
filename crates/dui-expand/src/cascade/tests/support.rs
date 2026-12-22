@@ -95,6 +95,7 @@ pub(super) fn measured_tree(table_identity: usize) -> ElementTree {
         font_minimums: None,
         scrollbar: None,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     }
 }
 

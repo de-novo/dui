@@ -12,6 +12,7 @@ use crate::cascade::cache::{COMPLEX_MATCH_CACHE, COMPOUND_MATCH_CACHE};
 use crate::cascade::element_tree::{ElementTree, MAX_SELECTOR_DEPTH};
 use crate::cascade::evidence::{SelectorDirectionality, Tri};
 use crate::cascade::identity::{nested_selector_identity, selector_compound_identity};
+use crate::cascade::target_current;
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
@@ -191,6 +192,7 @@ fn match_pseudo(
         "focus-visible" => focus_state(tree, index),
         "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
         "hover" | "active" | "target" | "visited" | "link" => Tri::No,
+        "target-current" => target_current::state(tree, index),
         "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => Tri::No,
         "root" => {
             if element.tag == "html" && element.parent.is_none() {

@@ -157,7 +157,15 @@ impl<'a> NodeConverter<'a> {
             if tag == Some("canvas") {
                 let canvas = self.canvases.get(xpath);
                 insert_canvas_props(&mut props, canvas);
-                drawing = recorded_frame(canvas).and_then(frame_drawing);
+                drawing = match recorded_frame(canvas).map(frame_drawing) {
+                    Some(Ok(value)) => Some(value),
+                    Some(Err(reason)) => {
+                        // The frame stays as evidence; the reason says why it is not drawn.
+                        insert_text(&mut props, "data-dui-canvas-reason", &reason);
+                        None
+                    }
+                    None => None,
+                };
             }
         }
         insert_timing_props(&mut props, node);
@@ -292,9 +300,9 @@ fn recorded_frame(canvas: Option<&Value>) -> Option<&Value> {
 }
 
 /// The frame as the model's own drawing, when the model expresses every call in it.
-fn frame_drawing(frame: &Value) -> Option<Value> {
-    let drawing = canvas_drawing::drawing(frame).ok()?;
-    serde_json::to_value(drawing).ok()
+fn frame_drawing(frame: &Value) -> Result<Value, String> {
+    let drawing = canvas_drawing::drawing(frame)?;
+    serde_json::to_value(drawing).map_err(|error| error.to_string())
 }
 
 fn insert_canvas_props(props: &mut Map<String, Value>, canvas: Option<&Value>) {

@@ -5,7 +5,7 @@
 //! installed ones by its metrics and by the size of the glyphs of the line. Without a face,
 //! as in the browser, the coverage GPUI's text system gives is reshaped instead.
 use crate::raster::{self, Raster};
-use gpui::{App, Bounds, Font, FontId, Pixels, PlatformTextSystem, Point, ShapedLine};
+use gpui::{App, Bounds, Font, FontId, Pixels, Point, ShapedLine};
 use gpui::{Window, point, px, size};
 use std::sync::Arc;
 
@@ -50,6 +50,7 @@ fn extra(size: f32) -> f32 {
 mod installed {
     use super::*;
     use crate::shared::installed_fonts;
+    use gpui::PlatformTextSystem;
     use resvg::tiny_skia::{Path, PathBuilder};
     use std::{cell::RefCell, collections::HashMap};
     use ttf_parser::{Face, GlyphId, OutlineBuilder};

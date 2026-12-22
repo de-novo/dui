@@ -30,7 +30,9 @@ mod execution;
 mod fill;
 mod first_letter;
 mod font;
+mod font_containers;
 mod font_face;
+mod font_palette;
 mod grid_areas;
 mod item_schema;
 mod json;
@@ -99,9 +101,9 @@ pub use document_style::{
     DocumentStyle, ReadableStylesheet, ScreenStyleEvidence, StyleEvidenceKind, UnreadableStylesheet,
 };
 pub use drawing::{
-    DrawBlend, DrawCommand, DrawFillRule, DrawFont, DrawImageSource, DrawLineCap, DrawLineJoin,
-    DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
-    DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
+    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop,
+    DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use edge::{
     Edge, EdgeKind, EdgeTarget, RedirectEdge, RedirectResolution, RedirectTarget, normalize_route,
@@ -121,10 +123,15 @@ pub use fill::{
     FilterOperation, MaskComposite, MaskMode,
 };
 pub use font::{FontFeatureSetting, FontVariationAxis, FontVariationAxisOrigin};
+pub use font_containers::{
+    FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches,
+    font_tech_supported, font_type_of,
+};
 pub use font_face::{
-    FontFace, FontFaceScreenApplicability, FontFaceScreenEvidence, FontSource,
+    FontFace, FontFaceScreenApplicability, FontFaceScreenEvidence, FontFaceSettings, FontSource,
     static_font_sheet_screen_evidence,
 };
+pub use font_palette::{FontPaletteValues, PaletteOverride};
 pub use grid_areas::{
     GridAreaBounds, grid_template_area_rects, is_valid_grid_area_cell_name, is_valid_grid_line_name,
 };

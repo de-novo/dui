@@ -13,7 +13,7 @@ const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.m
 const { inputs } = read("rules/input/content.v1.json");
 const drawn = new Map(
   readdirSync(new URL("../../rules/controls/", import.meta.url))
-    .filter((name) => !name.startsWith("bindings"))
+    .filter((name) => name.endsWith(".v1.json") && !name.startsWith("bindings"))
     .map((name) => read("rules/controls/" + name))
     .map(({ look, controls }) => [look, new Set(Object.keys(controls))]),
 );
@@ -54,7 +54,8 @@ function whereOf(rule) {
 
 // The effect of one argument of a control, as rules/controls/bindings.v1.json has it.
 function effectOf(rule, kind) {
-  if (rule.by) rule = own(rule, kind) ?? rule.default ?? Object.values(rule).find((value) => typeof value === "object");
+  // A branch of `null` says that the kind does not read the argument.
+  if (rule.by) rule = Object.hasOwn(rule, kind) ? rule[kind] : (rule.default ?? Object.values(rule).find((value) => typeof value === "object"));
   if (!rule) return;
   if (rule.slot) return "slot " + rule.slot;
   const state = rule.state ?? rule.present;
@@ -149,6 +150,9 @@ function verdictOf(platform, path) {
         note: missing.length ? `the control table does not read ${missing.join(", ")}` + (where ? `; read: ${where}` : "") : "",
       };
   }
+  // A class that a look draws is converted, before the rules of what still waits for one.
+  const bound = bindingFor(lower, type);
+  if (bound && isDrawn(bound) && argument === undefined && !call) return { verdict: "converted", where: "control " + bound.kind };
   const rule = listed[platform]?.find(({ test }) => test.some((glob) => glob.test(path)));
   if (rule) return { verdict: rule.verdict, where: rule.where ?? "", note: rule.note ?? "" };
   if (argument !== undefined) {

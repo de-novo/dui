@@ -52,7 +52,11 @@ pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
 mod draw_composite;
+mod draw_filter;
+mod draw_shadow;
 pub(crate) mod drawing;
+mod edge_cutout;
+pub(crate) mod edge_fade;
 mod elevation;
 mod first_line;
 mod focus_ring;
@@ -71,6 +75,7 @@ mod image_loads;
 mod image_slice;
 mod image_view_box;
 mod invisible_marks;
+mod layout_placed;
 mod lighting;
 mod line_pattern;
 mod line_rules;
@@ -78,12 +83,13 @@ mod line_style;
 pub(crate) mod marker_image;
 mod native_controls;
 mod native_paint;
-pub(crate) mod page_fonts;
 pub(crate) mod paint_units;
 mod pixel_snapping;
 mod platform_effects;
 mod popover_arrow;
 mod projected_layer;
+mod repeated_copy;
+pub(crate) use repeated_copy::copy_opacity;
 mod symbol_image;
 #[cfg(not(target_family = "wasm"))]
 pub(crate) use text_font::installed_fonts;
@@ -306,70 +312,139 @@ fn joins_neighboring_glyphs(character: char) -> bool {
     )
 }
 
+/// The font that draws one character: an installed family, or a prepared page face with the
+/// `font-feature-settings` of its rule.
+#[derive(Clone, Debug, PartialEq)]
+struct Drawn {
+    family: String,
+    page_features: Option<Vec<(String, u32)>>,
+}
+
+/// The font of `family` that draws `character`, if it has a glyph for it.
+fn drawn_by(
+    text_system: &WindowTextSystem,
+    family: &str,
+    request: Option<&crate::page_fonts::Request>,
+    font: &dui_layout::TextFont,
+    character: char,
+) -> Option<Drawn> {
+    use crate::page_fonts::Choice;
+    let installed = |name: &str| {
+        font_supports_char(text_system, name, font.weight, font.italic, character).then(|| Drawn {
+            family: name.to_owned(),
+            page_features: None,
+        })
+    };
+    match request.filter(|_| crate::page_fonts::is_alias(family)) {
+        Some(request) => match crate::page_fonts::choose(text_system, family, request, character) {
+            Choice::Face { family, features } => Some(Drawn {
+                family,
+                page_features: Some(features),
+            }),
+            Choice::Absent => None,
+            Choice::Installed(name) => installed(&name),
+        },
+        None => installed(family),
+    }
+}
+
+/// The runs of `text`: each character in the first family of the list that has a glyph for
+/// it, a page family's characters in the face [`crate::page_fonts`] chooses.
 fn fallback_text_runs(
     text_system: &WindowTextSystem,
     text: &str,
-    family: &str,
-    weight: f64,
-    italic: bool,
-    variant_numeric: Option<&str>,
+    font: &dui_layout::TextFont,
     web: bool,
 ) -> Vec<TextRun> {
     if text.is_empty() {
         return Vec::new();
     }
-    let families = shared_text_families(family, web);
+    let families = shared_text_families(&font.family, web);
+    let is_alias = |family: &String| crate::page_fonts::is_alias(family);
+    let request = families
+        .iter()
+        .any(is_alias)
+        .then(|| crate::page_fonts::Request::of(font));
     let available_families: Vec<String> = families
         .iter()
-        .filter(|candidate| family_is_available(text_system, candidate))
+        .filter(|candidate| is_alias(candidate) || family_is_available(text_system, candidate))
         .cloned()
         .collect();
-    let default_family = available_families
-        .first()
+    let installed: Vec<String> = available_families
+        .iter()
+        .filter(|family| !is_alias(family))
         .cloned()
-        .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned());
-    let mut pieces: Vec<(String, String)> = Vec::new();
-    let mut current_family: Option<String> = None;
+        .collect();
+    let default = Drawn {
+        family: installed
+            .first()
+            .cloned()
+            .unwrap_or_else(|| PLATFORM_SANS_FAMILY.to_owned()),
+        page_features: None,
+    };
+    let mut pieces: Vec<(Drawn, String)> = Vec::new();
+    let mut current: Option<Drawn> = None;
     let mut current_text = String::new();
     for character in text.chars() {
-        let selected = if joins_neighboring_glyphs(character) && current_family.is_some() {
-            current_family.clone()
+        let selected = if joins_neighboring_glyphs(character) && current.is_some() {
+            current.clone()
         } else {
             available_families
                 .iter()
-                .find(|family| font_supports_char(text_system, family, weight, italic, character))
-                .cloned()
+                .find_map(|family| drawn_by(text_system, family, request.as_ref(), font, character))
         };
-        if selected != current_family && !current_text.is_empty() {
+        if selected != current && !current_text.is_empty() {
             pieces.push((
-                current_family
-                    .clone()
-                    .unwrap_or_else(|| default_family.clone()),
+                current.clone().unwrap_or_else(|| default.clone()),
                 std::mem::take(&mut current_text),
             ));
         }
-        current_family = selected;
+        current = selected;
         current_text.push(character);
     }
     if !current_text.is_empty() {
-        pieces.push((
-            current_family.unwrap_or_else(|| default_family.clone()),
-            current_text,
-        ));
+        pieces.push((current.unwrap_or_else(|| default.clone()), current_text));
     }
+    let variant_numeric = font.variant_numeric.as_deref();
     pieces
         .into_iter()
-        .map(|(family, piece)| {
-            let font = cascading_gpui_font(
-                &family,
-                text_font::matched_weight(text_system, &family, weight, italic),
-                italic,
-                &available_families,
-                variant_numeric,
-            );
+        .map(|(drawn, piece)| {
+            let font = match drawn.page_features {
+                // A prepared face is its own family of one face, with synthetic styles
+                // already in its outlines.
+                Some(features) => {
+                    let mut gpui_font = cascading_gpui_font(
+                        &drawn.family,
+                        400.0,
+                        false,
+                        &installed,
+                        variant_numeric,
+                    );
+                    gpui_font.features = merged_features(&gpui_font.features, &features);
+                    gpui_font
+                }
+                None => cascading_gpui_font(
+                    &drawn.family,
+                    text_font::matched_weight(text_system, &drawn.family, font.weight, font.italic),
+                    font.italic,
+                    &installed,
+                    variant_numeric,
+                ),
+            };
             text_run(font, piece.len())
         })
         .collect()
+}
+
+/// `base` features with `over` laid on top, tag by tag (CSS Fonts 4 §7.2: the property's
+/// `font-feature-settings` come after the rule's).
+fn merged_features(base: &FontFeatures, over: &[(String, u32)]) -> FontFeatures {
+    let mut merged: Vec<(String, u32)> = base.tag_value_list().to_vec();
+    for (tag, value) in over {
+        merged.retain(|(other, _)| other != tag);
+        merged.push((tag.clone(), *value));
+    }
+    FontFeatures(Arc::new(merged))
 }
 
 fn styled_runs(
@@ -379,24 +454,15 @@ fn styled_runs(
     web: bool,
 ) -> Vec<TextRun> {
     let font = &style.font;
-    let mut runs = fallback_text_runs(
-        system,
-        text,
-        &font.family,
-        font.weight,
-        font.italic,
-        font.variant_numeric.as_deref(),
-        web,
-    );
+    let mut runs = fallback_text_runs(system, text, font, web);
     if !font.features.is_empty() {
-        let features = FontFeatures(Arc::new(
-            font.features
-                .iter()
-                .map(|f| (f.tag.clone(), f.value))
-                .collect(),
-        ));
+        let features: Vec<(String, u32)> = font
+            .features
+            .iter()
+            .map(|feature| (feature.tag.clone(), feature.value))
+            .collect();
         for run in &mut runs {
-            run.font.features = features.clone();
+            run.font.features = merged_features(&run.font.features, &features);
         }
     }
     runs
@@ -800,6 +866,8 @@ pub struct SharedLayout {
     pub missing_by_probe: BTreeMap<&'static str, usize>,
     /// What the font, line and container units of each element are worth.
     units: Rc<LengthUnitsById>,
+    /// The page's own fonts, alive while this layout is drawn.
+    pub fonts: crate::page_fonts::PageFonts,
     /// The text boxes of each element's drawing, broken into lines.
     drawing_text: Rc<DrawingTextLayouts>,
 }
@@ -808,8 +876,9 @@ impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
+        let model = self.fonts.page_model(model);
         let mut context = paint_context(
-            model,
+            &model,
             env,
             Some(&self.tree.component),
             (self.units.clone(), self.drawing_text.clone()),
@@ -817,6 +886,13 @@ impl SharedLayout {
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
         Some(context)
+    }
+
+    /// Report each page face that did not load and each `@font-face` rule that takes no part.
+    pub fn report_page_fonts(&self, report: &mut crate::RenderReport) {
+        for issue in self.fonts.report() {
+            report.push(issue);
+        }
     }
 }
 
@@ -828,6 +904,9 @@ pub fn layout_shared(
     component: Option<&str>,
     text_system: Rc<WindowTextSystem>,
 ) -> Result<SharedLayout, String> {
+    let fonts = crate::page_fonts::PageFonts::load(model, env);
+    let page_model = fonts.page_model(model);
+    let model = &*page_model;
     let source: SourceModel = serde_json::from_value(model.clone())
         .map_err(|error| format!("model does not parse as schema v1: {error}"))?;
     let component_id = component
@@ -850,7 +929,7 @@ pub fn layout_shared(
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
-                glyphs: None,
+                ..Default::default()
             },
             line_height: None,
             white_space: "normal".to_owned(),
@@ -885,6 +964,7 @@ pub fn layout_shared(
         coverage,
         probe_missing,
         missing_by_probe,
+        fonts,
     })
 }
 
@@ -2001,6 +2081,7 @@ pub(super) fn support(
             .or_else(|| image_slice::support(values, property))
             .or_else(|| foreground::support(values, property, env))
             .or_else(|| box_shape::support(values, property, env))
+            .or_else(|| edge_cutout::support(values, property))
             .or_else(|| symbol_image::support(property))
             .or_else(|| native_paint::support(values, property))
             .or_else(|| box_extras::support(values, property))
@@ -2040,6 +2121,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         // Layout orders the planes of a shared 3D context back to front, or reports the
         // intersecting ones, which keep tree order.
         "transformDepthMode" => true,
+        // Layout composes the fit of the one child into its box matrix, or reports the box.
+        "subtreeFit" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
         "borderRadius"
         | "borderTopLeftRadius"
@@ -2205,42 +2288,10 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "textJustify" => {
             !keyword(values, property).is_some_and(|value| value.contains("no-compress"))
         }
-        // dui-layout sizes contained boxes and reports the containment it cannot lay out.
-        "containment" => true,
-        // dui-layout trims the margins; the painter draws the boxes where they are.
-        "marginTrim" => true,
-        // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
-        "placementVisibility" => true,
         // It only lets the cascade select the current marker; by itself it draws nothing.
         "scrollMarkers" => true,
-        // dui-layout extends the boxes into the safe area; the painter draws them there.
-        "safeAreaInsets" => true,
-        // dui-layout solves the edge constraints and gives the boxes their frames.
-        "edgeConstraint" => true,
-        // dui-layout places a native popup on its side of the anchor.
-        "anchorPlacement" => true,
-        // dui-layout decides the popover arrow and the painter fills it.
-        "popoverArrowEdge" => true,
-        // dui-layout ends the lines of a wrapping container after the most items.
-        "maxItemsPerLine" => true,
-        // dui-layout keeps the first fitting child and hides the others.
-        "fittingAlternative" => true,
-        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
-        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
-            true
-        }
-        // dui-layout marks the boxes and the painter puts their edges on device pixels.
-        "pixelSnapping" => true,
-        // dui-layout places bar items in their slots and reports those it cannot show.
-        "slotPlacement" => true,
-        // dui-layout places the classic scroll indicators and the painter fills them.
-        "scrollbarPlacement"
-        | "scrollbarInsetTop"
-        | "scrollbarInsetBottom"
-        | "scrollbarInsetStart"
-        | "scrollbarInsetEnd"
-        | "scrollbarColor"
-        | "scrollbarWidth" => true,
+        // dui-layout places these; the painter draws the boxes where it put them.
+        property if layout_placed::PROPERTIES.contains(&property) => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -2695,9 +2746,11 @@ impl SharedPaintContext {
 
     /// Whether the element of a box has a transform of its own.
     fn transforms(&self, node: &BoxNode) -> bool {
-        self.styles
-            .get(&node.id)
-            .is_some_and(crate::transform::has_own)
+        node.placed_transform.is_some()
+            || self
+                .styles
+                .get(&node.id)
+                .is_some_and(crate::transform::has_own)
     }
 
     /// The box that shows at a point of the painted tree.
@@ -4281,6 +4334,8 @@ impl SharedPainter<'_> {
         // Group opacity, mask borders, reflections, blend modes and backdrop filters are
         // drawn by the CPU group.
         effect.group |= group::own_effect(self, node).is_some() || group::layer(self, node);
+        // A repeated copy is tinted as a whole.
+        effect.group |= repeated_copy::tint(node).is_some();
         // An inline box with line fragments takes no transform (CSS Transforms 1 §3).
         if node.transform.is_some()
             || node.inline_fragments.is_empty() && crate::transform::forms_stacking_context(values)
@@ -4435,7 +4490,12 @@ impl<'a> SharedPainter<'a> {
             let parts = fragment_parts::background_areas(node, &values);
             let _glyphs = crate::glyph_paint::enter(&node.id, parts, &values, link.of.opacity);
             match overflow_clip(node, &values, crate::transform::local_mask(window)) {
-                Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
+                Some((area, radii)) => match edge_cutout::clip(node, &values) {
+                    Some(cut) => with_clip(window, area, radii, &mut |window: &mut Window| {
+                        clip_path::with_all(window, std::slice::from_ref(&cut), &mut *paint)
+                    }),
+                    None => with_clip(window, area, radii, &mut *paint),
+                },
                 None => paint(window),
             }
         });
@@ -4472,7 +4532,10 @@ impl<'a> SharedPainter<'a> {
             let Some(transform) = &node.transform else {
                 return self.paint_group(of, steps, window, cx);
             };
-            let own = self.style(node).is_some_and(crate::transform::has_own);
+            // A transform layout placed on the box (a wheel row, a lens, a depth alignment
+            // or a copy) is its own as well.
+            let own = node.placed_transform.is_some()
+                || self.style(node).is_some_and(crate::transform::has_own);
             // The text clip of an ancestor leaves out what has a transform of its own
             // (measured in Chrome); its own text clip still applies.
             let _glyphs = own.then(crate::glyph_paint::suspend);
@@ -4515,9 +4578,14 @@ impl<'a> SharedPainter<'a> {
         }
         let tried = areas.is_some();
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
-        let matrix = self
+        // The tint of a repeated copy multiplies what its own filter gives.
+        let own = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
+        let matrix = match (repeated_copy::tint(node), own) {
+            (Some(tint), Some(own)) => Some(tint.after(&own)),
+            (tint, own) => tint.or(own),
+        };
         let mut filtered = |window: &mut Window| {
             // Opacity, a filter or a mask over content may be drawn as one CPU group.
             if !tried && self.paint_cpu_group(of, steps, window, cx) {
@@ -4806,7 +4874,9 @@ impl<'a> SharedPainter<'a> {
             self.paint_block_box(node, values, opacity, window);
             return;
         }
-        if box_shape::applies(values) && self.paint_box_shape(node, values, opacity, window) {
+        if (box_shape::applies(values) || node.edge_cutout.is_some())
+            && self.paint_box_shape(node, values, opacity, window)
+        {
             return;
         }
         let radii = elliptical_radii(values, rect);

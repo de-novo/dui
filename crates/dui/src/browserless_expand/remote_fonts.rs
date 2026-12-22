@@ -94,6 +94,7 @@ pub(super) fn materialized_external_source(
     Some(sm::FontSource::External {
         url: font.url.clone(),
         format: format.map(str::to_owned),
+        tech: Vec::new(),
         asset: Some(format!("asset-{}.{ext}", font.sha256)),
         sha256: Some(font.sha256.clone()),
         bytes: Some(font.bytes),
@@ -104,9 +105,20 @@ pub(super) fn materialized_external_source(
 
 fn source(src: &str, base: &Url, records: &[RemoteResource]) -> Option<sm::FontSource> {
     let entries = dui_css::fonts::parse_font_src(src);
-    let [(Some(raw), format)] = entries.as_slice() else {
+    let [
+        dui_css::fonts::FontSrc {
+            url: Some(raw),
+            format,
+            local: None,
+            tech,
+        },
+    ] = entries.as_slice()
+    else {
         return None;
     };
+    if !tech.is_empty() {
+        return None;
+    }
     // Reject extra functions and unsupported hints instead of dropping them.
     let (token, rest) = src.trim().strip_prefix("url(")?.split_once(')')?;
     let matches_token = |token: &str, expected: &str| {
@@ -190,6 +202,12 @@ fn append(
                     | "font-stretch"
                     | "font-display"
                     | "unicode-range"
+                    | "size-adjust"
+                    | "ascent-override"
+                    | "descent-override"
+                    | "line-gap-override"
+                    | "font-feature-settings"
+                    | "font-variation-settings"
             )
         }) {
             continue;
@@ -228,6 +246,8 @@ fn append(
         }
         faces.push(sm::FontFace {
             id,
+            order: None,
+            settings: sm::FontFaceSettings::from_descriptors(|name| d.get(name).cloned()),
             family,
             style: d.get("font-style").cloned(),
             weight: d.get("font-weight").cloned(),

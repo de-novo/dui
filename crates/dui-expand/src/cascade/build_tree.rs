@@ -557,6 +557,7 @@ pub(super) fn build_tree(
         font_minimums,
         scrollbar,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     }
 }
 

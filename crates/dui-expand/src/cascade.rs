@@ -76,6 +76,7 @@ mod subject_index;
 mod substituted_value;
 mod substitution;
 mod system_color;
+mod target_current;
 mod text_align;
 mod text_decoration;
 mod transform;

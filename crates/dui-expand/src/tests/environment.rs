@@ -600,6 +600,8 @@ fn absent_or_explicit_unknown_environment_stays_unproven() {
 fn static_font_media_unknown_refines_by_viewport_but_handler_stays_unknown() {
     let face = |handler| sm::FontFace {
         id: "sheet.css#font-face-0".into(),
+        order: None,
+        settings: Default::default(),
         family: "Evidence".into(),
         style: None,
         weight: None,
@@ -617,6 +619,7 @@ fn static_font_media_unknown_refines_by_viewport_but_handler_stays_unknown() {
         sources: vec![sm::FontSource::External {
             url: "https://fonts.example.test/evidence.woff2".into(),
             format: Some("woff2".into()),
+            tech: vec![],
             asset: None,
             sha256: None,
             bytes: None,

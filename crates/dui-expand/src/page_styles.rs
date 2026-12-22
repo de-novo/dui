@@ -80,6 +80,7 @@ pub fn select_page_styles(model: &mut sm::SourceModel, component: &str) -> Resul
         model.built_css_cascade = Some(table);
     }
     document.font_faces = group.font_faces;
+    document.font_palette_values = group.font_palette_values;
     document.external_stylesheets = group.external_stylesheets;
     if *document == sm::DocumentStyle::default() {
         model.document_style = None;

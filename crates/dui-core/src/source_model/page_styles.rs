@@ -2,6 +2,7 @@
 
 use super::built_css::cascade::BuiltCssUnknownSheet;
 use super::font_face::FontFace;
+use super::font_palette::FontPaletteValues;
 use serde::{Deserialize, Serialize};
 
 /// Local compiled sheets for HTML documents with different cascade orders.
@@ -39,6 +40,8 @@ pub struct PageStyleGroup {
     pub unknown_sheets: Vec<BuiltCssUnknownSheet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub font_palette_values: Vec<FontPaletteValues>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_stylesheets: Vec<String>,
 }

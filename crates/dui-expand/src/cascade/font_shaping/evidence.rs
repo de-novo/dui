@@ -168,12 +168,19 @@ fn strip_js_string_literal(raw: &str) -> Option<String> {
     None
 }
 
+/// The key and value of one inline declaration: CSS text (`font-stretch: condensed;`) or a
+/// style object entry (`fontStretch: "condensed",`).
 fn font_pair_key_value(text: &str) -> Option<(String, String)> {
     let (key, raw) = text.split_once(':')?;
     let key = normalize_font_input_key(key)?;
-    let raw = raw.trim().trim_end_matches(',').trim();
+    let raw = inline_value_text(raw);
     let value = strip_js_string_literal(raw).unwrap_or_else(|| raw.to_owned());
     Some((key, value))
+}
+
+/// The value of an inline declaration without the separator after it.
+fn inline_value_text(raw: &str) -> &str {
+    raw.trim().trim_end_matches([',', ';']).trim()
 }
 
 fn remember_font_inline_declaration(
@@ -354,8 +361,9 @@ pub(in crate::cascade) fn collect_font_inline_evidence(
                     .and_then(normalize_font_input_key)
                     .and_then(|key| {
                         text.split_once(':').map(|(_, raw)| {
-                            let (raw, importance) =
-                                dui_css::syntax::split_declaration_importance(raw.trim());
+                            let (raw, importance) = dui_css::syntax::split_declaration_importance(
+                                inline_value_text(raw),
+                            );
                             (
                                 key,
                                 raw.trim().to_owned(),
@@ -407,4 +415,26 @@ pub(in crate::cascade) fn collect_font_inline_evidence(
     }
     visit(root, tree, &mut out, &mut seen);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_inline_declaration_gives_its_value_without_the_separator() {
+        // HTML style attributes keep the `;`, style objects the `,`. Chrome 161 draws
+        // `style="font-stretch: condensed;"` at 75%. `font-stretch` is the legacy name of
+        // `font-width`.
+        for text in ["font-stretch: condensed;", "fontStretch: \"condensed\","] {
+            let (key, value) = font_pair_key_value(text).expect(text);
+            assert_eq!(
+                (key.as_str(), value.as_str()),
+                ("font-width", "condensed"),
+                "{text}"
+            );
+        }
+        let (_, value) = font_pair_key_value("font-variation-settings: 'wght' 650;").expect("axes");
+        assert_eq!(value, "'wght' 650");
+    }
 }

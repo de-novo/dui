@@ -63,6 +63,7 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         for depth in [2, 32, 33, 67] {
             assert_eq!(

@@ -2,6 +2,7 @@
 //! each element.
 
 use super::evidence::{ClassEvidence, Tri};
+use super::target_current::ScrollMarkerFacts;
 use crate::cascade::directionality;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
@@ -72,6 +73,8 @@ pub(super) struct ElementTree {
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
     pub(super) execution_quiet_ms: Option<u64>,
+    #[serde(skip)]
+    pub(super) scroll_markers: ScrollMarkerFacts,
 }
 
 impl ElementTree {

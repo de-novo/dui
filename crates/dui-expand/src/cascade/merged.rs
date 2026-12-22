@@ -27,6 +27,7 @@ use super::rule_lookup::{inferred_candidate_rule_ids, inferred_reference};
 use super::rule_state::rule_state_uncached;
 use super::source_index::index_source_nodes;
 use super::style_evidence::web_document_input;
+use super::target_current;
 use super::text_align::{direction_contexts, resolve_text_align_match_parent_node};
 use super::unknown_sheets::{applicable_unknown_sheets, unknown_sheet_unresolved};
 use super::unmodeled::{UnmodeledDecisions, apply_unmodeled_decisions, collect_unmodeled};
@@ -204,6 +205,15 @@ fn decision_tree(
             tree.table_identity = table_id;
             tree.evaluation_scope = next_evaluation_scope();
         }
+    }
+    // Group facts are matched before `:target-current` can see them, so that prepass must
+    // leave no proofs behind, as the generated-box prepass above.
+    tree.table_identity = next_table_identity();
+    tree.scroll_markers =
+        target_current::facts(root, table, &tree, options.viewport, options.color_scheme);
+    tree.table_identity = table_id;
+    if !tree.scroll_markers.is_empty() {
+        tree.evaluation_scope = next_evaluation_scope();
     }
     let environment = (
         table_id,

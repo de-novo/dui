@@ -314,6 +314,7 @@ pub(super) fn animation_override_evidence_uncached(
             font_minimums: ctx.tree.font_minimums,
             scrollbar: ctx.tree.scrollbar,
             execution_quiet_ms: ctx.tree.execution_quiet_ms,
+            scroll_markers: ctx.tree.scroll_markers.clone(),
         };
         (ctx.table, &uncertain_tree)
     } else {
