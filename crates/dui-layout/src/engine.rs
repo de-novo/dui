@@ -11,6 +11,7 @@ mod margin_trim;
 mod marker_image;
 mod placement;
 mod pretty;
+mod safe_area;
 mod scroll;
 mod split_inline;
 mod static_position;
@@ -1128,6 +1129,8 @@ struct Builder<'a> {
     layout_contained: BTreeSet<String>,
     /// Block containers with `marginTrim`, in tree order.
     margin_trims: Vec<(NodeId, margin_trim::Trim)>,
+    /// The elements that extend into the safe area, by model id.
+    safe_area_ignores: BTreeMap<String, safe_area::Ignore>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -8697,6 +8700,13 @@ impl<'a> Builder<'a> {
         crate::transform::transformable(style, tag, blockified)
     }
 
+    /// Remember a box that extends into the safe area (see [`safe_area`]).
+    fn note_safe_area(&mut self, id: &str, style: &ComputedStyle) {
+        if let Some(ignore) = safe_area::Ignore::of(&style.values) {
+            self.safe_area_ignores.insert(id.to_owned(), ignore);
+        }
+    }
+
     /// The positioned descendants this box holds (see [`crate::containing_block`]).
     fn positioned_container(
         &self,
@@ -8733,6 +8743,7 @@ impl<'a> Builder<'a> {
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
         let transformable = self.transformable(&id, style, tag.as_deref());
+        self.note_safe_area(&id, style);
         let contains = self.positioned_container(&id, style, tag.as_deref());
         if contains.absolute {
             hold_positioned_descendants(&mut taffy_style);
@@ -10254,6 +10265,7 @@ impl<'a> Builder<'a> {
         if let Some(trim) = margin_trim::Trim::of(&style.values) {
             self.margin_trims.push((node, trim));
         }
+        self.note_safe_area(&element.id, &style);
         if let Some(size) = containment.size {
             self.size_contained.insert(u64::from(node), size);
         } else if containment.inline.is_some() {
@@ -17647,6 +17659,7 @@ fn layout_pass(
         contained: BTreeSet::new(),
         layout_contained: BTreeSet::new(),
         margin_trims: Vec::new(),
+        safe_area_ignores: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17813,6 +17826,21 @@ fn layout_pass(
         },
         outer.is_some(),
     )?;
+    if outer.is_none() {
+        safe_area::apply(
+            &mut root_box,
+            &builder.safe_area_ignores,
+            model
+                .environment
+                .as_ref()
+                .and_then(|environment| environment.safe_area)
+                .unwrap_or_default(),
+            Size2 {
+                width: input.width,
+                height: input.height,
+            },
+        );
+    }
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),
@@ -18211,6 +18239,7 @@ mod tests {
     mod font_size_layout;
     mod margin_trim_layout;
     mod placement_layout;
+    mod safe_area_layout;
     mod table_layout;
     mod text_rules_layout;
     mod transform_layout;

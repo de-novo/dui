@@ -22,6 +22,7 @@ mod viewport;
 
 pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
 use dui_core::source_model as sm;
+pub use environment::safe_area_input;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::cell::{Cell, RefCell};
@@ -327,6 +328,8 @@ pub struct InputEnvironment {
     /// Proven scroll-indicator facts of the expansion environment. Absent means the
     /// scroll-indicator type itself is unknown.
     pub scrollbar: Option<sm::ScrollbarEnvironment>,
+    /// The safe-area insets of the screen. Absent means zero, a rectangular screen.
+    pub safe_area: Option<sm::SafeAreaInsets>,
 }
 
 impl Default for InputEnvironment {
@@ -337,6 +340,7 @@ impl Default for InputEnvironment {
             resources: BTreeMap::new(),
             font_minimums: None,
             scrollbar: None,
+            safe_area: None,
         }
     }
 }
@@ -801,7 +805,10 @@ fn layer_environment(
         ))
     })?;
     for key in object.keys() {
-        if key != "language" && key != "resources" && key != "fontMinimums" && key != "scrollbar" {
+        if !matches!(
+            key.as_str(),
+            "language" | "resources" | "fontMinimums" | "scrollbar" | "safeArea"
+        ) {
             return Err(error(format!(
                 "sourceInputs state {selected:?}.environment has unknown field {key:?}"
             )));
@@ -897,6 +904,13 @@ fn layer_environment(
             auto_thickness: thickness("autoThickness")?,
             thin_thickness: thickness("thinThickness")?,
         });
+    }
+    if let Some(raw) = object.get("safeArea") {
+        environment.safe_area = Some(environment::safe_area_input(raw).map_err(|problem| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.safeArea {problem}"
+            ))
+        })?);
     }
     if let Some(resources) = object.get("resources") {
         let resources = resources.as_object().ok_or_else(|| {
@@ -9404,7 +9418,11 @@ fn expand_model_inner(
             .files
             .sort_by(|left, right| left.path.cmp(&right.path));
     }
-    viewport::resolve_viewport_lengths(&mut output, options.viewport);
+    viewport::resolve_viewport_lengths(
+        &mut output,
+        options.viewport,
+        options.values.environment.safe_area.unwrap_or_default(),
+    );
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
@@ -9415,6 +9433,7 @@ fn expand_model_inner(
         language_source: options.values.environment.language_source,
         font_minimums: options.values.environment.font_minimums,
         scrollbar: options.values.environment.scrollbar,
+        safe_area: options.values.environment.safe_area,
     });
     expander.report.environment = output
         .environment

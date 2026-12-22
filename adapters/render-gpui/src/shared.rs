@@ -1897,6 +1897,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "placementVisibility" => true,
         // It only lets the cascade select the current marker; by itself it draws nothing.
         "scrollMarkers" => true,
+        // dui-layout extends the boxes into the safe area; the painter draws them there.
+        "safeAreaInsets" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them

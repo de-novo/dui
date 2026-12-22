@@ -21,10 +21,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
              against it"
         }
         "edgeConstraint" => "dui-layout does not solve edge constraints between boxes yet",
-        "safeAreaInsets" => {
-            "the render environment has no safe-area insets, so how far content keeps clear of \
-             system bars, cutouts and corners is not known"
-        }
         "slotPlacement" => {
             "a bar lays out its slots itself, and the model does not describe the bar's layout"
         }

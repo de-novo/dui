@@ -275,6 +275,19 @@ pub struct ScrollbarEnvironment {
     pub thin_thickness: Option<f64>,
 }
 
+/// The safe-area insets of the screen in CSS pixels: how far system bars, display cutouts
+/// and rounded corners reach in from each physical edge of the viewport (CSS Environment
+/// Variables 1 `safe-area-inset-*`, UIKit `safeAreaInsets`, Android `WindowInsets`). A
+/// rectangular screen without bars has zero insets.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SafeAreaInsets {
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+    pub left: f64,
+}
+
 /// Environment facts recorded in an expanded artifact.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -290,6 +303,10 @@ pub struct ExpansionEnvironment {
     /// width value's thickness is unknown even when the type is classic.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scrollbar: Option<ScrollbarEnvironment>,
+    /// The safe-area insets of the screen. Absent means none are known, which readers
+    /// take as zero, the insets of a rectangular screen without bars.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safe_area: Option<SafeAreaInsets>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
