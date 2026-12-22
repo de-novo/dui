@@ -358,6 +358,26 @@
       ]
     },
     {
+      "input": "Android/R.attr.cursorVisible",
+      "writes": [
+        {
+          "property": "caretColor",
+          "kind": "keyword",
+          "values": {
+            "false": {
+              "kind": "color",
+              "value": "#00000000"
+            }
+          },
+          "partial": true,
+          "precedence": 1
+        }
+      ],
+      "noEffect": [
+        true
+      ]
+    },
+    {
       "input": "Android/R.attr.divider",
       "writes": [
         {
@@ -664,6 +684,28 @@
         "true": "group",
         "false": "per-draw"
       }
+    },
+    {
+      "input": "Android/R.attr.foreground",
+      "writes": [
+        {
+          "property": "foregroundLayers",
+          "kind": "androidDrawable",
+          "aspect": "foreground"
+        }
+      ],
+      "context": [
+        {
+          "input": "Android/R.attr.foregroundTint",
+          "when": "present",
+          "reason": "A tint changes the colors of the foreground drawable"
+        },
+        {
+          "input": "Android/R.attr.foregroundGravity",
+          "when": "present",
+          "reason": "A gravity other than fill places the foreground drawable at its own size"
+        }
+      ]
     },
     {
       "input": "Android/R.attr.gravity",
@@ -1443,6 +1485,22 @@
       "kind": "rgba"
     },
     {
+      "input": "Android/R.attr.overlapAnchor",
+      "writes": [
+        {
+          "property": "anchorPlacement",
+          "kind": "keyword",
+          "values": {
+            "true": "over"
+          },
+          "partial": true
+        }
+      ],
+      "noEffect": [
+        false
+      ]
+    },
+    {
       "input": "Android/R.attr.padding",
       "writes": [
         {
@@ -1786,6 +1844,19 @@
       "property": "textShadow",
       "kind": "androidShadow",
       "part": "blur"
+    },
+    {
+      "input": "Android/R.attr.showAsAction",
+      "writes": [
+        {
+          "property": "slotPlacement",
+          "kind": "keyword",
+          "values": {
+            "never": "overflow",
+            "always": "end"
+          }
+        }
+      ]
     },
     {
       "input": "Android/R.attr.showDividers",
@@ -2262,6 +2333,16 @@
           "aspect": "style"
         }
       ]
+    },
+    {
+      "input": "Android/R.attr.verticalScrollbarPosition",
+      "property": "scrollbarPlacement",
+      "kind": "keyword",
+      "values": {
+        "defaultPosition": "auto",
+        "left": "left",
+        "right": "right"
+      }
     },
     {
       "input": "Android/R.attr.verticalSpacing",

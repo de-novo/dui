@@ -546,3 +546,27 @@ test("the inputs, values and gaps of the Android files name each input once", ()
         if (group.reason) assert(Object.hasOwn(registry.reasons, group.reason), input);
       }
 });
+
+test("Android popups, scroll bars, cursors, menu items and foregrounds follow R.attr", () => {
+  // R.attr: overlapAnchor is "whether the popup window should overlap its anchor view";
+  // verticalScrollbarPosition "determines which side the vertical scroll bar should be
+  // placed on"; cursorVisible "makes the cursor visible (the default) or invisible".
+  const one = (path, value, property) => winner(attributes([[path, value]]), property);
+  assert.deepEqual(one("overlapAnchor", true, "anchorPlacement"), word("over"));
+  assert.equal(problems((attributes([["overlapAnchor", false]]))).length, 0);
+  assert.deepEqual(one("verticalScrollbarPosition", "left", "scrollbarPlacement"), word("left"));
+  assert.deepEqual(one("verticalScrollbarPosition", "defaultPosition", "scrollbarPlacement"), word("auto"));
+  assert.deepEqual(one("cursorVisible", false, "caretColor"), color("#00000000"));
+  // showAsAction: `never` puts the item in the overflow menu, `always` in the bar; `ifRoom`
+  // depends on the room the bar has.
+  assert.deepEqual(one("showAsAction", "never", "slotPlacement"), word("overflow"));
+  assert.deepEqual(one("showAsAction", "always", "slotPlacement"), word("end"));
+  assert.equal(problems((attributes([["showAsAction", "ifRoom"]]))).length, 1);
+  // foreground: "the drawable to draw over the content", as one layer over the whole box.
+  const scrim = { kind: "fillLayers", layers: [{ paint: { kind: "solid", color: "#00000080" } }] };
+  assert.deepEqual(one("foreground", [0, 0, 0, 128], "foregroundLayers"), scrim);
+  const rounded = { drawable: "shape", solid: [0, 0, 0, 128], corners: { radius: dp(8) } };
+  assert.equal(problems((attributes([["foreground", rounded]]))).length, 1);
+  const tinted = attributes([["foreground", [0, 0, 0, 128]], ["foregroundTint", [255, 0, 0, 255]]]);
+  assert.ok(problems(tinted).length >= 1);
+});

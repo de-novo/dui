@@ -708,6 +708,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.cursorVisible",
+  "value": false,
+  "style": [
+   [
+    "caretColor",
+    {
+     "kind": "color",
+     "value": "#00000000"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.divider",
   "with": [
    [
@@ -1257,6 +1271,32 @@
     {
      "kind": "keyword",
      "value": "group"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.foreground",
+  "value": [
+   0,
+   0,
+   0,
+   128
+  ],
+  "style": [
+   [
+    "foregroundLayers",
+    {
+     "kind": "fillLayers",
+     "layers": [
+      {
+       "paint": {
+        "kind": "solid",
+        "color": "#00000080"
+       }
+      }
+     ]
     }
    ]
   ],
@@ -2705,6 +2745,20 @@
   "unresolved": 0
  },
  {
+  "input": "Android/R.attr.overlapAnchor",
+  "value": true,
+  "style": [
+   [
+    "anchorPlacement",
+    {
+     "kind": "keyword",
+     "value": "over"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Android/R.attr.padding",
   "value": 2,
   "unit": "dp",
@@ -3116,6 +3170,20 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.showAsAction",
+  "value": "never",
+  "style": [
+   [
+    "slotPlacement",
+    {
+     "kind": "keyword",
+     "value": "overflow"
     }
    ]
   ],
@@ -3828,6 +3896,20 @@
     {
      "kind": "keyword",
      "value": "solid"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "Android/R.attr.verticalScrollbarPosition",
+  "value": "defaultPosition",
+  "style": [
+   [
+    "scrollbarPlacement",
+    {
+     "kind": "keyword",
+     "value": "auto"
     }
    ]
   ],
