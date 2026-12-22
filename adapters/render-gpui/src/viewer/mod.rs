@@ -15,7 +15,7 @@ pub use fixture::demo;
 pub use launch::{LaunchOptions, is_safe_key};
 
 use crate::RenderEnv;
-pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs};
+pub use archive::{Archive, ChoiceKind, ListControl, SourceInputs, StateRequest};
 use camera::{Camera, Pos, Rect};
 pub use evidence::{CommentList, DiffReport};
 use gpui::{prelude::*, *};
@@ -51,8 +51,24 @@ pub struct ProjectBundle {
     pub loaded: bool,
 }
 
-type ProjectLoader =
-    Box<dyn Fn(usize, u64, (u32, u32), ProjectEntry, &mut Window, &mut Context<Viewer>)>;
+struct PendingState {
+    screen: usize,
+    index: usize,
+    request: StateRequest,
+    preset: Option<value_sets::SavedValueSet>,
+}
+
+type ProjectLoader = Box<
+    dyn Fn(
+        usize,
+        u64,
+        (u32, u32),
+        Option<StateRequest>,
+        ProjectEntry,
+        &mut Window,
+        &mut Context<Viewer>,
+    ),
+>;
 
 /// Built-in multi-project showcase bundled for default web and desktop `--map` launches:
 /// 1. City Guide (40-screen multi-locale stress map — active by default)
@@ -192,6 +208,7 @@ pub struct Viewer {
     loading_project: Option<usize>,
     generation: u64,
     pending_size: Option<(u32, u32)>,
+    pending_state: Option<PendingState>,
     project_loader: Option<ProjectLoader>,
     archive: Archive,
     value_sets: ValueSetStore,
@@ -296,6 +313,7 @@ impl Viewer {
             loading_project: None,
             generation: 0,
             pending_size: None,
+            pending_state: None,
             project_loader: None,
             archive,
             single_archive: false,
@@ -612,7 +630,15 @@ impl Viewer {
 
     pub fn set_project_loader(
         &mut self,
-        loader: impl Fn(usize, u64, (u32, u32), ProjectEntry, &mut Window, &mut Context<Self>) + 'static,
+        loader: impl Fn(
+            usize,
+            u64,
+            (u32, u32),
+            Option<StateRequest>,
+            ProjectEntry,
+            &mut Window,
+            &mut Context<Self>,
+        ) + 'static,
     ) {
         self.project_loader = Some(Box::new(loader));
     }
@@ -626,6 +652,7 @@ impl Viewer {
                 index,
                 self.generation,
                 size,
+                None,
                 self.projects[index].entry.clone(),
                 window,
                 cx,
@@ -633,6 +660,54 @@ impl Viewer {
             self.project_loader = Some(loader);
         } else {
             self.error = Some("Project archive not loaded".into());
+        }
+    }
+
+    fn choose_state(
+        &mut self,
+        screen: usize,
+        index: usize,
+        preset: Option<value_sets::SavedValueSet>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.loading_project.is_some() {
+            return;
+        }
+        self.pending_state = None;
+        self.generation += 1;
+        self.error = None;
+        match self.archive.cards[screen].state_request(index) {
+            Ok(Some(request)) => {
+                let Some(loader) = self.project_loader.as_ref() else {
+                    self.error = Some("State model unavailable".into());
+                    return;
+                };
+                self.pending_state = Some(PendingState {
+                    screen,
+                    index,
+                    request: request.clone(),
+                    preset,
+                });
+                loader(
+                    self.active_project,
+                    self.generation,
+                    (self.env.width as u32, self.env.height as u32),
+                    Some(request),
+                    self.projects[self.active_project].entry.clone(),
+                    window,
+                    cx,
+                );
+            }
+            Ok(None) => {
+                let card = &mut self.archive.cards[screen];
+                card.select_state(index);
+                if let Some(set) = preset {
+                    card.apply_value_set(&set);
+                }
+                self.archive.layout(&self.env, window, Some(screen));
+            }
+            Err(e) => self.error = Some(e),
         }
     }
 
@@ -648,6 +723,20 @@ impl Viewer {
             || index >= self.projects.len()
             || self.active_project != index
         {
+            return;
+        }
+        if let Some(pending) = self.pending_state.take() {
+            if self.selected == Some(pending.screen) {
+                match result.and_then(|a| {
+                    self.archive.cards[pending.screen].store_state(&pending.request, a)
+                }) {
+                    Ok(()) => {
+                        self.choose_state(pending.screen, pending.index, pending.preset, window, cx)
+                    }
+                    Err(e) => self.error = Some(e),
+                }
+            }
+            cx.notify();
             return;
         }
         self.loading_project = None;
@@ -836,6 +925,17 @@ impl Viewer {
     }
 
     fn action(&mut self, action: Action, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(
+            action,
+            Action::Viewport
+                | Action::Project(_)
+                | Action::SelectScreen(_)
+                | Action::Step(_)
+                | Action::Close
+        ) && self.pending_state.take().is_some()
+        {
+            self.generation += 1;
+        }
         if !matches!(
             action,
             Action::SlotValue(..)
@@ -963,8 +1063,16 @@ impl Viewer {
                     let project = self.active_project_key();
                     let route = &self.archive.cards[i].route;
                     if let Some(set) = self.value_sets.get(&project, route, &id_or_name).cloned() {
-                        self.archive.cards[i].apply_value_set(&set);
-                        self.archive.layout(&self.env, window, Some(i));
+                        if let Some(index) = self.archive.cards[i]
+                            .states
+                            .iter()
+                            .position(|s| Some(&s.id) == set.state.as_ref())
+                        {
+                            self.choose_state(i, index, Some(set), window, cx);
+                        } else {
+                            self.archive.cards[i].apply_value_set(&set);
+                            self.archive.layout(&self.env, window, Some(i));
+                        }
                     }
                 }
             }
@@ -981,8 +1089,7 @@ impl Viewer {
             }
             Action::State(index) => {
                 if let Some(i) = self.selected {
-                    self.archive.cards[i].select_state(index);
-                    self.archive.layout(&self.env, window, Some(i));
+                    self.choose_state(i, index, None, window, cx);
                 }
             }
             Action::Overlay(overlay) => {

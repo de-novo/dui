@@ -1139,6 +1139,7 @@ pub struct Card {
     pub choices: Vec<Choice>,
     pub lists: Vec<ListControl>,
     pub frame: Result<Rc<Frame>, String>,
+    variants: BTreeMap<String, states::Variant>,
     component: Rc<Value>,
     slot_ids: BTreeSet<String>,
     slot_names: BTreeMap<String, String>,
@@ -1383,8 +1384,9 @@ impl Card {
     }
 
     pub(crate) fn model(&self, env: &RenderEnv) -> Value {
-        let mut model = (*self.metadata).clone();
-        let mut component = (*self.component).clone();
+        let state = self.executed_state();
+        let mut model = (**state.map_or(&self.metadata, |s| &s.metadata)).clone();
+        let mut component = (**state.map_or(&self.component, |s| &s.component)).clone();
         let (bindings, slot_presence, list_items) = self.effective_projection();
         let ctx = ProjectionContext {
             bindings: &bindings,
@@ -1412,7 +1414,11 @@ impl Card {
         let layout = layout_shared(&model, &env, None, window.text_system().clone())?;
         let mut context = shared_paint_context(&model, &env).ok_or("Missing paint context")?;
         context.archive_only = true;
-        for (name, bytes) in &self.images.assets {
+        for (name, bytes) in &self
+            .executed_state()
+            .map_or(&self.images, |s| &s.images)
+            .assets
+        {
             context.insert_image_asset(name.clone(), bytes.clone());
         }
         let report = analyze_model(&model, &env);
@@ -1427,9 +1433,13 @@ impl Card {
     }
 }
 
+mod states;
+pub use states::StateRequest;
+
 type ViewportSize = (u32, u32);
 
 struct ViewportCard {
+    variants: BTreeMap<String, states::Variant>,
     metadata: Rc<Value>,
     images: super::images::Images,
     component: Rc<Value>,
@@ -1571,6 +1581,7 @@ impl Archive {
                 source: format!("{}:{}:{}", loc.file, loc.line, loc.column),
                 states: vec![],
                 active_state: 0,
+                variants: BTreeMap::new(),
                 state_truncation: None,
                 overlays: vec![],
                 active_overlay: None,
@@ -1833,6 +1844,7 @@ impl Archive {
                     .unwrap_or_default(),
                 states: vec![],
                 active_state: 0,
+                variants: BTreeMap::new(),
                 state_truncation: None,
                 overlays: vec![],
                 active_overlay: None,
@@ -1923,6 +1935,7 @@ impl Archive {
                 return Err(format!("Viewport component mismatch for {}", card.id));
             }
             models.push(ViewportCard {
+                variants: other.variants,
                 metadata: other.metadata,
                 images: other.images,
                 component: other.component,
@@ -1948,6 +1961,10 @@ impl Archive {
             .remove(&size)
             .ok_or_else(|| format!("No expansion for {}×{}", size.0, size.1))?;
         for (card, model) in self.cards.iter_mut().zip(&mut next) {
+            if !card.variants.is_empty() || !model.variants.is_empty() {
+                card.select_state(0);
+            }
+            std::mem::swap(&mut card.variants, &mut model.variants);
             std::mem::swap(&mut card.images, &mut model.images);
             std::mem::swap(&mut card.metadata, &mut model.metadata);
             std::mem::swap(&mut card.component, &mut model.component);
