@@ -7703,6 +7703,45 @@ struct ProbeFailure {
     module_error: bool,
 }
 
+fn pending_document_images_only(output: &Value) -> bool {
+    output
+        .pointer("/network/failed")
+        .and_then(Value::as_array)
+        .is_some_and(Vec::is_empty)
+        && output
+            .pointer("/network/pending")
+            .and_then(Value::as_array)
+            .is_some_and(|requests| {
+                !requests.is_empty()
+                    && requests.iter().all(|r| {
+                        r["type"] == "img"
+                            && r["method"] == "GET"
+                            && r["hasBody"] == false
+                            && r["explicitCredentials"] == false
+                    })
+            })
+}
+
+#[test]
+fn pending_image_retry_rejects_failed_mixed_and_credentialed_requests() {
+    let image = json!({"type":"img","method":"GET","hasBody":false,"explicitCredentials":false});
+    let mut output = json!({"network":{"pending":[image],"failed":[]}});
+    assert!(pending_document_images_only(&output));
+    output["network"]["failed"] = json!([image]);
+    assert!(!pending_document_images_only(&output));
+    output["network"]["failed"] = json!([]);
+    for key in ["type", "method", "hasBody", "explicitCredentials"] {
+        let mut other = image.clone();
+        other[key] = match key {
+            "type" => json!("script"),
+            "method" => json!("POST"),
+            _ => json!(true),
+        };
+        output["network"]["pending"] = json!([image, other]);
+        assert!(!pending_document_images_only(&output));
+    }
+}
+
 const UNRESOLVED_DOCUMENT_RESOURCES: &str =
     "execution-input-missing: runtime document additions have unresolved resources";
 
@@ -9768,17 +9807,7 @@ fn execute_context_with_runtime_resources(
                 let Some(output) = failure.output.as_ref() else {
                     return Err(failure);
                 };
-                let Some(pending) = output.pointer("/network/pending").and_then(Value::as_array)
-                else {
-                    return Err(failure);
-                };
-                if pending.is_empty()
-                    || pending.iter().any(|r| r["type"] != "img")
-                    || !output
-                        .pointer("/network/failed")
-                        .and_then(Value::as_array)
-                        .is_some_and(Vec::is_empty)
-                {
+                if !pending_document_images_only(output) {
                     return Err(failure);
                 }
                 let intake = crate::remote_resources::read_runtime_resources(
