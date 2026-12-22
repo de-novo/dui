@@ -271,7 +271,7 @@ fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
                 return same;
             }
             let slice = |word: &&str| unitless(word.strip_suffix('%').unwrap_or(word));
-            let Some(first) = words.iter().position(|word| slice(word)) else {
+            let Some(first) = words.iter().position(slice) else {
                 return Unsupported(NO_STANDARD);
             };
             let count = words[first..].iter().take_while(|word| slice(word)).count();
