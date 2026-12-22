@@ -1,6 +1,9 @@
 //! A winning corner declaration gives the corner a horizontal and a vertical radius.
 
-use super::{Viewport, evaluate_shorthand_components, sm, style_value_css_text};
+use super::substituted_value::evaluate_shorthand_components;
+use super::value_text::style_value_css_text;
+use crate::options::Viewport;
+use dui_core::source_model as sm;
 use dui_css::corner_radius;
 use sm::{StyleProperty as P, StyleValue as V};
 

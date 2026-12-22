@@ -2,10 +2,13 @@
 //!
 //! Elements are visited in tree order, with `::before` and `::after` boxes as the first and
 //! last child of their element (CSS Lists 3 §4, CSS Generated Content 3 §3.2).
-use super::{ElementCascadeCtx, ElementTree, Tri, sm};
+use super::element_ctx::ElementCascadeCtx;
+use super::element_tree::ElementTree;
+use super::evidence::Tri;
+use dui_core::source_model as sm;
 use dui_css::content::{Quotes, counter_list, quotes};
 
-struct Counter {
+pub(super) struct Counter {
     name: String,
     /// Parent of the element that created it. The counter's scope is that parent's subtree.
     scope: Option<usize>,
@@ -34,7 +37,7 @@ fn reads_counters(table: &sm::BuiltCssCascade) -> bool {
         .any(|declaration| {
             declaration.from.text.contains("counter")
                 || declaration.longhands.iter().any(|longhand| {
-                    super::generated::raw_text(&longhand.value)
+                    super::value_text::raw_text(&longhand.value)
                         .is_some_and(|text| text.contains("counter"))
                 })
         })
@@ -223,7 +226,7 @@ fn counter_property(
     let written = inline
         .iter()
         .find(|style| style.css_property == property && style.syntax == sm::StyleSyntax::Inline);
-    let text = match super::generated::property_text(ctx, property)? {
+    let text = match super::substitution::property_text(ctx, property)? {
         winner if written.is_none() => winner,
         None => written
             .and_then(|style| style.text.split_once(':'))
@@ -242,7 +245,7 @@ fn used_quotes(ctx: ElementCascadeCtx<'_>) -> Result<Quotes, String> {
     let mut next = Some(ctx.element);
     while let Some(element) = next {
         let at = ElementCascadeCtx { element, ..ctx };
-        if let Some(text) = super::generated::property_text(at, "quotes")? {
+        if let Some(text) = super::substitution::property_text(at, "quotes")? {
             match text.trim().to_ascii_lowercase().as_str() {
                 "initial" => return Ok(Quotes::Auto),
                 "inherit" | "unset" | "revert" | "revert-layer" => {}
