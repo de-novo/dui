@@ -68,6 +68,7 @@ mod colour;
 mod computed_style;
 mod dot_pattern;
 mod fill_geometry;
+mod model_nodes;
 mod paint_images;
 mod shadow_list;
 mod svg_files;
@@ -84,6 +85,10 @@ pub(crate) use computed_style::{
 pub(crate) use dot_pattern::dot_pattern_spec;
 pub(crate) use fill_geometry::{
     fill_area, fill_axis_position, fill_insets_for_box, fill_length_px,
+};
+pub(crate) use model_nodes::{
+    descendant_text, drawn_children, literal_prop, proven_image_path, selected_option_text,
+    string_prop, text_content,
 };
 pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
@@ -290,167 +295,6 @@ fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool 
         "textDecorationSkipInk" => underline_or_overline,
         _ => true,
     }
-}
-
-fn text_content(node: &Value) -> Result<String, String> {
-    let mut out = String::new();
-    let mut unresolved = Vec::new();
-    for part in node
-        .get("parts")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        match eval_expr(part) {
-            Some(Value::String(text)) => out.push_str(&text),
-            Some(Value::Number(number)) => out.push_str(&number.to_string()),
-            Some(Value::Bool(value)) => out.push_str(if value { "true" } else { "false" }),
-            _ => unresolved.push(
-                part.get("kind")
-                    .and_then(Value::as_str)
-                    .unwrap_or("unknown")
-                    .to_owned(),
-            ),
-        }
-    }
-    if unresolved.is_empty() {
-        Ok(out)
-    } else {
-        Err(format!("opaque text ({})", unresolved.join(", ")))
-    }
-}
-
-fn string_prop(node: &Value, name: &str) -> Option<String> {
-    match literal_prop(node, name)? {
-        Value::String(text) => Some(text),
-        Value::Number(number) => Some(number.to_string()),
-        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
-    }
-}
-
-fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
-    const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
-    let valid_file = |path: PathBuf| {
-        let metadata = std::fs::metadata(&path).ok()?;
-        (metadata.is_file() && metadata.len() <= MAX_IMAGE_BYTES).then_some(path)
-    };
-    if let Some(asset) = string_prop(node, "assetSrc")
-        && asset.starts_with("asset-")
-        && !asset.contains('/')
-        && !asset.contains('\\')
-        && let Some(dir) = &env.asset_dir
-    {
-        return valid_file(dir.join(asset));
-    }
-    let src = string_prop(node, "src")?;
-    if let Some(file) = src.strip_prefix("file://") {
-        return valid_file(PathBuf::from(file));
-    }
-    let path = PathBuf::from(&src);
-    if path.is_absolute() {
-        return valid_file(path);
-    }
-    None
-}
-
-/// The nodes an element draws inside itself, in order: its generated `before` box, its
-/// children and its generated `after` box.
-fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
-    // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
-    let fallback = matches!(
-        node.get("tag").and_then(Value::as_str),
-        Some("progress" | "meter")
-    );
-    let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
-    generated("before")
-        .into_iter()
-        .chain(
-            node.get("children")
-                .and_then(Value::as_array)
-                .into_iter()
-                .filter(move |_| !fallback)
-                .flatten(),
-        )
-        .chain(generated("after"))
-}
-
-fn literal_prop(node: &Value, name: &str) -> Option<Value> {
-    eval_expr(node.get("props")?.get(name)?)
-}
-
-fn collect_select_options<'a>(node: &'a Value, out: &mut Vec<&'a Value>) {
-    for child in node
-        .get("children")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        match child.get("tag").and_then(Value::as_str) {
-            Some("option") => out.push(child),
-            Some("optgroup") => collect_select_options(child, out),
-            _ => {}
-        }
-    }
-}
-
-fn descendant_text(node: &Value) -> Result<String, String> {
-    if node.get("kind").and_then(Value::as_str) == Some("text") {
-        return text_content(node);
-    }
-    let mut out = String::new();
-    let mut errors = Vec::new();
-    for child in node
-        .get("children")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        match descendant_text(child) {
-            Ok(text) => out.push_str(&text),
-            Err(error) => errors.push(error),
-        }
-    }
-    if errors.is_empty() {
-        Ok(out)
-    } else {
-        Err(errors.join(", "))
-    }
-}
-
-fn selected_option_text(select: &Value) -> Option<Result<String, String>> {
-    let mut options = Vec::new();
-    collect_select_options(select, &mut options);
-    if options.is_empty() {
-        return None;
-    }
-    let select_value = literal_prop(select, "value").and_then(|value| match value {
-        Value::String(text) => Some(text),
-        Value::Number(number) => Some(number.to_string()),
-        Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
-    });
-    let option_value = |option: &Value| {
-        literal_prop(option, "value").and_then(|value| match value {
-            Value::String(text) => Some(text),
-            Value::Number(number) => Some(number.to_string()),
-            Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
-        })
-    };
-    let selected = select_value
-        .as_deref()
-        .and_then(|wanted| {
-            options.iter().copied().find(|option| {
-                option_value(option).as_deref() == Some(wanted)
-                    || descendant_text(option).ok().as_deref() == Some(wanted)
-            })
-        })
-        .or_else(|| {
-            options
-                .iter()
-                .copied()
-                .find(|option| matches!(literal_prop(option, "selected"), Some(Value::Bool(true))))
-        })
-        .or_else(|| options.first().copied())?;
-    Some(descendant_text(selected))
 }
 
 fn report_list_marker(
