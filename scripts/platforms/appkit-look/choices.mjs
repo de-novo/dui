@@ -1,5 +1,7 @@
 // Checkboxes, radio buttons and switches.
 import { round, sized } from "./facts.mjs";
+import { DRAWN, markParts } from "./marks.mjs";
+import { check } from "../shapes.mjs";
 import { plain, text, without } from "./shared.mjs";
 
 /// A checkbox or radio button: a box or circle, then its title.
@@ -20,6 +22,8 @@ function choice(facts, kind, token) {
   const fill = (name, ...states) => facts.color(token + name, id("regular", ...states), "fill");
   const states = [
     { if: ["checked"], style: { background: fill("On", "checked") } },
+    // Only a checkbox has a mixed state.
+    ...(facts.cases[id("regular", "mixed")] ? [{ if: ["mixed"], style: { background: fill("On", "mixed") } }] : []),
     { if: ["pressed"], style: { background: fill("Pressed", "pressed") } },
     { if: ["disabled"], style: { background: fill("Disabled", "disabled") } },
     { if: ["checked", "disabled"], style: { background: fill("OnDisabled", "checked", "disabled") } },
@@ -42,6 +46,7 @@ function choiceLook(facts, kind, token, mark) {
           name: "box",
           source: "measured",
           style: {
+            position: "relative",
             alignItems: "center",
             justifyContent: "center",
             background: fill("Fill"),
@@ -60,8 +65,23 @@ function choiceLook(facts, kind, token, mark) {
 export function checkbox(facts) {
   const dash = facts.probe("checkbox-regular-mixed", "mark");
   return choiceLook(facts, "checkbox", "check", {
-    open: [{ if: ["checked"], what: "The check mark, a symbol AppKit draws, of which the table has no copy" }],
+    open: [{ if: ["checked"], ...DRAWN("The check") }],
     parts: [
+      ...markParts(facts, {
+        name: "check",
+        id: (size) => `checkbox-${size}-checked`,
+        probe: "check",
+        draw: (mark) => check(mark, "drawn"),
+        origin: (size) => facts.cell(`checkbox-${size}-checked`).imageRect,
+        conditions: ["checked", "!mixed"],
+        style: { color: facts.color("checkTick", "checkbox-regular-checked", "check", "color") },
+        when: [
+          {
+            if: ["disabled"],
+            style: { color: facts.color("checkTickDisabled", "checkbox-regular-checked-disabled", "check", "color") },
+          },
+        ],
+      }),
       {
         name: "dash",
         source: "measured",

@@ -22,16 +22,41 @@ export function divider(facts) {
   };
 }
 
-/// A table row: AppKit fills a selected row with the selected content color.
+/// A table row: AppKit fills a selected row with the selected content color, inset from the
+/// row's sides with round corners. The ink of the selected picture gives the inset. The corner
+/// is read in the dark scene: in the light one the white label lies on the corner's square,
+/// where it reads as uncovered.
 export function row(facts) {
   const frame = facts.frame("list-row");
+  const ink = facts.case("list-row-selected").scenes.light.ink;
   return {
     source: "row",
     root: {
       name: "row",
-      style: { alignItems: "center", width: "fill", minHeight: frame.height, color: "$label" },
-      when: [{ if: ["selected"], style: { background: "$selectedContent" } }],
-      parts: [text("content", "content")],
+      style: { position: "relative", alignItems: "center", width: "fill", minHeight: frame.height, color: "$label" },
+      // The pictures show the label in the color on the accent while the row is selected in
+      // the active window, and in the label color in an inactive one.
+      when: [
+        { if: ["selected"], style: { color: "$onAccent" } },
+        { if: ["selected", "inactive"], style: { color: "$label" } },
+      ],
+      parts: [
+        {
+          name: "selection",
+          source: "measured",
+          only: ["selected"],
+          style: {
+            position: "absolute",
+            top: ink.y,
+            height: ink.height,
+            left: ink.x,
+            right: frame.width - ink.x - ink.width,
+            background: "$selectedContent",
+            borderRadius: facts.probe("list-row-selected", "corner", "dark"),
+          },
+        },
+        { ...text("content", "content"), style: { whiteSpace: "nowrap", position: "relative" } },
+      ],
     },
   };
 }
@@ -65,17 +90,19 @@ export function groupBox(facts) {
           style: { whiteSpace: "nowrap", fontSize: parts.titleFont.pointSize, paddingX: parts.titleRect.x, height: area.y },
           slot: "title",
         },
+        // The area is there without content too; the content goes inside it.
         {
           name: "area",
           source: "measured",
           style: {
             direction: "column",
+            grow: 1,
             background: facts.color("boxFill", "group-box", "fill"),
             borderRadius: facts.probe("group-box", "corner"),
             padding: parts.contentViewMargins.width,
             minHeight: area.height,
           },
-          slot: "content",
+          parts: [{ name: "content", style: { direction: "column" }, slot: "content" }],
         },
       ],
     },

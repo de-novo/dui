@@ -1,6 +1,8 @@
 // Buttons: a flat bezel around a title.
 import { round, sized } from "./facts.mjs";
 import { inactiveTitle, plain, text, without } from "./shared.mjs";
+import { DRAWN, markParts } from "./marks.mjs";
+import { chevron } from "../shapes.mjs";
 
 /// A push button and the bezels that draw like it: a flat fill around a centered title.
 export function bezel(facts, kind, prefix = kind) {
@@ -68,8 +70,27 @@ export function button(facts) {
   };
 }
 
+/// Chevrons that AppKit draws in a bezel, in the color of its arrows: `marks` names each
+/// probe with the direction of its chevron.
+function arrows(facts, kind, marks) {
+  const id = (size, ...states) => [kind, size, ...states].join("-");
+  const [first] = Object.keys(marks);
+  const color = facts.color("arrow", id("regular"), first, "color");
+  const disabled = facts.color("arrowDisabled", id("regular", "disabled"), first, "color");
+  return Object.entries(marks).flatMap(([probe, direction]) =>
+    markParts(facts, {
+      name: `${kind}-${probe}`,
+      id,
+      probe,
+      draw: (mark) => chevron(mark, direction, "drawn"),
+      style: { color },
+      when: [{ if: ["disabled"], style: { color: disabled } }],
+    }),
+  );
+}
+
 /// A pop-up button: the push button's bezel, with room for the arrows after the title.
-export function popup(facts, kind = "drop-down-list") {
+export function popup(facts, kind = "drop-down-list", marks = { upArrow: "up", downArrow: "down" }) {
   const { regular, entries, id } = bezel(facts, kind);
   const end = (size) => {
     const cell = facts.cell(id(size));
@@ -80,11 +101,12 @@ export function popup(facts, kind = "drop-down-list") {
   return {
     source: "popup",
     plain: plain([...entries, ...ends.entries]),
-    open: [{ what: "The up and down arrows, a symbol AppKit draws, of which the table has no copy" }],
+    open: [DRAWN("The arrow")],
     root: {
       name: "bezel",
       source: "measured",
       style: {
+        position: "relative",
         alignItems: "center",
         color: "$controlText",
         background: "$buttonFill",
@@ -97,7 +119,7 @@ export function popup(facts, kind = "drop-down-list") {
         { if: ["pressed"], style: { background: "$buttonPressed" } },
         { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
       ],
-      parts: [text("content", "content"), text("label", "label")],
+      parts: [text("content", "content"), text("label", "label"), ...arrows(facts, kind, marks)],
     },
   };
 }
@@ -129,9 +151,7 @@ export function toggleButton(facts) {
 
 /// A pull-down button draws like a pop-up button with its menu's first item as title.
 export function pullDown(facts) {
-  const look = popup(facts, "menu-button");
-  look.open = [{ what: "The down arrow, a symbol AppKit draws, of which the table has no copy" }];
-  return look;
+  return popup(facts, "menu-button", { arrow: "down" });
 }
 
 /// A stepper: one bezel that holds both arrows.
@@ -145,12 +165,13 @@ export function stepper(facts) {
   return {
     source: "stepper",
     plain: plain(entries),
-    open: [{ what: "The up and down arrows, symbols AppKit draws, of which the table has no copy" }],
+    open: [DRAWN("The arrow")],
     root: {
       name: "bezel",
       source: "measured",
-      style: { background: "$buttonFill", ...regular },
+      style: { position: "relative", background: "$buttonFill", ...regular },
       when: [...entries, { if: ["disabled"], style: { background: "$buttonDisabled" } }],
+      parts: arrows(facts, "stepper", { upArrow: "up", downArrow: "down" }),
     },
   };
 }

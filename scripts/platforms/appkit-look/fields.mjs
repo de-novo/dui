@@ -1,6 +1,8 @@
 // Text fields and labels.
 import { round, sized } from "./facts.mjs";
 import { plain, text, without } from "./shared.mjs";
+import { DRAWN, markParts } from "./marks.mjs";
+import { magnifier } from "../shapes.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points
 /// from where the circle's box begins: r − √(r − ¼) = inset.
@@ -76,8 +78,18 @@ export function search(facts) {
   });
   look.source = "search";
   look.plain = plain([...start.entries, ...look.root.when.filter((entry) => entry.if[0]?.startsWith("size:"))]);
-  look.open = [...look.open, { what: "The magnifier and the clear button, symbols AppKit draws" }];
-  Object.assign(look.root.style, start.regular);
+  look.open = [...look.open, DRAWN("The magnifier")];
+  Object.assign(look.root.style, { position: "relative", ...start.regular });
+  look.root.parts = [
+    ...markParts(facts, {
+      name: "magnifier",
+      id,
+      probe: "magnifier",
+      draw: (mark) => magnifier(mark, "drawn"),
+      style: { color: facts.color("magnifier", id("regular"), "magnifier", "color") },
+    }),
+    ...look.root.parts,
+  ];
   look.root.when = [...look.root.when, ...start.entries];
   return look;
 }

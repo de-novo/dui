@@ -15,6 +15,13 @@ export class Facts {
     this.tokens = {};
     /// Token to the token that replaces it in an inactive window.
     this.inactive = {};
+    /// Shapes drawn from measured marks, by name.
+    this.glyphs = {};
+  }
+
+  glyph(name, shape) {
+    if (this.glyphs[name]) throw new Error(`two glyphs are called ${name}`);
+    this.glyphs[name] = shape;
   }
 
   case(id) {

@@ -22,11 +22,32 @@
     "stepper": "https://developer.apple.com/documentation/appkit/nsstepper",
     "search": "https://developer.apple.com/documentation/appkit/nssearchfield",
     "combo": "https://developer.apple.com/documentation/appkit/nscombobox",
+    "drawn": "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
     "box": "https://developer.apple.com/documentation/appkit/nsbox",
     "row": "https://developer.apple.com/documentation/appkit/nstablerowview",
     "window": "https://developer.apple.com/documentation/appkit/nswindow"
   },
   "colors": {
+    "arrow": {
+      "light": "#242424",
+      "dark": "#dfdfdf",
+      "source": "measured"
+    },
+    "arrowDisabled": {
+      "light": "#b6b6b6",
+      "dark": "#5c5c5c",
+      "source": "measured"
+    },
+    "arrowDisabledInactive": {
+      "light": "#7b7b7b",
+      "dark": "#9d9d9d",
+      "source": "measured"
+    },
+    "arrowInactive": {
+      "light": "#767676",
+      "dark": "#a2a2a2",
+      "source": "measured"
+    },
     "boxFill": {
       "light": "#f7f7f7",
       "dark": "#252525",
@@ -92,6 +113,26 @@
       "dark": "#484848",
       "source": "measured"
     },
+    "checkTick": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "checkTickDisabled": {
+      "light": "#c7e1fd",
+      "dark": "#8aa4c0",
+      "source": "measured"
+    },
+    "checkTickDisabledInactive": {
+      "light": "#afafaf",
+      "dark": "#626262",
+      "source": "measured"
+    },
+    "checkTickInactive": {
+      "light": "#212121",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
     "comboFill": {
       "light": "#ebebeb",
       "dark": "#303030",
@@ -136,6 +177,11 @@
       "light": "#000000d8",
       "dark": "#ffffffd8",
       "source": "colors"
+    },
+    "magnifier": {
+      "light": "#7f7f7f",
+      "dark": "#9a9a9a",
+      "source": "measured"
     },
     "onAccent": {
       "light": "#ffffff",
@@ -321,6 +367,218 @@
       "light": "#ffffff",
       "dark": "#1e1e1e",
       "source": "colors"
+    }
+  },
+  "glyphs": {
+    "check-mini": {
+      "viewBox": "0 0 7.5 7",
+      "d": "M0.78 3.77L2.95 6.22L6.72 0.74",
+      "source": "drawn",
+      "stroke": 1.55
+    },
+    "check-small": {
+      "viewBox": "0 0 9 8.5",
+      "d": "M0.91 4.66L3.5 7.59L8.09 1.03",
+      "source": "drawn",
+      "stroke": 1.83
+    },
+    "check-regular": {
+      "viewBox": "0 0 10 9.5",
+      "d": "M1.01 5.25L3.87 8.49L8.99 1.23",
+      "source": "drawn",
+      "stroke": 2.02
+    },
+    "check-large": {
+      "viewBox": "0 0 11.5 11.5",
+      "d": "M1.04 6.33L4.56 10.46L10.46 1.35",
+      "source": "drawn",
+      "stroke": 2.08
+    },
+    "check-extra-large": {
+      "viewBox": "0 0 11.5 11.5",
+      "d": "M1.04 6.33L4.56 10.46L10.46 1.35",
+      "source": "drawn",
+      "stroke": 2.08
+    },
+    "drop-down-list-upArrow-mini": {
+      "viewBox": "0 0 6 3.5",
+      "d": "M0.63 2.87L3.09 0.63L5.37 2.87",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "drop-down-list-upArrow-small": {
+      "viewBox": "0 0 6 3.5",
+      "d": "M0.63 2.87L3.09 0.63L5.37 2.87",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "drop-down-list-upArrow-regular": {
+      "viewBox": "0 0 7 4.5",
+      "d": "M0.69 3.81L3.66 0.69L6.31 3.81",
+      "source": "drawn",
+      "stroke": 1.39
+    },
+    "drop-down-list-upArrow-large": {
+      "viewBox": "0 0 9 5",
+      "d": "M0.88 4.12L4.62 0.88L8.12 4.12",
+      "source": "drawn",
+      "stroke": 1.76
+    },
+    "drop-down-list-upArrow-extra-large": {
+      "viewBox": "0 0 9 5",
+      "d": "M0.88 4.12L4.62 0.88L8.12 4.12",
+      "source": "drawn",
+      "stroke": 1.76
+    },
+    "drop-down-list-downArrow-mini": {
+      "viewBox": "0 0 6 3.5",
+      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "drop-down-list-downArrow-small": {
+      "viewBox": "0 0 6 3.5",
+      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "drop-down-list-downArrow-regular": {
+      "viewBox": "0 0 7 4",
+      "d": "M0.77 0.77L3.66 3.23L6.23 0.77",
+      "source": "drawn",
+      "stroke": 1.53
+    },
+    "drop-down-list-downArrow-large": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "source": "drawn",
+      "stroke": 1.64
+    },
+    "drop-down-list-downArrow-extra-large": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "source": "drawn",
+      "stroke": 1.64
+    },
+    "menu-button-arrow-mini": {
+      "viewBox": "0 0 6 3.5",
+      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "menu-button-arrow-small": {
+      "viewBox": "0 0 6 3.5",
+      "d": "M0.63 0.63L3.1 2.87L5.37 0.63",
+      "source": "drawn",
+      "stroke": 1.25
+    },
+    "menu-button-arrow-regular": {
+      "viewBox": "0 0 7 4",
+      "d": "M0.77 0.77L3.66 3.23L6.23 0.77",
+      "source": "drawn",
+      "stroke": 1.53
+    },
+    "menu-button-arrow-large": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "source": "drawn",
+      "stroke": 1.64
+    },
+    "menu-button-arrow-extra-large": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.82 0.82L4.63 4.68L8.18 0.82",
+      "source": "drawn",
+      "stroke": 1.64
+    },
+    "magnifier-mini": {
+      "viewBox": "0 0 8 8.5",
+      "d": "M3.51 0.18A3.17 3.17 0 1 1 3.51 6.52A3.17 3.17 0 1 1 3.51 0.18ZM5.58 5.75L7.66 8.16",
+      "source": "drawn",
+      "stroke": 0.69
+    },
+    "magnifier-small": {
+      "viewBox": "0 0 9.5 10",
+      "d": "M4.3 0.33A3.87 3.87 0 1 1 4.3 8.07A3.87 3.87 0 1 1 4.3 0.33ZM6.87 7.09L9.07 9.57",
+      "source": "drawn",
+      "stroke": 0.87
+    },
+    "magnifier-regular": {
+      "viewBox": "0 0 12.5 12.5",
+      "d": "M5.07 0.54A4.5 4.5 0 1 1 5.07 9.54A4.5 4.5 0 1 1 5.07 0.54ZM8.24 8.23L11.93 11.93",
+      "source": "drawn",
+      "stroke": 1.14
+    },
+    "magnifier-large": {
+      "viewBox": "0 0 12.5 12.5",
+      "d": "M5.07 0.55A4.49 4.49 0 1 1 5.07 9.53A4.49 4.49 0 1 1 5.07 0.55ZM8.24 8.22L11.92 11.92",
+      "source": "drawn",
+      "stroke": 1.17
+    },
+    "magnifier-extra-large": {
+      "viewBox": "0 0 12.5 12.5",
+      "d": "M5.07 0.58A4.46 4.46 0 1 1 5.07 9.5A4.46 4.46 0 1 1 5.07 0.58ZM8.22 8.2L11.89 11.89",
+      "source": "drawn",
+      "stroke": 1.21
+    },
+    "stepper-upArrow-mini": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.69 3.81L3.8 0.69L6.81 3.81",
+      "source": "drawn",
+      "stroke": 1.38
+    },
+    "stepper-upArrow-small": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.77 4.73L4.48 0.77L8.23 4.73",
+      "source": "drawn",
+      "stroke": 1.55
+    },
+    "stepper-upArrow-regular": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.89 5.61L5.71 0.89L10.61 5.61",
+      "source": "drawn",
+      "stroke": 1.77
+    },
+    "stepper-upArrow-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.89 5.61L5.71 0.89L10.61 5.61",
+      "source": "drawn",
+      "stroke": 1.78
+    },
+    "stepper-upArrow-extra-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M3.19 3.31L5.72 3.19L8.31 3.31",
+      "source": "drawn",
+      "stroke": 6.37
+    },
+    "stepper-downArrow-mini": {
+      "viewBox": "0 0 7.5 4.5",
+      "d": "M0.64 0.64L3.8 3.86L6.86 0.64",
+      "source": "drawn",
+      "stroke": 1.28
+    },
+    "stepper-downArrow-small": {
+      "viewBox": "0 0 9 5.5",
+      "d": "M0.77 0.77L4.47 4.73L8.23 0.77",
+      "source": "drawn",
+      "stroke": 1.55
+    },
+    "stepper-downArrow-regular": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.89 0.89L5.71 5.61L10.61 0.89",
+      "source": "drawn",
+      "stroke": 1.77
+    },
+    "stepper-downArrow-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.89 0.89L5.71 5.61L10.61 0.89",
+      "source": "drawn",
+      "stroke": 1.78
+    },
+    "stepper-downArrow-extra-large": {
+      "viewBox": "0 0 11.5 6.5",
+      "d": "M0.9 0.9L5.71 5.6L10.6 0.9",
+      "source": "drawn",
+      "stroke": 1.8
     }
   },
   "controls": {
@@ -597,7 +855,7 @@
           "if": [
             "checked"
           ],
-          "what": "The check mark, a symbol AppKit draws, of which the table has no copy"
+          "what": "The check is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
       "root": {
@@ -660,6 +918,7 @@
             "name": "box",
             "source": "measured",
             "style": {
+              "position": "relative",
               "alignItems": "center",
               "justifyContent": "center",
               "background": "$checkFill",
@@ -724,6 +983,23 @@
               },
               {
                 "if": [
+                  "mixed"
+                ],
+                "style": {
+                  "background": "$checkOn"
+                }
+              },
+              {
+                "if": [
+                  "mixed",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$checkOnInactive"
+                }
+              },
+              {
+                "if": [
                   "pressed"
                 ],
                 "style": {
@@ -759,6 +1035,231 @@
               }
             ],
             "parts": [
+              {
+                "name": "check",
+                "source": "measured",
+                "only": [
+                  "checked",
+                  "!mixed",
+                  "size:mini"
+                ],
+                "glyph": "check-mini",
+                "style": {
+                  "position": "absolute",
+                  "left": 2.5,
+                  "top": 2.5,
+                  "width": 7.5,
+                  "height": 7,
+                  "color": "$checkTick"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "check",
+                "source": "measured",
+                "only": [
+                  "checked",
+                  "!mixed",
+                  "size:small"
+                ],
+                "glyph": "check-small",
+                "style": {
+                  "position": "absolute",
+                  "left": 2.5,
+                  "top": 3,
+                  "width": 9,
+                  "height": 8.5,
+                  "color": "$checkTick"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "check",
+                "source": "measured",
+                "only": [
+                  "checked",
+                  "!mixed",
+                  "!size:mini|small|large|extra-large"
+                ],
+                "glyph": "check-regular",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 3.5,
+                  "width": 10,
+                  "height": 9.5,
+                  "color": "$checkTick"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "check",
+                "source": "measured",
+                "only": [
+                  "checked",
+                  "!mixed",
+                  "size:large"
+                ],
+                "glyph": "check-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 3.5,
+                  "width": 11.5,
+                  "height": 11.5,
+                  "color": "$checkTick"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabledInactive"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "check",
+                "source": "measured",
+                "only": [
+                  "checked",
+                  "!mixed",
+                  "size:extra-large"
+                ],
+                "glyph": "check-extra-large",
+                "style": {
+                  "position": "absolute",
+                  "left": 3,
+                  "top": 3.5,
+                  "width": 11.5,
+                  "height": 11.5,
+                  "color": "$checkTick"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickInactive"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabled"
+                    }
+                  },
+                  {
+                    "if": [
+                      "disabled",
+                      "inactive"
+                    ],
+                    "style": {
+                      "color": "$checkTickDisabledInactive"
+                    }
+                  }
+                ]
+              },
               {
                 "name": "dash",
                 "source": "measured",
@@ -831,13 +1332,14 @@
       ],
       "open": [
         {
-          "what": "The up and down arrows, a symbol AppKit draws, of which the table has no copy"
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
       "root": {
         "name": "bezel",
         "source": "measured",
         "style": {
+          "position": "relative",
           "alignItems": "center",
           "color": "$controlText",
           "background": "$buttonFill",
@@ -954,6 +1456,436 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          },
+          {
+            "name": "drop-down-list-upArrow",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "drop-down-list-upArrow-mini",
+            "style": {
+              "position": "absolute",
+              "left": 49.5,
+              "top": 3.5,
+              "width": 6,
+              "height": 3.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-upArrow",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "drop-down-list-upArrow-small",
+            "style": {
+              "position": "absolute",
+              "left": 60.5,
+              "top": 5.5,
+              "width": 6,
+              "height": 3.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-upArrow",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "drop-down-list-upArrow-regular",
+            "style": {
+              "position": "absolute",
+              "left": 71.5,
+              "top": 7,
+              "width": 7,
+              "height": 4.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-upArrow",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "drop-down-list-upArrow-large",
+            "style": {
+              "position": "absolute",
+              "left": 77,
+              "top": 8,
+              "width": 9,
+              "height": 5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-upArrow",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "drop-down-list-upArrow-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 88,
+              "top": 12,
+              "width": 9,
+              "height": 5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-downArrow",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "drop-down-list-downArrow-mini",
+            "style": {
+              "position": "absolute",
+              "left": 49.5,
+              "top": 9,
+              "width": 6,
+              "height": 3.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-downArrow",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "drop-down-list-downArrow-small",
+            "style": {
+              "position": "absolute",
+              "left": 60.5,
+              "top": 11,
+              "width": 6,
+              "height": 3.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-downArrow",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "drop-down-list-downArrow-regular",
+            "style": {
+              "position": "absolute",
+              "left": 71.5,
+              "top": 13.5,
+              "width": 7,
+              "height": 4,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-downArrow",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "drop-down-list-downArrow-large",
+            "style": {
+              "position": "absolute",
+              "left": 77,
+              "top": 15.5,
+              "width": 9,
+              "height": 5.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "drop-down-list-downArrow",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "drop-down-list-downArrow-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 88,
+              "top": 19.5,
+              "width": 9,
+              "height": 5.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
           }
         ]
       }
@@ -982,12 +1914,21 @@
             "source": "measured",
             "style": {
               "direction": "column",
+              "grow": 1,
               "background": "$boxFill",
               "borderRadius": 12.26,
               "padding": 5,
               "minHeight": 68
             },
-            "slot": "content"
+            "parts": [
+              {
+                "name": "content",
+                "style": {
+                  "direction": "column"
+                },
+                "slot": "content"
+              }
+            ]
           }
         ]
       }
@@ -997,6 +1938,7 @@
       "root": {
         "name": "row",
         "style": {
+          "position": "relative",
           "alignItems": "center",
           "width": "fill",
           "minHeight": 24,
@@ -1008,7 +1950,7 @@
               "selected"
             ],
             "style": {
-              "background": "$selectedContent"
+              "color": "$onAccent"
             }
           },
           {
@@ -1017,15 +1959,42 @@
               "inactive"
             ],
             "style": {
-              "background": "$unemphasizedSelectedContent"
+              "color": "$label"
             }
           }
         ],
         "parts": [
           {
+            "name": "selection",
+            "source": "measured",
+            "only": [
+              "selected"
+            ],
+            "style": {
+              "position": "absolute",
+              "top": 0,
+              "height": 24,
+              "left": 10,
+              "right": 10,
+              "background": "$selectedContent",
+              "borderRadius": 5.16
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$unemphasizedSelectedContent"
+                }
+              }
+            ]
+          },
+          {
             "name": "content",
             "style": {
-              "whiteSpace": "nowrap"
+              "whiteSpace": "nowrap",
+              "position": "relative"
             },
             "slot": "content"
           }
@@ -1039,13 +2008,14 @@
       ],
       "open": [
         {
-          "what": "The down arrow, a symbol AppKit draws, of which the table has no copy"
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
       "root": {
         "name": "bezel",
         "source": "measured",
         "style": {
+          "position": "relative",
           "alignItems": "center",
           "color": "$controlText",
           "background": "$buttonFill",
@@ -1162,6 +2132,221 @@
               "whiteSpace": "nowrap"
             },
             "slot": "label"
+          },
+          {
+            "name": "menu-button-arrow",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "menu-button-arrow-mini",
+            "style": {
+              "position": "absolute",
+              "left": 43.5,
+              "top": 6.5,
+              "width": 6,
+              "height": 3.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "menu-button-arrow",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "menu-button-arrow-small",
+            "style": {
+              "position": "absolute",
+              "left": 54.5,
+              "top": 8.5,
+              "width": 6,
+              "height": 3.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "menu-button-arrow",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "menu-button-arrow-regular",
+            "style": {
+              "position": "absolute",
+              "left": 65,
+              "top": 10.5,
+              "width": 7,
+              "height": 4,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "menu-button-arrow",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "menu-button-arrow-large",
+            "style": {
+              "position": "absolute",
+              "left": 70,
+              "top": 11.5,
+              "width": 9,
+              "height": 5.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "menu-button-arrow",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "menu-button-arrow-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 81,
+              "top": 15.5,
+              "width": 9,
+              "height": 5.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
           }
         ]
       }
@@ -1527,6 +2712,7 @@
             "name": "box",
             "source": "measured",
             "style": {
+              "position": "relative",
               "alignItems": "center",
               "justifyContent": "center",
               "background": "$radioFill",
@@ -1680,7 +2866,7 @@
           "what": "The focus ring and the text cursor"
         },
         {
-          "what": "The magnifier and the clear button, symbols AppKit draws"
+          "what": "The magnifier is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
       "root": {
@@ -1696,6 +2882,7 @@
           "height": 24,
           "paddingX": 22,
           "fontSize": 13,
+          "position": "relative",
           "paddingStart": 22
         },
         "when": [
@@ -1783,6 +2970,91 @@
           }
         ],
         "parts": [
+          {
+            "name": "magnifier",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "magnifier-mini",
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "top": 3.5,
+              "width": 8,
+              "height": 8.5,
+              "color": "$magnifier"
+            },
+            "when": []
+          },
+          {
+            "name": "magnifier",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "magnifier-small",
+            "style": {
+              "position": "absolute",
+              "left": 5,
+              "top": 5,
+              "width": 9.5,
+              "height": 10,
+              "color": "$magnifier"
+            },
+            "when": []
+          },
+          {
+            "name": "magnifier",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "magnifier-regular",
+            "style": {
+              "position": "absolute",
+              "left": 7.5,
+              "top": 6,
+              "width": 12.5,
+              "height": 12.5,
+              "color": "$magnifier"
+            },
+            "when": []
+          },
+          {
+            "name": "magnifier",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "magnifier-large",
+            "style": {
+              "position": "absolute",
+              "left": 9.5,
+              "top": 8,
+              "width": 12.5,
+              "height": 12.5,
+              "color": "$magnifier"
+            },
+            "when": []
+          },
+          {
+            "name": "magnifier",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "magnifier-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 11.5,
+              "top": 12,
+              "width": 12.5,
+              "height": 12.5,
+              "color": "$magnifier"
+            },
+            "when": []
+          },
           {
             "name": "text",
             "style": {
@@ -2048,13 +3320,14 @@
       ],
       "open": [
         {
-          "what": "The up and down arrows, symbols AppKit draws, of which the table has no copy"
+          "what": "The arrow is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
         }
       ],
       "root": {
         "name": "bezel",
         "source": "measured",
         "style": {
+          "position": "relative",
           "background": "$buttonFill",
           "width": 20,
           "height": 26,
@@ -2108,6 +3381,438 @@
             "style": {
               "background": "$buttonDisabled"
             }
+          }
+        ],
+        "parts": [
+          {
+            "name": "stepper-upArrow",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "stepper-upArrow-mini",
+            "style": {
+              "position": "absolute",
+              "left": 2.5,
+              "top": 3,
+              "width": 7.5,
+              "height": 4.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-upArrow",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "stepper-upArrow-small",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "top": 3,
+              "width": 9,
+              "height": 5.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-upArrow",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "stepper-upArrow-regular",
+            "style": {
+              "position": "absolute",
+              "left": 4.5,
+              "top": 3.5,
+              "width": 11.5,
+              "height": 6.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-upArrow",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "stepper-upArrow-large",
+            "style": {
+              "position": "absolute",
+              "left": 6,
+              "top": 4.5,
+              "width": 11.5,
+              "height": 6.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-upArrow",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "stepper-upArrow-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 9.5,
+              "top": 6.5,
+              "width": 11.5,
+              "height": 6.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-downArrow",
+            "source": "measured",
+            "only": [
+              "size:mini"
+            ],
+            "glyph": "stepper-downArrow-mini",
+            "style": {
+              "position": "absolute",
+              "left": 2.5,
+              "top": 13,
+              "width": 7.5,
+              "height": 4.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-downArrow",
+            "source": "measured",
+            "only": [
+              "size:small"
+            ],
+            "glyph": "stepper-downArrow-small",
+            "style": {
+              "position": "absolute",
+              "left": 4,
+              "top": 14,
+              "width": 9,
+              "height": 5.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-downArrow",
+            "source": "measured",
+            "only": [
+              "!size:mini|small|large|extra-large"
+            ],
+            "glyph": "stepper-downArrow-regular",
+            "style": {
+              "position": "absolute",
+              "left": 4.5,
+              "top": 16.5,
+              "width": 11.5,
+              "height": 6.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-downArrow",
+            "source": "measured",
+            "only": [
+              "size:large"
+            ],
+            "glyph": "stepper-downArrow-large",
+            "style": {
+              "position": "absolute",
+              "left": 6,
+              "top": 19.5,
+              "width": 11.5,
+              "height": 6.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
+          },
+          {
+            "name": "stepper-downArrow",
+            "source": "measured",
+            "only": [
+              "size:extra-large"
+            ],
+            "glyph": "stepper-downArrow-extra-large",
+            "style": {
+              "position": "absolute",
+              "left": 9.5,
+              "top": 25.5,
+              "width": 11.5,
+              "height": 6.5,
+              "color": "$arrow"
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowInactive"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "color": "$arrowDisabled"
+                }
+              },
+              {
+                "if": [
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$arrowDisabledInactive"
+                }
+              }
+            ]
           }
         ]
       }

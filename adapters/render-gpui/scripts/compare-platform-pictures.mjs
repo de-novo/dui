@@ -12,7 +12,12 @@
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
 // the rect where the toolkit puts the title count apart, as text: the two sides rasterize
 // glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
-// near with at most --near percent (2) of the control's area, and different otherwise.
+// near with at most --near percent (2) of the control's area, and different otherwise. A case
+// whose host picture has a capture limit is reported as limited, with the reason.
+// The color limit hides an edge fainter than it, such as a field's border. So every color
+// the host measured at a point and that differs from the window by less than the limit is
+// checked apart: our picture must have it at that point within 3. A point where the host's
+// own 1x picture does not show the measured color is not checked.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -70,6 +75,11 @@ function model(id, one, scene, width, height) {
   }
   if (Object.keys(slots).length) control.slots = slots;
   const element = { kind: "element", id: "control", tag: "Control", location, control };
+  // A side that is not the control's own intrinsic size is one the host set, as an app does.
+  const { frame, intrinsicContentSize: intrinsic = {}, alignmentRectInsets: inset = {} } = one.geometry;
+  const own = (side, a, b) => intrinsic[side] !== undefined && Math.ceil(intrinsic[side] + (inset[a] ?? 0) + (inset[b] ?? 0)) === frame[side];
+  const sides = [["width", "left", "right"], ["height", "top", "bottom"]].filter(([side, a, b]) => !own(side, a, b));
+  if (sides.length) element.style = sides.map(([side]) => declare(side, px(frame[side])));
   if (children.length) element.children = children;
   const background = measured.colors[host.windowColor][dark ? "dark" : "light"];
   const root = {
@@ -78,6 +88,7 @@ function model(id, one, scene, width, height) {
     tag: "div",
     location,
     style: [
+      declare("boxSizing", { kind: "keyword", value: "border-box" }),
       declare("width", px(width)),
       declare("height", px(height)),
       declare("background", { kind: "color", value: background }),
@@ -106,6 +117,29 @@ function textRect(one) {
   return { left, top, right: Math.ceil(left + title.width) + 2, bottom: Math.ceil(top + title.height) + 2 };
 }
 
+const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const spread = (a, b) => Math.max(...a.map((value, at) => Math.abs(value - b[at])));
+const at = (picture, x, y) => {
+  const offset = (y * picture.width + x) * picture.channels;
+  return [0, 1, 2].map((channel) => picture.pixels[offset + channel]);
+};
+
+/// The faint colors of one case and scene that our picture lacks, of those checked.
+function faintEdges(job, dui, platform, limit) {
+  const measuredHere = job.case.scenes[job.scene]?.measured ?? {};
+  const window = rgb(measured.colors[host.windowColor][job.scene.startsWith("dark") ? "dark" : "light"]);
+  const found = { checked: 0, missing: [] };
+  for (const [name, point] of Object.entries(job.case.points ?? {})) {
+    const value = measuredHere[name];
+    if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
+    const [x, y] = [Math.floor(host.margin + point.x), Math.floor(host.margin + point.y)];
+    if (spread(at(platform, x, y), rgb(value)) > 3) continue;
+    found.checked += 1;
+    if (spread(at(dui, x, y), rgb(value)) > 3) found.missing.push(name);
+  }
+  return found;
+}
+
 function compare(job, limit) {
   const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
   if (report.error) return { pixels: -1, text: 0, error: report.error };
@@ -120,7 +154,8 @@ function compare(job, limit) {
     if (rect && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) text += 1;
     else pixels += 1;
   });
-  return { pixels, text, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+  const faint = faintEdges(job, dui, platform, limit);
+  return { pixels, text, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
 }
 
 const filters = option("--filter")?.split(",").filter(Boolean);
@@ -153,17 +188,22 @@ const rows = jobs.map((job) => {
   const open = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0].control.open ?? [];
   const found = compare(job, limit);
   const frame = job.case.geometry.frame;
-  const verdict = found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";
+  const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";
   return { id: job.id, scene: job.scene, kind: job.case.kind, verdict, ...found, open, captureLimit: job.case.captureLimit };
 });
 const kinds = {};
 for (const row of rows) {
-  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, error: 0, text: 0 });
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, limited: 0, error: 0, text: 0, faint: 0, faintMissing: 0 });
   entry[row.verdict] += 1;
   entry.text += row.text > 0 ? 1 : 0;
+  entry.faint += row.faint?.checked ?? 0;
+  entry.faintMissing += row.faint?.missing.length ?? 0;
 }
-for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b)))
-  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${count.error ? `, ${count.error} errors` : ""}; text differs in ${count.text}`);
+for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
+  const more = [count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}`);
+}
 const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
 console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
 const json = option("--json");

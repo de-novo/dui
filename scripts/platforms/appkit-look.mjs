@@ -31,6 +31,7 @@ export const SOURCES = {
   stepper: `${DOCS}nsstepper`,
   search: `${DOCS}nssearchfield`,
   combo: `${DOCS}nscombobox`,
+  drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
   box: `${DOCS}nsbox`,
   row: `${DOCS}nstablerowview`,
   window: `${DOCS}nswindow`,
@@ -73,6 +74,7 @@ export function table(measured) {
     base: { fontFamily: "system-ui", fontSize: font.regular, fontWeight: 400 },
     sources: SOURCES,
     colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
+    glyphs: facts.glyphs,
     controls,
   };
 }
