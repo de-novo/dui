@@ -120,7 +120,18 @@ func measure(_ probes: [String: Probe], in rep: NSBitmapImageRep, scale: CGFloat
       facts[name] = edgeStart(rep, scale: scale, y: y, x: x, at: at)
     case .corner(let fill, let column):
       facts[name] = corner(rep, scale: scale, fill: fill, column: column)
+    case .mark(let rect, let background):
+      facts[name] = mark(rep, scale: scale, in: rect, on: background ?? (rect.minX, rect.minY))
     }
+  }
+  return facts
+}
+
+/// Where each color probe reads, so that another picture can be read at the same place.
+func points(_ probes: [String: Probe]) -> Facts {
+  var facts: Facts = [:]
+  for (name, probe) in probes {
+    if case .color(let x, let y) = probe { facts[name] = ["x": number(x), "y": number(y)] }
   }
   return facts
 }

@@ -42,6 +42,9 @@ enum Probe {
   /// The left edge is found along the fill's row, the top edge along `column`, which lies
   /// right of the corner.
   case corner(fill: (CGFloat, CGFloat), column: CGFloat)
+  /// A mark drawn in one ink inside a rect, such as a check or a chevron, on the color at
+  /// `background`, or at the rect's top left without one.
+  case mark(NSRect, background: (CGFloat, CGFloat)?)
 }
 
 let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]

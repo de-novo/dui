@@ -5,18 +5,26 @@ import AppKit
 /// The probes of a kind of control.
 func probes(for kind: String) -> (NSView) -> [String: Probe] {
   switch kind {
-  case "button", "toggle-button", "drop-down-list", "menu-button", "split-button":
-    return bezel
+  case "button", "toggle-button", "split-button": return bezel
+  case "drop-down-list", "menu-button": return popUp
   case "checkbox", "radio-button": return choice
   case "switch": return toggle
   case "slider": return slider
   case "progress-bar": return bar
-  case "text-field", "password-field", "search-field", "autocomplete-field": return field
+  case "search-field": return { view in field(view).merging(magnifier(view)) { $1 } }
+  case "text-field", "password-field", "autocomplete-field": return field
   case "segmented-control": return segments
-  case "stepper": return bezel
+  case "stepper": return { view in bezel(view).merging(arrows(view, from: 2)) { $1 } }
   case "group-box": return box
   case "progress-ring": return ring
-  case "list-row": return { view in ["fill": .color(view.frame.width / 2, 2)] }
+  case "list-row":
+    return { view in
+      let (x, y) = (view.frame.width / 2, view.frame.height / 2)
+      return [
+        "fill": .color(x, 2), "selection": .extent(x, y),
+        "corner": .corner(fill: (x, y), column: x),
+      ]
+    }
   case "divider": return { view in ["line": .extent(view.frame.width / 2, 2)] }
   default: return { _ in [:] }
   }
@@ -40,7 +48,35 @@ func choice(_ view: NSView) -> [String: Probe] {
     "fill": .color(box.minX + 2.5, box.midY),
     "corner": .corner(fill: (box.midX, box.midY), column: box.midX),
     "mark": .extent(box.midX, box.midY),
+    "check": .mark(box.insetBy(dx: 2, dy: 2), background: nil),
   ]
+}
+
+/// A pop-up or pull-down button: its bezel, and the arrows right of the title. A pop-up
+/// shows one chevron up and one down, a pull-down one chevron down.
+func popUp(_ view: NSView) -> [String: Probe] {
+  guard let title = (view as? NSControl)?.cell?.titleRect(forBounds: view.bounds) else { return [:] }
+  return bezel(view).merging(arrows(view, from: title.maxX + 1)) { $1 }
+}
+
+/// The ink right of `x`, inside the bezel's height, as a whole and in its upper and lower
+/// halves.
+func arrows(_ view: NSView, from x: CGFloat) -> [String: Probe] {
+  let size = view.frame.size
+  let area = NSRect(x: x, y: 2, width: size.width - x - 2, height: size.height - 4)
+  let (upper, lower) = area.divided(atDistance: area.height / 2, from: .minYEdge)
+  return [
+    "arrow": .mark(area, background: nil), "upArrow": .mark(upper, background: nil),
+    "downArrow": .mark(lower, background: nil),
+  ]
+}
+
+/// The magnifier of a search field, left of where its text starts.
+func magnifier(_ view: NSView) -> [String: Probe] {
+  guard let title = (view as? NSControl)?.cell?.titleRect(forBounds: view.bounds) else { return [:] }
+  let size = view.frame.size
+  return ["magnifier": .mark(
+      NSRect(x: 2, y: 2, width: title.minX - 3, height: size.height - 4), background: nil)]
 }
 
 /// The track at both ends and the knob, which sits at the end the state gives.

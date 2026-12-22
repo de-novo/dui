@@ -54,6 +54,9 @@ func host(_ view: NSView, in scene: Scene, size: (NSView) -> NSSize) -> Offscree
 /// The window's content on the window background, `scale` pixels per point.
 func picture(of window: NSWindow, scale: CGFloat) -> NSBitmapImageRep {
   let content = window.contentView!
+  // A view that has not drawn yet, such as a table row, draws nothing into the first capture.
+  content.layoutSubtreeIfNeeded()
+  window.displayIfNeeded()
   let rep = NSBitmapImageRep(
     bitmapDataPlanes: nil, pixelsWide: Int((content.bounds.width * scale).rounded()),
     pixelsHigh: Int((content.bounds.height * scale).rounded()), bitsPerSample: 8,

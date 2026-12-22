@@ -97,7 +97,9 @@ func cssWeight(_ trait: CGFloat) -> Int {
 func texts(_ view: NSView) -> Facts {
   var texts: Facts = [:]
   if let popUp = view as? NSPopUpButton {
-    if let title = popUp.titleOfSelectedItem, !title.isEmpty { texts["title"] = title }
+    // A pull-down button shows its first item as its title.
+    let title = popUp.pullsDown ? popUp.itemTitle(at: 0) : popUp.titleOfSelectedItem
+    if let title, !title.isEmpty { texts["title"] = title }
   } else if let button = view as? NSButton, !button.title.isEmpty {
     texts["title"] = button.title
   }
@@ -107,7 +109,9 @@ func texts(_ view: NSView) -> Facts {
       texts["placeholder"] = placeholder
     }
   }
-  if let box = view as? NSBox, box.titlePosition != .noTitle, !box.title.isEmpty {
+  if let box = view as? NSBox, box.boxType != .separator, box.titlePosition != .noTitle,
+    !box.title.isEmpty
+  {
     texts["title"] = box.title
   }
   // A view that is no control, such as a table row, shows the labels inside it; the title of
