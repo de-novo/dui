@@ -44,6 +44,7 @@ pub(crate) mod content_limits;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
+pub(crate) mod drawing;
 pub(crate) mod font_values;
 mod gap_rule;
 mod generic_family;
@@ -110,6 +111,24 @@ fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
         families.push(GENERIC_SANS_FAMILY.to_owned());
     }
     families
+}
+
+/// A family list as installed names for SVG text, the way the box painter's text reads it.
+fn svg_font_family(stack: &str) -> String {
+    shared_family_names(stack, true)
+        .iter()
+        .map(|name| format!("'{}'", name.replace('\'', "")))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The installed family a generic family name (or, for `""`, the browser's standard font)
+/// is drawn in, as the box painter's text draws it.
+pub(crate) fn generic_family(name: &str) -> String {
+    shared_family_names(name, true)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| GENERIC_SANS_FAMILY.to_owned())
 }
 
 #[cfg(target_family = "wasm")]
@@ -903,6 +922,9 @@ fn paint_node(node: &Value) -> Value {
 /// Whether the node shows an image instead of its children: an image element, or a node of
 /// another platform with the role of an image and a source.
 fn is_image(node: &Value) -> bool {
+    if drawing::has_drawing(node) {
+        return true;
+    }
     match node.get("tag").and_then(Value::as_str) {
         Some("svg" | "img") => true,
         Some(_) | None => {
@@ -2531,7 +2553,7 @@ impl SharedPaintContext {
         env: &RenderEnv,
         (columns, rows, unit): (u32, u32, f32),
         content: (f32, f32),
-        color: Option<u32>,
+        (color, family): (Option<u32>, Option<String>),
         opacity: f32,
     ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
@@ -2549,7 +2571,7 @@ impl SharedPaintContext {
             return image.clone();
         }
         let root_box = Some((f64::from(content.0), f64::from(content.1)));
-        let loaded = serialized_inline_svg_in_box(node, color, env, root_box)
+        let loaded = serialized_inline_svg_in_box(node, color, env, (root_box, family))
             .ok()
             .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -2648,7 +2670,13 @@ fn paint_image_node(
     if area.is_empty() {
         return;
     }
-    let (image, draw) = if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
+    let (image, draw) = if drawing::has_drawing(model_node) {
+        let Some(found) = drawing::image(painter, model_node, values, (area, opacity), window)
+        else {
+            return;
+        };
+        found
+    } else if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
         // A browser puts the drawing on whole device pixels and scales it to them.
         let device = window.scale_factor();
         let snapped = if crate::transform::active() {
@@ -2673,7 +2701,10 @@ fn paint_image_node(
                 f32::from(area.size.width) / painter.scale,
                 f32::from(area.size.height) / painter.scale,
             ),
-            color_value(values, "color"),
+            (
+                color_value(values, "color"),
+                keyword(values, "fontFamily").map(svg_font_family),
+            ),
             opacity,
         ) else {
             return;
@@ -4358,6 +4389,29 @@ mod tests {
         );
         assert_eq!(shared_family_names("", true), ["Times New Roman"]);
         assert_eq!(shared_family_names("serif", true), ["Times New Roman"]);
+    }
+
+    /// SVG text in Chrome inherits the page's family: `Arial` text in an inline SVG measured
+    /// 80.06px wide where the standard Times measured 77.23px.
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn svg_text_takes_the_families_of_the_page() {
+        assert_eq!(svg_font_family("Arial"), "'Arial', 'Times New Roman'");
+        assert_eq!(generic_family("sans-serif"), "Arial");
+        assert_eq!(generic_family(""), "Times New Roman");
+        let node = serde_json::json!({"kind": "element", "id": "s", "tag": "svg",
+            "props": {}, "style": [], "children": [], "location": {}});
+        let svg = serialized_inline_svg_in_box(
+            &node,
+            None,
+            &RenderEnv::default(),
+            (None, Some(svg_font_family("Arial"))),
+        )
+        .expect("serialize");
+        assert!(
+            svg.contains(r#"font-family="'Arial', 'Times New Roman'""#),
+            "{svg}"
+        );
     }
 
     #[test]

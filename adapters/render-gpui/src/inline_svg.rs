@@ -24,6 +24,8 @@ pub(crate) struct SvgWalk {
     pub root_box: Option<(f64, f64)>,
     /// What `use` elements take from the elements they instantiate.
     pub instances: dui_layout::SvgInstances,
+    /// The font families the outermost drawing inherits from the page, as installed names.
+    pub root_font_family: Option<String>,
 }
 
 /// Where an element sits in its drawing.
@@ -1160,7 +1162,7 @@ mod tests {
             &node,
             None,
             &crate::RenderEnv::default(),
-            Some((32.0, 16.0)),
+            (Some((32.0, 16.0)), None),
         )
         .expect("serialize");
         let tree = usvg::Tree::from_str(&svg, &crate::svg_options(&svg)).expect("parse");

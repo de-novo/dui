@@ -5,6 +5,7 @@
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
 pub(crate) mod build_evidence;
+mod canvas_drawing;
 mod dialog;
 mod remote_fonts;
 mod runtime_fonts;
@@ -2331,6 +2332,7 @@ fn convert_node(
             let element_id = *next_id;
             let provenance = node.get("provenance").and_then(Value::as_object);
             let mut props = Map::new();
+            let mut drawing = None;
             if let Some(xpath) = node.get("xpath").and_then(Value::as_str) {
                 props.insert(
                     "data-dui-execution-xpath".into(),
@@ -2423,6 +2425,9 @@ fn convert_node(
                         && let Some(frame) = canvas.and_then(|entry| entry.get("frame"))
                     {
                         props.insert("data-dui-canvas-frame".into(), literal(frame.clone()));
+                        drawing = canvas_drawing::drawing(frame)
+                            .ok()
+                            .and_then(|drawing| serde_json::to_value(drawing).ok());
                     } else {
                         props.insert(
                             "data-dui-canvas-reason".into(),
@@ -2601,7 +2606,7 @@ fn convert_node(
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
-            Some(json!({
+            let mut element = json!({
                 "kind":"element",
                 "id":format!("runtime-dom@{element_id}"),
                 "tag":node.get("tag").and_then(Value::as_str).unwrap_or("div"),
@@ -2610,7 +2615,11 @@ fn convert_node(
                 "classEvidence":json!(null),
                 "children":children,
                 "location":location_for(provenance, project, model_files),
-            }))
+            });
+            if let (Some(drawing), Some(fields)) = (drawing, element.as_object_mut()) {
+                fields.insert("drawing".into(), drawing);
+            }
+            Some(element)
         }
         _ => None,
     }

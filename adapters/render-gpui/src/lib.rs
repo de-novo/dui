@@ -3901,6 +3901,14 @@ fn serialize_svg_node(
     out.push_str(tag);
     if depth == 0 {
         out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+        // SVG text inherits the page's font family (SVG 2 §11.2).
+        if let Some(family) = walk.root_font_family.as_deref()
+            && !attrs.contains_key("font-family")
+        {
+            out.push_str(" font-family=\"");
+            out.push_str(&xml_escape(family));
+            out.push('"');
+        }
     }
     for (attr, text) in attrs {
         if matches!(
@@ -3989,15 +3997,16 @@ fn serialized_inline_svg(
     color: Option<u32>,
     env: &RenderEnv,
 ) -> Result<String, String> {
-    serialized_inline_svg_in_box(node, color, env, None)
+    serialized_inline_svg_in_box(node, color, env, (None, None))
 }
 
-/// The drawing serialized for a laid-out content box of `root_box` CSS pixels.
+/// The drawing serialized for a laid-out content box of `root_box` CSS pixels, inheriting
+/// the installed font families `root_font_family` from the page.
 fn serialized_inline_svg_in_box(
     node: &Value,
     color: Option<u32>,
     env: &RenderEnv,
-    root_box: Option<(f64, f64)>,
+    (root_box, root_font_family): (Option<(f64, f64)>, Option<String>),
 ) -> Result<String, String> {
     let mut out = String::new();
     serialize_svg_with(
@@ -4007,6 +4016,7 @@ fn serialized_inline_svg_in_box(
         color,
         &mut inline_svg::SvgWalk {
             root_box,
+            root_font_family,
             ..inline_svg::SvgWalk::default()
         },
     )?;
@@ -4108,12 +4118,14 @@ fn svg_options(svg: &str) -> usvg::Options<'static> {
                 // the glyphs of scripts the bundled fonts lack.
                 #[cfg(not(target_family = "wasm"))]
                 db.load_system_fonts();
-                db.set_serif_family("Roboto");
-                db.set_sans_serif_family("Roboto");
+                // Generic families name the fonts the box painter's text uses for them.
+                db.set_serif_family(shared::generic_family("serif"));
+                db.set_sans_serif_family(shared::generic_family("sans-serif"));
+                db.set_monospace_family(shared::generic_family("monospace"));
                 std::sync::Arc::new(db)
             })
             .clone();
-        options.font_family = "Roboto".into();
+        options.font_family = shared::generic_family("");
     }
     options
 }
@@ -4788,6 +4800,9 @@ fn collect_report_node(
         let computed = compute_style_in(node, parent_values, tokens, env, units);
         if shared && let Some(item) = shared::content_limits::issue(node) {
             report.push(item);
+        }
+        for (name, reason) in shared::drawing::issues(node) {
+            report.push(issue("drawing", &name, reason, true));
         }
         for item in &computed.issues {
             if shared && shared::font_values::layout_resolves(node, &item.property) {

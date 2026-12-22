@@ -2786,6 +2786,7 @@ struct ElementInput<'a> {
     unmodeled_style: &'a [sm::UnmodeledStyle],
     children: &'a [sm::Node],
     shadow_root: Option<&'a sm::ShadowRoot>,
+    drawing: Option<&'a sm::Drawing>,
     location: &'a sm::Location,
 }
 
@@ -6722,6 +6723,7 @@ impl<'a> Expander<'a> {
                 unmodeled_style: &[],
                 children: &children,
                 shadow_root: None,
+                drawing: None,
                 location: &runtime_location(scope),
             },
             scope,
@@ -7602,6 +7604,7 @@ impl<'a> Expander<'a> {
             unmodeled_style,
             children,
             shadow_root,
+            drawing,
             location,
         } = input;
         if Self::is_route_outlet_element(role, children)
@@ -7723,7 +7726,7 @@ impl<'a> Expander<'a> {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
-            drawing: None,
+            drawing: drawing.cloned().map(Box::new),
             children: expanded_children,
             shadow_root: expanded_shadow_root,
             location: location.clone(),
@@ -7821,6 +7824,7 @@ impl<'a> Expander<'a> {
                     unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
                     shadow_root: element.shadow_root.as_deref(),
+                    drawing: element.drawing.as_deref(),
                     location: &element.location,
                 },
                 scope,
@@ -8137,6 +8141,7 @@ impl<'a> Expander<'a> {
                         unmodeled_style: &[],
                         children: &create.children,
                         shadow_root: None,
+                        drawing: None,
                         location: &create.location,
                     },
                     scope,

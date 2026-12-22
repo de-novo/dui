@@ -765,6 +765,11 @@ impl StyleIndex {
     /// serialized from literal attributes, or an `<img>` whose `src` is a `data:` URL.
     /// Anything unproven is reported, never guessed.
     fn replaced(&mut self, element: &sm::Element, color: u32) -> Option<Replaced> {
+        if element.drawing.is_some() {
+            // The viewer's GPUI painter draws drawings; this card does not yet.
+            self.gap("drawing not painted in the model card".to_owned());
+            return None;
+        }
         match element.tag.as_str() {
             "svg" => match serialize_svg(element, color, self.viewport_width) {
                 Ok((markup, issues)) => {
