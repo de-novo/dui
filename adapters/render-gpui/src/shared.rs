@@ -1828,6 +1828,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "firstBaselineOffset"
         | "lastBaselineOffset"
         | "tabSize"
+        | "tabStops"
         | "maxLines"
         | "blockEllipsis"
         | "baselineSource"

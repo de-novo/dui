@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 문단의 명시적 탭 위치 속성 `tabStops`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `hangingPunctuation`, `lineGridSnap`, `avoidLineBreakInside` 스타일 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 세로 쓰기 모드에서 `paddingStart`·`paddingEnd`(여백 쌍 포함)가 왼쪽·오른쪽 변을 뜻한다는 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.

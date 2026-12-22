@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增段落显式制表位属性 `tabStops`。本译文尚未同步。
 > 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。
 > 2026-12-23：英文版新增样式属性 `hangingPunctuation`、`lineGridSnap`、`avoidLineBreakInside`。本译文尚未同步。
 > 2026-12-23：英文版新增说明：竖排书写模式中 `paddingStart`、`paddingEnd`（以及外边距对）仍表示左右两边。本译文尚未同步。

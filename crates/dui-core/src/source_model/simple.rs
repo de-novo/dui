@@ -38,6 +38,9 @@ pub enum SimpleValue {
         single: &'static [&'static str],
         groups: &'static [&'static [&'static str]],
     },
+    /// One of the listed keywords, or a list of tab stops in the grammar of
+    /// [`super::parse_tab_stops`].
+    TabStops(&'static [&'static str]),
     /// One of the listed keywords, or a text in double quotes. The quotes keep a text such
     /// as `"none"` apart from the keyword.
     Text(&'static [&'static str]),
@@ -77,6 +80,7 @@ impl SimpleValue {
             | SimpleValue::Number { keywords, .. }
             | SimpleValue::Length { keywords, .. }
             | SimpleValue::Text(keywords)
+            | SimpleValue::TabStops(keywords)
             | SimpleValue::Groups {
                 single: keywords, ..
             } => keywords,
@@ -130,6 +134,7 @@ impl SimpleStyle {
                 || match self.value {
                     SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
                     SimpleValue::Text(_) => accepts_text(value),
+                    SimpleValue::TabStops(_) => super::parse_tab_stops(value).is_some(),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -137,7 +142,10 @@ impl SimpleStyle {
                 };
         }
         match self.value {
-            SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Text(_) => false,
+            SimpleValue::Keywords(_)
+            | SimpleValue::Groups { .. }
+            | SimpleValue::Text(_)
+            | SimpleValue::TabStops(_) => false,
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
                 min, max, integer, ..
@@ -288,6 +296,12 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         // Rules Chrome does not implement; their initial values change nothing.
         P::HangingPunctuation | P::LineGridSnap => value != "none",
         P::AvoidLineBreakInside => value != "auto",
+        // Stops whose text starts at the stop are laid out; other alignments are not yet.
+        P::TabStops => super::parse_tab_stops(value).is_none_or(|stops| {
+            stops
+                .iter()
+                .any(|stop| stop.alignment != super::TabAlignment::Start)
+        }),
         _ => true,
     }
 }
@@ -706,6 +720,8 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
     ListMarkerSize, "listMarkerSize", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    TabStops, "tabStops", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::TabStops(&["none"]);
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
@@ -830,6 +846,19 @@ mod tests {
         assert!(!length.accepts(&px(-2.0, LengthUnit::Px)));
         assert!(!length.accepts(&px(2.0, LengthUnit::Percent)));
         assert!(length.accepts(&keyword("none")));
+    }
+
+    #[test]
+    fn tab_stops_other_than_start_stops_are_pending() {
+        let pending = |value: &str| {
+            let text = r#"{"property":"tabStops","value":{"kind":"keyword","value":"VALUE"},"from":{"syntax":"inline","text":"","location":{"file":"a","line":1,"column":1,"start":0,"end":0}}}"#;
+            let declaration: StyleDeclaration =
+                serde_json::from_str(&text.replace("VALUE", value)).unwrap();
+            layout_pending_style(&declaration)
+        };
+        assert!(!pending("none"));
+        assert!(!pending("start 28px, start 56px"));
+        assert!(pending("start 28px, end 120px"));
     }
 
     #[test]

@@ -2701,7 +2701,8 @@
         "lineGridSnap",
         "avoidLineBreakInside",
         "listMarkerGap",
-        "listMarkerSize"
+        "listMarkerSize",
+        "tabStops"
       ]
     },
     "length": {

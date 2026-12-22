@@ -13,6 +13,7 @@
 
 #[macro_use]
 mod simple;
+mod tab_stops;
 mod validate;
 
 pub use simple::{
@@ -28,6 +29,7 @@ pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool 
 #[cfg(test)]
 mod tests;
 
+pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
 pub use validate::{ModelError, validate, validate_and_find_node};
 
 use serde::{Deserialize, Serialize};
@@ -3481,6 +3483,10 @@ pub enum StyleProperty {
     /// The side of a symbol list marker's shape (`disc`, `circle`, `square`), as a native text
     /// list's bullet size sets it. `auto` keeps the CSS marker geometry. Inherited.
     ListMarkerSize,
+    /// The explicit tab stops of a paragraph, as a native text system's paragraph style
+    /// lists them: an alignment and a position from the start of the line for each. Past
+    /// the last stop, tabs advance by `tabSize`. Inherited.
+    TabStops,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

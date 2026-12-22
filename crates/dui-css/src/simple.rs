@@ -687,7 +687,7 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         return word_set(&lower, groups).map(|value| V::Keyword { value });
     }
     match shape {
-        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } => None,
+        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::TabStops(_) => None,
         SimpleValue::Text(_) => quoted_text(raw),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,

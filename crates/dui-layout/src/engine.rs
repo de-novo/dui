@@ -11,6 +11,7 @@ mod placement;
 mod pretty;
 mod split_inline;
 mod static_position;
+mod tab_stops;
 mod table;
 mod text_rules;
 mod truncation;
@@ -654,11 +655,13 @@ struct ReplacedInline {
 
 // CSS Text 3 §4.1.2. Keep the interval separate from the advance:
 // the latter depends on the line origin, even across styled spans.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct TabStop {
     interval: f64,
     /// A stop closer than this is skipped.
     half_space: f64,
+    /// Explicit stops before the interval takes over (`tabStops`).
+    explicit: Vec<f64>,
 }
 
 impl TabStop {
@@ -696,10 +699,14 @@ impl TabStop {
         Some(Self {
             interval,
             half_space,
+            explicit: tab_stops::positions(computed),
         })
     }
 
-    fn advance(self, x: f64) -> f64 {
+    fn advance(&self, x: f64) -> f64 {
+        if let Some(advance) = tab_stops::advance_to_next(&self.explicit, x) {
+            return advance;
+        }
         if self.interval == 0.0 {
             return 0.0;
         }
@@ -18101,6 +18108,7 @@ mod tests {
 
     mod box_sizes_layout;
     mod font_size_layout;
+    mod tab_stops_layout;
     mod table_layout;
     mod text_rules_layout;
     mod transform_layout;
