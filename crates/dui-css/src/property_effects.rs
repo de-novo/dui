@@ -574,6 +574,13 @@ mod tests {
             "scroll-timeline-name",
             "scroll-timeline-axis",
             "will-change",
+            "interest-delay",
+            "app-region",
+            "caret-shape",
+            "reading-flow",
+            "interpolate-size",
+            "page",
+            "speak",
         ] {
             let effect = classify(property);
             assert!(

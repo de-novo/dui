@@ -12235,7 +12235,7 @@ fn text_wrap_style_resets_only_the_mode_and_is_modeled() {
 fn text_wrap_preserves_unmodeled_evidence_for_unsupported_combinations() {
     for (name, value, mode) in [
         ("white-space", "pre-line", "nowrap"),
-        ("white-space-collapse", "preserve", "nowrap"),
+        ("white-space-collapse", "preserve-breaks", "nowrap"),
     ] {
         let expanded = wrap_case(&[
             ("title", name, value, name == "text-wrap-mode"),
@@ -12740,6 +12740,68 @@ fn style_of(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::S
         .iter()
         .find(|declaration| declaration.property == property)
         .map(|declaration| &declaration.value)
+}
+
+#[test]
+fn white_space_longhands_compose_into_the_white_space_keyword() {
+    const COLLAPSE: &str = "white-space-collapse";
+    const MODE: &str = "text-wrap-mode";
+    for (rules, expected) in [
+        (vec![(COLLAPSE, "preserve")], "pre-wrap"),
+        (vec![(COLLAPSE, "preserve"), (MODE, "nowrap")], "pre"),
+        (
+            vec![
+                ("white-space", "nowrap"),
+                (COLLAPSE, "preserve-breaks"),
+                (MODE, "wrap"),
+            ],
+            "pre-line",
+        ),
+        (
+            vec![("white-space", "pre"), (COLLAPSE, "initial")],
+            "nowrap",
+        ),
+        (
+            vec![(COLLAPSE, "preserve"), ("white-space", "nowrap")],
+            "nowrap",
+        ),
+    ] {
+        let rules: Vec<_> = rules
+            .into_iter()
+            .map(|(name, value)| ("title", name, value, false))
+            .collect();
+        let expanded = wrap_case(&rules);
+        let title = target(&expanded.model);
+        assert_keyword(&title, sm::StyleProperty::WhiteSpace, expected);
+        assert!(title.unmodeled_style.is_empty(), "{rules:?}");
+    }
+}
+
+#[test]
+fn winners_with_an_existing_or_no_effect_leave_only_inert_evidence() {
+    let css = "\
+        .legible{text-rendering:optimizeLegibility}\
+        .fast{text-rendering:optimizeSpeed}\
+        .named{isolation:auto;view-transition-name:Hero}\
+        .unnamed{view-transition-name:none}";
+    let elements = expand_stylesheet(css, &["legible", "fast", "named", "unnamed"]);
+    let inert = |element: &sm::Element| {
+        element.unresolved_style.is_empty()
+            && element
+                .unmodeled_style
+                .iter()
+                .all(|entry| !entry.affects_paint && !entry.affects_layout)
+    };
+    assert_eq!(
+        elements.iter().map(inert).collect::<Vec<_>>(),
+        [true, false, true, true],
+        "{elements:#?}"
+    );
+    let isolation = |element: &sm::Element| {
+        style_of(element, sm::StyleProperty::Isolation).map(|value| format!("{value:?}"))
+    };
+    assert!(isolation(&elements[2]).is_some_and(|value| value.contains("isolate")));
+    assert_eq!(isolation(&elements[3]), None);
 }
 
 /// CSS Overflow 4 §webkit-line-clamp and §continue: a vertical legacy box with a clamp

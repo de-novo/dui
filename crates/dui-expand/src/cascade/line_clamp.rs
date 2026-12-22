@@ -46,7 +46,8 @@ pub(crate) fn apply(node: &mut sm::Node, writing_mode_unproven: bool) {
     }
 }
 
-fn declaration_value(text: &str) -> String {
+/// The value of one declaration text in lower case, without `!important`.
+pub(crate) fn declaration_value(text: &str) -> String {
     let value = text
         .split_once(':')
         .map(|(_, value)| value)

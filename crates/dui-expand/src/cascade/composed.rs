@@ -1,0 +1,92 @@
+//! CSS winners whose on-screen effect another model property already expresses.
+//!
+//! These properties have no model property of their own. A proven winner either adds the
+//! effect to an existing property or turns out to change nothing, in which case the
+//! declaration stays on the element as evidence without a paint or layout effect.
+
+use super::sm;
+use sm::{StyleProperty as P, StyleValue as V};
+
+pub(crate) fn apply(node: &mut sm::Node) {
+    if let sm::Node::Element(element) = node {
+        map_element(element);
+    }
+    for child in node.children_mut() {
+        apply(child);
+    }
+}
+
+fn map_element(element: &mut sm::Element) {
+    let mut settled = Vec::new();
+    for entry in &element.unmodeled_style {
+        if !matches!(
+            entry.syntax,
+            sm::StyleSyntax::Stylesheet | sm::StyleSyntax::Inline
+        ) || element
+            .unmodeled_style
+            .iter()
+            .filter(|other| other.css_property == entry.css_property)
+            .count()
+            > 1
+        {
+            continue;
+        }
+        let value = super::line_clamp::declaration_value(&entry.text);
+        match (entry.css_property.as_str(), value.as_str()) {
+            // SVG 2 §13.11 leaves this a hint. Chromium 161 lays out and paints these values
+            // the same; only optimizeSpeed drops ligatures.
+            ("text-rendering", "auto" | "optimizelegibility" | "geometricprecision") => {
+                settled.push((entry.css_property.clone(), None));
+            }
+            ("view-transition-name", "none") => {
+                settled.push((entry.css_property.clone(), None));
+            }
+            // CSS View Transitions 1 §2.1.1: any other name forms a stacking context, also
+            // while no transition runs. CSS-wide keywords depend on another element.
+            (
+                "view-transition-name",
+                "inherit" | "initial" | "unset" | "revert" | "revert-layer",
+            ) => {}
+            ("view-transition-name", name) if !name.contains("var(") => {
+                settled.push((
+                    entry.css_property.clone(),
+                    Some(sm::StyleSource {
+                        syntax: entry.syntax,
+                        text: entry.text.clone(),
+                        location: entry.location.clone(),
+                    }),
+                ));
+            }
+            _ => {}
+        }
+    }
+    for (css_property, isolates) in settled {
+        for entry in &mut element.unmodeled_style {
+            if entry.css_property == css_property {
+                entry.affects_paint = false;
+                entry.affects_layout = false;
+            }
+        }
+        element.unresolved_style.retain(|issue| {
+            issue.css_property.as_deref() != Some(css_property.as_str())
+                || issue.reason != format!("unmodeled property {css_property}")
+        });
+        let Some(from) = isolates else {
+            continue;
+        };
+        // The name isolates whatever `isolation` itself says.
+        element.style.retain(|d| d.property != P::Isolation);
+        element.style.push(sm::StyleDeclaration {
+            property: P::Isolation,
+            value: V::Keyword {
+                value: "isolate".into(),
+            },
+            important: None,
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from,
+        });
+    }
+}

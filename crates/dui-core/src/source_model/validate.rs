@@ -4223,7 +4223,8 @@ pub fn validate_reader_capabilities(
     }
 }
 
-fn stretch_keyword(mut value: &StyleValue) -> bool {
+/// The reader feature of a keyword that joined a property after the first v1 readers.
+fn added_keyword(property: StyleProperty, mut value: &StyleValue) -> Option<ReaderFeature> {
     while let StyleValue::Token {
         resolved: Some(nested),
         ..
@@ -4235,7 +4236,24 @@ fn stretch_keyword(mut value: &StyleValue) -> bool {
     {
         value = nested;
     }
-    matches!(value, StyleValue::Keyword { value } if value == "stretch")
+    let StyleValue::Keyword { value } = value else {
+        return None;
+    };
+    [
+        (
+            StyleProperty::JustifyContent,
+            "stretch",
+            ReaderFeature::JustifyContentStretch,
+        ),
+        (
+            StyleProperty::Wrap,
+            "wrap-reverse",
+            ReaderFeature::FlexWrapReverse,
+        ),
+    ]
+    .into_iter()
+    .find(|(owner, keyword, _)| *owner == property && keyword == value)
+    .map(|(_, _, feature)| feature)
 }
 
 #[derive(Default)]
@@ -4368,25 +4386,25 @@ impl FeatureScan {
         }
         if let Some(cascade) = &model.built_css_cascade {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
-            if cascade
+            for longhand in cascade
                 .rules
                 .iter()
                 .flat_map(|rule| &rule.declarations)
-                .any(|declaration| {
+                .flat_map(|declaration| {
                     declaration
                         .longhands
                         .iter()
                         .chain(&declaration.omitted_longhand_resets)
-                        .any(|longhand| {
-                            longhand.css_property == "justify-content"
-                                && stretch_keyword(&longhand.value)
-                        })
                 })
             {
-                self.mark(
-                    ReaderFeature::JustifyContentStretch,
-                    "/builtCssCascade/rules",
-                );
+                let property = match longhand.css_property.as_str() {
+                    "justify-content" => StyleProperty::JustifyContent,
+                    "flex-wrap" => StyleProperty::Wrap,
+                    _ => continue,
+                };
+                if let Some(feature) = added_keyword(property, &longhand.value) {
+                    self.mark(feature, "/builtCssCascade/rules");
+                }
             }
         }
         for (index, screen) in model.screens.iter().enumerate() {
@@ -4449,8 +4467,8 @@ impl FeatureScan {
     }
 
     fn property_value(&mut self, property: StyleProperty, pointer: &str, value: &StyleValue) {
-        if property == StyleProperty::JustifyContent && stretch_keyword(value) {
-            self.mark(ReaderFeature::JustifyContentStretch, pointer);
+        if let Some(feature) = added_keyword(property, value) {
+            self.mark(feature, pointer);
         }
         self.style_value(pointer, value);
     }
@@ -5511,7 +5529,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 "spaceEvenly",
             ]),
         ),
-        P::Wrap => (false, false, false, Some(&["wrap", "nowrap"])),
+        P::Wrap => (
+            false,
+            false,
+            false,
+            Some(&["wrap", "nowrap", "wrap-reverse"]),
+        ),
         P::Shrink | P::Order | P::Grow | P::Opacity | P::FontWeight => {
             (false, true, false, Some(&[]))
         }

@@ -3268,7 +3268,7 @@ pub fn flex_keyword(name: &str, literal: Option<&str>, source: &str) -> Option<(
             _ => None,
         },
         "flex-wrap" => match value.as_deref() {
-            Some(v @ ("wrap" | "nowrap")) => Some(v),
+            Some(v @ ("wrap" | "nowrap" | "wrap-reverse")) => Some(v),
             _ => None,
         },
         _ => value.as_deref().and_then(|v| alignment_keyword(name, v)),

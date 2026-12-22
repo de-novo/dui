@@ -453,6 +453,8 @@ pub fn affected(name: &str) -> Vec<P> {
         "min-inline-size" | "min-block-size" => vec![P::MinWidth, P::MinHeight],
         "max-inline-size" | "max-block-size" => vec![P::MaxWidth, P::MaxHeight],
         "all" => direct().map(|(_, p)| p).collect(),
+        // A border image's width is the size of its slices, not of the border.
+        "border-image-width" => vec![],
         n if n.starts_with("border-") && n.ends_with("-width") => vec![P::BorderWidth],
         n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
         n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],
@@ -470,6 +472,12 @@ mod tests {
         assert_eq!(affected("row-gap"), vec![P::RowGap]);
         assert_eq!(affected("column-gap"), vec![P::ColumnGap]);
         assert_eq!(affected("gap"), vec![P::Gap, P::RowGap, P::ColumnGap]);
+    }
+
+    #[test]
+    fn a_border_image_width_does_not_set_the_border_width() {
+        assert!(affected("border-image-width").is_empty());
+        assert!(affected("border-top-width").contains(&P::BorderTopWidth));
     }
 
     #[test]

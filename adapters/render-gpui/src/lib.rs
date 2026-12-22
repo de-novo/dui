@@ -2147,6 +2147,9 @@ fn apply_values(
             RValue::Keyword(keyword) if keyword == "wrap" => {
                 element.style().flex_wrap = Some(gpui::FlexWrap::Wrap)
             }
+            RValue::Keyword(keyword) if keyword == "wrap-reverse" => {
+                element.style().flex_wrap = Some(gpui::FlexWrap::WrapReverse)
+            }
             RValue::Keyword(keyword) if keyword == "nowrap" => {
                 element.style().flex_wrap = Some(gpui::FlexWrap::NoWrap)
             }
@@ -2159,7 +2162,7 @@ fn apply_values(
             | RValue::Position(_)
             | RValue::TextShadows(_)
             | RValue::FillLayers(_) => {
-                issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only"))
+                issues.push(unsupported("wrap", "unknown flex wrap value"))
             }
         }
     }

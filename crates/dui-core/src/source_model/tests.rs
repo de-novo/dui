@@ -610,7 +610,7 @@ fn unresolved_style_property_requires_an_aware_reader() {
 }
 
 #[test]
-fn content_stretch_only_requires_a_new_reader_on_the_justify_axis() {
+fn added_keywords_require_a_new_reader_only_on_their_own_property() {
     let mut doc = reference();
     let feature = ReaderFeature::JustifyContentStretch;
     for (property, value, required) in [
@@ -638,6 +638,18 @@ fn content_stretch_only_requires_a_new_reader_on_the_justify_axis() {
     }
     doc["components"][0]["root"]["style"][0]["value"]["value"] = json!("baseline");
     assert!(!rust_errors(&doc).is_empty());
+    for (value, required) in [("wrap", false), ("wrap-reverse", true)] {
+        let style = &mut doc["components"][0]["root"]["style"][0];
+        style["property"] = json!("wrap");
+        style["value"] = json!({"kind":"keyword", "value":value});
+        let model = SourceModel::from_json(&doc.to_string()).expect("current reader");
+        assert_eq!(
+            model
+                .required_features()
+                .contains(&ReaderFeature::FlexWrapReverse),
+            required
+        );
+    }
 }
 
 #[test]

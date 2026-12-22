@@ -1,5 +1,6 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod composed;
 mod generated;
 mod grid_areas;
 mod line_clamp;
@@ -18934,8 +18935,20 @@ fn resolve_text_align_match_parent_node(
     }
 }
 
+/// The two longhands of a `white-space` keyword: what happens to white space, and whether
+/// lines wrap (CSS Text 4 §3).
+const WHITE_SPACE_PARTS: [(&str, &str, &str); 6] = [
+    ("normal", "collapse", "wrap"),
+    ("nowrap", "collapse", "nowrap"),
+    ("pre", "preserve", "nowrap"),
+    ("pre-wrap", "preserve", "wrap"),
+    ("pre-line", "preserve-breaks", "wrap"),
+    ("break-spaces", "break-spaces", "wrap"),
+];
+
 // CSS Text 4: white-space sets both collapse and wrapping. text-wrap and
-// text-wrap-mode compete for just the latter. Project the result only once
+// text-wrap-mode compete for just the latter, white-space-collapse for just the
+// former. Project the result only once
 // the inherited collapse behavior is known, before visiting the children.
 struct WrapCascade<'a> {
     table: &'a sm::BuiltCssCascade,
@@ -18956,8 +18969,9 @@ impl WrapCascade<'_> {
         let Some(entries) = self.pending.get_mut(&element.id) else {
             return;
         };
-        let is_mode = |entry: &sm::UnmodeledStyle| entry.css_property == "text-wrap-mode";
-        if !entries.iter().any(is_mode) {
+        const PARTS: [&str; 2] = ["white-space-collapse", "text-wrap-mode"];
+        let is_part = |entry: &sm::UnmodeledStyle| PARTS.contains(&entry.css_property.as_str());
+        if !entries.iter().any(is_part) {
             return;
         }
         let Some(&index) = self.tree.by_id.get(&element.id) else {
@@ -18966,7 +18980,7 @@ impl WrapCascade<'_> {
         let record = self.tree.element(index);
         if record.inline_style_possible
             || record.attrs_open
-            || element.unmodeled_style.iter().any(is_mode)
+            || element.unmodeled_style.iter().any(is_part)
         {
             return;
         }
@@ -19013,11 +19027,7 @@ impl WrapCascade<'_> {
                 None,
             )
         };
-        if !matches!(decide(&["white-space-collapse"]), Decision::Absent) {
-            return;
-        }
-        let names = ["white-space", "text-wrap-mode"];
-        if names.iter().any(|name| {
+        if ["white-space", PARTS[0], PARTS[1]].iter().any(|name| {
             css_animation_may_override(
                 self.table,
                 self.tree,
@@ -19030,36 +19040,53 @@ impl WrapCascade<'_> {
         }) {
             return;
         }
-        let Decision::Winner {
-            value: sm::StyleValue::Keyword { value },
-            from,
-            declaration_css_property,
-            ..
-        } = decide(&names)
-        else {
+        let parts = |keyword: &str| {
+            WHITE_SPACE_PARTS
+                .into_iter()
+                .find(|(name, _, _)| *name == keyword)
+                .map(|(_, collapse, mode)| [collapse, mode])
+        };
+        let Some(base) = parts(base) else {
             return;
         };
-        if declaration_css_property != "white-space" {
-            let nowrap = match value.as_str() {
-                "nowrap" => true,
-                "wrap" | "initial" => false,
-                "inherit" | "unset" => match parent.get(&property) {
-                    Some((sm::StyleValue::Keyword { value }, _)) => match value.as_str() {
-                        "pre" | "nowrap" => true,
-                        "normal" | "pre-wrap" | "pre-line" | "break-spaces" => false,
-                        _ => return,
-                    },
-                    _ => return,
-                },
-                _ => return,
+        let mut result = base.map(str::to_owned);
+        let mut source = None;
+        for (part, name) in PARTS.into_iter().enumerate() {
+            let (value, from) = match decide(&["white-space", name]) {
+                Decision::Absent => continue,
+                Decision::Winner {
+                    declaration_css_property,
+                    ..
+                } if declaration_css_property == "white-space" => continue,
+                Decision::Winner {
+                    value: sm::StyleValue::Keyword { value },
+                    from,
+                    ..
+                } => (value, from),
+                Decision::Winner { .. } | Decision::Unresolved { .. } => return,
             };
-            let keyword = match (base.as_str(), nowrap) {
-                ("normal" | "nowrap", true) => "nowrap",
-                ("normal" | "nowrap", false) => "normal",
-                ("pre" | "pre-wrap", true) => "pre",
-                ("pre" | "pre-wrap", false) => "pre-wrap",
-                ("pre-line" | "break-spaces", false) => base.as_str(),
-                _ => return,
+            result[part] = match value.as_str() {
+                "initial" => ["collapse", "wrap"][part].to_owned(),
+                "inherit" | "unset" => {
+                    let inherited = match parent.get(&property) {
+                        Some((sm::StyleValue::Keyword { value }, _)) => parts(value),
+                        _ => None,
+                    };
+                    let Some(inherited) = inherited else {
+                        return;
+                    };
+                    inherited[part].to_owned()
+                }
+                _ => value,
+            };
+            source = Some(from);
+        }
+        if let Some(from) = source {
+            let Some((keyword, _, _)) = WHITE_SPACE_PARTS
+                .into_iter()
+                .find(|(_, collapse, mode)| result[0] == *collapse && result[1] == *mode)
+            else {
+                return;
             };
             decl.value = sm::StyleValue::Keyword {
                 value: keyword.into(),
@@ -19070,7 +19097,7 @@ impl WrapCascade<'_> {
             decl.provenance = None;
             context.insert(property, (decl.value.clone(), decl.from.clone()));
         }
-        entries.retain(|entry| !is_mode(entry));
+        entries.retain(|entry| !is_part(entry));
     }
 }
 
@@ -22224,6 +22251,7 @@ fn decide_with_merged_table(
     // CSS Overflow 4 §webkit-line-clamp: a proven vertical legacy clamp becomes a
     // block container with `maxLines`; every other legacy box stays unresolved.
     line_clamp::apply(root, false);
+    composed::apply(root);
     // Completion can omit both absent and undecidable properties. Ask the
     // merged author + user-agent cascade which it was, only on demand.
     let proven_default = |id: &str, property: sm::StyleProperty| {
