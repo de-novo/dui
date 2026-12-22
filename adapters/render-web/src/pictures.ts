@@ -565,6 +565,44 @@ pictures(
 }
 
 {
+  // Native text rules. The web renderer writes each as the plain CSS that draws it by the
+  // platform's documented definition (src/native-text.ts).
+  const lines = (style: Style, extra: Style = {}) => [
+    div({ width: "150px", background: "#ddddff", ...extra, ...style }, "Two lines of some text"),
+  ];
+  pictures("firstBaselineOffset", ["none", "10px", "40px"], (style) => lines(style), false);
+  pictures("lastBaselineOffset", ["none", "10px", "40px"], (style) => lines(style), false);
+  pictures("minLines", [0, 1, 4], (style) => lines(style), false);
+  pictures("minLineBoxHeight", ["none", "10px", "40px"], (style) => lines(style, { lineHeight: "24px" }));
+  pictures("maxLineBoxHeight", ["none", "16px", "40px"], (style) => lines(style, { lineHeight: "30px" }));
+  pictures("leadingDistribution", [0.5, 0, 1, "proportional"], (style) =>
+    lines(style, { lineHeight: "48px" }),
+  );
+  pictures("paragraphSpacing", ["0px", "12px"], (style) => [
+    div({ width: "200px", background: "#ddddff", whiteSpace: "pre-line", ...style }, "First\nSecond para\nThird"),
+  ]);
+  const word = (style: Style) => [div({ background: "#ddddff", ...style }, "Glyph Ag")];
+  pictures("glyphScaleX", [1, 1.5, 0.6], word);
+  pictures("glyphSkewX", [0, 0.25, -0.25], word);
+  const struck = (style: Style) => [
+    div(
+      {
+        fontSize: "30px",
+        textDecorationLine: "underline line-through",
+        textDecorationColor: "#0000ff",
+        ...style,
+      },
+      "Struck",
+    ),
+  ];
+  pictures("lineThroughColor", ["auto", "#ff0000"], struck, false);
+  pictures("lineThroughStyle", ["auto", "solid", "double", "dotted", "dashed", "wavy"], struck, false);
+  pictures("textWidthBasis", ["available", "longest-line"], (style) => [
+    div({ background: "#ddddff", whiteSpace: "pre-line", ...style }, "Ab\nA longer line"),
+  ]);
+}
+
+{
   // A family with one face only, so that bold and italic have to be made up.
   const face = {
     fontFamily: "Arial Unicode MS",
@@ -1811,6 +1849,61 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       }),
     ]),
   ]);
+  // The outline of a path and the view box of a drawing as styles (SVG 2 §9.2, §8.6).
+  const segments = (...points: [number, number][]): Json => ({
+    kind: "clipShape",
+    clips: [
+      {
+        shape: {
+          path: {
+            segments: [
+              ...points.map(([x, y], index) => ({
+                kind: index ? "line" : "move",
+                x,
+                y,
+              })),
+              { kind: "close" },
+            ],
+          },
+        },
+      },
+    ],
+  });
+  const triangle = segments([20, 20], [180, 40], [60, 120]);
+  picture("pathData", "path", [
+    svg([el("path", { fillPaint: "#0080ff", pathData: triangle })]),
+  ]);
+  picture("pathData", "over-the-attribute", [
+    svg([
+      el("path", { fillPaint: "#0080ff", pathData: triangle }, [], {
+        d: "M10 10 H190 V130 H10 Z",
+      }),
+    ]),
+  ]);
+  picture("pathData", "none", [
+    svg([
+      el("path", { fillPaint: "#0080ff", pathData: "none" }, [], {
+        d: "M10 10 H190 V130 H10 Z",
+      }),
+    ]),
+  ]);
+  const viewBox = (x: number, y: number, width: number, height: number): Json => ({
+    kind: "clipShape",
+    clips: [
+      { shape: { xywh: { x: px(x), y: px(y), width: px(width), height: px(height) } } },
+    ],
+  });
+  for (const [name, box] of [
+    ["zoom", viewBox(0, 0, 100, 70)],
+    ["offset", viewBox(-20, -10, 200, 140)],
+    ["letterbox", viewBox(0, 0, 100, 100)],
+  ] as const)
+    picture("vectorViewBox", name, [
+      el("svg", { display: "block", vectorViewBox: box }, [
+        el("path", { fillPaint: "#0080ff", pathData: triangle }),
+        el("circle", { fillPaint: "#ff8000" }, [], { cx: "50", cy: "35", r: "20" }),
+      ], { width: "200", height: "140" }),
+    ]);
   // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
   for (const anchor of ["start", "end"])
     picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [

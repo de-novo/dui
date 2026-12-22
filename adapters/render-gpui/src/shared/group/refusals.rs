@@ -1,0 +1,286 @@
+//! Why an effect group cannot be drawn on the CPU raster: the paint of its boxes, text, inline
+//! boxes and nested groups that the CPU drawer does not draw.
+
+use super::super::{
+    BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, decorated_box,
+    edges, frame, hidden, is_control_tag, keyword, outline,
+};
+use super::isolation;
+use super::masks::{mask_border, reflection};
+use super::plan::{clipped, head, inline_decorated, layered, own, px_value, step_area};
+use crate::paint_order::{Painted, Step};
+use crate::{RValue, effects};
+use gpui::px;
+
+/// The deepest nesting of groups inside one group.
+const MAX_DEPTH: usize = 12;
+
+pub(super) const INLINE_DECORATION: &str =
+    "inline box decorations inside an effect group are not drawn on the CPU";
+
+/// Text paint the group does not draw: shadows, strokes, decorations, emphasis marks and
+/// text clips.
+fn text_refusal(values: &Values) -> Option<&'static str> {
+    if matches!(values.get("textShadow"), Some(RValue::TextShadows(layers)) if !layers.is_empty()) {
+        return Some("text shadows inside an effect group are not drawn on the CPU");
+    }
+    if px_value(values, "textStrokeWidth") > 0.0 {
+        return Some("text strokes inside an effect group are not drawn on the CPU");
+    }
+    if keyword(values, "textDecorationLine").is_some_and(|line| line != "none") {
+        return Some("text decorations inside an effect group are not drawn on the CPU");
+    }
+    if crate::emphasis::Marks::new(values).is_some() {
+        return Some("emphasis marks inside an effect group are not drawn on the CPU");
+    }
+    if crate::glyph_paint::clips_text(values) {
+        return Some("background-clip: text inside an effect group is not drawn on the CPU");
+    }
+    None
+}
+
+/// Why a box's own effects cannot be drawn by a CPU group.
+fn node_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
+    let values = own(painter, node)?;
+    if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known(mode)) {
+        return Some("an unknown blend mode inside an effect group is not drawn");
+    }
+    if isolation::backdrop_blur(values).is_err() {
+        return Some("a backdrop filter inside an effect group cannot be read");
+    }
+    if effects::layers(values, "maskLayers")
+        .iter()
+        .any(|layer| effects::unreadable(layer, painter.env).is_some())
+    {
+        return Some("a mask image cannot be read, so the mask is not drawn");
+    }
+    if values.contains_key("filter") && effects::steps(values, painter.env).is_none() {
+        return Some("a filter function inside an effect group cannot be read");
+    }
+    // A mask or backdrop of a box that wraps over lines would be cut per line.
+    if node.inline_fragments.len() > 1
+        && (!effects::layers(values, "maskLayers").is_empty()
+            || mask_border(values).is_some()
+            || reflection(values).is_some()
+            || isolation::backdrop_blur(values) != Ok(None))
+    {
+        return Some(
+            "masks, reflections and backdrop filters of wrapped inline boxes are not drawn",
+        );
+    }
+    None
+}
+
+/// Why the decoration of a box cannot be drawn.
+fn decoration_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
+    let node = &*decorated_box(node);
+    if node.kind == "placeholder" {
+        return Some("placeholders are not drawn by the CPU group raster");
+    }
+    let values = own(painter, node)?;
+    let tag = painter.tag(node);
+    if is_control_tag(tag)
+        || matches!(tag, "video" | "canvas" | "iframe" | "object" | "embed")
+        || painter.native(node, values).is_some()
+    {
+        return Some("form controls and embedded content are not drawn by the CPU group raster");
+    }
+    if hidden(values) {
+        return None;
+    }
+    if matches!(values.get("borderImage"), Some(RValue::NineSlice(_))) {
+        return Some("border images inside an effect group are not drawn on the CPU");
+    }
+    if values.contains_key("boxShadow") && !box_shadow::paints(values) {
+        return Some("a box shadow inside an effect group cannot be read");
+    }
+    if crate::glyph_paint::clips_text(values) {
+        return Some("background-clip: text inside an effect group is not drawn on the CPU");
+    }
+    if !node.gaps.is_empty()
+        && ["columnDividerStyle", "rowDividerStyle"]
+            .iter()
+            .any(|name| keyword(values, name).is_some_and(|style| style != "none"))
+    {
+        return Some("gap decorations inside an effect group are not drawn on the CPU");
+    }
+    let sides = border_sides(values, edges(node.border));
+    let drawn: Vec<_> = sides.iter().filter(|side| side.width > px(0.0)).collect();
+    if drawn.iter().any(|side| side.style != "solid")
+        || drawn.windows(2).any(|pair| pair[0].color != pair[1].color)
+    {
+        return Some("patterned or multicoloured borders inside an effect group are not drawn");
+    }
+    None
+}
+
+/// Why a text fragment of `container` cannot be drawn.
+fn fragment_refusal(
+    painter: &SharedPainter<'_>,
+    container: &BoxNode,
+    fragment: &dui_layout::TextLineFragment,
+) -> Option<&'static str> {
+    if fragment.list_marker {
+        return Some("list markers inside an effect group are not drawn on the CPU");
+    }
+    let context = painter.context;
+    let owner = fragment.node_id.as_deref().unwrap_or(&container.id);
+    if context.decorations.contains_key(owner) || context.inline_effects.contains_key(owner) {
+        return Some("decorated or inline-filtered text inside an effect group is not drawn");
+    }
+    context.styles.get(owner).and_then(text_refusal)
+}
+
+/// Why an inline box, which its block container draws line by line, cannot be drawn.
+fn inline_refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
+    let values = own(painter, node)?;
+    if hidden(values) {
+        return None;
+    }
+    inline_decorated(node, values).then_some(INLINE_DECORATION)
+}
+
+/// Why the inline boxes of `parent` that its text pass draws cannot be drawn.
+fn inline_boxes_refusal(painter: &SharedPainter<'_>, parent: &BoxNode) -> Option<&'static str> {
+    parent.children.iter().find_map(|child| {
+        if child.inline_fragments.is_empty() || painter.raised.borrow().contains(&child.id) {
+            return None;
+        }
+        inline_refusal(painter, child).or_else(|| inline_boxes_refusal(painter, child))
+    })
+}
+
+/// Why a step cannot be drawn.
+fn step_refusal(
+    painter: &SharedPainter<'_>,
+    step: &Step<'_>,
+    depth: usize,
+    area: Option<Rect>,
+) -> Option<&'static str> {
+    match step {
+        Step::Decoration(of, _) => painter
+            .decorates(of)
+            .then(|| decoration_refusal(painter, of.node))
+            .flatten(),
+        Step::TableLines(of, _) => of
+            .node
+            .collapsed_borders
+            .as_ref()
+            .is_some_and(|lines| !lines.is_empty())
+            .then_some("shared table borders inside an effect group are not drawn on the CPU"),
+        Step::Foreground(..) => {
+            Some("foreground layers inside an effect group are not drawn on the CPU")
+        }
+        Step::Content(of, _, _) => {
+            let node = of.node;
+            if is_control_tag(painter.tag(node)) {
+                return Some(
+                    "form controls and embedded content are not drawn by the CPU group raster",
+                );
+            }
+            if !painter.has_content(node) {
+                return None;
+            }
+            if !node.inline_ellipses.is_empty() {
+                return Some(
+                    "text overflow ellipses inside an effect group are not drawn on the CPU",
+                );
+            }
+            if node.inline_fragments.is_empty()
+                && let Some(reason) = inline_boxes_refusal(painter, node)
+            {
+                return Some(reason);
+            }
+            node.text_lines
+                .iter()
+                .filter(|fragment| {
+                    painter
+                        .raised_box(node, fragment.node_id.as_deref())
+                        .is_none()
+                })
+                .find_map(|fragment| fragment_refusal(painter, node, fragment))
+        }
+        Step::Raised(of, container, _) => inline_refusal(painter, of.node)
+            .or_else(|| inline_boxes_refusal(painter, of.node))
+            .or_else(|| {
+                container
+                    .text_lines
+                    .iter()
+                    .filter(|fragment| {
+                        painter
+                            .raised_box(container, fragment.node_id.as_deref())
+                            .is_some_and(|id| id == of.node.id)
+                    })
+                    .find_map(|fragment| fragment_refusal(painter, container, fragment))
+            }),
+        Step::Outline(of, _) => {
+            let values = own(painter, of.node)?;
+            if keyword(values, "outlineStyle")
+                .is_some_and(|style| style != "none" && style != "solid")
+            {
+                return Some("patterned outlines inside an effect group are not drawn on the CPU");
+            }
+            (of.node.inline_fragments.len() > 1
+                && outline(values, frame(of.node), EllipticalRadii::default(), 1.0).is_some())
+            .then_some("outlines of wrapped inline boxes inside an effect group are not drawn")
+        }
+        Step::Group(of, _, steps) => {
+            let node = of.node;
+            if depth >= MAX_DEPTH {
+                return Some("effect groups are nested too deeply for the CPU raster");
+            }
+            if painter.context.clips.contains_key(&node.id) {
+                return Some("clip paths inside an effect group are not drawn on the CPU");
+            }
+            if let Some(transform) = &node.transform
+                && crate::transform::similar(node, transform, painter.scale).is_none()
+            {
+                return Some(
+                    "transforms other than a move and an equal scale inside an effect group are not drawn on the CPU",
+                );
+            }
+            if let Some(reason) = node_refusal(painter, node) {
+                return Some(reason);
+            }
+            if layered(painter, node)
+                && isolation::inside(painter, node).1
+                && !isolation::backdrop_root(painter, node)
+            {
+                return Some(
+                    "a backdrop filter inside a stacking context reads past it, which the CPU group does not draw",
+                );
+            }
+            check(painter, steps, depth + 1, area)
+        }
+    }
+}
+
+/// Why the steps of a group cannot be drawn on the CPU. Invisible steps, and steps that
+/// paint nothing inside `area`, are skipped, as the drawer skips them.
+pub(super) fn check(
+    painter: &SharedPainter<'_>,
+    steps: &[Step<'_>],
+    depth: usize,
+    area: Option<Rect>,
+) -> Option<&'static str> {
+    steps.iter().find_map(|step| {
+        let (of, chain) = head(step);
+        if of.opacity <= 0.0
+            || area.is_some_and(|area| {
+                !clipped(painter, chain, step_area(painter, step)).intersects(&area)
+            })
+        {
+            return None;
+        }
+        step_refusal(painter, step, depth, area)
+    })
+}
+
+/// Why the group of `of` cannot be drawn by the CPU group raster, if it cannot.
+pub(super) fn refusal(
+    painter: &SharedPainter<'_>,
+    of: &Painted<'_>,
+    steps: &[Step<'_>],
+) -> Option<&'static str> {
+    node_refusal(painter, of.node).or_else(|| check(painter, steps, 0, None))
+}

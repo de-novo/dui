@@ -113,6 +113,25 @@ fn keyword(value: &str) -> V {
     }
 }
 
+/// `none | path(<string>)`: the SVG 2 `d` property (SVG 2 §9.2), a path in user units.
+pub fn path_property(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("none") {
+        return Some(keyword("none"));
+    }
+    let open = raw.find('(')?;
+    if !raw[..open].trim().eq_ignore_ascii_case("path") {
+        return None;
+    }
+    let inner = raw.strip_suffix(')')?.get(open + 1..)?;
+    Some(V::ClipShape {
+        clips: vec![m::ClipShapeClip {
+            shape: path_function(inner)?,
+            reference_box: None,
+        }],
+    })
+}
+
 /// `none | <offset-path> || <coord-box>` (CSS Motion Path 1 §2.1).
 pub fn offset_path(raw: &str) -> Option<V> {
     let raw = raw.trim();

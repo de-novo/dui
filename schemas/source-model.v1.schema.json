@@ -2807,6 +2807,11 @@
         "listMarkerSize",
         "tabStops",
         "invisibleCharacterMarks",
+        "pathData",
+        "vectorViewBox",
+        "strokeAlignment",
+        "strokeWaveAmplitude",
+        "strokeWaveLength",
         "repeatedCopyOffsetX",
         "repeatedCopyOffsetY",
         "repeatedCopyScale",
@@ -9646,6 +9651,79 @@
             },
             "reason": {
               "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "text",
+            "x",
+            "y",
+            "anchor",
+            "font",
+            "align",
+            "rightToLeft",
+            "paint"
+          ],
+          "properties": {
+            "op": {
+              "const": "textBox"
+            },
+            "text": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "anchor": {
+              "type": "array",
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "font": {
+              "$ref": "#/$defs/drawFont"
+            },
+            "lineHeight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "align": {
+              "enum": [
+                "start",
+                "end",
+                "left",
+                "right",
+                "center"
+              ]
+            },
+            "rightToLeft": {
+              "type": "boolean"
+            },
+            "paint": {
+              "$ref": "#/$defs/drawPaint"
+            },
+            "maxLines": {
+              "type": "integer",
+              "minimum": 0
             }
           }
         }

@@ -3,6 +3,7 @@ type Json = Record<string, any>;
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
+declare const nativeText: typeof import("./native-text.js").nativeText;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
@@ -81,6 +82,8 @@ const RENDERER_CSS = `
 [data-dui-after]::after{content:attr(data-dui-after)}
 [data-dui-line-spacing]:not([data-dui-before])::before{content:"";display:table;margin-bottom:var(--dui-half-line-spacing)}
 [data-dui-line-spacing]:not([data-dui-after])::after{content:"";display:table;margin-top:var(--dui-half-line-spacing)}
+[data-dui-first-baseline]::before{content:"";display:inline-block;height:var(--dui-first-baseline)}
+[data-dui-last-baseline]::after{content:"";display:inline-block;height:var(--dui-last-baseline);vertical-align:calc(-1 * var(--dui-last-baseline))}
 [data-dui-marker-content]::marker{content:attr(data-dui-marker-content)}
 [data-dui-marker-font]::marker{font-family:var(--dui-marker-font-family);font-size:var(--dui-marker-font-size);font-weight:var(--dui-marker-font-weight);font-style:var(--dui-marker-font-style);letter-spacing:var(--dui-marker-letter-spacing);line-height:var(--dui-marker-line-height);white-space:var(--dui-marker-white-space);text-transform:var(--dui-marker-text-transform);font-variant-numeric:var(--dui-marker-variant-numeric);color:var(--dui-marker-color,currentColor)}
 .dui-overlay{display:grid}
@@ -272,6 +275,13 @@ const INHERITED_PROPERTIES = new Set([
   "writingDirection",
   // CSS Writing Modes 4 §3.1: Inherited: yes.
   "writingMode",
+  // Native text properties the model marks inherited (docs/en/source-model.md).
+  "leadingDistribution",
+  "minLineBoxHeight",
+  "maxLineBoxHeight",
+  "paragraphSpacing",
+  "glyphScaleX",
+  "glyphSkewX",
   // SVG 2 section 13 property tables: the vector paint family inherits.
   "fillPaint",
   "fillOpacity",
@@ -557,7 +567,30 @@ function scalarCss(value: Json | undefined, input: Required<RenderInput>): strin
   if (value.kind === "color") return String(value.css ?? value.value);
   if (value.kind === "keyword") return String(value.value);
   if (value.kind === "cssText") return String(value.value);
+  // One path in user units: the SVG 2 `d` property.
+  const [clip, ...rest] = value.kind === "clipShape" ? (value.clips ?? []) : [];
+  if (clip?.shape?.path && !clip.referenceBox && rest.length === 0)
+    return `path("${pathDataCss(clip.shape.path.segments ?? [])}")`;
   return undefined;
+}
+
+/** A `vectorViewBox` is the `viewBox` attribute of the drawing (SVG 2 §8.6). */
+function applyVectorViewBox(
+  element: Element,
+  value: Json | undefined,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (!value || (value.kind === "keyword" && value.value === "none")) return;
+  const rect = value.kind === "clipShape" ? value.clips?.[0]?.shape?.xywh : undefined;
+  const parts = rect && [rect.x, rect.y, rect.width, rect.height];
+  if (parts?.every((part: Json) => part?.unit === "px"))
+    element.setAttribute("viewBox", parts.map((part: Json) => part.value).join(" "));
+  else
+    unresolved.push({
+      property: "vectorViewBox",
+      text: JSON.stringify(value),
+      reason: "the view box is not one rectangle in user units",
+    });
 }
 
 function keywordCss(value: Json | undefined): string | undefined {
@@ -3610,11 +3643,13 @@ function applyResolvedStyle(
         reason: `this browser has no such ${css} value`,
       });
   }
+  nativeText(element, values, (value) => scalarCss(value, input), unresolved);
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);
   applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
+  applyVectorViewBox(element, values.vectorViewBox, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);

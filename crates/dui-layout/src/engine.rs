@@ -8,10 +8,12 @@ mod containment;
 mod fitting_alternative;
 mod fixed;
 mod float_shape;
+mod font_extent;
 mod font_size;
 mod generated_content;
 mod image_crop;
 mod image_resolution;
+mod initial_letter;
 mod inline_align;
 mod intrinsic_limits;
 mod list_marker_shape;
@@ -25,6 +27,7 @@ mod orthogonal;
 mod placed_children;
 mod placement;
 mod pretty;
+mod relative_offset;
 mod safe_area;
 mod scroll;
 mod scrollbar_placement;
@@ -34,6 +37,7 @@ mod static_position;
 mod tab_stops;
 mod table;
 mod text_rules;
+mod text_width_basis;
 mod truncation;
 mod units;
 mod vertical_reach;
@@ -119,7 +123,8 @@ pub struct TextLineFragment {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub turn: Option<GlyphTurn>,
     /// The horizontal scale the glyphs are drawn at about the left edge, for text squeezed
-    /// into a cell narrower than it (`combinedUprightText`). The rectangle is the squeezed one.
+    /// into a cell narrower than it (`combinedUprightText`) or stretched (`glyphScaleX`). The
+    /// rectangle is the scaled one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub squeeze: Option<f64>,
     pub x: f64,
@@ -303,6 +308,9 @@ pub struct NodeLayoutFacts {
     pub overflow_y: Option<String>,
     /// A transform or translate moved the box away from its layout position.
     pub moved: bool,
+    /// How far relative positioning moved the box from its place in the flow, `(x, y)`.
+    #[serde(skip)]
+    pub relative_offset: (f64, f64),
     /// Resolved margins.
     pub margin: EdgeSizes,
     /// Effective zoom applied to this box's used lengths. The box tree is in the
@@ -1039,6 +1047,8 @@ struct Record {
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     truncation_position: truncation::Position,
+    /// The box is as wide as its longest line (`textWidthBasis`).
+    longest_line: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -1672,6 +1682,7 @@ fn text_style(style: &ComputedStyle, env: LayoutEnvironment) -> TextStyle {
             features,
             variation_axes,
             variant_numeric: None,
+            glyph_transform: crate::glyph_transform::of(style),
         },
         line_height,
         white_space,
@@ -2648,6 +2659,7 @@ fn list_marker_text_style(
             features: Vec::new(),
             variation_axes: Vec::new(),
             variant_numeric: (variant_numeric == "tabular-nums").then_some(variant_numeric.clone()),
+            glyph_transform: None,
         },
         line_height,
         white_space: marker_style_keyword(&font.white_space, "white-space")?,
@@ -2672,7 +2684,7 @@ fn transformed_marker_text(text: &str, transform: &str) -> Result<String, String
 /// font metrics are independently rounded like the reference engine's integer metrics;
 /// shaped-run fallback values are already layout contributions and are not rounded a
 /// second time.
-fn first_font_layout_metrics(
+pub(crate) fn first_font_layout_metrics(
     measurer: &mut dyn TextMeasurer,
     style: &TextStyle,
     fallback: (f64, f64),
@@ -2979,6 +2991,7 @@ fn compute_element_style(
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
+    initial_letter::float(element, &mut style);
     let block_rtl = style.font_state.block_rtl;
     for property in [sm::StyleProperty::Float, sm::StyleProperty::Clear] {
         let physical = match keyword(&style.values, property) {
@@ -9100,8 +9113,14 @@ impl<'a> Builder<'a> {
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(tag.as_deref().unwrap_or("span")));
         let mut baseline_offset_reason = None;
+        let mut font_extent_reason = None;
         if text_rules::trims_its_lines(display) {
-            let trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+            let mut trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
+            trim.font_extent =
+                font_extent::of(style, &text_style, self.measurer).unwrap_or_else(|reason| {
+                    font_extent_reason = Some(reason);
+                    None
+                });
             container_strut.trim = trim
                 .with_baseline_offsets(style, self.env, font_size)
                 .unwrap_or_else(|reason| {
@@ -9176,7 +9195,10 @@ impl<'a> Builder<'a> {
             .or_else(|| tag.as_deref().map(|tag| default_display(tag).to_owned()));
         let (mut unresolved, scroll_indicator_evidence) =
             split_scrollbar_unresolved(style.unresolved.clone());
-        if let Some(reason) = baseline_offset_reason {
+        for reason in [baseline_offset_reason, font_extent_reason]
+            .into_iter()
+            .flatten()
+        {
             unresolved.push(reason.to_owned());
         }
         for reason in bidi::unresolved(&inline_tokens) {
@@ -9327,6 +9349,7 @@ impl<'a> Builder<'a> {
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::of(style),
+            longest_line: text_width_basis::longest_line(style),
         });
         node
     }
@@ -9841,6 +9864,7 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
         });
         Ok(node)
     }
@@ -9925,6 +9949,7 @@ impl<'a> Builder<'a> {
             push_unresolved_once(&mut style.unresolved, reason);
         }
         let parent_env = self.env;
+        initial_letter::apply_letter(element, &mut style, inherited, parent_env, self.measurer);
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
@@ -9942,6 +9967,7 @@ impl<'a> Builder<'a> {
         if is_root && element_line_height.is_some() {
             self.root_line_height = element_line_height;
         }
+        initial_letter::apply_host(element, &mut style, element_line_height);
         if is_root {
             self.root_font_units = element_env.font.root;
         }
@@ -10647,6 +10673,7 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
         });
         if let Some(part) = part {
             self.table_parts.insert(u64::from(node), part);
@@ -11674,7 +11701,12 @@ fn inline_text_fragments_with_indent(
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
                             turn: None,
-                            squeeze: None,
+                            squeeze: segment
+                                .style
+                                .font
+                                .glyph_transform
+                                .map(|glyphs| glyphs.scale)
+                                .filter(|scale| *scale != 1.0),
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -12406,6 +12438,9 @@ fn absolute_box(
         .is_ok_and(|style| style.display == Display::None);
     if not_displayed {
         hide_box_content(&mut out);
+    }
+    if record.longest_line {
+        text_width_basis::narrow(&mut out);
     }
     out
 }
@@ -16012,6 +16047,7 @@ fn float_line_constraints(
                 entry.node,
                 fact.margin,
                 side == "left",
+                fact.relative_offset,
             ))
         })
         .collect();
@@ -16026,14 +16062,15 @@ fn float_line_constraints(
         let content_y = target.node.y + target.node.border.top + target.node.padding.top;
         let rects: Vec<FloatRect> = floats
             .iter()
-            .filter(|(float_bfc, float_node, _, _)| {
+            .filter(|(float_bfc, float_node, _, _, _)| {
                 *float_bfc == target_bfc && float_node.id != target.node.id
             })
-            .map(|(_, float_node, margin, left_float)| FloatRect {
-                top: float_node.y - margin.top - content_y,
-                bottom: float_node.y + float_node.height + margin.bottom - content_y,
-                left: float_node.x - margin.left - content_x,
-                right: float_node.x + float_node.width + margin.right - content_x,
+            .map(|(_, float_node, margin, left_float, (dx, dy))| FloatRect {
+                // The unmoved place of a relatively positioned float.
+                top: float_node.y - dy - margin.top - content_y,
+                bottom: float_node.y - dy + float_node.height + margin.bottom - content_y,
+                left: float_node.x - dx - margin.left - content_x,
+                right: float_node.x - dx + float_node.width + margin.right - content_x,
                 left_float: *left_float,
                 shape: shapes.get(&float_node.id).cloned(),
             })
@@ -17664,6 +17701,8 @@ fn layout_impl(
     resolve_flow: bool,
     root_sizing: RootSizing<'_>,
 ) -> Result<Layout, LayoutError> {
+    let mut scaled = crate::glyph_transform::Scaled::new(measurer);
+    let measurer: &mut dyn TextMeasurer = &mut scaled;
     let wanted = units::wants_containers(model, &input.component);
     let mut containers = units::Containers::new();
     let mut layout = layout_pass(
@@ -18336,6 +18375,11 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
                 moved: record.transformed,
+                relative_offset: builder
+                    .tree
+                    .style(record.taffy)
+                    .map(relative_offset::of)
+                    .unwrap_or_default(),
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
@@ -18398,6 +18442,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                         .paint_transform
                         .as_ref()
                         .is_some_and(|style| style.holds_descendants()),
+                    relative_offset: (0.0, 0.0),
                     margin: EdgeSizes::default(),
                     effective_zoom: Some(item.effective_zoom),
                     inline_item: Some(item.atomic),
@@ -18447,6 +18492,7 @@ mod tests {
     mod generated_image_layout;
     mod image_crop_layout;
     mod image_resolution_layout;
+    mod initial_letter_layout;
     mod margin_trim_layout;
     mod max_items_layout;
     mod multicol_layout;
@@ -18477,6 +18523,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                glyph_transform: None,
             },
             line_height: Some(12.0),
             white_space: "normal".to_owned(),

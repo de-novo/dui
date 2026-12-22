@@ -1,5 +1,6 @@
 # 共享布局引擎
 > 2026-12-23：英文版 §5 新增了 `wheelCurvature`、`lensMagnification`（滚轮圆柱投影与放大镜）、`depthAlignment`（深度对齐）和 `repeatedCopies`（重复副本及其步进）的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了 `initialLetterSize`、`initialLetterSink` 首字下沉的布局规则，以及相对定位的浮动按其原位置缩短旁边各行的规则。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `scrollbarPlacement` 与 `scrollbarInset*`（滚动条位置及轨道、滑块的绘制）的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `slotPlacement`（栏位槽）的布局说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `pixelSnapping`（对齐设备像素）的说明。本译文尚未同步。
@@ -24,6 +25,7 @@
 > 2026-12-23：英文版新增说明：`boxDecorationBreak: clone` 的行内盒被块拆分时，每一部分都保留包括外边距在内的全部边缘。本译文尚未同步。
 > 2026-12-23：英文版新增了每个网格间隙导出的 `cells` 说明（每条交叉轨道两侧是否有项目、是否有跨越的项目）。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `safeAreaInsets` 将盒子扩展到安全区域的说明。本译文尚未同步。
+> 2026-12-23：英文版已反映旧的 GPUI 布局路径（`--layout-mode legacy`）被移除：shared layout 失败时，窗口显示原因，报告以 `layout` 记录。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `placementVisibility` 隐藏锚定盒的说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了 `marginTrim` 的布局说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增了尺寸包含（`containment: size`、`inline-size`）的布局说明。本译文尚未同步。

@@ -10,13 +10,19 @@
 //               miter, dash: { intervals, phase }, blend, shader }
 //   shader    { kind: linear, from, to, colors, stops } | { kind: radial, center, radius,
 //               colors, stops } | { kind: sweep, center, colors, stops }
-//   path      { fillType: nonzero|evenodd, segments: [{ op, ... }] }
+//   path      { fillType: nonzero|evenodd, segments: [{ op, ... }] } or
+//             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs
+// A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
+// Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
 // as the facts `save` and `restore` (`path` "save" or "restore") around their calls.
 // A call or value the model cannot express becomes an `unsupported` command with its name.
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
+import { newPen, nodeSegments, pathDataSegments } from "./path-data.mjs";
+import { textBoxCommands } from "./text-box.mjs";
+import { vectorImageCommands } from "./vector-image.mjs";
 
 const rules = JSON.parse(
   readFileSync(
@@ -214,46 +220,43 @@ function roundRectSegments(rect, rx, ry) {
   ];
 }
 
-/** One recorded path segment as model segments, with the pen kept in `pen`. */
+/**
+ * One recorded path segment as model segments, with the pen kept in `pen`. Path data
+ * nodes (`moveTo`, `lineTo`, curves, end-point arcs, `close` and their relative forms)
+ * and `svg` path strings follow `path-data.mjs`; the shape and oval-arc segments below are
+ * the platforms' own.
+ */
 function segment(s, pen, rule) {
-  const at = (x, y) =>
-    s.op.startsWith("relative") ? [pen.x + x, pen.y + y] : [x, y];
-  const op = s.op
-    .replace(/^relative/, "")
-    .replace(/^./, (c) => c.toLowerCase());
+  const data = nodeSegments(s, pen);
+  if (data) return data;
+  const out = shapeSegment(s, pen, rule);
+  if (out) {
+    delete pen.cubic;
+    delete pen.quad;
+  }
+  return out;
+}
+
+function shapeSegment(s, pen, rule) {
   const end = (x, y) => {
     pen.x = x;
     pen.y = y;
   };
-  if (op === "moveTo" || op === "lineTo") {
-    const [x, y] = at(s.x, s.y);
-    end(x, y);
-    if (op === "moveTo") pen.start = { x, y };
-    return [{ kind: op === "moveTo" ? "move" : "line", x, y }];
+  if (s.op === "svg") {
+    // A path string appended to a path starts its own pen at the origin.
+    const own = newPen();
+    const out = pathDataSegments(String(s.data ?? ""), own);
+    if (typeof out === "string") return undefined;
+    Object.assign(pen, own);
+    return out;
   }
-  if (op === "quadTo" || op === "quadraticBezierTo" || op === "quadraticTo") {
-    const [x1, y1] = at(s.x1, s.y1);
-    const [x, y] = at(s.x, s.y);
-    end(x, y);
-    return [{ kind: "quad", x1, y1, x, y }];
-  }
-  if (op === "cubicTo" || op === "curveTo") {
-    const [x1, y1] = at(s.x1, s.y1);
-    const [x2, y2] = at(s.x2, s.y2);
-    const [x, y] = at(s.x, s.y);
-    end(x, y);
-    return [{ kind: "cubic", x1, y1, x2, y2, x, y }];
-  }
-  if (op === "close") {
-    end(pen.start?.x ?? pen.x, pen.start?.y ?? pen.y);
-    return [{ kind: "close" }];
-  }
-  if (op === "addRect") return rectSegments(s.rect);
-  if (op === "addOval") return [ellipseArc(s.rect, 0, TURN), { kind: "close" }];
-  if (op === "addRoundRect") return roundRectSegments(s.rect, s.rx, s.ry);
-  if (op === "addArc" || op === "arcTo") {
+  if (s.op === "addRect") return rectSegments(s.rect);
+  if (s.op === "addOval")
+    return [ellipseArc(s.rect, 0, TURN), { kind: "close" }];
+  if (s.op === "addRoundRect") return roundRectSegments(s.rect, s.rx, s.ry);
+  if (s.op === "addArc" || (s.op === "arcTo" && s.rect)) {
     const arc = ellipseArc(s.rect, rad(s.start, rule), rad(s.sweep, rule));
-    const first = op === "addArc" || s.forceMoveTo;
+    const first = s.op === "addArc" || s.forceMoveTo;
     const startX = arc.cx + arc.rx * Math.cos(arc.start);
     const startY = arc.cy + arc.ry * Math.sin(arc.start);
     end(
@@ -266,9 +269,13 @@ function segment(s, pen, rule) {
 }
 
 function pathOf(value, rule) {
-  const pen = { x: 0, y: 0 };
+  const pen = newPen();
   const segments = [];
-  for (const s of value?.segments ?? []) {
+  const recorded =
+    typeof value?.data === "string"
+      ? [{ op: "svg", data: value.data }]
+      : (value?.segments ?? []);
+  for (const s of recorded) {
     const out = segment(s, pen, rule);
     if (!out) return `the path segment ${s.op} is not modeled`;
     segments.push(...out);
@@ -312,7 +319,7 @@ function commands(op, v, rule, layers, size) {
     spaceCommands(op, v, rule) ??
     clipCommands(op, v, rule) ??
     shapeCommands(op, v, rule, layers, size) ??
-    contentCommands(op, v) ?? [
+    contentCommands(op, v, rule) ?? [
       unsupported(op, "this drawing operation is not modeled"),
     ]
   );
@@ -399,11 +406,22 @@ function clipCommands(op, v, rule) {
   }
 }
 
-function contentCommands(op, v) {
+function contentCommands(op, v, rule) {
   switch (op) {
     case "text":
       return text(v);
+    case "textBox":
+      return textBoxCommands(v, { source, unsupported });
+    case "vectorImage":
+      return vectorImageCommands(v, {
+        painted,
+        pathOf: (value) => pathOf(value, rule),
+        unsupported,
+      });
     case "image":
+      // SwiftUI draws a `Text` and an image with the same `draw(_:in:)`.
+      if (typeof v.text === "string")
+        return textBoxCommands(v, { source, unsupported });
       return [
         {
           op: "image",
