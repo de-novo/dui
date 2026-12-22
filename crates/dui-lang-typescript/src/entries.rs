@@ -3,7 +3,6 @@
 use super::{
     cascade_sets::{canonicalize_cascade_candidate_sets, for_each_cascade_reference_mut},
     extraction::{ExtractionRequest, Refresh, discover_built_css_for_cache, extract_request},
-    style,
     validation::validate_or_degrade_components,
 };
 use crate::module_exports::ModuleDefaultExports;
@@ -36,7 +35,7 @@ fn merge_models(target: &mut m::SourceModel, incoming: &m::SourceModel) {
         ) {
             for set in &incoming_table.candidate_sets {
                 let scratch =
-                    style::built::intern_candidate_set(target_table, set.rule_ids.clone());
+                    dui_css::candidate::intern_candidate_set(target_table, set.rule_ids.clone());
                 remapped.insert(set.id.clone(), scratch);
             }
         }

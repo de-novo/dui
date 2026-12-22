@@ -28,7 +28,8 @@ fn local_asset(root: &Path, path: &Path, limit: u64) -> Option<String> {
 }
 
 pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
-    use super::style::built::{css_ident, width_condition};
+    use dui_css::evaluation::width_condition;
+    use dui_css::value::css_ident;
     enum WorkItem<'tree> {
         Node(
             tree_sitter::Node<'tree>,

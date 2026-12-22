@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
 pub(super) fn media_expr_for_query(query: &str) -> m::Expr {
-    if let Some(condition) = super::style::built::width_condition(query) {
+    if let Some(condition) = dui_css::evaluation::width_condition(query) {
         return m::Expr::ViewportMatches {
             min_width: condition.min_width,
             max_width: condition.max_width,
