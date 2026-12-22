@@ -1026,3 +1026,39 @@ export default function App() {
     assert!(text.contains("\"name\":\"map.create\""), "{text}");
     assert!(!text.contains("\"kind\":\"opaque\""), "{text}");
 }
+
+#[test]
+fn regexp_quantifiers_with_exact_bounds_follow_character_classes() {
+    let dir = tempfile::tempdir().expect("fixture");
+    write(
+        dir.path(),
+        "App.tsx",
+        r#"
+export default function App({code}: {code: string}) {
+  const valid = /^[A-Z]{2}[0-9]{1,3}$/.test(code);
+  const malformed = /^[A-Z]{x}$/.test(code);
+  return <main data-valid={valid} data-malformed={malformed} />;
+}
+"#,
+    );
+    let model = extract(dir.path(), Path::new("App.tsx")).expect("extract");
+    m::validate(&model).expect("valid model");
+    let initial = |name: &str| {
+        let slot = model.components[0]
+            .slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .expect("slot");
+        serde_json::to_string(&slot.initial).expect("json")
+    };
+    assert!(
+        initial("valid").contains("\"name\":\"regexTest\""),
+        "{}",
+        initial("valid")
+    );
+    assert!(
+        !initial("malformed").contains("\"name\":\"regexTest\""),
+        "{}",
+        initial("malformed")
+    );
+}
