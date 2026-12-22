@@ -68,7 +68,7 @@ fn literal_dir(element: &sm::Element) -> Option<Option<String>> {
         None => Some(None),
         Some(sm::Expr::Literal {
             value: Value::String(value),
-        }) => Some(Some(value.trim().to_ascii_lowercase())),
+        }) => Some(Some(value.to_ascii_lowercase())),
         Some(sm::Expr::Literal { value: Value::Null }) | Some(sm::Expr::Undefined) => Some(None),
         Some(_) => None,
     }
@@ -131,6 +131,27 @@ pub(crate) fn first_strong(children: &[sm::Node]) -> StrongText {
     StrongText::Neutral
 }
 
+/// Whether an input of type `kind` takes auto directionality from its value: the text,
+/// search, tel, url, email, password, hidden and button types, and an invalid type, which is
+/// the text state. Compared ASCII case-insensitively without trimming.
+fn input_type_reads_value(kind: &str) -> bool {
+    const OTHER: [&str; 12] = [
+        "checkbox",
+        "radio",
+        "number",
+        "range",
+        "color",
+        "date",
+        "time",
+        "month",
+        "week",
+        "datetime-local",
+        "file",
+        "image",
+    ];
+    !OTHER.iter().any(|other| kind.eq_ignore_ascii_case(other))
+}
+
 /// The strong text evidence an element needs for its own auto directionality, or
 /// `None` when its directionality never reads its text.
 pub(crate) fn auto_text_evidence(element: &sm::Element) -> Option<StrongText> {
@@ -145,14 +166,29 @@ pub(crate) fn auto_text_evidence(element: &sm::Element) -> Option<StrongText> {
     if !auto {
         return None;
     }
-    // HTML: a textarea and a text input take auto directionality from their value.
+    // HTML §3.2.6.4: an input whose type is text-like or a button reads its value; any other
+    // input is ltr. Chrome agrees for every type, measured with a Hebrew value.
     if tag == "input" {
-        return Some(match element.props.get("value") {
+        let value = match element.props.get("value") {
             None => StrongText::Neutral,
             Some(sm::Expr::Literal {
                 value: Value::String(value),
             }) => scan(value),
             Some(_) => StrongText::Unknown,
+        };
+        return Some(match element.props.get("type") {
+            None | Some(sm::Expr::Literal { value: Value::Null }) | Some(sm::Expr::Undefined) => {
+                value
+            }
+            Some(sm::Expr::Literal {
+                value: Value::String(kind),
+            }) if input_type_reads_value(kind) => value,
+            Some(sm::Expr::Literal { .. }) => StrongText::Neutral,
+            // An unknown type matters only when the value could make it rtl.
+            Some(_) => match value {
+                StrongText::Ltr | StrongText::Neutral => StrongText::Neutral,
+                StrongText::Rtl | StrongText::Unknown => StrongText::Unknown,
+            },
         });
     }
     Some(first_strong(&element.children))
@@ -177,6 +213,55 @@ fn declaration_keyword(text: &str) -> Option<(String, bool)> {
 /// The element's own inline `direction` or `writing-mode` declaration. An open style
 /// expression that names neither property is absent: the ordinary cascade keeps that
 /// leniency for synthetic wrappers (see the strict container proof for the other one).
+/// CSS Cascade 5 §6.1: among the declarations of one style attribute a later one wins
+/// unless the earlier one is important and it is not. An unreadable one could be either.
+fn later(found: &mut InlineAxis, next: InlineAxis) {
+    let earlier_important = matches!(
+        found,
+        InlineAxis::Value {
+            important: true,
+            ..
+        }
+    );
+    let next_important = matches!(
+        next,
+        InlineAxis::Value {
+            important: true,
+            ..
+        }
+    );
+    match next {
+        InlineAxis::Absent => {}
+        InlineAxis::Unknown => *found = InlineAxis::Unknown,
+        InlineAxis::Value { .. } if next_important || !earlier_important => *found = next,
+        InlineAxis::Value { .. } => {}
+    }
+}
+
+/// The `direction` or `writing-mode` a `style` attribute's text declares, read with the
+/// ordinary inline declaration parser (used for document facts such as mount ancestors).
+pub(crate) fn style_attribute_axis(text: &str, css_property: &str) -> InlineAxis {
+    let mut found = InlineAxis::Absent;
+    for piece in dui_css::split_declarations(text) {
+        let Some((name, _)) = piece.split_once(':') else {
+            continue;
+        };
+        let name = name.trim().to_ascii_lowercase();
+        if name == css_property
+            || (css_property == "writing-mode" && name == "-webkit-writing-mode")
+        {
+            later(
+                &mut found,
+                match declaration_keyword(piece) {
+                    Some((keyword, important)) => InlineAxis::Value { keyword, important },
+                    None => InlineAxis::Unknown,
+                },
+            );
+        }
+    }
+    found
+}
+
 pub(crate) fn inline_axis(element: &sm::Element, css_property: &str) -> InlineAxis {
     let mut found = InlineAxis::Absent;
     let parse = |text: &str| match declaration_keyword(text) {
@@ -198,7 +283,7 @@ pub(crate) fn inline_axis(element: &sm::Element, css_property: &str) -> InlineAx
             .split_once(':')
             .is_some_and(|(name, _)| names(name))
         {
-            found = parse(&style.from.text);
+            later(&mut found, parse(&style.from.text));
         }
     }
     for style in element
@@ -206,7 +291,7 @@ pub(crate) fn inline_axis(element: &sm::Element, css_property: &str) -> InlineAx
         .iter()
         .filter(|style| style.syntax == sm::StyleSyntax::Inline && names(&style.css_property))
     {
-        found = parse(&style.text);
+        later(&mut found, parse(&style.text));
     }
     for style in element.unresolved_style.iter().filter(|style| {
         // An unmodeled inline property is also listed in `unmodeled_style` with its

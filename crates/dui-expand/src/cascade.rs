@@ -1545,6 +1545,19 @@ fn static_document_facts(
     )
 }
 
+/// The inline `direction` or `writing-mode` of a static document element fact: read from
+/// its literal `style` attribute, unknown when that attribute exists but is not literal.
+fn document_fact_axis(
+    fact: &sm::DocumentElementFacts,
+    css_property: &str,
+) -> directionality::InlineAxis {
+    match (fact.closed, fact.attributes.get("style")) {
+        (true, Some(text)) => directionality::style_attribute_axis(text, css_property),
+        (false, Some(_)) => directionality::InlineAxis::Unknown,
+        (_, None) => directionality::InlineAxis::Absent,
+    }
+}
+
 fn add_static_synthetic(
     elements: &mut Vec<ElementRecord>,
     fact: &sm::DocumentElementFacts,
@@ -1586,8 +1599,8 @@ fn add_static_synthetic(
         inline_animation_declarations: Vec::new(),
         empty: Tri::Yes,
         strong_text: None,
-        inline_direction: directionality::InlineAxis::Absent,
-        inline_writing_mode: directionality::InlineAxis::Absent,
+        inline_direction: document_fact_axis(fact, "direction"),
+        inline_writing_mode: document_fact_axis(fact, "writing-mode"),
         svg_namespace: false,
         location: Some(fact.location.clone()),
         presentation_rule: None,
@@ -1663,6 +1676,10 @@ fn build_tree(
     elements[html].inline_logical_size_possible = html_inline_style_possible;
     elements[html].inline_container_type_possible = html_inline_style_possible;
     elements[html].inline_container_name_possible = html_inline_style_possible;
+    if let Some(fact) = chain_html {
+        elements[html].inline_direction = document_fact_axis(fact, "direction");
+        elements[html].inline_writing_mode = document_fact_axis(fact, "writing-mode");
+    }
     let (body_classes, body_attrs, body_unknown, body_open) = chain_body
         .map(static_document_facts)
         .unwrap_or_else(|| document_node_facts(source_index, "body"));
@@ -1676,6 +1693,10 @@ fn build_tree(
     elements[body].inline_logical_size_possible = body_inline_style_possible;
     elements[body].inline_container_type_possible = body_inline_style_possible;
     elements[body].inline_container_name_possible = body_inline_style_possible;
+    if let Some(fact) = chain_body {
+        elements[body].inline_direction = document_fact_axis(fact, "direction");
+        elements[body].inline_writing_mode = document_fact_axis(fact, "writing-mode");
+    }
     let mut mount_parent = body;
     if chain_html.is_some() && chain_body.is_some() {
         let body_position = mount_ancestors
@@ -1938,6 +1959,11 @@ fn build_tree(
         });
         elements[html].inline_custom_properties = inline_custom_properties(root_element);
         elements[html].inline_animation_declarations = inline_animation_declarations(root_element);
+        // The direction facts every other element gets in `visit`.
+        elements[html].strong_text = directionality::auto_text_evidence(root_element);
+        elements[html].inline_direction = directionality::inline_axis(root_element, "direction");
+        elements[html].inline_writing_mode =
+            directionality::inline_axis(root_element, "writing-mode");
         elements[html].empty = if generated::source_childless(root_element) {
             Tri::Yes
         } else {
@@ -1980,6 +2006,12 @@ fn build_tree(
                 elements[body].inline_custom_properties = inline_custom_properties(body_element);
                 elements[body].inline_animation_declarations =
                     inline_animation_declarations(body_element);
+                // The direction facts every other element gets in `visit`.
+                elements[body].strong_text = directionality::auto_text_evidence(body_element);
+                elements[body].inline_direction =
+                    directionality::inline_axis(body_element, "direction");
+                elements[body].inline_writing_mode =
+                    directionality::inline_axis(body_element, "writing-mode");
                 elements[body].empty = if generated::source_childless(body_element) {
                     Tri::Yes
                 } else {
@@ -2032,6 +2064,11 @@ fn build_tree(
         });
         elements[body].inline_custom_properties = inline_custom_properties(root_element);
         elements[body].inline_animation_declarations = inline_animation_declarations(root_element);
+        // The direction facts every other element gets in `visit`.
+        elements[body].strong_text = directionality::auto_text_evidence(root_element);
+        elements[body].inline_direction = directionality::inline_axis(root_element, "direction");
+        elements[body].inline_writing_mode =
+            directionality::inline_axis(root_element, "writing-mode");
         elements[body].empty = if generated::source_childless(root_element) {
             Tri::Yes
         } else {
@@ -2657,7 +2694,8 @@ fn html_directionality(
         match record
             .attrs
             .get("dir")
-            .map(|dir| dir.trim().to_ascii_lowercase())
+            // HTML enumerated attributes are matched ASCII case-insensitively, untrimmed.
+            .map(|dir| dir.to_ascii_lowercase())
             .as_deref()
         {
             Some("ltr") => return SelectorDirectionality::Ltr,
@@ -2672,7 +2710,7 @@ fn html_directionality(
             && record
                 .attrs
                 .get("type")
-                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("tel"))
+                .is_some_and(|kind| kind.eq_ignore_ascii_case("tel"))
         {
             return SelectorDirectionality::Ltr;
         }
@@ -6922,18 +6960,16 @@ fn attribute_direction(
     // Chrome 158 applies the rule only to a `dir` in a valid state: an element with
     // `dir="foo"` inside a `direction: rtl` parent computes rtl, its inherited value.
     let applies = record.unknown_attrs.contains("dir")
-        || record.attrs.get("dir").is_some_and(|dir| {
-            matches!(
-                dir.trim().to_ascii_lowercase().as_str(),
-                "ltr" | "rtl" | "auto"
-            )
-        })
+        || record
+            .attrs
+            .get("dir")
+            .is_some_and(|dir| matches!(dir.to_ascii_lowercase().as_str(), "ltr" | "rtl" | "auto"))
         || record.tag == "bdi"
         || (record.tag == "input"
             && record
                 .attrs
                 .get("type")
-                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("tel")));
+                .is_some_and(|kind| kind.eq_ignore_ascii_case("tel")));
     if !applies {
         return None;
     }
@@ -10075,6 +10111,13 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
                         out.extend(model_properties_for_css_property(&competitor));
                     }
                 }
+                // A prefixed axis alone still decides the property its family shares, so
+                // that property takes part in completion and the axis is reported there.
+                if let Some(competitors) = writing_independent_competitors(&longhand.css_property) {
+                    for competitor in competitors.iter() {
+                        out.extend(model_properties_for_css_property(competitor));
+                    }
+                }
                 match longhand.css_property.as_str() {
                     "grid-column-end" => {
                         out.insert(sm::StyleProperty::GridColumnSpan);
@@ -13208,23 +13251,36 @@ fn transform_family_property(css_property: &str) -> bool {
 }
 
 fn shorthand_or_logical_overlap(left: &str, right: &str) -> bool {
+    shorthand_or_logical_overlap_in(left, right, None)
+}
+
+/// Whether two properties can set the same value: in `mode` when the writing mode is
+/// proven, otherwise in any writing mode.
+fn shorthand_or_logical_overlap_in(
+    left: &str,
+    right: &str,
+    mode: Option<writing_mode::WritingMode>,
+) -> bool {
     if left == right {
         return true;
     }
     if transform_family_property(left) && transform_family_property(right) {
         return true;
     }
-    if logical_competitors(left).is_some_and(|set| set.contains(right))
-        || logical_competitors(right).is_some_and(|set| set.contains(left))
-    {
+    let competes = |one: &str, other: &str| match mode {
+        Some(mode) => {
+            writing_independent_competitors(one).is_some_and(|set| set.contains(other))
+                || logical_competitors_in(one, mode).is_some_and(|set| set.contains(other))
+        }
+        None => logical_competitors(one).is_some_and(|set| set.contains(other)),
+    };
+    if competes(left, right) || competes(right, left) {
         return true;
     }
     for (shorthand, longhand) in [(left, right), (right, left)] {
         if uniform_shorthand_parts(shorthand).is_some_and(|parts| {
             parts.iter().any(|part| {
-                part == longhand
-                    || logical_competitors(part).is_some_and(|set| set.contains(longhand))
-                    || logical_competitors(longhand).is_some_and(|set| set.contains(part.as_str()))
+                part == longhand || competes(part, longhand) || competes(longhand, part.as_str())
             })
         }) {
             return true;
@@ -13254,9 +13310,41 @@ fn css_animation_may_override(
     {
         AnimationOverrideEvidence::None => false,
         AnimationOverrideEvidence::All => true,
-        AnimationOverrideEvidence::Properties(properties) => properties
-            .iter()
-            .any(|animated| shorthand_or_logical_overlap(animated, css_property)),
+        AnimationOverrideEvidence::Properties(properties) => {
+            if !properties
+                .iter()
+                .any(|animated| shorthand_or_logical_overlap(animated, css_property))
+            {
+                return false;
+            }
+            // A logical property reaches one physical side in a proven writing mode
+            // (CSS Logical 1 §4); the union over every mode is only for an unproven one.
+            let proof = writing_proof(
+                ElementCascadeCtx {
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                },
+                exact_rule_ids(table, tree.table_identity, "direction")
+                    .iter()
+                    .cloned()
+                    .collect(),
+                exact_rule_ids(table, tree.table_identity, "writing-mode")
+                    .iter()
+                    .cloned()
+                    .collect(),
+                false,
+            );
+            let mode = match proof {
+                WritingProof::Proven(mode) => Some(mode),
+                WritingProof::Unknown => None,
+            };
+            properties
+                .iter()
+                .any(|animated| shorthand_or_logical_overlap_in(animated, css_property, mode))
+        }
     }
 }
 
@@ -22648,6 +22736,18 @@ fn decide_with_merged_table(
         .iter()
         .cloned()
         .collect();
+    writing_pass::remap_inline_sides(
+        root,
+        &InlineCascadeCompetitionCtx {
+            table,
+            direction_rule_ids: direction_rule_ids.clone(),
+            writing_mode_rule_ids: writing_mode_rule_ids.clone(),
+            tree: &tree,
+            viewport,
+            color_scheme,
+            settled_execution,
+        },
+    );
     let mut decisions = BTreeMap::new();
     let mut counts = (0, 0, 0);
     let mut residue = BTreeMap::new();
@@ -23061,6 +23161,7 @@ fn canonicalize_axis_gap_declarations(node: &mut sm::Node) {
 }
 
 pub(crate) use generated::detach_boxes as detach_generated_boxes;
+pub(crate) use writing_pass::horizontal_ltr_target;
 
 pub(crate) fn web_document_input(model: &sm::SourceModel) -> bool {
     matches!(

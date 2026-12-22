@@ -16070,14 +16070,17 @@ fn a_physical_corner_shape_needs_no_writing_mode_without_logical_competitors() {
         ),
         Some(sm::StyleValue::Number { value: 0.0 })
     );
-    // With a logical competitor the right-to-left corner is not proven.
-    assert!(matches!(
-        corner_shape_of(
-            "main { direction: rtl } .panel { corner-top-left-shape: bevel; corner-start-start-shape: scoop }",
-            sm::StyleProperty::CornerTopLeftShape
-        ),
-        Some(sm::StyleValue::Unresolved { .. })
-    ));
+    // The proven right-to-left mode maps the logical competitor to the top right.
+    // Chrome: corner-top-left-shape superellipse(0), corner-top-right-shape superellipse(-1).
+    let competing = "main { direction: rtl } .panel { corner-top-left-shape: bevel; corner-start-start-shape: scoop }";
+    assert_eq!(
+        corner_shape_of(competing, sm::StyleProperty::CornerTopLeftShape),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    assert_eq!(
+        corner_shape_of(competing, sm::StyleProperty::CornerTopRightShape),
+        Some(sm::StyleValue::Number { value: -1.0 })
+    );
 }
 
 /// The panel with an inline style, as a style object without an order, or as an executed
