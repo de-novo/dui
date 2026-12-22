@@ -1,0 +1,294 @@
+//! Back-to-front order of the planes of one 3D rendering context (CSS Transforms 2 §6).
+//!
+//! Planes that share a 3D rendering context are painted by depth, not in tree order.
+//! Where two planes overlap on screen, the one nearer the viewer at the overlap is
+//! painted later. The difference of their depths changes sign only across the projected
+//! line where the planes meet, so the overlap, a convex polygon, is on one side of that
+//! line exactly when every corner of it is: the corners decide. Planes that meet inside
+//! their overlap, and overlaps that form a cycle, have no back-to-front order; they are
+//! reported and keep tree order.
+
+use crate::transform::{Matrix4, plane};
+
+/// One plane: a box and the content flattened into it.
+#[derive(Clone, Debug)]
+pub(crate) struct Plane {
+    pub id: String,
+    /// The box's matrix inside the 3D rendering context.
+    pub context: Matrix4,
+    /// The painted extent in layout page coordinates: left, top, right, bottom.
+    pub extent: (f64, f64, f64, f64),
+}
+
+/// The planes of one 3D rendering context, in tree order. The first is its root.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Scene {
+    pub planes: Vec<Plane>,
+}
+
+type Point = (f64, f64);
+
+/// The plane indices in back-to-front paint order.
+pub(crate) fn order(planes: &[Plane]) -> Result<Vec<usize>, String> {
+    let projected: Vec<Projected> = planes
+        .iter()
+        .map(Projected::of)
+        .collect::<Option<_>>()
+        .ok_or("a plane reaches behind the viewer")?;
+    let count = planes.len();
+    // `before[i]` lists the planes that are painted before plane `i`.
+    let mut before = vec![Vec::new(); count];
+    for i in 0..count {
+        for j in i + 1..count {
+            match nearer(&projected[i], &projected[j])? {
+                Some(true) => before[i].push(j),
+                Some(false) => before[j].push(i),
+                None => {}
+            }
+        }
+    }
+    // Kahn's order, taking the earliest plane in tree order whenever several are free.
+    let mut waiting: Vec<usize> = before.iter().map(Vec::len).collect();
+    let mut after = vec![Vec::new(); count];
+    for (plane, earlier) in before.iter().enumerate() {
+        for &other in earlier {
+            after[other].push(plane);
+        }
+    }
+    let mut done = vec![false; count];
+    let mut out = Vec::with_capacity(count);
+    while out.len() < count {
+        let next = (0..count)
+            .find(|&plane| !done[plane] && waiting[plane] == 0)
+            .ok_or("planes overlap in a cycle")?;
+        done[next] = true;
+        out.push(next);
+        for &later in &after[next] {
+            waiting[later] -= 1;
+        }
+    }
+    Ok(out)
+}
+
+struct Projected {
+    quad: [Point; 4],
+    /// Screen to layout page coordinates on the plane.
+    inverse: [[f64; 3]; 3],
+    context: Matrix4,
+}
+
+impl Projected {
+    fn of(plane_: &Plane) -> Option<Self> {
+        let (l, t, r, b) = plane_.extent;
+        let m = &plane_.context;
+        let mut quad = [(0.0, 0.0); 4];
+        for (slot, (x, y)) in quad.iter_mut().zip([(l, t), (r, t), (r, b), (l, b)]) {
+            let w = m[3][0] * x + m[3][1] * y + m[3][3];
+            if w <= 1e-9 {
+                return None;
+            }
+            *slot = (
+                (m[0][0] * x + m[0][1] * y + m[0][3]) / w,
+                (m[1][0] * x + m[1][1] * y + m[1][3]) / w,
+            );
+        }
+        Some(Self {
+            quad,
+            inverse: invert(&plane(m))?,
+            context: *m,
+        })
+    }
+
+    /// The depth toward the viewer of the plane point seen at `point`.
+    fn depth(&self, point: Point) -> Option<f64> {
+        let h = &self.inverse;
+        let w = h[2][0] * point.0 + h[2][1] * point.1 + h[2][2];
+        if w.abs() <= 1e-12 {
+            return None;
+        }
+        let x = (h[0][0] * point.0 + h[0][1] * point.1 + h[0][2]) / w;
+        let y = (h[1][0] * point.0 + h[1][1] * point.1 + h[1][2]) / w;
+        let m = &self.context;
+        let depth_w = m[3][0] * x + m[3][1] * y + m[3][3];
+        (depth_w > 1e-12).then(|| (m[2][0] * x + m[2][1] * y + m[2][3]) / depth_w)
+    }
+}
+
+/// Whether `a` is nearer the viewer than `b` where they overlap; `None` when they do not
+/// overlap or lie in one plane there.
+fn nearer(a: &Projected, b: &Projected) -> Result<Option<bool>, String> {
+    let overlap = clip(&a.quad, &b.quad);
+    if area(&overlap).abs() <= 1e-6 {
+        return Ok(None);
+    }
+    let (mut front, mut behind) = (false, false);
+    for point in &overlap {
+        let (Some(da), Some(db)) = (a.depth(*point), b.depth(*point)) else {
+            return Err("a plane is seen edge-on".into());
+        };
+        let tolerance = 1e-6 * (1.0 + da.abs().max(db.abs()));
+        if da - db > tolerance {
+            front = true;
+        } else if db - da > tolerance {
+            behind = true;
+        }
+    }
+    match (front, behind) {
+        (true, true) => Err("two planes intersect".into()),
+        (true, false) => Ok(Some(true)),
+        (false, true) => Ok(Some(false)),
+        (false, false) => Ok(None),
+    }
+}
+
+fn area(polygon: &[Point]) -> f64 {
+    let mut sum = 0.0;
+    for (index, a) in polygon.iter().enumerate() {
+        let b = polygon[(index + 1) % polygon.len()];
+        sum += a.0 * b.1 - b.0 * a.1;
+    }
+    sum / 2.0
+}
+
+/// The intersection of two convex polygons (Sutherland–Hodgman).
+fn clip(subject: &[Point], window: &[Point]) -> Vec<Point> {
+    let orientation = area(window).signum();
+    if orientation == 0.0 {
+        return Vec::new();
+    }
+    let inside = |a: Point, b: Point, p: Point| {
+        orientation * ((b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0)) >= 0.0
+    };
+    let mut output = subject.to_vec();
+    for (index, &a) in window.iter().enumerate() {
+        let b = window[(index + 1) % window.len()];
+        let input = std::mem::take(&mut output);
+        for (k, &p) in input.iter().enumerate() {
+            let q = input[(k + 1) % input.len()];
+            let (p_in, q_in) = (inside(a, b, p), inside(a, b, q));
+            if p_in {
+                output.push(p);
+            }
+            if p_in != q_in {
+                let (dx, dy) = (q.0 - p.0, q.1 - p.1);
+                let (ex, ey) = (b.0 - a.0, b.1 - a.1);
+                let denominator = dx * ey - dy * ex;
+                if denominator.abs() > 1e-12 {
+                    let t = ((a.0 - p.0) * ey - (a.1 - p.1) * ex) / denominator;
+                    output.push((p.0 + t * dx, p.1 + t * dy));
+                }
+            }
+        }
+        if output.is_empty() {
+            break;
+        }
+    }
+    output
+}
+
+fn invert(m: &[[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
+    let cofactor =
+        |r0: usize, r1: usize, c0: usize, c1: usize| m[r0][c0] * m[r1][c1] - m[r0][c1] * m[r1][c0];
+    let adjugate = [
+        [
+            cofactor(1, 2, 1, 2),
+            -cofactor(0, 2, 1, 2),
+            cofactor(0, 1, 1, 2),
+        ],
+        [
+            -cofactor(1, 2, 0, 2),
+            cofactor(0, 2, 0, 2),
+            -cofactor(0, 1, 0, 2),
+        ],
+        [
+            cofactor(1, 2, 0, 1),
+            -cofactor(0, 2, 0, 1),
+            cofactor(0, 1, 0, 1),
+        ],
+    ];
+    let determinant =
+        m[0][0] * adjugate[0][0] + m[0][1] * adjugate[1][0] + m[0][2] * adjugate[2][0];
+    if determinant.abs() <= 1e-12 || !determinant.is_finite() {
+        return None;
+    }
+    Some(adjugate.map(|row| row.map(|value| value / determinant)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::transform::{IDENTITY, multiply, translation};
+
+    fn plane_at(id: &str, depth: f64, extent: (f64, f64, f64, f64)) -> Plane {
+        Plane {
+            id: id.into(),
+            context: translation(0.0, 0.0, depth),
+            extent,
+        }
+    }
+
+    fn turned_about_y(degrees: f64, x: f64) -> Matrix4 {
+        let (sin, cos) = degrees.to_radians().sin_cos();
+        let mut m = IDENTITY;
+        m[0][0] = cos;
+        m[0][2] = sin;
+        m[2][0] = -sin;
+        m[2][2] = cos;
+        multiply(
+            &multiply(&translation(x, 0.0, 0.0), &m),
+            &translation(-x, 0.0, 0.0),
+        )
+    }
+
+    #[test]
+    fn nearer_planes_paint_later_whatever_the_tree_order() {
+        let planes = [
+            plane_at("front", 20.0, (0.0, 0.0, 100.0, 100.0)),
+            plane_at("back", -20.0, (50.0, 50.0, 150.0, 150.0)),
+            plane_at("apart", 50.0, (300.0, 0.0, 400.0, 100.0)),
+        ];
+        assert_eq!(order(&planes), Ok(vec![1, 0, 2]));
+    }
+
+    #[test]
+    fn planes_in_one_plane_keep_tree_order() {
+        let planes = [
+            plane_at("a", 0.0, (0.0, 0.0, 100.0, 100.0)),
+            plane_at("b", 0.0, (50.0, 50.0, 150.0, 150.0)),
+        ];
+        assert_eq!(order(&planes), Ok(vec![0, 1]));
+    }
+
+    #[test]
+    fn intersecting_planes_are_reported() {
+        // A flat plane and one turned about a vertical line through its middle cross.
+        let planes = [
+            plane_at("flat", 0.0, (0.0, 0.0, 100.0, 100.0)),
+            Plane {
+                id: "turned".into(),
+                context: turned_about_y(40.0, 50.0),
+                extent: (0.0, 0.0, 100.0, 100.0),
+            },
+        ];
+        assert_eq!(order(&planes), Err("two planes intersect".into()));
+        // Turned about its own edge, the plane stays behind the flat one on one side.
+        let planes = [
+            plane_at("flat", 0.0, (0.0, 0.0, 100.0, 100.0)),
+            Plane {
+                id: "hinged".into(),
+                context: multiply(&translation(0.0, 0.0, -1.0), &turned_about_y(40.0, 0.0)),
+                extent: (0.0, 0.0, 100.0, 100.0),
+            },
+        ];
+        assert_eq!(order(&planes), Ok(vec![1, 0]));
+    }
+
+    #[test]
+    fn convex_clip_finds_the_overlap() {
+        let a = [(0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0)];
+        let b = [(5.0, 5.0), (15.0, 5.0), (15.0, 15.0), (5.0, 15.0)];
+        assert!((area(&clip(&a, &b)) - 25.0).abs() < 1e-9);
+        let far = [(20.0, 20.0), (30.0, 20.0), (30.0, 30.0), (20.0, 30.0)];
+        assert!(area(&clip(&a, &far)).abs() < 1e-9);
+    }
+}

@@ -10200,6 +10200,27 @@ fn origin_length(
     }
 }
 
+fn has_offset_path(element: Option<&sm::Element>) -> bool {
+    match element_style_value(element, sm::StyleProperty::OffsetPath) {
+        None => false,
+        Some(sm::StyleValue::Keyword { value }) => value != "none",
+        Some(_) => true,
+    }
+}
+
+/// The paint transform layout computed for a box, when it keeps the box in its plane.
+fn layout_planar_matrix(node: &BoxNode) -> Option<Affine> {
+    let Some(transform) = &node.transform else {
+        return Some(Affine::identity());
+    };
+    let full = transform.local;
+    let planar =
+        full[2] == [0.0, 0.0, 1.0, 0.0] && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
+    let [a, b, c, d, e, f] =
+        dui_layout::transform::affine(&dui_layout::transform::plane(&full)).filter(|_| planar)?;
+    Some(Affine { a, b, c, d, e, f })
+}
+
 fn element_transform_matrix(
     element: Option<&sm::Element>,
     width: f64,
@@ -10300,6 +10321,9 @@ fn collect_visual_rects(
         if let Some(translation) = animation_translations.get(&node.id) {
             // Absolute translations commute with transform-origin offsets.
             translation.map(|(x, y)| Affine::translate(x * zoom, y * zoom))
+        } else if has_offset_path(element) {
+            // The offset transform needs the containing block, so layout's matrix is read.
+            layout_planar_matrix(node)
         } else {
             element_transform_matrix(
                 element,

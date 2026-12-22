@@ -23,9 +23,10 @@ fn split_winners(element: &mut sm::Element) {
             continue;
         };
         let css_property = entry.css_property.as_str();
-        if !dui_css::simple::SPLIT_CSS
+        if !(dui_css::simple::SPLIT_CSS
             .iter()
             .any(|(split, _)| *split == css_property)
+            || dui_css::motion::CSS_PROPERTIES.contains(&css_property))
             || !matches!(
                 entry.syntax,
                 sm::StyleSyntax::Stylesheet | sm::StyleSyntax::Inline
@@ -39,8 +40,15 @@ fn split_winners(element: &mut sm::Element) {
         {
             continue;
         }
-        let value = super::line_clamp::declaration_value(&entry.text);
-        let Some(parts) = dui_css::simple::split(css_property, &value) else {
+        // Path data is case-sensitive: `L` and `l` are different commands.
+        let value = if dui_css::motion::CSS_PROPERTIES.contains(&css_property) {
+            super::line_clamp::declaration_text(&entry.text).to_owned()
+        } else {
+            super::line_clamp::declaration_value(&entry.text)
+        };
+        let Some(parts) = dui_css::simple::split(css_property, &value)
+            .or_else(|| dui_css::motion::split(css_property, &value))
+        else {
             continue;
         };
         let entry = element.unmodeled_style.remove(index);

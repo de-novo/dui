@@ -853,6 +853,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FillLayers => "fillLayers",
             sm::StyleProperty::MaskLayers => "maskLayers",
             sm::StyleProperty::Filter => "filter",
+            sm::StyleProperty::OffsetPath => "offsetPath",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1072,6 +1073,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Transform
         // Filter Effects 1 §5: a filter makes the box contain positioned descendants.
         | sm::StyleProperty::Filter
+        // CSS Motion Path 1 §2.1: an offset path is a transform.
+        | sm::StyleProperty::OffsetPath
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize

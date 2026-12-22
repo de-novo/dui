@@ -41,6 +41,96 @@ struct Warp {
 thread_local! {
     static WARP: RefCell<Option<Warp>> = const { RefCell::new(None) };
     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
+    static ROUTES: RefCell<Vec<Route>> = const { RefCell::new(Vec::new()) };
+}
+
+/// One pass over a 3D rendering context that paints a single plane: the boxes from the
+/// context root down to it paint nothing of their own, and planes inside it are left for
+/// their own pass (CSS Transforms 2 §6).
+struct Route {
+    root: String,
+    planes: std::collections::BTreeSet<String>,
+    path: std::collections::BTreeSet<String>,
+    target: String,
+    at_target: bool,
+}
+
+/// The back-to-front plane order layout gave a 3D rendering context root, unless a pass
+/// over this root is already painting.
+pub(crate) fn depth_order(node: &BoxNode) -> Option<&[String]> {
+    let order = node.transform.as_ref()?.depth_order.as_slice();
+    let routing = ROUTES.with(|routes| {
+        routes
+            .borrow()
+            .last()
+            .is_some_and(|route| route.root == node.id)
+    });
+    (!order.is_empty() && !routing).then_some(order)
+}
+
+fn path_to(node: &BoxNode, target: &str, path: &mut Vec<String>) -> bool {
+    path.push(node.id.clone());
+    if node.id == target
+        || node
+            .children
+            .iter()
+            .any(|child| path_to(child, target, path))
+    {
+        return true;
+    }
+    path.pop();
+    false
+}
+
+/// Paint the plane `target` of the context rooted at `root` alone.
+pub(crate) fn with_plane(root: &BoxNode, order: &[String], target: &str, paint: impl FnOnce()) {
+    let mut path = Vec::new();
+    if !path_to(root, target, &mut path) {
+        return;
+    }
+    ROUTES.with(|routes| {
+        routes.borrow_mut().push(Route {
+            root: root.id.clone(),
+            planes: order.iter().cloned().collect(),
+            path: path.into_iter().collect(),
+            target: target.to_owned(),
+            at_target: false,
+        });
+    });
+    paint();
+    ROUTES.with(|routes| {
+        routes.borrow_mut().pop();
+    });
+}
+
+/// Whether `node` is a plane that its own pass paints, not this one.
+pub(crate) fn plane_skipped(node: &BoxNode) -> bool {
+    ROUTES.with(|routes| {
+        routes.borrow().last().is_some_and(|route| {
+            route.at_target && node.id != route.target && route.planes.contains(&node.id)
+        })
+    })
+}
+
+/// On the way to the plane being painted: the child to go through, painting nothing of
+/// `node` itself. `None` paints `node` as usual.
+pub(crate) fn passes_through(node: &BoxNode) -> Option<Option<&BoxNode>> {
+    ROUTES.with(|routes| {
+        let mut routes = routes.borrow_mut();
+        let route = routes.last_mut()?;
+        if route.at_target || !route.path.contains(&node.id) {
+            return None;
+        }
+        if node.id == route.target {
+            route.at_target = true;
+            return None;
+        }
+        Some(
+            node.children
+                .iter()
+                .find(|child| route.path.contains(&child.id)),
+        )
+    })
 }
 
 fn current() -> Option<Warp> {
@@ -52,6 +142,36 @@ fn with_warp<R>(warp: Option<Warp>, paint: impl FnOnce() -> R) -> R {
     let result = paint();
     WARP.with(|state| state.replace(previous));
     result
+}
+
+/// Whether an element forms a stacking context because of its transform, perspective,
+/// `preserve-3d` or motion path (CSS Transforms 1 §2, CSS Transforms 2 §§5, 7, 8, CSS
+/// Motion Path 1 §2.1). `none` values form none. Paint order is not decided here.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "for the stacking-context paint order, which is being rewritten"
+    )
+)]
+pub(crate) fn forms_stacking_context(
+    values: &std::collections::BTreeMap<String, crate::RValue>,
+) -> bool {
+    let keyword = |name: &str| match values.get(name) {
+        Some(crate::RValue::Keyword(value)) => Some(value.as_str()),
+        _ => None,
+    };
+    let transformed = match values.get("transform") {
+        Some(crate::RValue::Transforms(serde_json::Value::Array(operations))) => {
+            !operations.is_empty()
+        }
+        Some(_) => true,
+        None => false,
+    };
+    let perspective = values.contains_key("perspectiveDistance")
+        && keyword("perspectiveDistance") != Some("none");
+    let motion = values.contains_key("offsetPath") && keyword("offsetPath") != Some("none");
+    transformed || perspective || motion || keyword("transformDepthMode") == Some("shared")
 }
 
 /// Whether paint is currently mapped through a warp.
@@ -999,6 +1119,93 @@ pub(crate) fn points(points: &[Point<Pixels>]) -> Vec<(f64, f64)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_plane_pass_goes_through_the_path_and_skips_other_planes() {
+        let tree: BoxNode = serde_json::from_value(serde_json::json!({
+            "id": "root", "kind": "element", "x": 0, "y": 0, "width": 100, "height": 100,
+            "transform": {"local": t::IDENTITY, "page": t::plane(&t::IDENTITY),
+                "pageDepth": t::IDENTITY, "depthOrder": ["deep", "root", "near"]},
+            "children": [
+                {"id": "near", "kind": "element", "x": 0, "y": 0, "width": 10, "height": 10,
+                 "children": [{"id": "deep", "kind": "element", "x": 0, "y": 0,
+                     "width": 5, "height": 5}]},
+                {"id": "flat", "kind": "element", "x": 0, "y": 0, "width": 10, "height": 10}
+            ]
+        }))
+        .expect("tree");
+        let order = depth_order(&tree).expect("order").to_vec();
+        let near = &tree.children[0];
+        let deep = &near.children[0];
+        let flat = &tree.children[1];
+        with_plane(&tree, &order, "deep", || {
+            // The root is not painted again while its own passes run.
+            assert!(depth_order(&tree).is_none());
+            assert_eq!(
+                passes_through(&tree).map(|c| c.map(|c| c.id.as_str())),
+                Some(Some("near"))
+            );
+            assert_eq!(
+                passes_through(near).map(|c| c.map(|c| c.id.as_str())),
+                Some(Some("deep"))
+            );
+            assert!(passes_through(deep).is_none());
+            assert!(!plane_skipped(deep));
+        });
+        with_plane(&tree, &order, "root", || {
+            assert!(passes_through(&tree).is_none());
+            // In the root's own pass, the other planes are skipped and flat content is not.
+            assert!(plane_skipped(near));
+            assert!(!plane_skipped(flat));
+        });
+        assert!(depth_order(&tree).is_some());
+    }
+
+    #[test]
+    fn transforms_perspective_preserve_3d_and_motion_paths_form_stacking_contexts() {
+        use crate::RValue;
+        let values = |entries: &[(&str, RValue)]| {
+            entries
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), value.clone()))
+                .collect::<std::collections::BTreeMap<_, _>>()
+        };
+        let keyword = |value: &str| RValue::Keyword(value.into());
+        let ops = |list: serde_json::Value| RValue::Transforms(list);
+        assert!(!forms_stacking_context(&values(&[])));
+        assert!(!forms_stacking_context(&values(&[(
+            "transform",
+            ops(serde_json::json!([]))
+        )])));
+        assert!(forms_stacking_context(&values(&[(
+            "transform",
+            ops(serde_json::json!([{"rotate":{"degrees":1}}]))
+        )])));
+        assert!(!forms_stacking_context(&values(&[(
+            "perspectiveDistance",
+            keyword("none")
+        )])));
+        assert!(forms_stacking_context(&values(&[(
+            "perspectiveDistance",
+            RValue::Length(crate::LengthValue::Px(100.0))
+        )])));
+        assert!(forms_stacking_context(&values(&[(
+            "transformDepthMode",
+            keyword("shared")
+        )])));
+        assert!(!forms_stacking_context(&values(&[(
+            "transformDepthMode",
+            keyword("flat")
+        )])));
+        assert!(forms_stacking_context(&values(&[(
+            "offsetPath",
+            ops(serde_json::json!({"kind":"clipShape","clips":[]}))
+        )])));
+        assert!(!forms_stacking_context(&values(&[(
+            "offsetPath",
+            keyword("none")
+        )])));
+    }
+
     use super::*;
 
     #[test]

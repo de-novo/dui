@@ -3430,6 +3430,29 @@ pub enum StyleProperty {
     /// Filter Effects 1 filter: an ordered list of image operations applied to the painted
     /// output of the element and its descendants.
     Filter,
+    /// CSS Motion Path 1 offset-path: the path the box is placed on. The value is `none` or a
+    /// clip shape list of one entry whose shape is the path and whose reference box is the
+    /// coord-box of the element that establishes the containing block.
+    OffsetPath,
+    /// CSS Motion Path 1 offset-distance: how far along the offset path the anchor point is
+    /// placed. Percentages are of the path length.
+    OffsetDistance,
+    /// CSS Motion Path 1 offset-rotate: `auto` turns the box to the path direction, `reverse`
+    /// to the opposite direction, and `fixed` keeps only `offsetRotateAngle`.
+    OffsetRotateMode,
+    /// CSS Motion Path 1 offset-rotate: the angle in degrees added to the rotation, clockwise.
+    OffsetRotateAngle,
+    /// CSS Motion Path 1 offset-anchor: the horizontal point of the box placed on the path.
+    /// `auto` is the transform origin; percentages are of the border box width.
+    OffsetAnchorX,
+    /// CSS Motion Path 1 offset-anchor: the vertical point of the box placed on the path.
+    OffsetAnchorY,
+    /// CSS Motion Path 1 offset-position: the horizontal start of a path that has none of its
+    /// own, as a point in the containing block. `normal` is no start, `auto` the box's own
+    /// top-left corner.
+    OffsetPositionX,
+    /// CSS Motion Path 1 offset-position: the vertical start of the path.
+    OffsetPositionY,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3756,6 +3779,11 @@ pub enum TransformOperation {
     Perspective(PerspectiveOperation),
     /// CSS Transforms 2 §12 `matrix3d()`.
     Matrix3d(Matrix3dOperation),
+    /// Where the offset transform of CSS Motion Path 1 §2.7 composes among the other
+    /// operations: after `transform` and before `scale`, `rotate` and `translate` in
+    /// written order (CSS Transforms 2 §6). It is no transform by itself; layout computes
+    /// the offset transform from the offset properties.
+    Offset(OffsetOperation),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -3891,6 +3919,19 @@ pub struct Matrix3dOperation {
     pub matrix3d: Vec<f64>,
 }
 
+/// The place of the offset transform in a transform list.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OffsetOperation {
+    pub offset: OffsetSlot,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OffsetSlot {
+    Path,
+}
+
 /// One clip shape applied to the painted output of an element. `reference_box` is the box
 /// the shape is sized and positioned against; absent means the border box, which is the
 /// CSS Masking 1 default and the only reference the legacy clip property uses. The SVG
@@ -3928,6 +3969,11 @@ pub enum ClipShape {
     Ellipse(ClipShapeEllipse),
     Polygon(ClipShapePolygon),
     Box(ClipShapeBox),
+    /// `path()`: an SVG path in reference-box pixels.
+    Path(ClipShapePath),
+    /// `ray()` (CSS Motion Path 1 §2.1.1): a straight line from a start point. It is only
+    /// valid as an offset path.
+    Ray(ClipShapeRay),
 }
 
 /// The edges of a reference box used directly as the clip shape, including any corner
@@ -4132,6 +4178,158 @@ pub struct ClipShapePoint {
 pub enum ClipShapeFillRule {
     Nonzero,
     Evenodd,
+}
+
+/// `path()` (CSS Shapes 1 §3.1): SVG 2 path data, normalized to absolute move, line,
+/// cubic, quadratic, elliptical arc and close commands. Coordinates are pixels from the
+/// top-left corner of the reference box.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapePath {
+    pub path: ClipShapePathShape,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapePathShape {
+    pub segments: Vec<PathSegment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill_rule: Option<ClipShapeFillRule>,
+}
+
+/// One absolute SVG 2 path command (SVG 2 §9.3). Horizontal and vertical lines are lines,
+/// and smooth curves carry their reflected control point.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum PathSegment {
+    Move {
+        #[serde(serialize_with = "number")]
+        x: f64,
+        #[serde(serialize_with = "number")]
+        y: f64,
+    },
+    Line {
+        #[serde(serialize_with = "number")]
+        x: f64,
+        #[serde(serialize_with = "number")]
+        y: f64,
+    },
+    Cubic {
+        #[serde(serialize_with = "number")]
+        x1: f64,
+        #[serde(serialize_with = "number")]
+        y1: f64,
+        #[serde(serialize_with = "number")]
+        x2: f64,
+        #[serde(serialize_with = "number")]
+        y2: f64,
+        #[serde(serialize_with = "number")]
+        x: f64,
+        #[serde(serialize_with = "number")]
+        y: f64,
+    },
+    Quadratic {
+        #[serde(serialize_with = "number")]
+        x1: f64,
+        #[serde(serialize_with = "number")]
+        y1: f64,
+        #[serde(serialize_with = "number")]
+        x: f64,
+        #[serde(serialize_with = "number")]
+        y: f64,
+    },
+    /// An elliptical arc with SVG 2 §9.3.8 endpoint parameters; `rotation` is in degrees.
+    Arc {
+        #[serde(serialize_with = "number")]
+        rx: f64,
+        #[serde(serialize_with = "number")]
+        ry: f64,
+        #[serde(serialize_with = "number")]
+        rotation: f64,
+        large_arc: bool,
+        sweep: bool,
+        #[serde(serialize_with = "number")]
+        x: f64,
+        #[serde(serialize_with = "number")]
+        y: f64,
+    },
+    Close,
+}
+
+/// The named numbers of one path command, for checks that every one is finite.
+pub fn path_segment_numbers(segment: &PathSegment) -> Vec<(&'static str, f64)> {
+    match *segment {
+        PathSegment::Move { x, y } | PathSegment::Line { x, y } => vec![("x", x), ("y", y)],
+        PathSegment::Cubic {
+            x1,
+            y1,
+            x2,
+            y2,
+            x,
+            y,
+        } => vec![
+            ("x1", x1),
+            ("y1", y1),
+            ("x2", x2),
+            ("y2", y2),
+            ("x", x),
+            ("y", y),
+        ],
+        PathSegment::Quadratic { x1, y1, x, y } => {
+            vec![("x1", x1), ("y1", y1), ("x", x), ("y", y)]
+        }
+        PathSegment::Arc {
+            rx,
+            ry,
+            rotation,
+            x,
+            y,
+            ..
+        } => vec![
+            ("rx", rx),
+            ("ry", ry),
+            ("rotation", rotation),
+            ("x", x),
+            ("y", y),
+        ],
+        PathSegment::Close => Vec::new(),
+    }
+}
+
+/// `ray()` (CSS Motion Path 1 §2.1.1).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeRay {
+    pub ray: ClipShapeRayShape,
+}
+
+/// `angle` is a bearing in degrees: 0 points up and positive turns clockwise. `size` is
+/// the path length, `closestSide` when omitted. `contain` shortens the path so the box
+/// stays inside. `center` is the start point in the containing block; when omitted the
+/// start is the element's offset position, or the center when it has none.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ClipShapeRayShape {
+    #[serde(serialize_with = "number")]
+    pub angle: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<ClipShapeRaySize>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub contain: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub center: Option<ClipShapeCenter>,
+}
+
+/// The length of a ray: the distance from its start to the closest or farthest side or
+/// corner of the reference box, or to where it leaves the box (`sides`).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ClipShapeRaySize {
+    ClosestSide,
+    ClosestCorner,
+    FarthestSide,
+    FarthestCorner,
+    Sides,
 }
 
 /// One background fill layer. Geometry fields are optional because they are meaningful
@@ -4749,6 +4947,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
             ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
             ReaderFeature::StyleProperty(StyleProperty::BorderImage),
+            ReaderFeature::StyleProperty(StyleProperty::OffsetPath),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

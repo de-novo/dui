@@ -1935,6 +1935,7 @@ impl<'a> Check<'a> {
                     self.error(format!("{pointer}/matrix3d"), "must list 16 finite numbers");
                 }
             }
+            TransformOperation::Offset(_) => {}
         }
         if let TransformOperation::Translate(translate) = operation
             && let Some(z) = &translate.translate.z
@@ -2068,6 +2069,28 @@ impl<'a> Check<'a> {
                 }
             }
             super::ClipShape::Box(_) => {}
+            super::ClipShape::Path(path) => {
+                for (index, segment) in path.path.segments.iter().enumerate() {
+                    let numbers = super::path_segment_numbers(segment);
+                    let named: Vec<(&str, f64)> = numbers.iter().map(|(n, v)| (*n, *v)).collect();
+                    self.finite_numbers(&format!("{shape_pointer}/path/segments/{index}"), &named);
+                }
+                if !matches!(
+                    path.path.segments.first(),
+                    None | Some(super::PathSegment::Move { .. })
+                ) {
+                    self.error(
+                        format!("{shape_pointer}/path/segments/0"),
+                        "must start with a move",
+                    );
+                }
+            }
+            super::ClipShape::Ray(ray) => {
+                self.finite_numbers(&format!("{shape_pointer}/ray"), &[("angle", ray.ray.angle)]);
+                if let Some(center) = &ray.ray.center {
+                    self.clip_shape_center(&format!("{shape_pointer}/ray/center"), center);
+                }
+            }
             super::ClipShape::Polygon(polygon) => {
                 if polygon.polygon.points.is_empty() {
                     self.error(
@@ -4577,6 +4600,7 @@ impl FeatureScan {
                     | P::OutlineWidth
                     | P::OutlineOffset
                     | P::BorderImage
+                    | P::OffsetPath
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -4972,7 +4996,12 @@ impl FeatureScan {
                     scan_center(self, center);
                 }
             }
-            super::ClipShape::Box(_) => {}
+            super::ClipShape::Box(_) | super::ClipShape::Path(_) => {}
+            super::ClipShape::Ray(ray) => {
+                if let Some(center) = &ray.ray.center {
+                    scan_center(self, center);
+                }
+            }
             super::ClipShape::Polygon(polygon) => {
                 for point in &polygon.polygon.points {
                     self.length(pointer, &point.x);
@@ -5468,10 +5497,22 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             };
         }
         P::ClipShape => {
-            return matches!(
-                value,
-                StyleValue::ClipShape { .. } | StyleValue::Unresolved { .. }
-            );
+            return match value {
+                // A ray is a path, not an area, so it clips nothing.
+                StyleValue::ClipShape { clips } => clips
+                    .iter()
+                    .all(|clip| !matches!(clip.shape, super::ClipShape::Ray(_))),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::OffsetPath => {
+            return match value {
+                StyleValue::ClipShape { clips } => clips.len() == 1,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
         }
         P::ScrollbarColor => {
             return match value {
@@ -6082,6 +6123,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::FillLayers
         | P::MaskLayers
         | P::Filter
+        | P::OffsetPath
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures

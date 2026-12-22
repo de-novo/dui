@@ -3,9 +3,11 @@
 //! The library is pure: callers pass model values, viewport values and a text measurer.
 //! It performs no file, network, process, clock, environment, or random input access.
 
+mod depth;
 mod effects;
 mod engine;
 mod measure;
+mod motion;
 mod style;
 mod svg_style;
 pub mod transform;

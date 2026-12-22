@@ -232,6 +232,14 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
+                // Paint transforms of a motion path.
+                | P::OffsetDistance
+                | P::OffsetRotateMode
+                | P::OffsetRotateAngle
+                | P::OffsetAnchorX
+                | P::OffsetAnchorY
+                | P::OffsetPositionX
+                | P::OffsetPositionY
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -653,6 +661,19 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "solid", "double", "dotted", "dashed", "wavy"]);
     MinLines, "minLines", false, true, SimpleInitial::Number(0.0), SimpleValue::Number { min: 0.0,
         max: f64::MAX, integer: true, keywords: &[] };
+    OffsetDistance, "offsetDistance", false, true, SimpleInitial::Px(0.0), SIGNED_LENGTH;
+    OffsetRotateMode, "offsetRotateMode", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "reverse", "fixed"]);
+    OffsetRotateAngle, "offsetRotateAngle", false, true, SimpleInitial::Number(0.0),
+        SimpleValue::Number { min: f64::MIN, max: f64::MAX, integer: false, keywords: &[] };
+    OffsetAnchorX, "offsetAnchorX", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    OffsetAnchorY, "offsetAnchorY", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["auto"] };
+    OffsetPositionX, "offsetPositionX", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
+    OffsetPositionY, "offsetPositionY", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {

@@ -1716,7 +1716,8 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 | sm::TransformOperation::Skew(_)
                 | sm::TransformOperation::Matrix(_)
                 | sm::TransformOperation::Rotate3d(_)
-                | sm::TransformOperation::Matrix3d(_) => false,
+                | sm::TransformOperation::Matrix3d(_)
+                | sm::TransformOperation::Offset(_) => false,
             })
         }
         sm::StyleValue::ClipShape { clips } => clips
@@ -1876,7 +1877,12 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                     .as_ref()
                     .is_some_and(|round| clip_length_metric_unknown(round, font))
         }
-        sm::ClipShape::Box(_) => false,
+        sm::ClipShape::Box(_) | sm::ClipShape::Path(_) => false,
+        sm::ClipShape::Ray(ray) => ray
+            .ray
+            .center
+            .as_ref()
+            .is_some_and(|center| clip_center_has_unknown_font_metric(center, font)),
     }
 }
 
@@ -8837,10 +8843,7 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(style),
-            transformed: matches!(
-                style.values.get(&sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-            ),
+            transformed: crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
@@ -10286,10 +10289,7 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(&style),
-            transformed: matches!(
-                style.values.get(&sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-            ),
+            transformed: crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
@@ -14701,6 +14701,41 @@ fn resolve_container_query_lengths(
     Ok(())
 }
 
+/// The element that establishes the containing block of a box with an offset path
+/// (CSS 2 §10.1). A static or relative box uses its parent's content box; an absolute box
+/// the padding box of its positioned or transformed ancestor; a fixed box that of its
+/// transformed ancestor, or the viewport.
+fn motion_container(records: &[Record], index: usize) -> crate::motion::ContainerRef {
+    let parent_index = |index: usize| {
+        let taffy = records[index].parent?;
+        records.iter().position(|record| record.taffy == taffy)
+    };
+    match records[index].position.as_deref() {
+        Some("absolute") => crate::motion::ContainerRef {
+            id: absolute_containing_block_index(records, index)
+                .map(|found| records[found].model_id.clone()),
+            padding_box: true,
+        },
+        Some("fixed") => {
+            let mut current = parent_index(index);
+            while let Some(candidate) = current {
+                if records[candidate].transformed || records[candidate].filtered {
+                    break;
+                }
+                current = parent_index(candidate);
+            }
+            crate::motion::ContainerRef {
+                id: current.map(|found| records[found].model_id.clone()),
+                padding_box: true,
+            }
+        }
+        _ => crate::motion::ContainerRef {
+            id: parent_index(index).map(|found| records[found].model_id.clone()),
+            padding_box: false,
+        },
+    }
+}
+
 fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
     let mut parent = records[index].parent;
     while let Some(taffy) = parent {
@@ -17383,7 +17418,14 @@ fn layout_impl(
     let transform_styles = builder
         .records
         .iter()
-        .filter_map(|record| Some((record.model_id.clone(), record.paint_transform.clone()?)))
+        .enumerate()
+        .filter_map(|(index, record)| {
+            let mut style = record.paint_transform.clone()?;
+            if style.has_motion() {
+                style.container = Some(motion_container(&builder.records, index));
+            }
+            Some((record.model_id.clone(), style))
+        })
         .collect::<BTreeMap<_, _>>();
     crate::transform::apply(&mut root_box, &transform_styles);
     let facts = layout_facts(&builder);
@@ -23094,6 +23136,302 @@ mod tests {
         // CSS Transforms 1 §3: a non-replaced inline box is not transformable.
         assert_ne!(span("inline"), Some(true));
         assert_eq!(span("inline-block"), Some(true));
+    }
+
+    fn motion_bounds(
+        path: sm::ClipShape,
+        own: Vec<sm::StyleDeclaration>,
+        size: (f64, f64),
+    ) -> ((f64, f64, f64, f64), Vec<String>) {
+        use sm::StyleProperty as P;
+        let mut style = vec![
+            declaration(P::Width, px(size.0)),
+            declaration(P::Height, px(size.1)),
+            declaration(
+                P::OffsetPath,
+                sm::StyleValue::ClipShape {
+                    clips: vec![sm::ClipShapeClip {
+                        shape: path,
+                        reference_box: None,
+                    }],
+                },
+            ),
+        ];
+        style.extend(own);
+        let tree = laid_out(block(
+            "root",
+            vec![
+                declaration(P::Width, px(200.0)),
+                declaration(P::Height, px(200.0)),
+            ],
+            vec![block("mover", style, vec![])],
+        ));
+        let mover = box_by_id(&tree, "mover");
+        let Some(transform) = mover.transform.as_ref() else {
+            return (
+                (f64::NAN, f64::NAN, f64::NAN, f64::NAN),
+                mover.unresolved.clone(),
+            );
+        };
+        (
+            crate::transform::painted_bounds(mover, &transform.page).expect("bounds"),
+            mover.unresolved.clone(),
+        )
+    }
+
+    fn near(actual: (f64, f64, f64, f64), expected: (f64, f64, f64, f64)) -> bool {
+        [
+            (actual.0, expected.0),
+            (actual.1, expected.1),
+            (actual.2, expected.2),
+            (actual.3, expected.3),
+        ]
+        .iter()
+        .all(|(a, b)| (a - b).abs() < 1e-6)
+    }
+
+    fn motion_line(points: &[(f64, f64)]) -> sm::ClipShape {
+        let mut segments = Vec::new();
+        for (index, (x, y)) in points.iter().copied().enumerate() {
+            segments.push(if index == 0 {
+                sm::PathSegment::Move { x, y }
+            } else {
+                sm::PathSegment::Line { x, y }
+            });
+        }
+        sm::ClipShape::Path(sm::ClipShapePath {
+            path: sm::ClipShapePathShape {
+                segments,
+                fill_rule: None,
+            },
+        })
+    }
+
+    #[test]
+    fn a_ray_places_the_anchor_at_its_distance() {
+        use sm::StyleProperty as P;
+        let ray = sm::ClipShape::Ray(sm::ClipShapeRay {
+            ray: sm::ClipShapeRayShape {
+                angle: 90.0,
+                size: None,
+                contain: false,
+                center: None,
+            },
+        });
+        let percent = |value| sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        };
+        // Without an offset position the ray starts at the centre of the containing
+        // block; closest-side is 100px, and a 90° bearing points right with no rotation.
+        let (bounds, problems) = motion_bounds(
+            ray.clone(),
+            vec![declaration(P::OffsetDistance, percent(100.0))],
+            (20.0, 20.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (190.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        // `contain` shortens the ray by half the larger side of the box.
+        let contained = sm::ClipShape::Ray(sm::ClipShapeRay {
+            ray: sm::ClipShapeRayShape {
+                angle: 90.0,
+                size: None,
+                contain: true,
+                center: None,
+            },
+        });
+        let (bounds, _) = motion_bounds(
+            contained,
+            vec![declaration(P::OffsetDistance, percent(150.0))],
+            (20.0, 20.0),
+        );
+        assert!(near(bounds, (180.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn a_path_turns_the_box_with_its_direction() {
+        use sm::StyleProperty as P;
+        let path = motion_line(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+        // 150px along: the second segment, heading down, so the box turns 90°.
+        let (bounds, problems) = motion_bounds(
+            path.clone(),
+            vec![declaration(P::OffsetDistance, px(150.0))],
+            (20.0, 10.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (95.0, 40.0, 10.0, 20.0)), "{bounds:?}");
+        // An open path clamps the distance to its ends.
+        let (bounds, _) = motion_bounds(
+            path.clone(),
+            vec![declaration(P::OffsetDistance, px(-40.0))],
+            (20.0, 10.0),
+        );
+        assert!(near(bounds, (-10.0, -5.0, 20.0, 10.0)), "{bounds:?}");
+        // A fixed angle replaces the path direction; `reverse` adds a half turn.
+        let (bounds, _) = motion_bounds(
+            path.clone(),
+            vec![
+                declaration(P::OffsetDistance, px(150.0)),
+                declaration(P::OffsetRotateMode, keyword("fixed")),
+            ],
+            (20.0, 10.0),
+        );
+        assert!(near(bounds, (90.0, 45.0, 20.0, 10.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn a_circle_starts_at_its_rightmost_point() {
+        use sm::StyleProperty as P;
+        let circle = sm::ClipShape::Circle(sm::ClipShapeCircle {
+            circle: sm::ClipShapeCircleShape {
+                radius: Some(sm::ClipShapeRadius::Length(sm::Length {
+                    value: 50.0,
+                    unit: sm::LengthUnit::Px,
+                })),
+                center: None,
+            },
+        });
+        // The containing block is 200px square: the circle is centred at 100,100.
+        let (bounds, problems) = motion_bounds(
+            circle.clone(),
+            vec![declaration(P::OffsetRotateMode, keyword("fixed"))],
+            (20.0, 20.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (140.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        // A closed loop wraps: a full turn plus a quarter is the bottom point.
+        let quarter = 2.0 * std::f64::consts::PI * 50.0;
+        let (bounds, _) = motion_bounds(
+            circle,
+            vec![
+                declaration(P::OffsetRotateMode, keyword("fixed")),
+                declaration(P::OffsetDistance, px(quarter * 1.25)),
+            ],
+            (20.0, 20.0),
+        );
+        assert!(near(bounds, (90.0, 140.0, 20.0, 20.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn planes_of_a_3d_context_paint_back_to_front() {
+        use sm::StyleProperty as P;
+        let length = |value| sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        };
+        let moved = |y: f64, z: f64| sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: length(0.0),
+                    y: length(y),
+                    z: Some(length(z)),
+                },
+            })],
+        };
+        let square = |id: &str, transform: sm::StyleValue| {
+            block(
+                id,
+                vec![
+                    declaration(P::Width, px(100.0)),
+                    declaration(P::Height, px(100.0)),
+                    declaration(P::Transform, transform),
+                ],
+                vec![],
+            )
+        };
+        let scene = |children| {
+            laid_out(block(
+                "scene",
+                vec![
+                    declaration(P::Width, px(100.0)),
+                    declaration(P::TransformDepthMode, keyword("shared")),
+                ],
+                children,
+            ))
+        };
+        // The first child is in front of the scene and the second, moved over it, behind:
+        // tree order would paint them the other way round.
+        let tree = scene(vec![
+            square("near", moved(0.0, 20.0)),
+            square("far", moved(-100.0, -20.0)),
+        ]);
+        let root = box_by_id(&tree, "scene");
+        assert_eq!(
+            root.transform.as_ref().expect("scene").depth_order,
+            vec!["far".to_owned(), "scene".to_owned(), "near".to_owned()],
+            "{:?}",
+            root.unresolved
+        );
+        assert!(
+            box_by_id(&tree, "near")
+                .transform
+                .as_ref()
+                .is_some_and(|t| t.shares_depth)
+        );
+        // A plane turned through the scene plane crosses it: no order exists.
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
+                rotate3d: sm::RotateAxisDegrees {
+                    x: 0.0,
+                    y: 1.0,
+                    z: 0.0,
+                    degrees: 40.0,
+                },
+            })],
+        };
+        let tree = scene(vec![square("turned", turned)]);
+        let root = box_by_id(&tree, "scene");
+        assert!(
+            root.transform
+                .as_ref()
+                .is_some_and(|t| t.depth_order.is_empty())
+        );
+        assert!(
+            root.unresolved
+                .iter()
+                .any(|problem| problem.starts_with("transformDepthMode: two planes intersect")),
+            "{:?}",
+            root.unresolved
+        );
+    }
+
+    #[test]
+    fn the_offset_transform_composes_between_transform_and_rotate() {
+        use sm::StyleProperty as P;
+        let path = motion_line(&[(100.0, 100.0), (200.0, 100.0)]);
+        let quarter = sm::TransformOperation::Rotate(sm::RotateOperation {
+            rotate: sm::RotateDegrees { degrees: 90.0 },
+        });
+        let offset = sm::TransformOperation::Offset(sm::OffsetOperation {
+            offset: sm::OffsetSlot::Path,
+        });
+        let fixed = declaration(P::OffsetRotateMode, keyword("fixed"));
+        let with = |operations| {
+            motion_bounds(
+                path.clone(),
+                vec![
+                    fixed.clone(),
+                    declaration(P::Transform, sm::StyleValue::Transforms { operations }),
+                ],
+                (40.0, 20.0),
+            )
+        };
+        // `transform: rotate(90deg)` turns the box about its own centre, then the offset
+        // places that centre on the path.
+        let (bounds, problems) = with(vec![quarter.clone(), offset.clone()]);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (90.0, 80.0, 20.0, 40.0)), "{bounds:?}");
+        // `rotate: 90deg` comes after the offset and turns about the untransformed origin.
+        let (bounds, _) = with(vec![offset, quarter.clone()]);
+        assert!(near(bounds, (-80.0, 70.0, 20.0, 40.0)), "{bounds:?}");
+        // Without its place in the list the order is unknown, which is reported.
+        let (_, problems) = with(vec![quarter]);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.starts_with("offsetPath:")),
+            "{problems:?}"
+        );
     }
 
     #[test]

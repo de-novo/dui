@@ -9560,6 +9560,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::BackgroundClip => "background-clip",
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
+        P::OffsetPath => "offset-path",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -11892,6 +11893,7 @@ fn compose_transform_decisions(
     scale: Decision,
     translate: Decision,
     rotate: Decision,
+    motion: bool,
 ) -> Decision {
     for decision in [&transform, &scale, &rotate, &translate] {
         if let Decision::Unresolved { .. } = decision {
@@ -11939,6 +11941,28 @@ fn compose_transform_decisions(
             ));
         }
         operations.extend(winner_operations.iter().cloned());
+        // CSS Transforms 2 §6: the offset transform of a motion path composes between
+        // `transform` and the individual transform properties.
+        if motion && std::ptr::eq(decision, &transform) {
+            operations.push(sm::TransformOperation::Offset(sm::OffsetOperation {
+                offset: sm::OffsetSlot::Path,
+            }));
+        }
+    }
+    if motion
+        && !operations.is_empty()
+        && !operations
+            .iter()
+            .any(|operation| matches!(operation, sm::TransformOperation::Offset(_)))
+    {
+        // Only individual transform properties: the offset transform comes after them
+        // in paint order, at the start of the list.
+        operations.insert(
+            0,
+            sm::TransformOperation::Offset(sm::OffsetOperation {
+                offset: sm::OffsetSlot::Path,
+            }),
+        );
     }
     if operations.is_empty() {
         return Decision::Absent;
@@ -13596,7 +13620,16 @@ fn decide_declaration_uncached(
             color_scheme,
             "rotate",
         );
-        compose_transform_decisions(decision, scale, translate, rotate)
+        let motion = independent_transform_property_decision(
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+            "offset-path",
+        );
+        let motion = !matches!(motion, Decision::Absent);
+        compose_transform_decisions(decision, scale, translate, rotate, motion)
     } else {
         decision
     };
@@ -24063,6 +24096,61 @@ mod cascade_determinism_tests {
                 "{keyword}: {fit:?}"
             );
         }
+    }
+
+    #[test]
+    fn offset_path_winners_become_motion_styles_and_place_the_offset_transform() {
+        let style = expanded_declaration_style(&[
+            ("offset-path", "ray(90deg closest-side)", false),
+            ("offset-distance", "50%", false),
+            ("offset-rotate", "reverse 10deg", false),
+            ("offset-anchor", "left top", false),
+            ("transform", "scale(2)", false),
+            ("rotate", "45deg", false),
+        ]);
+        let value = |property| {
+            style
+                .iter()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| declaration.value.clone())
+                .unwrap_or_else(|| panic!("missing {property:?}: {style:?}"))
+        };
+        assert!(matches!(
+            value(sm::StyleProperty::OffsetPath),
+            sm::StyleValue::ClipShape { .. }
+        ));
+        assert_eq!(
+            value(sm::StyleProperty::OffsetRotateMode),
+            sm::StyleValue::Keyword {
+                value: "reverse".into()
+            }
+        );
+        assert_eq!(
+            value(sm::StyleProperty::OffsetRotateAngle),
+            sm::StyleValue::Number { value: 10.0 }
+        );
+        assert!(matches!(
+            value(sm::StyleProperty::OffsetDistance),
+            sm::StyleValue::Length { .. }
+        ));
+        // CSS Transforms 2 §6: `transform` applies first, then the offset transform, then
+        // `rotate`, in paint-time order.
+        let sm::StyleValue::Transforms { operations } = value(sm::StyleProperty::Transform) else {
+            panic!("transforms: {style:?}");
+        };
+        assert!(matches!(operations[0], sm::TransformOperation::Scale(_)));
+        assert!(matches!(operations[1], sm::TransformOperation::Offset(_)));
+        assert!(matches!(operations[2], sm::TransformOperation::Rotate(_)));
+        // Without an offset path no place is recorded.
+        let style = expanded_declaration_style(&[("transform", "scale(2)", false)]);
+        let Some(sm::StyleValue::Transforms { operations }) = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::Transform)
+            .map(|declaration| declaration.value.clone())
+        else {
+            panic!("transforms: {style:?}");
+        };
+        assert_eq!(operations.len(), 1);
     }
 
     #[test]

@@ -21,6 +21,7 @@ pub mod grammar;
 pub mod legacy;
 pub mod mask;
 pub mod math;
+pub mod motion;
 pub mod paint;
 pub mod properties;
 pub mod property_effects;

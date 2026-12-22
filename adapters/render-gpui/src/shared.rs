@@ -1428,7 +1428,8 @@ fn distorts(values: &Values) -> bool {
         if let Some(scale) = operation.get("scale") {
             return scale.get("z").is_none() && scale.get("x") == scale.get("y");
         }
-        operation.get("rotate").is_some()
+        // The offset transform of a motion path is a translation and a rotation.
+        operation.get("rotate").is_some() || operation.get("offset").is_some()
     };
     !operations.iter().all(similar)
 }
@@ -1530,9 +1531,19 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "perspectiveDistance"
         | "perspectiveOriginX"
         | "perspectiveOriginY"
-        | "backFaceVisibility" => true,
-        // Planes in a shared 3D context are painted in tree order, never sorted by depth.
-        "transformDepthMode" => keyword(values, property) == Some("flat"),
+        | "backFaceVisibility"
+        // Motion path inputs: layout composes the offset transform into the box matrix.
+        | "offsetPath"
+        | "offsetDistance"
+        | "offsetRotateMode"
+        | "offsetRotateAngle"
+        | "offsetAnchorX"
+        | "offsetAnchorY"
+        | "offsetPositionX"
+        | "offsetPositionY" => true,
+        // Layout orders the planes of a shared 3D context back to front, or reports the
+        // intersecting ones, which keep tree order.
+        "transformDepthMode" => true,
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
             values.get(property),
@@ -2816,7 +2827,9 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
         ClipShape::Box(_)
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)
-        | ClipShape::Polygon(_) => false,
+        | ClipShape::Polygon(_)
+        | ClipShape::Path(_)
+        | ClipShape::Ray(_) => false,
     }
 }
 
@@ -2887,7 +2900,9 @@ fn rectangular_clip(clip: &sm::ClipShapeClip, node: &BoxNode, scale: f32) -> Opt
         ClipShape::Box(_)
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)
-        | ClipShape::Polygon(_) => return None,
+        | ClipShape::Polygon(_)
+        | ClipShape::Path(_)
+        | ClipShape::Ray(_) => return None,
     };
     Some(Bounds {
         origin: area.origin + point(px(x), px(y)),
@@ -3091,6 +3106,28 @@ struct SharedPainter<'a> {
 
 impl<'a> SharedPainter<'a> {
     fn paint_box(&self, node: &BoxNode, parent_opacity: f32, window: &mut Window, cx: &mut App) {
+        // Planes of a 3D rendering context paint back to front, one pass each.
+        if crate::transform::plane_skipped(node) {
+            return;
+        }
+        if let Some(order) = crate::transform::depth_order(node) {
+            for target in order {
+                crate::transform::with_plane(node, order, target, || {
+                    self.paint_transformed(node, parent_opacity, window, cx);
+                });
+            }
+            return;
+        }
+        self.paint_transformed(node, parent_opacity, window, cx);
+    }
+
+    fn paint_transformed(
+        &self,
+        node: &BoxNode,
+        parent_opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         if let Some(transform) = &node.transform {
             let painter = *self;
             crate::transform::paint(
@@ -3120,6 +3157,12 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        if let Some(through) = crate::transform::passes_through(node) {
+            if let Some(child) = through {
+                self.paint_box(child, parent_opacity, window, cx);
+            }
+            return;
+        }
         if let Some(area) = self
             .context
             .clips
@@ -3439,7 +3482,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn transforms_are_painted_except_projected_strokes_and_shared_depth() {
+    fn transforms_are_painted_except_projected_strokes() {
         let mut values = Values::new();
         values.insert(
             "transform".into(),
@@ -3470,7 +3513,7 @@ mod tests {
             "transformDepthMode".into(),
             crate::RValue::Keyword("shared".into()),
         );
-        assert!(!paints_property(&values, "transformDepthMode"));
+        assert!(paints_property(&values, "transformDepthMode"));
     }
 
     #[test]
