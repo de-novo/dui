@@ -17,6 +17,7 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
+import { stateScreens, verifyStateScreen } from "./lib/pagesStateModels.ts";
 import { verifyApps } from "./lib/pagesApps.ts";
 import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import {
@@ -605,6 +606,68 @@ export async function expandViewports(
       key === "locale-products",
     );
     if (key === "shadcn-admin") verifyApps(published, expandedModel);
+  }
+  if (graph.sourceInputs === "source-inputs.json") {
+    const read = (file: string) => JSON.parse(fs.readFileSync(file, "utf8"));
+    const inputs = read(path.join(runDir, "source-inputs.json"));
+    const source = read(expansionInput);
+    const variants = stateScreens(
+      source.screens,
+      read(path.join(dest, "source-inputs.json")),
+      inputs,
+    );
+    for (const { state, screen } of variants) {
+      const privateDir = fs.mkdtempSync(path.join(runDir, "state-"));
+      fs.copyFileSync(path.join(runDir, "snapshot.json"), path.join(privateDir, "snapshot.json"));
+      fs.writeFileSync(
+        path.join(privateDir, "source-inputs.json"),
+        JSON.stringify({ ...inputs, defaultState: state }),
+      );
+      const input = path.join(privateDir, "source-model.json");
+      fs.writeFileSync(input, JSON.stringify(pruneSourceModelDoc(source, new Set([screen.id]))));
+      const digest = createHash("sha256")
+        .update(JSON.stringify([state, screen.id]))
+        .digest("hex");
+      for (const viewport of viewportModels) {
+        const { width, height } = viewport;
+        const expandedModel = "state-" + width + "-" + digest + ".json";
+        const output = path.join(privateDir, expandedModel);
+        const result = await run(
+          binary,
+          [
+            "expand",
+            "--all-screens",
+            input,
+            "--width",
+            String(width),
+            "--height",
+            String(height),
+            "--out",
+            output,
+            "--scrollbar",
+            "overlay",
+            "--execute",
+          ],
+          {
+            env: { ...process.env, HOME: home, DUI_OFFLINE: "1" },
+            timeoutMs: viewportTimeoutMs(1, true),
+          },
+        );
+        const report = result.status === 0 ? JSON.parse(result.stdout) : undefined;
+        if (
+          report?.screens !== 1 ||
+          report.execution?.executed !== 1 ||
+          report.execution.staticFallback !== 0
+        )
+          throw Error("State execution failed for " + key + " " + state);
+        verifyStateScreen(screen, read(output));
+        publishModel(output, path.join(dest, expandedModel), home, true);
+        const entry = viewport as typeof viewport & {
+          stateModels?: { state: string; screenId: string; expandedModel: string }[];
+        };
+        (entry.stateModels ??= []).push({ state, screenId: screen.id, expandedModel });
+      }
+    }
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
