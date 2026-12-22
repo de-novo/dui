@@ -1224,36 +1224,149 @@ fn runtime_background_input(
     (input.present() && !runtime_decides_importance).then_some(input)
 }
 
-/// The border-image declarations of a style object. Finite numbers are the unitless
-/// numbers a runtime passes through for slice, width and outset.
-fn runtime_border_image_input(object: &RuntimeObject) -> Option<dui_css::border_image::Input> {
-    let mut input = dui_css::border_image::Input::default();
-    for (key, value) in &object.fields {
-        let css_key = runtime_style_css_key(key);
-        if !dui_css::border_image::input_property(&css_key) {
+/// The fields of a style object, which are kept sorted by name. `true` when they are in
+/// declaration order instead: from the style text of an executed element, or from the source
+/// positions of an object literal.
+fn declared_fields<'a>(
+    object: &'a RuntimeObject,
+    inline_css: Option<&str>,
+    style: &[sm::StyleDeclaration],
+    unresolved: &[sm::UnresolvedStyle],
+) -> (Vec<(&'a String, &'a RuntimeValue)>, bool) {
+    let mut fields: Vec<_> = object.fields.iter().collect();
+    let mut order = BTreeMap::<String, u32>::new();
+    if let Some(css) = inline_css {
+        for (index, piece) in dui_css::split_declarations(css).iter().enumerate() {
+            if let Some((name, _)) = piece.split_once(':')
+                && let Some(name) = dui_css::supports::declaration_property_name(name.trim())
+            {
+                order.insert(name, index as u32);
+            }
+        }
+    } else {
+        let records = style
+            .iter()
+            .filter(|item| item.from.syntax == sm::StyleSyntax::Inline)
+            .map(|item| (item.from.text.as_str(), &item.from.location))
+            .chain(
+                unresolved
+                    .iter()
+                    .filter(|item| item.syntax == sm::StyleSyntax::Inline)
+                    .map(|item| (item.text.as_str(), &item.location)),
+            );
+        let mut file: Option<&str> = None;
+        for (text, location) in records {
+            // A spread puts keys between the written ones.
+            let Some((name, _)) = text.split_once(':').filter(|_| !text.starts_with("...")) else {
+                return (fields, false);
+            };
+            let name = name.trim().trim_matches(['"', '\'']);
+            if file.is_some_and(|file| file != location.file)
+                || order
+                    .insert(runtime_style_css_key(name), location.start)
+                    .is_some_and(|start| start != location.start)
+            {
+                return (fields, false);
+            }
+            file = Some(&location.file);
+        }
+    }
+    let position = |key: &str| order.get(&runtime_style_css_key(key)).copied();
+    if !object.closed || fields.iter().any(|(key, _)| position(key).is_none()) {
+        return (fields, false);
+    }
+    fields.sort_by_key(|(key, _)| position(key));
+    (fields, true)
+}
+
+/// The inline declarations of one model value that is composed from several CSS properties.
+struct ComposedInline {
+    /// The declarations as one CSS declaration list.
+    text: String,
+    /// Why the list does not tell what is declared.
+    unknown: Option<&'static str>,
+}
+
+const UNKNOWN_INLINE_INPUT: &str = "a style object value that composes with others is not known";
+
+/// Reads the inline inputs of `property`. `None` when the object has none.
+fn composed_inline(
+    property: sm::StyleProperty,
+    fields: &[(&String, &RuntimeValue)],
+    ordered: bool,
+    inline_css: Option<&str>,
+) -> Option<ComposedInline> {
+    let input = |name: &str| dui_css::properties::composition_input(name) == Some(property);
+    let mut unknown = None;
+    let mut present = false;
+    let mut declarations = Vec::new();
+    for (key, value) in fields {
+        let name = runtime_style_css_key(key);
+        if !input(&name) {
             continue;
         }
         let raw = match value {
-            RuntimeValue::String(raw) => raw.trim().to_owned(),
-            RuntimeValue::Number(number)
-                if number.is_finite()
-                    && matches!(
-                        css_key.as_str(),
-                        "border-image-slice" | "border-image-width" | "border-image-outset"
-                    ) =>
-            {
-                number.to_string()
-            }
             RuntimeValue::Undefined | RuntimeValue::Null => continue,
-            _ => return None,
+            RuntimeValue::String(raw) => raw.trim().to_owned(),
+            // A runtime passes the number through, except where CSS needs a length.
+            RuntimeValue::Number(number) if number.is_finite() && name == "border" => {
+                format!("{number}px")
+            }
+            RuntimeValue::Number(number) if number.is_finite() => number.to_string(),
+            _ => {
+                unknown = Some(UNKNOWN_INLINE_INPUT);
+                continue;
+            }
         };
-        if dui_css::syntax::split_declaration_importance(&raw).1 == Some(true) {
+        present = true;
+        let (value, importance) = dui_css::syntax::split_declaration_importance(&raw);
+        if importance == Some(true) {
             // The runtime decides what an `!important` suffix means in a style object.
-            return None;
+            unknown = Some(dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON);
         }
-        input.push(&css_key, &raw);
+        if !dui_css::legacy::invalid_declaration(&name, value) {
+            declarations.push((name, raw));
+        }
     }
-    input.present().then_some(input)
+    if !present {
+        return None;
+    }
+    // The style text of an executed element also keeps the order and the importance.
+    if let Some(css) = inline_css {
+        let text = dui_css::split_declarations(css)
+            .iter()
+            .filter_map(|piece| {
+                let (name, raw) = piece.split_once(':')?;
+                let name = dui_css::supports::declaration_property_name(name.trim())?;
+                let value = dui_css::syntax::split_declaration_importance(raw.trim()).0;
+                (input(&name) && !dui_css::legacy::invalid_declaration(&name, value))
+                    .then(|| format!("{name}: {};", raw.trim()))
+            })
+            .collect::<Vec<_>>();
+        if !text.is_empty() {
+            return Some(ComposedInline {
+                text: text.join(" "),
+                unknown: None,
+            });
+        }
+    }
+    if unknown.is_none()
+        && !ordered
+        && declarations.len() > 1
+        && declarations
+            .iter()
+            .any(|(name, _)| matches!(name.as_str(), "border" | "border-image"))
+    {
+        unknown = Some(dui_css::border_image::UNORDERED_SHORTHAND);
+    }
+    Some(ComposedInline {
+        text: declarations
+            .iter()
+            .map(|(name, raw)| format!("{name}: {raw};"))
+            .collect::<Vec<_>>()
+            .join(" "),
+        unknown,
+    })
 }
 
 fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput<'_>> {
@@ -5793,76 +5906,6 @@ impl<'a> Expander<'a> {
         }
     }
 
-    fn dynamic_transform(raw: &str) -> Option<sm::StyleValue> {
-        let mut operations = Vec::new();
-        for part in raw
-            .split(')')
-            .map(str::trim)
-            .filter(|part| !part.is_empty())
-        {
-            let open = part.find('(')?;
-            let name = part[..open].trim();
-            let args = part[open + 1..]
-                .split([',', ' '])
-                .filter(|arg| !arg.is_empty())
-                .collect::<Vec<_>>();
-            let px = |raw: &str| {
-                raw.trim()
-                    .strip_suffix("px")
-                    .unwrap_or(raw.trim())
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|value| value.is_finite())
-                    .map(|value| sm::Length {
-                        value,
-                        unit: sm::LengthUnit::Px,
-                    })
-            };
-            let operation = match (name, args.as_slice()) {
-                ("translate", [x]) => sm::TransformOperation::Translate(sm::TranslateOperation {
-                    translate: sm::TranslateAxes {
-                        x: px(x)?,
-                        y: sm::Length {
-                            value: 0.,
-                            unit: sm::LengthUnit::Px,
-                        },
-                        z: None,
-                    },
-                }),
-                ("translate", [x, y]) => {
-                    sm::TransformOperation::Translate(sm::TranslateOperation {
-                        translate: sm::TranslateAxes {
-                            x: px(x)?,
-                            y: px(y)?,
-                            z: None,
-                        },
-                    })
-                }
-                ("scale", [x]) | ("scale", [x, _]) if args.len() <= 2 => {
-                    let x = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
-                    let y = if args.len() == 2 {
-                        args[1]
-                            .trim()
-                            .parse::<f64>()
-                            .ok()
-                            .filter(|v| v.is_finite())?
-                    } else {
-                        x
-                    };
-                    sm::TransformOperation::Scale(sm::ScaleOperation {
-                        scale: sm::ScaleAxes { x, y, z: None },
-                    })
-                }
-                _ => return None,
-            };
-            operations.push(operation);
-        }
-        // CSS transform lists apply right-to-left to the painted point, so the model's
-        // paint-time order is the reverse of the written order.
-        operations.reverse();
-        (!operations.is_empty()).then_some(sm::StyleValue::Transforms { operations })
-    }
-
     fn complete_scalar_style(object: &RuntimeObject) -> bool {
         object.closed
             && object.fields.values().all(|value| {
@@ -5882,23 +5925,40 @@ impl<'a> Expander<'a> {
         unresolved: &mut Vec<sm::UnresolvedStyle>,
         unmodeled: &mut Vec<sm::UnmodeledStyle>,
         object: &RuntimeObject,
+        inline_css: Option<&str>,
         location: &sm::Location,
     ) {
+        let (fields, ordered) = declared_fields(object, inline_css, style, unresolved);
+        let mut composed: Vec<_> = [sm::StyleProperty::Transform, sm::StyleProperty::BorderImage]
+            .into_iter()
+            .filter_map(|property| {
+                composed_inline(property, &fields, ordered, inline_css)
+                    .map(|inline| (property, Some(inline)))
+            })
+            .collect();
+        // Without an order, a logical corner can be the last one for any physical corner.
+        let logical_corner_wins = !ordered
+            && fields.iter().any(|(key, value)| {
+                let key = runtime_style_css_key(key);
+                matches!(value, RuntimeValue::String(_))
+                    && (dui_css::simple::logical_corner_shape(&key).is_some()
+                        || dui_css::simple_shorthand::targets(&key).is_some_and(|targets| {
+                            targets
+                                .iter()
+                                .any(|name| dui_css::simple::logical_corner_shape(name).is_some())
+                        }))
+            });
         let background_input = runtime_background_input(object);
         let mut background_values = background_input
             .as_ref()
             .map(|input| dui_css::cascade::compose_background(input));
         let mask_input = runtime_mask_input(object);
         let mut mask_value = mask_input.as_ref().map(dui_css::mask::compose);
-        let border_image_input = runtime_border_image_input(object);
-        let mut border_image_value = border_image_input
-            .as_ref()
-            .map(dui_css::border_image::compose_input);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
         }
-        for (key, value) in &object.fields {
+        for (key, value) in fields {
             let css_key = runtime_style_css_key(key);
             if matches!(
                 value,
@@ -5919,23 +5979,36 @@ impl<'a> Expander<'a> {
             let mut parsed = Vec::new();
             let mut parsed_importance = Some(false);
             let mut parsed_text = None;
-            let css_key_owned = runtime_style_css_key(key);
-            if border_image_input.is_some() && dui_css::border_image::input_property(&css_key_owned)
+            let composed_property = dui_css::properties::composition_input(&css_key)
+                .filter(|property| composed.iter().any(|(composed, _)| composed == property));
+            if let Some((property, inline)) = composed
+                .iter_mut()
+                .find(|(property, _)| Some(*property) == composed_property)
+                && let Some(inline) = inline.take()
             {
-                // The parts of one object compose into a single value, written once.
-                if let Some(composed) = border_image_value.take() {
-                    let raw = match value {
-                        RuntimeValue::String(raw) => raw.trim().to_owned(),
-                        RuntimeValue::Number(number) => number.to_string(),
-                        _ => String::new(),
+                // The cascade pass composes the declarations with the rule winners.
+                if inline.text.is_empty() && inline.unknown.is_none() {
+                    style.retain(|declaration| {
+                        declaration.property != *property
+                            || declaration.from.syntax != sm::StyleSyntax::Inline
+                            || declaration.when.is_some()
+                    });
+                } else {
+                    let reason = inline
+                        .unknown
+                        .unwrap_or(dui_css::syntax::INLINE_COMPOSITION_REASON);
+                    let value = sm::StyleValue::Unresolved {
+                        text: inline.text.clone(),
+                        reason: reason.into(),
+                        refinement: None,
                     };
-                    parsed_text = Some(format!("{css_key_owned}: {raw};"));
-                    parsed.push((sm::StyleProperty::BorderImage, composed));
+                    let importance =
+                        (reason != dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON).then_some(false);
+                    self.write_inline(style, *property, value, importance, inline.text, location);
                 }
             }
             match (key.as_str(), value) {
-                _ if border_image_input.is_some()
-                    && dui_css::border_image::input_property(&css_key_owned) => {}
+                _ if composed_property.is_some() && css_key != "border" => {}
                 ("width", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Width,
                     sm::StyleValue::Length {
@@ -5968,28 +6041,6 @@ impl<'a> Expander<'a> {
                         sm::StyleValue::Number { value: *value },
                     ));
                 }
-                ("transform", RuntimeValue::String(raw)) => {
-                    let raw_value = raw.trim();
-                    let (_, importance) = dui_css::syntax::split_declaration_importance(raw_value);
-                    if importance == Some(true) {
-                        // A style object is script data handed to a UI runtime, not CSS
-                        // text: the `!important` suffix is not declaration syntax here.
-                        parsed_importance = None;
-                        parsed.push((
-                            sm::StyleProperty::Transform,
-                            sm::StyleValue::Unresolved {
-                                text: raw_value.to_owned(),
-                                reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
-                                refinement: None,
-                            },
-                        ));
-                    } else {
-                        parsed_importance = importance;
-                        if let Some(value) = Self::dynamic_transform(raw_value) {
-                            parsed.push((sm::StyleProperty::Transform, value));
-                        }
-                    }
-                }
                 (_, RuntimeValue::String(raw)) if !key.starts_with("--") => {
                     let raw_value = raw.trim();
                     let (value_without_importance, importance) =
@@ -6012,6 +6063,7 @@ impl<'a> Expander<'a> {
                     };
                     parsed_text = Some(text.clone());
                     let declaration = dui_css::expand_declaration(&css_key, &raw, false, from);
+                    let mut recorded = false;
                     let shared_background = background_input.is_some()
                         && dui_css::cascade::background_input_property(&css_key);
                     let shared_mask =
@@ -6030,7 +6082,29 @@ impl<'a> Expander<'a> {
                         // mode, which a style object does not give.
                         let logical_corner =
                             dui_css::simple::logical_corner_shape(&longhand.css_property).is_some();
+                        if dui_css::motion::CSS_PROPERTIES.contains(&longhand.css_property.as_str())
+                        {
+                            dui_css::motion::record_inline(
+                                unmodeled,
+                                unresolved,
+                                &longhand.css_property,
+                                &text,
+                                location,
+                            );
+                            recorded = true;
+                            continue;
+                        }
                         for property in properties {
+                            if Some(property) == composed_property {
+                                recorded = true;
+                                continue;
+                            }
+                            if logical_corner_wins
+                                && dui_css::simple::physical_corner_shape(&longhand.css_property)
+                            {
+                                recorded = true;
+                                continue;
+                            }
                             if logical_corner && !runtime_decides {
                                 parsed.push((
                                     property,
@@ -6076,6 +6150,7 @@ impl<'a> Expander<'a> {
                         parsed.push((sm::StyleProperty::MaskLayers, value));
                     }
                     if parsed.is_empty()
+                        && !recorded
                         && !css_key.is_empty()
                         && !shared_background
                         && !shared_mask
@@ -6106,46 +6181,67 @@ impl<'a> Expander<'a> {
                 _ => {}
             }
             for (property, value) in parsed {
-                let from = sm::StyleSource {
-                    syntax: sm::StyleSyntax::Inline,
-                    text: parsed_text.clone().unwrap_or_else(|| key.clone()),
-                    location: location.clone(),
-                };
-                if let Some(existing) = style
-                    .iter_mut()
-                    .find(|declaration| declaration.property == property)
-                {
-                    // The executed tree may carry the same inline declaration
-                    // twice: the host-proven source entry and the live style
-                    // object. Retain its source only on an exact match. A
-                    // dynamic source expression still uses the runtime origin.
-                    let same_inline = self.executed_document
-                        && existing.from.syntax == sm::StyleSyntax::Inline
-                        && existing.from.text == from.text
-                        && existing.value == value
-                        && existing.important == parsed_importance
-                        && existing.when.is_none()
-                        && existing.cascade.is_none();
-                    existing.value = value;
-                    existing.important = parsed_importance;
-                    existing.cascade = None;
-                    if !same_inline {
-                        existing.from = from;
-                    }
-                    continue;
-                }
-                style.push(sm::StyleDeclaration {
-                    important: parsed_importance,
-                    property,
-                    value,
-                    when: None,
-                    provenance: None,
-                    cascade: None,
-                    font_size_evidence: None,
-                    from,
-                });
+                let text = parsed_text.clone().unwrap_or_else(|| key.clone());
+                self.write_inline(style, property, value, parsed_importance, text, location);
             }
         }
+    }
+
+    /// Writes one inline value over what the element already has for the property.
+    fn write_inline(
+        &self,
+        style: &mut Vec<sm::StyleDeclaration>,
+        property: sm::StyleProperty,
+        value: sm::StyleValue,
+        importance: Option<bool>,
+        text: String,
+        location: &sm::Location,
+    ) {
+        let from = sm::StyleSource {
+            syntax: sm::StyleSyntax::Inline,
+            text,
+            location: location.clone(),
+        };
+        let pending = matches!(
+            &value,
+            sm::StyleValue::Unresolved { reason, .. }
+                if reason == dui_css::syntax::INLINE_COMPOSITION_REASON
+        );
+        if let Some(existing) = style
+            .iter_mut()
+            .find(|declaration| declaration.property == property)
+        {
+            // The executed tree may carry the same inline declaration
+            // twice: the host-proven source entry and the live style
+            // object. Retain its source only on an exact match. A
+            // dynamic source expression still uses the runtime origin.
+            let same_inline = self.executed_document
+                && existing.from.syntax == sm::StyleSyntax::Inline
+                && existing.from.text == from.text
+                && (pending || existing.value == value && existing.important == importance)
+                && existing.when.is_none()
+                && existing.cascade.is_none();
+            if pending {
+                existing.when = None;
+            }
+            existing.value = value;
+            existing.important = importance;
+            existing.cascade = None;
+            if !same_inline {
+                existing.from = from;
+            }
+            return;
+        }
+        style.push(sm::StyleDeclaration {
+            important: importance,
+            property,
+            value,
+            when: None,
+            provenance: None,
+            cascade: None,
+            font_size_evidence: None,
+            from,
+        });
     }
 
     fn evaluate_element_props(
@@ -7584,12 +7680,19 @@ impl<'a> Expander<'a> {
         if class_text.as_ref().and_then(|text| text.exact()).is_some() {
             unresolved_style.retain(|item| item.syntax != sm::StyleSyntax::Class);
         }
+        let inline_css = resolved
+            .get("data-dui-execution-inline-style")
+            .and_then(|value| match value {
+                RuntimeValue::String(css) => Some(dui_css::syntax::strip_css_comments(css)),
+                _ => None,
+            });
         if let Some(object) = dynamic_style.as_deref() {
             self.apply_runtime_style_object(
                 &mut resolved_style,
                 &mut unresolved_style,
                 &mut unmodeled_style,
                 object,
+                inline_css.as_deref(),
                 location,
             );
         }
@@ -8412,7 +8515,11 @@ fn viewport_length_px(
         | sm::LengthUnit::Cap
         | sm::LengthUnit::Ic
         | sm::LengthUnit::Lh
-        | sm::LengthUnit::Rlh => None,
+        | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => None,
     }
 }
 

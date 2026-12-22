@@ -12,7 +12,7 @@ use crate::engine::BoxNode;
 use crate::style::{LayoutEnvironment, value_length_px};
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A row-major 4×4 matrix acting on column vectors.
 pub type Matrix4 = [[f64; 4]; 4];
@@ -49,8 +49,9 @@ pub struct BoxTransform {
     /// The same map before the final flattening onto the page, for a renderer that keeps a
     /// shared 3D context.
     pub page_depth: Matrix4,
-    /// On the root of a 3D rendering context: the ids of its planes, itself included, in
-    /// back-to-front paint order (CSS Transforms 2 §6). Empty when tree order is kept.
+    /// On the root of a 3D rendering context: the ids of all its planes, itself included, in
+    /// back-to-front paint order (CSS Transforms 2 §6). Planes that paint nothing are listed
+    /// too. Empty when the usual paint order by `zIndex` already is that order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub depth_order: Vec<String>,
 }
@@ -279,9 +280,29 @@ pub fn operations_matrix(
 
 /// Whether a box takes transforms (CSS Transforms 1 §3, transformable element): every
 /// box except a non-replaced inline box. Replaced elements are atomic inline-level boxes
-/// even with `display: inline`.
-pub(crate) fn transformable(style: &crate::style::ComputedStyle, tag: Option<&str>) -> bool {
-    let replaced = matches!(
+/// even with `display: inline`. `blockified` says that the parent gives the box a block-level
+/// display, whatever is declared; floats and out-of-flow boxes are too (CSS 2.1 §9.7).
+pub(crate) fn transformable(
+    style: &crate::style::ComputedStyle,
+    tag: Option<&str>,
+    blockified: bool,
+) -> bool {
+    let keyword = |property| match style.values.get(&property) {
+        Some(sm::StyleValue::Keyword { value }) => Some(value.as_str()),
+        _ => None,
+    };
+    let out_of_line = matches!(
+        keyword(sm::StyleProperty::Position),
+        Some("absolute" | "fixed")
+    ) || keyword(sm::StyleProperty::Float).is_some_and(|side| side != "none");
+    blockified
+        || out_of_line
+        || replaced(tag)
+        || style.inherited_display.as_deref() != Some("inline")
+}
+
+pub(crate) fn replaced(tag: Option<&str>) -> bool {
+    matches!(
         tag,
         Some(
             "img"
@@ -297,8 +318,7 @@ pub(crate) fn transformable(style: &crate::style::ComputedStyle, tag: Option<&st
                 | "audio"
                 | "picture"
         )
-    );
-    replaced || style.inherited_display.as_deref() != Some("inline")
+    )
 }
 
 /// Whether a box forms a stacking context, and contains positioned descendants, because
@@ -323,6 +343,82 @@ pub(crate) fn transform_stacking_context(
     transformed || perspective || shared || crate::motion::has_path(values)
 }
 
+/// Whether a property other than `overflow` makes the box a group, so that its children
+/// cannot leave its plane (CSS Transforms 2 §6.1). Containment does not.
+fn groups_children(values: &BTreeMap<sm::StyleProperty, sm::StyleValue>) -> bool {
+    use sm::StyleProperty as P;
+    let translucent = matches!(
+        values.get(&P::Opacity),
+        Some(sm::StyleValue::Number { value }) if *value < 1.0
+    );
+    let is = |property, normal: &str| matches!(values.get(&property), Some(sm::StyleValue::Keyword { value }) if value != normal);
+    let applies = |property| match values.get(&property) {
+        None | Some(sm::StyleValue::Unresolved { .. }) => false,
+        Some(sm::StyleValue::Keyword { value }) => value != "none",
+        Some(sm::StyleValue::Filters { operations }) => !operations.is_empty(),
+        Some(sm::StyleValue::ClipShape { clips }) => !clips.is_empty(),
+        Some(sm::StyleValue::FillLayers { layers }) => !layers.is_empty(),
+        Some(_) => true,
+    };
+    translucent
+        || is(P::BlendMode, "normal")
+        || is(P::Isolation, "auto")
+        || [P::Filter, P::BackdropBlur, P::ClipShape, P::MaskLayers]
+            .into_iter()
+            .any(applies)
+}
+
+/// Whether a declaration outside the model groups the children of a box: a paint effect the
+/// model has no value for, or the promise of a change to a grouping property.
+fn unmodeled_group(style: &sm::UnmodeledStyle) -> bool {
+    let text = style.substituted_value.as_deref().unwrap_or(&style.text);
+    let value = text
+        .split_once(':')
+        .map_or(text, |(_, value)| value)
+        .trim()
+        .trim_end_matches(';')
+        .to_ascii_lowercase();
+    match style.css_property.as_str() {
+        "will-change" => value.split(',').any(|name| {
+            matches!(
+                name.trim(),
+                "opacity"
+                    | "filter"
+                    | "backdrop-filter"
+                    | "clip-path"
+                    | "mask"
+                    | "mask-image"
+                    | "mix-blend-mode"
+                    | "isolation"
+                    | "view-transition-name"
+            )
+        }),
+        "view-transition-name" | "-webkit-box-reflect" => value != "none",
+        _ => false,
+    }
+}
+
+/// The ids of the elements that a declaration outside the model makes a group.
+pub(crate) fn unmodeled_groups(root: &sm::Node) -> BTreeSet<String> {
+    fn walk(node: &sm::Node, out: &mut BTreeSet<String>) {
+        if let sm::Node::Element(element) = node {
+            if element.unmodeled_style.iter().any(unmodeled_group) {
+                out.insert(element.id.clone());
+            }
+            for child in element.visual_children() {
+                walk(child, out);
+            }
+        } else {
+            for child in node.children() {
+                walk(child, out);
+            }
+        }
+    }
+    let mut out = BTreeSet::new();
+    walk(root, &mut out);
+    out
+}
+
 /// The transform inputs of one element, kept from its computed style.
 #[derive(Clone, Debug)]
 pub(crate) struct TransformStyle {
@@ -331,6 +427,10 @@ pub(crate) struct TransformStyle {
     font_size: f64,
     /// The element that establishes the containing block, for an offset path.
     pub(crate) container: Option<crate::motion::ContainerRef>,
+    /// A declaration outside the model makes the element a group.
+    pub(crate) grouped: bool,
+    /// The place among the siblings in paint order: `zIndex` where it applies.
+    z: f64,
 }
 
 const RADII: [sm::StyleProperty; 4] = [
@@ -361,6 +461,12 @@ const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
     sm::StyleProperty::Opacity,
     sm::StyleProperty::OverflowX,
     sm::StyleProperty::OverflowY,
+    sm::StyleProperty::BlendMode,
+    sm::StyleProperty::Isolation,
+    sm::StyleProperty::Filter,
+    sm::StyleProperty::BackdropBlur,
+    sm::StyleProperty::ClipShape,
+    sm::StyleProperty::MaskLayers,
     sm::StyleProperty::OffsetPath,
     sm::StyleProperty::OffsetDistance,
     sm::StyleProperty::OffsetRotateMode,
@@ -382,13 +488,23 @@ const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
 ];
 
 impl TransformStyle {
-    /// The inputs of an element, or `None` when nothing about it transforms or flattens and
-    /// it has no corner radius an offset path could follow.
+    /// The inputs of an element, or `None` when nothing about it transforms or flattens, it
+    /// keeps its place in paint order and it has no corner radius an offset path could follow.
+    /// `item` is a flex or grid item, which `zIndex` applies to without a position.
     pub(crate) fn of(
         values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
         env: LayoutEnvironment,
         font_size: f64,
+        item: bool,
     ) -> Option<Self> {
+        let positioned = matches!(
+            values.get(&sm::StyleProperty::Position),
+            Some(sm::StyleValue::Keyword { value }) if value != "static"
+        );
+        let z = match values.get(&sm::StyleProperty::ZIndex) {
+            Some(sm::StyleValue::Number { value }) if positioned || item => *value,
+            _ => 0.0,
+        };
         let kept: BTreeMap<_, _> = TRANSFORM_INPUTS
             .iter()
             .filter_map(|property| Some((*property, values.get(property)?.clone())))
@@ -409,12 +525,25 @@ impl TransformStyle {
                     |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
                 )
             });
-        (relevant || rounded).then_some(Self {
+        (relevant || rounded || z != 0.0).then_some(Self {
             values: kept,
             env,
             font_size,
             container: None,
+            grouped: false,
+            z,
         })
+    }
+
+    /// Whether the element moves its box or shares depth, which makes it contain its
+    /// positioned descendants.
+    pub(crate) fn holds_descendants(&self) -> bool {
+        transform_stacking_context(&self.values)
+    }
+
+    /// Whether the element keeps its children in its 3D rendering context, as declared.
+    pub(crate) fn asks_for_depth(&self) -> bool {
+        self.keyword(sm::StyleProperty::TransformDepthMode) == Some("shared")
     }
 
     /// Whether the element has an offset path.
@@ -479,11 +608,7 @@ impl TransformStyle {
                 self.keyword(*property)
                     .is_some_and(|value| value != "visible")
             });
-        let translucent = matches!(
-            self.values.get(&sm::StyleProperty::Opacity),
-            Some(sm::StyleValue::Number { value }) if *value < 1.0
-        );
-        clips || translucent
+        clips || self.grouped || groups_children(&self.values)
     }
 
     /// The perspective this element gives its children, in its own border-box coordinates.
@@ -564,8 +689,6 @@ impl TransformStyle {
             .ok_or("transformOriginZ: length is unresolved")?;
         let (origin_x, origin_y) = (left + x, top + y);
         let offset = if motion {
-            let container =
-                container.ok_or("offsetPath: the containing block is not in this layout")?;
             let lengths = |value: &sm::StyleValue, basis: f64| {
                 value_length_px(value, self.env, self.font_size, basis)
                     .filter(|value| value.is_finite())
@@ -575,7 +698,6 @@ impl TransformStyle {
                 lengths: &lengths,
                 node,
                 container,
-                padding_box: self.container.as_ref().is_some_and(|c| c.padding_box),
                 origin: (origin_x, origin_y),
             })?
         } else {
@@ -623,6 +745,8 @@ struct Parent<'a> {
     context: Matrix4,
     /// The 3D rendering context the children share, as an index into `Walk::scenes`.
     scene: Option<usize>,
+    /// The plane the children lie in, as an index into the planes of that context.
+    plane: Option<usize>,
 }
 
 /// What a walk over the box tree keeps between boxes.
@@ -646,28 +770,30 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
         page: IDENTITY,
         context: IDENTITY,
         scene: None,
+        plane: None,
     };
     let mut walk = Walk::default();
     visit(root, parent, styles, &mut walk);
     let mut orders = BTreeMap::new();
-    for (root_id, scene) in &walk.scenes {
-        if scene.planes.len() < 2 {
+    for (root_id, scene) in walk.scenes {
+        // A plane inside one that paints nothing still needs a pass of its own.
+        let all_paint = scene.planes.iter().all(|plane| plane.paints());
+        let planes = scene.in_paint_order();
+        if planes.len() < 2 {
             continue;
         }
-        let visible: Vec<_> = scene.planes.iter().filter(|plane| !plane.hidden).collect();
-        let whole = visible.len() == scene.planes.len();
-        match crate::depth::order(&visible) {
-            // Tree order already paints back to front. A plane inside a hidden one still
-            // needs a pass of its own.
-            Ok(order) if whole && order.iter().enumerate().all(|(slot, index)| slot == *index) => {}
+        match crate::depth::order(&planes) {
+            // The usual paint order already is back to front.
+            Ok(order)
+                if all_paint && order.iter().enumerate().all(|(slot, index)| slot == *index) => {}
             order => {
                 let order = order.map(|order| {
                     order
                         .into_iter()
-                        .map(|index| visible[index].id.clone())
+                        .map(|index| planes[index].id.clone())
                         .collect::<Vec<_>>()
                 });
-                orders.insert(root_id.clone(), order);
+                orders.insert(root_id, order);
             }
         }
     }
@@ -686,7 +812,7 @@ fn place_depth_orders(
             (Ok(order), Some(transform)) => transform.depth_order = order,
             (Ok(_), None) => {}
             (Err(reason), _) => node.unresolved.push(format!(
-                "transformDepthMode: {reason}; its planes keep tree order"
+                "transformDepthMode: {reason}; its planes keep the order of zIndex"
             )),
         }
     }
@@ -722,13 +848,16 @@ fn container_of(
     style: &TransformStyle,
     ancestors: &[(String, crate::motion::Container)],
 ) -> Option<crate::motion::Container> {
-    let reference = style.container.as_ref()?;
-    match &reference.id {
-        None => Some(crate::motion::Container::viewport(
+    match style.container.as_ref()? {
+        crate::motion::ContainerRef::Unknown => None,
+        crate::motion::ContainerRef::Parent => {
+            ancestors.last().map(|(_, container)| container.clone())
+        }
+        crate::motion::ContainerRef::Viewport => Some(crate::motion::Container::viewport(
             style.env.width,
             style.env.height,
         )),
-        Some(id) => ancestors
+        crate::motion::ContainerRef::Element(id) => ancestors
             .iter()
             .rev()
             .find(|(ancestor, _)| ancestor == id)
@@ -743,12 +872,7 @@ fn visit(
     walk: &mut Walk,
 ) {
     let style = styles.get(&node.id);
-    // A box laid out by a nested layout (an atomic inline box and its contents) arrives
-    // with the matrix that layout computed and no style here: its box-relative matrix is
-    // kept and composed again with this layout's ancestors.
-    let nested = style.is_none().then(|| node.transform.take()).flatten();
-    let shares_depth = parent.style.is_some_and(|style| !style.flattens_children())
-        || nested.as_ref().is_some_and(|nested| nested.shares_depth);
+    let shares_depth = parent.style.is_some_and(|style| !style.flattens_children());
     let mut problems = Vec::new();
     let perspective = match parent.style.map(|style| {
         style.child_perspective(&BoxNode {
@@ -771,7 +895,7 @@ fn visit(
             problems.push(problem);
             None
         }
-        None => nested.as_ref().map(|nested| nested.local),
+        None => None,
     };
     let (dx, dy) = (node.x - parent.x, node.y - parent.y);
     // The parent's perspective, written in this box's coordinates, then its own transform.
@@ -802,9 +926,7 @@ fn visit(
     };
     let hides_back = style.is_some_and(|style| {
         style.keyword(sm::StyleProperty::BackFaceVisibility) == Some("hidden")
-    }) || nested
-        .as_ref()
-        .is_some_and(|nested| nested.back_face_hidden);
+    });
     let back_face_hidden = hides_back && back_face_visible(&context);
     let svg = node.tag.as_deref() == Some("svg");
     // CSS Transforms 2 §6: a box that keeps its children in 3D and is not in a context
@@ -826,6 +948,9 @@ fn visit(
             context,
             extent: (0.0, 0.0, 0.0, 0.0),
             hidden: back_face_hidden,
+            // The first plane is the root, which has no plane around it.
+            parent: parent.plane.filter(|_| shares_depth).unwrap_or(0),
+            z: style.map_or(0.0, |style| style.z),
         });
         (scene, planes.len() - 1)
     });
@@ -852,6 +977,7 @@ fn visit(
         page,
         context,
         scene: scene.filter(|_| !flattens),
+        plane: plane_slot.map(|(_, index)| index),
     };
     // Only a box-shaped offset path of a contained box reads these corners.
     let radii = style.map(TransformStyle::radii).transpose();

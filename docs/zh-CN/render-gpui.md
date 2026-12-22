@@ -10,6 +10,7 @@
 > 2026-12-22：英文版新增了图像方向（含 Exif）、着色与镜像、隐藏空表格单元格，以及 elevation、resizeHandle、boxDecorationBreak: clone 仍为 unsupported 的原因。本译文尚未同步。
 > 2026-12-22：英文版新增了间隙装饰仅在网格容器中绘制各草案一致部分的规则。本译文尚未同步。
 > 2026-12-22：英文版的已知实现缺口新增了按边适配虚线与点线、`double` 线的设备像素规则、同色相邻边无接缝、模糊半径、`scoop` 角、边框图像的缩放与报告规则以及进度条形状的说明。本译文尚未同步。
+> 2026-12-22：英文版新增与 Chrome 比较绘制画面的工具 `compare-chrome-pictures.mjs` 的说明。本译文尚未同步。
 > 2026-12-22：英文版新增 CSS 2.2 附录 E 的绘制顺序（层叠上下文、`zIndex`、裁剪、`visibility`）以及 Chrome 盒子比较工具 `compare-chrome-boxes.mjs` 的说明。本译文尚未同步。
 > 2026-12-22：英文版新增了 CSS Motion Path（`offset-*`）定位、`transformDepthMode: shared` 平面的深度排序，以及所有新绘制器经过变换路径的说明。本译文尚未同步。
 >

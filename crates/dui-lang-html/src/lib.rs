@@ -429,18 +429,6 @@ fn slug(raw: &str) -> String {
     out.trim_matches('-').chars().take(48).collect()
 }
 
-/// CSS Syntax 3 §5.3. A legacy spelling is checked against its own value space.
-fn invalid_declaration(name: &str, value: &str) -> bool {
-    use dui_css::legacy::LegacyValue;
-    match dui_css::legacy::standard_declaration(name, value) {
-        (name, LegacyValue::Standard(value)) => {
-            dui_css::grammar::invalid_at_parse_time(name, &value)
-        }
-        (_, LegacyValue::Unsupported(_)) => false,
-        (_, LegacyValue::Invalid) => true,
-    }
-}
-
 fn inline_style_declarations(
     inline: &str,
     location: &m::Location,
@@ -471,7 +459,7 @@ fn inline_style_declarations(
         } else {
             raw_value
         };
-        if invalid_declaration(&name, value) {
+        if dui_css::legacy::invalid_declaration(&name, value) {
             continue;
         }
         background_input.push(&name, value);
@@ -511,7 +499,7 @@ fn inline_style_declarations(
         } else {
             raw_value.to_owned()
         };
-        if invalid_declaration(&name, &value) {
+        if dui_css::legacy::invalid_declaration(&name, &value) {
             // The drop is correct per CSS Syntax 3 §5.3, but it is never silent.
             drops.push(dui_css::invalid_css_declaration_diagnostic(
                 &name,
@@ -535,6 +523,17 @@ fn inline_style_declarations(
             .iter()
             .chain(declaration.omitted_longhand_resets.iter())
         {
+            if dui_css::motion::CSS_PROPERTIES.contains(&longhand.css_property.as_str()) {
+                dui_css::motion::record_inline(
+                    &mut unmodeled,
+                    &mut unsupported,
+                    &longhand.css_property,
+                    &declaration.from.text,
+                    location,
+                );
+                emitted = true;
+                continue;
+            }
             for property in model_properties(&longhand.css_property, &longhand.value) {
                 if shared_background
                     && dui_css::cascade::background_composed_model_property(property)
@@ -610,6 +609,27 @@ fn inline_style_declarations(
                 });
             }
         }
+        if let Some(property) = dui_css::properties::composition_input(&name)
+            && !style
+                .iter()
+                .any(|entry| entry.property == property && entry.from == declaration.from)
+        {
+            emitted = true;
+            style.push(m::StyleDeclaration {
+                important: importance,
+                property,
+                value: m::StyleValue::Unresolved {
+                    text: value.clone(),
+                    reason: dui_css::syntax::INLINE_COMPOSITION_REASON.into(),
+                    refinement: None,
+                },
+                when: None,
+                provenance: None,
+                cascade: None,
+                font_size_evidence: None,
+                from: declaration.from.clone(),
+            });
+        }
         if !emitted && !name.starts_with("--") {
             let effect = dui_css::property_effects::classify(&name);
             let text = format!("{name}: {value};");
@@ -662,6 +682,10 @@ fn length_unit_text(unit: m::LengthUnit) -> &'static str {
         m::LengthUnit::Ic => "ic",
         m::LengthUnit::Lh => "lh",
         m::LengthUnit::Rlh => "rlh",
+        m::LengthUnit::Rex => "rex",
+        m::LengthUnit::Rch => "rch",
+        m::LengthUnit::Rcap => "rcap",
+        m::LengthUnit::Ric => "ric",
         m::LengthUnit::Percent => "%",
         m::LengthUnit::Vw => "vw",
         m::LengthUnit::Vh => "vh",
@@ -2605,6 +2629,75 @@ mod tests {
             std::env::remove_var("DUI_REMOTE_CACHE");
             std::env::remove_var("DUI_OFFLINE");
         }
+    }
+
+    #[test]
+    fn inline_inputs_of_a_composed_value_keep_their_own_declarations() {
+        use m::StyleProperty as P;
+        let location = m::Location {
+            file: "index.html".into(),
+            line: 1,
+            column: 1,
+            start: 0,
+            end: 1,
+        };
+        let read = |css: &str| inline_style_declarations(css, &location, &mut Vec::new());
+        let texts = |css: &str, property: P| {
+            let mut texts: Vec<_> = read(css)
+                .0
+                .into_iter()
+                .filter(|declaration| declaration.property == property)
+                .map(|declaration| declaration.from.text)
+                .collect();
+            texts.dedup();
+            texts
+        };
+        // Expansion composes them with the rules, so each one stays, also `none`.
+        assert_eq!(
+            texts("transform: none; scale: 2; rotate: 10deg", P::Transform),
+            ["transform: none;", "scale: 2;", "rotate: 10deg;"]
+        );
+        assert_eq!(
+            texts(
+                "border-image-slice: 10; border: 1px solid; border-image-width: 3px",
+                P::BorderImage
+            ),
+            [
+                "border-image-slice: 10;",
+                "border: 1px solid;",
+                "border-image-width: 3px;"
+            ]
+        );
+        assert!(read("border-image-slice: 10").2.is_empty());
+        // The offset shorthand sets five longhands. Four have no model property yet, so they
+        // stay visible, and a later declaration replaces an earlier one.
+        let (style, unresolved, unmodeled) = read(
+            "offset-path: path('M0 0 L9 0'); offset-distance: 50%; offset: path('M0 0 L5 0') 10%",
+        );
+        assert!(matches!(
+            style.iter().rfind(|d| d.property == P::OffsetDistance),
+            Some(m::StyleDeclaration { value: m::StyleValue::Length { value, .. }, .. })
+                if *value == 10.0
+        ));
+        let mut names: Vec<_> = unmodeled.iter().map(|e| e.css_property.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            [
+                "offset-anchor",
+                "offset-path",
+                "offset-position",
+                "offset-rotate"
+            ]
+        );
+        assert!(unmodeled.iter().all(|entry| entry.text.contains("L5 0")));
+        assert_eq!(unresolved.len(), 4);
+        // An important declaration keeps its place (Chrome 161).
+        let kept = read("offset-path: path('M0 0 L9 0') !important; offset: none").2;
+        assert!(
+            kept.iter()
+                .any(|entry| entry.css_property == "offset-path" && entry.text.contains("L9 0"))
+        );
     }
 
     #[test]

@@ -310,6 +310,7 @@ impl Builder<'_> {
             inline_rtl: false,
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
         });
         node
     }

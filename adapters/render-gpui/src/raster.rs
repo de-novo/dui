@@ -179,6 +179,12 @@ pub(crate) fn discard(image: Arc<RenderImage>) {
     DISCARDED.with(|discarded| discarded.borrow_mut().0.push(image));
 }
 
+/// Makes sure the discarded images leave the atlas in a window that does not call
+/// [`release`] itself. The frame being painted is shown after the first of the two waits.
+pub(crate) fn release_later(window: &mut Window) {
+    window.on_next_frame(|window, _| window.on_next_frame(|window, _| release(window)));
+}
+
 /// Call once at the start of each frame.
 pub(crate) fn release(window: &mut Window) {
     let old = DISCARDED.with(|discarded| {
@@ -217,6 +223,7 @@ pub(crate) fn paint_cached(
                 let mut cache = cache.borrow_mut();
                 let pixels = built.as_ref().and_then(Option::as_ref).map_or(0, |e| e.2);
                 if cache.entries.len() >= CACHE_ENTRIES || cache.pixels + pixels > CACHE_PIXELS {
+                    release_later(window);
                     for (_, old) in std::mem::take(&mut cache.entries) {
                         if let Some(Some((image, _, _))) = old {
                             discard(image);
@@ -357,15 +364,17 @@ fn svg_tile(reference: &Value, bytes: &[u8], columns: u32, rows: u32) -> Option<
     })
 }
 
-/// The natural size of an image paint, in CSS pixels.
+/// The natural size of an image paint, at the painted scale.
 pub(crate) fn intrinsic(paint: &Value, env: &RenderEnv) -> Option<(f32, f32)> {
     let reference = paint.get("reference")?;
     if let Some(image) = crate::fill_paint_image(paint, env) {
         let size = image.size(0);
-        return Some((size.width.0 as f32, size.height.0 as f32));
+        let size = (size.width.0 as f32, size.height.0 as f32);
+        return Some(fill_layers::natural_size(paint, size));
     }
     let tree = svg_tree(&crate::fill_image_bytes(reference, env)?)?;
-    Some((tree.size().width(), tree.size().height()))
+    let size = (tree.size().width(), tree.size().height());
+    Some(fill_layers::natural_size(paint, size))
 }
 
 /// How to colour one tile of a layer's paint, or `None` when the paint cannot be read.

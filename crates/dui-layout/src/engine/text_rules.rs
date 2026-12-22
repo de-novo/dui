@@ -9,7 +9,6 @@ use crate::measure::{TextMeasurer, TextStyle};
 use dui_core::source_model as sm;
 use std::sync::Arc;
 use unicode_linebreak::{BreakClass, break_property};
-use unicode_segmentation::UnicodeSegmentation;
 
 /// The inline text rules one run of characters follows.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -26,6 +25,8 @@ pub(super) struct TextRules {
     pub line_spacing: f64,
     /// Extra space between the paragraphs of a block (`paragraphSpacing`).
     pub paragraph_spacing: f64,
+    /// The text has emphasis marks: `Some(true)` under it, `Some(false)` over it.
+    pub emphasis: Option<bool>,
 }
 
 impl Default for TextRules {
@@ -38,6 +39,7 @@ impl Default for TextRules {
             keep_all: false,
             line_spacing: 0.0,
             paragraph_spacing: 0.0,
+            emphasis: None,
         }
     }
 }
@@ -91,7 +93,43 @@ impl TextRules {
             keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing),
             paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing),
+            emphasis: keyword(&style.values, sm::StyleProperty::TextEmphasisMark)
+                .filter(|mark| *mark != "none")
+                .map(|_| {
+                    keyword(&style.values, sm::StyleProperty::TextEmphasisPosition)
+                        .is_some_and(|position| position.starts_with("under"))
+                }),
         }
+    }
+}
+
+/// The line room text with emphasis marks needs (CSS Text Decoration 3 §3.4): the marks
+/// are set at half the font size with their em box against the text's em box, and the
+/// line grows when its leading does not hold them. The em box splits 1em in the ratio of
+/// the font's ascent to its descent; Chrome rounds the room to whole pixels.
+/// Returns the new ascent and descent of the text's contribution.
+pub(super) fn emphasis_room(
+    under: bool,
+    size: f64,
+    font: (f64, f64),
+    contribution: (f64, f64),
+) -> (f64, f64) {
+    let content = font.0 + font.1;
+    if !(content > 0.0 && size > 0.0) {
+        return contribution;
+    }
+    let over_share = font.0 / content;
+    let (ascent, descent) = contribution;
+    if under {
+        (
+            ascent,
+            descent.max((size * (1.0 - over_share) + size / 2.0).round()),
+        )
+    } else {
+        (
+            ascent.max((size * over_share + size / 2.0).round()),
+            descent,
+        )
     }
 }
 
@@ -99,7 +137,11 @@ impl TextRules {
 /// The web and Android replace each UTF-16 code unit, so a character outside the Basic
 /// Multilingual Plane shows two marks.
 pub(super) fn text_mask(style: &ComputedStyle) -> Option<String> {
-    let value = keyword(&style.values, sm::StyleProperty::TextMask)?;
+    mask_mark(keyword(&style.values, sm::StyleProperty::TextMask)?)
+}
+
+/// The mark of a `textMask` value, or `None` for `none` and values that are no mark.
+fn mask_mark(value: &str) -> Option<String> {
     Some(match value {
         "none" => return None,
         "disc" => "\u{2022}".to_owned(),
@@ -113,6 +155,24 @@ pub(super) fn masked(text: &str, mask: &str) -> String {
     text.chars()
         .flat_map(|ch| std::iter::repeat_n(mask, ch.len_utf16()))
         .collect()
+}
+
+/// Secret text as shown under a `textMask` value: every UTF-16 code unit replaced by the
+/// mark. Text is returned unchanged for `none` or an unknown value. Painters use it for
+/// text the layout does not place itself, such as a form control's value.
+pub fn mask_text(text: &str, text_mask: &str) -> String {
+    match mask_mark(text_mask) {
+        Some(mark) => masked(text, &mark),
+        None => text.to_owned(),
+    }
+}
+
+/// `text` masked by the style's `textMask`.
+pub(super) fn masked_by(style: &ComputedStyle, text: String) -> String {
+    match text_mask(style) {
+        Some(mark) => masked(&text, &mark),
+        None => text,
+    }
 }
 
 pub(super) const SOFT_HYPHEN: char = '\u{ad}';
@@ -155,14 +215,24 @@ fn full_width(ch: char) -> bool {
     matches!(ch, '\u{ff01}'..='\u{ff60}' | '\u{ffe0}'..='\u{ffe6}' | '\u{3000}')
 }
 
-/// Whether CSS Text 3 §5.2 allows a break between `before` and `after` that the default
-/// UAX #14 rules forbid.
-pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> bool {
-    // `anywhere`: a break around every typographic character unit, whatever else forbids it.
-    if rules.strictness == Strictness::Anywhere {
-        let pair: String = [before, after].into_iter().collect();
-        return pair.graphemes(true).nth(1).is_some();
+/// The character the UAX #14 table sees for `ch`: under `line-break: normal` and `loose`
+/// a conditional Japanese starter (class CJ) resolves to ID (CSS Text 3 §5.2), so an
+/// ideograph of the same UTF-8 length stands in for it.
+pub(super) fn table_char(ch: char, rules: TextRules) -> char {
+    let relaxed = matches!(rules.strictness, Strictness::Normal | Strictness::Loose);
+    if !relaxed || class(ch) != BreakClass::ConditionalJapaneseStarter {
+        return ch;
     }
+    match ch.len_utf8() {
+        4 => '\u{20000}',
+        _ => '\u{4e00}',
+    }
+}
+
+/// Whether CSS Text 3 §5.2 allows a break between `before` and `after` that the default
+/// UAX #14 rules forbid. `anywhere` is decided from the grapheme clusters of the whole
+/// text by the caller.
+pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> bool {
     let (loose, normal) = match rules.strictness {
         Strictness::Loose => (true, true),
         Strictness::Normal => (false, true),
@@ -170,10 +240,25 @@ pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> boo
     };
     let after_class = class(after);
     let before_class = class(before);
-    // Breaks before small kana and the prolonged sound mark (class CJ).
-    if normal && after_class == BreakClass::ConditionalJapaneseStarter && ideographic(before_class)
-    {
-        return true;
+    // `line-break` never relaxes UAX #14 LB8a, LB9, LB11, LB12, LB13 and LB14: no break
+    // after opening punctuation, a glue or a joiner, and none before closing punctuation,
+    // a combining mark, a joiner or a glue.
+    if matches!(
+        before_class,
+        BreakClass::OpenPunctuation
+            | BreakClass::WordJoiner
+            | BreakClass::NonBreakingGlue
+            | BreakClass::ZeroWidthJoiner
+    ) || matches!(
+        after_class,
+        BreakClass::ClosePunctuation
+            | BreakClass::CloseParenthesis
+            | BreakClass::CombiningMark
+            | BreakClass::ZeroWidthJoiner
+            | BreakClass::WordJoiner
+            | BreakClass::NonBreakingGlue
+    ) {
+        return false;
     }
     let cj = rules.chinese_or_japanese;
     // Breaks before CJK hyphen-like characters, in Chinese and Japanese.
@@ -217,8 +302,20 @@ pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> boo
                 after,
                 '\u{b0}' | '\u{2030}' | '\u{2032}' | '\u{2033}' | '\u{2103}'
             )))
-        || (before_class == BreakClass::Prefix && full_width(before))
-        || before == '\u{2116}'
+        || (after_prefix(after_class)
+            && (before_class == BreakClass::Prefix && full_width(before) || before == '\u{2116}'))
+}
+
+/// A break after a prefix opens only before a character that may start a line after it:
+/// never before an exclamation, an infix or symbol separator, or a non-starter.
+fn after_prefix(after: BreakClass) -> bool {
+    !matches!(
+        after,
+        BreakClass::Exclamation
+            | BreakClass::InfixSeparator
+            | BreakClass::Symbol
+            | BreakClass::NonStarter
+    )
 }
 
 /// End a soft-wrapped line. A line that ends at a soft hyphen shows the hyphen, which must
@@ -278,7 +375,19 @@ pub(super) struct BoxTrim {
     pub start: Option<f64>,
     /// The under edge below the last baseline.
     pub end: Option<f64>,
+    /// A distance from the top edge to the first baseline that replaces the top padding,
+    /// with that padding.
+    pub first_baseline: Option<(f64, f64)>,
+    /// A distance from the last baseline to the bottom edge that replaces the bottom
+    /// padding, with that padding.
+    pub last_baseline: Option<(f64, f64)>,
 }
+
+/// Why a baseline-to-edge distance is not laid out.
+pub(super) const BASELINE_OFFSET_PADDING: &str =
+    "firstBaselineOffset: a baseline distance over a percentage padding is not laid out";
+pub(super) const BASELINE_OFFSET_BLOCK_CHILDREN: &str =
+    "firstBaselineOffset: the first and last lines inside block children are not moved";
 
 impl BoxTrim {
     /// The trim of a block from its first available font. `text` is that font's ascent and
@@ -320,7 +429,46 @@ impl BoxTrim {
         Self {
             start: over.filter(|_| start),
             end: under.filter(|_| end),
+            ..Self::default()
         }
+    }
+
+    /// Android `firstBaselineToTopHeight` and `lastBaselineToBottomHeight`: the distance
+    /// between an edge of the view and its first or last baseline. The view's padding on
+    /// that side becomes whatever keeps that distance, and never less than zero.
+    pub fn with_baseline_offsets(
+        mut self,
+        style: &ComputedStyle,
+        env: LayoutEnvironment,
+        font_size: f64,
+    ) -> Result<Self, &'static str> {
+        let length = |property| {
+            style
+                .values
+                .get(&property)
+                .and_then(|value| value_length_px(value, env, font_size, f64::NAN))
+        };
+        let side = |offset, padding| -> Result<Option<(f64, f64)>, &'static str> {
+            let Some(offset) = length(offset) else {
+                return Ok(None);
+            };
+            let padding = match style.values.get(&padding) {
+                None => 0.0,
+                Some(_) => length(padding)
+                    .filter(|padding| padding.is_finite())
+                    .ok_or(BASELINE_OFFSET_PADDING)?,
+            };
+            Ok(Some((offset, padding)))
+        };
+        self.first_baseline = side(
+            sm::StyleProperty::FirstBaselineOffset,
+            sm::StyleProperty::PaddingTop,
+        )?;
+        self.last_baseline = side(
+            sm::StyleProperty::LastBaselineOffset,
+            sm::StyleProperty::PaddingBottom,
+        )?;
+        Ok(self)
     }
 
     /// Remove the space above the first line's over edge and below the last line's under
@@ -333,9 +481,28 @@ impl BoxTrim {
             }
         }
         if let (Some(under), Some(last)) = (self.end, lines.last_mut()) {
-            last.line_height = (last.baseline + under).max(0.0);
+            last.trim_end = last.line_height - (last.baseline + under).max(0.0);
+        }
+        if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
+            let shift = (offset - (first.y + first.baseline)).max(0.0) - padding;
+            for line in lines.iter_mut() {
+                line.y += shift;
+            }
+        }
+        if let (Some((offset, padding)), Some(last)) = (self.last_baseline, lines.last_mut()) {
+            let below = last.line_height - last.trim_end - last.baseline;
+            last.trim_end -= (offset - below).max(0.0) - padding;
         }
     }
+}
+
+/// Whether a box of this `display` is a block container whose own lines `textBoxTrim`
+/// trims (CSS Inline 3 §text-box-trim). Flex and grid containers are not.
+pub(super) fn trims_its_lines(display: &str) -> bool {
+    matches!(
+        display,
+        "block" | "flow-root" | "inline-block" | "list-item" | "table-cell" | "table-caption"
+    )
 }
 
 /// Move the line boxes apart: `line` between every two lines and `paragraph` more after a
@@ -358,15 +525,34 @@ pub(super) fn space_lines(lines: &mut [InlineLine], line: f64, paragraph: f64) {
 /// keeps typographic letter units together, those of classes NU, AL, AI and ID, including
 /// Hangul syllables and small kana.
 pub(super) fn kept_together(before: char, after: char, rules: TextRules) -> bool {
+    // Letters are any letter or number, such as the iteration mark 々 (Lm), and the
+    // alphabetic, numeric, ideographic and Hangul classes.
     let letter = |ch: char| {
         let class = class(ch);
-        ideographic(class)
+        ch.is_alphanumeric()
+            || ideographic(class)
             || matches!(
                 class,
                 BreakClass::Numeric | BreakClass::Alphabetic | BreakClass::Ambiguous
             )
     };
     rules.keep_all && letter(before) && letter(after)
+}
+
+/// The base character of the last cluster of `chars`: combining marks, variation
+/// selectors and joiners belong to the character before them (UAX #14 LB9).
+pub(super) fn cluster_base(chars: impl DoubleEndedIterator<Item = char>) -> Option<char> {
+    let mut last = None;
+    for ch in chars.rev() {
+        last = Some(ch);
+        if !matches!(
+            class(ch),
+            BreakClass::CombiningMark | BreakClass::ZeroWidthJoiner
+        ) {
+            return Some(ch);
+        }
+    }
+    last
 }
 
 /// Distribute the leading of one inline font contribution over its ascent and descent.
@@ -480,23 +666,25 @@ mod tests {
 
     #[test]
     fn strictness_opens_breaks_by_level() {
-        // Small kana after an ideograph.
-        for (strictness, allowed) in [
+        // Small kana and the prolonged sound mark are ideographs for the table under
+        // normal and loose.
+        for (strictness, relaxed) in [
             (Strictness::Auto, false),
             (Strictness::Strict, false),
             (Strictness::Normal, true),
             (Strictness::Loose, true),
+            (Strictness::Anywhere, false),
         ] {
-            assert_eq!(
-                tailored_break('あ', 'ぁ', rules(strictness, false)),
-                allowed,
-                "{strictness:?}"
-            );
-            assert_eq!(
-                tailored_break('ア', 'ー', rules(strictness, false)),
-                allowed
-            );
+            let rules = rules(strictness, false);
+            assert_eq!(table_char('ぁ', rules) != 'ぁ', relaxed, "{strictness:?}");
+            assert_eq!(table_char('ー', rules) != 'ー', relaxed);
+            assert_eq!(table_char('ぁ', rules).len_utf8(), 'ぁ'.len_utf8());
+            assert_eq!(table_char('あ', rules), 'あ');
         }
+        assert_eq!(
+            table_char('\u{1b150}', rules(Strictness::Normal, false)).len_utf8(),
+            4
+        );
         // Iteration marks and inseparables only in loose.
         assert!(!tailored_break('人', '々', rules(Strictness::Normal, true)));
         assert!(tailored_break('人', '々', rules(Strictness::Loose, false)));
@@ -527,13 +715,38 @@ mod tests {
     }
 
     #[test]
-    fn anywhere_breaks_between_character_units_only() {
-        let anywhere = rules(Strictness::Anywhere, false);
-        assert!(tailored_break('a', 'b', anywhere));
-        assert!(tailored_break('a', ',', anywhere));
-        assert!(tailored_break('\u{a0}', 'a', anywhere));
-        assert!(!tailored_break('e', '\u{301}', anywhere));
-        assert!(!tailored_break('a', 'b', rules(Strictness::Loose, true)));
+    fn tailoring_never_breaks_after_an_opening_or_before_a_closing_bracket() {
+        let ja = |strictness| rules(strictness, true);
+        assert!(tailored_break('あ', '〜', ja(Strictness::Normal)));
+        assert!(!tailored_break('「', '〜', ja(Strictness::Normal)));
+        for (before, after) in [('（', '・'), ('（', '％'), ('「', '！'), ('漢', '」')] {
+            assert!(
+                !tailored_break(before, after, ja(Strictness::Loose)),
+                "{before}{after}"
+            );
+        }
+        // After a prefix, but never before a closing bracket or a non-starter.
+        assert!(tailored_break('￥', '1', ja(Strictness::Loose)));
+        assert!(!tailored_break('￥', '）', ja(Strictness::Loose)));
+        assert!(!tailored_break('№', '）', ja(Strictness::Loose)));
+        assert!(!tailored_break('№', '、', ja(Strictness::Loose)));
+    }
+
+    #[test]
+    fn the_cluster_base_skips_combining_marks_and_joiners() {
+        assert_eq!(cluster_base("か\u{3099}".chars()), Some('か'));
+        assert_eq!(cluster_base("葛\u{e0100}".chars()), Some('葛'));
+        assert_eq!(cluster_base("a".chars()), Some('a'));
+        assert_eq!(cluster_base("".chars()), None);
+        // An iteration mark is a letter.
+        assert!(kept_together(
+            '々',
+            '木',
+            TextRules {
+                keep_all: true,
+                ..TextRules::default()
+            }
+        ));
     }
 
     #[test]

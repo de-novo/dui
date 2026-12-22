@@ -1,5 +1,6 @@
 use super::{Rect, Viewer, ui::Palette};
 use dui_layout::BoxNode;
+use dui_layout::transform::{Homography, map_point};
 use gpui::*;
 use serde_json::json;
 
@@ -8,6 +9,36 @@ pub fn bounds(node: &BoxNode) -> Rect {
         origin: point(px(node.x as f32), px(node.y as f32)),
         size: size(px(node.width as f32), px(node.height as f32)),
     }
+}
+
+/// The painted corners of the box `id`: its border box through the page matrix of the
+/// nearest transform. `None` when a corner is behind the viewer.
+fn painted_corners(root: &BoxNode, id: &str) -> Option<[(f64, f64); 4]> {
+    fn walk<'a>(
+        node: &'a BoxNode,
+        id: &str,
+        page: Option<&'a Homography>,
+    ) -> Option<(&'a BoxNode, Option<&'a Homography>)> {
+        let page = node.transform.as_ref().map(|t| &t.page).or(page);
+        if node.id == id {
+            return Some((node, page));
+        }
+        node.children.iter().find_map(|child| walk(child, id, page))
+    }
+    let (node, page) = walk(root, id, None)?;
+    let (right, bottom) = (node.x + node.width, node.y + node.height);
+    let mut corners = [
+        (node.x, node.y),
+        (right, node.y),
+        (right, bottom),
+        (node.x, bottom),
+    ];
+    if let Some(page) = page {
+        for corner in &mut corners {
+            *corner = map_point(page, corner.0, corner.1)?;
+        }
+    }
+    Some(corners)
 }
 
 pub fn find<'a>(node: &'a BoxNode, id: &str) -> Option<&'a BoxNode> {
@@ -141,6 +172,7 @@ impl Viewer {
     }
 
     pub(super) fn paint(&self, window: &mut Window, cx: &mut App) {
+        crate::raster::release(window);
         let colors = Palette::new(self.dark());
         let mut rects = vec![None; self.archive.cards.len()];
         let rect_at = self.card_rects();
@@ -229,22 +261,20 @@ impl Viewer {
                             );
                             if active
                                 && let Some(id) = &self.node
-                                && let Some(node) =
-                                    find(&frame.context.scrolled_root(&frame.layout.tree.root), id)
+                                && let Some(corners) = painted_corners(
+                                    &frame.context.scrolled_root(&frame.layout.tree.root),
+                                    id,
+                                )
                             {
-                                let local = bounds(node);
-                                let outline_rect = Rect {
-                                    origin: rect.origin + local.origin * self.camera.zoom,
-                                    size: size(
-                                        local.size.width * self.camera.zoom,
-                                        local.size.height * self.camera.zoom,
-                                    ),
-                                };
-                                window.paint_quad(outline(
-                                    outline_rect,
-                                    rgb(colors.accent),
-                                    BorderStyle::Solid,
-                                ));
+                                let mut line = PathBuilder::stroke(px(1.));
+                                let corners = corners.map(|(x, y)| {
+                                    rect.origin
+                                        + point(px(x as f32), px(y as f32)) * self.camera.zoom
+                                });
+                                line.add_polygon(&corners, true);
+                                if let Ok(path) = line.build() {
+                                    window.paint_path(path, rgb(colors.accent));
+                                }
                             }
                         });
                     }

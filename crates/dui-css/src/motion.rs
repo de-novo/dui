@@ -1,6 +1,7 @@
 //! CSS Motion Path 1 values as model values: `offset-path`, `offset-rotate`,
 //! `offset-anchor` and `offset-position`. `offset-distance` is a simple style.
 
+use crate::svg_number::SvgNumbers;
 use dui_core::source_model as m;
 use m::{StyleProperty as P, StyleValue as V};
 
@@ -11,6 +12,57 @@ pub const CSS_PROPERTIES: &[&str] = &[
     "offset-anchor",
     "offset-position",
 ];
+
+/// Records an inline declaration of one motion path property, which has no model property of
+/// its own yet. A later declaration replaces an earlier one unless only the earlier one is
+/// important (CSS Cascade 5 §6.1).
+pub fn record_inline(
+    unmodeled: &mut Vec<m::UnmodeledStyle>,
+    unresolved: &mut Vec<m::UnresolvedStyle>,
+    css_property: &str,
+    text: &str,
+    location: &m::Location,
+) {
+    let important = |text: &str| {
+        crate::syntax::split_declaration_importance(text.trim().trim_end_matches(';')).1
+            == Some(true)
+    };
+    let inline = |syntax| syntax == m::StyleSyntax::Inline;
+    if unmodeled.iter().any(|entry| {
+        inline(entry.syntax)
+            && entry.css_property == css_property
+            && important(&entry.text)
+            && !important(text)
+    }) {
+        return;
+    }
+    let reason = format!("unmodeled property {css_property}");
+    unmodeled.retain(|entry| !inline(entry.syntax) || entry.css_property != css_property);
+    unresolved.retain(|item| {
+        !inline(item.syntax)
+            || item.css_property.as_deref() != Some(css_property)
+            || item.reason != reason
+    });
+    let effect = crate::property_effects::classify(css_property);
+    unmodeled.push(m::UnmodeledStyle {
+        substituted_value: None,
+        css_property: css_property.to_owned(),
+        syntax: m::StyleSyntax::Inline,
+        text: text.to_owned(),
+        affects_paint: effect.affects_paint,
+        affects_layout: effect.affects_layout,
+        location: location.clone(),
+    });
+    if effect.degrades() {
+        unresolved.push(m::UnresolvedStyle {
+            css_property: Some(css_property.to_owned()),
+            syntax: m::StyleSyntax::Inline,
+            text: text.to_owned(),
+            reason,
+            location: location.clone(),
+        });
+    }
+}
 
 const URL_REASON: &str = "offset-path url() references an SVG element, which is not modeled";
 const SHAPE_REASON: &str = "offset-path shape() is not modeled";
@@ -190,55 +242,38 @@ fn is_ray_word(word: &str) -> bool {
         || crate::value::angle_degrees_public(word).is_some()
 }
 
-/// `path( <fill-rule>? , <string> )`.
+/// `path( <string> )`. Chromium 161 rejects the fill rule of CSS Shapes 1 here.
 pub(crate) fn path_function(inner: &str) -> Option<m::ClipShape> {
-    let (fill_rule, data) = match inner.split_once(',') {
-        Some((rule, data)) if !rule.trim_start().starts_with(['"', '\'']) => {
-            let rule = match rule.trim().to_ascii_lowercase().as_str() {
-                "nonzero" => m::ClipShapeFillRule::Nonzero,
-                "evenodd" => m::ClipShapeFillRule::Evenodd,
-                _ => return None,
-            };
-            (Some(rule), data)
-        }
-        _ => (None, inner),
-    };
-    let data = data.trim();
-    let quote = data.chars().next().filter(|c| matches!(c, '"' | '\''))?;
-    let data = data.strip_prefix(quote)?.strip_suffix(quote)?;
+    let inner = inner.trim();
+    let quote = inner.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let data = inner.strip_prefix(quote)?.strip_suffix(quote)?;
     Some(m::ClipShape::Path(m::ClipShapePath {
         path: m::ClipShapePathShape {
-            segments: path_data(data)?,
-            fill_rule,
+            segments: path_data(&crate::syntax::unescape_css(data))?,
+            fill_rule: None,
         },
     }))
 }
 
-/// SVG 2 path data (SVG 2 §9.3.9) as absolute segments. Invalid data is `None`: CSS
-/// Shapes 1 makes the whole function invalid then.
+/// SVG 2 path data (SVG 2 §9.3.9) as absolute segments. Invalid and empty data is `None`:
+/// CSS Shapes 1 §3.1 makes the whole function invalid then.
 pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
-    let mut reader = PathReader {
-        bytes: data.as_bytes(),
-        at: 0,
-    };
+    let mut reader = SvgNumbers::new(data);
     let mut segments = Vec::new();
     let (mut x, mut y) = (0.0, 0.0);
     let (mut start_x, mut start_y) = (0.0, 0.0);
     // The control point a smooth curve reflects, with whether it was cubic.
     let mut last_control: Option<(f64, f64, bool)> = None;
     let mut command = None;
-    reader.skip_separators();
-    if reader.done() {
-        return Some(segments);
-    }
     loop {
-        reader.skip_separators();
+        // The separator after a number is already read; none may follow a close command.
+        reader.skip_whitespace();
         if reader.done() {
             break;
         }
         let letter = match reader.peek() {
             Some(byte) if byte.is_ascii_alphabetic() => {
-                reader.at += 1;
+                reader.eat(byte);
                 byte
             }
             // A number repeats the previous command; after a move it is a line.
@@ -258,33 +293,48 @@ pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
         let mut control = None;
         match letter.to_ascii_uppercase() {
             b'M' => {
-                let (nx, ny) = (base_x + reader.number()?, base_y + reader.number()?);
+                let (nx, ny) = (
+                    base_x + path_number(&mut reader)?,
+                    base_y + path_number(&mut reader)?,
+                );
                 segments.push(m::PathSegment::Move { x: nx, y: ny });
                 (x, y, start_x, start_y) = (nx, ny, nx, ny);
             }
             b'L' => {
-                (x, y) = (base_x + reader.number()?, base_y + reader.number()?);
+                (x, y) = (
+                    base_x + path_number(&mut reader)?,
+                    base_y + path_number(&mut reader)?,
+                );
                 segments.push(m::PathSegment::Line { x, y });
             }
             b'H' => {
-                x = base_x + reader.number()?;
+                x = base_x + path_number(&mut reader)?;
                 segments.push(m::PathSegment::Line { x, y });
             }
             b'V' => {
-                y = base_y + reader.number()?;
+                y = base_y + path_number(&mut reader)?;
                 segments.push(m::PathSegment::Line { x, y });
             }
             b'C' | b'S' => {
                 let (x1, y1) = if letter.eq_ignore_ascii_case(&b'C') {
-                    (base_x + reader.number()?, base_y + reader.number()?)
+                    (
+                        base_x + path_number(&mut reader)?,
+                        base_y + path_number(&mut reader)?,
+                    )
                 } else {
                     match last_control {
                         Some((cx, cy, true)) => (2.0 * x - cx, 2.0 * y - cy),
                         Some((_, _, false)) | None => (x, y),
                     }
                 };
-                let (x2, y2) = (base_x + reader.number()?, base_y + reader.number()?);
-                (x, y) = (base_x + reader.number()?, base_y + reader.number()?);
+                let (x2, y2) = (
+                    base_x + path_number(&mut reader)?,
+                    base_y + path_number(&mut reader)?,
+                );
+                (x, y) = (
+                    base_x + path_number(&mut reader)?,
+                    base_y + path_number(&mut reader)?,
+                );
                 segments.push(m::PathSegment::Cubic {
                     x1,
                     y1,
@@ -297,24 +347,33 @@ pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
             }
             b'Q' | b'T' => {
                 let (x1, y1) = if letter.eq_ignore_ascii_case(&b'Q') {
-                    (base_x + reader.number()?, base_y + reader.number()?)
+                    (
+                        base_x + path_number(&mut reader)?,
+                        base_y + path_number(&mut reader)?,
+                    )
                 } else {
                     match last_control {
                         Some((cx, cy, false)) => (2.0 * x - cx, 2.0 * y - cy),
                         Some((_, _, true)) | None => (x, y),
                     }
                 };
-                (x, y) = (base_x + reader.number()?, base_y + reader.number()?);
+                (x, y) = (
+                    base_x + path_number(&mut reader)?,
+                    base_y + path_number(&mut reader)?,
+                );
                 segments.push(m::PathSegment::Quadratic { x1, y1, x, y });
                 control = Some((x1, y1, false));
             }
             b'A' => {
-                let rx = reader.number()?.abs();
-                let ry = reader.number()?.abs();
-                let rotation = reader.number()?;
-                let large_arc = reader.flag()?;
-                let sweep = reader.flag()?;
-                let (nx, ny) = (base_x + reader.number()?, base_y + reader.number()?);
+                let rx = path_number(&mut reader)?.abs();
+                let ry = path_number(&mut reader)?.abs();
+                let rotation = path_number(&mut reader)?;
+                let large_arc = path_flag(&mut reader)?;
+                let sweep = path_flag(&mut reader)?;
+                let (nx, ny) = (
+                    base_x + path_number(&mut reader)?,
+                    base_y + path_number(&mut reader)?,
+                );
                 // SVG 2 §9.5.1: an arc to its own start point is omitted, and one with a
                 // zero radius is a straight line.
                 if (nx, ny) != (x, y) {
@@ -343,6 +402,9 @@ pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
         last_control = control;
         command = Some(letter);
     }
+    if segments.is_empty() {
+        return None;
+    }
     segments
         .iter()
         .all(|segment| {
@@ -353,80 +415,26 @@ pub fn path_data(data: &str) -> Option<Vec<m::PathSegment>> {
         .then_some(segments)
 }
 
-struct PathReader<'a> {
-    bytes: &'a [u8],
-    at: usize,
+/// One path number and the separator after it: whitespace with at most one comma.
+fn path_number(reader: &mut SvgNumbers<'_>) -> Option<f64> {
+    reader.skip_whitespace();
+    let number = reader.number()?;
+    reader.separator();
+    Some(number)
 }
 
-impl PathReader<'_> {
-    fn done(&self) -> bool {
-        self.at >= self.bytes.len()
-    }
-
-    fn peek(&self) -> Option<u8> {
-        self.bytes.get(self.at).copied()
-    }
-
-    fn skip_separators(&mut self) {
-        while self
-            .peek()
-            .is_some_and(|byte| byte.is_ascii_whitespace() || byte == b',')
-        {
-            self.at += 1;
-        }
-    }
-
-    /// One SVG number: sign, digits, fraction and exponent.
-    fn number(&mut self) -> Option<f64> {
-        self.skip_separators();
-        let start = self.at;
-        if matches!(self.peek(), Some(b'+' | b'-')) {
-            self.at += 1;
-        }
-        let digits = |reader: &mut Self| {
-            let from = reader.at;
-            while reader.peek().is_some_and(|byte| byte.is_ascii_digit()) {
-                reader.at += 1;
-            }
-            reader.at > from
-        };
-        let whole = digits(self);
-        let fraction = if self.peek() == Some(b'.') {
-            self.at += 1;
-            digits(self)
-        } else {
-            false
-        };
-        if !whole && !fraction {
-            return None;
-        }
-        if matches!(self.peek(), Some(b'e' | b'E')) {
-            let mark = self.at;
-            self.at += 1;
-            if matches!(self.peek(), Some(b'+' | b'-')) {
-                self.at += 1;
-            }
-            if !digits(self) {
-                self.at = mark;
-            }
-        }
-        std::str::from_utf8(self.bytes.get(start..self.at)?)
-            .ok()?
-            .parse()
-            .ok()
-    }
-
-    /// One arc flag, which needs no separator after it.
-    fn flag(&mut self) -> Option<bool> {
-        self.skip_separators();
-        let flag = match self.peek()? {
-            b'0' => false,
-            b'1' => true,
-            _ => return None,
-        };
-        self.at += 1;
-        Some(flag)
-    }
+/// One arc flag, which needs no separator after it.
+fn path_flag(reader: &mut SvgNumbers<'_>) -> Option<bool> {
+    reader.skip_whitespace();
+    let flag = if reader.eat(b'0') {
+        false
+    } else if reader.eat(b'1') {
+        true
+    } else {
+        return None;
+    };
+    reader.separator();
+    Some(flag)
 }
 
 /// `[ auto | reverse ] || <angle>` as the model mode and angle.
@@ -589,12 +597,12 @@ mod tests {
     #[test]
     fn offset_path_forms() {
         let (path, reference) =
-            shape(offset_path("path(evenodd, 'M 0 0 L 100 0') padding-box").expect("path"));
+            shape(offset_path("path('M 0 0 L 100 0') padding-box").expect("path"));
         assert_eq!(reference, Some(m::ClipShapeReferenceBox::PaddingBox));
         let m::ClipShape::Path(path) = path else {
             panic!("path");
         };
-        assert_eq!(path.path.fill_rule, Some(m::ClipShapeFillRule::Evenodd));
+        assert_eq!(path.path.fill_rule, None);
         assert_eq!(path.path.segments.len(), 2);
 
         let (ray_shape, _) =
@@ -623,6 +631,9 @@ mod tests {
             "ray(closest-side)",
             "ray(1deg 2deg)",
             "circle(1px) path('M0 0')",
+            "path(evenodd, 'M 0 0 L 200 0')",
+            "path('')",
+            "ray(0)",
         ] {
             assert!(offset_path(invalid).is_none(), "{invalid}");
         }

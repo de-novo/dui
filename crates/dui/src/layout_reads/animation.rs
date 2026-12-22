@@ -690,7 +690,10 @@ pub(super) fn sampled_translation(
     if initial {
         // Only the document-clock origin proves zero progress. A step-start
         // easing jumps immediately and cannot use the explicit first frame.
-        let start = frame.unconditional_start_translation.as_ref()?;
+        let start = frame
+            .unconditional_start_translation
+            .as_ref()
+            .filter(|start| start.z.is_none())?;
         let rem = initial_rem.filter(|r| r.is_finite() && *r > 0.0)?;
         let resolve = |axis: &sm::Length| {
             let value = if axis.unit == sm::LengthUnit::Px {
@@ -704,7 +707,10 @@ pub(super) fn sampled_translation(
         };
         return Some((resolve(&start.x)?, resolve(&start.y)?));
     }
-    let end = frame.unconditional_end_translation.as_ref()?;
+    let end = frame
+        .unconditional_end_translation
+        .as_ref()
+        .filter(|end| end.z.is_none())?;
     [&end.x, &end.y]
         .iter()
         .all(|axis| axis.unit == sm::LengthUnit::Px && axis.value.is_finite())

@@ -326,6 +326,19 @@ pub fn grid_column_projection(value: &V) -> Option<P> {
     }
 }
 
+/// The model value that a CSS property is only one input of. Each input cascades on its own
+/// (CSS Cascade 5 §6), so an inline declaration cannot decide the whole value.
+pub fn composition_input(name: &str) -> Option<P> {
+    let name = canonical_property_name(name);
+    if matches!(name, "transform" | "translate" | "rotate" | "scale") {
+        Some(P::Transform)
+    } else if crate::border_image::input_property(name) {
+        Some(P::BorderImage)
+    } else {
+        None
+    }
+}
+
 pub fn projected(name: &str, value: &V) -> Vec<P> {
     if name == "grid-template-columns"
         && let Some(property) = grid_column_projection(value)

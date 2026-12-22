@@ -4,6 +4,7 @@
 //!   value, applies the image's Exif orientation; `none` ignores it; `rotate-*` turns the
 //!   pixels clockwise by quarter turns and `flip-*` then mirrors them horizontally. Layout
 //!   sizes the box from the model's intrinsic size; the oriented pixels are fitted into it.
+//!   The images of backgrounds, masks and borders follow `none` as well.
 //! - `contentTintColor` and `contentTintMode` recolor the pixels with the Porter-Duff
 //!   formulas of Android's `tintMode` (the tint is the source, the image the destination,
 //!   both premultiplied). `source-in` is the mode when none is given.
@@ -248,17 +249,21 @@ mod tests {
         assert!(!adjust(&values).flip);
     }
 
-    #[test]
-    fn exif_orientation_applies_only_from_the_image() {
-        use image::ImageEncoder;
-        // A 2×1 PNG whose Exif says "rotate 90° clockwise" (orientation 6).
-        let exif = vec![
-            0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01, 0x01, 0x12, 0x00, 0x03,
-            0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        ];
-        let mut png = Vec::new();
-        let mut encoder = image::codecs::png::PngEncoder::new(&mut png);
-        encoder.set_exif_metadata(exif).expect("exif");
+    /// Exif data that says "rotate 90° clockwise" (orientation 6).
+    const QUARTER_TURN: [u8; 26] = [
+        0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    /// A 2×1 image, red and blue, with that Exif data.
+    fn turned<'a, E: image::ImageEncoder>(
+        bytes: &'a mut Vec<u8>,
+        encoder: impl FnOnce(&'a mut Vec<u8>) -> E,
+    ) {
+        let mut encoder = encoder(bytes);
+        encoder
+            .set_exif_metadata(QUARTER_TURN.to_vec())
+            .expect("exif");
         encoder
             .write_image(
                 &[255, 0, 0, 255, 0, 0, 255, 255],
@@ -266,7 +271,68 @@ mod tests {
                 1,
                 image::ExtendedColorType::Rgba8,
             )
-            .expect("png");
+            .expect("encoded");
+    }
+
+    #[test]
+    fn a_webp_file_keeps_its_stored_pixels() {
+        // Regression: the Exif orientation of WebP files was applied. Chrome shows a 40×20
+        // file with orientation 6 as 40×20.
+        let mut webp = Vec::new();
+        turned(&mut webp, |out| {
+            image::codecs::webp::WebPEncoder::new_lossless(out)
+        });
+        let shown = crate::decode_raster(&webp, true).expect("decoded");
+        assert_eq!(shown.dimensions(), (2, 1));
+    }
+
+    #[test]
+    fn background_and_border_images_follow_the_orientation() {
+        // Regression: they were always turned. Chrome tiles a background with the stored
+        // 40×20 pixels under `image-orientation: none`, and with 20×40 without it.
+        let mut png = Vec::new();
+        turned(&mut png, image::codecs::png::PngEncoder::new);
+        let dir = std::env::temp_dir().join(format!("dui-orientation-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("dir");
+        std::fs::write(dir.join("asset-turned.png"), &png).expect("file");
+        let env = crate::RenderEnv {
+            asset_dir: Some(dir.clone()),
+            ..Default::default()
+        };
+        let size = |kind: &str, name: &str, orientation: &str| {
+            let reference = serde_json::json!({"kind": kind, "asset": name, "url": name});
+            let paint = serde_json::json!({"kind": "image", "reference": reference});
+            let node = serde_json::json!({"style": [
+                {"property": "imageOrientation", "value": {"kind": "keyword", "value": orientation}},
+                {"property": "fillLayers", "value": {"kind": "fillLayers", "layers": [{"paint": paint}]}},
+                {"property": "borderImage", "value": {"kind": "nineSlice", "source": paint}},
+            ]});
+            let style = crate::compute_style(&node, &Values::new(), &Default::default(), &env);
+            let Some(RValue::FillLayers(layers)) = style.values.get("fillLayers") else {
+                panic!("{:?}", style.values);
+            };
+            let Some(RValue::NineSlice(border)) = style.values.get("borderImage") else {
+                panic!("{:?}", style.values);
+            };
+            let paints = [&layers["layers"][0]["paint"], &border["source"]];
+            assert_eq!(paints[0], paints[1]);
+            let stored = paints[0].get(crate::STORED_PIXELS).is_some();
+            let image = crate::fill_paint_image(paints[0], &env)
+                .map(|image| (image.size(0).width.0, image.size(0).height.0));
+            (stored, image)
+        };
+        let name = "asset-turned.png";
+        assert_eq!(size("asset", name, "from-image"), (false, Some((1, 2))));
+        assert_eq!(size("asset", name, "none"), (true, Some((2, 1))));
+        // An image from another origin is always turned.
+        assert!(!size("external", "ftp://host/image.png", "none").0);
+        std::fs::remove_dir_all(&dir).expect("removed");
+    }
+
+    #[test]
+    fn exif_orientation_applies_only_from_the_image() {
+        let mut png = Vec::new();
+        turned(&mut png, image::codecs::png::PngEncoder::new);
         // Regression: the Exif orientation was ignored.
         let oriented = crate::decode_raster(&png, true).expect("decoded");
         assert_eq!(oriented.dimensions(), (1, 2));

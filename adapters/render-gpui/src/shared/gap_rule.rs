@@ -204,14 +204,15 @@ pub(super) fn paint(
                     origin: point(px(x), px(y)),
                     size: size(px(w), px(h)),
                 };
-                let radius = if style == "dotted" { width / 2.0 } else { 0.0 };
+                let round = style == "dotted" && line_pattern::round_dots(width * device);
+                let radius = if round { width / 2.0 } else { 0.0 };
                 crate::transform::fill_rect(window, bounds, Corners::all(px(radius)), ink);
             }
         }
     }
 }
 
-/// The rectangles of one divider line in `style`; dots are squares to round fully.
+/// The rectangles of one divider line in `style`; round dots are squares to round fully.
 fn pieces(line: &Rule, axis: GapAxis, style: &str, device_width: f32) -> Vec<(f32, f32, f32, f32)> {
     let (width, length) = match axis {
         GapAxis::Column => (line.width, line.height),
@@ -233,13 +234,13 @@ fn pieces(line: &Rule, axis: GapAxis, style: &str, device_width: f32) -> Vec<(f3
         ),
     };
     match style {
-        "dashed" => line_pattern::dashes(length, width)
+        "dashed" => line_pattern::dashes(length, width, device_width)
             .into_iter()
             .map(|(start, end)| place(0.0, 1.0, start, end))
             .collect(),
-        "dotted" => line_pattern::inset_dots(length, width, (true, true))
+        "dotted" => line_pattern::dots(length, width)
             .into_iter()
-            .map(|at| place(0.0, 1.0, at - width / 2.0, at + width / 2.0))
+            .map(|at| place(0.0, 1.0, at, at + width))
             .collect(),
         // The side only picks shading, which solid and double do not have.
         _ => line_style::bands(style, 0, 1, device_width)
@@ -380,5 +381,13 @@ mod tests {
         let dots = pieces(&line, GapAxis::Column, "dotted", 12.0);
         assert_eq!(dots.first(), Some(&(0.0, 0.0, 12.0, 12.0)));
         assert_eq!(dots.last().map(|d| d.1 + d.3), Some(200.0));
+        // Regression: a thin divider had dashes of two widths. Chrome draws 6 and 4.4.
+        let thin = Rule {
+            width: 2.0,
+            height: 100.0,
+            ..line
+        };
+        let dashes = pieces(&thin, GapAxis::Column, "dashed", 2.0);
+        assert_eq!((dashes.len(), dashes[0].3), (10, 6.0));
     }
 }

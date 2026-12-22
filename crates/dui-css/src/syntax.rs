@@ -548,6 +548,11 @@ pub fn split_declaration_importance(value: &str) -> (&str, Option<bool>) {
 /// may strip the suffix and apply it as important. Which one happens is not a CSS fact.
 pub const STYLE_OBJECT_IMPORTANT_REASON: &str = "a style-object value ending in !important is applied by the UI runtime, which may drop it or apply it as important";
 
+/// Reason for an inline value whose CSS property is only one input of a model value. The
+/// other inputs cascade on their own, so expansion composes them with the rule winners.
+pub const INLINE_COMPOSITION_REASON: &str =
+    "an inline declaration is composed with the other CSS properties of its model value";
+
 pub fn strip_css_comments(src: &str) -> Cow<'_, str> {
     if !src.contains("/*") {
         return Cow::Borrowed(src);
