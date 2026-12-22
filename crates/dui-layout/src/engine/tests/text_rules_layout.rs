@@ -627,3 +627,26 @@ fn an_inline_block_breaks_after_a_hyphen_at_its_min_content_width() {
         assert!((chip.width - expected).abs() < 0.01, "{value:?}: {chip:?}");
     }
 }
+
+#[test]
+fn emphasis_marks_grow_a_line_whose_leading_cannot_hold_them() {
+    // 20px text with a 16px ascent and 4px descent: the marks need 26px over the
+    // baseline, or 14px under it.
+    let layout = |line_height: f64, position: &str| {
+        let mut root = sized_text_root("root", "aa", 100.0);
+        root.style.extend([
+            declaration(P::FontSize, px(20.0)),
+            declaration(P::LineHeight, px(line_height)),
+            declaration(P::TextEmphasisMark, keyword("filled dot")),
+            declaration(P::TextEmphasisPosition, keyword(position)),
+        ]);
+        let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+        let tree = layout_test_tree_with_measurer(root, &mut measurer);
+        let node = box_by_id(&tree, "root");
+        (node.height, node.text_lines[0].baseline)
+    };
+    assert_eq!(layout(30.0, "over right"), (35.0, 26.0));
+    assert_eq!(layout(30.0, "under right"), (35.0, 21.0));
+    assert_eq!(layout(40.0, "over right"), (40.0, 26.0));
+    assert_eq!(layout(40.0, "under right"), (40.0, 26.0));
+}

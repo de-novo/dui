@@ -232,6 +232,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
+                | P::TextEmphasisMark
+                | P::TextEmphasisPosition
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -787,6 +789,8 @@ mod tests {
             P::LeadingDistribution,
             P::ParagraphSpacing,
             P::TextBoxTrim,
+            P::TextEmphasisMark,
+            P::TextEmphasisPosition,
         ] {
             assert!(!layout_pending(property), "{property:?}");
         }

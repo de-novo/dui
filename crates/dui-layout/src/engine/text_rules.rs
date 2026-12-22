@@ -25,6 +25,8 @@ pub(super) struct TextRules {
     pub line_spacing: f64,
     /// Extra space between the paragraphs of a block (`paragraphSpacing`).
     pub paragraph_spacing: f64,
+    /// The text has emphasis marks: `Some(true)` under it, `Some(false)` over it.
+    pub emphasis: Option<bool>,
 }
 
 impl Default for TextRules {
@@ -37,6 +39,7 @@ impl Default for TextRules {
             keep_all: false,
             line_spacing: 0.0,
             paragraph_spacing: 0.0,
+            emphasis: None,
         }
     }
 }
@@ -90,7 +93,43 @@ impl TextRules {
             keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing),
             paragraph_spacing: spacing(sm::StyleProperty::ParagraphSpacing),
+            emphasis: keyword(&style.values, sm::StyleProperty::TextEmphasisMark)
+                .filter(|mark| *mark != "none")
+                .map(|_| {
+                    keyword(&style.values, sm::StyleProperty::TextEmphasisPosition)
+                        .is_some_and(|position| position.starts_with("under"))
+                }),
         }
+    }
+}
+
+/// The line room text with emphasis marks needs (CSS Text Decoration 3 §3.4): the marks
+/// are set at half the font size with their em box against the text's em box, and the
+/// line grows when its leading does not hold them. The em box splits 1em in the ratio of
+/// the font's ascent to its descent; Chrome rounds the room to whole pixels.
+/// Returns the new ascent and descent of the text's contribution.
+pub(super) fn emphasis_room(
+    under: bool,
+    size: f64,
+    font: (f64, f64),
+    contribution: (f64, f64),
+) -> (f64, f64) {
+    let content = font.0 + font.1;
+    if !(content > 0.0 && size > 0.0) {
+        return contribution;
+    }
+    let over_share = font.0 / content;
+    let (ascent, descent) = contribution;
+    if under {
+        (
+            ascent,
+            descent.max((size * (1.0 - over_share) + size / 2.0).round()),
+        )
+    } else {
+        (
+            ascent.max((size * over_share + size / 2.0).round()),
+            descent,
+        )
     }
 }
 

@@ -20,9 +20,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "bidiMode" => {
             "dui-layout places inline text left to right in logical order and runs no bidirectional reordering"
         }
-        "textEmphasisMark" | "textEmphasisPosition" => {
-            "marks are painted, but dui-layout does not yet reserve the line room they may need"
-        }
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }

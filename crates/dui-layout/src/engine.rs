@@ -6759,6 +6759,25 @@ fn measured_token(
         } else {
             shaped_metrics
         };
+        // Emphasis marks over or under the text may need more room than the leading.
+        let (layout_ascent, layout_descent) = match chars[start].rules.emphasis {
+            Some(under) if !space && !run.trim().is_empty() => {
+                let natural_style = TextStyle {
+                    line_height: None,
+                    ..style.clone()
+                };
+                let font = measurer
+                    .first_available_font_metrics(&natural_style)
+                    .unwrap_or(shaped_metrics);
+                text_rules::emphasis_room(
+                    under,
+                    style.font.size,
+                    font,
+                    (layout_ascent, layout_descent),
+                )
+            }
+            Some(_) | None => (layout_ascent, layout_descent),
+        };
         // The line builder already keeps an item ID on each split
         // fragment. Only split a plain inline when no item edge, atomic
         // sizing or nested container has to be redistributed.
