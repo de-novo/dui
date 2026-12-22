@@ -39,7 +39,6 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
             "main{{{property}:{keyword}}} section{{{property}:inherit}} aside{{{property}:unset}}"
         )).expect("built CSS");
         let table = dui_css::parse_file(&file).model;
-        let ids = crate::cascade::rule_lookup::exact_rule_ids_uncached(&table, property);
         let elements = (0usize..68)
             .map(|i| {
                 namespace_test_record(
@@ -75,7 +74,6 @@ fn inherited_keywords_follow_the_parent_chain_at_any_depth() {
                         viewport: None,
                         color_scheme: None
                     },
-                    ids.clone(),
                     property
                 ),
                 expected,

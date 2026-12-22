@@ -1,6 +1,7 @@
 //! Proves the writing mode and direction of an element.
 
 use super::cache::WRITING_PROOF_CACHE;
+use super::candidates::Candidates;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
@@ -12,7 +13,6 @@ use crate::cascade::selectors::language::html_directionality;
 use crate::cascade::selectors::matching::match_complex;
 use crate::cascade::{directionality, writing_mode};
 use dui_core::source_model as sm;
-use std::collections::BTreeSet;
 
 /// The `direction` the HTML user-agent rule gives an element that has a `dir`
 /// attribute, is a `bdi`, or is a telephone input (HTML §15.3.6), or `None` when no such
@@ -80,14 +80,15 @@ fn unmodeled_inherited_property_may_apply(
 #[allow(clippy::too_many_arguments)]
 fn computed_axis_keyword(
     ctx: ElementCascadeCtx<'_>,
-    rule_ids: BTreeSet<String>,
     property: &str,
     strict: bool,
 ) -> InheritedKeyword {
     // The browser's rules for `direction` only read the `dir` attribute, which
     // `attribute_direction` does too, also where the attribute is not completely known.
-    let ids: Vec<_> = (rule_ids.into_iter())
+    let ids: Vec<_> = exact_rule_ids(ctx.table, ctx.tree.table_identity, property)
+        .iter()
         .filter(|id| property != "direction" || !id.starts_with("ua-"))
+        .cloned()
         .collect();
     let properties = singleton(property);
     let mut current = ctx.element;
@@ -114,7 +115,7 @@ fn computed_axis_keyword(
         {
             return InheritedKeyword::Unknown;
         }
-        let decision = decide_simple(ctx.at(current), &ids, &properties, None, None, None);
+        let decision = decide_simple(ctx.at(current), Candidates::listed(&ids, &properties));
         let keyword = match inline {
             directionality::InlineAxis::Unknown => return InheritedKeyword::Unknown,
             directionality::InlineAxis::Value { keyword, important } => {
@@ -173,14 +174,9 @@ fn computed_axis_keyword(
     InheritedKeyword::Unknown
 }
 
-fn writing_proof_uncached(
-    ctx: ElementCascadeCtx<'_>,
-    direction_rule_ids: BTreeSet<String>,
-    writing_mode_rule_ids: BTreeSet<String>,
-    strict: bool,
-) -> WritingProof {
-    let resolve = |rule_ids, property| computed_axis_keyword(ctx, rule_ids, property, strict);
-    let flow = match resolve(writing_mode_rule_ids, "writing-mode") {
+fn writing_proof_uncached(ctx: ElementCascadeCtx<'_>, strict: bool) -> WritingProof {
+    let resolve = |property| computed_axis_keyword(ctx, property, strict);
+    let flow = match resolve("writing-mode") {
         InheritedKeyword::Initial => writing_mode::Flow::HorizontalTb,
         InheritedKeyword::Value(value) => match writing_mode::Flow::from_keyword(&value) {
             Some(flow) => flow,
@@ -188,7 +184,7 @@ fn writing_proof_uncached(
         },
         InheritedKeyword::Unknown => return WritingProof::Unknown,
     };
-    let rtl = match resolve(direction_rule_ids, "direction") {
+    let rtl = match resolve("direction") {
         InheritedKeyword::Initial => false,
         InheritedKeyword::Value(value) if value == "ltr" => false,
         InheritedKeyword::Value(value) if value == "rtl" => true,
@@ -197,12 +193,7 @@ fn writing_proof_uncached(
     WritingProof::Proven(writing_mode::WritingMode { flow, rtl })
 }
 
-pub(super) fn writing_proof(
-    ctx: ElementCascadeCtx<'_>,
-    direction_rule_ids: BTreeSet<String>,
-    writing_mode_rule_ids: BTreeSet<String>,
-    strict: bool,
-) -> WritingProof {
+pub(super) fn writing_proof(ctx: ElementCascadeCtx<'_>, strict: bool) -> WritingProof {
     let key = (
         ctx.tree.evaluation_scope,
         ctx.tree.table_identity,
@@ -212,7 +203,7 @@ pub(super) fn writing_proof(
     if let Some(cached) = WRITING_PROOF_CACHE.with(|cache| cache.borrow().get(&key).copied()) {
         return cached;
     }
-    let proof = writing_proof_uncached(ctx, direction_rule_ids, writing_mode_rule_ids, strict);
+    let proof = writing_proof_uncached(ctx, strict);
     WRITING_PROOF_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, proof);
     });

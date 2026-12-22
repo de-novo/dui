@@ -137,6 +137,19 @@ pub(super) enum WritingProof {
     Unknown,
 }
 
+impl Decision {
+    pub(super) fn value(&self) -> Option<&sm::StyleValue> {
+        match self {
+            Decision::Winner { value, .. } => Some(value),
+            Decision::Absent | Decision::Unresolved { .. } => None,
+        }
+    }
+}
+
+pub(super) fn unproven(reason: &str) -> Decision {
+    unresolved_decision(reason.to_owned(), vec![reason.to_owned()])
+}
+
 pub(super) fn unresolved_decision(reason: String, reasons: Vec<String>) -> Decision {
     Decision::Unresolved {
         reason,

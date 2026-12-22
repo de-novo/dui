@@ -1,5 +1,6 @@
 //! Text decoration lines propagated from ancestors.
 
+use super::candidates::Candidates;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
@@ -33,11 +34,7 @@ fn computed_text_decoration_line(
         };
         decide_simple(
             ctx,
-            &set.rule_ids,
-            &singleton(css_property),
-            None,
-            None,
-            None,
+            Candidates::listed(&set.rule_ids, &singleton(css_property)),
         )
     };
     let decision = resolve_custom_properties(decision, property, &singleton(css_property), ctx);

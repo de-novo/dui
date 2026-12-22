@@ -1,21 +1,23 @@
 //! Decides one model property on one element.
 
 use super::alignment::derive_alignment_normal_decision;
+use super::animation_override::ANIMATION_UNCERTAINTY;
 use super::animation_override::{
     animation_uncertainty_decision, css_animation_may_override,
     css_animation_overrides_without_axis_mapping,
 };
 use super::cache::{DECISION_CACHE, uniform_shorthand_parts};
+use super::candidates::Candidates;
 use super::clip::{
     compose_clip_decisions, independent_clip_related_decision, initial_clip_absent_decision,
     legacy_clip_applicability,
 };
-use super::css_wide::resolve_css_wide_keyword_before_mapping;
 use super::current_color::{resolve_current_color, resolve_outline_color_auto};
 use super::decide_simple::decide_simple;
 use super::declaration_projection::{base_candidate_rule_ids, project_shared_css_declaration};
 use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
+use super::evidence::unproven;
 use super::evidence::{CandidateRuleIds, Decision, Tri, WritingProof, unresolved_decision};
 use super::fill::{compose_fill_geometry_decision, derive_fill_scalar_decision};
 use super::font_weight::resolve_font_weight_keywords;
@@ -28,11 +30,12 @@ use super::logical_competition::{
 use super::logical_competitors::{
     logical_competitors, logical_competitors_in, writing_independent_competitors,
 };
+use super::longhand::Longhand;
+use super::property_names::BORDER_IMAGE_PARTS;
 use super::property_names::cascade_css_property_id;
 use super::rule_lookup::{exact_rule_ids, rule_index_by_id, singleton_cached};
 use super::rule_state::rule_state;
 use super::shadow::derive_shadow_scalar_decision;
-use super::substitution::resolve_custom_properties;
 use super::system_color::resolve_system_color;
 use super::text_decoration::resolve_text_decoration_inherit;
 use super::transform::{
@@ -48,57 +51,43 @@ use dui_core::source_model::accepts_style_value;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
+/// `inferred_rule_ids` replaces the candidate set the reference names.
 pub(super) fn decide_declaration(
     ctx: ElementCascadeCtx<'_>,
-    direction_rule_ids: BTreeSet<String>,
-    writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
     reference: &sm::BuiltCssCascadeReference,
     inferred_rule_ids: Option<Rc<CandidateRuleIds>>,
     settled_execution: bool,
 ) -> Decision {
-    let candidate_key = inferred_rule_ids
-        .as_ref()
-        .map(|rule_ids| rule_ids.identity)
-        .unwrap_or(0);
-    if inferred_rule_ids.is_none() {
-        return decide_declaration_uncached(
-            ctx,
-            direction_rule_ids,
-            writing_mode_rule_ids,
-            property,
-            reference,
-            inferred_rule_ids,
-            settled_execution,
-        );
-    }
-    let context = element_context_id(ctx);
+    let css_property = reference.css_property.as_str();
+    let Some(rule_ids) = inferred_rule_ids else {
+        let set_id = &reference.candidate_set_id;
+        return match base_candidate_rule_ids(ctx.table, ctx.tree.table_identity, set_id) {
+            Some(rule_ids) => {
+                decide_uncached(ctx, property, css_property, &rule_ids, settled_execution)
+            }
+            None => unproven("candidate set is missing from the built-CSS cascade table"),
+        };
+    };
     let key = (
         ctx.tree.table_identity,
-        context,
+        element_context_id(ctx),
         property,
-        cascade_css_property_id(&reference.css_property),
-        candidate_key,
-        inferred_rule_ids.is_some(),
+        cascade_css_property_id(css_property),
+        rule_ids.identity,
         settled_execution,
     );
     if let Some(cached) = DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
         return cached;
     }
-    let decision = decide_declaration_uncached(
-        ctx,
-        direction_rule_ids,
-        writing_mode_rule_ids,
-        property,
-        reference,
-        inferred_rule_ids,
-        settled_execution,
-    );
+    let decision = decide_uncached(ctx, property, css_property, &rule_ids, settled_execution);
     DECISION_CACHE.with(|cache| {
         cache.borrow_mut().insert(key, decision.clone());
     });
     decision
 }
+
+const UNPROVEN_AXIS: &str = "document writing mode or direction is unproven";
 
 /// CSS Overflow 3 §3.1. Physical axes need no mapping unless a logical
 /// declaration could compete. Either logical axis may map to either physical
@@ -252,206 +241,178 @@ pub(super) fn union_model_rejection_reason(
     }
 }
 
-fn decide_declaration_uncached(
+fn decide_uncached(
     ctx: ElementCascadeCtx<'_>,
-    direction_rule_ids: BTreeSet<String>,
-    writing_mode_rule_ids: BTreeSet<String>,
     property: sm::StyleProperty,
-    reference: &sm::BuiltCssCascadeReference,
-    inferred_rule_ids: Option<Rc<CandidateRuleIds>>,
+    css_property: &str,
+    rule_ids: &CandidateRuleIds,
     settled_execution: bool,
 ) -> Decision {
-    let base_rule_ids;
-    let candidate_cache_key;
-    let candidate_rule_ids: &[String] = if let Some(rule_ids) = inferred_rule_ids.as_ref() {
-        candidate_cache_key = Some(rule_ids.identity);
-        rule_ids.as_slice()
-    } else {
-        let Some(ids) = base_candidate_rule_ids(
-            ctx.table,
-            ctx.tree.table_identity,
-            &reference.candidate_set_id,
-        ) else {
-            return unresolved_decision(
-                "candidate set is missing from the built-CSS cascade table".into(),
-                vec!["candidate set is missing from the built-CSS cascade table".into()],
-            );
-        };
-        base_rule_ids = ids;
-        candidate_cache_key = Some(base_rule_ids.identity);
-        base_rule_ids.as_slice()
+    let cascaded = cascaded_value(ctx, property, css_property, rule_ids, settled_execution);
+    let decision = match cascaded {
+        Ok(decision) => decision,
+        Err(reason) => return unproven(reason),
     };
-    let mut properties = singleton_cached(&reference.css_property);
-    let mut extra_rule_ids = None;
-    if let Some(competitors) = writing_independent_competitors(&reference.css_property) {
-        properties = competitors;
-    } else if let Some(competitors) = logical_competitors(&reference.css_property) {
-        let size_proof_unneeded = (physical_size_property(&reference.css_property)
-            && !size_logical_competition_may_apply(ctx, settled_execution))
-            || (dui_css::simple::LOGICAL_CORNER_SHAPES
-                .iter()
-                .any(|(_, physical)| *physical == reference.css_property)
-                && !corner_logical_competition_may_apply(ctx, settled_execution));
-        match writing_proof(
-            ctx,
-            direction_rule_ids.clone(),
-            writing_mode_rule_ids.clone(),
-            false,
-        ) {
-            WritingProof::Proven(mode) => {
-                properties = logical_competitors_in(
-                    &mode.model_side_reference(&reference.css_property),
-                    mode,
-                )
-                .unwrap_or_else(|| singleton_cached(&reference.css_property));
-                extra_rule_ids = None;
-            }
-            WritingProof::Unknown if size_proof_unneeded => {
-                properties = competitors.clone();
-            }
-            WritingProof::Unknown
-                if matches!(reference.css_property.as_str(), "overflow-x" | "overflow-y")
+    let explicit_identity = explicit_svg_identity(ctx, property, &decision);
+    let decision = model_value(ctx, property, decision);
+    let decision = if property == sm::StyleProperty::Transform {
+        compose_transform(ctx, decision, explicit_identity)
+    } else if property == sm::StyleProperty::ClipShape {
+        compose_clip(ctx, decision, settled_execution)
+    } else {
+        compose_layers(ctx, property, decision, settled_execution)
+    };
+    let decision = settle(ctx, property, css_property, decision, settled_execution);
+    representable(
+        property,
+        css_property,
+        standard_match_parent(property, decision),
+    )
+}
+
+/// The properties whose declarations compete for `css_property` on this element, or the
+/// reason it is undecided when that depends on an unproven writing mode.
+fn competing_properties(
+    ctx: ElementCascadeCtx<'_>,
+    css_property: &str,
+    settled_execution: bool,
+) -> Result<Rc<BTreeSet<String>>, &'static str> {
+    if let Some(competitors) = writing_independent_competitors(css_property) {
+        return Ok(competitors);
+    }
+    let Some(competitors) = logical_competitors(css_property) else {
+        return Ok(singleton_cached(css_property));
+    };
+    let corner = || {
+        dui_css::simple::LOGICAL_CORNER_SHAPES
+            .iter()
+            .any(|(_, physical)| *physical == css_property)
+    };
+    let no_logical_rival = physical_size_property(css_property)
+        && !size_logical_competition_may_apply(ctx, settled_execution)
+        || corner() && !corner_logical_competition_may_apply(ctx, settled_execution);
+    match writing_proof(ctx, false) {
+        WritingProof::Proven(mode) => Ok(logical_competitors_in(
+            &mode.model_side_reference(css_property),
+            mode,
+        )
+        .unwrap_or_else(|| singleton_cached(css_property))),
+        WritingProof::Unknown
+            if no_logical_rival
+                || matches!(css_property, "overflow-x" | "overflow-y")
                     && physical_overflow_independent(ctx, settled_execution) =>
-            {
-                properties = competitors.clone();
-            }
-            WritingProof::Unknown => {
-                if css_animation_overrides_without_axis_mapping(
-                    ctx,
-                    settled_execution,
-                    &reference.css_property,
-                ) {
-                    return animation_uncertainty_decision();
+        {
+            Ok(competitors)
+        }
+        WritingProof::Unknown
+            if css_animation_overrides_without_axis_mapping(
+                ctx,
+                settled_execution,
+                css_property,
+            ) =>
+        {
+            Err(ANIMATION_UNCERTAINTY)
+        }
+        WritingProof::Unknown => Err(UNPROVEN_AXIS),
+    }
+}
+
+/// The winning declaration with its custom properties and css-wide keyword resolved.
+fn cascaded_value(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    css_property: &str,
+    rule_ids: &CandidateRuleIds,
+    settled_execution: bool,
+) -> Result<Decision, &'static str> {
+    let properties = competing_properties(ctx, css_property, settled_execution)?;
+    let candidates = Candidates::interned(rule_ids, &properties);
+    let decision = match uniform_shorthand_parts(css_property) {
+        Some(parts) => uniform_shorthand_value(ctx, property, css_property, rule_ids, &parts)?,
+        None => decide_simple(ctx, candidates),
+    };
+    Ok(Longhand {
+        ctx,
+        candidates,
+        property,
+        css_property,
+    }
+    .resolve(decision))
+}
+
+/// A property the model keeps as one value has one only when all its longhands agree.
+fn uniform_shorthand_value(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    css_property: &str,
+    rule_ids: &CandidateRuleIds,
+    parts: &[String],
+) -> Result<Decision, &'static str> {
+    let mut winners = Vec::new();
+    let mut absent = 0usize;
+    let mut unresolved = Vec::new();
+    for part in parts {
+        let part_properties = match logical_competitors(part) {
+            Some(competitors) => match writing_proof(ctx, false) {
+                WritingProof::Proven(mode) => {
+                    logical_competitors_in(&mode.model_side_reference(part), mode)
+                        .unwrap_or(competitors)
                 }
-                let reason = "document writing mode or direction is unproven".to_owned();
-                return unresolved_decision(reason.clone(), vec![reason]);
-            }
+                WritingProof::Unknown => return Err(UNPROVEN_AXIS),
+            },
+            None => singleton_cached(part),
+        };
+        let outcome = Longhand {
+            ctx,
+            candidates: Candidates::interned(rule_ids, &part_properties)
+                .also_written_as(css_property),
+            property,
+            css_property: part,
+        }
+        .decide();
+        match outcome {
+            Decision::Winner { .. } => winners.push(outcome),
+            Decision::Absent => absent += 1,
+            Decision::Unresolved { reasons, .. } => unresolved.extend(reasons),
         }
     }
-    let decision = if let Some(parts) = uniform_shorthand_parts(&reference.css_property) {
-        let mut outcomes = Vec::new();
-        for part in parts.iter() {
-            let part_properties = if let Some(competitors) = logical_competitors(part) {
-                match writing_proof(
-                    ctx,
-                    direction_rule_ids.clone(),
-                    writing_mode_rule_ids.clone(),
-                    false,
-                ) {
-                    WritingProof::Proven(mode) => {
-                        logical_competitors_in(&mode.model_side_reference(part), mode)
-                            .unwrap_or(competitors)
-                    }
-                    WritingProof::Unknown => {
-                        let reason = "document writing mode or direction is unproven".to_owned();
-                        return unresolved_decision(reason.clone(), vec![reason]);
-                    }
-                }
-            } else {
-                singleton_cached(part)
-            };
-            let outcome = decide_simple(
-                ctx,
-                candidate_rule_ids,
-                part_properties.as_ref(),
-                Some(&reference.css_property),
-                extra_rule_ids.as_ref(),
-                candidate_cache_key,
-            );
-            let outcome =
-                resolve_custom_properties(outcome, property, part_properties.as_ref(), ctx);
-            outcomes.push(resolve_css_wide_keyword_before_mapping(
-                outcome,
-                property,
-                part,
-                part_properties.as_ref(),
-                Some(&reference.css_property),
-                candidate_rule_ids,
-                extra_rule_ids.as_ref(),
-                candidate_cache_key,
-                ctx,
-                0,
-            ));
-        }
-        let mut winners = Vec::new();
-        let mut absent = 0usize;
-        let mut unresolved = Vec::new();
-        for outcome in outcomes {
-            match outcome {
-                Decision::Winner {
-                    value,
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                } => winners.push((value, from, rule_id, declaration_css_property)),
-                Decision::Absent => absent += 1,
-                Decision::Unresolved { reasons, .. } => unresolved.extend(reasons),
-            }
-        }
-        if !unresolved.is_empty() {
-            unresolved.sort();
-            unresolved.dedup();
-            unresolved_decision(unresolved[0].clone(), unresolved)
-        } else if absent == parts.len() {
-            Decision::Absent
-        } else if absent > 0 {
-            let reason = "constituent longhands do not all have proven cascade values".to_owned();
-            unresolved_decision(reason.clone(), vec![reason])
-        } else if winners.len() == parts.len() {
-            let first = winners[0].clone();
-            if winners.iter().any(|(value, _, _, _)| *value != first.0) {
-                let reason = "constituent longhands resolve to different values".to_owned();
-                unresolved_decision(reason.clone(), vec![reason])
-            } else {
-                Decision::Winner {
-                    value: first.0,
-                    from: first.1,
-                    rule_id: first.2,
-                    declaration_css_property: first.3,
-                }
-            }
-        } else {
-            Decision::Absent
-        }
-    } else {
-        decide_simple(
-            ctx,
-            candidate_rule_ids,
-            properties.as_ref(),
-            None,
-            extra_rule_ids.as_ref(),
-            candidate_cache_key,
-        )
+    if !unresolved.is_empty() {
+        unresolved.sort();
+        unresolved.dedup();
+        return Ok(unresolved_decision(unresolved[0].clone(), unresolved));
+    }
+    if absent > 0 && !winners.is_empty() {
+        return Ok(unproven(
+            "constituent longhands do not all have proven cascade values",
+        ));
+    }
+    let agree = winners
+        .windows(2)
+        .all(|pair| pair[0].value() == pair[1].value());
+    if !agree {
+        return Ok(unproven(
+            "constituent longhands resolve to different values",
+        ));
+    }
+    Ok(winners.into_iter().next().unwrap_or(Decision::Absent))
+}
+
+/// The cascaded value in the form the model property takes: a shared declaration gives its
+/// own part, and color and relative keywords give the value they stand for.
+fn model_value(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    decision: Decision,
+) -> Decision {
+    let resolve_colors = |decision| {
+        let decision = resolve_system_color(decision, property, ctx);
+        resolve_current_color(decision, property, ctx)
     };
-    let decision = resolve_custom_properties(decision, property, properties.as_ref(), ctx);
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        property,
-        &reference.css_property,
-        properties.as_ref(),
-        None,
-        candidate_rule_ids,
-        extra_rule_ids.as_ref(),
-        candidate_cache_key,
-        ctx,
-        0,
-    );
-    // A `none` winner over the transform attribute of an element inside a drawing must
-    // still replace that attribute, so it stays an explicit identity.
-    let svg_none_over_attribute = (property == sm::StyleProperty::Transform
-        && matches!(
-            initial_transform_none_decision(decision.clone()),
-            Decision::Absent
-        )
-        && matches!(decision, Decision::Winner { .. })
-        && svg_child_with_transform_attribute(ctx.tree, ctx.element))
-    .then(|| decision.clone());
     let decision = initial_transform_none_decision(decision);
     let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, ctx.viewport);
     let decision = derive_grid_span_decision(decision, property);
-    let decision = resolve_system_color(decision, property, ctx);
-    let decision = resolve_current_color(decision, property, ctx);
+    let decision = resolve_colors(decision);
     let decision = if property == sm::StyleProperty::TextDecorationLine {
         resolve_text_decoration_inherit(decision, ctx)
     } else if property == sm::StyleProperty::FontWeight {
@@ -465,176 +426,199 @@ fn decide_declaration_uncached(
     // Scalar colors derived out of composite winners (shadow layers) surface only
     // after the derive steps, so the color-keyword resolutions run once more for
     // them. Both passes are idempotent: resolved colors no longer match the keywords.
-    let decision = resolve_system_color(decision, property, ctx);
-    let decision = resolve_current_color(decision, property, ctx);
-    let decision = if property == sm::StyleProperty::OutlineColor {
+    let decision = resolve_colors(decision);
+    if property == sm::StyleProperty::OutlineColor {
         resolve_outline_color_auto(decision, ctx)
     } else {
         decision
+    }
+}
+
+/// A `none` winner over the transform attribute of an element inside a drawing must
+/// still replace that attribute, so it stays an explicit identity.
+fn explicit_svg_identity(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    decision: &Decision,
+) -> Option<Decision> {
+    let Decision::Winner {
+        from,
+        rule_id,
+        declaration_css_property,
+        ..
+    } = decision
+    else {
+        return None;
     };
-    let decision = if property == sm::StyleProperty::Transform {
-        let translate = independent_translate_decision(ctx);
-        let scale = independent_transform_property_decision(ctx, "scale");
-        let rotate = independent_transform_property_decision(ctx, "rotate");
-        let motion = independent_transform_property_decision(ctx, "offset-path");
-        let motion = motion_path_present(&motion);
-        match (
-            compose_transform_decisions(decision, scale, translate, rotate, motion),
-            svg_none_over_attribute,
-        ) {
-            (
-                Decision::Absent,
-                Some(Decision::Winner {
-                    from,
-                    rule_id,
-                    declaration_css_property,
-                    ..
-                }),
-            ) => Decision::Winner {
-                value: identity_transform_value(),
-                from,
-                rule_id,
-                declaration_css_property,
-            },
-            (decision, _) => decision,
-        }
+    (property == sm::StyleProperty::Transform
+        && matches!(
+            initial_transform_none_decision(decision.clone()),
+            Decision::Absent
+        )
+        && svg_child_with_transform_attribute(ctx.tree, ctx.element))
+    .then(|| Decision::Winner {
+        value: identity_transform_value(),
+        from: from.clone(),
+        rule_id: rule_id.clone(),
+        declaration_css_property: declaration_css_property.clone(),
+    })
+}
+
+fn compose_transform(
+    ctx: ElementCascadeCtx<'_>,
+    transform: Decision,
+    explicit_identity: Option<Decision>,
+) -> Decision {
+    let translate = independent_translate_decision(ctx);
+    let scale = independent_transform_property_decision(ctx, "scale");
+    let rotate = independent_transform_property_decision(ctx, "rotate");
+    let motion = independent_transform_property_decision(ctx, "offset-path");
+    let motion = motion_path_present(&motion);
+    match compose_transform_decisions(transform, scale, translate, rotate, motion) {
+        Decision::Absent => explicit_identity.unwrap_or(Decision::Absent),
+        composed => composed,
+    }
+}
+
+fn compose_clip(
+    ctx: ElementCascadeCtx<'_>,
+    clip_path: Decision,
+    settled_execution: bool,
+) -> Decision {
+    let clip_path = initial_clip_absent_decision(clip_path);
+    let legacy = independent_clip_related_decision(ctx, "clip", sm::StyleProperty::ClipShape);
+    let position = independent_clip_related_decision(ctx, "position", sm::StyleProperty::Position);
+    // Keyframe effects are outside the cascade proof for every input of this
+    // composition: an animated clip-path invalidates the composed value through the
+    // reference property, but the legacy rectangle and the position proof it
+    // gates on need the same guard here.
+    if css_animation_may_override(ctx, settled_execution, "clip")
+        || css_animation_may_override(ctx, settled_execution, "position")
+    {
+        animation_uncertainty_decision()
     } else {
-        decision
-    };
-    let decision = if property == sm::StyleProperty::ClipShape {
-        let decision = initial_clip_absent_decision(decision);
-        let legacy = independent_clip_related_decision(ctx, "clip", sm::StyleProperty::ClipShape);
-        let position =
-            independent_clip_related_decision(ctx, "position", sm::StyleProperty::Position);
-        // Keyframe effects are outside the cascade proof for every input of this
-        // composition: an animated clip-path invalidates the composed value through the
-        // reference property below, but the legacy rectangle and the position proof it
-        // gates on need the same guard here.
-        if css_animation_may_override(ctx, settled_execution, "clip")
-            || css_animation_may_override(ctx, settled_execution, "position")
-        {
-            animation_uncertainty_decision()
-        } else {
-            compose_clip_decisions(decision, legacy, legacy_clip_applicability(&position))
-        }
-    } else {
-        decision
-    };
-    let decision = if property == sm::StyleProperty::FillLayers {
-        compose_fill_geometry_decision(decision, ctx)
-    } else {
-        decision
-    };
-    let decision = if property == sm::StyleProperty::MaskLayers {
-        mask::compose_decision(decision, ctx)
-    } else if property == sm::StyleProperty::BorderImage {
+        compose_clip_decisions(clip_path, legacy, legacy_clip_applicability(&position))
+    }
+}
+
+/// Fill, mask and nine-slice values take their other longhands into the composed value, so
+/// an animated part leaves the whole undecided.
+fn compose_layers(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    decision: Decision,
+    settled_execution: bool,
+) -> Decision {
+    let animated = |part: &str| css_animation_may_override(ctx, settled_execution, part);
+    if property == sm::StyleProperty::FillLayers {
+        return compose_fill_geometry_decision(decision, ctx);
+    }
+    if property == sm::StyleProperty::MaskLayers {
+        return mask::compose_decision(decision, ctx);
+    }
+    if property == sm::StyleProperty::BorderImage {
         let decision = border_image::compose(decision, ctx);
-        // Each part is an input of the composed value, so an animated part invalidates it.
         // An inherited image has its parts from the parent, but a keyframe replaces only one.
         if border_image::reads_parts(&decision)
-            && super::property_names::PARTS
-                .iter()
-                .any(|part| css_animation_may_override(ctx, settled_execution, part))
+            && BORDER_IMAGE_PARTS.iter().any(|part| animated(part))
         {
-            animation_uncertainty_decision()
-        } else {
-            decision
+            return animation_uncertainty_decision();
         }
-    } else if property == sm::StyleProperty::MaskBorder {
+        return decision;
+    }
+    if property == sm::StyleProperty::MaskBorder {
         let decision = border_image::compose_mask_border(decision, ctx);
-        // Each `-webkit-mask-box-image` part is an input of the composed value too.
-        if matches!(
-            decision,
-            Decision::Winner {
-                value: sm::StyleValue::NineSlice { .. },
-                ..
-            }
-        ) && dui_css::mask_border::LONGHANDS
-            .iter()
-            .any(|(part, _)| css_animation_may_override(ctx, settled_execution, part))
+        if matches!(decision.value(), Some(sm::StyleValue::NineSlice { .. }))
+            && dui_css::mask_border::LONGHANDS
+                .iter()
+                .any(|(part, _)| animated(part))
         {
-            animation_uncertainty_decision()
-        } else {
-            decision
+            return animation_uncertainty_decision();
         }
-    } else {
-        decision
-    };
-    // Every mask longhand shapes the composed mask layers, not only `mask-image`.
+        return decision;
+    }
+    decision
+}
+
+/// The value after the element's animations settled, or undecided when a keyframe effect
+/// may replace it.
+fn settle(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    css_property: &str,
+    decision: Decision,
+    settled_execution: bool,
+) -> Decision {
     let may_override =
         |css_property: &str| css_animation_may_override(ctx, settled_execution, css_property);
     // In a settled capture an absent base is animated too when a keyframes rule may set
     // the property: the filled value then replaces the initial one. An absent transform
     // keeps the layout reads' own keyframe proof (the retained translation).
-    let animated = (matches!(decision, Decision::Winner { .. })
-        || (settled_execution
+    let has_base = matches!(decision, Decision::Winner { .. })
+        || settled_execution
             && matches!(decision, Decision::Absent)
             && property != sm::StyleProperty::Transform
-            && settled_animation::keyframes_may_set(ctx.table, &reference.css_property)))
-        && (may_override(&reference.css_property)
-            || (property == sm::StyleProperty::MaskLayers
+            && settled_animation::keyframes_may_set(ctx.table, css_property);
+    // Every mask longhand shapes the composed mask layers, not only `mask-image`.
+    let animated = has_base
+        && (may_override(css_property)
+            || property == sm::StyleProperty::MaskLayers
                 && dui_css::mask::LONGHANDS
                     .iter()
                     .chain(&["mask"])
-                    .any(|css_property| may_override(css_property))));
-    let decision = settled_animation::settle_decision(
+                    .any(|css_property| may_override(css_property)));
+    settled_animation::settle_decision(
         ctx,
         property,
-        &reference.css_property,
+        css_property,
         decision,
         animated,
         animation_uncertainty_decision,
-    );
-    // `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
-    // both the same way (CSS Text 3 §7.1 match-parent).
-    let decision = match decision {
-        Decision::Winner {
-            value: sm::StyleValue::Keyword { value },
-            from,
-            rule_id,
-            declaration_css_property,
-        } if property == sm::StyleProperty::TextAlign
-            && value.eq_ignore_ascii_case("-webkit-match-parent") =>
-        {
-            Decision::Winner {
-                value: sm::StyleValue::Keyword {
-                    value: "match-parent".into(),
-                },
-                from,
-                rule_id,
-                declaration_css_property,
-            }
-        }
-        other => other,
-    };
-    let intermediate_match_parent = property == sm::StyleProperty::TextAlign
-        && matches!(
-            &decision,
-            Decision::Winner {
-                value: sm::StyleValue::Keyword { value },
-                ..
-            } if value.eq_ignore_ascii_case("match-parent")
-        );
-    let pending_explicit_inherit = matches!(
-        &decision,
-        Decision::Winner {
+    )
+}
+
+/// `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
+/// both the same way (CSS Text 3 §7.1 match-parent).
+fn standard_match_parent(property: sm::StyleProperty, mut decision: Decision) -> Decision {
+    if property == sm::StyleProperty::TextAlign
+        && let Decision::Winner {
             value: sm::StyleValue::Keyword { value },
             ..
-        } if value.eq_ignore_ascii_case("inherit")
-    );
-    if let Decision::Winner { value, from, .. } = &decision
-        && !accepts_style_value(property, value)
-        && !border_width_keyword_value(property, value)
-        && !outline_width_keyword_value(property, value)
-        && !intermediate_match_parent
-        && !pending_explicit_inherit
+        } = &mut decision
+        && value.eq_ignore_ascii_case("-webkit-match-parent")
     {
-        let reason = union_model_rejection_reason(property, &reference.css_property, value);
-        return Decision::Unresolved {
-            reason: reason.clone(),
-            reasons: vec![reason],
-            winner_from: Some(from.clone()),
-        };
+        *value = "match-parent".into();
     }
     decision
+}
+
+/// Whether the model holds the value, as written or as a line width keyword that a later
+/// pass computes.
+pub(super) fn fits_model(property: sm::StyleProperty, value: &sm::StyleValue) -> bool {
+    accepts_style_value(property, value)
+        || border_width_keyword_value(property, value)
+        || outline_width_keyword_value(property, value)
+}
+
+/// A winner outside the model vocabulary is unresolved, with the reason.
+fn representable(property: sm::StyleProperty, css_property: &str, decision: Decision) -> Decision {
+    let Decision::Winner { value, from, .. } = &decision else {
+        return decision;
+    };
+    let resolved_later = matches!(
+        value,
+        sm::StyleValue::Keyword { value }
+            if value.eq_ignore_ascii_case("inherit")
+                || property == sm::StyleProperty::TextAlign
+                    && value.eq_ignore_ascii_case("match-parent")
+    );
+    if resolved_later || fits_model(property, value) {
+        return decision;
+    }
+    let reason = union_model_rejection_reason(property, css_property, value);
+    Decision::Unresolved {
+        reason: reason.clone(),
+        reasons: vec![reason],
+        winner_from: Some(from.clone()),
+    }
 }

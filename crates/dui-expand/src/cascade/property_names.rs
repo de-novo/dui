@@ -496,7 +496,7 @@ pub(super) fn inherited_property_css(property: sm::StyleProperty) -> Option<&'st
 }
 
 /// The longhands written into the source winner, in shorthand order.
-pub(super) const PARTS: [&str; 4] = [
+pub(super) const BORDER_IMAGE_PARTS: [&str; 4] = [
     "border-image-slice",
     "border-image-width",
     "border-image-outset",
@@ -504,6 +504,6 @@ pub(super) const PARTS: [&str; 4] = [
 ];
 
 /// Whether a longhand is one of the parts written into the source winner.
-pub(super) fn is_part(css_property: &str) -> bool {
-    PARTS.contains(&css_property)
+pub(super) fn is_border_image_part(css_property: &str) -> bool {
+    BORDER_IMAGE_PARTS.contains(&css_property)
 }

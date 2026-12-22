@@ -12,7 +12,7 @@
 
 use super::animation_override::{animation_uncertainty_decision, css_animation_may_override};
 use super::contribution::contribution;
-use super::css_wide::{css_initial_decision, explicit_inherit_decision};
+use super::css_wide::{Declared, css_initial_decision, explicit_inherit_decision};
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::rule_lookup::{exact_rule_ids, singleton};
@@ -247,6 +247,11 @@ fn decide(
     else {
         return winner;
     };
+    let declared = Declared {
+        from,
+        rule_id,
+        css_property: declaration_css_property,
+    };
     // None of these properties inherits. No user-agent rule sets them, so `revert` leaves
     // the initial value; `revert-layer` rolls the style attribute back to the rules
     // (CSS Cascade 5 §7.3).
@@ -255,16 +260,8 @@ fn decide(
     let winner = match css_wide_keyword_name(value) {
         None => winner,
         Some("revert-layer") => return sheet(),
-        Some("inherit") if has_parent => {
-            explicit_inherit_decision(from, rule_id, declaration_css_property)
-        }
-        Some(_) => css_initial_decision(
-            css_property,
-            "initial",
-            from,
-            rule_id,
-            declaration_css_property,
-        ),
+        Some("inherit") if has_parent => explicit_inherit_decision(declared),
+        Some(_) => css_initial_decision(css_property, "initial", declared),
     };
     if property == P::Transform {
         initial_transform_none_decision(winner)
@@ -328,7 +325,7 @@ fn border_image_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> De
         && sheets.is_some_and(|sheets| {
             animated(sheets, border_image::SOURCE)
                 || border_image::reads_parts(&decision)
-                    && super::property_names::PARTS
+                    && super::property_names::BORDER_IMAGE_PARTS
                         .iter()
                         .any(|part| animated(sheets, part))
         })

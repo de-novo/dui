@@ -2,19 +2,11 @@
 //! model.
 
 use super::cache::uniform_shorthand_parts;
-use super::contribution::contribution;
-use super::decide_simple::decide_simple_with_rollback;
-use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
-use super::evidence::{CascadeRollback, Decision};
-use super::precedence::{cascade_layer_order_position, rule_is_user_agent};
+use super::evidence::Decision;
 use super::property_names::style_css_property;
-use super::rule_lookup::rule_by_id;
-use super::substitution::resolve_custom_properties;
 use super::value_text::css_wide_keyword_name;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
-use std::collections::BTreeSet;
 
 pub(super) fn initial_model_value(
     property: sm::StyleProperty,
@@ -134,25 +126,37 @@ fn spec_initial_css_value(css_property: &str, keyword: &str) -> Result<sm::Style
     css_initial_value(css_property, keyword)
 }
 
-pub(super) fn css_initial_decision(
-    css_property: &str,
-    keyword: &str,
-    from: &sm::StyleSource,
-    rule_id: &str,
-    declaration_css_property: &str,
-) -> Decision {
-    match css_initial_value(css_property, keyword) {
-        Ok(value) => Decision::Winner {
+/// Where a decided value was declared.
+#[derive(Clone, Copy)]
+pub(super) struct Declared<'a> {
+    pub(super) from: &'a sm::StyleSource,
+    pub(super) rule_id: &'a str,
+    pub(super) css_property: &'a str,
+}
+
+impl Declared<'_> {
+    fn decides(self, value: sm::StyleValue) -> Decision {
+        Decision::Winner {
             value,
-            from: from.clone(),
-            rule_id: rule_id.to_owned(),
-            declaration_css_property: declaration_css_property.to_owned(),
-        },
-        Err(reason) => unresolved_css_wide_decision(reason, from.clone()),
+            from: self.from.clone(),
+            rule_id: self.rule_id.to_owned(),
+            declaration_css_property: self.css_property.to_owned(),
+        }
     }
 }
 
-fn css_property_inherited(css_property: &str) -> Result<bool, String> {
+pub(super) fn css_initial_decision(
+    css_property: &str,
+    keyword: &str,
+    declared: Declared<'_>,
+) -> Decision {
+    match css_initial_value(css_property, keyword) {
+        Ok(value) => declared.decides(value),
+        Err(reason) => unresolved_css_wide_decision(reason, declared.from.clone()),
+    }
+}
+
+pub(super) fn css_property_inherited(css_property: &str) -> Result<bool, String> {
     dui_css::property_values::inherited(css_property).ok_or_else(|| {
         format!(
             "CSS-wide keyword resolution requires the spec inheritance fact for `{css_property}`, but the property-values table does not prove one"
@@ -160,293 +164,8 @@ fn css_property_inherited(css_property: &str) -> Result<bool, String> {
     })
 }
 
-pub(super) fn explicit_inherit_decision(
-    from: &sm::StyleSource,
-    rule_id: &str,
-    declaration_css_property: &str,
-) -> Decision {
-    Decision::Winner {
-        value: sm::StyleValue::Keyword {
-            value: "inherit".into(),
-        },
-        from: from.clone(),
-        rule_id: rule_id.to_owned(),
-        declaration_css_property: declaration_css_property.to_owned(),
-    }
-}
-
-fn defaulted_css_wide_decision(
-    css_property: &str,
-    keyword: &str,
-    parent_exists: bool,
-    from: &sm::StyleSource,
-    rule_id: &str,
-    declaration_css_property: &str,
-) -> Decision {
-    match css_property_inherited(css_property) {
-        Ok(true) if parent_exists => {
-            explicit_inherit_decision(from, rule_id, declaration_css_property)
-        }
-        Ok(_) => css_initial_decision(
-            css_property,
-            keyword,
-            from,
-            rule_id,
-            declaration_css_property,
-        ),
-        Err(reason) => unresolved_css_wide_decision(reason, from.clone()),
-    }
-}
-
-struct WinningCascadeOrigin {
-    user_agent: bool,
-    presentational: bool,
-    layer_position: i64,
-}
-
-fn winning_cascade_origin(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    rule_id: &str,
-    css_properties: &BTreeSet<String>,
-    shorthand_alias: Option<&str>,
-) -> Result<WinningCascadeOrigin, String> {
-    let table_rule = rule_by_id(table, tree.table_identity, rule_id);
-    let presentation_rule = tree.element(element).presentation_rule.as_deref();
-    let (rule, presentational) = match (table_rule, presentation_rule) {
-        (Some(rule), _) => (rule, false),
-        (None, Some(rule)) if rule.id == rule_id => (rule, true),
-        _ => {
-            return Err(format!(
-                "rollback winner rule {rule_id} is missing from the cascade table"
-            ));
-        }
-    };
-    if contribution(rule, css_properties, shorthand_alias).is_none() {
-        return Err(format!(
-            "rollback winner rule {rule_id} no longer contributes the cascaded longhand"
-        ));
-    }
-    let layer_position = if presentational {
-        0
-    } else {
-        cascade_layer_order_position(table, rule.layer.as_deref()).ok_or_else(|| {
-            format!(
-                "rollback winner rule {rule_id} uses a cascade layer that is not defined in the built-CSS table"
-            )
-        })?
-    };
-    Ok(WinningCascadeOrigin {
-        user_agent: rule_is_user_agent(rule),
-        presentational,
-        layer_position,
+pub(super) fn explicit_inherit_decision(declared: Declared<'_>) -> Decision {
+    declared.decides(sm::StyleValue::Keyword {
+        value: "inherit".into(),
     })
-}
-
-fn rollback_candidate_layers_provable(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    candidate_rule_ids: &[String],
-    extra_rule_ids: Option<&BTreeSet<String>>,
-    css_properties: &BTreeSet<String>,
-    shorthand_alias: Option<&str>,
-) -> Result<(), String> {
-    let candidates = candidate_rule_ids
-        .iter()
-        .map(String::as_str)
-        .chain(extra_rule_ids.into_iter().flatten().map(String::as_str))
-        .collect::<BTreeSet<_>>();
-    for rule_id in candidates {
-        let Some(rule) = rule_by_id(table, tree.table_identity, rule_id) else {
-            continue;
-        };
-        if contribution(rule, css_properties, shorthand_alias).is_none() {
-            continue;
-        }
-        if let Some(layer) = rule.layer.as_deref()
-            && cascade_layer_order_position(table, Some(layer)).is_none()
-        {
-            return Err(format!(
-                "rollback cannot compare candidate rule {rule_id} because its cascade layer `{layer}` is not defined in the built-CSS table"
-            ));
-        }
-    }
-    Ok(())
-}
-
-#[allow(clippy::too_many_arguments)]
-pub(super) fn resolve_css_wide_keyword_before_mapping(
-    decision: Decision,
-    property: sm::StyleProperty,
-    css_property: &str,
-    css_properties: &BTreeSet<String>,
-    shorthand_alias: Option<&str>,
-    candidate_rule_ids: &[String],
-    extra_rule_ids: Option<&BTreeSet<String>>,
-    candidate_cache_key: Option<usize>,
-    ctx: ElementCascadeCtx<'_>,
-    depth: u8,
-) -> Decision {
-    let Decision::Winner {
-        value,
-        from,
-        rule_id,
-        declaration_css_property,
-    } = decision
-    else {
-        return decision;
-    };
-    let Some(keyword) = css_wide_keyword_name(&value) else {
-        return Decision::Winner {
-            value,
-            from,
-            rule_id,
-            declaration_css_property,
-        };
-    };
-    let parent_exists = ctx.tree.element(ctx.element).parent.is_some();
-    match keyword {
-        "initial" => {
-            return css_initial_decision(
-                css_property,
-                keyword,
-                &from,
-                &rule_id,
-                &declaration_css_property,
-            );
-        }
-        "inherit" => {
-            return if parent_exists {
-                explicit_inherit_decision(&from, &rule_id, &declaration_css_property)
-            } else {
-                css_initial_decision(
-                    css_property,
-                    keyword,
-                    &from,
-                    &rule_id,
-                    &declaration_css_property,
-                )
-            };
-        }
-        "unset" => {
-            return match css_property_inherited(css_property) {
-                Ok(true) if parent_exists => {
-                    explicit_inherit_decision(&from, &rule_id, &declaration_css_property)
-                }
-                Ok(_) => css_initial_decision(
-                    css_property,
-                    keyword,
-                    &from,
-                    &rule_id,
-                    &declaration_css_property,
-                ),
-                Err(reason) => unresolved_css_wide_decision(reason, from),
-            };
-        }
-        _ => {}
-    }
-    if depth >= 32 {
-        let reason = format!(
-            "CSS-wide keyword {keyword} requires rollback beyond the proven cascade-depth limit for `{css_property}`"
-        );
-        return unresolved_css_wide_decision(reason, from);
-    }
-    let origin = match winning_cascade_origin(
-        ctx.table,
-        ctx.tree,
-        ctx.element,
-        &rule_id,
-        css_properties,
-        shorthand_alias,
-    ) {
-        Ok(origin) => origin,
-        Err(reason) => return unresolved_css_wide_decision(reason, from),
-    };
-    if keyword == "revert" && origin.user_agent {
-        // There is no earlier origin below the user-agent level in this model, so
-        // reverting a user-agent declaration is exactly `unset` (CSS Cascade 5 §7.3.1).
-        return defaulted_css_wide_decision(
-            css_property,
-            keyword,
-            parent_exists,
-            &from,
-            &rule_id,
-            &declaration_css_property,
-        );
-    }
-    if keyword == "revert-layer" && origin.presentational {
-        let reason = format!(
-            "CSS-wide keyword revert-layer in a presentational hint for `{css_property}` has no cascade-layer position to roll back"
-        );
-        return unresolved_css_wide_decision(reason, from);
-    }
-    if let Err(reason) = rollback_candidate_layers_provable(
-        ctx.table,
-        ctx.tree,
-        candidate_rule_ids,
-        extra_rule_ids,
-        css_properties,
-        shorthand_alias,
-    ) {
-        return unresolved_css_wide_decision(reason, from);
-    }
-    let rollback = if keyword == "revert" {
-        CascadeRollback::AuthorOrigin
-    } else {
-        CascadeRollback::Layer {
-            user_agent: origin.user_agent,
-            position: origin.layer_position,
-        }
-    };
-    let rolled_back = decide_simple_with_rollback(
-        ctx,
-        candidate_rule_ids,
-        css_properties,
-        shorthand_alias,
-        extra_rule_ids,
-        candidate_cache_key,
-        rollback,
-    );
-    match rolled_back {
-        Decision::Winner { .. } => {
-            let rolled_back = resolve_custom_properties(rolled_back, property, css_properties, ctx);
-            resolve_css_wide_keyword_before_mapping(
-                rolled_back,
-                property,
-                css_property,
-                css_properties,
-                shorthand_alias,
-                candidate_rule_ids,
-                extra_rule_ids,
-                candidate_cache_key,
-                ctx,
-                depth + 1,
-            )
-        }
-        Decision::Absent => defaulted_css_wide_decision(
-            css_property,
-            keyword,
-            parent_exists,
-            &from,
-            &rule_id,
-            &declaration_css_property,
-        ),
-        Decision::Unresolved {
-            reason,
-            reasons,
-            winner_from: _,
-        } => {
-            let primary = format!(
-                "CSS-wide keyword {keyword} cannot be resolved because the rolled-back cascade value for `{css_property}` is undecidable: {reason}"
-            );
-            let mut all = vec![primary.clone()];
-            all.extend(reasons);
-            Decision::Unresolved {
-                reason: primary,
-                reasons: all,
-                winner_from: Some(from),
-            }
-        }
-    }
 }

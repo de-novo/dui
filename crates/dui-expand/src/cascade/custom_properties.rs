@@ -8,6 +8,7 @@ use super::cache::{
     INFERRED_CANDIDATES_CACHE, INFERRED_RULE_IDS_CACHE, RULE_INDEX_CACHE, RULE_STATE_CACHE,
     STATE_REASONS, USED_COLOR_SCHEMES, WRITING_PROOF_CACHE,
 };
+use super::candidates::Candidates;
 use super::contribution::{Contribution, Rank, contribution};
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
@@ -313,7 +314,7 @@ fn decide_custom_local(
             return Decision::Absent;
         }
     }
-    decide_simple(ctx, &set.rule_ids, &properties, None, None, None)
+    decide_simple(ctx, Candidates::listed(&set.rule_ids, &properties))
 }
 
 thread_local! {

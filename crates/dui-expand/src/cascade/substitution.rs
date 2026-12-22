@@ -1,6 +1,7 @@
 //! Replaces a declaration's `var()` references and reads the result with the property's grammar.
 
 use super::calc::parse_calc_length_viewport;
+use super::candidates::Candidates;
 use super::custom_properties::{Substitution, substitute_vars};
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
@@ -258,7 +259,7 @@ pub(super) fn resolve_custom_properties(
                 let border_image_part = property == sm::StyleProperty::BorderImage
                     && css_properties
                         .iter()
-                        .any(|name| super::property_names::is_part(name))
+                        .any(|name| super::property_names::is_border_image_part(name))
                     || property == sm::StyleProperty::MaskBorder
                         && css_properties.iter().any(|name| {
                             dui_css::mask_border::longhand(name)
@@ -330,11 +331,7 @@ pub(super) fn property_text(
     }
     let decision = super::decide_simple::decide_simple(
         ctx,
-        &rule_ids,
-        &super::rule_lookup::singleton_cached(property),
-        None,
-        None,
-        Some(rule_ids.identity),
+        Candidates::interned(&rule_ids, &super::rule_lookup::singleton_cached(property)),
     );
     let unproven = || format!("the {property} value is not proven");
     let value = match decision {

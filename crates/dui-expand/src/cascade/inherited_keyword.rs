@@ -1,20 +1,16 @@
 //! The keyword an element inherits for a property, walking up its ancestors.
 
+use super::candidates::Candidates;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, InheritedKeyword};
-use super::rule_lookup::singleton;
+use super::rule_lookup::{exact_rule_ids, singleton};
 use dui_core::source_model as sm;
-use std::collections::BTreeSet;
 
-pub(super) fn inherited_keyword(
-    ctx: ElementCascadeCtx<'_>,
-    rule_ids: BTreeSet<String>,
-    property: &str,
-) -> InheritedKeyword {
+pub(super) fn inherited_keyword(ctx: ElementCascadeCtx<'_>, property: &str) -> InheritedKeyword {
     // Each hop follows a parent in this finite tree. Reuse one candidate list
     // even when a deeply nested component inherits all the way to the root.
-    let ids: Vec<_> = rule_ids.into_iter().collect();
+    let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, property);
     let properties = singleton(property);
     let mut current = ctx.element;
     for _ in 0..ctx.tree.elements.len() {
@@ -37,7 +33,10 @@ pub(super) fn inherited_keyword(
                 _ => return InheritedKeyword::Value(value.clone()),
             }
         }
-        match decide_simple(ctx.at(current), &ids, &properties, None, None, None) {
+        match decide_simple(
+            ctx.at(current),
+            Candidates::interned(&rule_ids, &properties),
+        ) {
             Decision::Absent => {}
             Decision::Winner {
                 value: sm::StyleValue::Keyword { value },

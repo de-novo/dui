@@ -1,11 +1,9 @@
 //! `clip-path` and the properties decided together with it.
 
-use super::css_wide::resolve_css_wide_keyword_before_mapping;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
-use super::rule_lookup::{exact_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
+use super::longhand::decide_longhand;
+use super::rule_lookup::exact_rule_ids;
 use dui_core::source_model as sm;
 
 /// `clip-path: none` and the legacy `clip: auto` are the initial values of their
@@ -50,28 +48,7 @@ pub(super) fn independent_clip_related_decision(
     if rule_ids.is_empty() {
         return Decision::Absent;
     }
-    let properties = singleton(css_property);
-    let decision = decide_simple(
-        ctx,
-        &rule_ids,
-        &properties,
-        None,
-        None,
-        Some(rule_ids.identity),
-    );
-    let decision = resolve_custom_properties(decision, model_property, &properties, ctx);
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        model_property,
-        css_property,
-        &properties,
-        None,
-        &rule_ids,
-        None,
-        Some(rule_ids.identity),
-        ctx,
-        0,
-    );
+    let decision = decide_longhand(ctx, &rule_ids, model_property, css_property);
     initial_clip_absent_decision(decision)
 }
 

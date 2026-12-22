@@ -6,16 +6,10 @@
 //! into the source winner. An absent longhand keeps its initial value. A longhand whose
 //! decision cannot be proven leaves the whole value unresolved with that reason.
 
-use super::cache::FILL_LONGHAND_DECISION_CACHE;
-use super::css_wide::resolve_css_wide_keyword_before_mapping;
-use super::decide_simple::decide_simple;
-use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
-use super::property_names::PARTS;
-use super::property_names::cascade_css_property_id;
-use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
+use super::longhand::{cached_part_decision, decide_longhand};
+use super::property_names::BORDER_IMAGE_PARTS;
 use super::value_text::style_value_css_text;
 use dui_core::source_model as sm;
 
@@ -68,41 +62,9 @@ fn family_part_decision(
     css_property: &str,
     ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
-    let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
-    if rule_ids.is_empty() {
-        return Decision::Absent;
-    }
-    let context = element_context_id(ctx);
-    let key = (
-        ctx.tree.table_identity,
-        context,
-        cascade_css_property_id(css_property),
-    );
-    if let Some(cached) =
-        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned())
-    {
-        return cached;
-    }
-    let properties = singleton(css_property);
-    let cache_key = Some(rule_ids.identity);
-    let decision = decide_simple(ctx, &rule_ids, &properties, None, None, cache_key);
-    let decision = resolve_custom_properties(decision, property, &properties, ctx);
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        property,
-        css_property,
-        &properties,
-        None,
-        &rule_ids,
-        None,
-        cache_key,
-        ctx,
-        0,
-    );
-    FILL_LONGHAND_DECISION_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, decision.clone());
-    });
-    decision
+    cached_part_decision(ctx, css_property, |rule_ids| {
+        decide_longhand(ctx, rule_ids, property, css_property)
+    })
 }
 
 /// The decision of one border-image longhand on its own.
@@ -170,7 +132,7 @@ struct Family {
 
 const BORDER_IMAGE: Family = Family {
     property: sm::StyleProperty::BorderImage,
-    parts: PARTS,
+    parts: BORDER_IMAGE_PARTS,
     set_part: dui_css::border_image::set_part,
     initial: dui_css::border_image::initial,
     label: "border-image",

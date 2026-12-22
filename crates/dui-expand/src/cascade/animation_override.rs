@@ -16,7 +16,7 @@ use super::identity::{next_evaluation_scope, tree_cascade_environment_key};
 use super::logical_competitors::{
     logical_competitors, logical_competitors_in, writing_independent_competitors,
 };
-use super::rule_lookup::{exact_rule_ids, rule_index_by_id};
+use super::rule_lookup::rule_index_by_id;
 use super::rule_state::rule_state_uncached;
 use super::writing_proof::writing_proof;
 use crate::cascade::writing_mode;
@@ -544,19 +544,7 @@ pub(super) fn css_animation_may_override(
             }
             // A logical property reaches one physical side in a proven writing mode
             // (CSS Logical 1 §4); the union over every mode is only for an unproven one.
-            let proof = writing_proof(
-                ctx,
-                exact_rule_ids(ctx.table, ctx.tree.table_identity, "direction")
-                    .iter()
-                    .cloned()
-                    .collect(),
-                exact_rule_ids(ctx.table, ctx.tree.table_identity, "writing-mode")
-                    .iter()
-                    .cloned()
-                    .collect(),
-                false,
-            );
-            let mode = match proof {
+            let mode = match writing_proof(ctx, false) {
                 WritingProof::Proven(mode) => Some(mode),
                 WritingProof::Unknown => None,
             };

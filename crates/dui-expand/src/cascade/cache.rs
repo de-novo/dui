@@ -60,7 +60,7 @@ pub(super) type AnimationOverrideCache =
 pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
 
 pub(super) type DecisionCache =
-    BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool, bool), Decision>;
+    BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>;
 
 pub(super) type SignatureInternMap = BTreeMap<u64, Vec<(usize, Rc<ElementCascadeSignature>)>>;
 

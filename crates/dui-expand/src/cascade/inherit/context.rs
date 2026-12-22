@@ -10,6 +10,7 @@ use super::initial::{
 use super::properties::inherited_properties;
 use super::user_agent::user_agent_inherited_uncertainty;
 use super::value::compute_inherited_value;
+use crate::cascade::candidates::Candidates;
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
@@ -284,11 +285,7 @@ pub(in crate::cascade) fn inherited_context(
                     viewport,
                     color_scheme,
                 },
-                &set.rule_ids,
-                &singleton(css_property),
-                None,
-                None,
-                None,
+                Candidates::listed(&set.rule_ids, &singleton(css_property)),
             );
             let decision = resolve_custom_properties(
                 decision,

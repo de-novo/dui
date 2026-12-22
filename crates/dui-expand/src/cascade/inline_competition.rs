@@ -3,8 +3,7 @@
 use super::animation_override::css_animation_may_override;
 use super::custom_properties::{Substitution, substitute_vars};
 use super::decide::decide_declaration;
-use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
+use super::element_ctx::{CascadePass, ElementCascadeCtx};
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
 use super::property_names::style_css_property;
@@ -15,147 +14,134 @@ use super::user_agent::{
 use super::vector_paint::resolve_stop_color;
 use crate::cascade::font_shaping::evidence::inline_font_or_color_value;
 use crate::cascade::{background, inline, mask, settled_animation};
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
 
-pub(super) struct InlineCascadeCompetitionCtx<'a> {
-    pub(super) table: &'a sm::BuiltCssCascade,
-    pub(super) direction_rule_ids: BTreeSet<String>,
-    pub(super) writing_mode_rule_ids: BTreeSet<String>,
-    pub(super) tree: &'a ElementTree,
-    pub(super) viewport: Option<Viewport>,
-    pub(super) color_scheme: Option<sm::ColorScheme>,
-    pub(super) settled_execution: bool,
+pub(super) fn apply_inline_cascade_competition(node: &mut sm::Node, pass: CascadePass<'_>) {
+    if let sm::Node::Element(element) = node
+        && let Some(ctx) = pass.of(element)
+    {
+        compete(
+            element,
+            InlineCompetition {
+                ctx,
+                settled_execution: pass.settled_execution,
+            },
+        );
+    }
+    for child in node.children_mut() {
+        apply_inline_cascade_competition(child, pass);
+    }
 }
 
-pub(super) fn apply_inline_cascade_competition(
-    node: &mut sm::Node,
-    ctx: &InlineCascadeCompetitionCtx<'_>,
-) {
-    let InlineCascadeCompetitionCtx {
-        table,
-        direction_rule_ids,
-        writing_mode_rule_ids,
-        tree,
-        viewport,
-        color_scheme,
+#[derive(Clone, Copy)]
+struct InlineCompetition<'a> {
+    ctx: ElementCascadeCtx<'a>,
+    settled_execution: bool,
+}
+
+fn compete(element: &mut sm::Element, competition: InlineCompetition<'_>) {
+    let InlineCompetition {
+        ctx,
         settled_execution,
-    } = ctx;
-    let (table, tree, viewport, color_scheme, settled_execution) =
-        (*table, *tree, *viewport, *color_scheme, *settled_execution);
-    if let sm::Node::Element(element) = node
-        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+    } = competition;
+    if element.tag == "stop" {
+        resolve_stop_color(element, ctx, settled_execution);
+    }
+    let mut mask_composed = false;
+    if ctx.table.unknown_sheets.is_empty() {
+        mask_composed = competition.compose_masks(element);
+        competition.substitute_variables(element);
+        competition.compose_backgrounds(element);
+    }
+    let contested: Vec<(sm::StyleProperty, bool)> = element
+        .style
+        .iter()
+        .filter(|declaration| {
+            declaration.from.syntax == sm::StyleSyntax::Inline
+                && declaration.when.is_none()
+                && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                && !inline::settles(declaration)
+                // Composed masks took each longhand from whichever side wins it.
+                && !(mask_composed && declaration.property == sm::StyleProperty::MaskLayers)
+        })
+        .map(|declaration| (declaration.property, declaration.important == Some(true)))
+        .collect();
+    inline::settle(
+        element,
+        Some(inline::Sheets {
+            ctx,
+            settled_execution,
+        }),
+    );
+    let mut additions = Vec::new();
+    for (property, important) in contested {
+        additions.extend(competition.sheet_winner(element, property, important));
+    }
+    element.style.extend(additions);
+}
+
+/// The text of an inline mask that has to be composed again with the sheet, if any.
+fn pending_mask_text(
+    declaration: &sm::StyleDeclaration,
+    ctx: ElementCascadeCtx<'_>,
+) -> Option<String> {
+    if declaration.property != sm::StyleProperty::MaskLayers || declaration.when.is_some() {
+        return None;
+    }
+    if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value
+        && reason == dui_css::mask::INLINE_PENDING
     {
-        if element.tag == "stop" {
-            resolve_stop_color(
-                element,
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element: element_index,
-                    viewport,
-                    color_scheme,
-                },
-                settled_execution,
-            );
+        return Some(text.clone());
+    }
+    // A fully declared inline mask still loses each longhand an important rule wins.
+    if declaration.from.syntax != sm::StyleSyntax::Inline
+        || !matches!(declaration.value, sm::StyleValue::FillLayers { .. })
+        || !mask::sheet_wins_a_longhand(declaration.important == Some(true), ctx)
+    {
+        return None;
+    }
+    let mut input = dui_css::mask::MaskInput::default();
+    for piece in declaration.from.text.split(';') {
+        if let Some((name, value)) = piece.split_once(':') {
+            let value = value.trim();
+            let value = value.strip_suffix("!important").unwrap_or(value).trim();
+            input.push(name.trim(), value);
         }
-        // An inline block that declares only some mask longhands takes the others from
-        // the stylesheet. An unknown sheet or an animation leaves it unresolved.
-        let mask_animated = || {
-            dui_css::mask::LONGHANDS
-                .iter()
-                .chain(&["mask"])
-                .any(|css_property| {
-                    css_animation_may_override(
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element: element_index,
-                            viewport,
-                            color_scheme,
-                        },
-                        settled_execution,
-                        css_property,
-                    )
-                })
-        };
-        // Masks composed here took each longhand from whichever side wins it, so they skip
-        // the whole-property contest below.
-        let mut mask_composed = false;
+    }
+    Some(input.css_text())
+}
+
+impl InlineCompetition<'_> {
+    fn any_animated<'p>(self, css_properties: impl IntoIterator<Item = &'p str>) -> bool {
+        css_properties.into_iter().any(|css_property| {
+            css_animation_may_override(self.ctx, self.settled_execution, css_property)
+        })
+    }
+
+    /// An inline block that declares only some mask longhands takes the others from the
+    /// stylesheet. An animation leaves it unresolved. Returns whether a mask was composed.
+    fn compose_masks(self, element: &mut sm::Element) -> bool {
+        let mut composed = false;
         for declaration in &mut element.style {
-            if declaration.property != sm::StyleProperty::MaskLayers
-                || declaration.when.is_some()
-                || !table.unknown_sheets.is_empty()
-                || declaration.from.syntax != sm::StyleSyntax::Inline
-                    && !matches!(
-                        &declaration.value,
-                        sm::StyleValue::Unresolved { reason, .. } if reason == dui_css::mask::INLINE_PENDING
-                    )
-            {
+            let Some(text) = pending_mask_text(declaration, self.ctx) else {
+                continue;
+            };
+            if self.any_animated(dui_css::mask::LONGHANDS.into_iter().chain(["mask"])) {
                 continue;
             }
             let important = declaration.important == Some(true);
-            let pending = if let sm::StyleValue::Unresolved { text, reason, .. } =
-                &declaration.value
-                && reason == dui_css::mask::INLINE_PENDING
-            {
-                Some(text.clone())
-            } else {
-                None
-            };
-            let text = match pending {
-                Some(text) => text,
-                // A fully declared inline mask still loses each longhand an important rule
-                // wins.
-                None if matches!(declaration.value, sm::StyleValue::FillLayers { .. })
-                    && mask::sheet_wins_a_longhand(
-                        important,
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element: element_index,
-                            viewport,
-                            color_scheme,
-                        },
-                    ) =>
-                {
-                    let mut input = dui_css::mask::MaskInput::default();
-                    for piece in declaration.from.text.split(';') {
-                        if let Some((name, value)) = piece.split_once(':') {
-                            let value = value.trim();
-                            let value = value.strip_suffix("!important").unwrap_or(value).trim();
-                            input.push(name.trim(), value);
-                        }
-                    }
-                    input.css_text()
-                }
-                None => continue,
-            };
-            if mask_animated() {
-                continue;
-            }
-            declaration.value = mask::compose_inline(
-                &text,
-                important,
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element: element_index,
-                    viewport,
-                    color_scheme,
-                },
-            );
-            mask_composed = true;
+            declaration.value = mask::compose_inline(&text, important, self.ctx);
+            composed = true;
         }
-        // The inline declaration uses the same inherited custom-property
-        // environment as a stylesheet winner. Resolve supported values
-        // before the existing !important competition and unknown-sheet checks.
+        composed
+    }
+
+    /// The inline declaration uses the same inherited custom-property environment as a
+    /// stylesheet winner. Resolve supported values before the !important competition.
+    fn substitute_variables(self, element: &mut sm::Element) {
         for declaration in &mut element.style {
-            if declaration.from.syntax != sm::StyleSyntax::Inline
-                || declaration.when.is_some()
-                || !table.unknown_sheets.is_empty()
-            {
+            if declaration.from.syntax != sm::StyleSyntax::Inline || declaration.when.is_some() {
                 continue;
             }
             let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value else {
@@ -170,51 +156,20 @@ pub(super) fn apply_inline_cascade_competition(
                 continue;
             };
             let inset = matches!(css, "top" | "bottom" | "left" | "right");
+            let size = matches!(
+                css,
+                "height" | "width" | "min-height" | "max-height" | "min-width" | "max-width"
+            );
             // A background shorthand also projects onto Background. Its other
             // layers and resets require the full shorthand grammar.
             let font_or_color = matches!(css, "font-weight" | "font-family" | "color")
-                || (css == "background-color"
-                    && declaration
-                        .from
-                        .text
-                        .split_once(':')
-                        .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(css)));
-            if !inset
-                && !font_or_color
-                && !matches!(
-                    css,
-                    "height" | "width" | "min-height" | "max-height" | "min-width" | "max-width"
-                )
-            {
-                continue;
-            }
-            if css_animation_may_override(
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element: element_index,
-                    viewport,
-                    color_scheme,
-                },
-                settled_execution,
-                css,
-            ) {
+                || css == "background-color" && written_name(declaration, css);
+            if !inset && !size && !font_or_color || self.any_animated([css]) {
                 continue;
             }
             let Substitution::Value {
                 text, standalone, ..
-            } = substitute_vars(
-                text,
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element: element_index,
-                    viewport,
-                    color_scheme,
-                },
-                &mut BTreeSet::new(),
-                0,
-            )
+            } = substitute_vars(text, self.ctx, &mut BTreeSet::new(), 0)
             else {
                 continue;
             };
@@ -231,80 +186,33 @@ pub(super) fn apply_inline_cascade_competition(
                 };
             }
         }
-        // Inline background longhands without an image take the stylesheet's image
-        // layers, and an inline background without a blend mode keeps the stylesheet's.
-        let background_animated = || {
-            FillGeometry::ALL
-                .iter()
-                .map(|geometry| geometry.css_property())
-                .chain(["background", "background-image"])
-                .any(|css_property| {
-                    css_animation_may_override(
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element: element_index,
-                            viewport,
-                            color_scheme,
-                        },
-                        settled_execution,
-                        css_property,
-                    )
-                })
-        };
+    }
+
+    /// Inline background longhands without an image take the stylesheet's image layers, and
+    /// an inline background without a blend mode keeps the stylesheet's.
+    fn compose_backgrounds(self, element: &mut sm::Element) {
         for declaration in &mut element.style {
             if declaration.property != sm::StyleProperty::FillLayers
                 || declaration.from.syntax != sm::StyleSyntax::Inline
                 || declaration.when.is_some()
-                || !table.unknown_sheets.is_empty()
-                || background_animated()
             {
+                continue;
+            }
+            let longhands = FillGeometry::ALL
+                .iter()
+                .map(|geometry| geometry.css_property())
+                .chain(["background", "background-image"]);
+            if self.any_animated(longhands) {
                 continue;
             }
             if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value
                 && reason == dui_css::cascade::BACKGROUND_INLINE_PENDING
             {
-                let Some((reference, css_property)) =
-                    inferred_reference(sm::StyleProperty::FillLayers)
-                else {
-                    continue;
-                };
-                let rule_ids =
-                    inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
-                let sheet = if rule_ids.is_empty() {
-                    Decision::Absent
-                } else {
-                    decide_declaration(
-                        ElementCascadeCtx {
-                            table,
-                            tree,
-                            element: element_index,
-                            viewport,
-                            color_scheme,
-                        },
-                        direction_rule_ids.clone(),
-                        writing_mode_rule_ids.clone(),
-                        sm::StyleProperty::FillLayers,
-                        &reference,
-                        Some(rule_ids),
-                        settled_execution,
-                    )
-                };
-                declaration.value = background::compose_inline(text, sheet);
-                continue;
-            }
-            if let sm::StyleValue::FillLayers { layers } = &mut declaration.value
-                && background::keep_sheet_blend_mode(
-                    layers,
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: element_index,
-                        viewport,
-                        color_scheme,
-                    },
-                )
-                .is_none()
+                if let Some(sheet) = self.sheet_background() {
+                    declaration.value = background::compose_inline(text, sheet);
+                }
+            } else if let sm::StyleValue::FillLayers { layers } = &mut declaration.value
+                && background::keep_sheet_blend_mode(layers, self.ctx).is_none()
             {
                 declaration.value = sm::StyleValue::Unresolved {
                     text: declaration.from.text.clone(),
@@ -313,199 +221,175 @@ pub(super) fn apply_inline_cascade_competition(
                 };
             }
         }
-        let inline_properties: Vec<(sm::StyleProperty, bool)> = element
-            .style
-            .iter()
-            .filter(|declaration| {
-                declaration.from.syntax == sm::StyleSyntax::Inline
-                    && declaration.when.is_none()
-                    && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
-                    && !inline::settles(declaration)
-            })
-            .map(|declaration| (declaration.property, declaration.important == Some(true)))
-            .collect();
-        inline::settle(
-            element,
-            Some(inline::Sheets {
-                ctx: ElementCascadeCtx {
-                    table,
-                    tree,
-                    element: element_index,
-                    viewport,
-                    color_scheme,
-                },
-                settled_execution,
-            }),
+    }
+
+    fn sheet_background(self) -> Option<Decision> {
+        let property = sm::StyleProperty::FillLayers;
+        let (reference, css_property) = inferred_reference(property)?;
+        let rule_ids = inferred_candidate_rule_ids(
+            self.ctx.table,
+            self.ctx.tree.table_identity,
+            &css_property,
         );
-        let mut additions = Vec::new();
-        for (property, inline_important) in inline_properties {
-            if mask_composed && property == sm::StyleProperty::MaskLayers {
-                continue;
-            }
-            let Some((reference, css_property)) = inferred_reference(property) else {
-                continue;
+        Some(if rule_ids.is_empty() {
+            Decision::Absent
+        } else {
+            decide_declaration(
+                self.ctx,
+                property,
+                &reference,
+                Some(rule_ids),
+                self.settled_execution,
+            )
+        })
+    }
+
+    /// The declaration a rule puts above the element's own inline one.
+    fn sheet_winner(
+        self,
+        element: &mut sm::Element,
+        property: sm::StyleProperty,
+        important: bool,
+    ) -> Option<sm::StyleDeclaration> {
+        let (table, table_id) = (self.ctx.table, self.ctx.tree.table_identity);
+        let (reference, css_property) = inferred_reference(property)?;
+        // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations.
+        if !important
+            && self.any_animated([css_property.as_str()])
+            && settled_animation::settle_inline(
+                self.ctx,
+                element,
+                (property, &css_property),
+                self.settled_execution,
+            )
+        {
+            return None;
+        }
+        let rule_ids = inferred_candidate_rule_ids(table, table_id, &css_property);
+        if rule_ids.is_empty() {
+            return None;
+        }
+        let decide = |property| {
+            decide_declaration(
+                self.ctx,
+                property,
+                &reference,
+                Some(rule_ids.clone()),
+                self.settled_execution,
+            )
+        };
+        let mut decision = decide(property);
+        let mut winner_property = property;
+        // An absent projection can mean the competing rule uses the
+        // other grid representation. Compare its actual priority
+        // before discarding either inline value.
+        if matches!(decision, Decision::Absent) && css_property == "grid-template-columns" {
+            let other = if property == sm::StyleProperty::GridTemplateColumns {
+                sm::StyleProperty::GridColumnMinimum
+            } else {
+                sm::StyleProperty::GridTemplateColumns
             };
-            // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations.
-            if !inline_important
-                && css_animation_may_override(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: element_index,
-                        viewport,
-                        color_scheme,
-                    },
-                    settled_execution,
-                    &css_property,
-                )
-                && settled_animation::settle_inline(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: element_index,
-                        viewport,
-                        color_scheme,
-                    },
-                    element,
-                    (property, &css_property),
-                    settled_execution,
-                )
-            {
-                continue;
-            }
-            let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
-            if rule_ids.is_empty() {
-                continue;
-            }
-            let decide = |property| {
-                decide_declaration(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: element_index,
-                        viewport,
-                        color_scheme,
-                    },
-                    direction_rule_ids.clone(),
-                    writing_mode_rule_ids.clone(),
-                    property,
-                    &reference,
-                    Some(rule_ids.clone()),
-                    settled_execution,
-                )
-            };
-            let mut decision = decide(property);
-            let mut winner_property = property;
-            // An absent projection can mean the competing rule uses the
-            // other grid representation. Compare its actual priority
-            // before discarding either inline value.
-            if matches!(decision, Decision::Absent) && css_property == "grid-template-columns" {
-                let other = if property == sm::StyleProperty::GridTemplateColumns {
-                    sm::StyleProperty::GridColumnMinimum
-                } else {
-                    sm::StyleProperty::GridTemplateColumns
-                };
-                let alternative = decide(other);
-                if let Decision::Winner { value, .. } = &alternative
-                    && dui_css::properties::grid_column_projection(value) == Some(other)
-                {
-                    decision = alternative;
-                    winner_property = other;
-                }
-            }
-            let inline_wins = match &decision {
-                Decision::Absent => true,
-                Decision::Winner { .. } => {
-                    !winner_is_important(table, tree.table_identity, &decision)
-                        || (inline_important
-                            && !winner_is_user_agent_important(
-                                table,
-                                tree.table_identity,
-                                &decision,
-                            ))
-                }
-                Decision::Unresolved { .. } => !important_element_attached_challenger(
-                    ElementCascadeCtx {
-                        table,
-                        tree,
-                        element: element_index,
-                        viewport,
-                        color_scheme,
-                    },
-                    &rule_ids,
-                    &css_property,
-                    inline_important,
-                ),
-            };
-            if inline_wins {
-                continue;
-            }
-            match decision {
-                Decision::Winner { value, from, .. } => {
-                    if winner_property != property {
-                        element.style.retain(|d| {
-                            d.property != property
-                                || d.from.syntax != sm::StyleSyntax::Inline
-                                || d.when.is_some()
-                        });
-                        if element.style.iter().any(|d| {
-                            d.property == winner_property
-                                && d.when.is_none()
-                                && d.from == from
-                                && d.value == value
-                        }) {
-                            continue;
-                        }
-                    }
-                    additions.push(sm::StyleDeclaration {
-                        important: None,
-                        property: winner_property,
-                        value,
-                        when: None,
-                        provenance: None,
-                        cascade: None,
-                        font_size_evidence: None,
-                        from,
-                    });
-                }
-                Decision::Unresolved {
-                    reason,
-                    winner_from,
-                    ..
-                } => {
-                    let (text, from) = if let Some(winner_from) = winner_from {
-                        (winner_from.text.clone(), winner_from)
-                    } else {
-                        (
-                            format!("{css_property}: unproven cascade winner"),
-                            sm::StyleSource {
-                                syntax: sm::StyleSyntax::Stylesheet,
-                                text: css_property.clone(),
-                                location: element.location.clone(),
-                            },
-                        )
-                    };
-                    additions.push(sm::StyleDeclaration {
-                        important: None,
-                        property,
-                        value: sm::StyleValue::Unresolved {
-                            text,
-                            reason,
-                            refinement: None,
-                        },
-                        when: None,
-                        provenance: None,
-                        cascade: None,
-                        font_size_evidence: None,
-                        from,
-                    });
-                }
-                Decision::Absent => {}
+            let alternative = decide(other);
+            if alternative.value().is_some_and(|value| {
+                dui_css::properties::grid_column_projection(value) == Some(other)
+            }) {
+                decision = alternative;
+                winner_property = other;
             }
         }
-        element.style.extend(additions);
+        let inline_wins = match &decision {
+            Decision::Absent => true,
+            Decision::Winner { .. } => {
+                !winner_is_important(table, table_id, &decision)
+                    || important && !winner_is_user_agent_important(table, table_id, &decision)
+            }
+            Decision::Unresolved { .. } => !important_element_attached_challenger(
+                self.ctx,
+                &rule_ids,
+                &css_property,
+                important,
+            ),
+        };
+        if inline_wins {
+            return None;
+        }
+        match decision {
+            Decision::Winner { value, from, .. } => {
+                let replaced = winner_property == property
+                    || replace_grid_form(element, property, winner_property, &value, &from);
+                replaced.then(|| added_declaration(winner_property, value, from))
+            }
+            Decision::Unresolved {
+                reason,
+                winner_from,
+                ..
+            } => {
+                let (text, from) = match winner_from {
+                    Some(from) => (from.text.clone(), from),
+                    None => (
+                        format!("{css_property}: unproven cascade winner"),
+                        sm::StyleSource {
+                            syntax: sm::StyleSyntax::Stylesheet,
+                            text: css_property,
+                            location: element.location.clone(),
+                        },
+                    ),
+                };
+                let value = sm::StyleValue::Unresolved {
+                    text,
+                    reason,
+                    refinement: None,
+                };
+                Some(added_declaration(property, value, from))
+            }
+            Decision::Absent => None,
+        }
     }
-    for child in node.children_mut() {
-        apply_inline_cascade_competition(child, ctx);
+}
+
+fn written_name(declaration: &sm::StyleDeclaration, css: &str) -> bool {
+    declaration
+        .from
+        .text
+        .split_once(':')
+        .is_some_and(|(name, _)| name.trim().eq_ignore_ascii_case(css))
+}
+
+/// Drop the inline grid form that lost to a rule of the other form. False when the element
+/// already has the rule's declaration.
+fn replace_grid_form(
+    element: &mut sm::Element,
+    lost: sm::StyleProperty,
+    winner: sm::StyleProperty,
+    value: &sm::StyleValue,
+    from: &sm::StyleSource,
+) -> bool {
+    element.style.retain(|declaration| {
+        declaration.property != lost
+            || declaration.from.syntax != sm::StyleSyntax::Inline
+            || declaration.when.is_some()
+    });
+    !element.style.iter().any(|declaration| {
+        declaration.property == winner
+            && declaration.when.is_none()
+            && declaration.from == *from
+            && declaration.value == *value
+    })
+}
+
+fn added_declaration(
+    property: sm::StyleProperty,
+    value: sm::StyleValue,
+    from: sm::StyleSource,
+) -> sm::StyleDeclaration {
+    sm::StyleDeclaration {
+        important: None,
+        property,
+        value,
+        when: None,
+        provenance: None,
+        cascade: None,
+        font_size_evidence: None,
+        from,
     }
 }

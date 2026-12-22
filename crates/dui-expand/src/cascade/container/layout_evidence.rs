@@ -2,6 +2,7 @@
 
 use super::size::{container_horizontal_side_decision, container_side_decision};
 use crate::cascade::animation_override::{animation_override_evidence, css_animation_may_override};
+use crate::cascade::candidates::Candidates;
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
@@ -274,14 +275,7 @@ pub(super) fn container_unmodeled_layout_uncertain(ctx: ElementCascadeCtx<'_>) -
             }
             let properties = singleton_cached(&css_property);
             !matches!(
-                decide_simple(
-                    ctx,
-                    &rule_ids,
-                    &properties,
-                    None,
-                    None,
-                    Some(rule_ids.identity)
-                ),
+                decide_simple(ctx, Candidates::interned(&rule_ids, &properties)),
                 Decision::Absent
             )
         })

@@ -14,7 +14,6 @@ use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::element_tree::ElementTree;
 use crate::cascade::evidence::{Decision, Tri, WritingProof};
 use crate::cascade::report::BuiltCssUndecidedContainerRule;
-use crate::cascade::rule_lookup::exact_rule_ids;
 use crate::cascade::rule_state::rule_state;
 use crate::cascade::writing_proof::writing_proof;
 use crate::options::Viewport;
@@ -255,22 +254,7 @@ pub(in crate::cascade) fn container_condition_state(
                     .as_ref()
                     .is_some_and(container_logic_needs_width);
             if needs_width {
-                let direction_rule_ids =
-                    exact_rule_ids(ctx.table, ctx.tree.table_identity, "direction")
-                        .iter()
-                        .cloned()
-                        .collect();
-                let writing_mode_rule_ids =
-                    exact_rule_ids(ctx.table, ctx.tree.table_identity, "writing-mode")
-                        .iter()
-                        .cloned()
-                        .collect();
-                match writing_proof(
-                    ctx.at(container),
-                    direction_rule_ids,
-                    writing_mode_rule_ids,
-                    true,
-                ) {
+                match writing_proof(ctx.at(container), true) {
                     // A horizontal container's inline size is its width in either
                     // direction (CSS Writing Modes 4 §6.1).
                     WritingProof::Proven(mode) if mode.horizontal() => {}

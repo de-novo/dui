@@ -1,13 +1,11 @@
 //! `transform`, `translate`, `rotate` and `scale` composed into one transform.
 
-use super::css_wide::resolve_css_wide_keyword_before_mapping;
-use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
+use super::longhand::decide_longhand;
 use super::presentation::{svg_presentation_attribute_applies, svg_presentation_attribute_name};
-use super::rule_lookup::{exact_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
+use super::rule_lookup::exact_rule_ids;
 use dui_core::source_model as sm;
 
 /// `translate(0px, 0px)`, the identity as a model transform list.
@@ -114,29 +112,7 @@ pub(super) fn independent_transform_property_decision(
     {
         return Decision::Absent;
     }
-    let properties = singleton(css_property);
-    let decision = decide_simple(
-        ctx,
-        &rule_ids,
-        &properties,
-        None,
-        None,
-        Some(rule_ids.identity),
-    );
-    let decision =
-        resolve_custom_properties(decision, sm::StyleProperty::Transform, &properties, ctx);
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        sm::StyleProperty::Transform,
-        css_property,
-        &properties,
-        None,
-        &rule_ids,
-        None,
-        Some(rule_ids.identity),
-        ctx,
-        0,
-    );
+    let decision = decide_longhand(ctx, &rule_ids, sm::StyleProperty::Transform, css_property);
     initial_transform_none_decision(decision)
 }
 

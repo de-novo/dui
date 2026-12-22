@@ -1,15 +1,11 @@
 //! Backgrounds composed from separately decided longhands.
 
-use super::cache::FILL_LONGHAND_DECISION_CACHE;
-use super::css_wide::resolve_css_wide_keyword_before_mapping;
-use super::decide_simple::decide_simple;
-use super::element_context::element_context_id;
+use super::candidates::Candidates;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::Decision;
 use super::fill_geometry::FillGeometry;
-use super::property_names::cascade_css_property_id;
-use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
+use super::longhand::{Longhand, cached_part_decision, decide_longhand};
+use super::rule_lookup::inferred_candidate_rule_ids;
 use super::value_text::style_value_css_text;
 use dui_core::source_model as sm;
 use std::collections::BTreeSet;
@@ -53,58 +49,31 @@ pub(super) fn raw_fill_geometry_decision(
     ctx: ElementCascadeCtx<'_>,
 ) -> Decision {
     let css_property = geometry.css_property();
-    let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
-    if rule_ids.is_empty() {
-        return Decision::Absent;
-    }
-    let context = element_context_id(ctx);
-    let key = (
-        ctx.tree.table_identity,
-        context,
-        cascade_css_property_id(css_property),
-    );
-    if let Some(cached) =
-        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned())
-    {
-        return cached;
-    }
-    let mut properties = singleton(css_property);
-    // `background-position` is the shorthand of its two axes and competes with each.
-    let shorthand_rule_ids = matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY)
-        .then(|| {
-            properties.insert("background-position".to_owned());
-            inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, "background-position")
+    let property = sm::StyleProperty::FillLayers;
+    cached_part_decision(ctx, css_property, |rule_ids| {
+        if !matches!(geometry, FillGeometry::PositionX | FillGeometry::PositionY) {
+            return decide_longhand(ctx, rule_ids, property, css_property);
+        }
+        // `background-position` is the shorthand of its two axes and competes with each.
+        let shorthand = "background-position";
+        let shorthand_rule_ids =
+            inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, shorthand)
                 .iter()
                 .cloned()
-                .collect::<BTreeSet<_>>()
-        });
-    let cache_key = shorthand_rule_ids.is_none().then_some(rule_ids.identity);
-    let decision = decide_simple(
-        ctx,
-        &rule_ids,
-        &properties,
-        None,
-        shorthand_rule_ids.as_ref(),
-        cache_key,
-    );
-    let decision =
-        resolve_custom_properties(decision, sm::StyleProperty::FillLayers, &properties, ctx);
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        sm::StyleProperty::FillLayers,
-        css_property,
-        &properties,
-        None,
-        &rule_ids,
-        shorthand_rule_ids.as_ref(),
-        cache_key,
-        ctx,
-        0,
-    );
-    FILL_LONGHAND_DECISION_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, decision.clone());
-    });
-    decision
+                .collect();
+        let properties = BTreeSet::from([css_property.to_owned(), shorthand.to_owned()]);
+        let candidates = Candidates {
+            extra_rule_ids: Some(&shorthand_rule_ids),
+            ..Candidates::listed(rule_ids, &properties)
+        };
+        Longhand {
+            ctx,
+            candidates,
+            property,
+            css_property,
+        }
+        .decide()
+    })
 }
 
 pub(super) fn compose_fill_geometry_decision(

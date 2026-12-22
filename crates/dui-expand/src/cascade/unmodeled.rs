@@ -7,15 +7,15 @@ use super::animation_values::{
     substituted_animation_value,
 };
 use super::cache::{INFERRED_RULE_IDS_CACHE, uniform_shorthand_parts};
+use super::candidates::Candidates;
 use super::decide_simple::decide_simple;
-use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
+use super::element_ctx::{CascadePass, ElementCascadeCtx};
 use super::evidence::{CandidateRuleIds, Decision};
 use super::identity::intern_candidate_rule_ids;
 use super::logical_competitors::logical_competitors;
 use super::property_names::model_properties_for_css_property;
+use super::rule_lookup::singleton_cached;
 use super::value_text::custom_declaration_raw_text;
-use crate::options::Viewport;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
@@ -134,263 +134,250 @@ pub(super) fn unmodeled_candidate_rule_ids(
     ids
 }
 
-// A registered length can only be consumed after validating its computed
-// type. Limit this path to whole spacing components with no inheritance,
-// where the consumer and declaration share the same font environment.
-// Do not cache the candidate as a general custom-property token stream.
-pub(super) type UnmodeledPropertyEntry = (String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>);
+/// What the cascade says about properties without a model field, by element id.
+#[derive(Default)]
+pub(super) struct UnmodeledDecisions {
+    pub(super) winners: BTreeMap<String, Vec<sm::UnmodeledStyle>>,
+    pub(super) unresolved: BTreeMap<String, Vec<sm::UnresolvedStyle>>,
+}
 
-#[allow(clippy::too_many_arguments)]
-pub(super) fn collect_unmodeled_decisions(
+struct UnmodeledProperty {
+    css_property: String,
+    rule_ids: Rc<CandidateRuleIds>,
+    itself: Rc<BTreeSet<String>>,
+}
+
+pub(super) fn collect_unmodeled(root: &sm::Node, pass: CascadePass<'_>) -> UnmodeledDecisions {
+    let properties: Vec<_> = unmodeled_css_properties(pass.table)
+        .into_iter()
+        .filter_map(|css_property| {
+            let table_id = pass.tree.table_identity;
+            let rule_ids = unmodeled_candidate_rule_ids(pass.table, table_id, &css_property);
+            (!rule_ids.is_empty()).then(|| UnmodeledProperty {
+                itself: singleton_cached(&css_property),
+                css_property,
+                rule_ids,
+            })
+        })
+        .collect();
+    let mut out = UnmodeledDecisions::default();
+    if !properties.is_empty() {
+        collect_node(root, pass, &properties, &mut out);
+    }
+    out
+}
+
+fn collect_node(
     node: &sm::Node,
-    table: &sm::BuiltCssCascade,
-    unmodeled_properties: &[UnmodeledPropertyEntry],
-    tree: &ElementTree,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
-    unmodeled_decisions: &mut BTreeMap<String, Vec<sm::UnmodeledStyle>>,
-    unresolved_decisions: &mut BTreeMap<String, Vec<sm::UnresolvedStyle>>,
+    pass: CascadePass<'_>,
+    properties: &[UnmodeledProperty],
+    out: &mut UnmodeledDecisions,
 ) {
     if let sm::Node::Element(element) = node
-        && let Some(element_index) = tree.by_id.get(&element.id).copied()
+        && let Some(ctx) = pass.of(element)
     {
-        let mut winners = Vec::new();
-        let mut animation_winners: Vec<(sm::UnmodeledStyle, Option<FullRank>)> = Vec::new();
-        let mut unresolved_animation_lanes: BTreeSet<String> = BTreeSet::new();
-        let mut unresolved = Vec::new();
-        for (css_property, rule_ids, properties) in unmodeled_properties {
-            let decision = decide_simple(
-                ElementCascadeCtx {
-                    table,
-                    tree,
-                    element: element_index,
-                    viewport,
-                    color_scheme,
-                },
-                rule_ids,
-                properties,
-                None,
-                None,
-                Some(rule_ids.identity),
-            );
-            let canonical_anim = canonical_animation_property(css_property);
-            let is_animation_prop =
-                canonical_anim == "animation" || canonical_anim.starts_with("animation-");
-            match decision {
-                Decision::Winner { from, rule_id, .. }
-                    if from.syntax != sm::StyleSyntax::UserAgent =>
-                {
-                    let effect = dui_css::property_effects::classify(css_property);
-                    let substituted_value = if animation_timing_declaration_property(css_property)
-                        || crate::motion::is_list_property(css_property)
-                    {
-                        substituted_animation_value(
-                            &from.text,
-                            ElementCascadeCtx {
-                                table,
-                                tree,
-                                element: element_index,
-                                viewport,
-                                color_scheme,
-                            },
-                        )
-                    } else {
-                        None
-                    };
-                    let style = sm::UnmodeledStyle {
-                        substituted_value,
-                        css_property: css_property.clone(),
-                        syntax: from.syntax,
-                        text: from.text,
-                        affects_paint: effect.affects_paint,
-                        affects_layout: effect.affects_layout,
-                        location: from.location,
-                    };
-                    if is_animation_prop {
-                        let full_rank = animation_winner_full_rank(
-                            table,
-                            tree.table_identity,
-                            &rule_id,
-                            css_property,
-                        );
-                        animation_winners.push((style, full_rank));
-                    } else {
-                        winners.push(style);
-                    }
-                }
-                Decision::Unresolved {
-                    reason,
-                    winner_from,
-                    ..
-                } => {
-                    if is_animation_prop {
-                        unresolved_animation_lanes.insert(canonical_anim.to_owned());
-                    }
-                    let (syntax, text, location) = winner_from
-                        .map(|from| (from.syntax, from.text, from.location))
-                        .unwrap_or_else(|| {
-                            (
-                                sm::StyleSyntax::Stylesheet,
-                                format!("{css_property}: unproven cascade winner"),
-                                element.location.clone(),
-                            )
-                        });
-                    unresolved.push(sm::UnresolvedStyle {
-                        css_property: Some(css_property.clone()),
-                        syntax,
-                        text,
-                        reason,
-                        location,
-                    });
-                }
-                _ => {}
-            }
-        }
-        // Resolve CSS Cascade 5 + WHATWG Compat §3.4 + CSS Animations 1 §4.9 dominance
-        // among stylesheet animation winners so superseded rules (e.g. beaten by a higher
-        // `animation: none`, `animation-name: none`, `animation` shorthand, or later
-        // unprefixed alias) do not leak stale layout blockers.
-        if !animation_winners.is_empty() {
-            let mut best_by_lane: BTreeMap<String, FullRank> = BTreeMap::new();
-            for (style, full_rank) in &animation_winners {
-                let canonical = canonical_animation_property(&style.css_property);
-                if let Some(full_rank) = *full_rank
-                    && !unresolved_animation_lanes.contains(canonical)
-                {
-                    let slot = best_by_lane
-                        .entry(canonical.to_owned())
-                        .or_insert(full_rank);
-                    if full_rank > *slot {
-                        *slot = full_rank;
-                    }
-                }
-            }
-            let inline_animation = &tree.element(element_index).inline_animation_declarations;
-            for (index, (property, _, important)) in inline_animation.iter().enumerate() {
-                let canonical = canonical_animation_property(property);
-                if !unresolved_animation_lanes.contains(canonical) {
-                    let full_rank = inline_animation_full_rank(*important, index);
-                    let slot = best_by_lane
-                        .entry(canonical.to_owned())
-                        .or_insert(full_rank);
-                    if full_rank > *slot {
-                        *slot = full_rank;
-                    }
-                }
-            }
-            let best_shorthand_rank = (!unresolved_animation_lanes.contains("animation"))
-                .then(|| best_by_lane.get("animation").copied())
-                .flatten();
-            let best_name_none_rank = (!unresolved_animation_lanes.contains("animation-name"))
-                .then(|| {
-                    let stylesheet_none = animation_winners
-                        .iter()
-                        .filter_map(|(style, full_rank)| {
-                            let canonical = canonical_animation_property(&style.css_property);
-                            let full_rank = (*full_rank)?;
-                            (canonical == "animation-name"
-                                && Some(full_rank) == best_by_lane.get("animation-name").copied()
-                                && animation_entry_names_are_none(
-                                    &style.css_property,
-                                    &style.text,
-                                    style.substituted_value.as_deref(),
-                                ))
-                            .then_some(full_rank)
-                        })
-                        .max();
-                    let inline_none = inline_animation
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(index, (property, value, important))| {
-                            let canonical = canonical_animation_property(property);
-                            let full_rank = inline_animation_full_rank(*important, index);
-                            (canonical == "animation-name"
-                                && Some(full_rank) == best_by_lane.get("animation-name").copied()
-                                && animation_entry_names_are_none(
-                                    property,
-                                    &format!("{property}: {value}"),
-                                    None,
-                                ))
-                            .then_some(full_rank)
-                        })
-                        .max();
-                    match (stylesheet_none, inline_none) {
-                        (Some(a), Some(b)) => Some(a.max(b)),
-                        (a, b) => a.or(b),
-                    }
-                })
-                .flatten();
-            let active_name_above_shorthand = best_shorthand_rank.is_some_and(|sh_rank| {
-                unresolved_animation_lanes.contains("animation-name")
-                    || animation_winners.iter().any(|(style, full_rank)| {
-                        canonical_animation_property(&style.css_property) == "animation-name"
-                            && full_rank.is_none_or(|rank| rank > sh_rank)
-                            && !animation_entry_names_are_none(
-                                &style.css_property,
-                                &style.text,
-                                style.substituted_value.as_deref(),
-                            )
-                    })
-            });
-            let inline_possible = tree.element(element_index).inline_style_possible;
-            for (style, full_rank) in animation_winners {
-                let canonical = canonical_animation_property(&style.css_property);
-                if let Some(full_rank) = full_rank {
-                    if !unresolved_animation_lanes.contains(canonical)
-                        && best_by_lane
-                            .get(canonical)
-                            .is_some_and(|best| full_rank < *best)
-                    {
-                        continue;
-                    }
-                    if animation_shorthand_reset_longhand(canonical)
-                        && !unresolved_animation_lanes.contains(canonical)
-                        && best_shorthand_rank.is_some_and(|best| full_rank < best)
-                    {
-                        continue;
-                    }
-                    if canonical == "animation"
-                        && !unresolved_animation_lanes.contains("animation")
-                        && best_name_none_rank.is_some_and(|best| full_rank < best)
-                    {
-                        continue;
-                    }
-                }
-                if animation_declaration_property(&style.css_property) {
-                    let literal_none = custom_declaration_raw_text(&style.text)
-                        .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"));
-                    let proven_none = literal_none
-                        || (animation_entry_names_are_none(
-                            &style.css_property,
-                            &style.text,
-                            style.substituted_value.as_deref(),
-                        ) && (canonical == "animation-name"
-                            || (!active_name_above_shorthand && !inline_possible)));
-                    if proven_none {
-                        continue;
-                    }
-                }
-                winners.push(style);
-            }
-        }
+        let (winners, unresolved) = decide_element(element, ctx, properties);
         if !winners.is_empty() {
-            unmodeled_decisions.insert(element.id.clone(), winners);
+            out.winners.insert(element.id.clone(), winners);
         }
         if !unresolved.is_empty() {
-            unresolved_decisions.insert(element.id.clone(), unresolved);
+            out.unresolved.insert(element.id.clone(), unresolved);
         }
     }
     for child in node.children() {
-        collect_unmodeled_decisions(
-            child,
-            table,
-            unmodeled_properties,
-            tree,
-            viewport,
-            color_scheme,
-            unmodeled_decisions,
-            unresolved_decisions,
-        );
+        collect_node(child, pass, properties, out);
+    }
+}
+
+fn decide_element(
+    element: &sm::Element,
+    ctx: ElementCascadeCtx<'_>,
+    properties: &[UnmodeledProperty],
+) -> (Vec<sm::UnmodeledStyle>, Vec<sm::UnresolvedStyle>) {
+    let mut winners = Vec::new();
+    let mut unresolved = Vec::new();
+    let mut animations = AnimationContest {
+        inline: &ctx.tree.element(ctx.element).inline_animation_declarations,
+        inline_possible: ctx.tree.element(ctx.element).inline_style_possible,
+        winners: Vec::new(),
+        unresolved_lanes: BTreeSet::new(),
+    };
+    for property in properties {
+        let css_property = &property.css_property;
+        let candidates = Candidates::interned(&property.rule_ids, &property.itself);
+        let lane = canonical_animation_property(css_property);
+        let animation = lane == "animation" || lane.starts_with("animation-");
+        match decide_simple(ctx, candidates) {
+            Decision::Winner { from, rule_id, .. } if from.syntax != sm::StyleSyntax::UserAgent => {
+                let style = unmodeled_style(css_property, from, ctx);
+                if animation {
+                    let rank = animation_winner_full_rank(
+                        ctx.table,
+                        ctx.tree.table_identity,
+                        &rule_id,
+                        css_property,
+                    );
+                    animations.winners.push((style, rank));
+                } else {
+                    winners.push(style);
+                }
+            }
+            Decision::Unresolved {
+                reason,
+                winner_from,
+                ..
+            } => {
+                if animation {
+                    animations.unresolved_lanes.insert(lane.to_owned());
+                }
+                let from = winner_from.unwrap_or_else(|| sm::StyleSource {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: format!("{css_property}: unproven cascade winner"),
+                    location: element.location.clone(),
+                });
+                unresolved.push(sm::UnresolvedStyle {
+                    css_property: Some(css_property.clone()),
+                    syntax: from.syntax,
+                    text: from.text,
+                    reason,
+                    location: from.location,
+                });
+            }
+            Decision::Winner { .. } | Decision::Absent => {}
+        }
+    }
+    winners.extend(animations.surviving());
+    (winners, unresolved)
+}
+
+fn unmodeled_style(
+    css_property: &str,
+    from: sm::StyleSource,
+    ctx: ElementCascadeCtx<'_>,
+) -> sm::UnmodeledStyle {
+    let effect = dui_css::property_effects::classify(css_property);
+    let timing = animation_timing_declaration_property(css_property)
+        || crate::motion::is_list_property(css_property);
+    sm::UnmodeledStyle {
+        substituted_value: timing
+            .then(|| substituted_animation_value(&from.text, ctx))
+            .flatten(),
+        css_property: css_property.to_owned(),
+        syntax: from.syntax,
+        text: from.text,
+        affects_paint: effect.affects_paint,
+        affects_layout: effect.affects_layout,
+        location: from.location,
+    }
+}
+
+/// CSS Cascade 5 + WHATWG Compat §3.4 + CSS Animations 1 §4.9 dominance among the
+/// animation declarations of one element, so superseded rules (e.g. beaten by a higher
+/// `animation: none`, `animation-name: none`, `animation` shorthand, or later unprefixed
+/// alias) do not leak stale layout blockers. A lane is an animation property without its
+/// prefix.
+struct AnimationContest<'a> {
+    inline: &'a [(String, String, bool)],
+    inline_possible: bool,
+    winners: Vec<(sm::UnmodeledStyle, Option<FullRank>)>,
+    unresolved_lanes: BTreeSet<String>,
+}
+
+fn names_no_animation(style: &sm::UnmodeledStyle) -> bool {
+    animation_entry_names_are_none(
+        &style.css_property,
+        &style.text,
+        style.substituted_value.as_deref(),
+    )
+}
+
+impl AnimationContest<'_> {
+    /// The best rank of every lane whose winner is proven.
+    fn best_ranks(&self) -> BTreeMap<&str, FullRank> {
+        let sheets = self
+            .winners
+            .iter()
+            .filter_map(|(style, rank)| Some((style.css_property.as_str(), (*rank)?)));
+        let inline = self
+            .inline
+            .iter()
+            .enumerate()
+            .map(|(index, (property, _, important))| {
+                (
+                    property.as_str(),
+                    inline_animation_full_rank(*important, index),
+                )
+            });
+        let mut best = BTreeMap::new();
+        for (property, rank) in sheets.chain(inline) {
+            let lane = canonical_animation_property(property);
+            if !self.unresolved_lanes.contains(lane) {
+                let slot = best.entry(lane).or_insert(rank);
+                *slot = rank.max(*slot);
+            }
+        }
+        best
+    }
+
+    /// The rank of the winning `animation-name` when it is `none`.
+    fn name_none_rank(&self, best_name: Option<FullRank>) -> Option<FullRank> {
+        let is_name = |property: &str| canonical_animation_property(property) == "animation-name";
+        let sheets = self
+            .winners
+            .iter()
+            .filter(|(style, _)| is_name(&style.css_property) && names_no_animation(style))
+            .filter_map(|(_, rank)| *rank);
+        let inline = self
+            .inline
+            .iter()
+            .enumerate()
+            .filter(|(_, (property, value, _))| {
+                is_name(property)
+                    && animation_entry_names_are_none(
+                        property,
+                        &format!("{property}: {value}"),
+                        None,
+                    )
+            })
+            .map(|(index, (_, _, important))| inline_animation_full_rank(*important, index));
+        sheets.chain(inline).find(|rank| Some(*rank) == best_name)
+    }
+
+    fn surviving(self) -> Vec<sm::UnmodeledStyle> {
+        let best = self.best_ranks();
+        let shorthand = best.get("animation").copied();
+        let name_none = self.name_none_rank(best.get("animation-name").copied());
+        let resolved = |lane: &str| !self.unresolved_lanes.contains(lane);
+        let superseded = |lane: &str, rank: FullRank| {
+            let below = |best: Option<FullRank>| best.is_some_and(|best| rank < best);
+            below(best.get(lane).copied())
+                || animation_shorthand_reset_longhand(lane) && resolved(lane) && below(shorthand)
+                || lane == "animation" && resolved(lane) && below(name_none)
+        };
+        let name_above_shorthand = shorthand.is_some_and(|shorthand| {
+            !resolved("animation-name")
+                || self.winners.iter().any(|(style, rank)| {
+                    canonical_animation_property(&style.css_property) == "animation-name"
+                        && rank.is_none_or(|rank| rank > shorthand)
+                        && !names_no_animation(style)
+                })
+        });
+        let proven_none = |style: &sm::UnmodeledStyle| {
+            let literal_none = custom_declaration_raw_text(&style.text)
+                .is_some_and(|raw| raw.trim().eq_ignore_ascii_case("none"));
+            let only_name = canonical_animation_property(&style.css_property) == "animation-name"
+                || !name_above_shorthand && !self.inline_possible;
+            animation_declaration_property(&style.css_property)
+                && (literal_none || names_no_animation(style) && only_name)
+        };
+        self.winners
+            .iter()
+            .filter(|(style, rank)| {
+                let lane = canonical_animation_property(&style.css_property);
+                !rank.is_some_and(|rank| superseded(lane, rank)) && !proven_none(style)
+            })
+            .map(|(style, _)| style.clone())
+            .collect()
     }
 }
 

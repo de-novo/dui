@@ -6,6 +6,7 @@
 //! element, so inheritance, `var()`, media and container conditions and every property
 //! rule apply unchanged. It has no DOM position: selectors see neither a child nor a
 //! sibling. `detach_boxes` moves it to `Element::generated_boxes` afterwards.
+use super::candidates::Candidates;
 use super::contribution::{Rank, contribution};
 use super::counters::Counters;
 use super::element_ctx::ElementCascadeCtx;
@@ -430,11 +431,7 @@ fn box_content(
         super::rule_lookup::exact_rule_ids(ctx.table, ctx.tree.table_identity, "content");
     let decision = super::decide_simple::decide_simple(
         ctx,
-        &rule_ids,
-        &super::rule_lookup::singleton_cached("content"),
-        None,
-        None,
-        Some(rule_ids.identity),
+        Candidates::interned(&rule_ids, &super::rule_lookup::singleton_cached("content")),
     );
     let (value, from) = match decision {
         super::evidence::Decision::Absent => return default_content(ctx, counters, host_rendered),

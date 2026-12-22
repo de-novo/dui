@@ -82,3 +82,57 @@ fn is_zero(value: &u64) -> bool {
 }
 
 pub(super) type CascadeDecisionItem = (usize, sm::StyleProperty, String, Decision);
+
+/// The report rows of one pass, with the counts and the reasons they add up to.
+#[derive(Default)]
+pub(super) struct DecisionLog {
+    pub(super) rows: Vec<BuiltCssCascadeRowReport>,
+    pub(super) winners: u64,
+    pub(super) absent: u64,
+    pub(super) unresolved: u64,
+    pub(super) unresolved_by_reason: BTreeMap<String, u64>,
+}
+
+impl DecisionLog {
+    pub(super) fn record(
+        &mut self,
+        node_id: &str,
+        property: sm::StyleProperty,
+        reference: &sm::BuiltCssCascadeReference,
+        decision: &Decision,
+    ) {
+        let (outcome, rule_id, reasons) = match decision {
+            Decision::Winner { rule_id, .. } => {
+                self.winners += 1;
+                ("winner", Some(rule_id.clone()), Vec::new())
+            }
+            Decision::Absent => {
+                self.absent += 1;
+                ("absent", None, Vec::new())
+            }
+            Decision::Unresolved {
+                reason, reasons, ..
+            } => {
+                self.count_unresolved(reason);
+                ("unresolved", None, reasons.clone())
+            }
+        };
+        self.rows.push(BuiltCssCascadeRowReport {
+            node_id: node_id.to_owned(),
+            property,
+            css_property: reference.css_property.clone(),
+            outcome: outcome.to_owned(),
+            rule_id,
+            reasons,
+            incompleteness: reference.incompleteness.clone(),
+        });
+    }
+
+    pub(super) fn count_unresolved(&mut self, reason: &str) {
+        self.unresolved += 1;
+        *self
+            .unresolved_by_reason
+            .entry(reason.to_owned())
+            .or_insert(0) += 1;
+    }
+}

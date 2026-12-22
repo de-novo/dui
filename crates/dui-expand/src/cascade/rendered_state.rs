@@ -1,5 +1,6 @@
 //! Whether each element is rendered at all, from its own and its ancestors' `display`.
 
+use super::candidates::Candidates;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
@@ -34,11 +35,7 @@ pub(super) fn compute_rendered_states(
                 viewport,
                 color_scheme,
             },
-            &set.rule_ids,
-            &properties,
-            None,
-            None,
-            None,
+            Candidates::listed(&set.rule_ids, &properties),
         );
         let explicit_display = matches!(decision, Decision::Winner { .. });
         let mut state = match decision {

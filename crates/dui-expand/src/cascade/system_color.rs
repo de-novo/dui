@@ -4,7 +4,6 @@ use super::cache::USED_COLOR_SCHEMES;
 use super::element_ctx::ElementCascadeCtx;
 use super::evidence::{Decision, InheritedKeyword};
 use super::inherited_keyword::inherited_keyword;
-use super::rule_lookup::exact_rule_ids;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
 
@@ -32,11 +31,7 @@ pub(super) fn used_color_scheme(ctx: ElementCascadeCtx<'_>) -> Option<sm::ColorS
         return cached;
     }
     let fallback = effective_system_color_scheme(ctx.color_scheme, ctx.viewport);
-    let rules = exact_rule_ids(ctx.table, ctx.tree.table_identity, "color-scheme")
-        .iter()
-        .cloned()
-        .collect();
-    let used = match inherited_keyword(ctx, rules, "color-scheme") {
+    let used = match inherited_keyword(ctx, "color-scheme") {
         InheritedKeyword::Value(value) => {
             let named = |name: &str| value.split_ascii_whitespace().any(|part| part == name);
             match (named("light"), named("dark")) {

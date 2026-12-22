@@ -5,59 +5,19 @@
 //! background image list. The `mask` shorthand already reached the rule table as its eight
 //! longhands, so each competes with separately declared longhands in one cascade.
 
-use super::cache::FILL_LONGHAND_DECISION_CACHE;
-use super::css_wide::resolve_css_wide_keyword_before_mapping;
-use super::decide_simple::decide_simple;
-use super::element_context::element_context_id;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
 use super::evidence::Decision;
-use super::property_names::cascade_css_property_id;
-use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
-use super::substitution::resolve_custom_properties;
+use super::longhand::{cached_part_decision, decide_longhand};
 use super::user_agent::{winner_is_important, winner_is_user_agent_important};
 use super::value_text::style_value_css_text;
 use dui_core::source_model as sm;
 use dui_css::mask::Geometry;
 
 fn longhand_decision(css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
-    let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
-    if rule_ids.is_empty() {
-        return Decision::Absent;
-    }
-    let context = element_context_id(ctx);
-    // The CSS property is part of the key, so mask and background longhands never meet.
-    let key = (
-        ctx.tree.table_identity,
-        context,
-        cascade_css_property_id(css_property),
-    );
-    if let Some(cached) =
-        FILL_LONGHAND_DECISION_CACHE.with(|cache| cache.borrow().get(&key).cloned())
-    {
-        return cached;
-    }
-    let properties = singleton(css_property);
-    let cache_key = Some(rule_ids.identity);
-    let decision = decide_simple(ctx, &rule_ids, &properties, None, None, cache_key);
-    let decision =
-        resolve_custom_properties(decision, sm::StyleProperty::MaskLayers, &properties, ctx);
-    let decision = resolve_css_wide_keyword_before_mapping(
-        decision,
-        sm::StyleProperty::MaskLayers,
-        css_property,
-        &properties,
-        None,
-        &rule_ids,
-        None,
-        cache_key,
-        ctx,
-        0,
-    );
-    FILL_LONGHAND_DECISION_CACHE.with(|cache| {
-        cache.borrow_mut().insert(key, decision.clone());
-    });
-    decision
+    cached_part_decision(ctx, css_property, |rule_ids| {
+        decide_longhand(ctx, rule_ids, sm::StyleProperty::MaskLayers, css_property)
+    })
 }
 
 /// Applies one cascaded longhand value to the layers. `None` means the value is outside

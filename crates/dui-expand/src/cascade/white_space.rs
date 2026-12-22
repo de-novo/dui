@@ -1,6 +1,7 @@
 //! `white-space` and the longhands it stands for.
 
 use super::animation_override::css_animation_may_override;
+use super::candidates::Candidates;
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
 use super::element_tree::ElementTree;
@@ -96,11 +97,10 @@ impl WrapCascade<'_> {
                     viewport,
                     color_scheme,
                 },
-                &ids.into_iter().collect::<Vec<_>>(),
-                &names.iter().map(|s| s.to_string()).collect(),
-                None,
-                None,
-                None,
+                Candidates::listed(
+                    &ids.into_iter().collect::<Vec<_>>(),
+                    &names.iter().map(|s| s.to_string()).collect(),
+                ),
             )
         };
         if ["white-space", PARTS[0], PARTS[1]].iter().any(|name| {

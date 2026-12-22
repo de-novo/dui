@@ -1,5 +1,6 @@
 //! The container features and `display` values that decide whether size containment applies.
 
+use crate::cascade::candidates::Candidates;
 use crate::cascade::decide_simple::decide_simple;
 use crate::cascade::element_ctx::ElementCascadeCtx;
 use crate::cascade::evidence::{Decision, Tri, WritingProof, unresolved_decision};
@@ -23,14 +24,7 @@ thread_local! {
 pub(super) fn container_side_decision(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Decision {
     let rule_ids = exact_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let properties = singleton(css_property);
-    decide_simple(
-        ctx,
-        &rule_ids,
-        &properties,
-        None,
-        None,
-        Some(rule_ids.identity),
-    )
+    decide_simple(ctx, Candidates::interned(&rule_ids, &properties))
 }
 
 pub(super) fn container_horizontal_side_decision(
@@ -40,18 +34,7 @@ pub(super) fn container_horizontal_side_decision(
     let rule_ids = inferred_candidate_rule_ids(ctx.table, ctx.tree.table_identity, css_property);
     let mut properties = singleton(css_property);
     if logical_competitors(css_property).is_some() {
-        let rule_ids_of = |property| {
-            exact_rule_ids(ctx.table, ctx.tree.table_identity, property)
-                .iter()
-                .cloned()
-                .collect()
-        };
-        match writing_proof(
-            ctx,
-            rule_ids_of("direction"),
-            rule_ids_of("writing-mode"),
-            false,
-        ) {
+        match writing_proof(ctx, false) {
             WritingProof::Proven(mode) => {
                 if let Some(competitors) = logical_competitors_in(css_property, mode) {
                     properties.extend(competitors.iter().cloned());
@@ -65,11 +48,7 @@ pub(super) fn container_horizontal_side_decision(
     }
     decide_simple(
         ctx,
-        &rule_ids,
-        &properties,
-        Some(css_property),
-        None,
-        Some(rule_ids.identity),
+        Candidates::interned(&rule_ids, &properties).also_written_as(css_property),
     )
 }
 

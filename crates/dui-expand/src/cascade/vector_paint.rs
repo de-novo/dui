@@ -1,6 +1,7 @@
 //! `currentcolor` in vector paints and gradient stop colours.
 
 use super::animation_override::css_animation_may_override;
+use super::candidates::Candidates;
 use super::custom_properties::{Substitution, substitute_vars};
 use super::decide_simple::decide_simple;
 use super::element_ctx::ElementCascadeCtx;
@@ -95,11 +96,7 @@ pub(super) fn resolve_stop_color(
     let rules = unmodeled_candidate_rule_ids(ctx.table, ctx.tree.table_identity, "stop-color");
     let decision = decide_simple(
         ctx,
-        &rules,
-        &singleton_cached("stop-color"),
-        None,
-        None,
-        Some(rules.identity),
+        Candidates::interned(&rules, &singleton_cached("stop-color")),
     );
     if !matches!(decision, Decision::Winner { rule_id, .. } if rule_id == "svg:presentation-attributes")
         || css_animation_may_override(ctx, settled, "stop-color")

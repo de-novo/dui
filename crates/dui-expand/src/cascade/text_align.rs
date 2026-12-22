@@ -1,20 +1,16 @@
 //! `text-align: match-parent` and the inherited direction it depends on.
 
-use super::element_ctx::ElementCascadeCtx;
-use super::element_tree::ElementTree;
+use super::element_ctx::{CascadePass, ElementCascadeCtx};
 use super::evidence::{InheritedKeyword, SelectorDirectionality};
 use super::inherited_keyword::inherited_keyword;
 use crate::cascade::inherit::context::{InheritedSpecified, inherited_specified_value};
 use crate::cascade::selectors::language::selector_directionality;
 use crate::options::Viewport;
 use dui_core::source_model as sm;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-fn inherited_direction_value(
-    ctx: ElementCascadeCtx<'_>,
-    direction_rule_ids: BTreeSet<String>,
-) -> Option<String> {
-    match inherited_keyword(ctx, direction_rule_ids, "direction") {
+fn inherited_direction_value(ctx: ElementCascadeCtx<'_>) -> Option<String> {
+    match inherited_keyword(ctx, "direction") {
         InheritedKeyword::Value(value) if value == "ltr" || value == "rtl" => Some(value),
         InheritedKeyword::Unknown => None,
         InheritedKeyword::Initial | InheritedKeyword::Value(_) => {
@@ -27,43 +23,22 @@ fn inherited_direction_value(
     }
 }
 
+/// The inherited direction of every element, and of the body.
 pub(super) fn direction_contexts(
-    table: &sm::BuiltCssCascade,
-    direction_rule_ids: BTreeSet<String>,
-    tree: &ElementTree,
-    viewport: Option<Viewport>,
-    color_scheme: Option<sm::ColorScheme>,
+    pass: CascadePass<'_>,
 ) -> (BTreeMap<String, Option<String>>, Option<String>) {
-    let mut contexts = BTreeMap::new();
-    for (id, element) in &tree.by_id {
-        let value = inherited_direction_value(
-            ElementCascadeCtx {
-                table,
-                tree,
-                element: *element,
-                viewport,
-                color_scheme,
-            },
-            direction_rule_ids.clone(),
-        );
-        contexts.insert(id.clone(), value);
-    }
+    let tree = pass.tree;
+    let contexts = tree
+        .by_id
+        .iter()
+        .map(|(id, element)| (id.clone(), inherited_direction_value(pass.at(*element))))
+        .collect();
     let body = tree
         .elements
         .iter()
         .position(|element| element.tag == "body")
         .unwrap_or(0);
-    let initial = inherited_direction_value(
-        ElementCascadeCtx {
-            table,
-            tree,
-            element: body,
-            viewport,
-            color_scheme,
-        },
-        direction_rule_ids,
-    );
-    (contexts, initial)
+    (contexts, inherited_direction_value(pass.at(body)))
 }
 
 fn match_parent_mapped_alignment(value: &str, direction: Option<&str>) -> Option<sm::StyleValue> {
