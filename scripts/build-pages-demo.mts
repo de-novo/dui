@@ -17,6 +17,8 @@ import {
 } from "./prepare-showcase.mts";
 import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
+import { verifyApps } from "./lib/pagesApps.ts";
+import { viewportExecution, type ViewportBuild } from "./lib/pagesExecution.ts";
 import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
 import {
   viewportTimeoutMs,
@@ -419,7 +421,7 @@ function selectKeepScreenIds(
 
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
-type PagesModelOptions = { maxScreens?: number; startPath?: string; executeAdmin?: boolean };
+type PagesModelOptions = { maxScreens?: number; startPath?: string; build?: ViewportBuild };
 
 async function exportModel(
   key: string,
@@ -517,15 +519,7 @@ export async function exportMappedModel(
   }
   publishModel(expansionInput, path.join(dest, "source-model.json"), home);
   assertPublicModel(graph, [home, runDir]);
-  await expandViewports(
-    key,
-    expansionInput,
-    dest,
-    home,
-    keptScreens,
-    graph,
-    options?.executeAdmin ? "next-shadcn-admin" : undefined,
-  );
+  await expandViewports(key, expansionInput, dest, home, keptScreens, graph, options?.build);
   fs.writeFileSync(path.join(dest, "graph.json"), JSON.stringify(graph));
   fs.writeFileSync(path.join(dest, "overview.json"), JSON.stringify(decodeOverview(graph)));
   console.log(`[pages-demo] exported model for ${key}: ${keptScreens}/${totalScreens} screens`);
@@ -545,6 +539,7 @@ function publishModel(
   preparePublicModel(model);
   assertPublicModel(model, [home, path.dirname(input), root, os.homedir()]);
   fs.writeFileSync(output, JSON.stringify(model));
+  return model;
 }
 
 async function expandViewports(
@@ -554,15 +549,17 @@ async function expandViewports(
   home: string,
   keptScreens: number,
   graph: Record<string, unknown>,
-  executionTarget?: "next-shadcn-admin" | "locale-products",
+  executionTarget?: ViewportBuild | "locale-products",
 ) {
   // Only explicitly selected demos may execute their own retained build artifacts.
   const runDir = path.dirname(expansionInput);
   const execute =
-    key === executionTarget &&
-    ["snapshot.json", "source-inputs.json", "browserless-next"].every((file) =>
-      fs.existsSync(path.join(runDir, file)),
-    );
+    typeof executionTarget === "object"
+      ? viewportExecution(executionTarget, runDir)
+      : key === executionTarget &&
+        ["snapshot.json", "source-inputs.json", "browserless-next"].every((file) =>
+          fs.existsSync(path.join(runDir, file)),
+        );
   const viewportModels = [
     { width: 390, height: 844, expandedModel: "expanded-model.json" },
     { width: 1440, height: 920, expandedModel: "expanded-model-1440x920.json" },
@@ -611,13 +608,14 @@ async function expandViewports(
         throw Error("Invalid Pages execution diagnostics for " + key);
       console.log("[pages-demo]", key, width, diagnostics);
     }
-    publishModel(
+    const published = publishModel(
       output,
       path.join(dest, expandedModel),
       home,
       true,
       key === "locale-products" && executionTarget === key,
     );
+    if (key === "shadcn-admin") verifyApps(published, expandedModel);
   }
   graph.viewportModels = viewportModels;
   graph.expandedModel = viewportModels[0]!.expandedModel;
@@ -726,7 +724,12 @@ async function main() {
             buildProject(spec, repoDir);
           }
           await exportModel(spec.key, [repoDir], archiveDir, subHome, {
-            executeAdmin: spec.key === "next-shadcn-admin",
+            build:
+              spec.archive.kind === "vite-preview"
+                ? { kind: spec.archive.kind, directory: path.join(repoDir, spec.staticSubdir) }
+                : spec.archive.kind === "next-dev"
+                  ? { kind: spec.archive.kind }
+                  : undefined,
             maxScreens: spec.archive.maxRoutes ?? 10,
             startPath: spec.archive.startPath || spec.route || "/",
           });
