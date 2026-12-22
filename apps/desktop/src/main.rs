@@ -6,6 +6,23 @@ mod color_filter {
         color
     }
 }
+/// `text_shadow` asks whether a turned or skewed box is being painted. Desktop cards have none.
+mod transform {
+    use gpui_kit::{Bounds, Corners, Pixels, RenderImage, Window};
+
+    pub(crate) fn active() -> bool {
+        false
+    }
+
+    pub(crate) fn image(
+        _: &mut Window,
+        _: Bounds<Pixels>,
+        _: Bounds<Pixels>,
+        _: Corners<Pixels>,
+        _: std::sync::Arc<RenderImage>,
+    ) {
+    }
+}
 // The viewer paints more kinds of text with it than desktop cards do.
 #[allow(dead_code)]
 #[path = "../../../adapters/render-gpui/src/text_shadow.rs"]

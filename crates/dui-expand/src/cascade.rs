@@ -10,6 +10,7 @@ mod line_clamp;
 mod marker;
 mod mask;
 mod settled_animation;
+mod vector_inheritance;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -171,6 +172,7 @@ struct ElementRecord {
     inline_display: bool,
     inline_style_possible: bool,
     inline_axis_possible: bool,
+    inline_animation_possible: bool,
     inline_logical_size_possible: bool,
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
@@ -307,6 +309,7 @@ struct ElementCascadeFingerprint<'a> {
     inline_display: bool,
     inline_style_possible: bool,
     inline_axis_possible: bool,
+    inline_animation_possible: bool,
     inline_logical_size_possible: bool,
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
@@ -353,6 +356,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             inline_display: element.inline_display,
             inline_style_possible: element.inline_style_possible,
             inline_axis_possible: element.inline_axis_possible,
+            inline_animation_possible: element.inline_animation_possible,
             inline_logical_size_possible: element.inline_logical_size_possible,
             inline_container_type_possible: element.inline_container_type_possible,
             inline_container_name_possible: element.inline_container_name_possible,
@@ -1499,6 +1503,7 @@ fn add_synthetic(
         inline_display: false,
         inline_style_possible: true,
         inline_axis_possible: true,
+        inline_animation_possible: true,
         inline_logical_size_possible: true,
         inline_container_type_possible: true,
         inline_container_name_possible: true,
@@ -1578,6 +1583,7 @@ fn add_static_synthetic(
         inline_display: false,
         inline_style_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_axis_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_animation_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_logical_size_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_type_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_name_possible: !fact.closed || fact.attributes.contains_key("style"),
@@ -1656,6 +1662,7 @@ fn build_tree(
     elements[html].attrs_open = html_open;
     elements[html].inline_style_possible = html_inline_style_possible;
     elements[html].inline_axis_possible = html_inline_style_possible;
+    elements[html].inline_animation_possible = html_inline_style_possible;
     elements[html].inline_logical_size_possible = html_inline_style_possible;
     elements[html].inline_container_type_possible = html_inline_style_possible;
     elements[html].inline_container_name_possible = html_inline_style_possible;
@@ -1669,6 +1676,7 @@ fn build_tree(
     elements[body].attrs_open = body_open;
     elements[body].inline_style_possible = body_inline_style_possible;
     elements[body].inline_axis_possible = body_inline_style_possible;
+    elements[body].inline_animation_possible = body_inline_style_possible;
     elements[body].inline_logical_size_possible = body_inline_style_possible;
     elements[body].inline_container_type_possible = body_inline_style_possible;
     elements[body].inline_container_name_possible = body_inline_style_possible;
@@ -1762,6 +1770,8 @@ fn build_tree(
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
                     inline_axis_possible: inline_axis_override_possible(element)
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
+                    inline_animation_possible: settled_animation::inline_animation_possible(element)
+                        || matches!(style_source, Some(sm::Node::Element(source)) if settled_animation::inline_animation_possible(source)),
                     inline_logical_size_possible: inline_logical_size_override_possible(element)
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
                     inline_container_type_possible: inline_container_property_possible(element, true)
@@ -1919,6 +1929,8 @@ fn build_tree(
         by_id.insert(root_element.id.clone(), html);
         elements[html].inline_style_possible = inline_style_possible(root_element);
         elements[html].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[html].inline_animation_possible =
+            settled_animation::inline_animation_possible(root_element);
         elements[html].inline_logical_size_possible =
             inline_logical_size_override_possible(root_element);
         elements[html].inline_container_type_possible =
@@ -1960,6 +1972,8 @@ fn build_tree(
                 by_id.insert(body_element.id.clone(), body);
                 elements[body].inline_style_possible = inline_style_possible(body_element);
                 elements[body].inline_axis_possible = inline_axis_override_possible(body_element);
+                elements[body].inline_animation_possible =
+                    settled_animation::inline_animation_possible(body_element);
                 elements[body].inline_logical_size_possible =
                     inline_logical_size_override_possible(body_element);
                 elements[body].inline_container_type_possible =
@@ -2013,6 +2027,8 @@ fn build_tree(
         by_id.insert(root_element.id.clone(), body);
         elements[body].inline_style_possible = inline_style_possible(root_element);
         elements[body].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[body].inline_animation_possible =
+            settled_animation::inline_animation_possible(root_element);
         elements[body].inline_logical_size_possible =
             inline_logical_size_override_possible(root_element);
         elements[body].inline_container_type_possible =
@@ -13223,8 +13239,11 @@ fn css_animation_overrides_without_axis_mapping(
     }
 }
 
+const ANIMATION_UNCERTAINTY: &str =
+    "CSS animation keyframe effects are not part of the cascade proof";
+
 fn animation_uncertainty_decision() -> Decision {
-    let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
+    let reason = ANIMATION_UNCERTAINTY.to_owned();
     unresolved_decision(reason.clone(), vec![reason])
 }
 
@@ -15522,6 +15541,7 @@ mod tests {
             inline_display: false,
             inline_style_possible: true,
             inline_axis_possible: true,
+            inline_animation_possible: true,
             inline_logical_size_possible: true,
             inline_container_type_possible: true,
             inline_container_name_possible: true,
@@ -19673,7 +19693,8 @@ fn resolve_inherited_keywords_node(
                                 property,
                                 value: value.clone(),
                                 when: None,
-                                provenance: None,
+                                provenance: vector_inheritance::recorded(property)
+                                    .then_some(sm::StyleDeclarationProvenance::Inherited),
                                 cascade: None,
                                 font_size_evidence: (property == sm::StyleProperty::FontSize)
                                     .then(|| own_font_size.map(FontSizeState::evidence))
@@ -22278,8 +22299,7 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
             let Some((reference, css_property)) = inferred_reference(property) else {
                 continue;
             };
-            // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations,
-            // so an animation that may still apply leaves the inline value unproven.
+            // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations.
             if !inline_important
                 && css_animation_may_override(
                     table,
@@ -22290,21 +22310,19 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                     settled_execution,
                     &css_property,
                 )
+                && settled_animation::settle_inline(
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
+                    element,
+                    (property, &css_property),
+                    settled_execution,
+                )
             {
-                let Decision::Unresolved { reason, .. } = animation_uncertainty_decision() else {
-                    continue;
-                };
-                for declaration in element.style.iter_mut().filter(|declaration| {
-                    declaration.property == property
-                        && declaration.from.syntax == sm::StyleSyntax::Inline
-                        && declaration.when.is_none()
-                }) {
-                    declaration.value = sm::StyleValue::Unresolved {
-                        text: declaration.from.text.clone(),
-                        reason: reason.clone(),
-                        refinement: None,
-                    };
-                }
                 continue;
             }
             let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
@@ -23760,6 +23778,7 @@ mod cascade_determinism_tests {
                 inline_display: false,
                 inline_style_possible: true,
                 inline_axis_possible: true,
+                inline_animation_possible: true,
                 inline_logical_size_possible: true,
                 inline_container_type_possible: true,
                 inline_container_name_possible: true,

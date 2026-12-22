@@ -8,9 +8,9 @@
 //! cascade and leaves every other case to the existing animation uncertainty.
 
 use super::{
-    Decision, ElementCascadeCtx, Substitution, Tri, animation_candidate_rule_ids,
-    animation_rule_ranked_values, canonical_animation_property, rule_index_by_id,
-    rule_state_uncached, shorthand_or_logical_overlap, sm, substitute_vars,
+    ANIMATION_UNCERTAINTY, Decision, ElementCascadeCtx, Substitution, Tri,
+    animation_candidate_rule_ids, animation_rule_ranked_values, canonical_animation_property,
+    rule_index_by_id, rule_state_uncached, shorthand_or_logical_overlap, sm, substitute_vars,
 };
 use dui_css::animation::{
     AnimationDirection, AnimationFillMode, AnimationIterationCount, AnimationPlayState,
@@ -115,6 +115,85 @@ pub(super) fn settle_decision(
         Some(Settled::Base) => decision,
         None if animated => uncertain(),
         None => decision,
+    }
+}
+
+/// Whether the inline style of `element` may declare an animation, which would change what
+/// a finished animation leaves on it. Other inline declarations leave the proof alone.
+pub(super) fn inline_animation_possible(element: &sm::Element) -> bool {
+    let (open, properties) = super::inline_style_property_evidence(element);
+    open || properties.iter().any(|property| {
+        property == "all"
+            || property.starts_with("animation")
+            || property.starts_with("webkitanimation")
+    })
+}
+
+/// Settles the normal inline declarations of `property` on `element`, which an animation
+/// may override: the animation origin outranks them (CSS Cascade 5 §6.1). A proven end
+/// value replaces them with the keyframe value and its source; an unproven one leaves them
+/// unresolved. Returns false when no animation changes the property, so the ordinary
+/// inline competition decides.
+pub(super) fn settle_inline(
+    ctx: ElementCascadeCtx<'_>,
+    element: &mut sm::Element,
+    (property, css_property): (sm::StyleProperty, &str),
+    settled_execution: bool,
+) -> bool {
+    let is_inline = |declaration: &sm::StyleDeclaration| {
+        declaration.property == property
+            && declaration.from.syntax == sm::StyleSyntax::Inline
+            && declaration.when.is_none()
+    };
+    let settled = match element.style.iter().rev().find(|d| is_inline(d)) {
+        Some(declaration) if settled_execution => {
+            inline_value(ctx, property, css_property, declaration)
+        }
+        Some(_) | None => None,
+    };
+    let replace = |declaration: &mut sm::StyleDeclaration| match &settled {
+        Some(Some((value, from))) => {
+            declaration.value = value.clone();
+            declaration.from = from.clone();
+            declaration.important = None;
+        }
+        Some(None) | None => {
+            declaration.value = sm::StyleValue::Unresolved {
+                text: declaration.from.text.clone(),
+                reason: ANIMATION_UNCERTAINTY.to_owned(),
+                refinement: None,
+            };
+        }
+    };
+    if matches!(settled, Some(None)) {
+        return false;
+    }
+    element
+        .style
+        .iter_mut()
+        .filter(|d| is_inline(d))
+        .for_each(replace);
+    true
+}
+
+/// The value a finished forwards-filling animation gives an element whose normal inline
+/// declaration of `property` is `declaration`. `Some(None)` means no animation changes it;
+/// `None` means the animation is not proven.
+fn inline_value(
+    ctx: ElementCascadeCtx<'_>,
+    property: sm::StyleProperty,
+    css_property: &str,
+    declaration: &sm::StyleDeclaration,
+) -> Option<Option<(sm::StyleValue, sm::StyleSource)>> {
+    let base = Decision::Winner {
+        value: declaration.value.clone(),
+        from: declaration.from.clone(),
+        rule_id: String::new(),
+        declaration_css_property: css_property.to_owned(),
+    };
+    match final_value(ctx, property, css_property, &base)? {
+        Settled::Base => Some(None),
+        Settled::Value(keyframe) => Some(Some((keyframe.value, keyframe.from))),
     }
 }
 
@@ -373,7 +452,7 @@ fn individual_transforms_declared(table: &sm::BuiltCssCascade) -> bool {
 /// that outranks the shorthand, or property the shorthand does not reset leaves it unproven.
 fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<SingleAnimationTiming>> {
     let record = ctx.tree.element(ctx.element);
-    if record.inline_style_possible || !record.inline_animation_declarations.is_empty() {
+    if record.inline_animation_possible || !record.inline_animation_declarations.is_empty() {
         return None;
     }
     let mut entries = Vec::new();
@@ -451,9 +530,8 @@ mod tests {
         })
     }
 
-    /// Expand `root` against `css` as the settled result of execution whose capture
-    /// follows `quiet_ms` without style input changes.
-    fn settled(root: serde_json::Value, css: &str, quiet_ms: Option<u64>) -> sm::Node {
+    /// A model of `root` with the built cascade of `css`, captured after `quiet_ms`.
+    fn source(root: serde_json::Value, css: &str, quiet_ms: Option<u64>) -> sm::SourceModel {
         let file = dui_css::StylesheetFile::parse("test.css", css.to_owned()).expect("CSS");
         let table = dui_css::parse_file(&file).model;
         let mut source: sm::SourceModel = serde_json::from_value(json!({
@@ -476,6 +554,13 @@ mod tests {
         }))
         .expect("source model");
         source.built_css_cascade = Some(table);
+        source
+    }
+
+    /// Expand `root` against `css` as the settled result of execution whose capture
+    /// follows `quiet_ms` without style input changes.
+    fn settled(root: serde_json::Value, css: &str, quiet_ms: Option<u64>) -> sm::Node {
+        let source = source(root, css, quiet_ms);
         let expanded = crate::expand_model(
             &source,
             &crate::ExpandOptions {
@@ -784,12 +869,11 @@ mod tests {
     }
 
     /// Chrome shows `style="opacity:0"` under a filled fade-in at opacity 1 and keeps
-    /// `style="opacity:0!important"` at 0. The model does not settle inline values yet, so
-    /// the normal one must not stay a proven 0.
+    /// `style="opacity:0!important"` at 0 (CSS Cascade 5 §6.1).
     #[test]
-    fn a_normal_inline_value_under_an_animation_is_not_proven() {
+    fn a_normal_inline_value_under_a_filled_animation_takes_the_keyframe() {
         let css = ".in{animation:o 300ms both}@keyframes o{from{opacity:0}to{opacity:1}}";
-        for (important, expected_unresolved) in [(false, true), (true, false)] {
+        for (important, expected) in [(false, 1.0), (true, 0.0)] {
             let mut target = element("target", "in", vec![]);
             target["style"] = json!([{
                 "property": "opacity",
@@ -799,15 +883,29 @@ mod tests {
             }]);
             let root = element("root", "root", vec![target]);
             let value = style_of(&settled(root, css, Some(2000)), sm::StyleProperty::Opacity);
-            assert_eq!(
-                unresolved(&value),
-                expected_unresolved,
-                "{important} {value:?}"
-            );
-            if !expected_unresolved {
-                assert_eq!(value, number(0.0));
-            }
+            assert_eq!(value, number(expected), "{important}");
         }
+        // Still running at the capture: the inline value is not proven.
+        let mut target = element("target", "in", vec![]);
+        target["style"] = json!([{
+            "property": "opacity",
+            "value": {"kind": "number", "value": 0},
+            "from": {"syntax": "inline", "text": "opacity:0", "location": location()}
+        }]);
+        let root = element("root", "root", vec![target]);
+        let value = style_of(&settled(root, css, Some(100)), sm::StyleProperty::Opacity);
+        assert!(unresolved(&value), "{value:?}");
+        // Without a keyframe for the property the inline value stays.
+        let mut target = element("target", "in", vec![]);
+        target["style"] = json!([{
+            "property": "opacity",
+            "value": {"kind": "number", "value": 0.5},
+            "from": {"syntax": "inline", "text": "opacity:.5", "location": location()}
+        }]);
+        let root = element("root", "root", vec![target]);
+        let css = ".in{animation:o 300ms both}@keyframes o{to{color:red}}";
+        let value = style_of(&settled(root, css, Some(2000)), sm::StyleProperty::Opacity);
+        assert_eq!(value, number(0.5));
     }
 
     #[test]
@@ -842,5 +940,41 @@ mod tests {
         assert_eq!(frames[1].declarations.len(), 1);
         assert!(table("@-moz-keyframes a{to{opacity:1}}").is_empty());
         assert!(table("@-webkit-keyframes a{to{opacity:1}}")[0].webkit_prefixed);
+        // At-keywords are case-insensitive. The grammar reads only the lower-case one, so
+        // an upper-case rule defines the name with unknown contents.
+        let upper = &table("@KEYFRAMES a{to{opacity:1}}")[0];
+        assert_eq!(upper.name, "a");
+        assert!(upper.properties_unknown && !upper.webkit_prefixed);
+        assert!(table("@-WebKit-Keyframes a{to{opacity:1}}")[0].webkit_prefixed);
+        assert!(unresolved(&opacity(
+            ".in{animation:a 300ms both}@KEYFRAMES a{to{opacity:1}}",
+            2000
+        )));
+    }
+
+    /// Settled expansion copies keyframe declarations into element styles, so the
+    /// validator holds them to the rules of a style rule's declarations.
+    #[test]
+    fn keyframe_declarations_are_validated_like_rule_declarations() {
+        let root = element("root", "root", vec![element("target", "in", vec![])]);
+        let mut model = source(root, FADE, Some(2000));
+        assert_eq!(sm::validate(&model), Ok(()));
+        let table = model.built_css_cascade.as_mut().expect("cascade");
+        let declaration = &mut table.keyframes[0].frames[0].declarations[0];
+        declaration.from.location.file = "ghost.css".into();
+        declaration.from.location.line = 0;
+        declaration.longhands.clear();
+        let errors = sm::validate(&model).expect_err("invalid keyframe declaration");
+        let pointers = errors
+            .iter()
+            .map(|error| error.pointer.as_str())
+            .collect::<Vec<_>>();
+        for expected in [
+            "/builtCssCascade/keyframes/0/frames/0/declarations/0/longhands",
+            "/builtCssCascade/keyframes/0/frames/0/declarations/0/from/location/file",
+            "/builtCssCascade/keyframes/0/frames/0/declarations/0/from/location",
+        ] {
+            assert!(pointers.contains(&expected), "{expected} in {pointers:?}");
+        }
     }
 }

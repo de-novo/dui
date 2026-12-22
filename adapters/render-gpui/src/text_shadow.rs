@@ -3,7 +3,7 @@
 use dui_core::source_model as sm;
 use gpui::{
     App, Bounds, Corners, DevicePixels, Global, Pixels, PlatformTextSystem, Point,
-    RenderGlyphParams, RenderImage, ShapedLine, Window, point, px, size,
+    RenderGlyphParams, RenderImage, SUBPIXEL_VARIANTS_X, ShapedLine, Window, point, px, size,
 };
 use image::{GrayImage, RgbaImage};
 use std::{
@@ -99,7 +99,7 @@ const MAX_GLYPHS: usize = 4096;
 #[derive(Default)]
 struct Cache {
     retained_pixels: usize,
-    entries: HashMap<Key, Arc<[Sprite]>>,
+    entries: HashMap<Key, Option<Arc<Sprite>>>,
 }
 
 #[derive(Hash, PartialEq, Eq)]
@@ -107,8 +107,9 @@ struct Key {
     glyphs: Vec<(RenderGlyphParams, i32, i32)>,
     // Device pixel rectangles of the decoration lines: left, top, width, height.
     lines: Vec<(i32, i32, i32, i32)>,
-    // Offsets are applied at paint time. Panning reuses the same cache entry.
-    paints: Vec<(u32, u32)>,
+    // The color and the blur. The whole device pixels of the offset are applied at paint
+    // time, so panning reuses the same cache entry.
+    paint: (u32, u32),
 }
 
 struct Sprite {
@@ -129,8 +130,22 @@ fn coordinate(value: f32) -> Option<i32> {
     (value.abs() <= 1_000_000.).then(|| value.round() as i32)
 }
 
+/// The whole pixel a glyph starts in, and which of the shifts inside a pixel that glyphs are
+/// drawn with comes closest. GPUI places the glyphs of text the same way.
+fn quantized(x: f32) -> Option<(i32, u8)> {
+    let steps = i32::from(SUBPIXEL_VARIANTS_X);
+    let at = coordinate(x * steps as f32)?;
+    Some((at.div_euclid(steps), at.rem_euclid(steps) as u8))
+}
+
 impl Key {
-    fn new(line: &ShapedLine, scale: f32, lines: Vec<(i32, i32, i32, i32)>) -> Option<Self> {
+    /// `start` is where the line starts inside a device pixel.
+    fn new(
+        line: &ShapedLine,
+        scale: f32,
+        start: f32,
+        lines: Vec<(i32, i32, i32, i32)>,
+    ) -> Option<Self> {
         let mut glyphs = Vec::new();
         if !(0.0..=4096.).contains(&(f32::from(line.font_size) * scale)) {
             return None;
@@ -140,11 +155,12 @@ impl Key {
                 if glyphs.len() == MAX_GLYPHS {
                     return None;
                 }
+                let (x, shift) = quantized(f32::from(glyph.position.x) * scale + start)?;
                 let params = RenderGlyphParams {
                     font_id: run.font_id,
                     glyph_id: glyph.id,
                     font_size: line.font_size,
-                    subpixel_variant: point(0, 0),
+                    subpixel_variant: point(shift, 0),
                     scale_factor: scale,
                     is_emoji: glyph.is_emoji,
                     subpixel_rendering: false,
@@ -152,7 +168,7 @@ impl Key {
                 };
                 glyphs.push((
                     params,
-                    coordinate(f32::from(glyph.position.x) * scale)?,
+                    x,
                     coordinate(f32::from(line.ascent + glyph.position.y) * scale)?,
                 ));
             }
@@ -160,7 +176,7 @@ impl Key {
         Some(Self {
             glyphs,
             lines,
-            paints: vec![],
+            paint: (0, 0),
         })
     }
 
@@ -253,7 +269,8 @@ fn tint(mask: &GrayImage, padding: u32, sigma: f32, color: u32) -> RgbaImage {
     // At this scale even the first neighbouring sample rounds to zero in u8.
     let blurred = if sigma < 0.2 {
         alpha
-    } else if sigma < 2. {
+    } else if sigma < 8. {
+        // The box blurs below are a poor bell curve at these sizes.
         image::imageops::blur(&alpha, sigma)
     } else {
         image::imageops::fast_blur(&alpha, sigma)
@@ -267,50 +284,43 @@ fn tint(mask: &GrayImage, padding: u32, sigma: f32, color: u32) -> RgbaImage {
 }
 
 impl ShadowPainter {
-    fn sprites(&self, key: Key, window: &mut Window) -> Option<Arc<[Sprite]>> {
-        if let Some(sprites) = self.cache.borrow().entries.get(&key) {
-            return Some(sprites.clone());
+    /// The picture of one shadow, or `None` when it has no ink.
+    fn sprite(&self, key: Key, window: &mut Window) -> Result<Option<Arc<Sprite>>, &'static str> {
+        const TOO_LARGE: &str = "text shadow mask is unavailable or exceeds raster limits";
+        if let Some(sprite) = self.cache.borrow().entries.get(&key) {
+            return Ok(sprite.clone());
         }
-        let (mask, x, y) = key.mask(self.fonts.as_ref())?;
+        let (mask, x, y) = key.mask(self.fonts.as_ref()).ok_or(TOO_LARGE)?;
         if mask.is_empty() {
-            return Some(Arc::from([]));
+            return Ok(None);
         }
-        let mut sprites = Vec::new();
-        let mut pixels = 0;
-        for &(color, bits) in &key.paints {
-            let sigma = f32::from_bits(bits);
-            let padding = coordinate((3. * sigma).ceil())?;
-            let width = mask.width() as i32 + 2 * padding;
-            let height = mask.height() as i32 + 2 * padding;
-            pixels += area(width, height)?;
-            if pixels > PIXELS {
-                return None;
-            }
-            let bitmap = tint(&mask, padding as u32, sigma, color);
-            let image = Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(
-                bitmap
-            )]));
-            sprites.push(Sprite {
-                image,
-                x: x - padding,
-                y: y - padding,
-                width: width as u32,
-                height: height as u32,
-            });
-        }
+        let (color, bits) = key.paint;
+        let sigma = f32::from_bits(bits);
+        let padding = coordinate((3. * sigma).ceil()).ok_or(TOO_LARGE)?;
+        let width = mask.width() as i32 + 2 * padding;
+        let height = mask.height() as i32 + 2 * padding;
+        let pixels = area(width, height).ok_or(TOO_LARGE)?;
+        let bitmap = tint(&mask, padding as u32, sigma, color);
+        let image = Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(
+            bitmap
+        )]));
+        let sprite = Some(Arc::new(Sprite {
+            image,
+            x: x - padding,
+            y: y - padding,
+            width: width as u32,
+            height: height as u32,
+        }));
         let mut cache = self.cache.borrow_mut();
         if cache.retained_pixels + pixels > PIXELS || cache.entries.len() >= 256 {
-            for group in cache.entries.drain().map(|(_, group)| group) {
-                for sprite in group.iter() {
-                    let _ = window.drop_image(sprite.image.clone());
-                }
+            for sprite in cache.entries.drain().filter_map(|(_, sprite)| sprite) {
+                let _ = window.drop_image(sprite.image.clone());
             }
             cache.retained_pixels = 0;
         }
         cache.retained_pixels += pixels;
-        let sprites: Arc<[Sprite]> = sprites.into();
-        cache.entries.insert(key, sprites.clone());
-        Some(sprites)
+        cache.entries.insert(key, sprite.clone());
+        Ok(sprite)
     }
 }
 
@@ -318,7 +328,7 @@ impl ShadowPainter {
 /// device offset of its top-left corner from the line origin.
 pub(crate) fn coverage(line: &ShapedLine, scale: f32, cx: &App) -> Option<(GrayImage, i32, i32)> {
     let painter = cx.try_global::<ShadowPainter>()?;
-    Key::new(line, scale, Vec::new())?.mask(painter.fonts.as_ref())
+    Key::new(line, scale, 0.0, Vec::new())?.mask(painter.fonts.as_ref())
 }
 
 pub struct Shadows<'a> {
@@ -356,9 +366,6 @@ impl Shadows<'_> {
         painter: &ShadowPainter,
     ) -> Result<(), &'static str> {
         let device = window.scale_factor();
-        let mut key = Key::new(line, device, self.decorations.clone())
-            .ok_or("text shadow line exceeds raster limits")?;
-        let mut offsets = Vec::new();
         for layer in self.layers {
             let color = crate::color_filter::apply_u32(layer.color.unwrap_or(self.ink));
             let alpha = (f32::from(color as u8) * self.opacity.clamp(0., 1.)).round() as u8;
@@ -371,21 +378,23 @@ impl Shadows<'_> {
             if !x.is_finite() || !y.is_finite() || !sigma.is_finite() || sigma < 0. {
                 return Err("invalid projected text shadow");
             }
-            key.paints
-                .push(((color & 0xffffff00) | u32::from(alpha), sigma.to_bits()));
-            offsets.push(point(px(x), px(y)));
-        }
-        if offsets.is_empty() {
-            return Ok(());
-        }
-        let sprites = painter
-            .sprites(key, window)
-            .ok_or("text shadow mask is unavailable or exceeds raster limits")?;
-        for (sprite, offset) in sprites.iter().zip(offsets) {
+            // The glyphs of a shadow stand on whole pixels as those of the text do, and keep
+            // their place inside a pixel along the line.
+            let start = (f32::from(origin.x) + x) * device;
+            let ascent = f32::from(line.ascent) * device;
+            let baseline = ((f32::from(origin.y) + y) * device + ascent).round();
+            let (left, top) = (start.floor(), baseline - ascent.round());
+            let mut key = Key::new(line, device, start - left, self.decorations.clone())
+                .ok_or("text shadow line exceeds raster limits")?;
+            key.paint = ((color & 0xffffff00) | u32::from(alpha), sigma.to_bits());
+            let Some(sprite) = painter.sprite(key, window)? else {
+                continue;
+            };
             let bounds = Bounds {
-                origin: origin
-                    + offset
-                    + point(px(sprite.x as f32 / device), px(sprite.y as f32 / device)),
+                origin: point(
+                    px((left + sprite.x as f32) / device),
+                    px((top + sprite.y as f32) / device),
+                ),
                 size: size(
                     px(sprite.width as f32 / device),
                     px(sprite.height as f32 / device),
@@ -466,5 +475,14 @@ mod tests {
         for n in [f32::NAN, f32::INFINITY, -1e10] {
             assert_eq!(coordinate(n), None);
         }
+    }
+
+    #[test]
+    fn glyphs_keep_their_place_inside_a_pixel() {
+        assert_eq!(quantized(3.0), Some((3, 0)));
+        assert_eq!(quantized(3.3), Some((3, 1)));
+        assert_eq!(quantized(3.9), Some((4, 0)));
+        assert_eq!(quantized(-0.3), Some((-1, 3)));
+        assert_eq!(quantized(f32::NAN), None);
     }
 }

@@ -22,6 +22,8 @@ pub(crate) struct SvgWalk {
     /// The laid-out content box of the outermost drawing, which sizes its viewport. `None`
     /// while it is not known: a root without a `viewBox` then has no known user space.
     pub root_box: Option<(f64, f64)>,
+    /// What `use` elements take from the elements they instantiate.
+    pub instances: dui_layout::SvgInstances,
 }
 
 /// Where an element sits in its drawing.
@@ -170,29 +172,37 @@ fn last<'a>(declarations: &[&'a Value], property: &str) -> Option<&'a Value> {
         .copied()
 }
 
+/// One element of a drawing as the serializer reads it.
+#[derive(Clone, Copy)]
+pub(crate) struct SvgElement<'a> {
+    pub tag: &'a str,
+    pub depth: usize,
+    pub declarations: &'a [&'a Value],
+    pub font_size: f64,
+    pub env: &'a crate::RenderEnv,
+    pub scope: SvgScope,
+}
+
 /// Write the element's transform into `attrs` from its typed transform, origin and
 /// reference box, replacing the authored attribute it won over. An unresolved transform
-/// that is exactly the authored attribute keeps that attribute. Returns the transform to
-/// draw on a group around the element instead: the rasterizer applies a nested `svg`'s
-/// own transform attribute twice.
-#[allow(clippy::too_many_arguments)]
+/// that is exactly the authored attribute keeps that attribute.
 pub(crate) fn apply_transform(
-    node: &Value,
-    tag: &str,
-    depth: usize,
-    declarations: &[&Value],
-    font_size: f64,
-    env: &crate::RenderEnv,
-    scope: SvgScope,
+    element: SvgElement<'_>,
     walk: &mut SvgWalk,
     attrs: &mut BTreeMap<String, String>,
-) -> Option<Vec<(String, String)>> {
+) {
+    let SvgElement {
+        tag,
+        depth,
+        declarations,
+        ..
+    } = element;
     if depth == 0 {
         // The outermost drawing is a CSS box: the box painter draws its transform around
         // its CSS origin, 50% 50% by default (CSS Transforms 1 §6).
         attrs.remove("transform");
         attrs.remove("transform-origin");
-        return None;
+        return;
     }
     let name = match tag {
         "linearGradient" | "radialGradient" => "gradientTransform",
@@ -230,75 +240,76 @@ pub(crate) fn apply_transform(
                 walk.issues.push(("transform".into(), reason));
             }
         }
-        Some((_, Some(value))) => {
-            let origin_x = last(declarations, "transformOriginX").and_then(typed);
-            let origin_y = last(declarations, "transformOriginY").and_then(typed);
-            let reference_box = last(declarations, "transformReferenceBox").and_then(typed);
-            let style = dui_layout::svg_transform(
-                tag,
-                dui_layout::SvgTransformInput {
-                    transform: Some(&value),
-                    origin_x: origin_x.as_ref(),
-                    origin_y: origin_y.as_ref(),
-                    reference_box: reference_box.as_ref(),
-                    viewport: scope.viewport,
-                },
-                |length| {
-                    dui_layout::paint_length_px(
-                        length,
-                        dui_layout::Size2 {
-                            width: env.width.into(),
-                            height: env.height.into(),
-                        },
-                        env.root_font_size.into(),
-                        env.font_scale.into(),
-                        Some(font_size),
-                    )
-                },
-            );
-            match style {
-                Some(dui_layout::SvgStyle::Attribute(name, text)) => {
-                    attrs.insert(name.to_owned(), text);
-                }
-                Some(dui_layout::SvgStyle::Unsupported(reason)) => {
-                    walk.issues.push(("transform".into(), reason.into()));
-                }
-                Some(dui_layout::SvgStyle::Inert) | None => {}
-            }
-        }
+        Some((_, Some(value))) => typed_transform(element, &value, walk, attrs),
     }
-    match tag {
-        "svg" => {
-            let moved: Vec<(String, String)> = ["transform", "transform-origin"]
-                .iter()
-                .filter_map(|key| attrs.remove(*key).map(|text| ((*key).to_owned(), text)))
-                .collect();
-            if moved.is_empty() {
-                None
-            } else if crate::literal_prop(node, "id").is_some() {
-                // A `use` of this element instantiates it without a group around it.
-                walk.issues.push((
-                    "transform".into(),
-                    "a transform on a nested svg that a use element may instantiate is not drawn"
-                        .into(),
-                ));
-                None
-            } else {
-                Some(moved)
-            }
+}
+
+/// Write a typed transform composed with its origin in user space.
+fn typed_transform(
+    element: SvgElement<'_>,
+    value: &sm::StyleValue,
+    walk: &mut SvgWalk,
+    attrs: &mut BTreeMap<String, String>,
+) {
+    let SvgElement {
+        tag,
+        declarations,
+        font_size,
+        env,
+        scope,
+        ..
+    } = element;
+    let origin_x = last(declarations, "transformOriginX").and_then(typed);
+    let origin_y = last(declarations, "transformOriginY").and_then(typed);
+    let reference_box = last(declarations, "transformReferenceBox").and_then(typed);
+    let style = dui_layout::svg_transform(
+        tag,
+        dui_layout::SvgTransformInput {
+            transform: Some(value),
+            origin_x: origin_x.as_ref(),
+            origin_y: origin_y.as_ref(),
+            reference_box: reference_box.as_ref(),
+            viewport: scope.viewport,
+        },
+        |length| {
+            dui_layout::paint_length_px(
+                length,
+                dui_layout::Size2 {
+                    width: env.width.into(),
+                    height: env.height.into(),
+                },
+                env.root_font_size.into(),
+                env.font_scale.into(),
+                Some(font_size),
+            )
+        },
+    );
+    match style {
+        Some(dui_layout::SvgStyle::Attribute(name, text)) => {
+            attrs.insert(name.to_owned(), text);
         }
-        "symbol" => {
-            if attrs.remove("transform").is_some() {
-                attrs.remove("transform-origin");
-                walk.issues.push((
-                    "transform".into(),
-                    "the SVG rasterizer does not draw a transform on symbol".into(),
-                ));
-            }
-            None
+        Some(dui_layout::SvgStyle::Unsupported(reason)) => {
+            walk.issues.push(("transform".into(), reason.into()));
         }
-        _ => None,
+        Some(dui_layout::SvgStyle::Inert) | None => {}
     }
+}
+
+/// The group to draw around an element below the outermost `svg` for what the rasterizer
+/// cannot draw on it, with the instance transforms of `use` elements.
+pub(crate) fn instance_group(
+    tag: &str,
+    attrs: &mut BTreeMap<String, String>,
+    walk: &mut SvgWalk,
+) -> Option<dui_layout::SvgGroup> {
+    let mut issues = Vec::new();
+    let group = walk.instances.element(tag, attrs, &mut issues);
+    walk.issues.extend(
+        issues
+            .into_iter()
+            .map(|(property, reason)| (property.to_owned(), reason.to_owned())),
+    );
+    group
 }
 
 /// Whether `tag` is a resource whose typed `display` is `none`. Markers are drawn even then.
@@ -963,6 +974,48 @@ mod tests {
             ),
             (255, 0, 0)
         );
+        assert!(issues(&node).is_empty(), "{:?}", issues(&node));
+    }
+
+    /// Chrome draws an instance with the transform of the `use`, then its x and y, then
+    /// the target's own transform: `.s{transform:scale(2)}` on a symbol used at x=10 y=5
+    /// fills 10,5 to 30,25, and a use at x=100 of a nested svg with
+    /// `transform:translate(50px,20px)` at x=5 y=5 draws it at 155,25. Here at a quarter
+    /// and a fifth of those sizes.
+    #[test]
+    fn instances_draw_the_transform_of_their_target() {
+        let scale = json!({"kind":"transforms","operations":[{"scale":{"x":2,"y":2}}]});
+        let node = drawing(vec![
+            // The use comes first, so the target's transform is known only after it.
+            el("use", json!({"href":"#n","x":16}), json!({}), vec![]),
+            el(
+                "svg",
+                json!({"id":"n","x":1,"y":1,"width":2,"height":2}),
+                json!({"transform": translate(4.0, 0.0)}),
+                vec![rect(2.0, 2.0)],
+            ),
+            el(
+                "defs",
+                json!({}),
+                json!({}),
+                vec![el(
+                    "symbol",
+                    json!({"id":"s","viewBox":"0 0 2 2","width":2,"height":2}),
+                    json!({"transform": scale}),
+                    vec![rect(2.0, 2.0)],
+                )],
+            ),
+            // Without its own size the instance takes the symbol's.
+            el("use", json!({"href":"#s","x":2,"y":10}), json!({}), vec![]),
+        ]);
+        let drawn = pixels(&node);
+        // The nested svg at 5..7 x 1..3, its instance at 21..23 x 1..3.
+        assert_eq!(alpha(&drawn, 6, 2), 255);
+        assert_eq!(alpha(&drawn, 22, 2), 255);
+        assert_eq!(alpha(&drawn, 17, 2), 0);
+        // The symbol instance at 2..6 x 10..14.
+        assert_eq!(alpha(&drawn, 5, 13), 255);
+        assert_eq!(alpha(&drawn, 7, 13), 0);
         assert!(issues(&node).is_empty(), "{:?}", issues(&node));
     }
 

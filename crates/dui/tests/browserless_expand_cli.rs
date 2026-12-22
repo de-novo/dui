@@ -8820,7 +8820,6 @@ root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 document.body.appendChild(root);
 const reads = [];
 for (const className of [
-  'autospace',
   'spacing-var',
   'indent-inherit',
   'indent-unset',
@@ -8845,7 +8844,8 @@ for (const className of [
   'modify-var',
   'modify-inherit',
   'modify-unset',
-  'modify-revert'
+  'modify-revert',
+  'autospace'
 ]) {
   const probe = document.createElement('div');
   probe.className = className;
@@ -8864,8 +8864,9 @@ for (const probe of reads) void probe.offsetWidth;
         .as_array()
         .expect("measurement reads");
     assert_eq!(reads.len(), 13, "{reads:?}");
-    let (modeled, guarded) = reads.split_at(8);
-    for (read, answer) in modeled.iter().zip(50..) {
+    // The layout does not apply text-autospace yet, so it guards as an unknown property does.
+    let (modeled, guarded) = reads.split_at(7);
+    for (read, answer) in modeled.iter().zip(51..) {
         assert_eq!(read["api"], "offsetWidth");
         assert_eq!(read["status"], "known", "{read}");
         assert_eq!(read["answer"].as_f64(), Some(f64::from(answer)), "{read}");

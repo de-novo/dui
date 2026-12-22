@@ -2709,6 +2709,11 @@ pub enum StyleDeclarationProvenance {
     /// The value was evaluated exactly from the modeled CSS environment. When viewport
     /// units also take part, this variant still records that environment substitution was required.
     Environment,
+    /// No declaration applies to the element; expansion copied the parent's value
+    /// (CSS Cascade 5 §7.2). Recorded for the inherited vector styles, so that a drawing
+    /// can leave them to its own inheritance: an element a `use` instantiates takes them
+    /// from the `use`, not from where it is defined (SVG 2 §5.6.2).
+    Inherited,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]

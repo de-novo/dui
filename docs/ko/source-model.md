@@ -1,4 +1,6 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `webkitPrefixed` 키프레임 필드, 끝난 애니메이션 값의 새 규칙(접두사 없는 `@keyframes` 우선, 중간 블록 축약, important 규칙 우선, 논리 속성 짝은 미확정, 채워진 `transform: none`은 항등 변환, `currentcolor`와 인라인 값 처리)과 GPUI 인라인 SVG 변환 규칙(작성 순서의 행렬, 바깥 `svg`는 CSS 상자, 중첩 `svg`는 그룹, `display`·`overflow`, 다른 그림을 가리키는 참조 보고)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 속성과, GPUI 인라인 SVG의 CSS 변환 원점 합성, 마커, 중첩 `svg` 기하, 점선으로 그리는 윤곽 자르기, 표현할 수 없는 요소를 빼고 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `builtCssCascade.keyframes[].frames`(키프레임 블록의 오프셋과 선언) 필드와, 끝난 뒤 forwards로 채우는 애니메이션의 마지막 키프레임 값을 settled 확장이 쓰는 조건(방향, 반복 횟수, easing 끝점, important 우선, 적용 속성 목록)이 추가되었다. 이 번역은 아직 동기화되지 않았다.

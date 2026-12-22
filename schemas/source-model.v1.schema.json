@@ -6201,7 +6201,8 @@
       "type": "string",
       "enum": [
         "viewport",
-        "environment"
+        "environment",
+        "inherited"
       ]
     },
     "fillPaint": {

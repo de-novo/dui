@@ -12,6 +12,9 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
+mod keyframes;
+use keyframes::{trim_intermediate_frame, unread_keyframes};
+
 pub struct CascadeTable {
     pub model: m::BuiltCssCascade,
     /// Declaration file and byte range -> every logical rule participant containing that declaration.
@@ -488,7 +491,15 @@ fn walk<S: Stylesheet + ?Sized>(
                 namespace_statement(text, context, state);
             } else if matches!(
                 keyword.to_ascii_lowercase().as_str(),
-                "@font-face" | "@keyframes" | "@property" | "@charset" | "@import"
+                "@keyframes" | "@-webkit-keyframes"
+            ) {
+                // At-keywords are ASCII case-insensitive (CSS Syntax 3 §5.4.2), but the
+                // grammar reads only the lower-case spelling. The rule still defines the
+                // name, so record it with unknown contents instead of dropping it.
+                unread_keyframes(file, node, keyword, state);
+            } else if matches!(
+                keyword.to_ascii_lowercase().as_str(),
+                "@font-face" | "@property" | "@charset" | "@import"
             ) {
                 // Resource or registration blocks do not participate in element style rules.
             } else if keyword.eq_ignore_ascii_case("@container") {
@@ -1251,27 +1262,6 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
         properties_unknown,
         location: file.loc(node),
     });
-}
-
-/// A finished animation holds a value from a block at 0% or 100%; from other blocks only
-/// the easing and composition matter. Those blocks keep their offsets and only these
-/// declarations, which keeps the model small.
-fn trim_intermediate_frame(mut frame: m::BuiltCssKeyframe) -> m::BuiltCssKeyframe {
-    if !frame
-        .offsets
-        .iter()
-        .any(|offset| *offset == 0.0 || *offset == 1.0)
-    {
-        frame.declarations.retain(|declaration| {
-            matches!(
-                declaration.css_property.to_ascii_lowercase().as_str(),
-                "animation-timing-function"
-                    | "-webkit-animation-timing-function"
-                    | "animation-composition"
-            )
-        });
-    }
-    frame
 }
 
 fn rule_set_with_start<S: Stylesheet + ?Sized>(

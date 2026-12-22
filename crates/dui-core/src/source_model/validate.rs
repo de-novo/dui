@@ -3,12 +3,13 @@
 //! aliases do not loop.
 
 use super::{
-    Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr, FontSource, GridTrack,
-    Location, Match, Motion, MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature,
-    RedirectEdge, RedirectTarget, ReducedMotion, RemoteResource, SCHEMA_VERSION,
-    ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission, ShadowRootProjection,
-    ShadowSlotAssignment, ShadowStyleSheetKind, ShadowStyleSheetStatus, Slot, SourceModel,
-    StyleDeclaration, StyleProperty, StyleSyntax, StyleValue, TransformOperation, TypeRef,
+    BuiltCssDeclaration, Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr,
+    FontSource, GridTrack, Location, Match, Motion, MotionEasing, MotionTrigger, Node,
+    ReaderCapabilities, ReaderFeature, RedirectEdge, RedirectTarget, ReducedMotion, RemoteResource,
+    SCHEMA_VERSION, ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission,
+    ShadowRootProjection, ShadowSlotAssignment, ShadowStyleSheetKind, ShadowStyleSheetStatus, Slot,
+    SourceModel, StyleDeclaration, StyleProperty, StyleSyntax, StyleValue, TransformOperation,
+    TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -1077,6 +1078,35 @@ impl<'a> Check<'a> {
                 self.location(&format!("{pointer}/location"), location);
             }
         }
+    }
+
+    /// The checks every built CSS declaration meets, in a rule or in a keyframe block.
+    fn built_declaration(&mut self, pointer: &str, declaration: &BuiltCssDeclaration) {
+        self.non_empty(format!("{pointer}/cssProperty"), &declaration.css_property);
+        if declaration.longhands.is_empty() {
+            self.error(format!("{pointer}/longhands"), "must not be empty");
+        }
+        for (kind, values) in [
+            ("longhands", &declaration.longhands),
+            (
+                "omittedLonghandResets",
+                &declaration.omitted_longhand_resets,
+            ),
+        ] {
+            for (at, longhand) in values.iter().enumerate() {
+                let longhand_pointer = format!("{pointer}/{kind}/{at}");
+                self.non_empty(
+                    format!("{longhand_pointer}/cssProperty"),
+                    &longhand.css_property,
+                );
+                self.style_value(&format!("{longhand_pointer}/value"), &longhand.value);
+            }
+        }
+        self.non_empty(format!("{pointer}/from/text"), &declaration.from.text);
+        self.location(
+            &format!("{pointer}/from/location"),
+            &declaration.from.location,
+        );
     }
 
     fn location(&mut self, pointer: &str, location: &Location) {
@@ -2170,6 +2200,14 @@ impl<'a> Check<'a> {
                         "keyframe offsets are fractions in [0, 1]",
                     );
                 }
+                // Settled expansion copies these into element styles, so they meet the
+                // same rules as the declarations of a style rule.
+                for (index, declaration) in frame.declarations.iter().enumerate() {
+                    self.built_declaration(
+                        &format!("{pointer}/frames/{at}/declarations/{index}"),
+                        declaration,
+                    );
+                }
             }
             for (at, property) in keyframes.properties.iter().enumerate() {
                 let property_pointer = format!("{pointer}/properties/{at}");
@@ -2258,47 +2296,13 @@ impl<'a> Check<'a> {
             }
             for (at, declaration) in rule.declarations.iter().enumerate() {
                 let declaration_pointer = format!("{pointer}/declarations/{at}");
-                self.non_empty(
-                    format!("{declaration_pointer}/cssProperty"),
-                    &declaration.css_property,
-                );
                 if declaration.important != rule.important {
                     self.error(
                         format!("{declaration_pointer}/important"),
                         "must match the logical rule importance",
                     );
                 }
-                if declaration.longhands.is_empty() {
-                    self.error(
-                        format!("{declaration_pointer}/longhands"),
-                        "must not be empty",
-                    );
-                }
-                for (kind, values) in [
-                    ("longhands", &declaration.longhands),
-                    (
-                        "omittedLonghandResets",
-                        &declaration.omitted_longhand_resets,
-                    ),
-                ] {
-                    for (longhand_at, longhand) in values.iter().enumerate() {
-                        let longhand_pointer =
-                            format!("{declaration_pointer}/{kind}/{longhand_at}");
-                        self.non_empty(
-                            format!("{longhand_pointer}/cssProperty"),
-                            &longhand.css_property,
-                        );
-                        self.style_value(&format!("{longhand_pointer}/value"), &longhand.value);
-                    }
-                }
-                self.non_empty(
-                    format!("{declaration_pointer}/from/text"),
-                    &declaration.from.text,
-                );
-                self.location(
-                    &format!("{declaration_pointer}/from/location"),
-                    &declaration.from.location,
-                );
+                self.built_declaration(&declaration_pointer, declaration);
             }
         }
         for (index, registration) in cascade.registered_properties.iter().enumerate() {

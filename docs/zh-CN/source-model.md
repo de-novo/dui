@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了已结束动画下普通内联声明的处理、大写 `@KEYFRAMES` 的记录、关键帧声明的校验、样式声明的 `inherited` 来源（provenance），以及 `use` 引用的嵌套 `svg` 和 `symbol` 的变换与尺寸规则。本译文尚未同步。
+> 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-23：英文版新增了关键帧字段 `webkitPrefixed`、已结束动画取值的新规则（无前缀 `@keyframes` 优先、中间块精简、important 规则优先、逻辑属性对应项保持未确定、填充的 `transform: none` 视为恒等变换、`currentcolor` 与内联值的处理），以及 GPUI 内联 SVG 的变换规则（按书写顺序的矩阵、外层 `svg` 为 CSS 盒子、嵌套 `svg` 用分组、`display` 与 `overflow`、报告指向其他图形的引用）。本译文尚未同步。
 > 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
 > 2026-12-22：英文版新增 `builtCssCascade.keyframes[].frames`（关键帧块的偏移与声明）字段，以及 settled 展开在动画结束并以 forwards 填充时采用最后关键帧值的条件（方向、迭代次数、缓动端点、important 优先、适用属性列表）。本译文尚未同步。

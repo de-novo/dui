@@ -158,11 +158,7 @@ pub(super) fn finish(
         let line = &mut lines[row];
         line.entries = entries;
         line.width = width;
-        let metrics = inline_entries_line_metrics(&line.entries, tokens, floor, strut);
-        line.line_height = metrics.height;
-        line.baseline =
-            (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
-        line.strut_line = metrics.strut_line;
+        line.measure(tokens, floor, strut);
         line.y = y;
         y += line.line_height;
     }

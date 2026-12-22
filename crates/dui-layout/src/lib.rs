@@ -10,15 +10,17 @@ mod gaps;
 mod measure;
 mod motion;
 mod style;
+mod svg_instance;
 mod svg_style;
 pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
-    LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
-    Size2, TextLineFragment, default_display, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment, mask_text, resolved_text_style,
+    LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, LengthUnits, LengthUnitsById,
+    ListMarkerSymbol, NodeLayoutFacts, Size2, TextLineFragment, default_display, layout_model,
+    layout_model_with_facts, layout_model_with_inline_containment, layout_model_with_units,
+    mask_text, resolved_text_style,
 };
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
@@ -27,6 +29,7 @@ pub use measure::{
     measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
+pub use svg_instance::{SvgGroup, SvgInstanceIssue, SvgInstances};
 pub use svg_style::{
     SvgStyle, SvgTransformInput, activated_by, is_svg_content_tag, only_affects_vectors,
     svg_attribute_name, svg_style, svg_transform,

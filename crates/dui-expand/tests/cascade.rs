@@ -16533,3 +16533,38 @@ fn a_keyframe_endpoint_with_depth_is_not_a_valid_model() {
         source = saved;
     }
 }
+
+/// An inherited copy of a vector style records that it is inherited, so a drawing can leave
+/// it to the instance a `use` makes (SVG 2 §5.6.2). Other inherited copies stay unmarked.
+#[test]
+fn inherited_vector_styles_record_their_inheritance() {
+    let inline = |property: &str, value: Value| {
+        json!({"property": property, "value": value,
+               "from": {"syntax": "inline", "text": property, "location": location()}})
+    };
+    let path = element("path", "path", "", vec![], vec![]);
+    let root = element(
+        "svg",
+        "svg",
+        "",
+        vec![path],
+        vec![
+            inline("fillPaint", json!({"kind": "keyword", "value": "none"})),
+            inline("color", json!({"kind": "color", "value": "#ff0000"})),
+        ],
+    );
+    let unrelated = width_rule("r1", json!({"compounds":[class(&["unrelated"])]}), 1, 10.0);
+    let expanded = expand(&model(root, vec![unrelated], vec![]), Some(390.0));
+    let path = target(&expanded.model);
+    let provenance = |property| {
+        path.style
+            .iter()
+            .find(|declaration| declaration.property == property)
+            .map(|declaration| declaration.provenance)
+    };
+    assert_eq!(
+        provenance(sm::StyleProperty::FillPaint),
+        Some(Some(sm::StyleDeclarationProvenance::Inherited))
+    );
+    assert_eq!(provenance(sm::StyleProperty::Color), Some(None));
+}

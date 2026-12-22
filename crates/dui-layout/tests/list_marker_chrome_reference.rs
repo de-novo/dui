@@ -126,8 +126,9 @@ impl TextMeasurer for ReferenceTextMeasurer {
     }
 
     fn shaped_font_metrics(&mut self, _text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        // The leading of the font is part of these, as the trait asks for.
         let font = self.font(style);
-        Some((font.ascent, font.descent))
+        Some((font.ascent, font.normal_line_height - font.ascent))
     }
 
     fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
