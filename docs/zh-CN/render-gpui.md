@@ -1,4 +1,5 @@
 # GPUI 渲染器
+> 2026-12-23：英文版新增了 `compare-canvas-pages.mjs` 的说明，它把画布页面从头到尾与 Chrome 比较。本译文尚未同步。
 > 2026-12-23：英文版中首字下沉（`initialLetterSize`、`initialLetterSink`）不再报告，而是绘制在布局给出的位置。本译文尚未同步。
 > 2026-12-23：英文版新增了按 `boxShape` 绘制边框、背景和阴影的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了把 `foregroundLayers` 画在内容之上的规则。本译文尚未同步。

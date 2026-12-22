@@ -93,9 +93,9 @@ export const run = (command, args) => new Promise((resolve, reject) => {
   child.on("close", (status) => status === 0 ? resolve() : reject(new Error(`${command} exited with ${status}`)));
 });
 
-/// Builds the web renderer and draws `list` with it in Chrome.
-export async function drawInChrome(list, ...flags) {
-  // Playwright's own Chrome, when the machine has no other.
+/// The Chrome that draws the reference side: `DUI_CHROME`, or Playwright's own headless
+/// shell when the machine has no other. It is kept in `DUI_CHROME` for the tools started later.
+export function chromePath() {
   if (!process.env.DUI_CHROME) {
     const cache = path.join(os.homedir(), "Library/Caches/ms-playwright");
     const shell = fs.existsSync(cache)
@@ -103,6 +103,12 @@ export async function drawInChrome(list, ...flags) {
       : undefined;
     if (shell) process.env.DUI_CHROME = path.join(cache, shell);
   }
+  return process.env.DUI_CHROME;
+}
+
+/// Builds the web renderer and draws `list` with it in Chrome.
+export async function drawInChrome(list, ...flags) {
+  chromePath();
   const build = spawnSync("npm", ["--prefix", "adapters/render-web", "run", "build"], { cwd: repoRoot, encoding: "utf8" });
   if (build.status !== 0) throw new Error(build.stdout + build.stderr);
   await run(process.execPath, [path.join(repoRoot, "adapters/render-web/dist/model-boxes.js"), list, ...flags]);
