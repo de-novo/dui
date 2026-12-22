@@ -39,7 +39,22 @@ pub(crate) struct FaceFile {
     /// Whether the font itself is bold or italic (`OS/2` weight class and selection).
     pub bold: bool,
     pub italic: bool,
+    /// What of the face the text system draws otherwise than Chrome, if anything.
+    pub limit: Option<&'static str>,
     coverage: RefCell<BTreeMap<char, bool>>,
+}
+
+/// GPUI's text systems draw the layered colour glyphs of `COLR` version 0, and draw the paint
+/// graphs of version 1 as the plain outlines a face carries for systems without colour.
+const COLR_V1: &str =
+    "its COLR version 1 colour glyphs are drawn as plain outlines in the text colour";
+
+/// What of `face` the text system draws otherwise than Chrome.
+fn limit(face: &ttf_parser::Face) -> Option<&'static str> {
+    let colr = face
+        .raw_face()
+        .table(ttf_parser::Tag::from_bytes(b"COLR"))?;
+    (colr.get(..2)? != [0, 0]).then_some(COLR_V1)
 }
 
 impl FaceFile {
@@ -66,6 +81,7 @@ impl FaceFile {
             axes,
             bold: face.weight().to_number() >= 600,
             italic: face.is_italic(),
+            limit: limit(&face),
             coverage: RefCell::default(),
             bytes: bytes.clone(),
         };
@@ -131,6 +147,8 @@ pub(crate) struct Page {
     pub refused: Vec<Refused>,
     /// Faces that loaded but could not be prepared for some text, by family, with the reason.
     pub unprepared: RefCell<BTreeSet<(String, String)>>,
+    /// Faces drawn otherwise than Chrome draws them, by family, with what differs.
+    pub limited: RefCell<BTreeSet<(String, &'static str)>>,
     /// The page's `@font-palette-values` rules.
     pub palettes: Vec<super::palettes::PaletteRule>,
 }
@@ -209,6 +227,7 @@ pub(crate) fn page(
         families,
         refused: plan.refused,
         unprepared: RefCell::default(),
+        limited: RefCell::default(),
         palettes: super::palettes::rules(model),
     });
     PAGES.with(|pages| pages.borrow_mut().insert(key, Rc::downgrade(&page)));
@@ -329,5 +348,19 @@ impl Source {
             Source::Asset(asset) => asset.clone(),
             Source::Local(name) => format!("local(\"{name}\")"),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::font_files::tests::fixture;
+
+    #[test]
+    fn only_colour_glyphs_of_colr_version_1_are_a_limit() {
+        let limit = |name: &str| FaceFile::read(&fixture(name)).expect("face").limit;
+        assert_eq!(limit("DuiTestColor-COLRv1.ttf"), Some(COLR_V1));
+        assert_eq!(limit("DuiTestColor-COLRv0.ttf"), None);
+        assert_eq!(limit("DuiTestSans-Regular.woff2"), None);
     }
 }

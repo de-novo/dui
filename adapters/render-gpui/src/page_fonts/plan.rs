@@ -96,14 +96,9 @@ fn planned(face: &Value, family: &str) -> Result<Option<PlannedFace>, (String, b
     if family.is_empty() {
         return Err(("the rule has no font-family".to_owned(), false));
     }
-    if face["display"]
-        .as_str()
-        .is_some_and(|display| display.trim().eq_ignore_ascii_case("optional"))
-    {
-        // Chrome 161 keeps the fallback for the life of a page whose optional face was not
-        // ready when the text was first drawn, as on a first visit; only a cached face draws.
-        return Err((OPTIONAL.to_owned(), false));
-    }
+    // `font-display` decides only what is drawn while a face loads. The archive holds the
+    // bytes, so the settled page has every face loaded; Chrome 161 draws even an `optional`
+    // face whose file is at hand within its block period.
     let invalid = |reason: String| (reason, false);
     let text = |name: &str| face[name].as_str();
     let ranges = FaceRanges::parse(
@@ -142,10 +137,6 @@ fn planned(face: &Value, family: &str) -> Result<Option<PlannedFace>, (String, b
         variations: variations(setting("variationSettings")).map_err(invalid)?,
     }))
 }
-
-const OPTIONAL: &str = "font-display: optional: Chrome 161 draws the fallback on a first visit, \
-     when the face is not ready at the first paint, and keeps it after the face loads; a \
-     visit with the face cached draws the face";
 
 /// The entries a browser would try, and why the others are passed over (CSS Fonts 4 §4.3:
 /// an entry with a `format()` or `tech()` the browser does not support is skipped).

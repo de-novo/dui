@@ -85,7 +85,24 @@ impl PageFonts {
                 true,
             )
         });
-        faces.chain(refused).chain(unprepared).collect()
+        let limited = page
+            .limited
+            .borrow()
+            .clone()
+            .into_iter()
+            .map(|(family, limit)| {
+                crate::issue(
+                    "fontFamily",
+                    &family,
+                    format!("the face is drawn, but {limit}"),
+                    true,
+                )
+            });
+        faces
+            .chain(refused)
+            .chain(unprepared)
+            .chain(limited)
+            .collect()
     }
 }
 
