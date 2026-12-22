@@ -27,11 +27,13 @@ use gpui::{App, Pixels, Point, SharedString, Window, point, px};
 use serde_json::Value;
 use std::hash::{Hash, Hasher};
 
+mod blending;
 mod filter_passes;
 mod isolation;
 mod masks;
 mod plan;
 mod refusals;
+use blending::{blend_into, clip_into, over_into, sub_raster, work};
 use filter_passes::backdrop;
 use masks::reflection;
 use plan::effect;
@@ -142,37 +144,6 @@ fn describe(
         describe(painter, child, offset, area, out);
     }
     out.push(']');
-}
-
-/// Composites `source` over `destination` where they overlap, times `alpha`.
-fn over_into(destination: &mut Raster, source: &Raster, alpha: f32) {
-    if alpha <= 0.0 {
-        return;
-    }
-    let left = source.left.max(destination.left);
-    let top = source.top.max(destination.top);
-    let right = (source.left + source.width).min(destination.left + destination.width);
-    let bottom = (source.top + source.height).min(destination.top + destination.height);
-    for row in top..bottom {
-        for column in left..right {
-            let from = ((row - source.top) * source.width + column - source.left) as usize;
-            let to =
-                ((row - destination.top) * destination.width + column - destination.left) as usize;
-            raster::over(
-                &mut destination.pixels[to],
-                source.pixels[from].map(|value| value * alpha),
-            );
-        }
-    }
-}
-
-/// A raster over `area`, aligned with `like`'s device pixels and cut to its bounds.
-fn sub_raster(like: &Raster, area: Rect) -> Option<Raster> {
-    let area = area.intersect(&like.bounds());
-    if area.size.width <= px(0.0) || area.size.height <= px(0.0) {
-        return None;
-    }
-    Raster::new(area, like.scale)
 }
 
 /// Paints every pixel of the rounded `outer` area outside the rounded `inner` one with
@@ -305,14 +276,6 @@ impl Glyphs for WindowGlyphs<'_> {
         let (mask, left, top) = crate::text_shadow::coverage(&line, scale, self.cx)?;
         Some((mask, left, top, f32::from(line.ascent)))
     }
-}
-
-/// A raster over `area` on `like`'s device pixels, not cut to `like`.
-fn work(like: &Raster, area: Rect) -> Option<Raster> {
-    if area.size.width <= px(0.0) || area.size.height <= px(0.0) {
-        return None;
-    }
-    Raster::new(area, like.scale)
 }
 
 struct Drawer<'p, 'a> {
@@ -855,46 +818,6 @@ impl Drawer<'_, '_> {
             raster::over(&mut out.pixels[index], ink.map(|value| value * coverage));
         }
         Some(())
-    }
-}
-
-/// Copies the pixels of `source` inside `area` rounded by `radii` into `out`.
-fn clip_into(out: &mut Raster, source: &Raster, area: Rect, radii: EllipticalRadii) {
-    let (left, top, width) = (source.left, source.top, source.width);
-    out.for_each_in(area, radii, |pixel, x, y| {
-        let column = (x * source.scale).floor() as i32 - left;
-        let row = (y * source.scale).floor() as i32 - top;
-        if column >= 0 && row >= 0 && column < width && row < source.height {
-            *pixel = source.pixels[(row * width + column) as usize];
-        }
-    });
-}
-
-/// Composites `source` over `destination` times `alpha`, mixed by a blend mode
-/// (Compositing and Blending 1 §5.3, §10).
-fn blend_into(destination: &mut Raster, source: &Raster, alpha: f32, mode: Option<&str>) {
-    let Some(mode) = mode else {
-        over_into(destination, source, alpha);
-        return;
-    };
-    if alpha <= 0.0 {
-        return;
-    }
-    let left = source.left.max(destination.left);
-    let top = source.top.max(destination.top);
-    let right = (source.left + source.width).min(destination.left + destination.width);
-    let bottom = (source.top + source.height).min(destination.top + destination.height);
-    for row in top..bottom {
-        for column in left..right {
-            let from = ((row - source.top) * source.width + column - source.left) as usize;
-            let to =
-                ((row - destination.top) * destination.width + column - destination.left) as usize;
-            crate::blend::composite(
-                &mut destination.pixels[to],
-                source.pixels[from].map(|value| value * alpha),
-                mode,
-            );
-        }
     }
 }
 
