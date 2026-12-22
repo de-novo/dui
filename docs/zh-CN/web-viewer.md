@@ -32,6 +32,8 @@
 
 对于含有 `viewportModels` 的 Web 项目，查看器在宽度小于 760 CSS 像素时先请求 390×844 模型，否则先请求 1440×920 模型。切换项目时保留所选视口。另一个模型按需加载，并在项目缓存期间复用。迟到的响应不会覆盖新的选择。
 
+Web 项目的每个视口都可以声明包含 `state`、`screenId`、`expandedModel` 和 `sha256` 的 `stateModels` 条目。选择已声明的非默认状态时，查看器按需加载单屏模型，验证文件摘要、DOM 执行证据、屏幕 ID、路由和组件后仅更新对应卡片。返回默认状态时复用原始展开模型。切换视口会将这些卡片重置为默认状态。
+
 **已发布运行时（2026-12-18 决定；2026-12-20 发布，[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。** 查看器是同一个 GPUI 应用：桌面端原生运行（`apps/desktop` 中的 `dui desktop`），浏览器中以单线程 WebAssembly 运行（`adapters/render-gpui`）。`dui.sh/demo/` 运行单线程 GPUI WebAssembly 查看器，静态落地页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`）展示真实 GPUI 截图。`dui open` 提供 GPUI WebAssembly，发行构建（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器。旧版 React 查看器 `apps/canvas` 已于 2026-12-21 从仓库中删除，任何构建都不再嵌入它。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪。
 
 **应用边界（2026-12-20 决定，[#1611](https://github.com/de-novo/dui/issues/1611)）。** 只有静态的 `dui.sh` 落地页和文档页（`site/index.html`、`site/ko.html`、`site/zh-CN.html`、`site/architecture.html`、`site/cli.html`、`site/examples.html`）保持为静态 HTML。所有交互功能都运行在同一个 GPUI 应用上，桌面端原生运行，浏览器中以单线程 WebAssembly 运行，并按 `dui-layout` 几何位置直接绘制带版本的源模型：范围包括 `dui.sh/demo/` 展示、`dui open`、`dui desktop` 卡片（使用共享 `dui-layout` 多根几何和 GPUI 绘制器渲染 `expanded-model.json`）、2D 屏幕地图、状态、槽位和宽度切换、元素检查器、diff 与对比、评论和搜索。`apps/canvas` 中的旧 HTML 近似渲染器（`ApproximateModelFrame.tsx`、`directCss.ts`）以及默认的捕获 PNG 卡片（`CaptureCard.tsx`、早期 `dui desktop` 的 PNG `RenderImage` 卡片）已被替换，`apps/canvas` 已删除。`--capture` PNG 仅作为可选的像素验证证据保留。参见[路线图](roadmap.md#gpui-app-boundary)。
