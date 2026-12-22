@@ -3,6 +3,7 @@
 //! ASCII glyph.
 
 use super::*;
+use crate::engine::html_boxes::{broken_image_id, fieldset_content_id};
 use sm::StyleProperty as P;
 
 fn attributes(element: &mut sm::Element, attributes: &[(&str, serde_json::Value)]) {

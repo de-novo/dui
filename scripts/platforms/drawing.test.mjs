@@ -147,7 +147,7 @@ test("what the model cannot express is named", () => {
   const commands = convertDrawing(
     [
       fact(`${canvas}.drawVertices`, {}),
-      fact(`${canvas}.clipRect`, { rect, op: "difference" }),
+      fact(`${canvas}.clipRect`, { rect, op: "union" }),
       fact(`${scope}.drawPath`, {
         path: { segments: [{ op: "conicTo" }] },
         paint: red,
@@ -559,4 +559,30 @@ test("a graphics layer replays its facts placed, clipped and composited", () => 
     ).commands[0].reason,
     "a graphics layer rotated about x or y needs a perspective transform",
   );
+});
+
+test("a gradient's tile mode or options say how it continues past its ends", () => {
+  const shader = (extra) => ({
+    kind: "linear",
+    from: { x: 0, y: 0 },
+    to: { x: 10, y: 0 },
+    colors: [
+      [255, 0, 0, 255],
+      [0, 0, 255, 255],
+    ],
+    ...extra,
+  });
+  const first = (extra) =>
+    convertDrawing(
+      [fact(`${scope}.drawRect`, { rect, paint: { shader: shader(extra) } })],
+      {
+        width: 100,
+        height: 60,
+      },
+    ).commands[0];
+  assert.equal(first({}).paint.source.spread, undefined);
+  assert.equal(first({ tileMode: "repeated" }).paint.source.spread, "repeat");
+  assert.equal(first({ options: ["mirror"] }).paint.source.spread, "reflect");
+  assert.match(first({ tileMode: "decal" }).reason, /decal/);
+  assert.match(first({ options: ["linearColor"] }).reason, /linear light/);
 });

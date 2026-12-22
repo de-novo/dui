@@ -3,21 +3,17 @@
 // rules/controls/bindings.v1.json. Usage: content-verdicts.mjs LIST.tsv OUT.tsv, where each
 // line of LIST is `platform<TAB>path<TAB>kind…` and of OUT `platform path verdict where note`.
 // The verdicts are `converted`, `same-as`, `needs-control`, `needs-context`, `not-visual`.
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { contentRule, contentRules } from "../../adapters/native-map/content-facts.mjs";
 import { bindingFor } from "../../adapters/native-map/controls.mjs";
 import { iconSymbol } from "../../adapters/native-map/icon-names.mjs";
+import { controlOf, lookTables } from "./look-tables.mjs";
 
 const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.meta.url), "utf8"));
 const { inputs } = read("rules/input/content.v1.json");
-const drawn = new Map(
-  readdirSync(new URL("../../rules/controls/", import.meta.url))
-    .filter((name) => name.endsWith(".v1.json") && !name.startsWith("bindings"))
-    .map((name) => read("rules/controls/" + name))
-    .map(({ look, controls }) => [look, new Set(Object.keys(controls))]),
-);
-const isDrawn = ({ look, kind }) => drawn.get(look)?.has(kind);
+const tables = lookTables();
+const isDrawn = ({ look, kind }) => Boolean(controlOf(tables, look, kind));
 const own = (object, key) => (object && Object.hasOwn(object, key) ? object[key] : undefined);
 
 const pattern = (glob) => new RegExp("^" + glob.split("*").map((part) => part.replace(/[.\\+?^${}()|[\]]/g, "\\$&")).join(".*") + "$");

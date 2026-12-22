@@ -14,10 +14,18 @@ const OUTPUT = path("rules/controls/measured/appkit.v1.json");
 const HOST = path("scripts/platforms/appkit-host/");
 export const TARGET = path("target/appkit-host/");
 const run = (command, args) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 1 << 28 });
+const SHARED = path("scripts/platforms/host-shared/");
+
+/// The Swift files of a host and the code the hosts share.
+export function swiftSources(host) {
+  return [host, SHARED].flatMap((dir) =>
+    readdirSync(dir).filter((name) => name.endsWith(".swift")).sort().map((name) => dir + name),
+  );
+}
 
 function measure() {
   mkdirSync(TARGET, { recursive: true });
-  const sources = readdirSync(HOST).filter((name) => name.endsWith(".swift")).map((name) => HOST + name);
+  const sources = swiftSources(HOST);
   const binary = TARGET + "appkit-host";
   run("xcrun", ["--sdk", "macosx", "swiftc", "-O", "-target", "arm64-apple-macos26.0", ...sources, "-o", binary]);
   process.stderr.write(run(binary, [TARGET, "--scales", "1,2"]));

@@ -5,6 +5,8 @@
 import { hasOnly, hex, isColor } from "./native-shapes.mjs";
 import { typeOf } from "./value-types.mjs";
 import { replicatorStep } from "./repeated-copies.mjs";
+import { unitRect } from "./unit-rect.mjs";
+import { safeAreaIgnore } from "./safe-area.mjs";
 
 const finite = (arg) => (arg && arg.unit === undefined && Number.isFinite(arg.value) ? arg.value : undefined);
 const points = (arg) => {
@@ -298,6 +300,8 @@ const KINDS = {
   shapeSquare,
   maskedRadius,
   replicatorStep,
+  safeAreaIgnore,
+  unitRect,
 };
 export const NATIVE_KINDS = new Set(Object.keys(KINDS));
 export const convertKind = (kind, value, unit, options) => KINDS[kind](value, unit, options);

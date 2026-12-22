@@ -1,0 +1,122 @@
+//! Per-pass caches of the cascade.
+
+use super::evidence::{
+    AnimationLookup, AnimationOverrideEvidence, CandidateRuleIds, Decision,
+    ElementCascadeSignature, ElementStateRows, Tri, WritingProof,
+};
+use dui_core::source_model as sm;
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
+use std::rc::Rc;
+
+fn uniform_shorthand_parts_uncached(css_property: &str) -> Option<Vec<String>> {
+    let sides = ["top", "right", "bottom", "left"];
+    match css_property {
+        "gap" => Some(vec!["row-gap".into(), "column-gap".into()]),
+        "border-width" | "border-style" | "border-color" => {
+            let part = css_property.strip_prefix("border-")?;
+            Some(
+                sides
+                    .iter()
+                    .map(|side| format!("border-{side}-{part}"))
+                    .collect(),
+            )
+        }
+        "border-radius" => Some(
+            ["top-left", "top-right", "bottom-right", "bottom-left"]
+                .iter()
+                .map(|corner| format!("border-{corner}-radius"))
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
+thread_local! {
+    static UNIFORM_SHORTHAND_PARTS_CACHE: RefCell<BTreeMap<String, Option<Rc<Vec<String>>>>> =
+        const { RefCell::new(BTreeMap::new()) };
+}
+
+pub(super) fn uniform_shorthand_parts(css_property: &str) -> Option<Rc<Vec<String>>> {
+    if let Some(cached) =
+        UNIFORM_SHORTHAND_PARTS_CACHE.with(|cache| cache.borrow().get(css_property).cloned())
+    {
+        return cached;
+    }
+    let value = uniform_shorthand_parts_uncached(css_property).map(Rc::new);
+    UNIFORM_SHORTHAND_PARTS_CACHE.with(|cache| {
+        cache
+            .borrow_mut()
+            .insert(css_property.to_owned(), value.clone());
+    });
+    value
+}
+
+pub(super) type RuleStateCache = BTreeMap<(usize, usize, usize), (Tri, Vec<String>)>;
+
+pub(super) type AnimationOverrideCache =
+    BTreeMap<(usize, usize, usize, String, AnimationLookup), Rc<AnimationOverrideEvidence>>;
+
+pub(super) type CandidateRuleIndexCache = BTreeMap<(usize, usize), Rc<Vec<Option<usize>>>>;
+
+pub(super) type DecisionCache =
+    BTreeMap<(usize, usize, sm::StyleProperty, usize, usize, bool), Decision>;
+
+pub(super) type SignatureInternMap = BTreeMap<u64, Vec<(usize, Rc<ElementCascadeSignature>)>>;
+
+pub(super) type CandidateContentIdCache = BTreeMap<(usize, [u8; 32]), Rc<CandidateRuleIds>>;
+
+thread_local! {
+    pub(super) static RULE_INDEX_CACHE: RefCell<BTreeMap<usize, BTreeMap<String, usize>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static RULE_STATE_CACHE: RefCell<RuleStateCache> = const { RefCell::new(BTreeMap::new()) };
+    pub(super) static ANIMATION_OVERRIDE_CACHE: RefCell<AnimationOverrideCache> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static ANIMATION_CANDIDATE_IDS_CACHE: RefCell<BTreeMap<usize, Rc<CandidateRuleIds>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static COMPOUND_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static COMPLEX_MATCH_CACHE: RefCell<BTreeMap<(usize, usize, usize, usize), Tri>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static INFERRED_CANDIDATES_CACHE: RefCell<BTreeMap<(usize, String), BTreeSet<String>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static INFERRED_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static CANDIDATE_RULE_IDS_CACHE: RefCell<BTreeMap<(usize, String), Rc<CandidateRuleIds>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static CANDIDATE_RULE_INDEX_CACHE: RefCell<CandidateRuleIndexCache> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static USED_COLOR_SCHEMES: RefCell<BTreeMap<(usize, usize, usize), Option<sm::ColorScheme>>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static WRITING_PROOF_CACHE: RefCell<BTreeMap<(usize, usize, usize, bool), WritingProof>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static DECISION_CACHE: RefCell<DecisionCache> = const { RefCell::new(BTreeMap::new()) };
+    pub(super) static FILL_LONGHAND_DECISION_CACHE: RefCell<BTreeMap<(usize, usize, usize), Decision>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static ELEMENT_CONTEXT_CACHE: RefCell<BTreeMap<(usize, usize), usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static STATE_REASONS: RefCell<BTreeSet<Rc<Vec<String>>>> = const { RefCell::new(BTreeSet::new()) };
+    pub(super) static ELEMENT_STATE_ROWS: RefCell<BTreeMap<(usize, usize), ElementStateRows>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static SIGNATURE_INTERNS: RefCell<SignatureInternMap> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static SIGNATURE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    pub(super) static CONTEXT_INTERNS: RefCell<BTreeMap<(usize, usize), usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static CONTEXT_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    pub(super) static TABLE_CONTENT_IDS: RefCell<BTreeMap<[u8; 32], usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static TABLE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    pub(super) static LAST_DECISION_ENVIRONMENT: RefCell<Option<(usize, String)>> = const { RefCell::new(None) };
+    pub(super) static LAST_DECISION_TREE: RefCell<Option<(usize, String, Vec<u8>)>> = const { RefCell::new(None) };
+    pub(super) static CANDIDATE_CONTENT_IDS: RefCell<CandidateContentIdCache> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static SELECTOR_NODE_INTERNS: RefCell<BTreeMap<(usize, usize, usize, usize), usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static SELECTOR_NODE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    pub(super) static EVALUATION_SCOPE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    pub(super) static CANDIDATE_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+    pub(super) static CSS_PROPERTY_IDS: RefCell<BTreeMap<String, usize>> =
+        const { RefCell::new(BTreeMap::new()) };
+    pub(super) static CSS_PROPERTY_NEXT_ID: std::cell::Cell<usize> = const { std::cell::Cell::new(1) };
+}

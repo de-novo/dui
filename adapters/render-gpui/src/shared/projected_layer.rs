@@ -14,9 +14,8 @@
 //! such as `translateZ`, is not projective; it keeps the per-shape path, which already
 //! draws it at the magnified scale.
 
-use super::BoxNode;
 use crate::warp_raster::{self, Sampling};
-use dui_layout::transform::Homography;
+use dui_layout::{BoxNode, transform::Homography};
 
 /// The CPU-group effect name a projected layer is reported under.
 pub(super) const PROPERTY: &str = "transform";

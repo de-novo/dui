@@ -2,7 +2,15 @@
 //! Improve an isolated last word without inventing new breaks or remeasuring
 //! strings. Intrinsic sizing, positioned fragments and inline bounds use the
 //! same line builder.
-use super::*;
+use super::{
+    inline::{
+        items::{InlineItem, InlineLineEntry, InlineToken},
+        line_box::{InlineLine, InlineStrut},
+    },
+    style_values::keyword,
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
 
 fn simple_inline_content(items: &[InlineItem], tokens: &[InlineToken]) -> bool {
     items.iter().all(|item| {

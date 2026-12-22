@@ -165,6 +165,7 @@ function role(kind, name) {
   if (kind === "translate") return dp(name === "x" ? 0 : 2);
   if (kind === "translateFraction") return { value: name === "x" ? -0.25 : 1 };
   if (kind === "combination") return { value: name === "end" };
+  if (kind === "safeAreaIgnore") return { value: name === "regions" ? "container" : "top" };
   if (name === "align") return { value: -1 };
   if (name === "color") return { value: rgba };
   return dp(4);

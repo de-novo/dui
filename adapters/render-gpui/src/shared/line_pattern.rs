@@ -21,7 +21,12 @@
 //! another color or style keeps its own half of the corner. Straight sides that differ only
 //! in width cover their corner instead, as long as the color hides what it covers.
 
-use super::{EllipticalRadii, Rect, Stroke, corner_points, corner_shape, inset};
+use super::{
+    border_sides::{Stroke, corner_points},
+    corner_shape,
+    radii::{EllipticalRadii, inset},
+    style_values::Rect,
+};
 use gpui::{Edges, Pixels, Point, point, px};
 
 /// Lengths closer than this are equal.
@@ -700,7 +705,7 @@ impl Arc {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::shared::EllipticalRadius;
+    use crate::shared::radii::EllipticalRadius;
 
     const RED: u32 = 0xff00_00ff;
     const BLUE: u32 = 0x0000_ffff;

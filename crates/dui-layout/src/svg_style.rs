@@ -191,7 +191,7 @@ pub fn svg_style(
             if let V::DashPattern { dashes } = value {
                 dashes
                     .iter()
-                    .map(one_length)
+                    .map(|dash| dash.single().and_then(one_length))
                     .collect::<Option<Vec<_>>>()
                     .map_or(Unsupported("the dash pattern is unresolved"), |dashes| {
                         Attribute("stroke-dasharray", dashes.join(" "))
@@ -389,7 +389,12 @@ fn view_box(value: &V) -> SvgStyle {
         return SvgStyle::Unsupported("the view box is not one rectangle");
     };
     let rect = &rect.xywh;
-    let user = |length: &sm::Length| (length.unit == sm::LengthUnit::Px).then_some(length.value);
+    let user = |length: &sm::LengthSum| {
+        length
+            .single()
+            .filter(|length| length.unit == sm::LengthUnit::Px)
+            .map(|length| length.value)
+    };
     match (
         user(&rect.x),
         user(&rect.y),
@@ -775,10 +780,6 @@ mod tests {
 
     #[test]
     fn typed_values_become_svg_attribute_text() {
-        let px = |value| sm::Length {
-            value,
-            unit: sm::LengthUnit::Px,
-        };
         for (tag, property, value, name, text) in [
             (
                 "path",
@@ -805,7 +806,7 @@ mod tests {
                 "path",
                 P::StrokeDashArray,
                 V::DashPattern {
-                    dashes: vec![px(4.0), px(1.5)],
+                    dashes: vec![sm::LengthSum::px(4.0), sm::LengthSum::px(1.5)],
                 },
                 "stroke-dasharray",
                 "4 1.5",

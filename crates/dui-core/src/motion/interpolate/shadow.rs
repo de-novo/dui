@@ -3,9 +3,9 @@
 
 use super::Blend;
 use super::color;
-use super::length::{blend as length, mix};
+use super::length::{mix, sum, sum_from_zero};
 use crate::source_model::animation::ColorBlend;
-use crate::source_model::{Length, LengthUnit, TextShadowLayer};
+use crate::source_model::{LengthSum, TextShadowLayer};
 
 const INK: &str = "a shadow blends between a color and the text color";
 
@@ -44,17 +44,10 @@ pub(super) fn blend_text(
             },
             _ => return Blend::Unsupported(INK),
         };
-        let parts = [(&a.x, &b.x), (&a.y, &b.y), (&a.blur, &b.blur)].map(|(a, b)| length(a, b, p));
-        let [Some(x), Some(y), Some(blur)] = parts else {
-            return Blend::Unsupported("a shadow blends lengths of two units");
-        };
         out.push(TextShadowLayer {
-            x,
-            y,
-            blur: Length {
-                value: blur.value.max(0.0),
-                unit: blur.unit,
-            },
+            x: sum(&a.x, &b.x, p),
+            y: sum(&a.y, &b.y, p),
+            blur: sum_from_zero(&a.blur, &b.blur, p),
             color: ink,
         });
     }
@@ -62,14 +55,10 @@ pub(super) fn blend_text(
 }
 
 fn vanished(like: &TextShadowLayer) -> TextShadowLayer {
-    let zero = || Length {
-        value: 0.0,
-        unit: LengthUnit::Px,
-    };
     TextShadowLayer {
-        x: zero(),
-        y: zero(),
-        blur: zero(),
+        x: LengthSum::px(0.0),
+        y: LengthSum::px(0.0),
+        blur: LengthSum::px(0.0),
         color: like.color.as_ref().map(|_| "#00000000".into()),
     }
 }
@@ -187,18 +176,9 @@ mod tests {
     #[test]
     fn text_shadows_meet_at_the_first_written_one() {
         let shadow = |x: f64, color: Option<&str>| TextShadowLayer {
-            x: Length {
-                value: x,
-                unit: LengthUnit::Px,
-            },
-            y: Length {
-                value: 0.0,
-                unit: LengthUnit::Px,
-            },
-            blur: Length {
-                value: 0.0,
-                unit: LengthUnit::Px,
-            },
+            x: LengthSum::px(x),
+            y: LengthSum::px(0.0),
+            blur: LengthSum::px(0.0),
             color: color.map(str::to_owned),
         };
         let back = shadow(8.0, Some("#ff0000"));
@@ -212,7 +192,7 @@ mod tests {
             panic!("a list");
         };
         assert_eq!(half[1], front);
-        assert_eq!(half[0].x.value, 4.0);
+        assert_eq!(half[0].x, LengthSum::px(4.0));
         assert_eq!(half[0].color.as_deref(), Some("#ff000080"));
         let ink = shadow(1.0, None);
         assert!(matches!(

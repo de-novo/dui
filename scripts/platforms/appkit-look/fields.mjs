@@ -1,6 +1,6 @@
 // Text fields and labels.
 import { round, sized } from "./facts.mjs";
-import { plain, text, without } from "./shared.mjs";
+import { plain, text } from "./shared.mjs";
 import { boxParts, DRAWN, markParts } from "./marks.mjs";
 import { chevron, magnifier } from "../shapes.mjs";
 

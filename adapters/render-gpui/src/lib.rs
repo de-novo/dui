@@ -79,6 +79,7 @@ mod dark_page;
 mod document;
 mod dot_pattern;
 mod fill_geometry;
+mod length_sum;
 mod model_nodes;
 mod paint_images;
 mod report;

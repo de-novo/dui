@@ -1,11 +1,11 @@
-use super::super::EllipticalRadii;
-use super::box_paint::{fill_ring, sample_bgra};
-use super::refusals::INLINE_DECORATION;
-use super::*;
-use crate::raster::Pixel;
+use super::{
+    box_paint::{fill_ring, sample_bgra},
+    refusals::INLINE_DECORATION,
+    *,
+};
+use crate::{raster::Pixel, shared::radii::EllipticalRadii};
 use gpui::{Bounds, size};
-use serde_json::Value;
-use serde_json::json;
+use serde_json::{Value, json};
 
 /// One box of a test scene: id, parent, x, y, width, height, border width and styles.
 pub(in crate::shared) type Spec<'a> = (&'a str, Option<&'a str>, [f64; 5], Value);
@@ -126,11 +126,11 @@ fn draw_on(specs: &[Spec<'_>], area: Rect, scale: f32, canvas: Option<u32>) -> R
 }
 
 /// The scene's context and box tree.
-fn scene(specs: &[Spec<'_>]) -> (super::super::SharedPaintContext, BoxNode) {
+fn scene(specs: &[Spec<'_>]) -> (crate::shared::context::SharedPaintContext, BoxNode) {
     let root = specs[0].0;
     let model = json!({"components":[{"root": model_node(specs, root)}]});
     let env = crate::RenderEnv::default();
-    let context = super::super::shared_paint_context(&model, &env).expect("context");
+    let context = crate::shared::node_styles::shared_paint_context(&model, &env).expect("context");
     let node: BoxNode = serde_json::from_value(layout_node(specs, root)).expect("tree");
     (context, node)
 }
@@ -145,10 +145,10 @@ fn draw_scene(
 ) -> Raster {
     let (context, mut node) = scene(specs);
     if zoom != 1.0 {
-        super::super::project(&mut node, point(px(0.0), px(0.0)), f64::from(zoom));
+        crate::shared::projection::project(&mut node, point(px(0.0), px(0.0)), f64::from(zoom));
     }
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let mut painter = SharedPainter::new(&context, &env, &coverage, zoom);
     if canvas.is_some() {
         painter = painter.with_canvas(&node.id, 0xffffffff);
@@ -164,7 +164,7 @@ fn draw_scene(
         cull: canvas.map(|_| area),
     };
     let steps = crate::paint_order::order(&painter, &node);
-    super::super::collect_raised(&steps, &mut painter.raised.borrow_mut());
+    crate::shared::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
     match (canvas, &steps[..]) {
         (None, [Step::Group(of, _, inner)]) => {
             assert_eq!(refusal(&painter, of, inner), None);
@@ -189,10 +189,10 @@ fn draw_scene(
 fn refused(specs: &[Spec<'_>]) -> Option<&'static str> {
     let (context, node) = scene(specs);
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
     let steps = crate::paint_order::order(&painter, &node);
-    super::super::collect_raised(&steps, &mut painter.raised.borrow_mut());
+    crate::shared::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
     match &steps[..] {
         [Step::Group(of, _, inner)] => refusal(&painter, of, inner),
         steps => check(&painter, steps, 0, None),
@@ -271,7 +271,7 @@ fn timing_of_a_page_with_several_groups() {
         let specs = timing_specs(&owned);
         let (context, node) = scene(&specs);
         let env = crate::RenderEnv::default();
-        let coverage = super::super::GlyphCoverage::default();
+        let coverage = crate::shared::text_runs::GlyphCoverage::default();
         let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
         let runs = 200;
         // The paint order the GPU painter runs every frame anyway.
@@ -286,7 +286,7 @@ fn timing_of_a_page_with_several_groups() {
             start.elapsed(),
         );
         let steps = crate::paint_order::order(&painter, &node);
-        super::super::collect_raised(&steps, &mut painter.raised.borrow_mut());
+        crate::shared::paint_tree::collect_raised(&steps, &mut painter.raised.borrow_mut());
         let groups: Vec<_> = steps
             .iter()
             .filter_map(|step| {
@@ -592,12 +592,13 @@ fn groups_start_where_the_backdrop_is_bounded() {
             "children":[]}]});
     let node: BoxNode = serde_json::from_value(tree).expect("tree");
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let case = |outer: Value, inner: Value| {
         let root = json!({"kind":"element","id":"g","tag":"div","style":outer,
             "children":[{"kind":"element","id":"a","tag":"div","style":inner,
                 "children":[]}]});
-        let context = super::super::shared_paint_context(&model(root), &env).expect("context");
+        let context =
+            crate::shared::node_styles::shared_paint_context(&model(root), &env).expect("context");
         let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
         effect(&painter, &node)
     };
@@ -648,13 +649,13 @@ fn controls_and_unread_paint_keep_the_gpu_path() {
         "style":[{"property":"opacity","value":{"kind":"number","value":0.5}}],
         "children":[{"kind":"element","id":"i","tag":"input","children":[]}]}}]});
     let env = crate::RenderEnv::default();
-    let context = super::super::shared_paint_context(&model, &env).expect("context");
+    let context = crate::shared::node_styles::shared_paint_context(&model, &env).expect("context");
     let node: BoxNode = serde_json::from_value(json!({"id":"g","kind":"element",
     "x":0.0,"y":0.0,"width":10.0,"height":10.0,"children":[
         {"id":"i","kind":"element","x":0.0,"y":0.0,"width":5.0,"height":5.0,"children":[]}
     ]}))
     .expect("tree");
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
     assert_eq!(effect(&painter, &node), Some("opacity"));
     let of = Painted {
@@ -780,7 +781,7 @@ fn isolation_is_the_stacking_context_the_paint_order_uses() {
         ];
         let (context, node) = scene(&specs);
         let env = crate::RenderEnv::default();
-        let coverage = super::super::GlyphCoverage::default();
+        let coverage = crate::shared::text_runs::GlyphCoverage::default();
         let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
         effect(&painter, &node.children[0])
     };
@@ -818,7 +819,7 @@ fn extents_stop_at_overflow_clips() {
     ];
     let (context, node) = scene(&specs);
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
     let steps = crate::paint_order::order(&painter, &node);
     let [Step::Group(of, _, inner)] = &steps[..] else {
@@ -1113,7 +1114,7 @@ fn inline_box_paint_the_group_cannot_draw_is_reported() {
     let plain = span(json!({"opacity":{"kind":"number","value":0.5}}), one);
     let (context, node) = scene(&plain);
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
     assert_eq!(effect(&painter, &node.children[0]), None);
     let outlined = span(
@@ -1138,11 +1139,11 @@ fn group_keys_do_not_change_when_the_page_pans() {
     ];
     let (context, node) = scene(&specs);
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
     let key = |dx: f32, dy: f32| {
         let mut moved = node.clone();
-        super::super::project(&mut moved, point(px(dx), px(dy)), 0.37);
+        crate::shared::projection::project(&mut moved, point(px(dx), px(dy)), 0.37);
         let mut out = String::new();
         describe(&painter, &moved, point(px(dx), px(dy)), None, &mut out);
         out
@@ -1185,7 +1186,7 @@ fn moved_and_equally_scaled_boxes_are_drawn_inside_a_group() {
     ];
     let (context, mut node) = scene(&specs);
     let env = crate::RenderEnv::default();
-    let coverage = super::super::GlyphCoverage::default();
+    let coverage = crate::shared::text_runs::GlyphCoverage::default();
     node.children[0].transform =
         Some(serde_json::from_value(transform(2.0, 10.0, 10.0, false)).expect("transform"));
     let painter = SharedPainter::new(&context, &env, &coverage, 1.0);

@@ -28,7 +28,18 @@
 //! The gaps between columns that both have content are exported in `gaps` for column rules.
 //! Everything outside this subset stays unresolved with its reason.
 
-use super::*;
+use super::{
+    element_style::replaced_element_tag,
+    output::{BoxNode, EdgeSizes},
+    style_values::{computed_lengths_px, keyword, number},
+    table::BoxArea,
+    tree_build::{builder::Builder, record::Record},
+    tree_shift::translate_tree,
+};
+use crate::style::LayoutEnvironment;
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+use taffy::prelude::{Dimension, LengthPercentage, LengthPercentageAuto, Style};
 
 /// Chrome forces a column break only for `column` (measured in Chrome 159).
 fn forces_column_break(value: Option<&str>) -> bool {
@@ -112,6 +123,34 @@ pub(super) struct NodeFacts {
     scrolls: bool,
     /// The column styles of a multi-column container.
     container: Option<ContainerFacts>,
+}
+
+impl NodeFacts {
+    fn avoids_break_inside(&self) -> bool {
+        avoids_break(self.break_inside.as_deref())
+    }
+
+    /// Why a box inside columns cannot be laid out in them.
+    fn check_in_columns(&self, node: &BoxNode, replaced: bool) -> Result<(), String> {
+        let flow_display = matches!(
+            self.display.as_deref(),
+            None | Some("block" | "flow-root" | "list-item")
+        );
+        let reason = if self.float || self.positioned {
+            POSITIONED
+        } else if self.nested_columns {
+            "multicol unresolved: nested multi-column layout"
+        } else if self.span_all {
+            "multicol unresolved: only a child of the multi-column container can span all columns"
+        } else if node.block_ellipsis.is_some() || !node.inline_ellipses.is_empty() {
+            "multicol unresolved: text overflow ellipses inside columns"
+        } else if !flow_display && !self.avoids_break_inside() && !replaced {
+            "multicol unresolved: fragmenting a flex, grid, table or inline-level box is not laid out yet"
+        } else {
+            return Ok(());
+        };
+        Err(reason.to_owned())
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -443,6 +482,42 @@ impl Flow {
         Ok(())
     }
 
+    /// Adds the breaks asked for before or after a box to the next atom.
+    fn ask_break(&mut self, value: Option<&str>) {
+        self.pending_forced |= forces_column_break(value);
+        self.pending_avoid |= avoids_break(value);
+    }
+
+    /// Gives the edges of a box to its first and last atom.
+    fn add_box_edges(
+        &mut self,
+        (first, last): (usize, usize),
+        (top, bottom): (f64, f64),
+        margin: &EdgeSizes,
+    ) {
+        let atom = &mut self.atoms[first];
+        atom.start = atom.start.min(top);
+        atom.margin_top = atom.margin_top.max(margin.top);
+        let atom = &mut self.atoms[last];
+        atom.bottom = atom.bottom.max(bottom);
+        atom.margin_bottom = atom.margin_bottom.max(margin.bottom);
+    }
+
+    /// Makes room in every atom of a box for the edges that `box-decoration-break: clone`
+    /// repeats in each column.
+    fn add_cloned_edges(&mut self, (first, last): (usize, usize), edges: (f64, f64)) {
+        for (index, atom) in self.atoms[first..=last].iter_mut().enumerate() {
+            atom.clone_top_all += edges.0;
+            atom.clone_bottom_all += edges.1;
+            if index > 0 {
+                atom.clone_top += edges.0;
+            }
+            if first + index < last {
+                atom.clone_bottom += edges.1;
+            }
+        }
+    }
+
     fn visit(
         &mut self,
         node: &BoxNode,
@@ -450,114 +525,60 @@ impl Flow {
         facts: &Facts,
         outer_clone: (f64, f64),
     ) -> Result<(), String> {
-        let own = facts.get(&node.id);
         let defaults = NodeFacts::default();
-        let own_facts = own.unwrap_or(&defaults);
-        if own_facts.float || own_facts.positioned {
-            return Err(POSITIONED.to_owned());
-        }
-        if own_facts.nested_columns {
-            return Err("multicol unresolved: nested multi-column layout".to_owned());
-        }
-        if own_facts.span_all {
-            return Err(
-                "multicol unresolved: only a child of the multi-column container can span all columns"
-                    .to_owned(),
-            );
-        }
-        if node.block_ellipsis.is_some() || !node.inline_ellipses.is_empty() {
-            return Err("multicol unresolved: text overflow ellipses inside columns".to_owned());
-        }
+        let own = facts.get(&node.id).unwrap_or(&defaults);
+        let replaced = node.tag.as_deref().is_some_and(replaced_element_tag);
+        own.check_in_columns(node, replaced)?;
         let top = node.y - origin_y;
         let bottom = top + node.height;
-        let avoid_inside = avoids_break(own_facts.break_inside.as_deref());
-        let replaced = node.tag.as_deref().is_some_and(replaced_element_tag);
-        let flow_display = matches!(
-            own_facts.display.as_deref(),
-            None | Some("block" | "flow-root" | "list-item")
-        );
-        if !flow_display && !avoid_inside && !replaced {
-            return Err(
-                "multicol unresolved: fragmenting a flex, grid, table or inline-level box is not laid out yet"
-                    .to_owned(),
-            );
-        }
-        if forces_column_break(own_facts.style.break_before.as_deref()) {
-            self.pending_forced = true;
-        }
-        if avoids_break(own_facts.style.break_before.as_deref()) {
-            self.pending_avoid = true;
-        }
+        self.ask_break(own.style.break_before.as_deref());
         let first = self.atoms.len();
-        let clones = own_facts.style.clone;
         let edges = (
             node.border.top + node.padding.top,
             node.padding.bottom + node.border.bottom,
         );
-        let inner_clone = if clones {
+        let inner_clone = if own.style.clone {
             (outer_clone.0 + edges.0, outer_clone.1 + edges.1)
         } else {
             outer_clone
         };
-        let kind = if avoid_inside || replaced || own_facts.scrolls || !flow_display {
+        let avoid_inside = own.avoids_break_inside();
+        let kind = if avoid_inside || replaced || own.scrolls {
             let mut atom = Atom::new(top, bottom, false, None);
-            atom.avoid_only = avoid_inside && !replaced && !own_facts.scrolls;
+            atom.avoid_only = avoid_inside && !replaced && !own.scrolls;
             self.push(atom);
             SpanKind::Whole
-        } else if !node.text_lines.is_empty() {
-            self.push_lines(node, origin_y, facts)?;
-            SpanKind::Block
-        } else if !node.children.is_empty() {
-            for child in &node.children {
-                self.visit(child, origin_y, facts, inner_clone)?;
-            }
-            SpanKind::Block
         } else {
+            if node.text_lines.is_empty() {
+                for child in &node.children {
+                    self.visit(child, origin_y, facts, inner_clone)?;
+                }
+            } else {
+                self.push_lines(node, origin_y, facts)?;
+            }
             SpanKind::Block
         };
         let content_bottom = bottom - node.padding.bottom - node.border.bottom;
         if kind == SpanKind::Block
             && self.atoms.len() > first
-            && self
-                .atoms
-                .last()
-                .is_some_and(|atom| atom.bottom < content_bottom - EPS)
+            && let Some(last) = self.atoms.last().map(|atom| atom.bottom)
+            && last < content_bottom - EPS
         {
             // The empty part of a box taller than its content breaks anywhere, and its end
             // edges go with the rest of it (measured in Chrome 159).
-            let top = self.atoms.last().map_or(top, |atom| atom.bottom);
-            self.push(Atom::new(top, bottom, true, None));
+            self.push(Atom::new(last, bottom, true, None));
         }
         if self.atoms.len() == first && node.height > EPS {
             self.push(Atom::new(top, bottom, true, None));
         }
         let atoms = (self.atoms.len() > first).then(|| (first, self.atoms.len() - 1));
-        if let Some((first, last)) = atoms {
-            let atom = &mut self.atoms[first];
-            atom.start = atom.start.min(top);
-            atom.margin_top = atom.margin_top.max(own_facts.margin.top);
-            let atom = &mut self.atoms[last];
-            atom.bottom = atom.bottom.max(bottom);
-            atom.margin_bottom = atom.margin_bottom.max(own_facts.margin.bottom);
-            if clones && kind == SpanKind::Block {
-                for (index, atom) in self.atoms[first..=last].iter_mut().enumerate() {
-                    atom.clone_top_all += edges.0;
-                    atom.clone_bottom_all += edges.1;
-                    if index > 0 {
-                        atom.clone_top += edges.0;
-                    }
-                    if first + index < last {
-                        atom.clone_bottom += edges.1;
-                    }
-                }
+        if let Some(atoms) = atoms {
+            self.add_box_edges(atoms, (top, bottom), &own.margin);
+            if own.style.clone && kind == SpanKind::Block {
+                self.add_cloned_edges(atoms, edges);
             }
         }
-        if forces_column_break(own_facts.style.break_after.as_deref()) {
-            self.pending_forced = true;
-        }
-        if avoids_break(own_facts.style.break_after.as_deref()) {
-            self.pending_avoid = true;
-        }
+        self.ask_break(own.style.break_after.as_deref());
         if self.spans.contains_key(&node.id) {
             return Err(
                 "multicol unresolved: box ids inside the columns are not unique".to_owned(),
@@ -1368,4 +1389,29 @@ pub(super) fn fit_child_to_column(
         (false, false) => {}
     }
     Ok(())
+}
+
+pub(super) fn multicol_column_count_width(
+    available_width: f64,
+    count: Option<f64>,
+    width: Option<f64>,
+    gap: f64,
+) -> Option<(usize, f64)> {
+    if count.is_none() && width.is_none() {
+        return None;
+    }
+    let denominator = (width.unwrap_or(0.0) + gap).max(0.0);
+    let fit = if denominator <= 0.0 {
+        1usize
+    } else {
+        (((available_width + gap) / denominator).floor() as isize).max(1) as usize
+    };
+    let count = match (count, width) {
+        (Some(count), Some(_)) => (count.round() as usize).max(1).min(fit),
+        (Some(count), None) => (count.round() as usize).max(1),
+        (None, Some(_)) => fit,
+        (None, None) => return None,
+    };
+    let width = (((available_width + gap) / count as f64) - gap).max(0.0);
+    Some((count, width))
 }

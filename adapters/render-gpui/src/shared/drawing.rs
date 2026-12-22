@@ -9,16 +9,18 @@
 //! pixels transparent black. A command that this writer cannot draw is left out and named
 //! by [`issues`]; nothing is drawn in its place.
 
-use super::{SharedPainter, draw_composite, draw_filter, draw_shadow, image_content};
+use super::{draw_composite, draw_filter, draw_shadow, image_content, painter::SharedPainter};
 use crate::vector_image::Vector;
 use dui_core::source_model as sm;
 use dui_layout::drawing_text::TextBoxLayout;
 use gpui::{Pixels, Window};
 use serde_json::Value;
-use std::collections::BTreeMap;
-use std::f64::consts::{PI, TAU};
-use std::fmt::Write as _;
-use std::rc::Rc;
+use std::{
+    collections::BTreeMap,
+    f64::consts::{PI, TAU},
+    fmt::Write as _,
+    rc::Rc,
+};
 
 /// The drawing of a model node, when it has one.
 fn read(node: &Value) -> Option<sm::Drawing> {
@@ -51,13 +53,13 @@ pub(crate) fn issues(node: &Value) -> Vec<(String, String)> {
 pub(super) fn image(
     painter: &SharedPainter<'_>,
     node: &Value,
-    values: &super::Values,
+    values: &super::style_values::Values,
     (area, opacity): (gpui::Bounds<Pixels>, f32),
     window: &Window,
-) -> Option<(super::Image, gpui::Bounds<Pixels>)> {
+) -> Option<(super::images::Image, gpui::Bounds<Pixels>)> {
     let drawing = read(node)?;
     let natural = (drawing.width as f32, drawing.height as f32);
-    let draw = super::fitted_rect(area, natural, values, painter.env, painter.scale)?;
+    let draw = super::image_paint::fitted_rect(area, natural, values, painter.env, painter.scale)?;
     let size = match drawing.source {
         // The HTML Standard: a canvas is a bitmap of `width` by `height` pixels that is
         // scaled to its box.
@@ -100,9 +102,13 @@ pub(super) fn image(
 /// The families of the font as the page's text uses them, and its em box from the first
 /// installed one.
 fn font_facts(font: &sm::DrawFont) -> (String, Option<f64>) {
-    let names = super::shared_family_names(&font.families.join(", "), true);
+    let names = super::font_families::shared_family_names(&font.families.join(", "), true);
     let below = names.iter().find_map(|name| {
-        super::text_font::em_box(&super::exact_gpui_font(name, font.weight, font.italic))
+        super::text_font::em_box(&super::font_families::exact_gpui_font(
+            name,
+            font.weight,
+            font.italic,
+        ))
     });
     (names.join(", "), below.map(f64::from))
 }
@@ -410,7 +416,7 @@ impl<'f> Markup<'f> {
     /// The paint server or color of `paint` and its opacity.
     fn paint(&mut self, paint: &sm::DrawPaint) -> Option<(String, f64)> {
         use sm::DrawPaintSource as P;
-        let (stops, open) = match &paint.source {
+        let (stops, open, spread) = match &paint.source {
             P::Color { color } => {
                 let (rgb, alpha) = rgba(color);
                 return Some((rgb, alpha * paint.opacity));
@@ -421,9 +427,11 @@ impl<'f> Markup<'f> {
                 x1,
                 y1,
                 stops,
+                spread,
             } => (
                 stops.clone(),
                 format!("linearGradient x1=\"{x0}\" y1=\"{y0}\" x2=\"{x1}\" y2=\"{y1}\""),
+                *spread,
             ),
             P::RadialGradient {
                 x0,
@@ -433,8 +441,18 @@ impl<'f> Markup<'f> {
                 y1,
                 r1,
                 stops,
+                spread,
             } => {
-                let Some(apex) = cone_apex([*x0, *y0, *r0], [*x1, *y1, *r1], stops) else {
+                // Past the start circle the cone of a repeated gradient goes on repeating,
+                // which an SVG gradient from the apex cannot say.
+                if !spread.is_pad() && *r0 != 0.0 {
+                    self.issue(
+                        "radialGradient",
+                        "a repeated radial gradient whose start circle has a radius is not drawn",
+                    );
+                    return None;
+                }
+                let Some((stops, open)) = cone_apex([*x0, *y0, *r0], [*x1, *y1, *r1], stops) else {
                     self.issue(
                         "radialGradient",
                         "a start circle that is not inside the end circle and smaller has no \
@@ -442,7 +460,7 @@ impl<'f> Markup<'f> {
                     );
                     return None;
                 };
-                apex
+                (stops, open, *spread)
             }
             P::ConicGradient { .. } => {
                 self.issue(
@@ -454,9 +472,14 @@ impl<'f> Markup<'f> {
         };
         let id = self.id("paint");
         let kind = open.split(' ').next().unwrap_or_default().to_owned();
+        let spread = match spread {
+            sm::DrawSpread::Pad => "pad",
+            sm::DrawSpread::Repeat => "repeat",
+            sm::DrawSpread::Reflect => "reflect",
+        };
         let _ = write!(
             self.defs,
-            "<{open} id=\"{id}\" gradientUnits=\"userSpaceOnUse\">"
+            "<{open} id=\"{id}\" gradientUnits=\"userSpaceOnUse\" spreadMethod=\"{spread}\">"
         );
         for stop in &stops {
             let (rgb, alpha) = rgba(&stop.color);
