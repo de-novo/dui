@@ -25,6 +25,17 @@ const BLEND_REASON: &str =
 const TEXT_CLIP_REASON: &str = "background-clip: text paints the background in the background \
      phase; a descendant box with its own paint would be painted below it";
 
+const INLINE_TEXT_CLIP_REASON: &str = "background-clip: text on an inline box: its text is \
+     drawn with the lines of its block, which open no glyph background for the inline box";
+
+/// Whether the element is a non-atomic inline box that does not float: its text belongs to
+/// the lines of its block container.
+fn inline_box(node: &Value, values: &Values) -> bool {
+    let tag = node.get("tag").and_then(Value::as_str).unwrap_or("div");
+    let display = keyword(values, "display").unwrap_or_else(|| dui_layout::default_display(tag));
+    display == "inline" && keyword(values, "float").is_none_or(|float| float == "none")
+}
+
 fn keyword<'a>(values: &'a Values, name: &str) -> Option<&'a str> {
     match values.get(name) {
         Some(RValue::Keyword(keyword)) => Some(keyword),
@@ -214,7 +225,9 @@ pub(crate) fn support(
             }
         },
         "backgroundClip" if keyword(values, property) == Some("text") => {
-            if descendant_box_paint(node) {
+            if inline_box(node, values) {
+                Err(INLINE_TEXT_CLIP_REASON)
+            } else if descendant_box_paint(node) {
                 Err(TEXT_CLIP_REASON)
             } else {
                 Ok(())
@@ -584,5 +597,18 @@ mod tests {
             Some(Err(TEXT_CLIP_REASON))
         );
         assert_eq!(support(&leaf, &clipped, "color", &env), None);
+        // A first letter in the line, unlike a floated one, has no glyph background.
+        let letter = json!({"kind":"element","tag":"dui:first-letter","children":[]});
+        assert_eq!(
+            support(&letter, &clipped, "backgroundClip", &env),
+            Some(Err(INLINE_TEXT_CLIP_REASON))
+        );
+        let mut floated = clipped.clone();
+        floated.insert("float".into(), RValue::Keyword("left".into()));
+        floated.insert("display".into(), RValue::Keyword("block".into()));
+        assert_eq!(
+            support(&letter, &floated, "backgroundClip", &env),
+            Some(Ok(()))
+        );
     }
 }

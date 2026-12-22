@@ -4012,7 +4012,11 @@ impl<'a> SharedPainter<'a> {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = box_shadow::layers(&values, self.scale, opacity);
                 box_shadow::paint_outer(window, rect, radii, &shadows);
-                paint_fill(&part, &values, self.env, opacity, window);
+                // A text-clipped background is reported, not painted as a box
+                // (`effects::support`).
+                if keyword(&values, "backgroundClip") != Some("text") {
+                    paint_fill(&part, &values, self.env, opacity, window);
+                }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, padding, padding_radii, &shadows);
                 self.paint_border_lines(&part, &values, opacity, window);
