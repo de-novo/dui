@@ -915,11 +915,6 @@ fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext
     }
 }
 
-/// The horizontal scroll offset layout starts a scroller at.
-fn initial_scroll_x(node: &BoxNode) -> f64 {
-    node.scroll_offset.map_or(0., |offset| offset.x)
-}
-
 fn collect_shared_styles(
     node: &Value,
     parent_opacity: f32,
@@ -962,19 +957,10 @@ fn collect_shared_styles(
                     }
                 })
                 .unwrap_or_default();
-            // A top-layer box is painted outside its ancestors' groups, so their opacity
-            // does not reach it or its content (CSS Position 4 §3.2; Chrome 159 paints a
-            // shown popover inside an `opacity: 0` wrapper fully opaque).
-            let top_layer = matches!(
-                computed.values.get("topLayer"),
-                Some(crate::RValue::Keyword(keyword)) if keyword == "auto"
-            );
             let opacity = if clips.iter().any(always_empty) {
                 0.
-            } else if top_layer {
-                1.
             } else {
-                parent_opacity
+                crate::top_layer::inherited_opacity(&computed.values, parent_opacity)
             } * number(&computed.values, "opacity")
                 .unwrap_or(1.)
                 .clamp(0., 1.) as f32;
@@ -2296,13 +2282,12 @@ impl SharedPaintContext {
             if !inside && !crate::transform::holds_planes(node) {
                 return None;
             }
-            // Offsets are absolute, as in layout: a scroller starts at its initial offset.
             let offset = self
                 .scroll_x
                 .borrow()
                 .get(&node.id)
                 .copied()
-                .unwrap_or_else(|| initial_scroll_x(node));
+                .unwrap_or_else(|| crate::viewer_scroll::initial_x(node));
             let content = pointer.scrolled(offset);
             if let Some(done) = node
                 .children
@@ -2328,8 +2313,7 @@ impl SharedPaintContext {
     }
 
     /// The tree as painted: the initial scroll offsets and sticky positions of layout, then the
-    /// viewer's scrolling from there. Sticky boxes keep the position layout gave them while the
-    /// viewer scrolls (reported in `layout.md`).
+    /// viewer's scrolling from there (`viewer_scroll`).
     pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
         fn shift(
             context: &SharedPaintContext,
@@ -2337,14 +2321,10 @@ impl SharedPaintContext {
             offsets: &mut BTreeMap<String, f64>,
             inherited: f64,
         ) {
-            // The projected box already shows its initial offset, so only the difference
-            // moves its content. Its limit is the projected one plus that offset.
-            let initial = initial_scroll_x(node);
             let own = offsets
                 .get_mut(&node.id)
                 .map(|offset| {
-                    *offset = offset.min(context.scroll_limit(node) + initial).max(0.);
-                    *offset - initial
+                    crate::viewer_scroll::painted_shift(offset, node, context.scroll_limit(node))
                 })
                 .unwrap_or_default();
             node.x -= inherited;

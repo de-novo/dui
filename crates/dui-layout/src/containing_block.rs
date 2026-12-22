@@ -150,78 +150,94 @@ mod tests {
     // Each case is a 200x100 box with 10px padding and a 3px border at (20, 20 + n) holding
     // `left: 5px; top: 7px` boxes. In Chrome 159 a held box is at (28, ...), an escaped one at
     // the viewport point (5, 7).
-    #[test]
-    fn matches_the_containing_blocks_chrome_uses() {
-        let none = PositionedContainer::default();
-        let absolute = PositionedContainer {
-            absolute: true,
-            fixed: false,
-        };
-        let all = PositionedContainer::ALL;
-        for (entries, expected) in [
-            (vec![], none),
-            (vec![(P::Position, "static")], none),
-            (vec![(P::Position, "relative")], absolute),
-            (vec![(P::Position, "sticky")], absolute),
-            (vec![(P::Position, "fixed")], absolute),
-            (vec![(P::ContainerType, "inline-size")], none),
-            (vec![(P::ContainerType, "size")], none),
-            (vec![(P::Containment, "style")], none),
-            (vec![(P::Containment, "size")], none),
-            (vec![(P::Containment, "layout")], all),
-            (vec![(P::Containment, "paint")], all),
-            (vec![(P::ContentVisibility, "auto")], all),
-            (vec![(P::ContentVisibility, "hidden")], all),
-            (vec![(P::TransformDepthMode, "shared")], all),
-            (vec![(P::PerspectiveDistance, "none")], none),
-            (vec![(P::BackdropBlur, "none")], none),
-            (vec![(P::WillChange, "auto")], none),
-            (vec![(P::WillChange, "opacity z-index")], none),
-            (vec![(P::WillChange, "position")], absolute),
-            (vec![(P::WillChange, "transform opacity")], all),
-            (vec![(P::WillChange, "backdrop-filter")], all),
-            (vec![(P::WillChange, "contain")], all),
-            (vec![(P::WillChange, "offset-path")], all),
-        ] {
+    const NONE: PositionedContainer = PositionedContainer {
+        absolute: false,
+        fixed: false,
+    };
+    const ABSOLUTE: PositionedContainer = PositionedContainer {
+        absolute: true,
+        fixed: false,
+    };
+    const ALL: PositionedContainer = PositionedContainer::ALL;
+
+    fn holds(cases: &[(Vec<(P, &str)>, PositionedContainer)], kind: HolderKind) {
+        for (entries, expected) in cases {
             assert_eq!(
-                positioned_container(&with(&entries), HolderKind::Atomic),
-                expected,
+                positioned_container(&with(entries), kind),
+                *expected,
                 "{entries:?}"
             );
         }
+    }
+
+    #[test]
+    fn matches_the_containing_blocks_chrome_uses() {
+        let (none, absolute, all) = (NONE, ABSOLUTE, ALL);
+        holds(
+            &[
+                (vec![], none),
+                (vec![(P::Position, "static")], none),
+                (vec![(P::Position, "relative")], absolute),
+                (vec![(P::Position, "sticky")], absolute),
+                (vec![(P::Position, "fixed")], absolute),
+                (vec![(P::ContainerType, "inline-size")], none),
+                (vec![(P::ContainerType, "size")], none),
+                (vec![(P::Containment, "style")], none),
+                (vec![(P::Containment, "size")], none),
+                (vec![(P::Containment, "layout")], all),
+                (vec![(P::Containment, "paint")], all),
+                (vec![(P::ContentVisibility, "auto")], all),
+                (vec![(P::ContentVisibility, "hidden")], all),
+                (vec![(P::TransformDepthMode, "shared")], all),
+                (vec![(P::PerspectiveDistance, "none")], none),
+                (vec![(P::BackdropBlur, "none")], none),
+                (vec![(P::WillChange, "auto")], none),
+                (vec![(P::WillChange, "opacity z-index")], none),
+                (vec![(P::WillChange, "position")], absolute),
+                (vec![(P::WillChange, "transform opacity")], all),
+                (vec![(P::WillChange, "backdrop-filter")], all),
+                (vec![(P::WillChange, "contain")], all),
+                (vec![(P::WillChange, "offset-path")], all),
+            ],
+            HolderKind::Atomic,
+        );
+    }
+
+    #[test]
+    fn inline_boxes_and_the_root_element_follow_their_own_rules() {
+        let (none, absolute, all) = (NONE, ABSOLUTE, ALL);
         // Chrome 159, `<span>` boxes in a line holding `left: 5px; top: 7px` boxes: with
         // `transform` or `contain: paint` both escape to (5, 7); with `filter: blur(0)` or
         // `will-change: filter` both sit at the span (48.34, ...); with `position: relative`
         // only the absolute one does.
-        for (entries, expected) in [
-            (vec![(P::TransformDepthMode, "shared")], none),
-            (vec![(P::Containment, "paint")], none),
-            (vec![(P::WillChange, "transform")], none),
-            (vec![(P::WillChange, "filter")], all),
-            (vec![(P::Position, "relative")], absolute),
-        ] {
-            assert_eq!(
-                positioned_container(&with(&entries), HolderKind::Inline),
-                expected,
-                "{entries:?}"
-            );
-        }
+        holds(
+            &[
+                (vec![(P::TransformDepthMode, "shared")], none),
+                (vec![(P::Containment, "paint")], none),
+                (vec![(P::WillChange, "transform")], none),
+                (vec![(P::WillChange, "filter")], all),
+                (vec![(P::Position, "relative")], absolute),
+            ],
+            HolderKind::Inline,
+        );
         // Chrome 159, 600px viewport and a 2000px body: on `html` a filter, a backdrop
         // filter and `will-change: filter` leave `position: fixed; inset: 0` 600px tall;
         // `contain: paint`, a transform and `will-change: transform` make it 2000px.
-        for (entries, expected) in [
-            (vec![(P::WillChange, "filter")], none),
-            (vec![(P::WillChange, "backdrop-filter")], none),
-            (vec![(P::WillChange, "filter transform")], all),
-            (vec![(P::WillChange, "position")], absolute),
-            (vec![(P::Containment, "paint")], all),
-        ] {
-            assert_eq!(
-                positioned_container(&with(&entries), HolderKind::DocumentRoot),
-                expected,
-                "{entries:?}"
-            );
-        }
+        holds(
+            &[
+                (vec![(P::WillChange, "filter")], none),
+                (vec![(P::WillChange, "backdrop-filter")], none),
+                (vec![(P::WillChange, "filter transform")], all),
+                (vec![(P::WillChange, "position")], absolute),
+                (vec![(P::Containment, "paint")], all),
+            ],
+            HolderKind::DocumentRoot,
+        );
+    }
+
+    #[test]
+    fn lengths_and_filters_hold_by_their_value() {
+        let (none, all) = (NONE, ALL);
         let mut values = BTreeMap::new();
         values.insert(
             P::PerspectiveDistance,

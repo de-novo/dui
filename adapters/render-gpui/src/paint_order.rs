@@ -169,7 +169,7 @@ fn placement<'a, S: Styles<'a>>(styles: &S, node: &'a BoxNode, item: bool) -> Pl
         || effect.holds_fixed
         || holds.fixed;
     let holds_fixed = holds.fixed;
-    let top_layer = keyword(values, "topLayer") == Some("auto");
+    let top_layer = crate::top_layer::is_top_layer(values);
     let context = context || top_layer;
     let display = keyword(values, "display").unwrap_or_default();
     Placement {

@@ -40,7 +40,9 @@ mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
+mod top_layer;
 mod transform;
+mod viewer_scroll;
 mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
