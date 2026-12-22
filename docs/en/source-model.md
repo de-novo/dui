@@ -1409,7 +1409,7 @@ Values blend as their specification says: lengths of two units become a calculat
 
 #### One moment of a screen
 
-`dui expand MODEL --component ID --out FILE --at-time MS` writes the model of one moment, counted from when the screen appears. The other options need `--at-time`:
+`dui expand MODEL --component ID --out FILE --at-time MS` writes the model of one moment, counted from when the screen appears. `--at-time MS,MS,…` expands the screen once for several moments: `--out` is then a folder that gets the model of each in `MS.json`, and the answer has the answers of the single moments as `frames`. The other options need `--at-time`:
 
 | Option | Meaning |
 | --- | --- |
