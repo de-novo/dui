@@ -16,7 +16,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - GPUI viewer: `rules/render/gpui.json` (platform `gpui`) plus `dui-layout` geometry consumption (`affectsGeometry`, already queried by `crates/dui-layout/examples/support_facts.rs`). A Table 1 GPUI viewer cell is `layout <supported>/<total>` when the property affects geometry and that matrix has style cells for it, `layout` when it affects geometry and the matrix has no style cells, `<supported>/<total>` when it does not affect geometry and the matrix has style cells, and `—` when neither source records the property. The fraction counts `style.<property>=` cells. No cell in this column is handwritten. The machine-readable inputs are `affectsGeometry` and `renderers.gpui`.
 - Canvas viewer: removed with `apps/canvas` ([#1611](https://github.com/de-novo/dui/issues/1611)). The v1 schema keeps `viewerCssProperty`, and every value is null.
 - Slice boundary: runtime-input answers, silent fallback rows, source-preview primitive coverage, and real-app aggregate counts are outside this generated page.
-- Native input converters: no files match `rules/input/*.json`. No native style converter exists yet: the Swift and Flutter map adapters emit no styles, so this matrix has no native input rows.
+- Native input converter registry entries: `rules/input/native.v1.json`. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.
 
 ## Summary
 
@@ -24,7 +24,7 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 - Measured Chrome CSS properties: 716
 - Measured Chrome CSS properties with no model mapping: 461
 - Model properties with zero supported renderer cells anywhere: 2
-- Native input converter registry entries: 0
+- Native input converter registry entries: 1
 
 | Renderer | Supported / total style cells in Table 1 |
 |---|---:|

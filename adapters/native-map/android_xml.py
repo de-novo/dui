@@ -1,0 +1,86 @@
+"""Extract literal Android layout facts with byte-exact provenance. No resource lookup."""
+import argparse
+import json
+import math
+import re
+import sys
+from pathlib import Path
+from xml.parsers import expat
+
+ANDROID = "http://schemas.android.com/apk/res/android"
+ATTRIBUTE = re.compile(rb"""([^\s=/>]+)\s*=\s*(?:"[^"]*"|'[^']*')""")
+NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+
+
+def literal(raw):
+    if re.fullmatch(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", raw):
+        digits = raw[1:]
+        if len(digits) <= 4:
+            digits = "".join(c * 2 for c in digits)
+        rgba = digits[2:] + digits[:2] if len(digits) == 8 else digits + "ff"
+        return {"value": list(bytes.fromhex(rgba))}
+    if match := re.fullmatch(f"({NUMBER})(dp|dip|px|sp)?", raw):
+        value = float(match[1])
+        if not math.isfinite(value):
+            return {}
+        result = {"value": value}
+        if match[2]:
+            result["unit"] = "dp" if match[2] == "dip" else match[2]
+        return result
+    return {}
+
+
+def parse(data, file):
+    parser = expat.ParserCreate("utf-8", namespace_separator=" ")
+    parser.ordered_attributes = True
+    elements, stack = [], []
+
+    def reject(*_):
+        raise ValueError("DTD declarations are not supported")
+
+    def begin(tag, attrs):
+        index = parser.CurrentByteIndex
+        cursor = re.compile(rb"<[^\s/>]+").match(data, index).end()
+        item = {"tag": tag, "parent": stack[-1] if stack else None, "facts": [], "attributes": {}}
+        stack.append(len(elements))
+        elements.append(item)
+        # Expat expands namespaces and entities but reports only the tag offset.
+        # Pair parsed attributes in order with their exact source spans.
+        for name, raw in zip(attrs[::2], attrs[1::2]):
+            while True:
+                cursor = re.compile(rb"\s*").match(data, cursor).end()
+                attr = ATTRIBUTE.match(data, cursor)
+                if not attr:
+                    raise ValueError("Cannot locate attribute")
+                cursor = attr.end()
+                if attr[1] != b"xmlns" and not attr[1].startswith(b"xmlns:"):
+                    break
+            namespace, _, key = name.rpartition(" ")
+            if namespace != ANDROID or key not in fields:
+                item["attributes"][name] = raw
+                continue
+            prefix = data[index:attr.start()].decode().replace("\r\n", "\n").replace("\r", "\n")
+            line = parser.CurrentLineNumber + prefix.count("\n")
+            column = len(prefix.rsplit("\n", 1)[-1]) + 1
+            if line == parser.CurrentLineNumber:
+                column += parser.CurrentColumnNumber
+            location = dict(file=file, line=line, column=column, start=attr.start(), end=cursor)
+            origin = dict(syntax="inline", text=attr[0].decode(), location=location)
+            item["facts"].append(dict(platform="Android", path="R.attr." + key,
+                                      **literal(raw), **{"from": origin}))
+
+    registry = Path(__file__).resolve().parents[2] / "rules/input/native.v1.json"
+    fields = {r["input"].split(".")[-1] for r in json.loads(registry.read_text())["entries"]
+              if r["input"].startswith("Android/R.attr.")}
+    parser.StartDoctypeDeclHandler = reject
+    parser.StartElementHandler = begin
+    parser.EndElementHandler = lambda _: stack.pop()
+    parser.Parse(data, True)
+    return elements
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("file", help="Project-relative layout path for provenance")
+    args = cli.parse_args()
+    print(json.dumps(parse(sys.stdin.buffer.read(), args.file), allow_nan=False))

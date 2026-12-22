@@ -399,7 +399,7 @@ export function renderSupportMatrixMarkdown(matrix: SupportMatrix): string {
     );
   } else {
     lines.push(
-      `- Native input converter registry entries: ${matrix.inputConverters.entries.map(code).join(", ")}. This slice does not interpret converter entries, so it has no native input rows.`,
+      `- Native input converter registry entries: ${matrix.inputConverters.entries.map(code).join(", ")}. See the [platform inventory](platform-inventory.md) for input bindings and their independent renderer evidence.`,
     );
   }
 

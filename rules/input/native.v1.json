@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "input": "Android/R.attr.alpha",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Android/R.attr.background",
+      "property": "background",
+      "kind": "rgba"
+    },
+    {
+      "input": "Android/R.attr.layout_height",
+      "property": "height",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.layout_marginBottom",
+      "property": "marginBottom",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "Android/R.attr.layout_marginEnd",
+      "property": "marginEnd",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "Android/R.attr.layout_marginStart",
+      "property": "marginStart",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "Android/R.attr.layout_marginTop",
+      "property": "marginTop",
+      "kind": "signedDimension"
+    },
+    {
+      "input": "Android/R.attr.layout_width",
+      "property": "width",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.lineHeight",
+      "property": "lineHeight",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.minHeight",
+      "property": "minHeight",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.minWidth",
+      "property": "minWidth",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.paddingBottom",
+      "property": "paddingBottom",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.paddingEnd",
+      "property": "paddingEnd",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.paddingStart",
+      "property": "paddingStart",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.paddingTop",
+      "property": "paddingTop",
+      "kind": "dimension"
+    },
+    {
+      "input": "Android/R.attr.textColor",
+      "property": "color",
+      "kind": "rgba"
+    },
+    {
+      "input": "Android/R.attr.textSize",
+      "property": "fontSize",
+      "kind": "dimension"
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.layout.SizeKt.height",
+      "property": "height",
+      "kind": "dp"
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.layout.SizeKt.width",
+      "property": "width",
+      "kind": "dp"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.draw.AlphaKt.alpha",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Flutter/painting.TextStyle.color",
+      "property": "color",
+      "kind": "rgba"
+    },
+    {
+      "input": "Flutter/painting.TextStyle.fontSize",
+      "property": "fontSize",
+      "kind": "dp"
+    },
+    {
+      "input": "Flutter/painting.TextStyle.letterSpacing",
+      "property": "letterSpacing",
+      "kind": "signedDp"
+    },
+    {
+      "input": "Flutter/widgets.AspectRatio.aspectRatio",
+      "property": "aspectRatio",
+      "kind": "positive"
+    },
+    {
+      "input": "Flutter/widgets.Container.color",
+      "property": "background",
+      "kind": "rgba"
+    },
+    {
+      "input": "Flutter/widgets.Image.height",
+      "property": "height",
+      "kind": "dp"
+    },
+    {
+      "input": "Flutter/widgets.Image.width",
+      "property": "width",
+      "kind": "dp"
+    },
+    {
+      "input": "Flutter/widgets.Opacity.opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Flutter/widgets.SizedBox.height",
+      "property": "height",
+      "kind": "dp"
+    },
+    {
+      "input": "Flutter/widgets.SizedBox.width",
+      "property": "width",
+      "kind": "dp"
+    },
+    {
+      "input": "GPUI/Style.aspect_ratio",
+      "property": "aspectRatio",
+      "kind": "positive"
+    },
+    {
+      "input": "GPUI/Style.border_color",
+      "property": "borderColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "GPUI/Style.flex_grow",
+      "property": "grow",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "GPUI/Style.flex_shrink",
+      "property": "shrink",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "GPUI/Style.opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "GPUI/TextStyle.color",
+      "property": "color",
+      "kind": "rgba"
+    },
+    {
+      "input": "GTK/Widget.opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Qt/Item.height",
+      "property": "height",
+      "kind": "dp"
+    },
+    {
+      "input": "Qt/Item.opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "Qt/Item.width",
+      "property": "width",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/TextStyle.color",
+      "property": "color",
+      "kind": "rgba"
+    },
+    {
+      "input": "ReactNative/TextStyle.fontSize",
+      "property": "fontSize",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/TextStyle.letterSpacing",
+      "property": "letterSpacing",
+      "kind": "signedDp"
+    },
+    {
+      "input": "ReactNative/TextStyle.lineHeight",
+      "property": "lineHeight",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.aspectRatio",
+      "property": "aspectRatio",
+      "kind": "positive"
+    },
+    {
+      "input": "ReactNative/ViewStyle.backgroundColor",
+      "property": "background",
+      "kind": "rgba"
+    },
+    {
+      "input": "ReactNative/ViewStyle.borderColor",
+      "property": "borderColor",
+      "kind": "rgba"
+    },
+    {
+      "input": "ReactNative/ViewStyle.borderRadius",
+      "property": "borderRadius",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.borderWidth",
+      "property": "borderWidth",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.columnGap",
+      "property": "columnGap",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.flexBasis",
+      "property": "flexBasis",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.flexGrow",
+      "property": "grow",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "ReactNative/ViewStyle.flexShrink",
+      "property": "shrink",
+      "kind": "nonnegative"
+    },
+    {
+      "input": "ReactNative/ViewStyle.gap",
+      "property": "gap",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.height",
+      "property": "height",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.marginBottom",
+      "property": "marginBottom",
+      "kind": "signedDp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.marginEnd",
+      "property": "marginEnd",
+      "kind": "signedDp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.marginStart",
+      "property": "marginStart",
+      "kind": "signedDp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.marginTop",
+      "property": "marginTop",
+      "kind": "signedDp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.maxHeight",
+      "property": "maxHeight",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.maxWidth",
+      "property": "maxWidth",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.minHeight",
+      "property": "minHeight",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.minWidth",
+      "property": "minWidth",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "ReactNative/ViewStyle.paddingBottom",
+      "property": "paddingBottom",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.paddingEnd",
+      "property": "paddingEnd",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.paddingStart",
+      "property": "paddingStart",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.paddingTop",
+      "property": "paddingTop",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.rowGap",
+      "property": "rowGap",
+      "kind": "dp"
+    },
+    {
+      "input": "ReactNative/ViewStyle.width",
+      "property": "width",
+      "kind": "dp"
+    },
+    {
+      "input": "WinUI/UIElement.Opacity",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.opacity(_:)",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "iOS/UIKit.UIView.alpha",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "macOS/AppKit.NSView.alphaValue",
+      "property": "opacity",
+      "kind": "opacity"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.opacity(_:)",
+      "property": "opacity",
+      "kind": "opacity"
+    }
+  ]
+}

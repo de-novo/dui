@@ -1,6 +1,8 @@
 {
   "inputConverters": {
-    "entries": [],
+    "entries": [
+      "rules/input/native.v1.json"
+    ],
     "registryPattern": "rules/input/*.json"
   },
   "modelProperties": [
@@ -17618,7 +17620,7 @@
   ],
   "summary": {
     "chromePropertiesMeasured": 716,
-    "inputConverterRegistryEntries": 0,
+    "inputConverterRegistryEntries": 1,
     "modelProperties": 163,
     "modelPropertiesWithoutRendererSupport": 2,
     "renderers": {
