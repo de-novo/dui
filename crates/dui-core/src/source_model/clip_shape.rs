@@ -43,6 +43,8 @@ pub enum ClipShape {
     Box(ClipShapeBox),
     /// `path()`: an SVG path in reference-box pixels.
     Path(ClipShapePath),
+    /// `shape()` (CSS Shapes 2): a path in lengths and percentages of the reference box.
+    BoxPath(super::ClipShapeBoxPath),
     /// `ray()` (CSS Motion Path 1 §2.1.1): a straight line from a start point. It is only
     /// valid as an offset path.
     Ray(ClipShapeRay),

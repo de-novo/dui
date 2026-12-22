@@ -105,6 +105,7 @@ impl ShapeKind {
                     | ClipShape::Polygon(_)
                     | ClipShape::Box(_)
                     | ClipShape::Path(_)
+                    | ClipShape::BoxPath(_)
                     | ClipShape::Ray(_),
                 ) => false,
             }

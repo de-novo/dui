@@ -388,6 +388,19 @@ pub(super) fn area_in(
                 .collect(),
             even_odd: shape.path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
         },
+        // `length` already gives painter units, so the resolved path is not scaled again.
+        ClipShape::BoxPath(shape) => Area::Shape {
+            contours: flatten(&shape.box_path.resolve(w, h, length)?)
+                .into_iter()
+                .map(|contour| {
+                    contour
+                        .into_iter()
+                        .map(|(x, y)| (left + x, top + y))
+                        .collect()
+                })
+                .collect(),
+            even_odd: shape.box_path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
+        },
         // A bare box has no shape of its own; `area` takes it from the box.
         ClipShape::Box(_) | ClipShape::Ray(_) => return None,
     })
@@ -769,5 +782,27 @@ mod tests {
             (20.0, 0.0),
             (10.0, 20.0)
         ]]));
+    }
+
+    #[test]
+    fn a_box_path_stretches_with_its_reference_box() {
+        // `shape(from 50% 0%, line to 100% 100%, line to 0% 100%, close)` on the border box,
+        // 100 by 50 at 10,20.
+        let percent = |value: f64| json!({"value":value,"unit":"percent"});
+        let triangle = json!({"shape":{"boxPath":{"segments":[
+            {"kind":"move","x":percent(50.0),"y":percent(0.0)},
+            {"kind":"line","x":percent(100.0),"y":percent(100.0)},
+            {"kind":"line","x":percent(0.0),"y":percent(100.0)},
+            {"kind":"close"}]}}});
+        let Area::Shape { contours, even_odd } = area_of(triangle, &Values::new()) else {
+            unreachable!("a shape")
+        };
+        assert!(!even_odd);
+        // Lines are walked in short steps, through each vertex.
+        assert_eq!(contours.len(), 1);
+        let contour = &contours[0];
+        assert_eq!(contour.first(), Some(&(60.0, 20.0)));
+        assert!(contour.contains(&(110.0, 70.0)));
+        assert_eq!(contour.last(), Some(&(10.0, 70.0)));
     }
 }

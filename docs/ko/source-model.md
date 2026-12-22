@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 `clipShape`에 상자 비율 경로 `boxPath`(CSS `shape()`)가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 룩 표에 `uikit` 룩, 한 단계만 허용하는 `extends`와 가져온 항목을 `open`에 적는 규칙, `system` 필드가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.

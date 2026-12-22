@@ -126,6 +126,26 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            ClipShape::BoxPath(path) => {
+                for (index, segment) in path.box_path.segments.iter().enumerate() {
+                    let pointer = format!("{shape_pointer}/boxPath/segments/{index}");
+                    for (length, _) in segment.lengths() {
+                        self.length_sum(&pointer, length, false);
+                    }
+                    if let crate::source_model::BoxPathSegment::Arc { rotation, .. } = segment {
+                        self.finite_numbers(&pointer, &[("rotation", *rotation)]);
+                    }
+                }
+                if !matches!(
+                    path.box_path.segments.first(),
+                    None | Some(crate::source_model::BoxPathSegment::Move { .. })
+                ) {
+                    self.error(
+                        format!("{shape_pointer}/boxPath/segments/0"),
+                        "must start with a move",
+                    );
+                }
+            }
             ClipShape::Ray(ray) => {
                 self.finite_numbers(&format!("{shape_pointer}/ray"), &[("angle", ray.ray.angle)]);
                 if let Some(center) = &ray.ray.center {

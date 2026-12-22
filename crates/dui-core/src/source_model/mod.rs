@@ -14,6 +14,7 @@
 #[macro_use]
 mod simple;
 pub mod animation;
+mod box_path;
 mod built_css;
 mod clip_shape;
 mod component;
@@ -63,6 +64,7 @@ mod type_ref;
 mod validate;
 mod value;
 
+pub use box_path::{BoxPathSegment, BoxPathShape, ClipShapeBoxPath};
 pub use built_css::cascade::{
     BuiltCssCandidateSet, BuiltCssCascade, BuiltCssDeclaration, BuiltCssKeyframe,
     BuiltCssKeyframes, BuiltCssLayer, BuiltCssLonghand, BuiltCssRegisteredProperty, BuiltCssRule,
