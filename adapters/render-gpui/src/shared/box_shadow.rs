@@ -42,10 +42,16 @@ fn spread_radius(radius: f32, spread: f32) -> f32 {
 }
 
 fn spread_radii(radii: EllipticalRadii, spread: f32, shape: Rect) -> EllipticalRadii {
-    let corner = |r: EllipticalRadius| EllipticalRadius {
-        horizontal: spread_radius(r.horizontal, spread),
-        vertical: spread_radius(r.vertical, spread),
-        ..r
+    let corner = |r: EllipticalRadius| {
+        // A notch's straight edges keep their radius when the shape grows or shrinks.
+        if super::corner_shape::notch(r.curve) {
+            return r;
+        }
+        EllipticalRadius {
+            horizontal: spread_radius(r.horizontal, spread),
+            vertical: spread_radius(r.vertical, spread),
+            ..r
+        }
     };
     scale_radii(
         EllipticalRadii {
@@ -96,6 +102,22 @@ fn row_bands(area: Rect, radii: EllipticalRadii, scale: f32) -> Vec<(f32, f32, f
     bands
 }
 
+/// GPUI takes a shadow's blur as the Gaussian standard deviation, which CSS defines as half
+/// the blur radius (CSS Backgrounds 3 §7.1).
+fn gaussian(shadow: &gpui::BoxShadow) -> gpui::BoxShadow {
+    gpui::BoxShadow {
+        blur_radius: shadow.blur_radius * 0.5,
+        ..shadow.clone()
+    }
+}
+
+/// The top and bottom of `area` on whole device rows, as `row_bands` cuts them, so the
+/// regions around a box never share a row.
+fn snapped_rows(area: Rect, scale: f32) -> (f32, f32) {
+    let snap = |p: f32| (p * scale).round() / scale;
+    (snap(area.top().into()), snap(area.bottom().into()))
+}
+
 fn rect(left: f32, top: f32, right: f32, bottom: f32) -> Option<Rect> {
     (right > left && bottom > top)
         .then(|| Bounds::from_corners(point(px(left), px(top)), point(px(right), px(bottom))))
@@ -111,9 +133,10 @@ fn outside(
     let mask = window.content_mask().bounds;
     let (left, right) = (f32::from(mask.left()), f32::from(mask.right()));
     let (top, bottom) = (f32::from(mask.top()), f32::from(mask.bottom()));
+    let (area_top, area_bottom) = snapped_rows(area, window.scale_factor());
     let mut regions = vec![
-        rect(left, top, right, f32::from(area.top())),
-        rect(left, f32::from(area.bottom()), right, bottom),
+        rect(left, top, right, area_top),
+        rect(left, area_bottom, right, bottom),
     ];
     for (y0, y1, x0, x1) in row_bands(area, radii, window.scale_factor()) {
         regions.push(rect(left, y0, x0.max(left), y1));
@@ -164,7 +187,7 @@ pub(super) fn paint_outer(
                 window.paint_drop_shadows(
                     border_box,
                     circular(shape_radii),
-                    std::slice::from_ref(shadow),
+                    std::slice::from_ref(&gaussian(shadow)),
                 );
             }
         });
@@ -198,7 +221,7 @@ pub(super) fn paint_inset(
                 window.paint_inset_shadows(
                     padding_box,
                     circular(radii),
-                    std::slice::from_ref(shadow),
+                    std::slice::from_ref(&gaussian(shadow)),
                 );
             }
         });
@@ -219,6 +242,31 @@ mod tests {
         // A negative spread shrinks and stops at zero.
         assert_eq!(spread_radius(8.0, -3.0), 5.0);
         assert_eq!(spread_radius(2.0, -3.0), 0.0);
+    }
+
+    #[test]
+    fn a_css_blur_radius_reaches_gpui_as_half_its_length() {
+        let shadow = gpui::BoxShadow {
+            color: gpui::black(),
+            offset: point(px(0.), px(0.)),
+            blur_radius: px(10.),
+            spread_radius: px(0.),
+            inset: false,
+        };
+        assert_eq!(gaussian(&shadow).blur_radius, px(5.));
+    }
+
+    #[test]
+    fn regions_around_a_fractional_box_never_share_a_device_row() {
+        let area = Bounds::from_corners(point(px(10.), px(10.3)), point(px(50.), px(50.6)));
+        let (top, bottom) = snapped_rows(area, 1.0);
+        let bands = row_bands(area, EllipticalRadii::default(), 1.0);
+        let first = bands.first().copied().unwrap_or_default();
+        let last = bands.last().copied().unwrap_or_default();
+        // The top region ends where the first band starts, the bottom one where the last ends.
+        assert_eq!((top, bottom), (first.0, last.1));
+        assert_eq!(top.fract(), 0.0);
+        assert_eq!(bottom.fract(), 0.0);
     }
 
     #[test]

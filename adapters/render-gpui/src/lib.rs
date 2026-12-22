@@ -2322,7 +2322,17 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => {
                 let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
-                element.style().box_shadow = Some(shadows);
+                // GPUI blurs with the blur as the standard deviation, which CSS defines as
+                // half the blur radius (CSS Backgrounds 3 §7.1).
+                element.style().box_shadow = Some(
+                    shadows
+                        .into_iter()
+                        .map(|shadow| gpui::BoxShadow {
+                            blur_radius: shadow.blur_radius * 0.5,
+                            ..shadow
+                        })
+                        .collect(),
+                );
                 issues.extend(unsupported);
             }
             RValue::Length(_)
@@ -2387,7 +2397,7 @@ fn apply_values(
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
-                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0)),
+                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0) * 0.5),
                 spread_radius: px(length_or_zero("shadowSpread").unwrap_or(0.0)),
                 inset: false,
             }]);
@@ -4496,6 +4506,16 @@ fn collect_report_node(
                     continue;
                 }
                 None => {}
+            }
+            if let Some(reason) = shared
+                .then(|| shared::unsupported_reason(&computed.values, &item.property, env))
+                .flatten()
+            {
+                report.push(RenderIssue {
+                    reason: reason.to_owned(),
+                    ..item
+                });
+                continue;
             }
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)

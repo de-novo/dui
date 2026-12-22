@@ -7,10 +7,13 @@
 //!
 //! The specification leaves the two shades of the three-dimensional styles to the user
 //! agent ("slightly lighter and darker than the border color"). The painter uses the line
-//! color itself as the light shade, and as the dark shade the color whose largest sRGB
-//! channel is one third lower, keeping the channel ratios; black, which has no darker
-//! shade, becomes a gray of one third. Top and left sides are the sides away from the
-//! light for `inset`, `groove` (outer half) and their opposites.
+//! color itself as the light shade, and as the shadow the color whose largest sRGB channel
+//! is one third lower, keeping the channel ratios. Black has no darker shade, so it stays
+//! the shadow and a gray of one third is the light shade. Top and left sides are the sides
+//! away from the light for `inset`, `groove` (outer half) and their opposites.
+//!
+//! A `double` line narrower than three device pixels has no room for two lines and a gap,
+//! so it is drawn solid. A wider one gives each line `⌊(w + 1) / 3⌋` whole device pixels.
 
 /// Whether a line of this style takes its width.
 pub(super) fn draws(style: &str) -> bool {
@@ -25,17 +28,26 @@ pub(super) fn patterned(style: &str) -> bool {
     matches!(style, "dashed" | "dotted")
 }
 
-/// The darker shade of a three-dimensional line.
+/// The darker shade of a color: its largest sRGB channel one third lower, never below black.
 pub(super) fn dark(color: u32) -> u32 {
     let [r, g, b, a] = color.to_be_bytes().map(|c| f32::from(c) / 255.0);
     let value = r.max(g).max(b);
-    let [r, g, b] = if value <= 0.0 {
-        [1.0 / 3.0; 3]
+    let scale = if value <= 0.0 {
+        0.0
     } else {
-        let scale = ((value - 1.0 / 3.0) / value).max(0.0);
-        [r * scale, g * scale, b * scale]
+        ((value - 1.0 / 3.0) / value).max(0.0)
     };
+    let [r, g, b] = [r * scale, g * scale, b * scale];
     u32::from_be_bytes([r, g, b, a].map(|c| (c * 255.0).round().clamp(0.0, 255.0) as u8))
+}
+
+/// The shadow and the light shade of a three-dimensional line.
+pub(super) fn shades(color: u32) -> (u32, u32) {
+    if color & 0xffff_ff00 == 0 {
+        // Black: the shadow stays black, the light shade is a gray of one third.
+        return (color, 0x5555_5500 | (color & 0xff));
+    }
+    (dark(color), color)
 }
 
 /// One band of a line: the fractions of its width from the outer edge where it starts and
@@ -44,20 +56,25 @@ pub(super) type Band = (f32, f32, u32);
 
 /// The bands of one side of a line. `side` counts clockwise from the top (0 top, 1 right,
 /// 2 bottom, 3 left). Patterned styles and styles that draw nothing have no bands.
-pub(super) fn bands(style: &str, color: u32, side: usize) -> Vec<Band> {
-    let shaded = dark(color);
+/// `device_width` is the line's width in device pixels.
+pub(super) fn bands(style: &str, color: u32, side: usize, device_width: f32) -> Vec<Band> {
+    let (shadow, light) = shades(color);
     // Top and left face away from the light.
     let away = side == 0 || side == 3;
     let (near, far) = if away {
-        (shaded, color)
+        (shadow, light)
     } else {
-        (color, shaded)
+        (light, shadow)
     };
     match style {
         "solid" => vec![(0.0, 1.0, color)],
         // CSS Backgrounds 3 §4.3: two lines whose widths and the space between them add up
-        // to the width. The painter gives each a third.
-        "double" => vec![(0.0, 1.0 / 3.0, color), (2.0 / 3.0, 1.0, color)],
+        // to the width.
+        "double" if device_width < 3.0 => vec![(0.0, 1.0, color)],
+        "double" => {
+            let line = ((device_width + 1.0) / 3.0).floor() / device_width;
+            vec![(0.0, line, color), (1.0 - line, 1.0, color)]
+        }
         "groove" => vec![(0.0, 0.5, near), (0.5, 1.0, far)],
         "ridge" => vec![(0.0, 0.5, far), (0.5, 1.0, near)],
         "inset" => vec![(0.0, 1.0, near)],
@@ -75,7 +92,7 @@ mod tests {
         assert_eq!(dark(0xff0000ff), 0xaa0000ff);
         assert_eq!(dark(0x808080ff), 0x2b2b2bff);
         // Black has no darker shade.
-        assert_eq!(dark(0x00000080), 0x55555580);
+        assert_eq!(dark(0x00000080), 0x00000080);
         // A dim color cannot go below black.
         assert_eq!(dark(0x202020ff), 0x000000ff);
     }
@@ -83,41 +100,77 @@ mod tests {
     #[test]
     fn double_lines_leave_the_middle_third_empty() {
         assert_eq!(
-            bands("double", 0x0000ffff, 1),
-            vec![(0.0, 1.0 / 3.0, 0x0000ffff), (2.0 / 3.0, 1.0, 0x0000ffff)]
+            bands("double", 0x0000ffff, 1, 12.0),
+            vec![
+                (0.0, 4.0 / 12.0, 0x0000ffff),
+                (1.0 - 4.0 / 12.0, 1.0, 0x0000ffff)
+            ]
         );
+        // Each line takes whole device pixels.
+        assert_eq!(
+            bands("double", 0x0000ffff, 1, 4.0),
+            vec![(0.0, 0.25, 0x0000ffff), (0.75, 1.0, 0x0000ffff)]
+        );
+    }
+
+    #[test]
+    fn a_double_line_narrower_than_three_device_pixels_is_solid() {
+        // Regression: 1px double at scale 1 and 2, and 2px at scale 1, faded to gray.
+        for device_width in [1.0, 2.0] {
+            assert_eq!(
+                bands("double", 0x000000ff, 2, device_width),
+                vec![(0.0, 1.0, 0x000000ff)]
+            );
+        }
     }
 
     #[test]
     fn three_dimensional_styles_shade_the_sides_away_from_the_light() {
         let red = 0xff0000ff;
         let shade = dark(red);
-        assert_eq!(bands("inset", red, 0), vec![(0.0, 1.0, shade)]);
-        assert_eq!(bands("inset", red, 2), vec![(0.0, 1.0, red)]);
-        assert_eq!(bands("outset", red, 3), vec![(0.0, 1.0, red)]);
-        assert_eq!(bands("outset", red, 1), vec![(0.0, 1.0, shade)]);
+        assert_eq!(bands("inset", red, 0, 8.0), vec![(0.0, 1.0, shade)]);
+        assert_eq!(bands("inset", red, 2, 8.0), vec![(0.0, 1.0, red)]);
+        assert_eq!(bands("outset", red, 3, 8.0), vec![(0.0, 1.0, red)]);
+        assert_eq!(bands("outset", red, 1, 8.0), vec![(0.0, 1.0, shade)]);
         assert_eq!(
-            bands("groove", red, 0),
+            bands("groove", red, 0, 8.0),
             vec![(0.0, 0.5, shade), (0.5, 1.0, red)]
         );
         assert_eq!(
-            bands("groove", red, 2),
+            bands("groove", red, 2, 8.0),
             vec![(0.0, 0.5, red), (0.5, 1.0, shade)]
         );
         assert_eq!(
-            bands("ridge", red, 3),
+            bands("ridge", red, 3, 8.0),
             vec![(0.0, 0.5, red), (0.5, 1.0, shade)]
         );
         assert_eq!(
-            bands("ridge", red, 1),
+            bands("ridge", red, 1, 8.0),
             vec![(0.0, 0.5, shade), (0.5, 1.0, red)]
+        );
+    }
+
+    #[test]
+    fn black_keeps_its_shadow_and_lightens_the_lit_sides() {
+        // Regression: an inset black line had its shadow sides lighter than its lit sides.
+        assert_eq!(
+            bands("inset", 0x000000ff, 0, 8.0),
+            vec![(0.0, 1.0, 0x000000ff)]
+        );
+        assert_eq!(
+            bands("inset", 0x000000ff, 2, 8.0),
+            vec![(0.0, 1.0, 0x555555ff)]
+        );
+        assert_eq!(
+            bands("outset", 0x000000ff, 0, 8.0),
+            vec![(0.0, 1.0, 0x555555ff)]
         );
     }
 
     #[test]
     fn patterns_and_absent_lines_have_no_bands() {
         for style in ["dashed", "dotted", "none", "hidden", "auto"] {
-            assert!(bands(style, 0x000000ff, 0).is_empty(), "{style}");
+            assert!(bands(style, 0x000000ff, 0, 8.0).is_empty(), "{style}");
         }
         assert!(draws("ridge") && !draws("hidden") && !draws("auto"));
     }
