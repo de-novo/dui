@@ -22,6 +22,7 @@
 mod artifacts;
 mod asset_prefix;
 pub(crate) mod build_evidence;
+mod canvas_compositing;
 mod canvas_drawing;
 mod canvas_sizes;
 mod component_proof;
