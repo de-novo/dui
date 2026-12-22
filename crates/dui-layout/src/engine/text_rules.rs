@@ -9,7 +9,6 @@ use crate::measure::{TextMeasurer, TextStyle};
 use dui_core::source_model as sm;
 use std::sync::Arc;
 use unicode_linebreak::{BreakClass, break_property};
-use unicode_segmentation::UnicodeSegmentation;
 
 /// The inline text rules one run of characters follows.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -177,14 +176,24 @@ fn full_width(ch: char) -> bool {
     matches!(ch, '\u{ff01}'..='\u{ff60}' | '\u{ffe0}'..='\u{ffe6}' | '\u{3000}')
 }
 
-/// Whether CSS Text 3 §5.2 allows a break between `before` and `after` that the default
-/// UAX #14 rules forbid.
-pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> bool {
-    // `anywhere`: a break around every typographic character unit, whatever else forbids it.
-    if rules.strictness == Strictness::Anywhere {
-        let pair: String = [before, after].into_iter().collect();
-        return pair.graphemes(true).nth(1).is_some();
+/// The character the UAX #14 table sees for `ch`: under `line-break: normal` and `loose`
+/// a conditional Japanese starter (class CJ) resolves to ID (CSS Text 3 §5.2), so an
+/// ideograph of the same UTF-8 length stands in for it.
+pub(super) fn table_char(ch: char, rules: TextRules) -> char {
+    let relaxed = matches!(rules.strictness, Strictness::Normal | Strictness::Loose);
+    if !relaxed || class(ch) != BreakClass::ConditionalJapaneseStarter {
+        return ch;
     }
+    match ch.len_utf8() {
+        4 => '\u{20000}',
+        _ => '\u{4e00}',
+    }
+}
+
+/// Whether CSS Text 3 §5.2 allows a break between `before` and `after` that the default
+/// UAX #14 rules forbid. `anywhere` is decided from the grapheme clusters of the whole
+/// text by the caller.
+pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> bool {
     let (loose, normal) = match rules.strictness {
         Strictness::Loose => (true, true),
         Strictness::Normal => (false, true),
@@ -192,10 +201,25 @@ pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> boo
     };
     let after_class = class(after);
     let before_class = class(before);
-    // Breaks before small kana and the prolonged sound mark (class CJ).
-    if normal && after_class == BreakClass::ConditionalJapaneseStarter && ideographic(before_class)
-    {
-        return true;
+    // `line-break` never relaxes UAX #14 LB8a, LB9, LB11, LB12, LB13 and LB14: no break
+    // after opening punctuation, a glue or a joiner, and none before closing punctuation,
+    // a combining mark, a joiner or a glue.
+    if matches!(
+        before_class,
+        BreakClass::OpenPunctuation
+            | BreakClass::WordJoiner
+            | BreakClass::NonBreakingGlue
+            | BreakClass::ZeroWidthJoiner
+    ) || matches!(
+        after_class,
+        BreakClass::ClosePunctuation
+            | BreakClass::CloseParenthesis
+            | BreakClass::CombiningMark
+            | BreakClass::ZeroWidthJoiner
+            | BreakClass::WordJoiner
+            | BreakClass::NonBreakingGlue
+    ) {
+        return false;
     }
     let cj = rules.chinese_or_japanese;
     // Breaks before CJK hyphen-like characters, in Chinese and Japanese.
@@ -239,8 +263,20 @@ pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> boo
                 after,
                 '\u{b0}' | '\u{2030}' | '\u{2032}' | '\u{2033}' | '\u{2103}'
             )))
-        || (before_class == BreakClass::Prefix && full_width(before))
-        || before == '\u{2116}'
+        || (after_prefix(after_class)
+            && (before_class == BreakClass::Prefix && full_width(before) || before == '\u{2116}'))
+}
+
+/// A break after a prefix opens only before a character that may start a line after it:
+/// never before an exclamation, an infix or symbol separator, or a non-starter.
+fn after_prefix(after: BreakClass) -> bool {
+    !matches!(
+        after,
+        BreakClass::Exclamation
+            | BreakClass::InfixSeparator
+            | BreakClass::Symbol
+            | BreakClass::NonStarter
+    )
 }
 
 /// End a soft-wrapped line. A line that ends at a soft hyphen shows the hyphen, which must
@@ -380,15 +416,34 @@ pub(super) fn space_lines(lines: &mut [InlineLine], line: f64, paragraph: f64) {
 /// keeps typographic letter units together, those of classes NU, AL, AI and ID, including
 /// Hangul syllables and small kana.
 pub(super) fn kept_together(before: char, after: char, rules: TextRules) -> bool {
+    // Letters are any letter or number, such as the iteration mark 々 (Lm), and the
+    // alphabetic, numeric, ideographic and Hangul classes.
     let letter = |ch: char| {
         let class = class(ch);
-        ideographic(class)
+        ch.is_alphanumeric()
+            || ideographic(class)
             || matches!(
                 class,
                 BreakClass::Numeric | BreakClass::Alphabetic | BreakClass::Ambiguous
             )
     };
     rules.keep_all && letter(before) && letter(after)
+}
+
+/// The base character of the last cluster of `chars`: combining marks, variation
+/// selectors and joiners belong to the character before them (UAX #14 LB9).
+pub(super) fn cluster_base(chars: impl DoubleEndedIterator<Item = char>) -> Option<char> {
+    let mut last = None;
+    for ch in chars.rev() {
+        last = Some(ch);
+        if !matches!(
+            class(ch),
+            BreakClass::CombiningMark | BreakClass::ZeroWidthJoiner
+        ) {
+            return Some(ch);
+        }
+    }
+    last
 }
 
 /// Distribute the leading of one inline font contribution over its ascent and descent.
@@ -502,23 +557,25 @@ mod tests {
 
     #[test]
     fn strictness_opens_breaks_by_level() {
-        // Small kana after an ideograph.
-        for (strictness, allowed) in [
+        // Small kana and the prolonged sound mark are ideographs for the table under
+        // normal and loose.
+        for (strictness, relaxed) in [
             (Strictness::Auto, false),
             (Strictness::Strict, false),
             (Strictness::Normal, true),
             (Strictness::Loose, true),
+            (Strictness::Anywhere, false),
         ] {
-            assert_eq!(
-                tailored_break('あ', 'ぁ', rules(strictness, false)),
-                allowed,
-                "{strictness:?}"
-            );
-            assert_eq!(
-                tailored_break('ア', 'ー', rules(strictness, false)),
-                allowed
-            );
+            let rules = rules(strictness, false);
+            assert_eq!(table_char('ぁ', rules) != 'ぁ', relaxed, "{strictness:?}");
+            assert_eq!(table_char('ー', rules) != 'ー', relaxed);
+            assert_eq!(table_char('ぁ', rules).len_utf8(), 'ぁ'.len_utf8());
+            assert_eq!(table_char('あ', rules), 'あ');
         }
+        assert_eq!(
+            table_char('\u{1b150}', rules(Strictness::Normal, false)).len_utf8(),
+            4
+        );
         // Iteration marks and inseparables only in loose.
         assert!(!tailored_break('人', '々', rules(Strictness::Normal, true)));
         assert!(tailored_break('人', '々', rules(Strictness::Loose, false)));
@@ -549,13 +606,38 @@ mod tests {
     }
 
     #[test]
-    fn anywhere_breaks_between_character_units_only() {
-        let anywhere = rules(Strictness::Anywhere, false);
-        assert!(tailored_break('a', 'b', anywhere));
-        assert!(tailored_break('a', ',', anywhere));
-        assert!(tailored_break('\u{a0}', 'a', anywhere));
-        assert!(!tailored_break('e', '\u{301}', anywhere));
-        assert!(!tailored_break('a', 'b', rules(Strictness::Loose, true)));
+    fn tailoring_never_breaks_after_an_opening_or_before_a_closing_bracket() {
+        let ja = |strictness| rules(strictness, true);
+        assert!(tailored_break('あ', '〜', ja(Strictness::Normal)));
+        assert!(!tailored_break('「', '〜', ja(Strictness::Normal)));
+        for (before, after) in [('（', '・'), ('（', '％'), ('「', '！'), ('漢', '」')] {
+            assert!(
+                !tailored_break(before, after, ja(Strictness::Loose)),
+                "{before}{after}"
+            );
+        }
+        // After a prefix, but never before a closing bracket or a non-starter.
+        assert!(tailored_break('￥', '1', ja(Strictness::Loose)));
+        assert!(!tailored_break('￥', '）', ja(Strictness::Loose)));
+        assert!(!tailored_break('№', '）', ja(Strictness::Loose)));
+        assert!(!tailored_break('№', '、', ja(Strictness::Loose)));
+    }
+
+    #[test]
+    fn the_cluster_base_skips_combining_marks_and_joiners() {
+        assert_eq!(cluster_base("か\u{3099}".chars()), Some('か'));
+        assert_eq!(cluster_base("葛\u{e0100}".chars()), Some('葛'));
+        assert_eq!(cluster_base("a".chars()), Some('a'));
+        assert_eq!(cluster_base("".chars()), None);
+        // An iteration mark is a letter.
+        assert!(kept_together(
+            '々',
+            '木',
+            TextRules {
+                keep_all: true,
+                ..TextRules::default()
+            }
+        ));
     }
 
     #[test]

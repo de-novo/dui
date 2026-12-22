@@ -276,3 +276,85 @@ fn a_soft_hyphen_before_a_space_is_no_break_and_keeps_the_space() {
         ["cccc aaaa", "bbbb"]
     );
 }
+
+fn ja(strictness: &str) -> [(P, sm::StyleValue); 2] {
+    [
+        (P::LineBreakStrictness, keyword(strictness)),
+        (P::ContentLanguage, keyword("\"ja\"")),
+    ]
+}
+
+#[test]
+fn keep_all_wins_over_relaxed_line_breaking() {
+    let keep = (P::WordBreak, keyword("keep-all"));
+    for strictness in ["normal", "loose"] {
+        let rules = [keep.clone(), (P::LineBreakStrictness, keyword(strictness))];
+        assert_eq!(
+            lines_of("サーバー", 25.0, &rules),
+            ["サーバー"],
+            "{strictness}"
+        );
+        assert_eq!(
+            lines_of("あああぁ", 25.0, &rules),
+            ["あああぁ"],
+            "{strictness}"
+        );
+    }
+    let anywhere = [keep, (P::LineBreakStrictness, keyword("anywhere"))];
+    assert_eq!(lines_of("サーバー", 25.0, &anywhere), ["サー", "バー"]);
+}
+
+#[test]
+fn keep_all_keeps_iteration_marks_and_marked_clusters_in_the_word() {
+    let keep = [(P::WordBreak, keyword("keep-all"))];
+    assert_eq!(lines_of("佐々木", 25.0, &keep), ["佐々木"]);
+    assert_eq!(lines_of("か\u{3099}き", 15.0, &keep).len(), 1);
+    assert_eq!(lines_of("葛\u{e0100}飾", 15.0, &keep).len(), 1);
+}
+
+#[test]
+fn relaxed_breaks_keep_brackets_with_their_text() {
+    // No break after the opening bracket.
+    let lines = lines_of("ああ「〜い」", 30.0, &ja("normal"));
+    assert!(lines.iter().all(|line| !line.ends_with('「')), "{lines:?}");
+    // Small kana after a closing bracket may start a line.
+    assert_eq!(
+        lines_of("「え」って", 30.0, &ja("normal")),
+        ["「え」", "って"]
+    );
+}
+
+#[test]
+fn anywhere_keeps_an_emoji_zwj_sequence_whole() {
+    let family = "\u{1F468}\u{200d}\u{1F469}\u{200d}\u{1F467}";
+    let anywhere = [(P::LineBreakStrictness, keyword("anywhere"))];
+    assert_eq!(lines_of(family, 15.0, &anywhere), [family]);
+    assert_eq!(lines_of("ab", 6.0, &anywhere), ["a", "b"]);
+}
+
+#[test]
+fn text_that_does_not_wrap_has_no_soft_hyphen_or_tailored_breaks() {
+    for (value, strictness) in [("aaaa\u{ad}bbbb", "auto"), ("aaaabbbb", "anywhere")] {
+        let mut span = element("span", "span", vec![text("t", value)]);
+        span.style.extend([
+            declaration(P::WhiteSpace, keyword("nowrap")),
+            declaration(P::LineBreakStrictness, keyword(strictness)),
+        ]);
+        let mut root = sized_text_root("root", "cc ", 40.0);
+        root.children.push(sm::Node::Element(span));
+        let tree = layout_test_tree(root);
+        let lines: Vec<_> = box_by_id(&tree, "root")
+            .text_lines
+            .iter()
+            .map(|line| (line.line, line.text.clone()))
+            .collect();
+        let last = lines.iter().map(|(line, _)| *line).max();
+        assert_eq!(last, Some(1), "{lines:?}");
+        let second: String = lines
+            .iter()
+            .filter(|(line, _)| *line == 1)
+            .map(|(_, text)| text.as_str())
+            .collect();
+        assert_eq!(second, "aaaabbbb", "{lines:?}");
+    }
+}

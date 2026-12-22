@@ -7007,7 +7007,9 @@ fn inline_content_for_parts(
                         None => content,
                     };
                     let rules = text_rules::TextRules::of(inherited, env);
-                    let soft_hyphen = text_rules::soft_hyphen(inherited);
+                    // No soft wrap opportunity exists inside text that does not wrap.
+                    let soft_hyphen = text_rules::soft_hyphen(inherited)
+                        .filter(|_| !matches!(style.white_space.as_str(), "nowrap" | "pre"));
                     let break_all = keyword(&inherited.values, sm::StyleProperty::WordBreak)
                         == Some("break-all")
                         && !matches!(style.white_space.as_str(), "nowrap" | "pre");
@@ -7582,8 +7584,26 @@ fn inline_content_for_parts(
         byte_offset += part.ch.len_utf8();
     }
     byte_positions.push((byte_offset, normalized.len()));
+    // CSS Text 3 §5.2: under `line-break: normal` and `loose` the conditional Japanese
+    // starters (class CJ) are line-breaking class ID, so the table sees an ideograph of the
+    // same UTF-8 length in their place and applies its full context.
+    let table_text: String = normalized
+        .iter()
+        .filter(|part| part.edge.is_none())
+        .map(|part| text_rules::table_char(part.ch, part.rules))
+        .collect();
+    // Typographic character units, for `line-break: anywhere`.
+    let grapheme_starts: std::collections::BTreeSet<usize> = normalized_text
+        .grapheme_indices(true)
+        .filter_map(|(offset, _)| {
+            byte_positions
+                .iter()
+                .find(|(position, _)| *position == offset)
+                .map(|(_, index)| *index)
+        })
+        .collect();
     let mut break_before = std::collections::BTreeSet::new();
-    for (offset, _break_type) in unicode_linebreak::linebreaks(&normalized_text) {
+    for (offset, _break_type) in unicode_linebreak::linebreaks(&table_text) {
         if offset == 0 || offset == byte_offset {
             continue;
         }
@@ -7986,14 +8006,25 @@ fn inline_content_for_parts(
                 && word
                     .last()
                     .is_some_and(|prev| prev.break_all && prev.ch.is_ascii_alphanumeric());
-            // CSS Text 3 §5.2: `line-break` opens breaks that the default rules forbid.
-            let tailored = word
-                .last()
-                .is_some_and(|prev| text_rules::tailored_break(prev.ch, part.ch, part.rules));
-            let kept = word
-                .last()
-                .is_some_and(|prev| text_rules::kept_together(prev.ch, part.ch, part.rules));
-            if (break_all || tailored || break_before.contains(&index) && !kept) && !word.is_empty()
+            // CSS Text 3 §5.2: `line-break` opens breaks that the default rules forbid, but
+            // none inside text that does not wrap.
+            let anywhere = part.rules.strictness == text_rules::Strictness::Anywhere;
+            let tailored = word.last().is_some_and(|prev| {
+                let unwrapped =
+                    |ch: &InlineChar| matches!(ch.style.white_space.as_str(), "nowrap" | "pre");
+                !(unwrapped(prev) && unwrapped(&part))
+                    && if anywhere {
+                        grapheme_starts.contains(&index)
+                    } else {
+                        text_rules::tailored_break(prev.ch, part.ch, part.rules)
+                    }
+            });
+            // `word-break: keep-all` keeps letters together; only `anywhere` overrides it.
+            let kept = text_rules::cluster_base(word.iter().map(|prev| prev.ch))
+                .is_some_and(|base| text_rules::kept_together(base, part.ch, part.rules))
+                && !anywhere;
+            if (break_all || (tailored || break_before.contains(&index)) && !kept)
+                && !word.is_empty()
             {
                 let same_atomic_item = part
                     .item
