@@ -50,7 +50,7 @@ pub(crate) fn raster_image(
     );
 }
 
-pub(super) fn sampled_image(
+fn sampled_image(
     window: &mut Window,
     (bounds, image_bounds, corners): (Bounds<Pixels>, Bounds<Pixels>, Corners<Pixels>),
     image: Arc<RenderImage>,
@@ -95,7 +95,7 @@ pub(crate) fn tile(window: &mut Window, bounds: Bounds<Pixels>, tile: Arc<Render
 /// texels with the empty space around the sprite, while a browser extends them or takes
 /// those of the next tile. The image then gets a frame of these texels that the drawn part
 /// leaves out.
-pub(super) fn flat_image(
+fn flat_image(
     window: &mut Window,
     bounds: Bounds<Pixels>,
     image_bounds: Bounds<Pixels>,
@@ -142,7 +142,7 @@ pub(super) fn flat_image(
     }
 }
 
-pub(super) type Framed = HashMap<(usize, bool), (Arc<RenderImage>, Arc<RenderImage>)>;
+type Framed = HashMap<(usize, bool), (Arc<RenderImage>, Arc<RenderImage>)>;
 
 thread_local! {
     /// Images with a frame, by source image and whether they repeat. Each entry keeps its
@@ -150,13 +150,13 @@ thread_local! {
     static FRAMED: RefCell<Framed> = RefCell::default();
 }
 
-pub(super) const FRAMED_IMAGES: usize = 128;
+const FRAMED_IMAGES: usize = 128;
 
 /// The most source pixels an image may have to get a frame. The outer texels of a larger
 /// one are hardly wider than a pixel.
-pub(super) const FRAMED_PIXELS: i64 = 1024 * 1024;
+const FRAMED_PIXELS: i64 = 1024 * 1024;
 
-pub(super) fn framed(
+fn framed(
     image: &Arc<RenderImage>,
     repeats: bool,
     window: &mut Window,
@@ -202,11 +202,7 @@ pub(super) fn framed(
 
 /// The pixels of an image with one more texel on each side: the edge texel again, or the
 /// one at the opposite edge when the image repeats.
-pub(super) fn with_frame(
-    pixels: &[u8],
-    (columns, rows): (usize, usize),
-    repeats: bool,
-) -> Option<Vec<u8>> {
+fn with_frame(pixels: &[u8], (columns, rows): (usize, usize), repeats: bool) -> Option<Vec<u8>> {
     let source = |at: usize, count: usize| match (at, repeats) {
         (0, true) => count - 1,
         (at, true) if at > count => 0,
@@ -293,7 +289,7 @@ impl Key {
 }
 
 #[derive(Default)]
-pub(super) struct Cache {
+struct Cache {
     tick: u64,
     pixels: usize,
     /// Each entry keeps its source image alive, so a key naming a source by address can
@@ -304,17 +300,17 @@ pub(super) struct Cache {
 /// The rasters of a layer and their device pixels, from the corner of its extent.
 pub(super) type Warped = Vec<(Arc<RenderImage>, Extent)>;
 
-pub(super) struct Entry {
+struct Entry {
     tick: u64,
     pixels: usize,
     _source: Option<Arc<RenderImage>>,
     warped: Warped,
 }
 
-pub(super) const CACHED: usize = 256;
+const CACHED: usize = 256;
 
 /// The most device pixels the cache holds, unless one layer alone needs more.
-pub(super) const CACHED_PIXELS: usize = 2 * warp_raster::MAX_PIXELS;
+const CACHED_PIXELS: usize = 2 * warp_raster::MAX_PIXELS;
 
 impl Cache {
     fn get(&mut self, key: &Key) -> Option<Warped> {
