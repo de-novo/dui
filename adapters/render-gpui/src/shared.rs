@@ -93,6 +93,7 @@ pub(crate) use text_font::installed_fonts;
 mod scroll_indicators;
 mod shadow_edges;
 mod text_font;
+mod text_selection;
 mod vertical_metrics;
 
 pub(crate) mod vector_values;
@@ -805,6 +806,8 @@ pub struct SharedLayout {
     units: Rc<LengthUnitsById>,
     /// The text boxes of each element's drawing, broken into lines.
     drawing_text: Rc<DrawingTextLayouts>,
+    /// Where the selected text is highlighted.
+    selection: Rc<dui_layout::TextSelectionBoxes>,
 }
 
 impl SharedLayout {
@@ -819,6 +822,7 @@ impl SharedLayout {
         )?;
         first_line::locate(&mut context, &self.tree.root);
         native_paint::follow_containers(&self.tree.root, &mut context);
+        text_selection::prepare(&mut context, model, env, self.selection.clone());
         Some(context)
     }
 }
@@ -881,7 +885,9 @@ pub fn layout_shared(
         .find(|entry| entry.id == tree.component)
         .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
         .unwrap_or_default();
+    let selection = dui_layout::text_selection_boxes(&source, &input, &tree, &mut measurer);
     Ok(SharedLayout {
+        selection: Rc::new(selection),
         tree,
         units: Rc::new(units),
         drawing_text: Rc::new(drawing_text),
@@ -1063,6 +1069,8 @@ pub struct SharedPaintContext {
     /// A hash of each node's style, opacity and image, made once for the cache keys of
     /// the CPU groups (see `group::describe`).
     style_keys: Rc<RefCell<BTreeMap<String, u64>>>,
+    /// The highlights of the selected text and their `::selection` styles.
+    selection: text_selection::Selection,
 }
 
 // Most boxes only need the tag for painting and the location for inspection.
@@ -2082,7 +2090,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
                 .is_some_and(|s| matches!(s, "none" | "auto") || line_style::draws(s))
         }
         "caretColor" | "caretShape" | "caretWidth" | "caretHeight" | "caretCornerRadius" => true,
-        // No text is selected in the picture of a page.
+        // Layout places the highlight of the selected text by these ([`text_selection`]).
         "selectionHighlightHeight" | "selectionHighlightWidth" => true,
         "tickMarks" | "tickMarkSide" => true,
         "boxShadow" => box_shadow::paints(values),
@@ -3334,13 +3342,35 @@ struct TextInk<'b> {
     color: Option<u32>,
     /// The clipped backgrounds of the elements around the text.
     backgrounds: &'b [crate::glyph_paint::TextBackground],
+    /// The `::selection` style of selected text and the parts painted.
+    pass: TextPass<'b>,
+}
+
+/// One pass over a line of text ([`text_selection`]).
+#[derive(Clone, Copy, Default)]
+struct TextPass<'b> {
+    /// The `::selection` style of selected text.
+    selected: Option<&'b Values>,
+    parts: TextParts,
+}
+
+/// The parts of a line of text a pass paints.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum TextParts {
+    #[default]
+    All,
+    /// The shadows alone.
+    Shadows,
+    /// All but the shadows.
+    Body,
 }
 
 impl<'b> TextInk<'b> {
-    fn of(backgrounds: &'b [crate::glyph_paint::TextBackground]) -> Self {
+    fn of(backgrounds: &'b [crate::glyph_paint::TextBackground], pass: TextPass<'b>) -> Self {
         Self {
-            color: None,
+            color: pass.selected.and_then(|style| color_value(style, "color")),
             backgrounds,
+            pass,
         }
     }
 }
@@ -3352,6 +3382,7 @@ impl SharedPainter<'_> {
         &self,
         node: &BoxNode,
         fragment: &dui_layout::TextLineFragment,
+        pass: TextPass<'_>,
         opacity: f32,
         window: &mut Window,
         cx: &mut App,
@@ -3399,7 +3430,7 @@ impl SharedPainter<'_> {
                 self.paint_text(
                     node,
                     fragment,
-                    TextInk::of(&backgrounds),
+                    TextInk::of(&backgrounds, pass),
                     opacity,
                     window,
                     cx,
@@ -3408,7 +3439,7 @@ impl SharedPainter<'_> {
             None => self.paint_text(
                 node,
                 fragment,
-                TextInk::of(&backgrounds),
+                TextInk::of(&backgrounds, pass),
                 opacity,
                 window,
                 cx,
@@ -3444,6 +3475,7 @@ impl SharedPainter<'_> {
         let TextInk {
             color: own_color,
             backgrounds,
+            pass,
         } = ink;
         let context = self.context;
         let text = shown_text(fragment);
@@ -3547,6 +3579,14 @@ impl SharedPainter<'_> {
             own = crate::decoration::propagate(&[], owner_id, owner, false);
             &own
         };
+        let in_selection;
+        let (boxes, owner) = match pass.selected {
+            Some(style) => {
+                in_selection = text_selection::as_selected(boxes, (owner_id, owner), style, color);
+                (in_selection.0.as_slice(), &in_selection.1)
+            }
+            None => (boxes, owner),
+        };
         let device = window.scale_factor();
         let width = if solid.len() < text.len() {
             f32::from(line.x_for_index(solid.len()))
@@ -3604,16 +3644,21 @@ impl SharedPainter<'_> {
         {
             crate::raster::report("filter", crate::effects::EMOJI_REASON);
         }
-        self.shadows(
-            (owner_id, owner),
-            color,
-            opacity,
-            lines
-                .iter()
-                .flat_map(crate::decoration::Lines::marks)
-                .collect(),
-        )
-        .paint(&line, origin, window, cx);
+        if pass.parts != TextParts::Body {
+            self.shadows(
+                (owner_id, owner),
+                color,
+                opacity,
+                lines
+                    .iter()
+                    .flat_map(crate::decoration::Lines::marks)
+                    .collect(),
+            )
+            .paint(&line, origin, window, cx);
+        }
+        if pass.parts == TextParts::Shadows {
+            return;
+        }
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
@@ -4977,7 +5022,7 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        for fragment in &container.text_lines {
+        for (index, fragment) in container.text_lines.iter().enumerate() {
             if control_text::is_stand_in(fragment) {
                 continue;
             }
@@ -4994,7 +5039,7 @@ impl<'a> SharedPainter<'a> {
                 .as_deref()
                 == raised
             {
-                self.paint_fragment(container, fragment, opacity, window, cx);
+                self.paint_selectable_fragment(container, (index, fragment), opacity, window, cx);
             }
         }
     }
@@ -5033,7 +5078,7 @@ impl<'a> SharedPainter<'a> {
                 baseline: anchor.baseline,
                 style: anchor.style.clone(),
             };
-            self.paint_fragment(node, &fragment, opacity, window, cx);
+            self.paint_fragment(node, &fragment, TextPass::default(), opacity, window, cx);
         }
         self.paint_broken_image(node, opacity, window);
         let values = self.values(node);

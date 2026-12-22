@@ -48,6 +48,7 @@ mod tab_stops;
 mod table;
 mod text_fit;
 mod text_rules;
+mod text_selection;
 mod tightening;
 mod truncation;
 mod units;
@@ -58,6 +59,7 @@ pub use html_boxes::{broken_image_id, control_text_id, fieldset_content_id};
 pub use orthogonal::GlyphTurn;
 pub(crate) use ruby::Role as RubyRole;
 pub use text_rules::mask_text;
+pub use text_selection::{SelectionBox, TextSelectionBoxes, text_selection_boxes};
 pub use units::{LengthUnits, LengthUnitsById};
 
 use crate::containing_block::PositionedContainer;
@@ -18513,6 +18515,7 @@ mod tests {
     mod tab_stops_layout;
     mod table_layout;
     mod text_rules_layout;
+    mod text_selection_layout;
     mod transform_layout;
     mod units_layout;
     mod values_layout;

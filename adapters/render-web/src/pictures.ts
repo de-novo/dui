@@ -119,7 +119,13 @@ function number(node: SceneNode, id: string): void {
 }
 
 /** One model. The page is 240x160 with 20px text, so that every scene fits. */
-function picture(property: string, name: string, children: SceneNode[], root: Style = {}): void {
+function picture(
+  property: string,
+  name: string,
+  children: SceneNode[],
+  root: Style = {},
+  state: Json = {},
+): void {
   const scene = div(
     {
       width: "240px",
@@ -135,8 +141,28 @@ function picture(property: string, name: string, children: SceneNode[], root: St
   number(scene, "root");
   const file = `style.${property}--${name.replaceAll(" ", "-").replaceAll('"', "")}.json`;
   if (files.has(file)) throw new Error(`two pictures are called ${file}`);
-  files.set(file, `${JSON.stringify(baseModel(scene), null, 1)}\n`);
+  files.set(file, `${JSON.stringify({ ...baseModel(scene), ...state }, null, 1)}\n`);
 }
+
+/** `node` with a `::selection` style: declarations whose condition is the highlight. */
+function selectionStyle(node: SceneNode, style: Style): SceneNode {
+  for (const property of Object.keys(style))
+    if (!known.has(property)) throw new Error(`the model has no property ${property}`);
+  node.style = [
+    ...(node.style ?? []),
+    ...Object.entries(style).map(([property, input]) => ({
+      property,
+      value: value(input),
+      when: { highlight: "selection" },
+    })),
+  ];
+  return node;
+}
+
+/** The selected-text state from byte `start` of text node `from` to byte `end` of `to`. */
+const selecting = (from: string, start: number, to: string, end: number): Json => ({
+  textSelection: { start: { node: from, offset: start }, end: { node: to, offset: end } },
+});
 
 /** The same scene once for each value, and once with the last value coming from the parent. */
 function pictures(
@@ -2748,6 +2774,67 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         "Ag Moon",
       ),
     ]);
+  // Selected text, as Chrome 161 draws a DOM `Range` over it: the line box high, as wide as
+  // the selected advances and a space a wrap collapsed, the default highlight without a
+  // `::selection` style.
+  const paragraph = (style: Style = {}) =>
+    div({ width: "120px", lineHeight: "40px", marginTop: "10px", marginStart: "10px", ...style }, "Hello world here and");
+  picture("textSelection", "default", [paragraph()], {}, selecting("root.0/text", 3, "root.0/text", 14));
+  picture(
+    "textSelection",
+    "colors",
+    [selectionStyle(paragraph(), { background: "#ff0000", color: "#ffffff" })],
+    {},
+    selecting("root.0/text", 3, "root.0/text", 14),
+  );
+  // A `::selection` with only a colour leaves the highlight transparent.
+  picture(
+    "textSelection",
+    "color-only",
+    [selectionStyle(paragraph(), { color: "#ff0000" })],
+    {},
+    selecting("root.0/text", 0, "root.0/text", 20),
+  );
+  // From one text node into the text of a child, which takes the parent's highlight with
+  // its own colour over it, and a selection that starts inside a two-byte character.
+  picture(
+    "textSelection",
+    "across-nodes",
+    [
+      selectionStyle(
+        div({ marginTop: "10px", marginStart: "10px", lineHeight: "30px" }, [
+          run("Grüße "),
+          selectionStyle(span({ color: "#008800" }, "über"), { color: "#ffff00" }),
+          run(" Welt"),
+        ]),
+        { background: "#2040c0", color: "#ffffff" },
+      ),
+    ],
+    {},
+    selecting("root.0.0/text", 3, "root.0.2/text", 3),
+  );
+  // The decorations and the shadow of selected text (CSS Pseudo 4 §4.2, §4.3): those of the
+  // `::selection` style, the text's own decorations in the highlight's colour, and no shadow
+  // of the text's own.
+  const shadow = (x: number, color: string): Json => ({
+    kind: "textShadows",
+    layers: [{ x: px(x), y: px(x), blur: px(0), color }],
+  });
+  const word = (style: Style = {}) =>
+    div({ marginTop: "10px", marginStart: "10px", lineHeight: "40px", ...style }, "Hello world here");
+  const middle = selecting("root.0/text", 6, "root.0/text", 11);
+  for (const [name, own, highlight] of [
+    ["decoration", {}, { textDecorationLine: "underline", textDecorationColor: "#ff0000" }],
+    ["shadow", {}, { textShadow: shadow(3, "#0000ff") }],
+    ["own-shadow", { textShadow: shadow(3, "#00aa00") }, { background: "#ffff00" }],
+    ["own-shadow-default", { textShadow: shadow(3, "#00aa00") }, {}],
+    [
+      "own-decoration",
+      { textDecorationLine: "underline", textDecorationColor: "#ff0000" },
+      { color: "#ffffff", background: "#000000" },
+    ],
+  ] as [string, Style, Style][])
+    picture("textSelection", name, [selectionStyle(word(own), highlight)], {}, middle);
   // A baseline that `scale(2.5)` puts exactly halfway between two device rows.
   picture("transform", "scale-half-row", [
     div(
