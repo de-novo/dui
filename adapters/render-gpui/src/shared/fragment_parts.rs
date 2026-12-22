@@ -43,6 +43,7 @@ fn part(node: &BoxNode, index: usize, axis: Axis, clone: bool) -> (BoxNode, Rect
         children: Vec::new(),
         text_lines: Vec::new(),
         block_fragments: Vec::new(),
+        edge_fade: None,
         ..node.clone()
     };
     let rects = fragments(node, axis);

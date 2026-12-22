@@ -23,10 +23,10 @@ pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
-    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, GlyphTurn, IndicatorRect,
-    InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, LengthUnits,
-    LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts, ScrollIndicator, ScrollIndicators,
-    ScrollPosition, Size2, TextLineFragment, default_display, layout_model,
+    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeFade, EdgeSizes, GlyphTurn,
+    IndicatorRect, InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer,
+    LengthUnits, LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts, ScrollIndicator,
+    ScrollIndicators, ScrollPosition, Size2, TextLineFragment, default_display, layout_model,
     layout_model_with_facts, layout_model_with_inline_containment, layout_model_with_units,
     mask_text, resolved_text_style, scrolled,
 };

@@ -50,6 +50,7 @@ mod control_value;
 mod corner_shape;
 mod draw_composite;
 pub(crate) mod drawing;
+pub(crate) mod edge_fade;
 mod elevation;
 mod first_line;
 pub(crate) mod font_values;

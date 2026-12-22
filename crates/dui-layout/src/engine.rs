@@ -53,7 +53,9 @@ use crate::style::{
     value_length_px,
 };
 use dui_core::source_model as sm;
-pub use scroll::{IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled};
+pub use scroll::{
+    EdgeFade, IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled,
+};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -221,6 +223,10 @@ pub struct BoxNode {
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
+    /// How far the content of this scroll container fades toward its edges
+    /// (`scrollEdgeEffect`), at its initial scroll position.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_fade: Option<EdgeFade>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
     /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
     /// another child.
@@ -12013,6 +12019,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
+            edge_fade: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -12138,6 +12145,7 @@ fn absolute_box(
         decoration_area: None,
         image_view_box: record.image_view_box,
         block_fragments: Vec::new(),
+        edge_fade: None,
         contains_positioned: record.contains,
         scroll_offset: None,
         scroll_shift: None,
@@ -12317,6 +12325,7 @@ fn absolute_box(
                         decoration_area: None,
                         image_view_box: item.image_view_box,
                         block_fragments: Vec::new(),
+                        edge_fade: None,
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
@@ -18459,6 +18468,7 @@ mod tests {
     mod clone_edges_layout;
     mod containment_layout;
     mod edge_constraint_layout;
+    mod edge_fade_layout;
     mod first_letter_layout;
     mod fitting_alternative_layout;
     mod float_shape_layout;

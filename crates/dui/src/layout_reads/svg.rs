@@ -1969,6 +1969,7 @@ mod tests {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
+            edge_fade: None,
             contains_positioned: Default::default(),
             scroll_offset: None,
             scroll_shift: None,

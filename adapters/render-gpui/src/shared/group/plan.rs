@@ -66,6 +66,9 @@ pub(in crate::shared) fn own_effect(
     if reflection(values).is_some() {
         return Some("reflection");
     }
+    if node.edge_fade.is_some() {
+        return Some("scrollEdgeEffect");
+    }
     if effects::background_only(values, has_content(painter, node)) {
         // A box that paints only its background is drawn by `effects::paint_background`.
         return None;
