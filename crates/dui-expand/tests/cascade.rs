@@ -7560,6 +7560,109 @@ fn built_css_rule(id: &str, order: u32, css_property: &str, text: &str) -> Value
     rule
 }
 
+fn composed_mask(rules: Vec<Value>) -> sm::StyleValue {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("maskLayers", "mask-image")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    target(&expanded.model)
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::MaskLayers)
+        .map(|declaration| declaration.value.clone())
+        .expect("maskLayers")
+}
+
+#[test]
+fn mask_geometry_survives_custom_property_substitution() {
+    let once = sm::FillRepeat {
+        x: sm::FillRepeatMode::NoRepeat,
+        y: sm::FillRepeatMode::NoRepeat,
+    };
+    let twenty = sm::FillSize::Explicit {
+        width: Some(sm::Length {
+            value: 20.0,
+            unit: sm::LengthUnit::Px,
+        }),
+        height: None,
+    };
+    // A substituted shorthand keeps its repeat, position and size.
+    let value = composed_mask(vec![
+        built_css_rule("r1", 1, "--icon", "url(a.svg)"),
+        built_css_rule("r2", 2, "mask", "var(--icon) no-repeat center / 20px"),
+    ]);
+    let sm::StyleValue::FillLayers { layers } = &value else {
+        panic!("{value:#?}")
+    };
+    assert_eq!(layers[0].repeat, Some(once), "{layers:#?}");
+    assert_eq!(layers[0].size, Some(twenty.clone()), "{layers:#?}");
+    // A substituted longhand applies like a declared one.
+    let value = composed_mask(vec![
+        built_css_rule("r1", 1, "--s", "20px"),
+        built_css_rule("r2", 2, "mask-image", "url(a.svg)"),
+        built_css_rule("r3", 3, "mask-size", "var(--s)"),
+    ]);
+    let sm::StyleValue::FillLayers { layers } = &value else {
+        panic!("{value:#?}")
+    };
+    assert_eq!(layers[0].size, Some(twenty), "{layers:#?}");
+}
+
+#[test]
+fn animated_mask_geometry_leaves_the_composed_mask_unproven() {
+    let animation = rule(
+        "r3",
+        "test",
+        json!({"compounds":[class(&["card"])]}),
+        ([0, 1, 0], None, 3, false),
+        "animation",
+        vec![
+            json!({"cssProperty":"animation","value":{"kind":"unresolved","text":"s 2s infinite","reason":"Cannot determine style value locally from built CSS"}}),
+        ],
+        json!(null),
+    );
+    for animated in ["mask-position", "mask"] {
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("maskLayers", "mask-image")],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let source = model_with_keyframes(
+            root,
+            vec![
+                built_css_rule(
+                    "r1",
+                    1,
+                    "mask-image",
+                    "linear-gradient(90deg,#000,transparent)",
+                ),
+                built_css_rule("r2", 2, "mask-size", "300% 100%"),
+                animation.clone(),
+            ],
+            vec![],
+            vec![keyframes("s", &[animated])],
+        );
+        let expanded = expand(&source, Some(800.0));
+        let value = target(&expanded.model)
+            .style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::MaskLayers)
+            .map(|declaration| declaration.value.clone());
+        assert!(
+            matches!(&value, Some(sm::StyleValue::Unresolved { reason, .. }) if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+            "{animated}: {value:#?}"
+        );
+    }
+}
+
 #[test]
 fn mask_longhands_compose_with_the_shorthand_in_one_cascade() {
     let shorthand = built_css_rule("r1", 1, "mask", "url(icon.svg) center / contain no-repeat");

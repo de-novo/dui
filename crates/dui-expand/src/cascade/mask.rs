@@ -13,6 +13,74 @@ use super::{
 };
 use dui_css::mask::Geometry;
 
+/// The one mask longhand a decision is about.
+fn target(css_properties: &std::collections::BTreeSet<String>) -> Option<&str> {
+    if css_properties.contains("mask-image") {
+        return Some("mask-image");
+    }
+    let mut names = css_properties.iter();
+    let only = names.next()?;
+    names.next().is_none().then_some(only.as_str())
+}
+
+/// A mask longhand after `var()` substitution. Geometry longhands keep their text, which
+/// `compose_decision` reads once the layer count is known; a substituted `mask` shorthand
+/// is split into its longhands first. `None` leaves the value to the general path.
+pub(super) fn substituted(
+    declaration_css_property: &str,
+    text: &str,
+    css_properties: &std::collections::BTreeSet<String>,
+) -> Option<sm::StyleValue> {
+    let target = target(css_properties)?;
+    if !dui_css::mask::LONGHANDS.contains(&target) {
+        return None;
+    }
+    let unresolved = |text: String, reason: &str| sm::StyleValue::Unresolved {
+        text,
+        reason: reason.to_owned(),
+        refinement: None,
+    };
+    let longhand = if declaration_css_property == "mask" {
+        let Some(longhands) = dui_css::mask::shorthand_longhands(text) else {
+            return Some(unresolved(
+                text.to_owned(),
+                "the mask shorthand after custom-property substitution is outside the modeled grammar",
+            ));
+        };
+        longhands
+            .into_iter()
+            .find(|(name, _)| *name == target)
+            .map(|(_, value)| value)?
+    } else if declaration_css_property == target {
+        text.to_owned()
+    } else {
+        return None;
+    };
+    if target == "mask-image" {
+        return Some(match dui_css::mask::parse_images(&longhand) {
+            Some(layers) => sm::StyleValue::FillLayers { layers },
+            None => unresolved(longhand, "mask-image value is outside the modeled grammar"),
+        });
+    }
+    Some(unresolved(
+        longhand,
+        "mask geometry is applied once the mask layers are known",
+    ))
+}
+
+/// A mask geometry longhand whose substitution failed computes to its initial value
+/// (CSS Variables 1 §3.1). The image list keeps the general handling.
+pub(super) fn invalid_substitution(
+    css_properties: &std::collections::BTreeSet<String>,
+) -> Option<sm::StyleValue> {
+    let target = target(css_properties)?;
+    (target != "mask-image" && dui_css::mask::LONGHANDS.contains(&target)).then(|| {
+        sm::StyleValue::Keyword {
+            value: "initial".to_owned(),
+        }
+    })
+}
+
 fn longhand_decision(
     geometry: Geometry,
     table: &sm::BuiltCssCascade,

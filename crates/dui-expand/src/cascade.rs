@@ -9293,7 +9293,18 @@ fn resolve_custom_properties(
         0,
     );
     match substitution {
-        Substitution::Invalid => Decision::Absent,
+        Substitution::Invalid => match (property == sm::StyleProperty::MaskLayers)
+            .then(|| mask::invalid_substitution(css_properties))
+            .flatten()
+        {
+            Some(value) => Decision::Winner {
+                value,
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            None => Decision::Absent,
+        },
         Substitution::Unknown => Decision::Winner {
             value,
             from,
@@ -9307,6 +9318,17 @@ fn resolve_custom_properties(
             // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
             // remove a trailing flag before substitution-time parsing.
             let text = declaration_value_without_importance(&text).to_owned();
+            if property == sm::StyleProperty::MaskLayers
+                && let Some(value) =
+                    mask::substituted(&declaration_css_property, &text, css_properties)
+            {
+                return Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
             if declaration_css_property == "background-size" {
                 return Decision::Winner {
                     value: sm::StyleValue::Unresolved {
@@ -13656,16 +13678,26 @@ fn decide_declaration_uncached(
     } else {
         decision
     };
-    let decision = if matches!(decision, Decision::Winner { .. })
-        && css_animation_may_override(
+    // Every mask longhand shapes the composed mask layers, not only `mask-image`.
+    let animated = |css_property: &str| {
+        css_animation_may_override(
             table,
             tree,
             element,
             viewport,
             color_scheme,
             settled_execution,
-            &reference.css_property,
-        ) {
+            css_property,
+        )
+    };
+    let decision = if matches!(decision, Decision::Winner { .. })
+        && (animated(&reference.css_property)
+            || (property == sm::StyleProperty::MaskLayers
+                && dui_css::mask::LONGHANDS
+                    .iter()
+                    .chain(&["mask"])
+                    .any(|css_property| animated(css_property))))
+    {
         animation_uncertainty_decision()
     } else {
         decision
