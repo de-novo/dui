@@ -1,7 +1,9 @@
 //! Extracts the model of a set of documents, given as entries or as a directory.
 
 use super::{
-    cascade::{OrderedCssInput, SharedCascade, build_shared_cascade, ordered_css_inputs},
+    cascade::{
+        OrderedCssInput, SharedCascade, StylesheetInputs, build_shared_cascade, ordered_css_inputs,
+    },
     declared,
     directory::{self, DirectoryScope},
     document::extract_document,
@@ -286,7 +288,11 @@ impl Documents {
                 remote_records: BTreeMap::new(),
             };
         }
-        let (ordered_css, remote_css, remote_records) = ordered_css_inputs(
+        let StylesheetInputs {
+            ordered: ordered_css,
+            remotes: remote_css,
+            records: remote_records,
+        } = ordered_css_inputs(
             &self.doms,
             &self.paths,
             &self.site_prefix,

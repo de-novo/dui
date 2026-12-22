@@ -574,15 +574,7 @@ fn unproven_page(evidence: Option<m::FontFaceScreenEvidence>) -> m::FontFaceScre
 
 fn is_sheet(node: &super::dom::DomNode) -> bool {
     node.tag.as_deref() == Some("style")
-        || node.tag.as_deref() == Some("link")
-            && node
-                .attrs
-                .get("rel")
-                .and_then(|v| v.as_str())
-                .is_some_and(|s| {
-                    s.split_ascii_whitespace()
-                        .any(|v| v.eq_ignore_ascii_case("stylesheet"))
-                })
+        || node.tag.as_deref() == Some("link") && node.links_stylesheet()
 }
 
 fn uncertain_owner(node: &super::dom::DomNode) -> Option<String> {

@@ -302,11 +302,7 @@ impl DocumentEvidence<'_> {
         let attribute = |name| node.attrs.get(name).and_then(Value::as_str);
         match node.tag.as_deref() {
             Some("link") => {
-                if !attribute("rel")
-                    .unwrap_or_default()
-                    .split_ascii_whitespace()
-                    .any(|part| part.eq_ignore_ascii_case("stylesheet"))
-                {
+                if !node.links_stylesheet() {
                     return;
                 }
                 self.observed.insert(m::StyleEvidenceKind::StylesheetLink);
