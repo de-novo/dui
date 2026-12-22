@@ -3530,7 +3530,9 @@ fn svg_dom_id(node: &Value) -> Option<String> {
 }
 
 /// The nodes an element draws inside itself, in order: its generated `before` box, its
-/// children and its generated `after` box.
+/// children and its generated `after` box, then the `firstLetter` and `firstLine` style
+/// boxes. Layout places the first letter inside the first line; the first line generates
+/// no box. Both inherit from the element.
 fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
     generated("before")
@@ -3542,6 +3544,8 @@ fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
                 .flatten(),
         )
         .chain(generated("after"))
+        .chain(generated("firstLetter"))
+        .chain(generated("firstLine"))
 }
 
 fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
@@ -4511,6 +4515,22 @@ fn collect_report_node(
         Some("element" | "layer")
     ) {
         let computed = compute_style(node, parent_values, tokens, env);
+        // CSS Pseudo-Elements 4 §2.2: the first-line style changes only the first line.
+        // The painter draws its colour there; everything else would change the line
+        // layout, which dui-layout does not do for the first line.
+        if node.get("tag").and_then(Value::as_str)
+            == Some(dui_core::source_model::GENERATED_FIRST_LINE_TAG)
+        {
+            for property in &computed.declared {
+                if property != "color" {
+                    report.push(unsupported(
+                        property,
+                        "dui-layout lays out the first line with the element's own style; only the first-line color is drawn",
+                    ));
+                }
+            }
+            return;
+        }
         for item in computed.issues {
             report.push(item);
         }

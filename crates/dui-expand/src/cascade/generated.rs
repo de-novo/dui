@@ -1,4 +1,6 @@
-//! Generated content: `::before` and `::after` boxes and literal generated text.
+//! Generated content: `::before` and `::after` boxes and literal generated text, and the
+//! `::first-letter` and `::first-line` boxes (CSS Pseudo-Elements 4 §2), which carry only a
+//! style: attaching the boxes wraps the first letter, and readers apply the first-line style.
 //!
 //! While the cascade runs, a generated box is an element node inside its originating
 //! element, so inheritance, `var()`, media and container conditions and every property
@@ -14,7 +16,18 @@ use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 const RULE_SUFFIX: &str = "::generated";
-const TAGS: [&str; 2] = [sm::GENERATED_BEFORE_TAG, sm::GENERATED_AFTER_TAG];
+const TAGS: [&str; 4] = [
+    sm::GENERATED_BEFORE_TAG,
+    sm::GENERATED_AFTER_TAG,
+    sm::GENERATED_FIRST_LETTER_TAG,
+    sm::GENERATED_FIRST_LINE_TAG,
+];
+const NAMES: [&str; 4] = ["before", "after", "first-letter", "first-line"];
+
+/// Whether the slot is a typographic box, which exists without `content`.
+fn typographic(slot: usize) -> bool {
+    slot >= 2
+}
 
 pub(super) fn is_generated(tag: &str) -> bool {
     TAGS.contains(&tag)
@@ -31,6 +44,12 @@ pub(super) fn compound_excluded(compound: &sm::CssSelectorCompound, tag: &str) -
 pub(super) fn subject_tag(rule: &sm::BuiltCssRule) -> Option<&'static str> {
     let subject = rule.selector_ast.compounds.last()?.tag.as_deref()?;
     TAGS.into_iter().find(|tag| *tag == subject)
+}
+
+fn typographic_tag(tag: &str) -> bool {
+    TAGS.iter()
+        .position(|known| *known == tag)
+        .is_some_and(typographic)
 }
 
 pub(super) fn source_childless(element: &sm::Element) -> bool {
@@ -74,7 +93,10 @@ fn declares_content(rule: &sm::BuiltCssRule) -> bool {
 /// table stays untouched.
 pub(super) fn extend_table(table: &mut sm::BuiltCssCascade, root: &sm::Node) -> bool {
     let rules: Vec<_> = table.rules.iter().filter_map(child_box_rule).collect();
-    let generates = rules.iter().any(declares_content) || default_boxes(root);
+    let generates = rules
+        .iter()
+        .any(|rule| declares_content(rule) || subject_tag(rule).is_some_and(typographic_tag))
+        || default_boxes(root);
     if generates {
         table.rules.extend(rules);
     }
@@ -109,7 +131,12 @@ pub(super) fn insert_candidates(
     viewport: Option<Viewport>,
     scheme: Option<sm::ColorScheme>,
 ) -> bool {
-    let mut index = [Index::default(), Index::default()];
+    let mut index = [
+        Index::default(),
+        Index::default(),
+        Index::default(),
+        Index::default(),
+    ];
     for (rule_index, rule) in table.rules.iter().enumerate() {
         let Some(slot) = rule
             .selector_ast
@@ -117,7 +144,7 @@ pub(super) fn insert_candidates(
             .last()
             .and_then(|subject| subject.pseudo_classes.last())
             .and_then(|pseudo| side(&pseudo.name))
-            .filter(|_| declares_content(rule))
+            .filter(|slot| typographic(*slot) || declares_content(rule))
         else {
             continue;
         };
@@ -182,7 +209,7 @@ pub(super) fn insert_candidates(
             && let Some(&element) = tree.by_id.get(&host.id)
             && can_generate(tree.element(element))
         {
-            for slot in [0, 1] {
+            for slot in [0, 1, 2, 3] {
                 if !possible(element, slot) {
                     continue;
                 }
@@ -198,7 +225,7 @@ pub(super) fn insert_candidates(
 
 fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
     sm::Node::Element(sm::Element {
-        id: format!("{}::{}", host.id, ["before", "after"][slot]),
+        id: format!("{}::{}", host.id, NAMES[slot]),
         tag: TAGS[slot].to_owned(),
         role: None,
         role_provenance: None,
@@ -289,6 +316,8 @@ fn resolve_node(
     let mut unproven = Vec::new();
     host.children.retain_mut(|child| {
         let generated = match child {
+            // A typographic box has no content; its style decides later whether it exists.
+            sm::Node::Element(generated) if typographic_tag(&generated.tag) => return true,
             sm::Node::Element(generated) if is_generated(&generated.tag) => generated,
             _ => {
                 resolve_node(child, ctx, counters, rendered);
@@ -551,10 +580,26 @@ pub(crate) fn detach_boxes(node: &mut sm::Node) {
                     generated
                         .unresolved_style
                         .retain(|style| style.css_property.as_deref() != Some("content"));
+                    if typographic_tag(&generated.tag) {
+                        generated.style.retain(|declaration| {
+                            typographic_property(&generated.tag, declaration.property)
+                        });
+                        // A box no rule styles does not exist.
+                        if generated.style.is_empty()
+                            && generated.unresolved_style.is_empty()
+                            && generated.unmodeled_style.is_empty()
+                        {
+                            continue;
+                        }
+                    }
                     if generated.tag == TAGS[0] {
                         &mut boxes.before
-                    } else {
+                    } else if generated.tag == TAGS[1] {
                         &mut boxes.after
+                    } else if generated.tag == TAGS[2] {
+                        &mut boxes.first_letter
+                    } else {
+                        &mut boxes.first_line
                     }
                 }
                 _ => {
@@ -564,7 +609,9 @@ pub(crate) fn detach_boxes(node: &mut sm::Node) {
             };
             *slot = Some(child);
         }
-        host.generated_boxes = Some(Box::new(boxes));
+        if boxes != sm::GeneratedBoxes::default() {
+            host.generated_boxes = Some(Box::new(boxes));
+        }
     }
     for child in node.children_mut() {
         detach_boxes(child);
@@ -619,8 +666,47 @@ fn side(name: &str) -> Option<usize> {
     match name {
         "before" => Some(0),
         "after" => Some(1),
+        "first-letter" => Some(2),
+        "first-line" => Some(3),
         _ => None,
     }
+}
+
+/// The properties that apply to `::first-letter` and `::first-line` (CSS Pseudo-Elements
+/// 4 §2.2 and §2.3): fonts, colour, opacity, backgrounds, text decoration and spacing,
+/// line layout, and for the first letter also its box edges, float and initial letter.
+/// Any other winner does not apply and is dropped.
+fn typographic_property(tag: &str, property: sm::StyleProperty) -> bool {
+    use sm::StyleProperty as P;
+    let name = serde_json::to_value(property)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_owned))
+        .unwrap_or_default();
+    let shared = name.starts_with("font")
+        || name.starts_with("textDecoration")
+        || name.starts_with("textUnderline")
+        || name.starts_with("textEmphasis")
+        || name.starts_with("textShadow")
+        || matches!(
+            property,
+            P::Color
+                | P::Opacity
+                | P::Background
+                | P::FillLayers
+                | P::LetterSpacing
+                | P::WordSpacing
+                | P::LineHeight
+                | P::TextTransform
+                | P::VerticalAlign
+        );
+    let letter = tag == sm::GENERATED_FIRST_LETTER_TAG
+        && (name.starts_with("margin")
+            || name.starts_with("padding")
+            || name.starts_with("border")
+            || name.starts_with("corner")
+            || name.starts_with("initialLetter")
+            || matches!(property, P::Float | P::BoxShadow));
+    shared || letter
 }
 
 struct Query<'a> {
@@ -1181,7 +1267,8 @@ pub(super) fn apply(
             continue;
         };
         for pseudo in &subject.pseudo_classes {
-            let Some(slot) = side(&pseudo.name) else {
+            // Typographic boxes have no content.
+            let Some(slot) = side(&pseudo.name).filter(|slot| !typographic(*slot)) else {
                 continue;
             };
             if rule

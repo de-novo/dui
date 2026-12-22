@@ -3139,12 +3139,26 @@ impl<'a> Check<'a> {
                     }
                 }
                 if let Some(boxes) = &element.generated_boxes {
-                    if boxes.before.is_none() && boxes.after.is_none() {
+                    if boxes.before.is_none()
+                        && boxes.after.is_none()
+                        && boxes.first_letter.is_none()
+                        && boxes.first_line.is_none()
+                    {
                         self.error(format!("{pointer}/generatedBoxes"), "missing generated box");
                     }
                     for (side, tag, node) in [
                         ("before", super::GENERATED_BEFORE_TAG, &boxes.before),
                         ("after", super::GENERATED_AFTER_TAG, &boxes.after),
+                        (
+                            "firstLetter",
+                            super::GENERATED_FIRST_LETTER_TAG,
+                            &boxes.first_letter,
+                        ),
+                        (
+                            "firstLine",
+                            super::GENERATED_FIRST_LINE_TAG,
+                            &boxes.first_line,
+                        ),
                     ] {
                         let Some(node) = node else { continue };
                         let path = format!("{pointer}/generatedBoxes/{side}");
@@ -5117,7 +5131,12 @@ impl FeatureScan {
                 if let Some(boxes) = &element.generated_boxes {
                     let path = format!("{pointer}/generatedBoxes");
                     self.mark(ReaderFeature::GeneratedBoxes, &path);
-                    for (side, node) in [("before", &boxes.before), ("after", &boxes.after)] {
+                    for (side, node) in [
+                        ("before", &boxes.before),
+                        ("after", &boxes.after),
+                        ("firstLetter", &boxes.first_letter),
+                        ("firstLine", &boxes.first_line),
+                    ] {
                         if let Some(node) = node {
                             self.node(&format!("{path}/{side}"), node);
                         }
@@ -6442,4 +6461,3 @@ mod acceptance_tests {
         ));
     }
 }
-

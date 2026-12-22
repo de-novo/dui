@@ -1,0 +1,321 @@
+//! The `::first-letter` box (CSS Pseudo-Elements 4 §2.3) as an inline element around the
+//! first letter of an element's first formatted line.
+//!
+//! The letter is the first typographic letter unit, with the punctuation right before and
+//! right after it (§2.3.1). Leading white space stays outside the box. The search walks the
+//! element's content in order, including a `::before` box, through inline and block
+//! descendants, and skips boxes that are out of flow or not displayed. It stops without a
+//! letter at a replaced or atomic inline box, a line break, a text whose value is not a
+//! literal, or a branch or list whose content is not known; there is then no box.
+
+use super::{Element, Expr, Node, StyleProperty, StyleValue, Text};
+
+enum Search {
+    /// Nothing in the walked content yet.
+    Continue,
+    Wrapped,
+    Stop,
+}
+
+/// Wrap the first letter of `host`'s content in `letter`, an element with no children.
+/// Returns whether a letter was found.
+pub(super) fn wrap(host: &mut Element, letter: Element) -> bool {
+    let mut letter = Some(letter);
+    matches!(search(&mut host.children, &mut letter), Search::Wrapped)
+}
+
+fn keyword(element: &Element, property: StyleProperty) -> Option<&str> {
+    element
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == property)
+        .and_then(|declaration| match &declaration.value {
+            StyleValue::Keyword { value } => Some(value.as_str()),
+            _ => None,
+        })
+}
+
+fn search(children: &mut Vec<Node>, letter: &mut Option<Element>) -> Search {
+    let mut index = 0;
+    while index < children.len() {
+        let outcome = match &mut children[index] {
+            Node::Text(text) => match split(text) {
+                Split::Blank => Search::Continue,
+                Split::Unknown => Search::Stop,
+                Split::Letter { lead, unit, rest } => {
+                    let Some(mut letter) = letter.take() else {
+                        return Search::Stop;
+                    };
+                    let template = text.clone();
+                    let piece = |id: String, value: String| {
+                        Node::Text(Text {
+                            id,
+                            parts: vec![Expr::Literal {
+                                value: value.into(),
+                            }],
+                            location: template.location.clone(),
+                        })
+                    };
+                    letter
+                        .children
+                        .push(piece(format!("{}/text", letter.id), unit));
+                    let mut replacement = Vec::new();
+                    if !lead.is_empty() {
+                        replacement.push(piece(format!("{}::lead", template.id), lead));
+                    }
+                    replacement.push(Node::Element(letter));
+                    if !rest.is_empty() {
+                        replacement.push(piece(template.id.clone(), rest));
+                    }
+                    children.splice(index..=index, replacement);
+                    return Search::Wrapped;
+                }
+            },
+            Node::Element(element) => element_search(element, letter),
+            Node::Fragment(fragment) => search(&mut fragment.children, letter),
+            Node::Layer(_)
+            | Node::Instance(_)
+            | Node::List(_)
+            | Node::Branch(_)
+            | Node::RenderFunction(_)
+            | Node::CreateElement(_)
+            | Node::Outlet(_)
+            | Node::Invoke(_)
+            | Node::Placeholder(_) => Search::Stop,
+        };
+        match outcome {
+            Search::Continue => index += 1,
+            Search::Wrapped | Search::Stop => return outcome,
+        }
+    }
+    Search::Continue
+}
+
+fn element_search(element: &mut Element, letter: &mut Option<Element>) -> Search {
+    let tag = element.tag.to_ascii_lowercase();
+    if keyword(element, StyleProperty::Display) == Some("none") {
+        return Search::Continue;
+    }
+    // Out-of-flow boxes are not on the first line.
+    if keyword(element, StyleProperty::Float).is_some_and(|side| side != "none")
+        || matches!(
+            keyword(element, StyleProperty::Position),
+            Some("absolute" | "fixed")
+        )
+    {
+        return Search::Continue;
+    }
+    if matches!(
+        tag.as_str(),
+        "img"
+            | "input"
+            | "button"
+            | "select"
+            | "textarea"
+            | "svg"
+            | "video"
+            | "audio"
+            | "canvas"
+            | "iframe"
+            | "object"
+            | "embed"
+            | "br"
+            | "hr"
+            | "math"
+            | "meter"
+            | "progress"
+            | "table"
+    ) || element.marker.is_some()
+    {
+        return Search::Stop;
+    }
+    // An atomic inline or a flex, grid or table container starts no first line of ours.
+    if keyword(element, StyleProperty::Display).is_some_and(|display| {
+        display.starts_with("inline-")
+            || matches!(display, "flex" | "grid" | "table" | "ruby" | "math")
+    }) {
+        return Search::Stop;
+    }
+    if element.generated_text.is_some() {
+        return Search::Stop;
+    }
+    search(&mut element.children, letter)
+}
+
+enum Split {
+    Blank,
+    Unknown,
+    Letter {
+        lead: String,
+        unit: String,
+        rest: String,
+    },
+}
+
+fn split(text: &Text) -> Split {
+    let mut value = String::new();
+    for part in &text.parts {
+        match part {
+            Expr::Literal {
+                value: serde_json::Value::String(piece),
+            } => value.push_str(piece),
+            _ => return Split::Unknown,
+        }
+    }
+    let start = value.len() - value.trim_start().len();
+    if start == value.len() {
+        return Split::Blank;
+    }
+    let chars: Vec<(usize, char)> = value[start..]
+        .char_indices()
+        .map(|(at, c)| (start + at, c))
+        .collect();
+    let mut at = 0;
+    while at < chars.len() && punctuation(chars[at].1) {
+        at += 1;
+    }
+    // Punctuation with no letter after it in this text is not a first letter here.
+    if at == chars.len() || chars[at].1.is_whitespace() {
+        return Split::Unknown;
+    }
+    at += 1;
+    while at < chars.len() && (mark(chars[at].1) || punctuation(chars[at].1)) {
+        at += 1;
+    }
+    let end = chars.get(at).map_or(value.len(), |(index, _)| *index);
+    Split::Letter {
+        lead: value[..start].to_owned(),
+        unit: value[start..end].to_owned(),
+        rest: value[end..].to_owned(),
+    }
+}
+
+/// Unicode punctuation of the classes CSS Pseudo-Elements 4 §2.3.1 names: open, close,
+/// initial, final and other punctuation (Ps, Pe, Pi, Pf, Po). Dashes (Pd) and connectors
+/// (Pc) are not included. The non-ASCII set covers the common quotation marks, brackets
+/// and stops.
+fn punctuation(c: char) -> bool {
+    matches!(
+        c,
+        '!' | '"'
+            | '#'
+            | '%'
+            | '&'
+            | '\''
+            | '('
+            | ')'
+            | '*'
+            | ','
+            | '.'
+            | '/'
+            | ':'
+            | ';'
+            | '?'
+            | '@'
+            | '['
+            | '\\'
+            | ']'
+            | '{'
+            | '}'
+            | '¡'
+            | '§'
+            | '«'
+            | '¶'
+            | '·'
+            | '»'
+            | '¿'
+            | '‘'
+            | '’'
+            | '‚'
+            | '‛'
+            | '“'
+            | '”'
+            | '„'
+            | '‟'
+            | '‹'
+            | '›'
+            | '…'
+            | '、'
+            | '。'
+            | '〈'
+            | '〉'
+            | '《'
+            | '》'
+            | '「'
+            | '」'
+            | '『'
+            | '』'
+            | '【'
+            | '】'
+            | '（'
+            | '）'
+            | '！'
+            | '？'
+            | '，'
+            | '．'
+            | '：'
+            | '；'
+    )
+}
+
+/// Combining marks and joiners that belong to the letter before them.
+fn mark(c: char) -> bool {
+    matches!(
+        c,
+        '\u{0300}'..='\u{036F}'
+            | '\u{1AB0}'..='\u{1AFF}'
+            | '\u{1DC0}'..='\u{1DFF}'
+            | '\u{20D0}'..='\u{20FF}'
+            | '\u{FE00}'..='\u{FE0F}'
+            | '\u{FE20}'..='\u{FE2F}'
+            | '\u{200D}'
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn text(value: &str) -> Text {
+        Text {
+            id: "t".into(),
+            parts: vec![Expr::Literal {
+                value: value.into(),
+            }],
+            location: super::super::Location {
+                file: "a.tsx".into(),
+                line: 1,
+                column: 1,
+                start: 0,
+                end: 0,
+            },
+        }
+    }
+
+    fn parts(value: &str) -> Option<(String, String, String)> {
+        match split(&text(value)) {
+            Split::Letter { lead, unit, rest } => Some((lead, unit, rest)),
+            Split::Blank | Split::Unknown => None,
+        }
+    }
+
+    #[test]
+    fn the_letter_takes_the_punctuation_around_it_but_not_leading_space() {
+        assert_eq!(parts("Hello"), Some(("".into(), "H".into(), "ello".into())));
+        assert_eq!(
+            parts("  \"(Hello)\" world"),
+            Some(("  ".into(), "\"(H".into(), "ello)\" world".into()))
+        );
+        assert_eq!(
+            parts("H. world"),
+            Some(("".into(), "H.".into(), " world".into()))
+        );
+        assert_eq!(
+            parts("e\u{0301}tude"),
+            Some(("".into(), "e\u{0301}".into(), "tude".into()))
+        );
+        assert!(matches!(split(&text("   ")), Split::Blank));
+        assert!(matches!(split(&text("\"\" x")), Split::Unknown));
+    }
+}

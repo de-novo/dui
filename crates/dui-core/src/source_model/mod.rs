@@ -11,6 +11,7 @@
 //! placeholders (`opaque` expressions, `unknown` types, `placeholder` nodes, unresolved
 //! styles); the model never invents them.
 
+mod first_letter;
 #[macro_use]
 mod simple;
 mod validate;
@@ -983,12 +984,26 @@ pub struct GeneratedBoxes {
     /// Box after the element's last child.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<Node>,
+    /// `::first-letter` (CSS Pseudo-Elements 4 §2.3): an element with the box's own style
+    /// and no children. [`Node::attach_generated_boxes`] wraps the first letter of the
+    /// element's first formatted line in it, or drops it when there is no letter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_letter: Option<Node>,
+    /// `::first-line` (CSS Pseudo-Elements 4 §2.2): an element with the style of the
+    /// element's first formatted line and no children. Readers apply it to that line;
+    /// attached, it is the element's last child and generates no box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first_line: Option<Node>,
 }
 
 /// Tag of the element node in [`GeneratedBoxes::before`]. No source element can use it.
 pub const GENERATED_BEFORE_TAG: &str = "dui:before";
 /// Tag of the element node in [`GeneratedBoxes::after`].
 pub const GENERATED_AFTER_TAG: &str = "dui:after";
+/// Tag of the element node in [`GeneratedBoxes::first_letter`].
+pub const GENERATED_FIRST_LETTER_TAG: &str = "dui:first-letter";
+/// Tag of the element node in [`GeneratedBoxes::first_line`].
+pub const GENERATED_FIRST_LINE_TAG: &str = "dui:first-line";
 
 /// Where a list item's marker box participates in inline layout (CSS Lists 3 §3.5).
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -5565,11 +5580,20 @@ impl Node {
         if let Self::Element(element) = self
             && let Some(boxes) = element.generated_boxes.take()
         {
-            let GeneratedBoxes { before, after } = *boxes;
+            let GeneratedBoxes {
+                before,
+                after,
+                first_letter,
+                first_line,
+            } = *boxes;
             if let Some(before) = before {
                 element.children.insert(0, before);
             }
             element.children.extend(after);
+            if let Some(Node::Element(letter)) = first_letter {
+                first_letter::wrap(element, letter);
+            }
+            element.children.extend(first_line);
         }
         for child in self.children_mut() {
             child.attach_generated_boxes();

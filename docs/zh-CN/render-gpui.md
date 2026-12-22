@@ -1,4 +1,5 @@
 # GPUI 渲染器
+> 2026-12-22：英文版新增了首字母盒与首行颜色的绘制方式。本译文尚未同步。
 > 2026-12-22：英文版新增说明：分列输入与浮动形状输入（`wrapShape`、`wrapShapeMargin`）无需绘制，渲染器不再报告它们。本译文尚未同步。
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)

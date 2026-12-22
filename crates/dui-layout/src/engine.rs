@@ -2756,11 +2756,16 @@ fn is_inline_tag(tag: &str) -> bool {
             | "wbr"
             | sm::GENERATED_BEFORE_TAG
             | sm::GENERATED_AFTER_TAG
+            | sm::GENERATED_FIRST_LETTER_TAG
     )
 }
 
 /// Default display used when no declaration supplies it.
 pub fn default_display(tag: &str) -> &'static str {
+    // The `::first-line` style element generates no box; readers apply it to the line.
+    if tag == sm::GENERATED_FIRST_LINE_TAG {
+        return "none";
+    }
     if is_inline_tag(tag) || matches!(tag, "circle" | "path" | "text") {
         "inline"
     } else if matches!(
@@ -17091,6 +17096,7 @@ mod tests {
 
     mod box_sizes_layout;
     mod clone_edges_layout;
+    mod first_letter_layout;
     mod float_shape_layout;
     mod multicol_layout;
     mod table_layout;
@@ -22327,6 +22333,7 @@ mod tests {
             host.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
                 before: Some(generated(sm::GENERATED_BEFORE_TAG, before)),
                 after: Some(generated(sm::GENERATED_AFTER_TAG, vec![])),
+                ..Default::default()
             }));
             layout_test_tree(host)
         };

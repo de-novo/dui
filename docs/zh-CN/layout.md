@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-22：英文版新增了 `::first-letter` 盒的布局（行内盒与浮动）以及 `::first-line`、`initialLetter*` 的当前范围。本译文尚未同步。
 > 2026-12-22：英文版新增了浮动盒按 `wrapShape`（shape-outside）区域缩短旁边行的规则，以及像 Chrome 那样扩大 `wrapShapeMargin` 的方式。本译文尚未同步。
 > 2026-12-22：英文版新增了行内盒的 `boxDecorationBreak: clone`（每行重复起始与结束边缘的规则，以及在 Chrome 中测得的换行行为）。本译文尚未同步。
 > 2026-12-22：英文版新增了多列容器把块盒分到多列时每列的区域 `blockFragments`，以及有内容的相邻列之间间隙的 `gaps` 输出（用于列分隔线）。本译文尚未同步。

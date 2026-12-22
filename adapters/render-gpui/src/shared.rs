@@ -819,6 +819,10 @@ pub struct SharedPaintContext {
     pub(crate) nodes: BTreeMap<String, Value>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
+    /// The `::first-line` colour of each element that has one (CSS Pseudo-Elements 4 §2.2).
+    first_line_colors: BTreeMap<String, u32>,
+    /// Elements that declare their own colour, which a first-line colour does not reach.
+    declared_colors: BTreeSet<String>,
 }
 
 // Most boxes only need the tag for painting and the location for inspection.
@@ -835,6 +839,31 @@ fn paint_node(node: &Value) -> Value {
             .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
             .collect(),
     )
+}
+
+/// The `::first-line` colour of a fragment on the first line of `node`, unless an element
+/// between the fragment's owner and `node` declares its own colour.
+fn first_line_color(
+    context: &SharedPaintContext,
+    node: &BoxNode,
+    fragment: &dui_layout::TextLineFragment,
+    owner: &str,
+) -> Option<u32> {
+    if fragment.line != 0 {
+        return None;
+    }
+    let color = *context.first_line_colors.get(&node.id)?;
+    let mut id = owner;
+    for _ in 0..256 {
+        if id == node.id {
+            return Some(color);
+        }
+        if context.declared_colors.contains(id) {
+            return None;
+        }
+        id = context.parents.get(id)?;
+    }
+    None
 }
 
 fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext) {
@@ -907,9 +936,26 @@ fn collect_shared_styles(
                     context.clips.insert(id.into(), clips);
                 }
                 context.opacities.insert(id.into(), opacity);
+                if computed.declared.contains("color") {
+                    context.declared_colors.insert(id.to_owned());
+                    if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LINE_TAG)
+                        && let Some(host) = context.parents.get(id).cloned()
+                        && let Some(color) = color_value(&computed.values, "color")
+                    {
+                        context.first_line_colors.insert(host, color);
+                    }
+                }
                 context
                     .styles
                     .insert(id.to_owned(), computed.values.clone());
+                // Attaching the boxes moves the first letter into a text child named after
+                // the box (`Node::attach_generated_boxes`); an unattached model has none.
+                if node.get("tag").and_then(Value::as_str) == Some(sm::GENERATED_FIRST_LETTER_TAG) {
+                    let text = format!("{id}/text");
+                    context.opacities.insert(text.clone(), opacity);
+                    context.parents.insert(text.clone(), id.to_owned());
+                    context.styles.insert(text, computed.values.clone());
+                }
                 context.nodes.insert(id.to_owned(), paint_node(node));
                 if let Some(color) = node.get("marker").and_then(|marker| marker.get("color")) {
                     match resolve_style_value(
@@ -2587,7 +2633,8 @@ impl SharedPainter<'_> {
                 .copied()
                 .or_else(|| color_value(owner, "color"))
         } else {
-            color_value(owner, "color")
+            first_line_color(context, node, fragment, owner_id)
+                .or_else(|| color_value(owner, "color"))
         }
         .or_else(|| color_value(fallback, "color"))
         .unwrap_or(0x000000ff);
@@ -4790,6 +4837,38 @@ mod tests {
         .expect("rect");
         assert!(always_empty(&clip));
         assert!(rectangular_clip(&clip, &node, 1.).expect("area").is_empty());
+    }
+
+    #[test]
+    fn the_first_line_colour_reaches_the_first_line_and_the_first_letter() {
+        let color = |hex: &str| json!([{"property":"color","value":{"kind":"color","value":hex}}]);
+        let model = json!({"components":[{"root":{"kind":"element","id":"p","tag":"p","children":[
+            {"kind":"text","id":"t"},
+            {"kind":"element","id":"own","tag":"span","style":color("#00ff00"),"children":[{"kind":"text","id":"u"}]}],
+            "generatedBoxes":{
+                "firstLetter":{"kind":"element","id":"p::first-letter","tag":"dui:first-letter","children":[]},
+                "firstLine":{"kind":"element","id":"p::first-line","tag":"dui:first-line","style":color("#0000ff"),"children":[]}}}}]});
+        let context = shared_paint_context(&model, &RenderEnv::default()).expect("context");
+        let node: BoxNode = serde_json::from_value(
+            json!({"id":"p","kind":"element","x":0,"y":0,"width":100,"height":24}),
+        )
+        .expect("box");
+        let fragment = |line: usize| -> dui_layout::TextLineFragment {
+            serde_json::from_value(json!({"line":line,"text":"a","x":0,"y":0,"width":5,"height":12,
+                "baseline":10,"style":{"font":{"family":"sans-serif","size":10,"weight":400,"italic":false,"letterSpacing":0,"wordSpacing":0},
+                "whiteSpace":"normal","overflowWrap":"normal"}}))
+            .expect("fragment")
+        };
+        let blue = color_value(&context.styles["p::first-line"], "color");
+        assert!(blue.is_some());
+        assert_eq!(first_line_color(&context, &node, &fragment(0), "t"), blue);
+        assert_eq!(
+            first_line_color(&context, &node, &fragment(0), "p::first-letter/text"),
+            blue
+        );
+        // Not the second line, and not an element that declares its own colour.
+        assert_eq!(first_line_color(&context, &node, &fragment(1), "t"), None);
+        assert_eq!(first_line_color(&context, &node, &fragment(0), "u"), None);
     }
 
     #[test]

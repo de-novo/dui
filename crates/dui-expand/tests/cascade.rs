@@ -16074,3 +16074,40 @@ fn a_physical_corner_shape_needs_no_writing_mode_without_logical_competitors() {
         Some(sm::StyleValue::Unresolved { .. })
     ));
 }
+
+#[test]
+fn first_letter_and_first_line_rules_become_style_boxes_with_only_the_properties_that_apply() {
+    let css = r#"
+      .glyph::first-letter { font-size: 20px; color: red; padding: 2px; width: 50px; position: absolute }
+      .glyph::first-line { color: blue; margin-left: 4px }"#;
+    let host = generated_icon(css, 390.);
+    let boxes = host.generated_boxes.expect("typographic boxes");
+    assert!(boxes.before.is_none() && boxes.after.is_none());
+    let Some(sm::Node::Element(letter)) = boxes.first_letter else {
+        panic!("first letter box");
+    };
+    assert_eq!(letter.tag, sm::GENERATED_FIRST_LETTER_TAG);
+    assert_eq!(letter.id, format!("{}::first-letter", host.id));
+    assert!(letter.children.is_empty());
+    assert_eq!(
+        px(style_value(&letter, sm::StyleProperty::FontSize).cloned()),
+        Some(20.)
+    );
+    assert!(style_value(&letter, sm::StyleProperty::PaddingTop).is_some());
+    // CSS Pseudo-Elements 4 §2.3.2: sizing and positioning do not apply.
+    assert!(style_value(&letter, sm::StyleProperty::Width).is_none());
+    assert!(style_value(&letter, sm::StyleProperty::Position).is_none());
+    let Some(sm::Node::Element(line)) = boxes.first_line else {
+        panic!("first line box");
+    };
+    assert_eq!(line.tag, sm::GENERATED_FIRST_LINE_TAG);
+    assert!(style_value(&line, sm::StyleProperty::Color).is_some());
+    // Box edges apply to the first letter only.
+    assert!(style_value(&line, sm::StyleProperty::MarginStart).is_none());
+    // Without a rule there is no box.
+    assert!(
+        generated_icon(".glyph { color: red }", 390.)
+            .generated_boxes
+            .is_none()
+    );
+}

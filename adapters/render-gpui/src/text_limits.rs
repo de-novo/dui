@@ -17,6 +17,9 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "gpui 0.3 picks glyph anti-aliasing per font and size (`recommended_rendering_mode`) with no per-run control"
         }
         "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
+        "initialLetterSize" | "initialLetterSink" => {
+            "dui-layout lays out a first letter as an inline box or a float, not yet as a drop cap sized and sunk over several lines"
+        }
         "bidiMode" => {
             "dui-layout places inline text left to right in logical order and runs no bidirectional reordering"
         }

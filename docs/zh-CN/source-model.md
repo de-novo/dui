@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-22：英文版新增了 `generatedBoxes.firstLetter` 与 `generatedBoxes.firstLine`（`::first-letter`、`::first-line`）。本译文尚未同步。
 > 2026-12-22：英文版新增了 `wrapShape`（CSS `shape-outside`）属性。本译文尚未同步。
 > 2026-12-22：英文版重写了多列布局的说明：行与块在列间的分段、`breakBefore`/`breakAfter: column`、孤行与寡行、Chrome 式的平衡、`columnHeight` 与 `columnWrap` 的列行、`column-span: all`、`boxDecorationBreak: clone`，以及仍未解决的情况。本译文尚未同步。
 > 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。

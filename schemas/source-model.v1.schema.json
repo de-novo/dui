@@ -1970,6 +1970,14 @@
                 },
                 "after": {
                   "$ref": "#/$defs/node"
+                },
+                "firstLetter": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-letter box: an element with its own style and no children, wrapped around the first letter of the first formatted line when the boxes are attached."
+                },
+                "firstLine": {
+                  "$ref": "#/$defs/node",
+                  "description": "The ::first-line style: an element with no children whose style applies to the first formatted line."
                 }
               }
             },

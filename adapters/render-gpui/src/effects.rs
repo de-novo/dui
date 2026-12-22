@@ -118,7 +118,7 @@ fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
         .into_iter()
         .flatten()
         .chain(
-            ["before", "after"]
+            ["before", "after", "firstLetter", "firstLine"]
                 .into_iter()
                 .filter_map(move |side| generated?.get(side)),
         )
