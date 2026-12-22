@@ -1264,6 +1264,60 @@ function detailCases() {
   ];
 }
 
+// A 100×100 navy box at (20, 24)..(120, 124), centre (70, 74), transformed in paint only.
+// Samples sit well inside or outside the transformed shape, so they are exact.
+function transformCases() {
+  const [WHITE, NAVY, RED] = ["#ffffff", "#123456", "#ff0000"];
+  const px = (value) => ({ value, unit: "px" });
+  const ops = (...operations) => ({ kind: "transforms", operations });
+  const square = (extra, children = []) =>
+    element("node:transformed", styles({
+      width: length(100, "px"), height: length(100, "px"), marginStart: length(20, "px"),
+      alignSelf: keyword("start"), shrink: number(0), background: color(NAVY), ...extra,
+    }), children);
+  const cell = (name, mapping, extra, points, children) => ({
+    cell: name,
+    mapping,
+    model: () => modelFor(rootShell([square(extra, children)], [decl("paddingTop", length(24, "px"))])),
+    assertions: Object.fromEntries(VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      assertion(viewport, points.map(([x, y, rgb]) => ({ x: x * SCALE, y: y * SCALE, rgb }))),
+    ])),
+  });
+  return [
+    cell("style.transform=transforms:translate", "the box paints moved by the translation; layout is unchanged",
+      { transform: ops({ translate: { x: px(60), y: px(20) } }) },
+      [[150, 134, NAVY], [100, 60, NAVY], [30, 34, WHITE], [190, 80, WHITE]]),
+    cell("style.transform=transforms:scale", "the box paints scaled around its centre",
+      { transform: ops({ scale: { x: 0.5, y: 0.5 } }) },
+      [[70, 74, NAVY], [50, 55, NAVY], [30, 34, WHITE], [110, 114, WHITE]]),
+    cell("style.transform=transforms:rotate", "the box paints turned around its centre",
+      { transform: ops({ rotate: { degrees: 45 } }) },
+      [[70, 14, NAVY], [135, 74, NAVY], [70, 74, NAVY], [26, 30, WHITE], [114, 118, WHITE]]),
+    cell("style.transform=transforms", "a skew shears the box around its centre",
+      { transform: ops({ skew: { x: 45, y: 0 } }) },
+      [[150, 120, NAVY], [25, 120, WHITE], [10, 28, NAVY], [110, 28, WHITE]]),
+    cell("style.transformOriginX=length:px", "the transform turns around the given horizontal origin",
+      { transform: ops({ rotate: { degrees: 180 } }), transformOriginX: px(0) },
+      [[10, 74, NAVY], [30, 74, WHITE], [70, 74, WHITE]]),
+    cell("style.transformOriginY=length:px", "the transform scales from the given vertical origin",
+      { transform: ops({ scale: { x: 1, y: 0.5 } }), transformOriginY: px(0) },
+      [[70, 30, NAVY], [70, 70, NAVY], [70, 80, WHITE], [70, 120, WHITE]]),
+    cell("style.backFaceVisibility=hidden", "a box turned to show its back face is not painted",
+      { transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 180 } }), backFaceVisibility: keyword("hidden") },
+      [[70, 74, WHITE], [30, 34, WHITE]]),
+    cell("style.perspectiveDistance=length:px", "children turned about the vertical axis are foreshortened by the perspective",
+      { background: color(WHITE), perspectiveDistance: px(200) },
+      // The child turns 60° about its vertical centre line. Seen from 200px, its near (left)
+      // edge spans about x 38 and y 10..138, its far (right) edge x 90 and y 33..115.
+      [[70, 74, RED], [45, 20, RED], [88, 74, RED], [30, 74, WHITE], [88, 26, WHITE], [100, 74, WHITE]],
+      [element("node:turned", styles({
+        width: length(100, "px"), height: length(100, "px"), shrink: number(0), background: color(RED),
+        transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 60 } }),
+      }))]),
+  ];
+}
+
 export function cellCases() {
   return [
     ...dimensionCases("width"),
@@ -1291,5 +1345,6 @@ export function cellCases() {
     ...vectorCases(),
     ...detailCases(),
     fillLayersCase(),
+    ...transformCases(),
   ];
 }

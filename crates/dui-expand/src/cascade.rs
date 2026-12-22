@@ -9771,7 +9771,11 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
         // Registry for CSS declarations whose computed value is represented by several
         // model properties. Cascade decisions are shared; projection below is per model
         // property, so the shared declaration never becomes one ambiguous scalar.
-        "transform-origin" => vec![P::TransformOriginX, P::TransformOriginY, P::TransformOriginZ],
+        "transform-origin" => vec![
+            P::TransformOriginX,
+            P::TransformOriginY,
+            P::TransformOriginZ,
+        ],
         "grid-template-columns" => vec![P::GridTemplateColumns, P::GridColumnMinimum],
         "background" => vec![
             P::Background,

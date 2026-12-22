@@ -17,8 +17,8 @@ use dui_layout::{
 use gpui::prelude::*;
 use gpui::{
     App, BorderStyle, Bounds, ContentMask, Corners, Edges, Font, FontFallbacks, FontFeatures,
-    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, TextAlign, TextRun, Window,
-    WindowTextSystem, fill, point, px, size,
+    FontStyle, FontWeight, Hsla, Pixels, Point, SharedString, TextRun, Window, WindowTextSystem,
+    fill, point, px, size,
 };
 use serde::Serialize;
 use serde_json::Value;
@@ -651,16 +651,23 @@ fn flatten_evidence(
         node: &BoxNode,
         context: Option<&SharedPaintContext>,
         inside_closed_select: bool,
+        page: Option<&dui_layout::transform::Homography>,
         out: &mut BTreeMap<String, LayoutEvidenceBox>,
     ) {
+        // Boxes report their painted bounds, as getBoundingClientRect does: the border box
+        // through the nearest transform's page matrix.
+        let page = node.transform.as_ref().map(|t| &t.page).or(page);
         if node.kind == "placeholder" {
             // Placeholder strips are renderer artifacts, not semantic elements; like the
             // legacy element recorder and the web oracle, they export no geometry box.
             for child in &node.children {
-                walk(child, context, inside_closed_select, out);
+                walk(child, context, inside_closed_select, page, out);
             }
             return;
         }
+        let (x, y, width, height) = page
+            .and_then(|page| dui_layout::transform::painted_bounds(node, page))
+            .unwrap_or((node.x, node.y, node.width, node.height));
         let closed_select = context
             .and_then(|context| context.nodes.get(&node.id))
             .is_some_and(select_is_closed);
@@ -671,25 +678,17 @@ fn flatten_evidence(
                 id: node.id.clone(),
                 kind: node.kind.clone(),
                 tag: node.tag.clone(),
-                x: if inside_closed_select {
-                    0.0
-                } else {
-                    node.x as f32
-                },
-                y: if inside_closed_select {
-                    0.0
-                } else {
-                    node.y as f32
-                },
+                x: if inside_closed_select { 0.0 } else { x as f32 },
+                y: if inside_closed_select { 0.0 } else { y as f32 },
                 width: if inside_closed_select {
                     0.0
                 } else {
-                    node.width as f32
+                    width as f32
                 },
                 height: if inside_closed_select {
                     0.0
                 } else {
-                    node.height as f32
+                    height as f32
                 },
                 border: node.border,
                 padding: node.padding,
@@ -697,10 +696,10 @@ fn flatten_evidence(
             },
         );
         for child in &node.children {
-            walk(child, context, suppressed, out);
+            walk(child, context, suppressed, page, out);
         }
     }
-    walk(&tree.root, context, false, &mut out);
+    walk(&tree.root, context, false, None, &mut out);
     if let Some(context) = context {
         fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
             for child in node
@@ -1187,7 +1186,23 @@ fn rounded_rectangle_contour(
     builder.close();
 }
 
+fn warp_contour(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Vec<(f64, f64)> {
+    let pair = |r: EllipticalRadius| (r.horizontal, r.vertical);
+    crate::transform::rounded(
+        rect,
+        [
+            pair(radii.top_left),
+            pair(radii.top_right),
+            pair(radii.bottom_right),
+            pair(radii.bottom_left),
+        ],
+    )
+}
+
 fn rounded_rectangle_path(rect: Bounds<Pixels>, radii: EllipticalRadii) -> Option<gpui::Path> {
+    if let Some(path) = crate::transform::polygons(&[warp_contour(rect, radii)]) {
+        return path;
+    }
     let mut builder = gpui::PathBuilder::fill();
     rounded_rectangle_contour(&mut builder, rect, radii);
     builder.build().ok()
@@ -1235,6 +1250,11 @@ fn rounded_border_path(
         size: size(px(inner_width), px(inner_height)),
     };
     let inner_radii = inset_border_radii(radii, widths, inner_width, inner_height);
+    if let Some(path) =
+        crate::transform::polygons(&[warp_contour(rect, radii), warp_contour(inner, inner_radii)])
+    {
+        return path;
+    }
     let mut builder = gpui::PathBuilder::fill();
     rounded_rectangle_contour(&mut builder, rect, radii);
     rounded_rectangle_contour(&mut builder, inner, inner_radii);
@@ -1338,7 +1358,7 @@ fn paint_fill(
     {
         let ink = with_opacity(hsla(color), opacity);
         if let Some(circular) = circular_radii(radii) {
-            window.paint_quad(quad(rect, circular, ink));
+            crate::transform::fill_rect(window, rect, circular, ink);
         } else if let Some(path) = rounded_rectangle_path(rect, radii) {
             window.paint_path(path, ink);
         }
@@ -1360,6 +1380,41 @@ fn edges(e: EdgeSizes) -> Edges<Pixels> {
     }
 }
 
+/// Whether the transform list distorts stroked paths (broken borders, outlines, broken or
+/// wavy text decorations) of the element. GPUI strokes a path with one width after an
+/// affine map, which is exact only for translations, rotations and equal scales; under a
+/// perspective projection the path also uses the affine map at its center.
+fn projects_strokes(values: &Values) -> bool {
+    let Some(crate::RValue::Transforms(Value::Array(operations))) = values.get("transform") else {
+        return false;
+    };
+    let similar = |operation: &Value| {
+        if let Some(translate) = operation.get("translate") {
+            return translate.get("z").is_none();
+        }
+        if let Some(scale) = operation.get("scale") {
+            return scale.get("z").is_none() && scale.get("x") == scale.get("y");
+        }
+        operation.get("rotate").is_some()
+    };
+    let distorts = !operations.iter().all(similar);
+    let broken =
+        |name: &str| keyword(values, name).is_some_and(|s| matches!(s, "dashed" | "dotted"));
+    distorts
+        && ([
+            "borderStyle",
+            "borderTopStyle",
+            "borderRightStyle",
+            "borderBottomStyle",
+            "borderLeftStyle",
+        ]
+        .iter()
+        .any(|name| broken(name))
+            || keyword(values, "outlineStyle").is_some_and(|s| s != "none")
+            || keyword(values, "textDecorationStyle")
+                .is_some_and(|s| matches!(s, "dashed" | "dotted" | "wavy")))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Stroke<'a> {
     width: Pixels,
@@ -1369,6 +1424,18 @@ struct Stroke<'a> {
 
 pub(super) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
+        // Paint transforms: see `crate::transform`.
+        "transform" => !projects_strokes(values),
+        "transformOriginX"
+        | "transformOriginY"
+        | "transformOriginZ"
+        | "transformReferenceBox"
+        | "perspectiveDistance"
+        | "perspectiveOriginX"
+        | "perspectiveOriginY"
+        | "backFaceVisibility" => true,
+        // Planes in a shared 3D context are painted in tree order, never sorted by depth.
+        "transformDepthMode" => keyword(values, property) == Some("flat"),
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
             values.get(property),
@@ -1589,7 +1656,7 @@ fn paint_ring(
             let mut quad = quad(rect, circular, Hsla::transparent_black());
             quad.border_widths = widths;
             quad.border_color = ink;
-            window.paint_quad(quad);
+            crate::transform::paint_quad(window, quad, None);
         } else if let Some(path) = rounded_border_path(rect, radii, widths) {
             window.paint_path(path, ink);
         }
@@ -1604,6 +1671,12 @@ fn paint_ring(
         let builder = if side.style == "solid" {
             let mut points = side_points(rect, radii, index);
             points.extend(side_points(inner, inner_radii, index).into_iter().rev());
+            if let Some(path) = crate::transform::polygons(&[crate::transform::points(&points)]) {
+                if let Some(path) = path {
+                    window.paint_path(path, with_opacity(hsla(side.color), opacity));
+                }
+                continue;
+            }
             let mut path = gpui::PathBuilder::fill();
             path.add_polygon(&points, true);
             path
@@ -1621,7 +1694,7 @@ fn paint_ring(
             path.add_polygon(&side_points(middle, mid_radii, index), false);
             path
         };
-        if let Ok(path) = builder.build() {
+        if let Some(path) = crate::transform::path(builder, rect) {
             window.paint_path(path, with_opacity(hsla(side.color), opacity));
         }
     }
@@ -1983,7 +2056,7 @@ fn paint_image_node(
         let Some(image) = painter.context.svg(
             model_node,
             painter.env,
-            area.size.width.into(),
+            f32::from(area.size.width) * crate::transform::raster_stretch(area),
             color_value(values, "color"),
             opacity,
         ) else {
@@ -2011,12 +2084,12 @@ fn paint_image_node(
     if area.intersect(&draw) == area
         && let Some(corners) = circular_radii(radii)
     {
-        window.with_content_mask(Some(ContentMask { bounds: area }), |window| {
-            let _ = window.paint_image(area, draw, corners, image, 0, false);
+        crate::transform::with_mask(window, area, &mut |window| {
+            crate::transform::image(window, area, draw, corners, image.clone());
         });
     } else {
         with_clip(window, area, radii, |window| {
-            let _ = window.paint_image(area, draw, Corners::default(), image.clone(), 0, false);
+            crate::transform::image(window, area, draw, Corners::default(), image.clone());
         });
     }
 }
@@ -2042,7 +2115,7 @@ fn ellipse_path(rect: Bounds<Pixels>, stroke: Option<Pixels>) -> Option<gpui::Pa
     );
     builder.arc_to(radius, px(0.0), true, true, point(px(center_x), px(top)));
     builder.close();
-    builder.build().ok()
+    crate::transform::path(builder, rect)
 }
 
 fn paint_marker_symbol(
@@ -2062,7 +2135,7 @@ fn paint_marker_symbol(
         size: size(px(symbol.width as f32), px(symbol.height as f32)),
     };
     match symbol.kind.as_str() {
-        "square" => window.paint_quad(fill(rect, ink)),
+        "square" => crate::transform::fill_rect(window, rect, Corners::default(), ink),
         "disc" => {
             if let Some(path) = ellipse_path(rect, None) {
                 window.paint_path(path, ink);
@@ -2193,7 +2266,14 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
-        let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
+        crate::transform::line(
+            &line,
+            origin,
+            ascent + descent,
+            paint(color_value(owner, "textFillColor")),
+            window,
+            cx,
+        );
         for lines in &lines {
             lines.paint(origin, true, &paint, window);
         }
@@ -2282,24 +2362,41 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
     };
     match tag {
         "button" | "select" => {
-            window.paint_quad(bordered(0xecececff, 6.0));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xecececff, 6.0),
+                Some(hsla(0xecececff).opacity(opacity)),
+            );
         }
         "input" if input_type == "checkbox" => {
-            window.paint_quad(bordered(0xffffffff, 3.0));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xffffffff, 3.0),
+                Some(hsla(0xffffffff).opacity(opacity)),
+            );
         }
         "input" if input_type == "radio" => {
             let radius = f32::from(rect.size.width.min(rect.size.height)) / 2.0;
-            window.paint_quad(bordered(0xffffffff, radius));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xffffffff, radius),
+                Some(hsla(0xffffffff).opacity(opacity)),
+            );
         }
         "input" | "textarea" => {
-            window.paint_quad(bordered(0xffffffff, 5.0));
+            crate::transform::paint_quad(
+                window,
+                bordered(0xffffffff, 5.0),
+                Some(hsla(0xffffffff).opacity(opacity)),
+            );
         }
         "progress" | "meter" => {
-            window.paint_quad(quad(
+            crate::transform::fill_rect(
+                window,
                 rect,
                 Corners::all(px(2.0)),
                 hsla(0xe5e5eaff).opacity(opacity),
-            ));
+            );
             let value = literal_prop(model_node, "value")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(0.0);
@@ -2309,14 +2406,15 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
                 .max(f64::EPSILON);
             let ratio = (value / max).clamp(0.0, 1.0) as f32;
             if ratio > 0.0 {
-                window.paint_quad(quad(
+                crate::transform::fill_rect(
+                    window,
                     Bounds {
                         origin: rect.origin,
                         size: size(rect.size.width * ratio, rect.size.height),
                     },
                     Corners::all(px(2.0)),
                     hsla(0x0a84ffff).opacity(opacity),
-                ));
+                );
             }
         }
         _ => {}
@@ -2383,13 +2481,13 @@ impl SharedPainter<'_> {
         let origin = point(rect.origin.x + px(inset + x_offset), y);
         self.shadows(values, color, opacity, Default::default())
             .paint(&line, origin, window, cx);
-        let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
+        crate::transform::line(&line, origin, line_height, ink, window, cx);
     }
 }
 
 /// Project a completed tree into map space. Box positions are absolute but
 /// fragments and marker symbols are relative to their containing box.
-fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
+pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
     node.x = f32::from(origin.x) as f64 + node.x * scale;
     node.y = f32::from(origin.y) as f64 + node.y * scale;
     node.width *= scale;
@@ -2653,6 +2751,9 @@ pub(super) fn with_clip(
     radii: EllipticalRadii,
     mut paint: impl FnMut(&mut Window),
 ) {
+    if crate::transform::clip(window, warp_contour(area, radii), &mut paint) {
+        return;
+    }
     let visible = area.intersect(&window.content_mask().bounds);
     if visible.is_empty() {
         return;
@@ -2702,6 +2803,7 @@ fn empty_paint_leaf(node: &BoxNode) -> bool {
     node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
 }
 
+#[derive(Clone, Copy)]
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
@@ -2711,6 +2813,35 @@ struct SharedPainter<'a> {
 
 impl<'a> SharedPainter<'a> {
     fn paint_box(&self, node: &BoxNode, parent_opacity: f32, window: &mut Window, cx: &mut App) {
+        if let Some(transform) = &node.transform {
+            let painter = *self;
+            crate::transform::paint(
+                node,
+                transform,
+                self.scale,
+                window,
+                cx,
+                |node, scale, window, cx| {
+                    SharedPainter { scale, ..painter }.paint_plain_box(
+                        node,
+                        parent_opacity,
+                        window,
+                        cx,
+                    );
+                },
+            );
+        } else {
+            self.paint_plain_box(node, parent_opacity, window, cx);
+        }
+    }
+
+    fn paint_plain_box(
+        &self,
+        node: &BoxNode,
+        parent_opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         if let Some(area) = self
             .context
             .clips
@@ -2748,7 +2879,7 @@ impl<'a> SharedPainter<'a> {
             && node.inline_ellipses.is_empty()
             && !values.contains_key("boxShadow")
             && !values.contains_key("outlineStyle")
-            && !frame(node).intersects(&window.content_mask().bounds)
+            && !frame(node).intersects(&crate::transform::local_mask(window))
         {
             return;
         }
@@ -2778,7 +2909,7 @@ impl<'a> SharedPainter<'a> {
         let element = node.kind != "text" && node.kind != "placeholder";
         if element && let Some(shadow) = keyword(values, "boxShadow") {
             let (shadows, _) = crate::parse_box_shadow(shadow, self.scale, opacity);
-            window.paint_drop_shadows(rect, shadow_corners(radii), &shadows);
+            crate::transform::drop_shadows(window, rect, shadow_corners(radii), &shadows);
         }
         let model_node = self.context.nodes.get(&node.id);
         let tag = model_node
@@ -2792,7 +2923,7 @@ impl<'a> SharedPainter<'a> {
             let rect = frame(node);
             let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
             marker.background = hsla(0xd9770622).into();
-            window.paint_quad(marker);
+            crate::transform::paint_quad(window, marker, Some(hsla(0xd9770622)));
         } else if native {
             if let Some(entry) = model_node {
                 paint_control_chrome(node, entry, opacity, window);
@@ -2826,7 +2957,7 @@ impl<'a> SharedPainter<'a> {
                 return;
             }
             for fragment in &node.text_lines {
-                let mask = window.content_mask().bounds;
+                let mask = crate::transform::local_mask(window);
                 let baseline = px((node.y + fragment.baseline) as f32);
                 let extent = px((fragment.height + fragment.style.font.size) as f32);
                 if !fragment.list_marker
@@ -2876,7 +3007,8 @@ impl<'a> SharedPainter<'a> {
             }
         };
         if element
-            && let Some((area, radii)) = overflow_clip(node, values, window.content_mask().bounds)
+            && let Some((area, radii)) =
+                overflow_clip(node, values, crate::transform::local_mask(window))
         {
             with_clip(window, area, radii, contents);
         } else {
@@ -2920,6 +3052,41 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transforms_are_painted_except_projected_strokes_and_shared_depth() {
+        let mut values = Values::new();
+        values.insert(
+            "transform".into(),
+            crate::RValue::Transforms(serde_json::json!([{ "rotate": { "degrees": 30 } }])),
+        );
+        assert!(paints_property(&values, "transform"));
+        assert!(paints_property(&values, "perspectiveDistance"));
+        values.insert(
+            "borderStyle".into(),
+            crate::RValue::Keyword("dashed".into()),
+        );
+        // A rotation maps strokes exactly through GPUI's affine path transform; a skew
+        // would stretch their width unevenly.
+        assert!(paints_property(&values, "transform"));
+        values.insert(
+            "transform".into(),
+            crate::RValue::Transforms(serde_json::json!([{ "skew": { "x": 20, "y": 0 } }])),
+        );
+        assert!(!paints_property(&values, "transform"));
+        values.insert(
+            "transform".into(),
+            crate::RValue::Transforms(serde_json::json!([
+                { "rotate3d": { "x": 0, "y": 1, "z": 0, "degrees": 40 } }
+            ])),
+        );
+        assert!(!paints_property(&values, "transform"));
+        values.insert(
+            "transformDepthMode".into(),
+            crate::RValue::Keyword("shared".into()),
+        );
+        assert!(!paints_property(&values, "transformDepthMode"));
+    }
 
     fn glyph_run(indices: &[usize]) -> gpui::ShapedRun {
         gpui::ShapedRun {

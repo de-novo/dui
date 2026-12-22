@@ -16495,12 +16495,7 @@ fn layout_impl(
     let transform_styles = builder
         .records
         .iter()
-        .filter_map(|record| {
-            Some((
-                record.model_id.clone(),
-                record.paint_transform.clone()?,
-            ))
-        })
+        .filter_map(|record| Some((record.model_id.clone(), record.paint_transform.clone()?)))
         .collect::<BTreeMap<_, _>>();
     crate::transform::apply(&mut root_box, &transform_styles);
     let facts = layout_facts(&builder);
@@ -22022,6 +22017,75 @@ mod tests {
             assert_eq!(box_by_id(&tree, "holder").x, 40.0, "{name}");
             assert_eq!(box_by_id(&tree, "child").x, x, "{name}");
         }
+    }
+
+    #[test]
+    fn transforms_reach_the_box_matrix_and_never_move_layout() {
+        use sm::StyleProperty as P;
+        let ops = |operations| sm::StyleValue::Transforms { operations };
+        let square = |id: &str, mut extra: Vec<sm::StyleDeclaration>, children| {
+            extra.extend([
+                declaration(P::Width, px(100.0)),
+                declaration(P::Height, px(100.0)),
+            ]);
+            block(id, extra, children)
+        };
+        let moved = ops(vec![sm::TransformOperation::Translate(
+            sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: sm::Length {
+                        value: 60.0,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    y: sm::Length {
+                        value: 20.0,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    z: None,
+                },
+            },
+        )]);
+        let turned = ops(vec![sm::TransformOperation::Rotate3d(
+            sm::Rotate3dOperation {
+                rotate3d: sm::RotateAxisDegrees {
+                    x: 0.0,
+                    y: 1.0,
+                    z: 0.0,
+                    degrees: 60.0,
+                },
+            },
+        )]);
+        let tree = laid_out(block(
+            "root",
+            vec![declaration(P::Width, px(400.0))],
+            vec![
+                square("moved", vec![declaration(P::Transform, moved)], vec![]),
+                square(
+                    "viewer",
+                    vec![declaration(P::PerspectiveDistance, px(200.0))],
+                    vec![square(
+                        "turned",
+                        vec![declaration(P::Transform, turned)],
+                        vec![],
+                    )],
+                ),
+            ],
+        ));
+        let moved = box_by_id(&tree, "moved");
+        // A translation paints the box elsewhere; its layout box stays put.
+        assert_eq!((moved.x, moved.y), (0.0, 0.0));
+        let transform = moved.transform.as_ref().expect("matrix");
+        let bounds = crate::transform::painted_bounds(moved, &transform.page).expect("bounds");
+        assert_eq!(bounds, (60.0, 20.0, 100.0, 100.0));
+        // rotateY(60deg) about the centre (50, 150) seen from 200px: the near left edge
+        // grows to x 18.1, y 86.2..213.8; the far right edge shrinks to x 70.5.
+        let turned = box_by_id(&tree, "turned");
+        let transform = turned.transform.as_ref().expect("matrix");
+        let (x, y, w, h) =
+            crate::transform::painted_bounds(turned, &transform.page).expect("bounds");
+        let near = |a: f64, b: f64| (a - b).abs() < 0.1;
+        assert!(near(x, 18.1) && near(x + w, 70.5), "{x} {w}");
+        assert!(near(y, 86.2) && near(y + h, 213.8), "{y} {h}");
     }
 
     #[test]

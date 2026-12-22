@@ -1804,10 +1804,7 @@ impl<'a> Check<'a> {
             }
             TransformOperation::Matrix3d(matrix) => {
                 if matrix.matrix3d.len() != 16 || !matrix.matrix3d.iter().all(|v| v.is_finite()) {
-                    self.error(
-                        format!("{pointer}/matrix3d"),
-                        "must list 16 finite numbers",
-                    );
+                    self.error(format!("{pointer}/matrix3d"), "must list 16 finite numbers");
                 }
             }
         }

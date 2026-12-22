@@ -28,6 +28,8 @@ mod fill_layers;
 mod gradient;
 mod shared;
 mod text_shadow;
+mod transform;
+mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
 /// Register the rasterizer from the same platform that creates the window.

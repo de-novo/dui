@@ -5,7 +5,7 @@
 //! paint, and carries the lines of a box to the text of its descendants.
 
 use crate::{LengthValue, RValue};
-use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, fill, point, px, size};
+use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, point, px, size};
 use std::{collections::BTreeMap, rc::Rc};
 
 type Values = BTreeMap<String, RValue>;
@@ -259,9 +259,9 @@ impl Lines {
                         origin: at(top) - point(px(0.0), reach),
                         size: size(px(self.width), reach * 2.0),
                     };
-                    let mask = Some(gpui::ContentMask { bounds });
-                    window.with_content_mask(mask, |window| {
-                        if let Ok(path) = self.path(at(top), line).build() {
+                    crate::transform::with_mask(window, bounds, &mut |window| {
+                        if let Some(path) = crate::transform::path(self.path(at(top), line), bounds)
+                        {
                             window.paint_path(path, color);
                         }
                     });
@@ -275,7 +275,7 @@ impl Lines {
             origin,
             size: size(px(self.width), px(self.thickness)),
         };
-        window.paint_quad(fill(bounds, color));
+        crate::transform::fill_rect(window, bounds, gpui::Corners::default(), color);
     }
 
     /// The dash and gap of a broken line, and whether its marks are round.

@@ -73,6 +73,12 @@ struct ShadowPainter {
 }
 impl Global for ShadowPainter {}
 
+/// The platform text system installed for shadows, for other glyph rasters.
+pub(crate) fn platform_fonts(cx: &App) -> Option<Arc<dyn PlatformTextSystem>> {
+    cx.try_global::<ShadowPainter>()
+        .map(|painter| painter.fonts.clone())
+}
+
 // Bound both temporary allocations and retained images on the single-threaded viewer.
 const PIXELS: usize = 4 * 1024 * 1024;
 const MAX_DIMENSION: i32 = 4096;
@@ -366,6 +372,16 @@ impl Shadows<'_> {
                     px(sprite.height as f32 / device),
                 ),
             };
+            if crate::transform::active() {
+                crate::transform::image(
+                    window,
+                    bounds,
+                    bounds,
+                    Corners::default(),
+                    sprite.image.clone(),
+                );
+                continue;
+            }
             window
                 .paint_image(
                     bounds,

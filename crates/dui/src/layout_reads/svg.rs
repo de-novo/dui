@@ -655,11 +655,14 @@ fn svg_css_transform_operations(
         let lengths = |length: &sm::Length, _basis: f64| transform_length_px(length);
         let full = dui_layout::transform::operation_matrix(operation, 0.0, 0.0, &lengths)
             .ok_or_else(|| "SVG transform length is not a proven pixel length".to_owned())?;
-        let planar = full[2] == [0.0, 0.0, 1.0, 0.0]
-            && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
-        let [a, b, c, d, e, f] = dui_layout::transform::affine(&dui_layout::transform::plane(&full))
-            .filter(|_| planar)
-            .ok_or_else(|| "SVG content has no depth; a 3D transform is not proven".to_owned())?;
+        let planar =
+            full[2] == [0.0, 0.0, 1.0, 0.0] && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
+        let [a, b, c, d, e, f] =
+            dui_layout::transform::affine(&dui_layout::transform::plane(&full))
+                .filter(|_| planar)
+                .ok_or_else(|| {
+                    "SVG content has no depth; a 3D transform is not proven".to_owned()
+                })?;
         let next = SvgMatrix { a, b, c, d, e, f };
         if !next.finite() {
             return Err("SVG transform is not finite".to_owned());

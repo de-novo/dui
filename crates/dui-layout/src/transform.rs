@@ -475,9 +475,7 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
 
 fn visit(node: &mut BoxNode, parent: Parent<'_>, styles: &BTreeMap<String, TransformStyle>) {
     let style = styles.get(&node.id);
-    let shares_depth = parent
-        .style
-        .is_some_and(|style| !style.flattens_children());
+    let shares_depth = parent.style.is_some_and(|style| !style.flattens_children());
     let mut problems = Vec::new();
     let perspective = match parent.style.map(|style| {
         style.child_perspective(&BoxNode {

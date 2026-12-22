@@ -372,7 +372,11 @@ pub fn affected(name: &str) -> Vec<P> {
             ];
         }
         "transform-origin" => {
-            return vec![P::TransformOriginX, P::TransformOriginY, P::TransformOriginZ];
+            return vec![
+                P::TransformOriginX,
+                P::TransformOriginY,
+                P::TransformOriginZ,
+            ];
         }
         "list-style" => {
             return vec![P::ListStyleType, P::ListStyleImage, P::ListStylePosition];

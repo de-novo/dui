@@ -202,7 +202,9 @@ fn function(
         ("translate", [x, y]) => one(translate(length(x)?, length(y)?, None)),
         ("translatex", [x]) => one(translate(length(x)?, px(0.0), None)),
         ("translatey", [y]) => one(translate(px(0.0), length(y)?, None)),
-        ("translatez", [z]) if css => one(translate(px(0.0), px(0.0), Some(depth(z, parse_length)?))),
+        ("translatez", [z]) if css => {
+            one(translate(px(0.0), px(0.0), Some(depth(z, parse_length)?)))
+        }
         ("translate3d", [x, y, z]) if css => one(translate(
             length(x)?,
             length(y)?,
@@ -237,9 +239,12 @@ fn function(
         }
         ("rotatex", [a]) if css => one(rotate_axis(1.0, 0.0, 0.0, angle(a, css)?)?),
         ("rotatey", [a]) if css => one(rotate_axis(0.0, 1.0, 0.0, angle(a, css)?)?),
-        ("rotate3d", [x, y, z, a]) if css => {
-            one(rotate_axis(number(x)?, number(y)?, number(z)?, angle(a, css)?)?)
-        }
+        ("rotate3d", [x, y, z, a]) if css => one(rotate_axis(
+            number(x)?,
+            number(y)?,
+            number(z)?,
+            angle(a, css)?,
+        )?),
         ("skew", [x]) => one(skew(angle(x, css)?, 0.0)),
         ("skew", [x, y]) if css => one(skew(angle(x, css)?, angle(y, css)?)),
         ("skewx", [x]) => one(skew(angle(x, css)?, 0.0)),
@@ -273,9 +278,11 @@ fn function(
                 }
                 Some(length)
             };
-            one(m::TransformOperation::Perspective(m::PerspectiveOperation {
-                perspective: m::PerspectiveDepth { distance },
-            }))
+            one(m::TransformOperation::Perspective(
+                m::PerspectiveOperation {
+                    perspective: m::PerspectiveDepth { distance },
+                },
+            ))
         }
         _ => None,
     }
@@ -382,20 +389,32 @@ mod tests {
     #[test]
     fn every_transform_function_has_an_operation() {
         let ops = css("skew(10deg, 20deg) skewX(1turn) skewY(-5deg)").expect("skews");
-        assert_eq!(ops, vec![skew(0.0, -5.0), skew(360.0, 0.0), skew(10.0, 20.0)]);
+        assert_eq!(
+            ops,
+            vec![skew(0.0, -5.0), skew(360.0, 0.0), skew(10.0, 20.0)]
+        );
         let ops = css("matrix(1, 2, 3, 4, 5, 6)").expect("matrix");
         assert!(matches!(&ops[0], m::TransformOperation::Matrix(m) if m.matrix.f == 6.0));
         let ops = css("rotateX(30deg) rotateY(0.5turn) rotate3d(0, 0, -2, 10deg)").expect("3d");
         assert_eq!(ops[0], rotate(-10.0));
-        assert!(matches!(&ops[1], m::TransformOperation::Rotate3d(r) if r.rotate3d.y == 1.0 && r.rotate3d.degrees == 180.0));
+        assert!(
+            matches!(&ops[1], m::TransformOperation::Rotate3d(r) if r.rotate3d.y == 1.0 && r.rotate3d.degrees == 180.0)
+        );
         assert!(matches!(&ops[2], m::TransformOperation::Rotate3d(r) if r.rotate3d.x == 1.0));
-        let ops = css("perspective(100px) perspective(none) translateZ(10px) scaleZ(2)")
-            .expect("depth");
+        let ops =
+            css("perspective(100px) perspective(none) translateZ(10px) scaleZ(2)").expect("depth");
         assert_eq!(ops[0], scale(1.0, 1.0, 2.0));
         assert_eq!(ops[1], translate(px(0.0), px(0.0), Some(px(10.0))));
-        assert!(matches!(&ops[2], m::TransformOperation::Perspective(p) if p.perspective.distance.is_none()));
-        assert!(matches!(&ops[3], m::TransformOperation::Perspective(p) if p.perspective.distance == Some(px(100.0))));
-        let mut values = (1..=16).map(|v| format!("{v}")).collect::<Vec<_>>().join(", ");
+        assert!(
+            matches!(&ops[2], m::TransformOperation::Perspective(p) if p.perspective.distance.is_none())
+        );
+        assert!(
+            matches!(&ops[3], m::TransformOperation::Perspective(p) if p.perspective.distance == Some(px(100.0)))
+        );
+        let mut values = (1..=16)
+            .map(|v| format!("{v}"))
+            .collect::<Vec<_>>()
+            .join(", ");
         assert!(css(&format!("matrix3d({values})")).is_some());
         values.push_str(", 17");
         assert!(css(&format!("matrix3d({values})")).is_none());

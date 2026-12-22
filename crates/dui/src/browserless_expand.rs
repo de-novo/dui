@@ -10223,7 +10223,8 @@ fn element_transform_matrix(
                     zoom,
                 )
             };
-            let full = dui_layout::transform::operations_matrix(operations, width, height, &lengths)?;
+            let full =
+                dui_layout::transform::operations_matrix(operations, width, height, &lengths)?;
             // Only a planar transform keeps the box in its plane without depth evidence.
             let planar = full[2] == [0.0, 0.0, 1.0, 0.0]
                 && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
