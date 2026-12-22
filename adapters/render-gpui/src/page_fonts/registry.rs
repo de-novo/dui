@@ -152,6 +152,11 @@ pub(crate) fn provide(asset: String, bytes: Arc<[u8]>) {
     PAGES.with(|pages| pages.borrow_mut().clear());
 }
 
+#[cfg(test)]
+pub(crate) fn provided(asset: &str) -> bool {
+    PROVIDED.with(|provided| provided.borrow().contains_key(asset))
+}
+
 /// The archived font files `model` names, for a viewer that fetches them before layout.
 pub(crate) fn assets(model: &Value) -> Vec<String> {
     let plan = plan::plan(model);

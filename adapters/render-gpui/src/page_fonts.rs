@@ -100,6 +100,12 @@ pub fn font_assets(model: &Value) -> Vec<String> {
     registry::assets(model)
 }
 
+/// Whether a viewer gave the bytes of `asset`.
+#[cfg(test)]
+pub(crate) fn provided(asset: &str) -> bool {
+    registry::provided(asset)
+}
+
 /// The bytes of every page face prepared for the text system so far. GPUI keeps a face for
 /// the life of the process once it has it.
 pub fn registered_font_bytes() -> usize {

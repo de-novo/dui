@@ -11,7 +11,7 @@
 
 mod contour;
 
-use super::sfnt::{Tables, set_i16, set_u16, u16_at};
+use super::sfnt::{Tables, set_i16, set_u16};
 use contour::Contour;
 use ttf_parser::{Face, GlyphId, OutlineBuilder, Tag};
 
@@ -250,11 +250,6 @@ fn encode(contours: &[Contour], bounds: Option<(i16, i16, i16, i16)>) -> Vec<u8>
         }
     }
     out
-}
-
-/// The units per em of a face's `head` table.
-pub(crate) fn units_per_em(tables: &Tables) -> Option<u16> {
-    u16_at(tables.get(b"head")?, 18)
 }
 
 #[cfg(test)]

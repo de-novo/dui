@@ -80,11 +80,6 @@ pub(crate) fn prepare(face: &[u8], changes: &FaceChanges) -> Result<PreparedFace
     })
 }
 
-/// The units per em of a face that [`decode`] gave.
-pub(crate) fn units_per_em(face: &[u8]) -> Option<u16> {
-    outlines::units_per_em(&sfnt::Tables::read(face, 0).ok()?)
-}
-
 /// A name that only this file prepared with these changes has.
 fn family_name(face: &[u8], changes: &FaceChanges) -> String {
     let mut hash = Sha256::new();

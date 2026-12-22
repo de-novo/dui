@@ -1487,6 +1487,10 @@ impl Archive {
                 .load(&card.component, &mut cache, &mut read)
                 .await;
         }
+        if let Some(card) = self.cards.first() {
+            super::page_font_files::load(&card.metadata, &card.images.base, &mut cache, &mut read)
+                .await;
+        }
     }
 
     pub fn read(text: &str) -> Result<Self, String> {
