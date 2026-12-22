@@ -3,6 +3,7 @@
 mod background;
 mod border_image;
 mod composed;
+mod corner_radius;
 mod counter_words;
 mod counters;
 mod directionality;
@@ -11,6 +12,7 @@ mod generated;
 mod grid_areas;
 mod html_hints;
 pub(crate) mod inline;
+mod length_text;
 mod line_clamp;
 mod marker;
 mod mask;
@@ -7735,36 +7737,6 @@ fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
     }
 }
 
-fn position_axis_css_text(axis: &sm::FillAxisPosition) -> String {
-    let alignment = css_number(axis.alignment * 100.0);
-    let Some(offset) = &axis.offset else {
-        return format!("{alignment}%");
-    };
-    let offset_text = css_length_text(offset);
-    if axis.alignment == 0.0 {
-        return offset_text;
-    }
-    if axis.alignment == 1.0 && offset.value < 0.0 {
-        return format!(
-            "calc(100% - {})",
-            css_length_text(&sm::Length {
-                value: -offset.value,
-                unit: offset.unit,
-            })
-        );
-    }
-    if offset.value < 0.0 {
-        return format!(
-            "calc({alignment}% - {})",
-            css_length_text(&sm::Length {
-                value: -offset.value,
-                unit: offset.unit,
-            })
-        );
-    }
-    format!("calc({alignment}% + {offset_text})")
-}
-
 fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
     match value {
         sm::StyleValue::Length { value, unit } => Some(css_length_text(&sm::Length {
@@ -7811,8 +7783,8 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Keyword { value } => Some(value.clone()),
         sm::StyleValue::Position { x, y } => Some(format!(
             "{} {}",
-            position_axis_css_text(x),
-            position_axis_css_text(y)
+            length_text::position_axis(x),
+            length_text::position_axis(y)
         )),
         sm::StyleValue::Unresolved { text, .. } => Some(text.clone()),
         sm::StyleValue::FontFeatures { settings } => Some(
@@ -7850,9 +7822,9 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
                     format!(
                         "{} {} {} {}",
                         layer.color.as_deref().unwrap_or("currentcolor"),
-                        css_length_text(&layer.x),
-                        css_length_text(&layer.y),
-                        css_length_text(&layer.blur)
+                        length_text::length_sum(&layer.x),
+                        length_text::length_sum(&layer.y),
+                        length_text::length_sum(&layer.blur)
                     )
                 })
                 .collect::<Vec<_>>()
@@ -7861,7 +7833,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::DashPattern { dashes } => Some(
             dashes
                 .iter()
-                .map(css_length_text)
+                .map(length_text::length_sum)
                 .collect::<Vec<_>>()
                 .join(" "),
         ),
@@ -10023,10 +9995,10 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
         P::BorderRadius => "border-radius",
-        P::BorderTopLeftRadius => "border-top-left-radius",
-        P::BorderTopRightRadius => "border-top-right-radius",
-        P::BorderBottomRightRadius => "border-bottom-right-radius",
-        P::BorderBottomLeftRadius => "border-bottom-left-radius",
+        P::BorderTopLeftRadius | P::BorderTopLeftRadiusY => "border-top-left-radius",
+        P::BorderTopRightRadius | P::BorderTopRightRadiusY => "border-top-right-radius",
+        P::BorderBottomRightRadius | P::BorderBottomRightRadiusY => "border-bottom-right-radius",
+        P::BorderBottomLeftRadius | P::BorderBottomLeftRadiusY => "border-bottom-left-radius",
         P::Opacity => "opacity",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",
@@ -10318,6 +10290,10 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
             P::ShadowSpread,
             P::ShadowColor,
         ],
+        _ if let Some(vertical) = dui_css::corner_radius::vertical(css_property) => {
+            let horizontal = model_property_for_css_property(css_property);
+            horizontal.into_iter().chain([vertical]).collect()
+        }
         // A logical corner shape is decided as the physical corner it competes with.
         _ if let Some(physical) = dui_css::simple::logical_corner_shape(css_property) => {
             model_property_for_css_property(physical)
@@ -12344,6 +12320,14 @@ fn project_shared_css_declaration(
         && projection != property
     {
         return Decision::Absent;
+    }
+    if let Some(radius) = corner_radius::project(property, &value, viewport) {
+        return radius.map_or(Decision::Absent, |value| Decision::Winner {
+            value,
+            from,
+            rule_id,
+            declaration_css_property,
+        });
     }
     let shared = model_properties_for_css_property(&declaration_css_property);
     if shared.len() < 2 || !shared.contains(&property) {
@@ -18417,7 +18401,8 @@ fn compute_inherited_value(
         sm::StyleValue::TextShadows { layers } => {
             let mut computed = layers.clone();
             for layer in &mut computed {
-                for length in [&mut layer.x, &mut layer.y, &mut layer.blur] {
+                let lengths = [&mut layer.x, &mut layer.y, &mut layer.blur];
+                for length in lengths.into_iter().flat_map(sm::LengthSum::terms_mut) {
                     let result = resolve_inherited_length_px(
                         length,
                         property,
@@ -18461,6 +18446,11 @@ fn compute_inherited_value(
                     );
                 }
             }
+            for layer in &mut computed {
+                for length in [&mut layer.x, &mut layer.y, &mut layer.blur] {
+                    *length = sm::LengthSum::of(length.terms().iter().cloned());
+                }
+            }
             (sm::StyleValue::TextShadows { layers: computed }, None)
         }
         sm::StyleValue::DashPattern { dashes } => {
@@ -18474,34 +18464,41 @@ fn compute_inherited_value(
                     None,
                 );
             }
-            let mut computed = Vec::with_capacity(dashes.len());
             let mut first_px = None;
-            for dash in dashes {
-                if dash.unit == sm::LengthUnit::Percent {
-                    computed.push(dash.clone());
-                    continue;
+            let mut term = |length: &sm::Length| -> Result<Option<sm::Length>, String> {
+                if length.unit == sm::LengthUnit::Percent {
+                    return Ok(Some(length.clone()));
                 }
-                match resolve_inherited_length_px(
-                    dash,
+                let px = resolve_inherited_length_px(
+                    length,
                     property,
                     reference_font_size,
                     root_font_size,
                     viewport,
-                ) {
-                    Ok(Some(px)) if px.is_finite() => {
-                        if first_px.is_none() {
-                            first_px = Some(px);
-                        }
-                        if length_unit_compounds_on_inheritance(dash.unit) {
-                            computed.push(sm::Length {
-                                value: px,
-                                unit: sm::LengthUnit::Px,
-                            });
-                        } else {
-                            computed.push(dash.clone());
-                        }
+                )?;
+                let Some(px) = px.filter(|px| px.is_finite()) else {
+                    return Ok(None);
+                };
+                first_px.get_or_insert(px);
+                Ok(Some(if length_unit_compounds_on_inheritance(length.unit) {
+                    sm::Length {
+                        value: px,
+                        unit: sm::LengthUnit::Px,
                     }
-                    Ok(_) => return (value.clone(), None),
+                } else {
+                    length.clone()
+                }))
+            };
+            let mut computed = Vec::with_capacity(dashes.len());
+            for dash in dashes {
+                let terms = dash
+                    .terms()
+                    .iter()
+                    .map(&mut term)
+                    .collect::<Result<Option<Vec<_>>, String>>();
+                match terms.map(|terms| terms.map(sm::LengthSum::of)) {
+                    Ok(Some(dash)) => computed.push(dash),
+                    Ok(None) => return (value.clone(), None),
                     Err(reason) => {
                         return (
                             sm::StyleValue::Unresolved {
@@ -18672,9 +18669,13 @@ fn value_compounds_on_inheritance(
         sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
             [&layer.x, &layer.y, &layer.blur]
                 .into_iter()
+                .flat_map(sm::LengthSum::terms)
                 .any(|length| compounds(length.unit))
         }),
-        sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
+        sm::StyleValue::DashPattern { dashes } => dashes
+            .iter()
+            .flat_map(sm::LengthSum::terms)
+            .any(|dash| compounds(dash.unit)),
         sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
         sm::StyleValue::ImageSlice { .. } => false,
         sm::StyleValue::Reflection { .. } => {
@@ -25399,15 +25400,9 @@ mod cascade_determinism_tests {
             panic!("replacedContentPosition must be typed: {position:?}")
         };
         assert_eq!(x.alignment, 1.0);
-        assert_eq!(
-            x.offset.as_ref().map(|length| (length.value, length.unit)),
-            Some((-10.0, sm::LengthUnit::Px))
-        );
+        assert_eq!(x.offset, Some(sm::LengthSum::px(-10.0)));
         assert_eq!(y.alignment, 1.0);
-        assert_eq!(
-            y.offset.as_ref().map(|length| (length.value, length.unit)),
-            Some((-20.0, sm::LengthUnit::Px))
-        );
+        assert_eq!(y.offset, Some(sm::LengthSum::px(-20.0)));
     }
 
     #[test]
@@ -25434,9 +25429,9 @@ mod cascade_determinism_tests {
                 &position.value,
                 sm::StyleValue::Position { x, y }
                     if x.alignment == 1.0
-                        && matches!(x.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -10.0)
+                        && x.offset == Some(sm::LengthSum::px(-10.0))
                         && y.alignment == 1.0
-                        && matches!(y.offset, Some(sm::Length { value, unit: sm::LengthUnit::Px }) if value == -20.0)
+                        && y.offset == Some(sm::LengthSum::px(-20.0))
             ),
             "substituted position: {position:?}"
         );
@@ -25793,7 +25788,7 @@ mod cascade_determinism_tests {
         };
         assert!(matches!(value(P::GridAutoFlow), V::Keyword { value } if value == "column"));
         assert!(matches!(value(P::GridAutoColumns), V::Tracks { tracks }
-            if matches!(tracks.as_slice(), [sm::GridTrack::Length(length)] if length.value == 42. && length.unit == sm::LengthUnit::Px)));
+            if matches!(tracks.as_slice(), [sm::GridTrack::Length(length)] if *length == sm::LengthSum::px(42.))));
         assert!(matches!(value(P::GridAutoRows), V::Tracks { tracks }
             if matches!(tracks.as_slice(), [sm::GridTrack::MinMax(_), sm::GridTrack::Length(_)])));
     }

@@ -5,12 +5,10 @@
     "noFormula": "The reference describes the curve in words and gives no formula or control points",
     "noNumber": "The reference names the value or effect without a number",
     "noCurve": "The reference gives the duration and the direction, but not the curve",
-    "arcPace": "The reference gives the shape of the arc, but not the pace along it",
     "depth": "A change of depth shows only with a perspective, which the animation does not give",
     "spline": "The reference names the spline, but not the tangents or the parametrization that decide the values between its points",
     "decayRate": "The reference says that friction slows the movement, but gives no rate",
     "dampedDuration": "Neither the reference nor a measurement says which spring the damping ratio gives here",
-    "viewInterpolator": "The reference calls the interpolator that applies here linear, while the resource guide shows eased examples; an explicit interpolator is needed",
     "absolutePlace": "The value is a place in the parent; the model moves a node relative to its laid-out place",
     "veil": "A veil over the content needs a node of its own",
     "extend": "The effect repeats the edge pixels of a window, which the model has no item for",
@@ -27,9 +25,10 @@
     "flippedSide": "The side depends on whether the layer's geometry is flipped",
     "beginOffset": "A time offset together with a begin time shows a part of the animation that the model cannot start at",
     "mixedTransform": "The node has a transform of its own that this animation replaces in part",
-    "wayBack": "The reference does not say which change of size is the way back",
     "direction": "The way back differs from the way there, and the fact does not say which one runs",
-    "noUnit": "The length is given without a unit"
+    "noUnit": "The length is given without a unit",
+    "curvedPath": "The node moves along an arc, and the model moves a node along straight lines",
+    "flingSpeed": "The length and distance of a fling follow from its speed at the start, which only the movement of the finger gives"
   },
   "platforms": {
     "compose": {
@@ -41,9 +40,21 @@
         "visibility": "https://developer.android.com/reference/kotlin/androidx/compose/animation/AnimatedVisibility.composable",
         "crossfade": "https://developer.android.com/reference/kotlin/androidx/compose/animation/Crossfade.composable",
         "size": "https://developer.android.com/reference/kotlin/androidx/compose/animation/animateContentSize.modifier",
-        "duration": "https://developer.android.com/reference/kotlin/androidx/compose/animation/core/AnimationConstants"
+        "duration": "https://developer.android.com/reference/kotlin/androidx/compose/animation/core/AnimationConstants",
+        "curves": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation-core/src/commonMain/kotlin/androidx/compose/animation/core/EasingFunctions.kt",
+        "elastic": "https://easings.net/",
+        "decay": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation-core/src/commonMain/kotlin/androidx/compose/animation/core/FloatDecayAnimationSpec.kt",
+        "fling": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/SplineBasedDecay.kt",
+        "smooth": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation-core/src/commonMain/kotlin/androidx/compose/animation/core/MonoSpline.kt",
+        "content": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimatedContent.kt",
+        "shared": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/SharedTransitionScope.kt",
+        "bounds": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/animation/animation/src/commonMain/kotlin/androidx/compose/animation/AnimateBoundsModifier.kt",
+        "anchored": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/gestures/AnchoredDraggable.kt",
+        "scheme": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/StandardMotionTokens.kt",
+        "expressive": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ExpressiveMotionTokens.kt",
+        "material": "https://android.googlesource.com/platform/frameworks/support/+/androidx-main/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/"
       },
-      "prefixes": ["androidx.compose.ui.graphics.GraphicsLayerScope.", "androidx.compose.animation.core.", "androidx.compose.animation.", "AnimationConstants.", "EasingKt.", "EasingFunctionsKt.", "AnimationSpecKt.", "EnterExitTransitionKt.", "AnimatedContentKt."],
+      "prefixes": ["androidx.compose.ui.graphics.GraphicsLayerScope.", "androidx.compose.animation.core.", "androidx.compose.animation.", "AnimationConstants.", "EasingKt.", "EasingFunctionsKt.", "AnimationSpecKt.", "EnterExitTransitionKt.", "AnimatedContentKt.", "androidx.compose.foundation.gestures.", "androidx.compose.material3."],
       "constants": {
         "AnimationConstants.DefaultDurationMillis": 300,
         "DefaultDurationMillis": 300,
@@ -55,9 +66,7 @@
         "Spring.StiffnessMedium": 1500,
         "Spring.StiffnessMediumLow": 400,
         "Spring.StiffnessVeryLow": 50,
-        "Spring.StiffnessHigh": {
-          "open": "noNumber"
-        },
+        "Spring.StiffnessHigh": 10000,
         "Int.MAX_VALUE": "infinite"
       },
       "curves": {
@@ -76,106 +85,109 @@
           "points": ["a", "b", "c", "d"]
         },
         "Ease": {
-          "open": "noFormula"
+          "bezier": [0.25, 0.1, 0.25, 1]
         },
         "EaseIn": {
-          "open": "noFormula"
+          "bezier": [0.42, 0, 1, 1]
         },
         "EaseInBack": {
-          "open": "noFormula"
+          "bezier": [0.36, 0, 0.66, -0.56]
         },
         "EaseInBounce": {
-          "open": "noFormula"
+          "flipped": {"path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]}
         },
         "EaseInCirc": {
-          "open": "noFormula"
+          "bezier": [0.55, 0, 1, 0.45]
         },
         "EaseInCubic": {
-          "open": "noFormula"
+          "bezier": [0.32, 0, 0.67, 0]
         },
         "EaseInElastic": {
-          "open": "noFormula"
+          "flipped": {"elastic": 0.3}
         },
         "EaseInExpo": {
-          "open": "noFormula"
+          "bezier": [0.7, 0, 0.84, 0]
         },
         "EaseInOut": {
-          "open": "noFormula"
+          "bezier": [0.42, 0, 0.58, 1]
         },
         "EaseInOutBack": {
-          "open": "noFormula"
+          "bezier": [0.68, -0.6, 0.32, 1.6]
         },
         "EaseInOutBounce": {
-          "open": "noFormula"
+          "split": [0.5, {"flipped": {"path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]}}, {"path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]}]
         },
         "EaseInOutCirc": {
-          "open": "noFormula"
+          "bezier": [0.85, 0, 0.15, 1]
         },
         "EaseInOutCubic": {
-          "open": "noFormula"
+          "bezier": [0.65, 0, 0.35, 1]
         },
         "EaseInOutElastic": {
-          "open": "noFormula"
+          "split": [0.5, {"flipped": {"elastic": 0.45}}, {"elastic": 0.45}]
         },
         "EaseInOutExpo": {
-          "open": "noFormula"
+          "bezier": [0.87, 0, 0.13, 1]
         },
         "EaseInOutQuad": {
-          "open": "noFormula"
+          "bezier": [0.45, 0, 0.55, 1]
         },
         "EaseInOutQuart": {
-          "open": "noFormula"
+          "bezier": [0.76, 0, 0.24, 1]
         },
         "EaseInOutQuint": {
-          "open": "noFormula"
+          "bezier": [0.83, 0, 0.17, 1]
         },
         "EaseInOutSine": {
-          "open": "noFormula"
+          "bezier": [0.37, 0, 0.63, 1]
         },
         "EaseInQuad": {
-          "open": "noFormula"
+          "bezier": [0.11, 0, 0.5, 0]
         },
         "EaseInQuart": {
-          "open": "noFormula"
+          "bezier": [0.5, 0, 0.75, 0]
         },
         "EaseInQuint": {
-          "open": "noFormula"
+          "bezier": [0.64, 0, 0.78, 0]
         },
         "EaseInSine": {
-          "open": "noFormula"
+          "bezier": [0.12, 0, 0.39, 0]
         },
         "EaseOut": {
-          "open": "noFormula"
+          "bezier": [0, 0, 0.58, 1]
         },
         "EaseOutBack": {
-          "open": "noFormula"
+          "bezier": [0.34, 1.56, 0.64, 1]
         },
         "EaseOutBounce": {
-          "open": "noFormula"
+          "path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]
         },
         "EaseOutCirc": {
-          "open": "noFormula"
+          "bezier": [0, 0.55, 0.45, 1]
         },
         "EaseOutCubic": {
-          "open": "noFormula"
+          "bezier": [0.33, 1, 0.68, 1]
         },
         "EaseOutElastic": {
-          "open": "noFormula"
+          "elastic": 0.3
         },
         "EaseOutExpo": {
-          "open": "noFormula"
+          "bezier": [0.16, 1, 0.3, 1]
         },
         "EaseOutQuad": {
-          "open": "noFormula"
+          "bezier": [0.5, 1, 0.89, 1]
         },
         "EaseOutQuart": {
-          "open": "noFormula"
+          "bezier": [0.25, 1, 0.5, 1]
         },
         "EaseOutQuint": {
-          "open": "noFormula"
+          "bezier": [0.22, 1, 0.36, 1]
         },
         "EaseOutSine": {
-          "open": "noFormula"
+          "bezier": [0.61, 1, 0.88, 1]
+        },
+        "$fling": {
+          "bezier": [0.175, 0.5, 0.35, 1]
         }
       },
       "timings": {
@@ -252,22 +264,152 @@
           "same": "infiniteRepeatable"
         },
         "ArcAnimationSpec": {
-          "open": "arcPace"
+          "open": "curvedPath"
         },
         "keyframesWithSpline": {
-          "open": "spline"
+          "same": "keyframes",
+          "smooth": true
         },
         "KeyframesWithSplineSpec": {
-          "open": "spline"
+          "same": "keyframesWithSpline"
         },
         "exponentialDecay": {
-          "open": "decayRate"
+          "kind": "decay",
+          "rate": 4.2,
+          "multiplier": "frictionMultiplier",
+          "velocity": "initialVelocity",
+          "ignore": ["absVelocityThreshold"],
+          "defaults": {"frictionMultiplier": 1}
         },
         "splineBasedDecay": {
-          "open": "decayRate"
+          "kind": "fling",
+          "easing": "$fling",
+          "friction": "$friction",
+          "velocity": "initialVelocity",
+          "ignore": ["density"],
+          "defaults": {"$friction": 0.015}
         },
         "rememberSplineBasedDecay": {
-          "open": "decayRate"
+          "same": "splineBasedDecay"
+        },
+        "standard.defaultSpatialSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 700, "dampingRatio": 0.9}
+        },
+        "standard.defaultEffectsSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 1600, "dampingRatio": 1}
+        },
+        "standard.fastSpatialSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 1400, "dampingRatio": 0.9}
+        },
+        "standard.fastEffectsSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 3800, "dampingRatio": 1}
+        },
+        "standard.slowSpatialSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 300, "dampingRatio": 0.9}
+        },
+        "standard.slowEffectsSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 800, "dampingRatio": 1}
+        },
+        "expressive.defaultSpatialSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 380, "dampingRatio": 0.8}
+        },
+        "expressive.defaultEffectsSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 1600, "dampingRatio": 1}
+        },
+        "expressive.fastSpatialSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 800, "dampingRatio": 0.6}
+        },
+        "expressive.fastEffectsSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 3800, "dampingRatio": 1}
+        },
+        "expressive.slowSpatialSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 200, "dampingRatio": 0.8}
+        },
+        "expressive.slowEffectsSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": 800, "dampingRatio": 1}
+        },
+        "MotionScheme.defaultSpatialSpec": {
+          "same": "standard.defaultSpatialSpec"
+        },
+        "MotionScheme.defaultEffectsSpec": {
+          "same": "standard.defaultEffectsSpec"
+        },
+        "MotionScheme.fastSpatialSpec": {
+          "same": "standard.fastSpatialSpec"
+        },
+        "MotionScheme.fastEffectsSpec": {
+          "same": "standard.fastEffectsSpec"
+        },
+        "MotionScheme.slowSpatialSpec": {
+          "same": "standard.slowSpatialSpec"
+        },
+        "MotionScheme.slowEffectsSpec": {
+          "same": "standard.slowEffectsSpec"
+        },
+        "AnchoredDraggableDefaults.SnapAnimationSpec": {
+          "same": "tween"
+        },
+        "AnchoredDraggableDefaults.DecayAnimationSpec": {
+          "same": "exponentialDecay"
+        },
+        "TopAppBarDefaults.snapAnimationSpec": {
+          "same": "MotionScheme.defaultEffectsSpec"
+        },
+        "BottomAppBarDefaults.snapAnimationSpec": {
+          "same": "MotionScheme.fastSpatialSpec"
+        },
+        "FloatingToolbarDefaults.animationSpec": {
+          "same": "MotionScheme.fastSpatialSpec"
+        },
+        "FloatingToolbarDefaults.snapAnimationSpec": {
+          "same": "MotionScheme.defaultEffectsSpec"
+        },
+        "TopAppBarDefaults.flingAnimationSpec": {
+          "same": "splineBasedDecay"
+        },
+        "BottomAppBarDefaults.flingAnimationSpec": {
+          "same": "splineBasedDecay"
+        },
+        "FloatingToolbarDefaults.flingAnimationSpec": {
+          "same": "splineBasedDecay"
+        },
+        "ProgressIndicatorDefaults.ProgressAnimationSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": "Spring.StiffnessVeryLow", "dampingRatio": "Spring.DampingRatioNoBouncy"}
+        },
+        "WavyProgressIndicatorDefaults.ProgressAnimationSpec": {
+          "same": "tween",
+          "defaults": {"durationMillis": 500, "easing": "LinearEasing"}
+        },
+        "ScrollFieldDefaults.selectionAnimationSpec": {
+          "same": "MotionScheme.fastSpatialSpec"
+        },
+        "ScrollFieldDefaults.overshootSelectionAnimationSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": "Spring.StiffnessMediumLow", "dampingRatio": 0.4}
+        },
+        "ButtonGroupScope.animateWidth": {
+          "same": "MotionScheme.fastSpatialSpec"
+        },
+        "AnimatedContentDefaults.SizeAnimationSpec": {
+          "same": "spring",
+          "defaults": {"stiffness": "Spring.StiffnessMediumLow"}
+        },
+        "SharedTransitionDefaults.BoundsTransform": {
+          "same": "spring",
+          "defaults": {"stiffness": "Spring.StiffnessMediumLow"}
         }
       },
       "reverse": ["RepeatMode.Reverse", "Reverse"],
@@ -441,6 +583,22 @@
         },
         "veilOut": {
           "open": "veil"
+        },
+        "FloatingToolbarDefaults.horizontalEnterTransition": {
+          "same": "expandHorizontally",
+          "defaults": {"animationSpec": {"type": "FloatingToolbarDefaults.animationSpec"}}
+        },
+        "FloatingToolbarDefaults.horizontalExitTransition": {
+          "same": "shrinkHorizontally",
+          "defaults": {"animationSpec": {"type": "FloatingToolbarDefaults.animationSpec"}}
+        },
+        "FloatingToolbarDefaults.verticalEnterTransition": {
+          "same": "expandVertically",
+          "defaults": {"animationSpec": {"type": "FloatingToolbarDefaults.animationSpec"}}
+        },
+        "FloatingToolbarDefaults.verticalExitTransition": {
+          "same": "shrinkVertically",
+          "defaults": {"animationSpec": {"type": "FloatingToolbarDefaults.animationSpec"}}
         }
       },
       "widgets": {
@@ -482,10 +640,35 @@
         },
         "animateBounds": {
           "resize": {"timing": "boundsTransform", "changes": "both"},
-          "defaults": {"boundsTransform": {"open": "noNumber"}}
+          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "AnimatedContent": {
-          "open": "noNumber"
+          "enter": "targetContentEnter",
+          "exit": "initialContentExit",
+          "resize": {"timing": "sizeAnimationSpec", "changes": "size", "anchor": "contentAlignment", "clip": "clip"},
+          "ignore": ["targetState", "label", "contentKey", "targetContentZIndex"],
+          "defaults": {"targetContentEnter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 220, "delayMillis": 90}}}}, {"type": "scaleIn", "arguments": {"initialScale": 0.92, "animationSpec": {"type": "tween", "arguments": {"durationMillis": 220, "delayMillis": 90}}}}]}}, "initialContentExit": {"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90}}}}, "sizeAnimationSpec": {"type": "AnimatedContentDefaults.SizeAnimationSpec"}, "contentAlignment": "TopStart", "clip": true}
+        },
+        "DeferredAnimatedContent": {
+          "same": "AnimatedContent"
+        },
+        "animateFloatingActionButton": {
+          "enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": "$alphaAnimationSpec"}}, {"type": "scaleIn", "arguments": {"initialScale": "$targetScale", "animationSpec": "$scaleAnimationSpec", "transformOrigin": "$alignment"}}]}},
+          "exit": {"type": "plus", "arguments": {"transitions": [{"type": "fadeOut", "arguments": {"animationSpec": "$alphaAnimationSpec"}}, {"type": "scaleOut", "arguments": {"targetScale": "$targetScale", "animationSpec": "$scaleAnimationSpec", "transformOrigin": "$alignment"}}]}},
+          "ignore": ["visible"],
+          "defaults": {"targetScale": 0.2, "scaleAnimationSpec": {"type": "MotionScheme.fastSpatialSpec"}, "alphaAnimationSpec": {"type": "MotionScheme.fastEffectsSpec"}}
+        },
+        "HorizontalSharedAxisNavigationTransitions.forwardTransform": {
+          "enter": {"type": "plus", "arguments": {"transitions": [{"type": "slideInHorizontally", "arguments": {"initialOffsetX": {"fraction": 0.2}}}, {"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90, "delayMillis": 50, "easing": "LinearEasing"}}}}]}},
+          "exit": {"type": "plus", "arguments": {"transitions": [{"type": "slideOutHorizontally", "arguments": {"targetOffsetX": {"fraction": -0.2}}}, {"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90, "delayMillis": 50, "easing": "LinearEasing"}}}}]}}
+        },
+        "HorizontalSharedAxisNavigationTransitions.backwardTransform": {
+          "enter": {"type": "plus", "arguments": {"transitions": [{"type": "slideInHorizontally", "arguments": {"initialOffsetX": {"fraction": -0.2}}}, {"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90, "delayMillis": 50, "easing": "LinearEasing"}}}}]}},
+          "exit": {"type": "plus", "arguments": {"transitions": [{"type": "slideOutHorizontally", "arguments": {"targetOffsetX": {"fraction": 0.2}}}, {"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90, "delayMillis": 50, "easing": "LinearEasing"}}}}]}}
+        },
+        "FadeThroughNavigationTransitions.transform": {
+          "enter": {"type": "plus", "arguments": {"transitions": [{"type": "fadeIn", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 210, "delayMillis": 90, "easing": "LinearEasing"}}}}, {"type": "scaleIn", "arguments": {"initialScale": 0.8}}]}},
+          "exit": {"type": "plus", "arguments": {"transitions": [{"type": "fadeOut", "arguments": {"animationSpec": {"type": "tween", "arguments": {"durationMillis": 90, "easing": "LinearEasing"}}}}, {"type": "scaleOut", "arguments": {"targetScale": 1.05}}]}}
         }
       },
       "shared": {
@@ -493,7 +676,7 @@
           "timing": "boundsTransform",
           "changes": "both",
           "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition"],
-          "defaults": {"boundsTransform": {"open": "noNumber"}}
+          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}}
         },
         "sharedBounds": {
           "timing": "boundsTransform",
@@ -501,7 +684,7 @@
           "enter": "enter",
           "exit": "exit",
           "ignore": ["sharedContentState", "animatedVisibilityScope", "placeholderSize", "renderInOverlayDuringTransition", "zIndexInOverlay", "clipInOverlayDuringTransition", "resizeMode"],
-          "defaults": {"boundsTransform": {"open": "noNumber"}, "enter": {"open": "noNumber"}, "exit": {"open": "noNumber"}}
+          "defaults": {"boundsTransform": {"type": "SharedTransitionDefaults.BoundsTransform"}, "enter": {"type": "fadeIn", "arguments": {}}, "exit": {"type": "fadeOut", "arguments": {}}}
         },
         "sharedElementWithCallerManagedVisibility": {
           "same": "sharedElement",
@@ -519,12 +702,13 @@
         "timing": "https://developer.apple.com/documentation/quartzcore/camediatiming",
         "springlayer": "https://developer.apple.com/documentation/quartzcore/caspringanimation",
         "layerkeys": "https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/CoreAnimation_guide/Key-ValueCodingExtensions/Key-ValueCodingExtensions.html",
-        "uiview": "https://developer.apple.com/documentation/uikit/uiview"
+        "uiview": "https://developer.apple.com/documentation/uikit/uiview",
+        "scroll": "https://developer.apple.com/videos/play/wwdc2018/803/"
       },
       "fill": "both",
       "measured": {
         "engine": "SwiftUI and QuartzCore of macOS 26",
-        "facts": "the 1/300 s steps of spring() and its variants, the order of repeats and delays, the start and end of the built-in transitions, the default CASpringAnimation, the curves UIKit gives Core Animation, and the spring UIKit makes from a duration and a damping ratio"
+        "facts": "the 1/300 s steps of spring() and its variants, the order of repeats and delays, the start and end of the built-in transitions, the default CASpringAnimation, the curves UIKit gives Core Animation, and the spring UIKit makes from a duration and a damping ratio, and the rates of deceleration of a scroll view"
       },
       "unit": "pt",
       "prefixes": ["SwiftUICore.", "SwiftUI.", "QuartzCore.", "UIKit.", "AppKit.", "CALayer.", "UIView.", "Animation.", "AnyTransition.", "Transition."],
@@ -879,6 +1063,39 @@
           "duration": "duration",
           "easing": "timingCurve",
           "types": {"LinearKeyframe": "UnitCurve.linear", "MoveKeyframe": "jump", "CubicKeyframe": {"open": "spline"}, "SpringKeyframe": {"open": "carriedSpeed"}}
+        },
+        "UIScrollView.DecelerationRate": {
+          "kind": "decay",
+          "drag": "rawValue",
+          "perSecond": 1000,
+          "velocity": "velocity",
+          "defaults": {"rawValue": 0.998}
+        },
+        "UIScrollView.DecelerationRate.normal": {
+          "same": "UIScrollView.DecelerationRate"
+        },
+        "UIScrollView.DecelerationRate.fast": {
+          "same": "UIScrollView.DecelerationRate",
+          "defaults": {"rawValue": 0.99}
+        },
+        "UIScrollView.decelerationRate": {
+          "same": "UIScrollView.DecelerationRate"
+        },
+        "_ScrollViewConfig.decelerationRateNormal": {
+          "same": "UIScrollView.DecelerationRate"
+        },
+        "_ScrollViewConfig.decelerationRateFast": {
+          "same": "UIScrollView.DecelerationRate.fast"
+        },
+        "_ScrollViewConfig.decelerationRate": {
+          "same": "UIScrollView.DecelerationRate",
+          "defaults": {"rawValue": 0.995}
+        },
+        "UICollectionLayoutSectionOrthogonalScrollingProperties.decelerationRate": {
+          "same": "UIScrollView.DecelerationRate"
+        },
+        "UICollectionLayoutSectionOrthogonalScrollingProperties.DecelerationRate.fast": {
+          "same": "UIScrollView.DecelerationRate.fast"
         }
       },
       "properties": {
@@ -1106,9 +1323,14 @@
         "path": "https://developer.android.com/reference/android/view/animation/PathInterpolator",
         "accelerate": "https://developer.android.com/reference/android/view/animation/AccelerateInterpolator",
         "view": "https://developer.android.com/reference/android/view/animation/Animation",
-        "material": "https://developer.android.com/reference/androidx/interpolator/view/animation/FastOutSlowInInterpolator"
+        "material": "https://developer.android.com/reference/androidx/interpolator/view/animation/FastOutSlowInInterpolator",
+        "interpolators": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/view/animation/",
+        "layout": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/animation/LayoutTransition.java",
+        "transition": "https://android.googlesource.com/platform/frameworks/base/+/main/core/java/android/transition/",
+        "resources": "https://android.googlesource.com/platform/frameworks/base/+/main/core/res/res/",
+        "drawable": "https://android.googlesource.com/platform/frameworks/base/+/main/graphics/java/android/graphics/drawable/DrawableContainer.java"
       },
-      "prefixes": ["@android:anim/", "@android:interpolator/", "android.view.animation.", "android.animation.", "androidx.interpolator.view.animation.", "android:"],
+      "prefixes": ["@android:anim/", "@android:interpolator/", "android.view.animation.", "android.animation.", "androidx.interpolator.view.animation.", "android:", "@android:transition/", "@android:animator/", "android.transition."],
       "constants": {},
       "curves": {
         "linear_interpolator": "linear",
@@ -1124,14 +1346,16 @@
           "flipped": {"power": 2}
         },
         "accelerateInterpolator": {
-          "call": "unitFactor",
+          "call": "squares",
+          "end": "in",
           "factor": "factor",
-          "curve": {"power": 2}
+          "defaults": {"factor": 1}
         },
         "decelerateInterpolator": {
-          "call": "unitFactor",
+          "call": "squares",
+          "end": "out",
           "factor": "factor",
-          "curve": {"flipped": {"power": 2}}
+          "defaults": {"factor": 1}
         },
         "fast_out_slow_in": {
           "bezier": [0.4, 0, 0.2, 1]
@@ -1155,28 +1379,56 @@
           "points": ["controlX1", "controlY1", "controlX2", "controlY2"]
         },
         "anticipate_interpolator": {
-          "open": "noFormula"
+          "bezier": [0.333333333, 0, 0.666666667, -0.666666667]
         },
         "anticipateInterpolator": {
-          "open": "noFormula"
+          "call": "back",
+          "end": "in",
+          "tension": "tension",
+          "defaults": {"tension": 2}
         },
         "overshoot_interpolator": {
-          "open": "noFormula"
+          "flipped": {"bezier": [0.333333333, 0, 0.666666667, -0.666666667]}
         },
         "overshootInterpolator": {
-          "open": "noFormula"
+          "call": "back",
+          "end": "out",
+          "tension": "tension",
+          "defaults": {"tension": 2}
         },
         "anticipate_overshoot_interpolator": {
-          "open": "noFormula"
+          "split": [0.5, {"bezier": [0.333333333, 0, 0.666666667, -1]}, {"flipped": {"bezier": [0.333333333, 0, 0.666666667, -1]}}]
         },
         "anticipateOvershootInterpolator": {
-          "open": "noFormula"
+          "call": "back",
+          "end": "inOut",
+          "tension": "tension",
+          "defaults": {"tension": 2, "extraTension": 1.5},
+          "extra": "extraTension"
         },
         "bounce_interpolator": {
-          "open": "noFormula"
+          "path": [[0.104964665, 0.0, 0.209929331, 0.333232667, 0.314893996, 0.999698], [0.429894887, 0.600040465, 0.544895778, 0.599957841, 0.659896668, 0.999878657], [0.72629016, 0.866668693, 0.792683651, 0.866668693, 0.859077142, 0.99999392], [0.906051428, 0.933315173, 0.953025714, 0.933315173, 1, 1]]
         },
         "bounceInterpolator": {
-          "open": "noFormula"
+          "path": [[0.104964665, 0.0, 0.209929331, 0.333232667, 0.314893996, 0.999698], [0.429894887, 0.600040465, 0.544895778, 0.599957841, 0.659896668, 0.999878657], [0.72629016, 0.866668693, 0.792683651, 0.866668693, 0.859077142, 0.99999392], [0.906051428, 0.933315173, 0.953025714, 0.933315173, 1, 1]]
+        },
+        "accelerate_quad": {
+          "power": 2
+        },
+        "decelerate_quad": {
+          "flipped": {"power": 2}
+        },
+        "accelerate_cubic": {
+          "power": 3
+        },
+        "decelerate_cubic": {
+          "flipped": {"power": 3}
+        },
+        "decelerate_quint": {
+          "flipped": {"power": 5}
+        },
+        "fast_out_extra_slow_in": {
+          "path": [[0.05, 0, 0.133333, 0.06, 0.166666, 0.4], [0.208333, 0.82, 0.25, 1, 1, 1]]
         }
       },
       "timings": {
@@ -1207,7 +1459,11 @@
           "count": "repeatCount",
           "mode": "repeatMode",
           "fill": {"after": "fillAfter", "before": "fillBefore"},
-          "defaults": {"startOffset": 0, "repeatCount": 0, "repeatMode": "restart", "fillAfter": false, "fillBefore": true, "interpolator": {"open": "viewInterpolator"}}
+          "defaults": {"startOffset": 0, "repeatCount": 0, "repeatMode": "restart", "fillAfter": false, "fillBefore": true, "interpolator": "accelerate_decelerate"}
+        },
+        "transition": {
+          "same": "animator",
+          "rename": {"startDelay": "startOffset"}
         }
       },
       "reverse": ["reverse", "2"],
@@ -1275,6 +1531,70 @@
         "extend": {
           "open": "extend"
         }
+      },
+      "transitions": {
+        "$fadeIn": {
+          "phase": "enter",
+          "property": "opacity",
+          "end": "$alpha",
+          "timing": "timing",
+          "defaults": {"$alpha": 0}
+        },
+        "$fadeOut": {
+          "phase": "exit",
+          "property": "opacity",
+          "end": "$alpha",
+          "timing": "timing",
+          "defaults": {"$alpha": 0}
+        },
+        "none": {
+          "all": []
+        }
+      },
+      "widgets": {
+        "fade": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
+          "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
+        },
+        "fade.fade_in": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
+          "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
+        },
+        "fade.fade_out": {
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}}},
+          "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
+        },
+        "fade.fade_in_out": {
+          "same": "fade"
+        },
+        "changeBounds": {
+          "resize": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both"},
+          "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
+        },
+        "changeBounds.resizeClip": {
+          "resize": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "startOffset": "$startDelay", "interpolator": "$interpolator"}}, "changes": "both", "anchor": [0, 0], "clip": true},
+          "defaults": {"duration": 300, "startDelay": 0, "interpolator": "accelerate_decelerate"}
+        },
+        "fragment_fade_enter": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 220, "interpolator": "decelerate_cubic"}}}}
+        },
+        "fragment_fade_exit": {
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 150, "interpolator": "decelerate_cubic"}}}}
+        },
+        "enterFadeDuration": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "interpolator": "linear"}}}},
+          "defaults": {"duration": 0}
+        },
+        "exitFadeDuration": {
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": "$duration", "interpolator": "linear"}}}},
+          "defaults": {"duration": 0}
+        },
+        "animateLayoutChanges": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300, "startOffset": 300}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "animator", "arguments": {"duration": 300}}}},
+          "resize": {"timing": {"type": "animator", "arguments": {"duration": 300, "interpolator": "decelerate_interpolator"}}, "changes": "both"}
+        }
       }
     },
     "flutter": {
@@ -1285,7 +1605,14 @@
         "spring": "https://api.flutter.dev/flutter/physics/SpringDescription-class.html",
         "widgets": "https://api.flutter.dev/flutter/widgets/widgets-library.html",
         "split": "https://api.flutter.dev/flutter/animation/Split-class.html",
-        "interval": "https://api.flutter.dev/flutter/animation/Interval-class.html"
+        "interval": "https://api.flutter.dev/flutter/animation/Interval-class.html",
+        "source": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/",
+        "curveSource": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/animation/curves.dart",
+        "friction": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/physics/friction_simulation.dart",
+        "fling": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/widgets/scroll_simulation.dart",
+        "cupertinoRoute": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/cupertino/route.dart",
+        "sheet": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/cupertino/sheet.dart",
+        "pages": "https://github.com/flutter/flutter/blob/stable/packages/flutter/lib/src/material/page_transitions_theme.dart"
       },
       "prefixes": ["animation.", "widgets.", "material.", "physics.", "cupertino.", "rendering.", "painting."],
       "constants": {},
@@ -1402,22 +1729,22 @@
           "bezier": [0.15, 0.85, 0.85, 0.15]
         },
         "Curves.bounceIn": {
-          "open": "noFormula"
+          "flipped": {"path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]}
         },
         "Curves.bounceOut": {
-          "open": "noFormula"
+          "path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]
         },
         "Curves.bounceInOut": {
-          "open": "noFormula"
+          "split": [0.5, {"flipped": {"path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]}}, {"path": [[0.121212121, 0.0, 0.242424242, 0.333333333, 0.363636364, 1.0], [0.484848485, 0.666666667, 0.606060606, 0.666666667, 0.727272727, 1.0], [0.787878788, 0.916666667, 0.848484848, 0.916666667, 0.909090909, 1.0], [0.939393939, 0.979166667, 0.96969697, 0.979166667, 1, 1]]}]
         },
         "Curves.elasticIn": {
-          "open": "noFormula"
+          "flipped": {"elastic": 0.4}
         },
         "Curves.elasticOut": {
-          "open": "noFormula"
+          "elastic": 0.4
         },
         "Curves.elasticInOut": {
-          "open": "noFormula"
+          "split": [0.5, {"flipped": {"elastic": 0.4}}, {"elastic": 0.4}]
         },
         "Easing.emphasizedAccelerate": {
           "bezier": [0.3, 0, 0.8, 0.15]
@@ -1479,16 +1806,31 @@
           "at": "threshold"
         },
         "ElasticInCurve": {
-          "open": "noFormula"
+          "call": "elastic",
+          "end": "in",
+          "period": "period",
+          "defaults": {"period": 0.4}
         },
         "ElasticOutCurve": {
-          "open": "noFormula"
+          "call": "elastic",
+          "end": "out",
+          "period": "period",
+          "defaults": {"period": 0.4}
         },
         "ElasticInOutCurve": {
-          "open": "noFormula"
+          "call": "elastic",
+          "end": "inOut",
+          "period": "period",
+          "defaults": {"period": 0.4}
         },
         "CatmullRomCurve": {
-          "open": "spline"
+          "call": "through",
+          "through": "controlPoints",
+          "tension": "tension",
+          "defaults": {"tension": 0}
+        },
+        "$fling": {
+          "flipped": {"power": 2.358201815}
         }
       },
       "timings": {
@@ -1594,13 +1936,109 @@
           "forms": [{"when": ["stiffness"], "defaults": {}}]
         },
         "FrictionSimulation": {
-          "open": "decayRate"
+          "kind": "decay",
+          "drag": "drag",
+          "velocity": "velocity",
+          "steady": "constantDeceleration",
+          "ignore": ["position", "tolerance"],
+          "defaults": {"constantDeceleration": 0}
         },
         "ClampingScrollSimulation": {
-          "open": "decayRate"
+          "kind": "fling",
+          "easing": "$fling",
+          "friction": "friction",
+          "velocity": "velocity",
+          "stretch": 0.825370635,
+          "ignore": ["position", "tolerance"],
+          "defaults": {"friction": 0.015}
         },
         "BouncingScrollSimulation": {
           "open": "decayRate"
+        },
+        "Material": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 200, "curve": "Curves.fastOutSlowIn"},
+          "rename": {"animationDuration": "duration"}
+        },
+        "ButtonStyle": {
+          "same": "Material"
+        },
+        "MaterialButton": {
+          "same": "Material"
+        },
+        "RawMaterialButton": {
+          "same": "Material"
+        },
+        "ExpansionPanelList": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 200, "curve": "Curves.fastOutSlowIn"},
+          "rename": {"animationDuration": "duration"}
+        },
+        "NavigationBar": {
+          "same": "AnimationController",
+          "defaults": {"duration": 500, "curve": "Curves.easeInOutCubicEmphasized", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInOutCubicEmphasized"}}},
+          "rename": {"animationDuration": "duration"}
+        },
+        "TabController": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 300, "curve": "Curves.ease"},
+          "rename": {"animationDuration": "duration"}
+        },
+        "DefaultTabController": {
+          "same": "TabController"
+        },
+        "InputDecoration": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 20, "curve": "Curves.fastOutSlowIn"},
+          "rename": {"hintFadeDuration": "duration"}
+        },
+        "InputDecorationTheme": {
+          "same": "InputDecoration"
+        },
+        "InputDecorationThemeData": {
+          "same": "InputDecoration"
+        },
+        "InkResponse": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 50, "curve": "Curves.linear"},
+          "rename": {"hoverDuration": "duration"}
+        },
+        "ChipAnimationStyle.enableAnimation": {
+          "same": "AnimationController",
+          "defaults": {"duration": 75, "curve": "Curves.fastOutSlowIn"}
+        },
+        "ChipAnimationStyle.selectAnimation": {
+          "same": "AnimationController",
+          "defaults": {"duration": 195, "curve": "Curves.fastOutSlowIn"}
+        },
+        "ChipAnimationStyle.selectAnimation.checkmark": {
+          "same": "AnimationController",
+          "defaults": {"duration": 195, "curve": {"type": "Interval", "arguments": {"begin": 0.230769231, "end": 1, "curve": "Curves.fastOutSlowIn"}}, "reverseCurve": {"type": "Interval", "arguments": {"begin": 0.743589744, "end": 1, "curve": "Curves.fastOutSlowIn"}}}
+        },
+        "ChipAnimationStyle.avatarDrawerAnimation": {
+          "same": "AnimationController",
+          "defaults": {"duration": 150, "curve": "Curves.fastOutSlowIn", "reverseCurve": {"type": "Interval", "arguments": {"begin": 0.487179487, "end": 1, "curve": "Curves.fastOutSlowIn"}}}
+        },
+        "ChipAnimationStyle.deleteDrawerAnimation": {
+          "same": "AnimationController",
+          "defaults": {"duration": 150, "curve": "Curves.fastOutSlowIn"}
+        },
+        "DraggableScrollableSheet": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"curve": "Curves.linear"},
+          "rename": {"snapAnimationDuration": "duration"}
+        },
+        "FlutterLogo": {
+          "same": "ImplicitlyAnimatedWidget",
+          "defaults": {"duration": 750, "curve": "Curves.fastOutSlowIn"}
+        },
+        "CupertinoExpansionTile": {
+          "same": "AnimationController",
+          "defaults": {"duration": 250, "curve": "Curves.easeInOut"}
+        },
+        "$cupertinoPopup": {
+          "same": "SpringDescription",
+          "defaults": {"mass": 1, "stiffness": 522.35, "damping": 45.7099552}
         }
       },
       "reverse": ["RepeatMode.reverse"],
@@ -1634,6 +2072,64 @@
           "end": "opacity",
           "timing": "timing",
           "defaults": {"opacity": 0}
+        },
+        "$slideIn": {
+          "phase": "enter",
+          "part": "translate",
+          "fraction": true,
+          "end": "offset",
+          "timing": "timing"
+        },
+        "$slideOut": {
+          "phase": "exit",
+          "part": "translate",
+          "fraction": true,
+          "end": "offset",
+          "timing": "timing"
+        },
+        "$slideInFromEnd": {
+          "phase": "enter",
+          "part": "translate",
+          "fraction": true,
+          "mirrors": true,
+          "end": "offset",
+          "timing": "timing"
+        },
+        "$slideOutToEnd": {
+          "phase": "exit",
+          "part": "translate",
+          "fraction": true,
+          "mirrors": true,
+          "end": "offset",
+          "timing": "timing"
+        },
+        "$scaleIn": {
+          "phase": "enter",
+          "part": "scale",
+          "end": "scale",
+          "pivot": "alignment",
+          "timing": "timing",
+          "defaults": {"alignment": [0.5, 0.5]}
+        },
+        "$scaleOut": {
+          "phase": "exit",
+          "part": "scale",
+          "end": "scale",
+          "pivot": "alignment",
+          "timing": "timing",
+          "defaults": {"alignment": [0.5, 0.5]}
+        },
+        "$shrinkOut": {
+          "phase": "exit",
+          "size": "height",
+          "end": "extent",
+          "anchor": [0, 0],
+          "clip": true,
+          "timing": "timing",
+          "defaults": {"extent": {"fraction": 0}}
+        },
+        "$all": {
+          "all": "transitions"
         }
       },
       "widgets": {
@@ -1658,14 +2154,15 @@
         },
         "AnimatedSize": {
           "resize": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}, "changes": "size", "anchor": "alignment", "clip": true},
-          "open": {"reverseDuration": "wayBack"},
-          "defaults": {"curve": "Curves.linear", "alignment": "center"}
+          "defaults": {"curve": "Curves.linear", "alignment": "center"},
+          "ignore": ["reverseDuration"]
         },
         "RenderAnimatedSize": {
           "same": "AnimatedSize"
         },
         "Dismissible": {
-          "open": "noCurve"
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$slideOut", "arguments": {"offset": "$offset", "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$movementDuration", "curve": "Curves.linear"}}}}, {"type": "$shrinkOut", "arguments": {"timing": {"type": "$delayed", "arguments": {"animation": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$resizeDuration", "curve": {"type": "Interval", "arguments": {"begin": 0.4, "end": 1, "curve": "Curves.ease"}}}}, "delay": "$movementDuration"}}}}]}},
+          "defaults": {"offset": [1, 0], "movementDuration": 200, "resizeDuration": 300}
         },
         "AnimatedAlign": {
           "animates": "widgets.Align"
@@ -1696,6 +2193,103 @@
         },
         "AnimatedSlide": {
           "animates": "widgets.AnimatedSlide"
+        },
+        "CupertinoPageTransition": {
+          "enter": {"type": "$slideInFromEnd", "arguments": {"offset": [1, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+          "exit": {"type": "$slideOutToEnd", "arguments": {"offset": [1, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+          "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child"],
+          "defaults": {"duration": 500, "curve": "Curves.fastEaseInToSlowEaseOut"},
+          "switches": {"linearTransition": {"curve": "Curves.linear"}}
+        },
+        "CupertinoPageTransition.delegatedTransition": {
+          "exit": {"type": "$slideOutToEnd", "arguments": {"offset": [-0.3333333333333333, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+          "enter": {"type": "$slideInFromEnd", "arguments": {"offset": [-0.3333333333333333, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$reverseCurve"}}}},
+          "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child"],
+          "defaults": {"duration": 500, "curve": "Curves.linearToEaseOut", "reverseCurve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}},
+          "switches": {"linearTransition": {"curve": "Curves.linear", "reverseCurve": "Curves.linear"}}
+        },
+        "CupertinoPageTransitionsBuilder": {
+          "same": "CupertinoPageTransition"
+        },
+        "CupertinoPageTransitionsBuilder.delegatedTransition": {
+          "same": "CupertinoPageTransition.delegatedTransition"
+        },
+        "CupertinoPageRoute": {
+          "same": "CupertinoPageTransition"
+        },
+        "CupertinoPageRoute.delegatedTransition": {
+          "same": "CupertinoPageTransition.delegatedTransition"
+        },
+        "CupertinoRouteTransitionMixin": {
+          "same": "CupertinoPageTransition"
+        },
+        "CupertinoRouteTransitionMixin.delegatedTransition": {
+          "same": "CupertinoPageTransition.delegatedTransition"
+        },
+        "CupertinoFullscreenDialogTransition": {
+          "enter": {"type": "$slideIn", "arguments": {"offset": [0, 1], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.linearToEaseOut"}}}},
+          "exit": {"type": "$slideOut", "arguments": {"offset": [0, 1], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.linearToEaseOut"}}}},
+          "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child", "linearTransition"],
+          "defaults": {"duration": 500}
+        },
+        "CupertinoFullscreenDialogTransition.secondary": {
+          "same": "CupertinoPageTransition.delegatedTransition"
+        },
+        "CupertinoSheetTransition": {
+          "enter": {"type": "$slideIn", "arguments": {"offset": [0, 1], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+          "exit": {"type": "$slideOut", "arguments": {"offset": [0, 1], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+          "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child", "topGap"],
+          "defaults": {"duration": 500, "curve": "Curves.fastEaseInToSlowEaseOut"},
+          "switches": {"linearTransition": {"curve": "Curves.linear"}}
+        },
+        "CupertinoSheetTransition.secondary": {
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$slideOut", "arguments": {"offset": [0, -0.005], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.linearToEaseOut"}}}}, {"type": "$scaleOut", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.linearToEaseOut"}}}}]}},
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$slideIn", "arguments": {"offset": [0, -0.005], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}, {"type": "$scaleIn", "arguments": {"scale": 0.9165, "alignment": [0.5, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "Curves.easeInToLinear"}}}}}}]}},
+          "ignore": ["primaryRouteAnimation", "secondaryRouteAnimation", "child", "linearTransition", "topGap"],
+          "defaults": {"duration": 500}
+        },
+        "CupertinoDialogRoute": {
+          "open": {"transitionBuilder": "custom"},
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeIn", "arguments": {"timing": {"type": "$cupertinoPopup"}}}, {"type": "$scaleIn", "arguments": {"scale": 1.3, "timing": {"type": "$cupertinoPopup"}}}]}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "$cupertinoPopup"}}},
+          "ignore": ["transitionDuration"]
+        },
+        "CupertinoModalPopupRoute": {
+          "enter": {"type": "$slideIn", "arguments": {"offset": [0, 1], "timing": {"type": "$cupertinoPopup"}}},
+          "exit": {"type": "$slideOut", "arguments": {"offset": [0, 1], "timing": {"type": "$cupertinoPopup"}}}
+        },
+        "FadeForwardsPageTransitionsBuilder": {
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0, "end": 0.75}}}}}}, {"type": "$slideIn", "arguments": {"offset": [0.25, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.easeInOutCubicEmphasized"}}}}]}},
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0, "end": 0.25}}}}}}, {"type": "$slideOut", "arguments": {"offset": [0.25, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.easeInOutCubicEmphasized"}}}}]}},
+          "ignore": ["backgroundColor"],
+          "defaults": {"duration": 450}
+        },
+        "FadeForwardsPageTransitionsBuilder.delegatedTransition": {
+          "enter": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0, "end": 0.75}}}}}}, {"type": "$slideIn", "arguments": {"offset": [-0.25, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.easeInOutCubicEmphasized"}}}}]}},
+          "exit": {"type": "$all", "arguments": {"transitions": [{"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": {"type": "Interval", "arguments": {"begin": 0, "end": 0.25}}}}}}, {"type": "$slideOut", "arguments": {"offset": [-0.25, 0], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "Curves.easeInOutCubicEmphasized"}}}}]}},
+          "ignore": ["backgroundColor"],
+          "defaults": {"duration": 450}
+        },
+        "PredictiveBackPageTransitionsBuilder": {
+          "same": "FadeForwardsPageTransitionsBuilder",
+          "ignore": ["fallbackColor"]
+        },
+        "PredictiveBackPageTransitionsBuilder.delegatedTransition": {
+          "same": "FadeForwardsPageTransitionsBuilder.delegatedTransition",
+          "ignore": ["fallbackColor"]
+        },
+        "ZoomPageTransitionsBuilder": {
+          "open": "veil"
+        },
+        "ModalRoute.barrier": {
+          "enter": {"type": "$fadeIn", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$transitionDuration", "curve": "$barrierCurve"}}}},
+          "exit": {"type": "$fadeOut", "arguments": {"timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseTransitionDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$barrierCurve"}}}}}},
+          "defaults": {"barrierCurve": "Curves.ease", "transitionDuration": 300, "reverseTransitionDuration": "$transitionDuration"}
+        },
+        "ModalBottomSheetRoute": {
+          "enter": {"type": "$slideIn", "arguments": {"offset": [0, 1], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$duration", "curve": "$curve"}}}},
+          "exit": {"type": "$slideOut", "arguments": {"offset": [0, 1], "timing": {"type": "ImplicitlyAnimatedWidget", "arguments": {"duration": "$reverseDuration", "curve": {"type": "FlippedCurve", "arguments": {"curve": "$reverseCurve"}}}}}},
+          "defaults": {"duration": 250, "reverseDuration": 200, "curve": "Easing.legacyDecelerate", "reverseCurve": "Easing.legacyDecelerate"}
         }
       },
       "shared": {

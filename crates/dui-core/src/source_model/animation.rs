@@ -354,6 +354,12 @@ pub enum Easing {
         #[serde(serialize_with = "number")]
         count: f64,
     },
+    /// A fading swing around 1 that begins at 0: `1 − 2^(−10 t) · cos(2π t / period)`. `period`
+    /// is the length of one swing as a share of the whole.
+    Elastic {
+        #[serde(serialize_with = "number")]
+        period: f64,
+    },
     /// Cubic Bézier curves joined end to end from (0, 0) to (1, 1); each has two control
     /// points and an end point.
     BezierPath {

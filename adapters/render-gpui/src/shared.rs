@@ -1607,16 +1607,37 @@ pub(super) fn elliptical_radii(
     let width = f32::from(rect.size.width);
     let height = f32::from(rect.size.height);
     let uniform = radius_value(values, "borderRadius", width, height).unwrap_or_default();
-    let corner = |name: &str, shape: &str| EllipticalRadius {
-        curve: corner_shape::exponent(values, shape),
-        ..radius_value(values, name, width, height).unwrap_or(uniform)
+    let corner = |name: &str, vertical: &str, shape: &str| {
+        let round = radius_value(values, name, width, height).unwrap_or(uniform);
+        let vertical = radius_value(values, vertical, width, height).unwrap_or(round);
+        EllipticalRadius {
+            curve: corner_shape::exponent(values, shape),
+            vertical: vertical.vertical,
+            ..round
+        }
     };
     scale_radii(
         EllipticalRadii {
-            top_left: corner("borderTopLeftRadius", "cornerTopLeftShape"),
-            top_right: corner("borderTopRightRadius", "cornerTopRightShape"),
-            bottom_right: corner("borderBottomRightRadius", "cornerBottomRightShape"),
-            bottom_left: corner("borderBottomLeftRadius", "cornerBottomLeftShape"),
+            top_left: corner(
+                "borderTopLeftRadius",
+                "borderTopLeftRadiusY",
+                "cornerTopLeftShape",
+            ),
+            top_right: corner(
+                "borderTopRightRadius",
+                "borderTopRightRadiusY",
+                "cornerTopRightShape",
+            ),
+            bottom_right: corner(
+                "borderBottomRightRadius",
+                "borderBottomRightRadiusY",
+                "cornerBottomRightShape",
+            ),
+            bottom_left: corner(
+                "borderBottomLeftRadius",
+                "borderBottomLeftRadiusY",
+                "cornerBottomLeftShape",
+            ),
         },
         width,
         height,
@@ -2130,6 +2151,13 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "borderBottomRightRadius"
         | "borderBottomLeftRadius" => {
             matches!(values.get(property), Some(crate::RValue::Length(_)))
+        }
+        "borderTopLeftRadiusY"
+        | "borderTopRightRadiusY"
+        | "borderBottomRightRadiusY"
+        | "borderBottomLeftRadiusY" => {
+            keyword(values, property) == Some("auto")
+                || matches!(values.get(property), Some(crate::RValue::Length(_)))
         }
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
@@ -3081,10 +3109,12 @@ fn fitted_rect(
         let offset = if let Some(offset) = axis.get("offset") {
             let font_size =
                 length_px_value(values, "fontSize").map_or(env.root_font_size, |v| v / scale);
-            match crate::length_px(offset, env, font_size, free)? {
-                crate::LengthValue::Px(v) => v * scale,
-                crate::LengthValue::Fraction(v) => free * v,
-            }
+            crate::length_sum::measured(offset, |term| {
+                Some(match crate::length_px(term, env, font_size, free)? {
+                    crate::LengthValue::Px(v) => v * scale,
+                    crate::LengthValue::Fraction(v) => free * v,
+                })
+            })?
         } else {
             0.
         };
@@ -4001,20 +4031,26 @@ fn always_empty(clip: &sm::ClipShapeClip) -> bool {
     use sm::{ClipShape, ClipShapeRectEdge::Length};
     match &clip.shape {
         ClipShape::Inset(shape) => {
-            let closed = |a: &sm::Length, b: &sm::Length| {
-                a.unit == sm::LengthUnit::Percent
-                    && b.unit == sm::LengthUnit::Percent
-                    && a.value + b.value >= 100.0
+            let closed = |a: &sm::LengthSum, b: &sm::LengthSum| {
+                a.plus(b)
+                    .single()
+                    .is_some_and(|both| both.unit == sm::LengthUnit::Percent && both.value >= 100.0)
             };
             let i = &shape.inset;
             closed(&i.left, &i.right) || closed(&i.top, &i.bottom)
         }
         ClipShape::Rect(shape) => {
-            let closed = |a: &sm::ClipShapeRectEdge, b: &sm::ClipShapeRectEdge| matches!((a,b), (Length(start),Length(end)) if start.unit == end.unit && start.value >= end.value);
+            let closed = |a: &sm::ClipShapeRectEdge, b: &sm::ClipShapeRectEdge| match (a, b) {
+                (Length(start), Length(end)) => start
+                    .plus(&end.clone().map(|value| -value))
+                    .single()
+                    .is_some_and(|past| past.value >= 0.0),
+                _ => false,
+            };
             let r = &shape.rect;
             closed(&r.left, &r.right) || closed(&r.top, &r.bottom)
         }
-        ClipShape::Xywh(shape) => shape.xywh.width.value == 0. || shape.xywh.height.value == 0.,
+        ClipShape::Xywh(shape) => shape.xywh.width.is_zero() || shape.xywh.height.is_zero(),
         ClipShape::Box(_)
         | ClipShape::Circle(_)
         | ClipShape::Ellipse(_)

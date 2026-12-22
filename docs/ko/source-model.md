@@ -12,6 +12,10 @@
 > 2026-12-23: 영어판의 펼침(expansion) 설명에 Chrome 161에서 잰 `:target-current` 판정 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `repeatedCopies`의 사본 단계 속성 `repeatedCopyOffsetX`, `repeatedCopyOffsetY`, `repeatedCopyScale`, `repeatedCopyTurn`, `repeatedCopyRedStep`, `repeatedCopyGreenStep`, `repeatedCopyBlueStep`, `repeatedCopyOpacityStep`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에서 `fontPalette`가 `@font-palette-values` 규칙의 이름도 받게 되었고, `fontPaletteValues`에 해석된 색의 `overrides`가 추가되었으며, GPUI 그리기가 페이지 글꼴을 그린다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §9의 곡선 목록에 끝점을 중심으로 잦아드는 흔들림 `elastic`(`period`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 여러 단위를 더한 길이 `{"sum": […]}`(length sum)를 채움 레이어, 도형, 그림자, 필터, 점선, 나인 슬라이스, 그리드 트랙이 가질 수 있다는 절이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `dui expand --at-time MS,MS,…`(여러 순간을 한 번에 폴더로 내보내기) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 모서리의 세로 반지름 속성 `borderTopLeftRadiusY`, `borderTopRightRadiusY`, `borderBottomRightRadiusY`, `borderBottomLeftRadiusY`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.

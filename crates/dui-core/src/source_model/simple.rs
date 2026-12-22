@@ -1086,6 +1086,14 @@ simple_styles! {
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
     RepeatedCopyOpacityStep, "repeatedCopyOpacityStep", false, false, SimpleInitial::Number(0.0),
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    BorderTopLeftRadiusY, "borderTopLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderTopRightRadiusY, "borderTopRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderBottomRightRadiusY, "borderBottomRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderBottomLeftRadiusY, "borderBottomLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

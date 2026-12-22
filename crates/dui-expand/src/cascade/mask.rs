@@ -366,14 +366,19 @@ mod tests {
             unit: sm::LengthUnit::Px,
         };
         assert_eq!(apply(Geometry::Size, &mut layers, &size), Some(()));
-        assert!(layers.iter().all(|layer| layer.size
-            == Some(sm::FillSize::Explicit {
-                width: Some(sm::Length {
-                    value: 12.0,
-                    unit: sm::LengthUnit::Px
-                }),
-                height: None,
-            })));
+        assert!(layers.iter().all(|layer| {
+            layer.size
+                == Some(sm::FillSize::Explicit {
+                    width: Some(
+                        sm::Length {
+                            value: 12.0,
+                            unit: sm::LengthUnit::Px,
+                        }
+                        .into(),
+                    ),
+                    height: None,
+                })
+        }));
         let mode = sm::StyleValue::Keyword {
             value: "luminance".into(),
         };
