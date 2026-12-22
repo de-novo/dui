@@ -2,13 +2,13 @@
 
 use super::{
     super::{
-        symbols::{Files, literal, symbol},
+        symbols::{Files, literal},
         syntax::{File, children, unwrap_expr},
     },
     resource_effects::ResourceEffect,
     syntax_queries::{
-        collect_kind, component_node, find_variable_declarator, function_decl, is_react_hook, nth,
-        parameter_text, walk_shallow_calls,
+        collect_kind, component_node, function_value, is_react_hook, nth, parameter_text,
+        project_function, state_setters, walk_shallow_calls,
     },
 };
 use crate::syntax::field;
@@ -90,34 +90,9 @@ pub(super) fn callback_state_updates(
 }
 
 fn direct_state_setters(file: &File, component: &m::Component) -> BTreeMap<String, String> {
-    let mut out = BTreeMap::new();
-    let Some(component_node) = component_node(file, component) else {
-        return out;
-    };
-    let mut declarators = Vec::new();
-    collect_kind(component_node, "variable_declarator", &mut declarators);
-    for declarator in declarators {
-        let Some(value) = field(declarator, "value").map(unwrap_expr) else {
-            continue;
-        };
-        if value.kind() != "call_expression" || !is_react_hook(file, value, "useState") {
-            continue;
-        }
-        let Some(pattern) = field(declarator, "name") else {
-            continue;
-        };
-        if pattern.kind() != "array_pattern" {
-            continue;
-        }
-        let entries = children(pattern);
-        if entries.len() >= 2 {
-            out.insert(
-                file.text(entries[1]).to_owned(),
-                file.text(entries[0]).to_owned(),
-            );
-        }
-    }
-    out
+    component_node(file, component)
+        .map(|node| state_setters(file, node, |call| is_react_hook(file, call, "useState")))
+        .unwrap_or_default()
 }
 
 fn settled_argument(
@@ -163,6 +138,7 @@ fn settled_argument(
     crate::pure::Compiler::new(files, Some(scope)).compile_render_expression(file, node)
 }
 
+/// What each method of the record a hook returns writes to the hook's state.
 fn record_methods(
     files: &Files,
     file: &File,
@@ -172,42 +148,14 @@ fn record_methods(
         .slots
         .iter()
         .find(|slot| matches!(slot.initial, Some(m::Expr::Record { .. })))?;
-    let source = slot.source.as_deref()?;
-    let hook_name = source.split('(').next()?.trim();
-    let resolved = symbol(files, file, hook_name)?;
-    let target = resolved.0;
-    let hook = find_variable_declarator(target, target.tree.root_node(), resolved.1)
-        .and_then(|decl| field(decl, "value"))
-        .map(unwrap_expr)
-        .filter(|node| matches!(node.kind(), "arrow_function" | "function"))
-        .or_else(|| function_decl(target, resolved.1))?;
+    let hook_name = slot.source.as_deref()?.split('(').next()?.trim();
+    let (file, hook) = project_function(files, file, hook_name)?;
     let body = field(hook, "body").unwrap_or(hook);
-    let mut states: BTreeMap<String, String> = BTreeMap::new();
+    let states = state_setters(file, body, |call| {
+        field(call, "function").is_some_and(|function| file.text(function) == "useState")
+    });
     let mut declarators = Vec::new();
     collect_kind(body, "variable_declarator", &mut declarators);
-    for decl in &declarators {
-        let Some(value) = field(*decl, "value").map(unwrap_expr) else {
-            continue;
-        };
-        if value.kind() != "call_expression"
-            || field(value, "function").is_none_or(|function| target.text(function) != "useState")
-        {
-            continue;
-        }
-        let Some(pattern) = field(*decl, "name") else {
-            continue;
-        };
-        if pattern.kind() != "array_pattern" {
-            continue;
-        }
-        let entries = children(pattern);
-        if entries.len() >= 2 {
-            states.insert(
-                target.text(entries[1]).to_owned(),
-                target.text(entries[0]).to_owned(),
-            );
-        }
-    }
     let mut returns = Vec::new();
     collect_kind(body, "return_statement", &mut returns);
     let record = returns.iter().rev().find_map(|statement| {
@@ -217,86 +165,73 @@ fn record_methods(
     })?;
     let mut methods = BTreeMap::new();
     for property in children(record) {
-        let (key, value) = match property.kind() {
-            "shorthand_property_identifier" => (target.text(property).to_owned(), property),
-            "pair" => {
-                let Some(key) =
-                    field(property, "key").and_then(|key| crate::render::object_key(target, key))
-                else {
-                    continue;
-                };
-                let Some(value) = field(property, "value") else {
-                    continue;
-                };
-                (key, value)
-            }
-            _ => continue,
-        };
-        let value = unwrap_expr(value);
-        if !matches!(value.kind(), "identifier" | "shorthand_property_identifier") {
+        let Some((key, value)) = record_property(file, property) else {
             continue;
-        }
-        let name = target.text(value);
+        };
+        let name = file.text(value);
         if let Some(state) = states.get(name) {
             methods.insert(key, vec![(state.clone(), SetterWrite::Argument)]);
             continue;
         }
-        let Some(decl) = declarators
+        let writes = declarators
             .iter()
-            .find(|decl| target.name(**decl, "name") == Some(name))
-        else {
-            continue;
-        };
-        let Some(function) = field(*decl, "value")
-            .map(unwrap_expr)
-            .filter(|node| matches!(node.kind(), "arrow_function" | "function"))
-        else {
-            continue;
-        };
-        let parameter = children(field(function, "parameters").unwrap_or(function))
-            .first()
-            .and_then(|node| parameter_text(target, *node).map(str::to_owned));
-        let mut writes = Vec::new();
-        let mut valid = true;
-        for statement in children(field(function, "body").unwrap_or(function)) {
-            if statement.kind() != "expression_statement" {
-                continue;
-            }
-            let Some(call) = nth(statement, 0).map(unwrap_expr) else {
-                continue;
-            };
-            if call.kind() != "call_expression"
-                || field(call, "function").is_none_or(|function| function.kind() != "identifier")
-            {
-                valid = false;
-                break;
-            }
-            let setter = target.text(field(call, "function")?);
-            let Some(state) = states.get(setter) else {
-                valid = false;
-                break;
-            };
-            let argument = nth(field(call, "arguments").unwrap_or(call), 0).map(unwrap_expr);
-            let Some(argument) = argument else {
-                valid = false;
-                break;
-            };
-            if let Some(value) = literal(target, argument) {
-                writes.push((state.clone(), SetterWrite::Literal(value)));
-            } else if argument.kind() == "identifier"
-                && Some(target.text(argument).to_owned()) == parameter
-            {
-                writes.push((state.clone(), SetterWrite::Argument));
-            } else {
-                valid = false;
-                break;
-            }
-        }
-        if valid && !writes.is_empty() {
+            .find(|declarator| file.name(**declarator, "name") == Some(name))
+            .and_then(|declarator| function_value(*declarator))
+            .and_then(|function| setter_writes(file, function, &states))
+            .filter(|writes| !writes.is_empty());
+        if let Some(writes) = writes {
             methods.insert(key, writes);
         }
     }
     Some(methods)
+}
+
+/// A property whose value is a plain name.
+fn record_property<'a>(file: &File, property: Ast<'a>) -> Option<(String, Ast<'a>)> {
+    let (key, value) = match property.kind() {
+        "shorthand_property_identifier" => (file.text(property).to_owned(), property),
+        "pair" => (
+            crate::render::object_key(file, field(property, "key")?)?,
+            unwrap_expr(field(property, "value")?),
+        ),
+        _ => return None,
+    };
+    matches!(value.kind(), "identifier" | "shorthand_property_identifier").then_some((key, value))
+}
+
+/// The states a function sets, or `None` where one of its calls does anything else.
+fn setter_writes(
+    file: &File,
+    function: Ast<'_>,
+    states: &BTreeMap<String, String>,
+) -> Option<Vec<(String, SetterWrite)>> {
+    let parameter = children(field(function, "parameters").unwrap_or(function))
+        .first()
+        .and_then(|node| parameter_text(file, *node));
+    let mut writes = Vec::new();
+    for statement in children(field(function, "body").unwrap_or(function)) {
+        if statement.kind() != "expression_statement" {
+            continue;
+        }
+        let Some(call) = nth(statement, 0).map(unwrap_expr) else {
+            continue;
+        };
+        if call.kind() != "call_expression" {
+            return None;
+        }
+        let setter = field(call, "function").filter(|setter| setter.kind() == "identifier")?;
+        let state = states.get(file.text(setter))?;
+        let argument = unwrap_expr(nth(field(call, "arguments").unwrap_or(call), 0)?);
+        let write = if let Some(value) = literal(file, argument) {
+            SetterWrite::Literal(value)
+        } else if argument.kind() == "identifier" && Some(file.text(argument)) == parameter {
+            SetterWrite::Argument
+        } else {
+            return None;
+        };
+        writes.push((state.clone(), write));
+    }
+    Some(writes)
 }
 
 fn resource_outcome_expression(

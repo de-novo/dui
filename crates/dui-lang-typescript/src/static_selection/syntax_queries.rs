@@ -1,8 +1,12 @@
 //! Finds calls, declarations and parameters in syntax.
 
-use super::super::syntax::{File, children, unwrap_expr};
+use super::super::{
+    symbols::{Files, symbol},
+    syntax::{File, children, unwrap_expr},
+};
 use crate::syntax::{field, first};
 use dui_core::source_model as m;
+use std::collections::BTreeMap;
 use tree_sitter::Node as Ast;
 
 pub(super) fn is_react_hook(file: &File, call: Ast<'_>, name: &str) -> bool {
@@ -21,6 +25,18 @@ pub(super) fn walk_all<'a>(node: Ast<'a>, visit: &mut impl FnMut(Ast<'a>)) {
     for child in children(node) {
         walk_all(child, visit);
     }
+}
+
+/// The first answer in source order.
+pub(super) fn find_in<'a, T>(
+    node: Ast<'a>,
+    find: &mut impl FnMut(Ast<'a>) -> Option<T>,
+) -> Option<T> {
+    find(node).or_else(|| {
+        children(node)
+            .into_iter()
+            .find_map(|child| find_in(child, find))
+    })
 }
 
 pub(super) fn descendant_of(node: Ast<'_>, ancestor: Ast<'_>) -> bool {
@@ -237,6 +253,54 @@ pub(super) fn function_decl<'a>(file: &'a File, name: &str) -> Option<Ast<'a>> {
                 "function_declaration" | "generator_function_declaration"
             )
     })
+}
+
+/// The function that `name` stands for in `file`, with the file that declares it.
+pub(super) fn project_function<'a>(
+    files: &'a Files,
+    file: &'a File,
+    name: &'a str,
+) -> Option<(&'a File, Ast<'a>)> {
+    let (target, export) = symbol(files, file, name)?;
+    let function = find_variable_declarator(target, target.tree.root_node(), export)
+        .and_then(|declarator| function_value(declarator))
+        .or_else(|| function_decl(target, export))?;
+    Some((target, function))
+}
+
+/// The function a variable is initialized with.
+pub(super) fn function_value(declarator: Ast<'_>) -> Option<Ast<'_>> {
+    field(declarator, "value")
+        .map(unwrap_expr)
+        .filter(|value| matches!(value.kind(), "arrow_function" | "function"))
+}
+
+/// The state name behind every setter of a `[state, setter]` pair, by setter.
+pub(super) fn state_setters(
+    file: &File,
+    root: Ast<'_>,
+    is_state_hook: impl Fn(Ast<'_>) -> bool,
+) -> BTreeMap<String, String> {
+    let mut declarators = Vec::new();
+    collect_kind(root, "variable_declarator", &mut declarators);
+    declarators
+        .into_iter()
+        .filter(|declarator| {
+            field(*declarator, "value")
+                .map(unwrap_expr)
+                .is_some_and(|value| value.kind() == "call_expression" && is_state_hook(value))
+        })
+        .filter_map(|declarator| {
+            let pattern = field(declarator, "name")?;
+            if pattern.kind() != "array_pattern" {
+                return None;
+            }
+            let [state, setter, ..] = children(pattern)[..] else {
+                return None;
+            };
+            Some((file.text(setter).to_owned(), file.text(state).to_owned()))
+        })
+        .collect()
 }
 
 // ---------------------------------------------------------------------------

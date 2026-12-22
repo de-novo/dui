@@ -28,132 +28,121 @@ pub(super) fn scan_resource_effects(
     files: &Files,
     component: &m::Component,
 ) -> Vec<ResourceEffect> {
-    const MAX_CHAIN_LINKS: usize = 8;
-    let mut out = Vec::new();
     let Some(file) = files.get(&component.location.file) else {
-        return out;
+        return Vec::new();
     };
     let Some(component_node) = component_node(file, component) else {
-        return out;
+        return Vec::new();
     };
-    for (callback, deps) in scan_use_effects(file, component_node) {
-        let Some(deps) = deps else { continue };
-        let deps = unwrap_expr(deps);
-        if deps.kind() != "array" || children(deps).len() > 4 {
-            continue;
-        }
-        let destructured = destructured_props(file, component_node);
-        let deps_static = children(deps).into_iter().all(|dep| {
-            let dep = unwrap_expr(dep);
-            literal(file, dep).is_some()
-                || (dep.kind() == "identifier" && destructured.contains(file.text(dep)))
-                || (dep.kind() == "member_expression"
-                    && field(dep, "object").is_some_and(|object| {
-                        let object = unwrap_expr(object);
-                        object.kind() == "identifier"
-                            && (destructured.contains(file.text(object))
-                                || component_props_name(file, component_node)
-                                    == Some(file.text(object)))
-                    }))
-        });
-        if !deps_static {
+    let mut effects = Vec::new();
+    for (callback, dependencies) in scan_use_effects(file, component_node) {
+        if !dependencies.is_some_and(|node| depends_only_on_props(file, component_node, node)) {
             continue;
         }
         let mut calls = Vec::new();
         walk_shallow_calls(unwrap_expr(callback), &mut calls);
-        for terminal in calls {
-            if terminal.kind() != "call_expression" {
-                continue;
-            }
-            let Some(callee) = field(terminal, "function") else {
-                continue;
-            };
-            if callee.kind() != "member_expression"
-                || file.name(callee, "property") != Some("catch")
-            {
-                continue;
-            }
-            let mut links = vec![("catch".to_owned(), terminal)];
-            let mut base = field(callee, "object");
-            while let Some(node) = base {
-                let node = unwrap_expr(node);
-                if node.kind() != "call_expression" {
-                    break;
-                }
-                let Some(inner) = field(node, "function") else {
-                    break;
-                };
-                if inner.kind() != "member_expression" {
-                    if inner.kind() == "identifier" {
-                        links.push(("base".to_owned(), node));
-                    }
-                    break;
-                }
-                let Some(method) = file.name(inner, "property") else {
-                    break;
-                };
-                let method = method.to_owned();
-                if method == "catch" || method == "then" {
-                    links.push((method, node));
-                } else {
-                    links.clear();
-                    break;
-                }
-                base = field(inner, "object");
-            }
-            if links.len() > MAX_CHAIN_LINKS {
-                continue;
-            }
-            let Some((_, base_call)) = links.iter().find(|(kind, _)| kind == "base") else {
-                continue;
-            };
-            if !children(field(*base_call, "arguments").unwrap_or(*base_call)).is_empty() {
-                continue;
-            }
-            let Some(base_callee) = field(*base_call, "function") else {
-                continue;
-            };
-            if base_callee.kind() != "identifier" {
-                continue;
-            }
-            let Some((resource, load_certain)) =
-                resource_promise(files, file, file.text(base_callee))
-            else {
-                continue;
-            };
-            let mut failure_prop = None;
-            let mut success_prop = None;
-            for (method, link) in links.iter().rev() {
-                if method == "base" {
-                    continue;
-                }
-                let Some(handler) = nth(field(*link, "arguments").unwrap_or(*link), 0) else {
-                    continue;
-                };
-                let handler = unwrap_expr(handler);
-                if !matches!(handler.kind(), "arrow_function" | "function") {
-                    continue;
-                }
-                if let Some(prop) = continuation_callback_prop(file, component_node, handler) {
-                    if method == "catch" {
-                        failure_prop = Some(prop);
-                    } else if success_prop.is_none() {
-                        success_prop = Some(prop);
-                    }
-                }
-            }
-            if failure_prop.is_some() || success_prop.is_some() {
-                out.push(ResourceEffect {
-                    child: component.id.clone(),
-                    resource,
-                    failure_prop,
-                    success_prop,
-                    load_certain,
-                });
-            }
+        effects.extend(
+            calls.into_iter().filter_map(|call| {
+                resource_effect(files, file, component_node, &component.id, call)
+            }),
+        );
+    }
+    effects
+}
+
+/// A short dependency list of constants and props runs the effect once per mounted resource.
+fn depends_only_on_props(file: &File, component: Ast<'_>, dependencies: Ast<'_>) -> bool {
+    let dependencies = unwrap_expr(dependencies);
+    if dependencies.kind() != "array" || children(dependencies).len() > 4 {
+        return false;
+    }
+    let destructured = destructured_props(file, component);
+    let is_prop =
+        |node: Ast<'_>| node.kind() == "identifier" && destructured.contains(file.text(node));
+    children(dependencies).into_iter().all(|dependency| {
+        let dependency = unwrap_expr(dependency);
+        literal(file, dependency).is_some()
+            || is_prop(dependency)
+            || (dependency.kind() == "member_expression"
+                && field(dependency, "object")
+                    .map(unwrap_expr)
+                    .is_some_and(|object| {
+                        is_prop(object)
+                            || (object.kind() == "identifier"
+                                && component_props_name(file, component) == Some(file.text(object)))
+                    }))
+    })
+}
+
+/// The effect of `load().then(..).catch(..)`, seen from its last `catch`.
+fn resource_effect(
+    files: &Files,
+    file: &File,
+    component: Ast<'_>,
+    child: &str,
+    terminal: Ast<'_>,
+) -> Option<ResourceEffect> {
+    let (load, handlers) = promise_chain(file, terminal)?;
+    if !children(field(load, "arguments").unwrap_or(load)).is_empty() {
+        return None;
+    }
+    let (resource, load_certain) =
+        resource_promise(files, file, file.text(field(load, "function")?))?;
+    let mut failure_prop = None;
+    let mut success_prop = None;
+    for (method, call) in handlers.into_iter().rev() {
+        let Some(prop) = nth(field(call, "arguments").unwrap_or(call), 0)
+            .map(unwrap_expr)
+            .filter(|handler| matches!(handler.kind(), "arrow_function" | "function"))
+            .and_then(|handler| continuation_callback_prop(file, component, handler))
+        else {
+            continue;
+        };
+        if method == "catch" {
+            failure_prop = Some(prop);
+        } else if success_prop.is_none() {
+            success_prop = Some(prop);
         }
     }
-    out
+    (failure_prop.is_some() || success_prop.is_some()).then(|| ResourceEffect {
+        child: child.into(),
+        resource,
+        failure_prop,
+        success_prop,
+        load_certain,
+    })
+}
+
+/// The call of a named function at the start of a chain that ends in `catch`, and the calls of
+/// `then` and `catch` on it, last first.
+fn promise_chain<'a>(
+    file: &'a File,
+    terminal: Ast<'a>,
+) -> Option<(Ast<'a>, Vec<(&'a str, Ast<'a>)>)> {
+    const MAX_HANDLERS: usize = 7;
+    let mut handlers = Vec::new();
+    let mut call = terminal;
+    loop {
+        if call.kind() != "call_expression" {
+            return None;
+        }
+        let callee = field(call, "function")?;
+        if callee.kind() == "identifier" {
+            break;
+        }
+        if callee.kind() != "member_expression" {
+            return None;
+        }
+        let method = file.name(callee, "property")?;
+        if method != "catch" && (method != "then" || handlers.is_empty()) {
+            return None;
+        }
+        handlers.push((method, call));
+        call = unwrap_expr(field(callee, "object")?);
+    }
+    (1..=MAX_HANDLERS)
+        .contains(&handlers.len())
+        .then_some((call, handlers))
 }
 
 fn continuation_callback_prop(
