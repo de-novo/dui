@@ -143,6 +143,8 @@ The root component box is a block-level box in the viewport. Whitespace-only tex
 
 Normal-flow floats follow CSS 2.1: left/right floats are placed by their margin boxes in the current block formatting context, automatic widths shrink to fit, `clear` introduces clearance, floating descendants contribute to block-formatting-context root heights, and line boxes are shortened beside same-formatting-context floats. Logical `inline-start` and `inline-end` float/clear values resolve through the element direction. The implementation uses Taffy's block float layout for box placement and dui-layout's inline formatter for vertical-position-dependent line widths; it does not yet model every corner of margin-collapsing clearance or floats nested inside split block-in-inline content.
 
+The engine lays out the horizontal-tb writing mode only. A box whose modeled `writingMode` is vertical (`vertical-rl`, `vertical-lr`, `sideways-rl`, `sideways-lr`), or whose writing mode is unproven, is still placed so its subtree stays visible, but it carries a `writingMode:` unresolved reason: its block and inline axes are not drawn as CSS Writing Modes 4 §3.1 requires.
+
 ## 6. Inline formatting and line breaking
 
 Correct inline layout requires an inline formatting context, not a flex or block approximation. The production design is:

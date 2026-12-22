@@ -3,11 +3,14 @@
 mod border_image;
 mod composed;
 mod counters;
+mod directionality;
 mod generated;
 mod grid_areas;
 mod line_clamp;
 mod marker;
 mod mask;
+mod writing_mode;
+mod writing_pass;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -175,6 +178,11 @@ struct ElementRecord {
     inline_custom_properties: BTreeMap<String, String>,
     inline_animation_declarations: Vec<(String, String, bool)>,
     empty: Tri,
+    /// The first strong character of the text an element with `dir=auto` (or a `bdi`)
+    /// takes its directionality from; `None` when its directionality reads no text.
+    strong_text: Option<directionality::StrongText>,
+    inline_direction: directionality::InlineAxis,
+    inline_writing_mode: directionality::InlineAxis,
     svg_namespace: bool,
     location: Option<sm::Location>,
     #[serde(skip)]
@@ -311,6 +319,9 @@ struct ElementCascadeFingerprint<'a> {
     inline_custom_properties: &'a BTreeMap<String, String>,
     inline_animation_declarations: &'a [(String, String, bool)],
     empty: Tri,
+    strong_text: Option<directionality::StrongText>,
+    inline_direction: &'a directionality::InlineAxis,
+    inline_writing_mode: &'a directionality::InlineAxis,
     svg_namespace: bool,
 }
 
@@ -357,6 +368,9 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             inline_custom_properties: &element.inline_custom_properties,
             inline_animation_declarations: &element.inline_animation_declarations,
             empty: element.empty,
+            strong_text: element.strong_text,
+            inline_direction: &element.inline_direction,
+            inline_writing_mode: &element.inline_writing_mode,
             svg_namespace: element.svg_namespace,
         })
         .collect();
@@ -1483,6 +1497,9 @@ fn add_synthetic(
         inline_custom_properties: BTreeMap::new(),
         inline_animation_declarations: Vec::new(),
         empty: Tri::No,
+        strong_text: None,
+        inline_direction: directionality::InlineAxis::Absent,
+        inline_writing_mode: directionality::InlineAxis::Absent,
         svg_namespace: false,
         location: None,
         presentation_rule: None,
@@ -1562,6 +1579,9 @@ fn add_static_synthetic(
         inline_custom_properties: BTreeMap::new(),
         inline_animation_declarations: Vec::new(),
         empty: Tri::Yes,
+        strong_text: None,
+        inline_direction: directionality::InlineAxis::Absent,
+        inline_writing_mode: directionality::InlineAxis::Absent,
         svg_namespace: false,
         location: Some(fact.location.clone()),
         presentation_rule: None,
@@ -1753,6 +1773,9 @@ fn build_tree(
                     inline_custom_properties: inline_custom_properties(element),
                     inline_animation_declarations: inline_animation_declarations(element),
                     empty,
+                    strong_text: directionality::auto_text_evidence(element),
+                    inline_direction: directionality::inline_axis(element, "direction"),
+                    inline_writing_mode: directionality::inline_axis(element, "writing-mode"),
                     svg_namespace: false,
                     location: Some(element.location.clone()),
                     presentation_rule: None,
@@ -2599,20 +2622,55 @@ enum SelectorDirectionality {
 }
 
 fn selector_directionality(tree: &ElementTree, element: usize) -> SelectorDirectionality {
+    html_directionality(tree, element, true)
+}
+
+/// The directionality of an element (HTML §3.2.6.4): `dir=ltr|rtl` decides it,
+/// `dir=auto` and a `bdi` without a valid `dir` take it from their first strong
+/// character (no strong character gives ltr), a telephone input is ltr, and every other
+/// element takes its parent's; the root is ltr. With `open_attributes_unknown`, an
+/// element whose attributes are not closed leaves the answer unknown.
+fn html_directionality(
+    tree: &ElementTree,
+    element: usize,
+    open_attributes_unknown: bool,
+) -> SelectorDirectionality {
+    let auto = |record: &ElementRecord| match record.strong_text {
+        Some(directionality::StrongText::Ltr | directionality::StrongText::Neutral) => {
+            SelectorDirectionality::Ltr
+        }
+        Some(directionality::StrongText::Rtl) => SelectorDirectionality::Rtl,
+        Some(directionality::StrongText::Unknown) | None => SelectorDirectionality::Unknown,
+    };
     let mut current = Some(element);
     while let Some(index) = current {
         let record = tree.element(index);
         if record.unknown_attrs.contains("dir") {
             return SelectorDirectionality::Unknown;
         }
-        if let Some(dir) = record.attrs.get("dir") {
-            return match dir.trim().to_ascii_lowercase().as_str() {
-                "ltr" => SelectorDirectionality::Ltr,
-                "rtl" => SelectorDirectionality::Rtl,
-                _ => SelectorDirectionality::Unknown,
-            };
+        match record
+            .attrs
+            .get("dir")
+            .map(|dir| dir.trim().to_ascii_lowercase())
+            .as_deref()
+        {
+            Some("ltr") => return SelectorDirectionality::Ltr,
+            Some("rtl") => return SelectorDirectionality::Rtl,
+            Some("auto") => return auto(record),
+            Some(_) | None => {}
         }
-        if record.attrs_open {
+        if record.tag == "bdi" {
+            return auto(record);
+        }
+        if record.tag == "input"
+            && record
+                .attrs
+                .get("type")
+                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("tel"))
+        {
+            return SelectorDirectionality::Ltr;
+        }
+        if open_attributes_unknown && record.attrs_open {
             return SelectorDirectionality::Unknown;
         }
         current = record.parent;
@@ -4284,8 +4342,35 @@ fn container_horizontal_side_decision(
 ) -> Decision {
     let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
     let mut properties = singleton(css_property);
-    if let Some(competitors) = logical_competitors(css_property) {
-        properties.extend(competitors.iter().cloned());
+    if logical_competitors(css_property).is_some() {
+        let rule_ids_of = |property| {
+            exact_rule_ids(table, tree.table_identity, property)
+                .iter()
+                .cloned()
+                .collect()
+        };
+        match writing_proof(
+            ElementCascadeCtx {
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+            },
+            rule_ids_of("direction"),
+            rule_ids_of("writing-mode"),
+            false,
+        ) {
+            WritingProof::Proven(mode) => {
+                if let Some(competitors) = logical_competitors_in(css_property, mode) {
+                    properties.extend(competitors.iter().cloned());
+                }
+            }
+            WritingProof::Unknown => {
+                let reason = "document writing mode or direction is unproven".to_owned();
+                return unresolved_decision(reason.clone(), vec![reason]);
+            }
+        }
     }
     decide_simple(
         ElementCascadeCtx {
@@ -5454,8 +5539,10 @@ fn container_condition_state(
                     writing_mode_rule_ids,
                     true,
                 ) {
-                    WritingProof::LtrHorizontal => {}
-                    WritingProof::Unsupported => {
+                    // A horizontal container's inline size is its width in either
+                    // direction (CSS Writing Modes 4 §6.1).
+                    WritingProof::Proven(mode) if mode.horizontal() => {}
+                    WritingProof::Proven(_) => {
                         return ContainerConditionEvidence::new(
                             Tri::Maybe,
                             vec![
@@ -5686,7 +5773,8 @@ fn shared_reasons(reasons: Vec<String>) -> Rc<Vec<String>> {
 #[derive(Debug, Eq, PartialEq)]
 struct ElementCascadeSignature {
     rule_states: ElementStateRows,
-    direction_proof: Option<WritingProof>,
+    direction_proof: Option<SelectorDirectionality>,
+    inline_axes: (directionality::InlineAxis, directionality::InlineAxis),
     inline_style_possible: bool,
     inline_custom_properties: BTreeMap<String, String>,
     inline_animation_declarations: Vec<(String, String, bool)>,
@@ -5713,14 +5801,15 @@ fn signature_fingerprint(signature: &ElementCascadeSignature) -> u64 {
     }
     let direction = match signature.direction_proof {
         None => 0,
-        Some(WritingProof::LtrHorizontal) => 1,
-        Some(WritingProof::Unsupported) => 2,
-        Some(WritingProof::Unknown) => 3,
+        Some(SelectorDirectionality::Ltr) => 1,
+        Some(SelectorDirectionality::Rtl) => 2,
+        Some(SelectorDirectionality::Unknown) => 3,
     };
     hash_bytes(
         &mut hash,
         &[direction, signature.inline_style_possible as u8],
     );
+    hash_bytes(&mut hash, format!("{:?}", signature.inline_axes).as_bytes());
     hash_bytes(
         &mut hash,
         &(signature.inline_custom_properties.len() as u64).to_le_bytes(),
@@ -6009,7 +6098,12 @@ fn element_context_id(
         });
         let signature = ElementCascadeSignature {
             rule_states,
-            direction_proof: dir_attribute_proof(tree, index),
+            direction_proof: attribute_direction(tree, index, false)
+                .map(|_| html_directionality(tree, index, false)),
+            inline_axes: (
+                tree.element(index).inline_direction.clone(),
+                tree.element(index).inline_writing_mode.clone(),
+            ),
             inline_style_possible: tree.element(index).inline_style_possible
                 || tree.element(index).attrs_open,
             inline_custom_properties: tree.element(index).inline_custom_properties.clone(),
@@ -6803,28 +6897,43 @@ fn inherited_keyword(
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum WritingProof {
-    LtrHorizontal,
-    Unsupported,
+    /// The element's own computed `writing-mode` and `direction`.
+    Proven(writing_mode::WritingMode),
     Unknown,
 }
 
-fn dir_attribute_proof(tree: &ElementTree, element: usize) -> Option<WritingProof> {
-    let mut current = Some(element);
-    while let Some(index) = current {
-        let record = tree.element(index);
-        if record.unknown_attrs.contains("dir") {
-            return Some(WritingProof::Unknown);
-        }
-        if let Some(dir) = record.attrs.get("dir") {
-            return match dir.as_str() {
-                "ltr" => None,
-                "rtl" => Some(WritingProof::Unsupported),
-                _ => Some(WritingProof::Unknown),
-            };
-        }
-        current = record.parent;
+/// The `direction` the HTML user-agent rule gives an element that has a `dir`
+/// attribute, is a `bdi`, or is a telephone input (HTML §15.3.6), or `None` when no such
+/// rule applies and the element inherits its parent's computed `direction`.
+fn attribute_direction(
+    tree: &ElementTree,
+    element: usize,
+    strict: bool,
+) -> Option<InheritedKeyword> {
+    let record = tree.element(element);
+    // Chrome 158 applies the rule only to a `dir` in a valid state: an element with
+    // `dir="foo"` inside a `direction: rtl` parent computes rtl, its inherited value.
+    let applies = record.unknown_attrs.contains("dir")
+        || record.attrs.get("dir").is_some_and(|dir| {
+            matches!(
+                dir.trim().to_ascii_lowercase().as_str(),
+                "ltr" | "rtl" | "auto"
+            )
+        })
+        || record.tag == "bdi"
+        || (record.tag == "input"
+            && record
+                .attrs
+                .get("type")
+                .is_some_and(|kind| kind.trim().eq_ignore_ascii_case("tel")));
+    if !applies {
+        return None;
     }
-    None
+    Some(match html_directionality(tree, element, strict) {
+        SelectorDirectionality::Ltr => InheritedKeyword::Value("ltr".into()),
+        SelectorDirectionality::Rtl => InheritedKeyword::Value("rtl".into()),
+        SelectorDirectionality::Unknown => InheritedKeyword::Unknown,
+    })
 }
 
 fn unmodeled_inherited_property_may_apply(
@@ -6855,7 +6964,11 @@ fn unmodeled_inherited_property_may_apply(
     false
 }
 
-fn inherited_keyword_container_proof(
+/// The computed value of `direction` or `writing-mode` for one element: its inline
+/// declaration, the author and user-agent cascade, the HTML `dir` rule for `direction`,
+/// and otherwise its parent's value (both are inherited; CSS Writing Modes 4 §2.1, §3.1).
+#[allow(clippy::too_many_arguments)]
+fn computed_axis_keyword(
     table: &sm::BuiltCssCascade,
     rule_ids: BTreeSet<String>,
     tree: &ElementTree,
@@ -6863,28 +6976,35 @@ fn inherited_keyword_container_proof(
     property: &str,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
+    strict: bool,
 ) -> InheritedKeyword {
     let ids: Vec<_> = rule_ids.into_iter().collect();
     let properties = singleton(property);
     let mut current = element;
     for _ in 0..tree.elements.len() {
         let record = tree.element(current);
-        // CSS Writing Modes 3 §§2.1, 3.2: direction and writing-mode are
-        // non-animatable, even when the active keyframes are unknown.
-        debug_assert!(matches!(property, "direction" | "writing-mode"));
-        if record.inline_axis_possible
-            || record.attrs_open
-            || (property == "writing-mode"
-                && unmodeled_inherited_property_may_apply(
-                    table,
-                    tree,
-                    current,
-                    "-webkit-writing-mode",
-                ))
+        // The strict container variant distrusts open attribute evidence, possible
+        // inline writing overrides and inherited unmodeled aliases (see
+        // `inherited_keyword_container_proof`).
+        let inline = if property == "direction" {
+            &record.inline_direction
+        } else {
+            &record.inline_writing_mode
+        };
+        if strict
+            && (record.attrs_open
+                || (record.inline_axis_possible && *inline == directionality::InlineAxis::Absent)
+                || (property == "writing-mode"
+                    && unmodeled_inherited_property_may_apply(
+                        table,
+                        tree,
+                        current,
+                        "-webkit-writing-mode",
+                    )))
         {
             return InheritedKeyword::Unknown;
         }
-        match decide_simple(
+        let decision = decide_simple(
             ElementCascadeCtx {
                 table,
                 tree,
@@ -6897,19 +7017,54 @@ fn inherited_keyword_container_proof(
             None,
             None,
             None,
-        ) {
-            Decision::Absent => {}
-            Decision::Winner {
-                value: sm::StyleValue::Keyword { value },
-                ..
-            } => match value.as_str() {
-                "inherit" | "unset" => {}
-                "initial" => return InheritedKeyword::Initial,
-                "revert" | "revert-layer" => return InheritedKeyword::Unknown,
-                _ => return InheritedKeyword::Value(value),
+        );
+        let keyword = match inline {
+            directionality::InlineAxis::Unknown => return InheritedKeyword::Unknown,
+            directionality::InlineAxis::Value { keyword, important } => {
+                // CSS Cascade 5 §6.1: an inline declaration outranks every normal
+                // author rule; an important rule outranks a normal inline one.
+                match &decision {
+                    Decision::Winner { .. }
+                        if winner_is_important(table, tree.table_identity, &decision)
+                            && (!important
+                                || winner_is_user_agent_important(
+                                    table,
+                                    tree.table_identity,
+                                    &decision,
+                                )) =>
+                    {
+                        None
+                    }
+                    Decision::Unresolved { .. } => return InheritedKeyword::Unknown,
+                    Decision::Absent | Decision::Winner { .. } => Some(keyword.clone()),
+                }
+            }
+            directionality::InlineAxis::Absent => None,
+        };
+        let keyword = match keyword {
+            Some(keyword) => Some(keyword),
+            None => match decision {
+                Decision::Absent => None,
+                Decision::Winner {
+                    value: sm::StyleValue::Keyword { value },
+                    ..
+                } => Some(value),
+                Decision::Winner { .. } | Decision::Unresolved { .. } => {
+                    return InheritedKeyword::Unknown;
+                }
             },
-            Decision::Winner { .. } | Decision::Unresolved { .. } => {
-                return InheritedKeyword::Unknown;
+        };
+        match keyword.as_deref() {
+            Some("inherit" | "unset") => {}
+            Some("initial") => return InheritedKeyword::Initial,
+            Some("revert" | "revert-layer") => return InheritedKeyword::Unknown,
+            Some(_) => return InheritedKeyword::Value(keyword.unwrap_or_default()),
+            None => {
+                if property == "direction"
+                    && let Some(direction) = attribute_direction(tree, current, strict)
+                {
+                    return direction;
+                }
             }
         }
         let Some(parent) = tree.element(current).parent else {
@@ -6917,6 +7072,7 @@ fn inherited_keyword_container_proof(
         };
         current = parent;
     }
+    // A cycle cannot supply an inherited value.
     InheritedKeyword::Unknown
 }
 
@@ -6933,53 +7089,33 @@ fn writing_proof_uncached(
         viewport,
         color_scheme,
     } = ctx;
-    if let Some(proof) = dir_attribute_proof(tree, element) {
-        return proof;
-    }
-    // The strict container variant additionally distrusts open attribute evidence,
-    // possible inline writing overrides and inherited unmodeled aliases such as
-    // -webkit-writing-mode. Container query width evaluation needs that conservatism:
-    // a wrong axis is a wrong answer. Ordinary logical/physical resolution keeps the
-    // precise variant because open synthetic document wrappers must not block every
-    // margin, padding and border in the tree.
-    let resolve = if strict {
-        inherited_keyword_container_proof
-    } else {
-        inherited_keyword
+    let resolve = |rule_ids, property| {
+        computed_axis_keyword(
+            table,
+            rule_ids,
+            tree,
+            element,
+            property,
+            viewport,
+            color_scheme,
+            strict,
+        )
     };
-    let direction = resolve(
-        table,
-        direction_rule_ids,
-        tree,
-        element,
-        "direction",
-        viewport,
-        color_scheme,
-    );
-    let writing_mode = resolve(
-        table,
-        writing_mode_rule_ids,
-        tree,
-        element,
-        "writing-mode",
-        viewport,
-        color_scheme,
-    );
-    let horizontal = match writing_mode {
-        InheritedKeyword::Initial => true,
-        InheritedKeyword::Value(value) if value == "horizontal-tb" => true,
-        InheritedKeyword::Value(_) => return WritingProof::Unsupported,
+    let flow = match resolve(writing_mode_rule_ids, "writing-mode") {
+        InheritedKeyword::Initial => writing_mode::Flow::HorizontalTb,
+        InheritedKeyword::Value(value) => match writing_mode::Flow::from_keyword(&value) {
+            Some(flow) => flow,
+            None => return WritingProof::Unknown,
+        },
         InheritedKeyword::Unknown => return WritingProof::Unknown,
     };
-    if !horizontal {
-        return WritingProof::Unsupported;
-    }
-    match direction {
-        InheritedKeyword::Initial => WritingProof::LtrHorizontal,
-        InheritedKeyword::Value(value) if value == "ltr" => WritingProof::LtrHorizontal,
-        InheritedKeyword::Value(_) => WritingProof::Unsupported,
-        InheritedKeyword::Unknown => WritingProof::Unknown,
-    }
+    let rtl = match resolve(direction_rule_ids, "direction") {
+        InheritedKeyword::Initial => false,
+        InheritedKeyword::Value(value) if value == "ltr" => false,
+        InheritedKeyword::Value(value) if value == "rtl" => true,
+        InheritedKeyword::Value(_) | InheritedKeyword::Unknown => return WritingProof::Unknown,
+    };
+    WritingProof::Proven(writing_mode::WritingMode { flow, rtl })
 }
 
 fn writing_proof(
@@ -7017,129 +7153,71 @@ fn writing_proof(
     proof
 }
 
+/// Spellings that always compete, whatever the writing mode: legacy name aliases with
+/// no logical/physical meaning (CSS Text 3 §5.5: `word-wrap` is an alias of
+/// `overflow-wrap`).
+fn writing_independent_competitors(css_property: &str) -> Option<Rc<BTreeSet<String>>> {
+    matches!(css_property, "overflow-wrap" | "word-wrap").then(|| {
+        Rc::new(BTreeSet::from([
+            css_property.to_owned(),
+            "overflow-wrap".to_owned(),
+            "word-wrap".to_owned(),
+        ]))
+    })
+}
+
+/// The union of competitors over every writing mode: a prefilter that never misses a
+/// declaration which can set this side, corner or axis in some writing mode.
 fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> {
-    let mut out = BTreeSet::new();
-    let mut add = |values: &[&str]| {
-        out.extend(values.iter().map(|value| (*value).to_owned()));
-    };
-    let mut spacing = |prefix: &str, logical: &str, physical: &str| {
-        add(&[
-            css_property,
-            &format!("{prefix}-{logical}"),
-            &format!("{prefix}-{physical}"),
-            prefix,
-            &format!("{prefix}-inline"),
-            &format!("{prefix}-block"),
-        ]);
-    };
-    match css_property {
-        "padding-inline-start" | "padding-left" => spacing("padding", "inline-start", "left"),
-        "padding-inline-end" | "padding-right" => spacing("padding", "inline-end", "right"),
-        "padding-block-start" | "padding-top" => spacing("padding", "block-start", "top"),
-        "padding-block-end" | "padding-bottom" => spacing("padding", "block-end", "bottom"),
-        "margin-inline-start" | "margin-left" => spacing("margin", "inline-start", "left"),
-        "margin-inline-end" | "margin-right" => spacing("margin", "inline-end", "right"),
-        "margin-block-start" | "margin-top" => spacing("margin", "block-start", "top"),
-        "margin-block-end" | "margin-bottom" => spacing("margin", "block-end", "bottom"),
-        "inset-inline-start" | "left" => add(&[
-            css_property,
-            "inset-inline-start",
-            "left",
-            "inset",
-            "inset-inline",
-        ]),
-        "inset-inline-end" | "right" => add(&[
-            css_property,
-            "inset-inline-end",
-            "right",
-            "inset",
-            "inset-inline",
-        ]),
-        "inset-block-start" | "top" => add(&[
-            css_property,
-            "inset-block-start",
-            "top",
-            "inset",
-            "inset-block",
-        ]),
-        "inset-block-end" | "bottom" => add(&[
-            css_property,
-            "inset-block-end",
-            "bottom",
-            "inset",
-            "inset-block",
-        ]),
-        "overflow-wrap" | "word-wrap" => add(&[css_property, "overflow-wrap", "word-wrap"]),
-        "width" | "inline-size" => add(&[css_property, "inline-size", "width"]),
-        "height" | "block-size" => add(&[css_property, "block-size", "height"]),
-        "min-width" | "min-inline-size" => add(&[css_property, "min-inline-size", "min-width"]),
-        "min-height" | "min-block-size" => add(&[css_property, "min-block-size", "min-height"]),
-        "max-width" | "max-inline-size" => add(&[css_property, "max-inline-size", "max-width"]),
-        "max-height" | "max-block-size" => add(&[css_property, "max-block-size", "max-height"]),
-        "overflow-x" | "overflow-inline" => {
-            add(&[css_property, "overflow-inline", "overflow-x", "overflow"])
-        }
-        "overflow-y" | "overflow-block" => {
-            add(&[css_property, "overflow-block", "overflow-y", "overflow"])
-        }
-        _ => {}
+    if let Some(set) = writing_independent_competitors(css_property) {
+        return Some(set.as_ref().clone());
     }
-    for (physical, logical) in [
-        ("left", "inline-start"),
-        ("right", "inline-end"),
-        ("top", "block-start"),
-        ("bottom", "block-end"),
-    ] {
-        for part in ["width", "color", "style"] {
-            if css_property == format!("border-{physical}-{part}")
-                || css_property == format!("border-{logical}-{part}")
-            {
-                let axis = if logical.starts_with("inline") {
-                    "inline"
-                } else {
-                    "block"
-                };
-                add(&[
-                    css_property,
-                    &format!("border-{physical}-{part}"),
-                    &format!("border-{logical}-{part}"),
-                    &format!("border-{physical}"),
-                    &format!("border-{logical}"),
-                    &format!("border-{axis}-{part}"),
-                    if logical.starts_with("inline") {
-                        "border-inline"
-                    } else {
-                        "border-block"
-                    },
-                ]);
-            }
-        }
+    writing_mode::competitors_in_any_mode(css_property).filter(|set| set.len() > 1)
+}
+
+/// The spellings that set the same physical side, corner or axis as `css_property` in
+/// one proven writing mode (CSS Logical 1 §4).
+type ModeCompetitorCache =
+    BTreeMap<(String, writing_mode::WritingMode), Option<Rc<BTreeSet<String>>>>;
+
+fn logical_competitors_in(
+    css_property: &str,
+    mode: writing_mode::WritingMode,
+) -> Option<Rc<BTreeSet<String>>> {
+    thread_local! {
+        static CACHE: RefCell<ModeCompetitorCache> = const { RefCell::new(BTreeMap::new()) };
     }
-    for (physical, logical) in [
-        ("top-left", "start-start"),
-        ("top-right", "start-end"),
-        ("bottom-left", "end-start"),
-        ("bottom-right", "end-end"),
-    ] {
-        if css_property == format!("border-{physical}-radius")
-            || css_property == format!("border-{logical}-radius")
-        {
-            add(&[
-                css_property,
-                &format!("border-{physical}-radius"),
-                &format!("border-{logical}-radius"),
-                "border-radius",
-            ]);
-        }
+    let key = (css_property.to_owned(), mode);
+    if let Some(cached) = CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return cached;
     }
-    // CSS Borders 4 §corner-shape: each logical corner shape competes with the physical
-    // corner it names in a proven writing mode.
-    for (logical, physical) in dui_css::simple::LOGICAL_CORNER_SHAPES {
-        if css_property == physical || css_property == logical {
-            add(&[css_property, physical, logical, "corner-shape"]);
-        }
-    }
-    if out.len() > 1 { Some(out) } else { None }
+    let value = writing_mode::competitors(css_property, mode).map(Rc::new);
+    CACHE.with(|cache| cache.borrow_mut().insert(key, value.clone()));
+    value
+}
+
+/// Why a proven writing mode leaves this model reference without a representation.
+/// The spacing vocabulary has inline start and end plus physical top and bottom: in a
+/// vertical writing mode the inline axis lies on top and bottom, so both name the same
+/// sides and no model property carries the left and right margin or padding.
+fn writing_mode_model_gap(css_property: &str, mode: writing_mode::WritingMode) -> Option<String> {
+    let spacing = matches!(
+        css_property,
+        "margin-top"
+            | "margin-bottom"
+            | "margin-inline-start"
+            | "margin-inline-end"
+            | "padding-top"
+            | "padding-bottom"
+            | "padding-inline-start"
+            | "padding-inline-end"
+    );
+    (spacing && !mode.horizontal()).then(|| {
+        format!(
+            "writing-mode {} puts the inline axis on the top and bottom sides; the model spacing vocabulary has no left and right side for it",
+            mode.flow.keyword()
+        )
+    })
 }
 
 thread_local! {
@@ -9874,6 +9952,15 @@ fn cascade_model_properties(table: &sm::BuiltCssCascade) -> BTreeSet<sm::StylePr
                 .chain(declaration.omitted_longhand_resets.iter())
             {
                 out.extend(model_properties_for_css_property(&longhand.css_property));
+                // A logical longhand can set a different physical side in each writing
+                // mode, so every model property it can reach takes part in completion.
+                if let Some(competitors) =
+                    writing_mode::competitors_in_any_mode(&longhand.css_property)
+                {
+                    for competitor in competitors {
+                        out.extend(model_properties_for_css_property(&competitor));
+                    }
+                }
                 match longhand.css_property.as_str() {
                     "grid-column-end" => {
                         out.insert(sm::StyleProperty::GridColumnSpan);
@@ -13312,7 +13399,9 @@ fn decide_declaration_uncached(
     };
     let mut properties = singleton_cached(&reference.css_property);
     let mut extra_rule_ids = None;
-    if let Some(competitors) = logical_competitors(&reference.css_property) {
+    if let Some(competitors) = writing_independent_competitors(&reference.css_property) {
+        properties = competitors;
+    } else if let Some(competitors) = logical_competitors(&reference.css_property) {
         let size_proof_unneeded = physical_size_property(&reference.css_property)
             && !size_logical_competition_may_apply(
                 table,
@@ -13334,14 +13423,36 @@ fn decide_declaration_uncached(
             writing_mode_rule_ids.clone(),
             false,
         ) {
-            WritingProof::LtrHorizontal => {
-                properties = competitors.clone();
+            WritingProof::Proven(mode) => {
+                if let Some(reason) = writing_mode_model_gap(&reference.css_property, mode) {
+                    // Only a declaration that can set one of these sides is a gap.
+                    let any = decide_simple(
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element,
+                            viewport,
+                            color_scheme,
+                        },
+                        candidate_rule_ids,
+                        competitors.as_ref(),
+                        Some(&reference.css_property),
+                        None,
+                        candidate_cache_key,
+                    );
+                    if matches!(any, Decision::Absent) {
+                        return Decision::Absent;
+                    }
+                    return unresolved_decision(reason.clone(), vec![reason]);
+                }
+                properties = logical_competitors_in(&reference.css_property, mode)
+                    .unwrap_or_else(|| singleton_cached(&reference.css_property));
                 extra_rule_ids = None;
             }
-            WritingProof::Unknown | WritingProof::Unsupported if size_proof_unneeded => {
+            WritingProof::Unknown if size_proof_unneeded => {
                 properties = competitors.clone();
             }
-            WritingProof::Unknown | WritingProof::Unsupported
+            WritingProof::Unknown
                 if matches!(reference.css_property.as_str(), "overflow-x" | "overflow-y")
                     && physical_overflow_independent(
                         table,
@@ -13353,10 +13464,6 @@ fn decide_declaration_uncached(
                     ) =>
             {
                 properties = competitors.clone();
-            }
-            WritingProof::Unsupported => {
-                let reason = "logical and physical built-CSS property mapping requires a proven horizontal-tb ltr writing mode".to_owned();
-                return unresolved_decision(reason.clone(), vec![reason]);
             }
             WritingProof::Unknown => {
                 if css_animation_overrides_without_axis_mapping(
@@ -13391,10 +13498,11 @@ fn decide_declaration_uncached(
                     writing_mode_rule_ids.clone(),
                     false,
                 ) {
-                    WritingProof::LtrHorizontal => competitors,
-                    WritingProof::Unsupported => {
-                        let reason = "logical and physical built-CSS property mapping requires a proven horizontal-tb ltr writing mode".to_owned();
-                        return unresolved_decision(reason.clone(), vec![reason]);
+                    WritingProof::Proven(mode) => {
+                        if let Some(reason) = writing_mode_model_gap(part, mode) {
+                            return unresolved_decision(reason.clone(), vec![reason]);
+                        }
+                        logical_competitors_in(part, mode).unwrap_or(competitors)
                     }
                     WritingProof::Unknown => {
                         let reason = "document writing mode or direction is unproven".to_owned();
@@ -14354,7 +14462,6 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
                 | "background-origin"
                 | "background-size"
                 | "background-clip"
-                | "writing-mode"
                 | "grid-gap"
                 | "grid-row-gap"
                 | "grid-column-gap"
@@ -15243,6 +15350,9 @@ mod tests {
             inline_custom_properties: std::collections::BTreeMap::new(),
             inline_animation_declarations: Vec::new(),
             empty: Tri::Yes,
+            strong_text: None,
+            inline_direction: super::directionality::InlineAxis::Absent,
+            inline_writing_mode: super::directionality::InlineAxis::Absent,
             svg_namespace: false,
             location: None,
             presentation_rule: None,
@@ -22339,6 +22449,18 @@ fn decide_with_merged_table(
             settled_execution,
         },
     );
+    writing_pass::apply_writing_modes(
+        root,
+        &InlineCascadeCompetitionCtx {
+            table,
+            direction_rule_ids: direction_rule_ids.clone(),
+            writing_mode_rule_ids: writing_mode_rule_ids.clone(),
+            tree: &tree,
+            viewport,
+            color_scheme,
+            settled_execution,
+        },
+    );
     let unmodeled_props: Vec<(String, Rc<CandidateRuleIds>, Rc<BTreeSet<String>>)> =
         unmodeled_css_properties(table)
             .into_iter()
@@ -23418,6 +23540,9 @@ mod cascade_determinism_tests {
                 inline_custom_properties: BTreeMap::new(),
                 inline_animation_declarations: Vec::new(),
                 empty: Tri::Yes,
+                strong_text: None,
+                inline_direction: super::directionality::InlineAxis::Absent,
+                inline_writing_mode: super::directionality::InlineAxis::Absent,
                 svg_namespace: false,
                 location: None,
                 presentation_rule: None,

@@ -230,6 +230,24 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         CssInput::With(combine_upright),
     ),
     row("unicode-bidi", P::BidiMode, CssInput::Same),
+    // CSS Writing Modes 4 §3.1.1: the SVG 1.1 keywords compute to the CSS ones.
+    row(
+        "writing-mode",
+        P::WritingMode,
+        CssInput::Keywords(&[
+            ("horizontal-tb", "horizontal-tb"),
+            ("vertical-rl", "vertical-rl"),
+            ("vertical-lr", "vertical-lr"),
+            ("sideways-rl", "sideways-rl"),
+            ("sideways-lr", "sideways-lr"),
+            ("lr", "horizontal-tb"),
+            ("lr-tb", "horizontal-tb"),
+            ("rl", "horizontal-tb"),
+            ("rl-tb", "horizontal-tb"),
+            ("tb", "vertical-rl"),
+            ("tb-rl", "vertical-rl"),
+        ]),
+    ),
     row(
         "ruby-position",
         P::RubyPosition,

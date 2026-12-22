@@ -651,6 +651,9 @@ simple_styles! {
         SimpleValue::Keywords(&["auto", "solid", "double", "dotted", "dashed", "wavy"]);
     MinLines, "minLines", false, true, SimpleInitial::Number(0.0), SimpleValue::Number { min: 0.0,
         max: f64::MAX, integer: true, keywords: &[] };
+    WritingMode, "writingMode", true, true, SimpleInitial::Keyword("horizontal-tb"),
+        SimpleValue::Keywords(&["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl",
+        "sideways-lr"]);
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {

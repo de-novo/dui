@@ -2684,7 +2684,8 @@
         "lineThroughStyle",
         "minLines",
         "maskLayers",
-        "filter"
+        "filter",
+        "writingMode"
       ]
     },
     "length": {

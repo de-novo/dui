@@ -153,6 +153,7 @@ const DIRECT: &[(&str, P)] = &[
     ("max-height", P::MaxHeight),
     ("aspect-ratio", P::AspectRatio),
     ("flex-direction", P::Direction),
+    ("direction", P::WritingDirection),
     ("align-items", P::AlignItems),
     ("justify-items", P::JustifyItems),
     ("justify-self", P::JustifySelf),

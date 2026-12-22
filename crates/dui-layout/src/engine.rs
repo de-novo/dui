@@ -9209,6 +9209,14 @@ impl<'a> Builder<'a> {
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
         }
+        if let Some(reason) = self
+            .writing_mode_evidence
+            .get(&element.id)
+            .copied()
+            .and_then(vertical_writing_mode_reason)
+        {
+            push_unresolved_once(&mut style.unresolved, reason);
+        }
         let parent_env = self.env;
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
@@ -13018,6 +13026,25 @@ fn collect_writing_mode_evidence(
                 _ => Some(WritingModeOrientation::Unknown),
             };
         }
+        // The modeled `writingMode` (CSS Writing Modes 4 §3.1); the last declaration is
+        // the winner, as the expansion orders them.
+        if let Some(declaration) = element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == sm::StyleProperty::WritingMode)
+        {
+            orientation = Some(match &declaration.value {
+                sm::StyleValue::Keyword { value } if value == "horizontal-tb" => {
+                    WritingModeOrientation::Horizontal
+                }
+                sm::StyleValue::Keyword { value } if value == "inherit" => {
+                    inherited.unwrap_or(WritingModeOrientation::Horizontal)
+                }
+                sm::StyleValue::Keyword { .. } => WritingModeOrientation::Vertical,
+                _ => WritingModeOrientation::Unknown,
+            });
+        }
         if let Some(orientation) = orientation {
             effective = Some(orientation);
         }
@@ -13027,6 +13054,21 @@ fn collect_writing_mode_evidence(
     }
     for child in node.children() {
         collect_writing_mode_evidence(child, effective, out);
+    }
+}
+
+/// The layout engine lays out horizontal-tb only (CSS Writing Modes 4 §3.1). A box in a
+/// vertical or unproven writing mode is still placed, but never silently as if its
+/// block axis were vertical.
+fn vertical_writing_mode_reason(orientation: WritingModeOrientation) -> Option<&'static str> {
+    match orientation {
+        WritingModeOrientation::Horizontal => None,
+        WritingModeOrientation::Vertical => Some(
+            "writingMode: a vertical writing mode is laid out as horizontal-tb; this box's block and inline axes are not drawn",
+        ),
+        WritingModeOrientation::Unknown => {
+            Some("writingMode: the writing mode of this box is unproven")
+        }
     }
 }
 

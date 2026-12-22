@@ -1688,7 +1688,7 @@ fn important_logical_layer_wins_in_reverse_layer_order() {
 }
 
 #[test]
-fn rtl_and_unproven_direction_keep_logical_rows_residual() {
+fn rtl_maps_logical_rows_and_unproven_direction_keeps_them_residual() {
     let physical = logical_length_rule("r1", "padding-left", 1, false, None, 4.0);
     let logical = logical_length_rule("r2", "padding-inline-start", 2, false, None, 20.0);
     let mut rtl = rule(
@@ -1700,25 +1700,24 @@ fn rtl_and_unproven_direction_keep_logical_rows_residual() {
         vec![json!({"cssProperty":"direction","value":{"kind":"keyword","value":"rtl"}})],
         json!(null),
     );
-    let (expanded_rtl, target_rtl) =
-        logical_case(vec![physical.clone(), logical.clone(), rtl.clone()]);
-    assert!(matches!(
-        padding_start(&target_rtl),
-        Some(sm::StyleValue::Unresolved { .. })
-    ));
-    assert_eq!(
-        expanded_rtl
-            .report
-            .built_css_cascade
-            .rows
-            .iter()
-            .filter(|row| row.node_id == target_rtl.id
-                && row.property == sm::StyleProperty::PaddingStart
-                && row.outcome == "unresolved")
-            .count(),
-        1,
-        "{:#?}",
-        expanded_rtl.report.built_css_cascade.rows
+    // CSS Logical 1 §4: in rtl the inline start is the right side, so padding-left
+    // competes with padding-inline-end and the logical start wins alone. Chrome 158
+    // computes padding-right 20px and padding-left 4px for this cascade.
+    let (_, target_rtl) = logical_case(vec![physical.clone(), logical.clone(), rtl.clone()]);
+    assert!(
+        matches!(padding_start(&target_rtl), Some(sm::StyleValue::Length { value, .. }) if *value == 20.0),
+        "{target_rtl:#?}"
+    );
+    assert!(
+        matches!(
+            target_rtl
+                .style
+                .iter()
+                .find(|d| d.property == sm::StyleProperty::PaddingEnd)
+                .map(|d| &d.value),
+            Some(sm::StyleValue::Length { value, .. }) if *value == 4.0
+        ),
+        "{target_rtl:#?}"
     );
 
     rtl["declarations"][0]["longhands"] = json!([{
@@ -11817,7 +11816,9 @@ fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() 
         ("auto", "unrelated", true),
         ("", "vertical", true),
         ("auto", "overflow-inline", false),
-        ("rtl", "overflow-block", false),
+        // A proven rtl writing mode maps overflow-block onto overflow-y; the
+        // writing-direction tests cover that winner.
+        ("vertical-unknown", "overflow-block", false),
         ("auto", "all", false),
         ("auto", "inline", false),
         ("auto", "animation-name", false),
@@ -11828,7 +11829,11 @@ fn physical_overflow_only_bypasses_axis_mapping_without_a_possible_competitor() 
             child["props"]["style"] = json!({"kind":"literal","value":{"overflowBlock":"hidden"}});
         }
         let mut root = element("root@0", "section", "shell", vec![child], vec![]);
-        if !direction.is_empty() {
+        // `auto` stands for a `dir` attribute whose value is not static: a static
+        // `dir=auto` over text without a strong character is ltr (HTML §3.2.6.4).
+        if direction == "auto" || direction == "vertical-unknown" {
+            root["props"]["dir"] = json!({"kind":"opaque","text":"dir","reads":[]});
+        } else if !direction.is_empty() {
             root["props"]["dir"] = json!({"kind":"literal","value":direction});
         }
         let make_rule = |id: &str, selector: &str, name: &str, keyword: &str| {
@@ -11927,7 +11932,7 @@ fn physical_overflow_cache_separates_inline_competitors_in_both_orders() {
         children[inline_at]["props"]["style"] =
             json!({"kind":"literal","value":{"overflowInline":"clip"}});
         let mut root = element("root@0", "section", "shell", children, vec![]);
-        root["props"]["dir"] = json!({"kind":"literal","value":"auto"});
+        root["props"]["dir"] = json!({"kind":"opaque","text":"dir","reads":[]});
         let expanded = expand(&model(root, vec![overflow.clone()], vec![]), Some(390.0));
         for (index, node) in expanded.model.components[0]
             .root

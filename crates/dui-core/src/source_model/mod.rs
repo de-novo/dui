@@ -3427,6 +3427,9 @@ pub enum StyleProperty {
     /// Filter Effects 1 filter: an ordered list of image operations applied to the painted
     /// output of the element and its descendants.
     Filter,
+    /// CSS Writing Modes 4 `writing-mode`: whether lines run horizontally and stack top to
+    /// bottom, or run vertically and stack right to left or left to right. Inherited.
+    WritingMode,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
