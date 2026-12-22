@@ -280,6 +280,48 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       fill(rect(60, 40, 100, 60), color("#ffc040ff", 1, "multiply")),
     ],
   ],
+  // Porter-Duff operators: a circle, then a rectangle over its right part (Compositing and
+  // Blending 1 §9.1).
+  ...(
+    [
+      "source-in",
+      "source-out",
+      "destination-in",
+      "destination-out",
+      "destination-over",
+      "copy",
+    ] as const
+  ).map((blend): [string, Json[]] => [
+    `composite-${blend}`,
+    [
+      fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(70, 30, 100, 60), color("#e04040c0", 1, blend)),
+    ],
+  ]),
+  [
+    "composite-destination-out-in-a-clip",
+    [
+      fill(rect(10, 10, 180, 100), color("#40a040ff")),
+      { op: "save" },
+      {
+        op: "clip",
+        path: { segments: [arc(100, 60, 40, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
+      fill(rect(0, 40, 200, 40), color("#000000ff", 1, "destination-out")),
+      { op: "restore" },
+    ],
+  ],
+  [
+    "composite-tint-in-a-layer",
+    [
+      fill(rect(0, 0, 200, 120), color("#f0e0a0ff")),
+      { op: "beginLayer", opacity: 0.75, blend: "source-over" },
+      fill({ segments: [arc(100, 60, 40, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(0, 0, 200, 120), color("#008000ff", 1, "source-in")),
+      { op: "endLayer" },
+    ],
+  ],
   [
     "image",
     [

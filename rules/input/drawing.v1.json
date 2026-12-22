@@ -307,6 +307,10 @@
    "angles": "radians"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.vector.VNode.draw",
+   "op": "vectorImage"
+  },
+  {
    "input": "Flutter/rendering.ClipPathLayer.clipPath",
    "op": "clipPath"
   },

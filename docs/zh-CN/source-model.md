@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的绘图（Drawings）一节新增了 SVG 2 路径数据（路径字符串与 Compose `PathNode`）、矢量图像 `vectorImage`（Compose `ImageVector`、Android `VectorDrawable`），以及 GPUI 用 alpha 蒙版绘制的 Porter-Duff 运算符规则。本译文尚未同步。
 > 2026-12-23：英文版新增了样式属性 `pathData`（CSS `d`）、`vectorViewBox`、`strokeAlignment`、`strokeWaveAmplitude`、`strokeWaveLength`，说明其他平台的线条标记即 `pathMarker*`，并新增 GPUI 内联 SVG 将单侧描边、波浪描边和固定描边与填充分开绘制的规则。本译文尚未同步。
 > 2026-12-23：英文版新增了 GPUI 内联 SVG 中以 `fillBox`、`strokeBox` 为参照的变换、`strokeScaling: fixed`、线性光渐变、来自页面的文本方向，以及 HTML 文本 `paintOrder` 的绘制规则。本译文尚未同步。
 > 2026-12-23：英文版为元素新增了 `drawing`（用有序的绘制命令列表表示画布等以命令绘制的图形）。本译文尚未同步。

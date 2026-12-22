@@ -9,7 +9,7 @@
 //! pixels transparent black. A command that this writer cannot draw is left out and named
 //! by [`issues`]; nothing is drawn in its place.
 
-use super::{SharedPainter, image_content};
+use super::{SharedPainter, draw_composite, image_content};
 use crate::vector_image::Vector;
 use dui_core::source_model as sm;
 use gpui::{Pixels, Window};
@@ -264,8 +264,13 @@ impl<'f> Markup<'f> {
     /// Puts a shape that `open` starts (an element without its end) into the current layer
     /// with the paint, transform and clip of the moment.
     fn shape(&mut self, open: String, paint: &sm::DrawPaint, stroke: Option<&sm::DrawStroke>) {
-        let Some(blend) = self.blend(paint.blend) else {
-            return;
+        let operator = draw_composite::Operator::of(paint.blend);
+        let blend = match operator {
+            Some(_) => String::new(),
+            None => match self.blend(paint.blend) {
+                Some(blend) => blend,
+                None => return,
+            },
         };
         if paint.shadow.is_some() {
             self.issue("shadow", "a drawing's shadow is not drawn yet");
@@ -290,7 +295,35 @@ impl<'f> Markup<'f> {
             "{open}{attributes} transform=\"{}\"{blend}/>",
             matrix_text(self.state.matrix)
         );
-        self.clipped(&content);
+        match operator {
+            Some(operator) => self.composite(operator, &content),
+            None => self.clipped(&content),
+        }
+    }
+
+    /// Replaces what the current layer holds with `source` composited onto it.
+    fn composite(&mut self, operator: draw_composite::Operator, source: &str) {
+        let Some((layer, _)) = self.layers.last_mut() else {
+            return;
+        };
+        let destination = std::mem::take(layer);
+        let composited = draw_composite::Masks {
+            defs: &mut self.defs,
+            next_id: &mut self.next_id,
+            size: self.size,
+        }
+        .composite(operator, &destination, source, self.state.clip.as_deref());
+        match composited {
+            Some(composited) => *layer = composited,
+            None => {
+                *layer = destination;
+                self.issue(
+                    operator.name(),
+                    "this compositing operator under a clip mixes two colors by the clip's \
+                     coverage and is not drawn",
+                );
+            }
+        }
     }
 
     fn clipped(&mut self, content: &str) {
@@ -882,6 +915,58 @@ mod tests {
         );
         assert!(data.starts_with("L15 10A5 5 0 0 1 "), "{data}");
         assert_eq!(data.matches('A').count(), 4);
+    }
+
+    /// The BGRA pixel at `x`, `y` of the drawing's markup drawn at its own size.
+    fn pixel(svg: &str, x: usize, y: usize) -> [u8; 4] {
+        let pixels = Vector::read(svg.as_bytes())
+            .and_then(|vector| vector.pixels(20, 10))
+            .expect("pixels");
+        let at = (y * 20 + x) * 4;
+        [pixels[at], pixels[at + 1], pixels[at + 2], pixels[at + 3]]
+    }
+
+    #[test]
+    fn mask_operators_weigh_the_layer_and_the_shape_by_each_other() {
+        let rect = |x0: f64, x1: f64| {
+            serde_json::json!({"segments": [
+                {"kind": "move", "x": x0, "y": 0.0}, {"kind": "line", "x": x1, "y": 0.0},
+                {"kind": "line", "x": x1, "y": 10.0}, {"kind": "line", "x": x0, "y": 10.0},
+                {"kind": "close"}]})
+        };
+        let paint = |color: &str, blend: &str| {
+            serde_json::json!({"source": {"kind": "color", "color": color},
+                "opacity": 1.0, "blend": blend})
+        };
+        let fill = |path, paint| {
+            serde_json::json!({"op": "fill", "path": path, "paint": paint,
+            "fillRule": "nonzero"})
+        };
+        // Red on the left half, then blue over everything with `source-in`: blue where
+        // red was, nothing elsewhere.
+        let (svg, issues) = markup(serde_json::json!([
+            fill(rect(0.0, 10.0), paint("#ff0000ff", "source-over")),
+            fill(rect(0.0, 20.0), paint("#0000ffff", "source-in"))
+        ]));
+        assert!(issues.is_empty(), "{issues:?}");
+        assert_eq!(pixel(&svg, 5, 5), [255, 0, 0, 255]);
+        assert_eq!(pixel(&svg, 15, 5)[3], 0);
+        // `destination-out` inside a clip of the right quarter erases only there.
+        let (svg, issues) = markup(serde_json::json!([
+            fill(rect(0.0, 20.0), paint("#ff0000ff", "source-over")),
+            {"op": "clip", "path": rect(15.0, 20.0), "fillRule": "nonzero"},
+            fill(rect(10.0, 20.0), paint("#000000ff", "destination-out"))
+        ]));
+        assert!(issues.is_empty(), "{issues:?}");
+        assert_eq!(pixel(&svg, 12, 5), [0, 0, 255, 255]);
+        assert_eq!(pixel(&svg, 17, 5)[3], 0);
+        // `destination-over` draws under what is there.
+        let (svg, _) = markup(serde_json::json!([
+            fill(rect(0.0, 10.0), paint("#ff0000ff", "source-over")),
+            fill(rect(0.0, 20.0), paint("#00ff00ff", "destination-over"))
+        ]));
+        assert_eq!(pixel(&svg, 5, 5), [0, 0, 255, 255]);
+        assert_eq!(pixel(&svg, 15, 5), [0, 255, 0, 255]);
     }
 
     #[test]

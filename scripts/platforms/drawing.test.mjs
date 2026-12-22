@@ -35,6 +35,7 @@ test("the rules name each API once, with a known operation", () => {
     "color",
     "text",
     "image",
+    "vectorImage",
   ]);
   for (const entry of rules.entries) assert(ops.has(entry.op), entry.input);
 });
@@ -168,4 +169,143 @@ test("what the model cannot express is named", () => {
       ["unsupported", "roundRect"],
     ],
   );
+});
+
+const vnode = "androidx.compose.ui.graphics.vector.VNode.draw";
+
+test("a vector image draws its groups and paths scaled from the viewport", () => {
+  const drawing = convertDrawing(
+    [
+      fact(vnode, {
+        rect: { left: 0, top: 0, right: 48, bottom: 48 },
+        viewport: { width: 24, height: 24 },
+        root: {
+          children: [
+            {
+              group: {
+                rotation: 90,
+                pivot: { x: 12, y: 12 },
+                clip: { data: "M0 0H24V12H0z" },
+                children: [
+                  {
+                    path: {
+                      path: { data: "M2 2h20v20H2z", fillType: "evenodd" },
+                      fill: red,
+                      fillAlpha: 0.5,
+                      stroke: { color: [0, 0, 255, 255] },
+                      strokeWidth: 2,
+                      cap: "round",
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      }),
+    ],
+    { width: 48, height: 48 },
+  );
+  const ops = drawing.commands.map((command) => command.op);
+  assert.deepEqual(ops, [
+    "save",
+    "transform",
+    "transform",
+    "save",
+    "transform",
+    "clip",
+    "fill",
+    "stroke",
+    "restore",
+    "restore",
+  ]);
+  assert.deepEqual(drawing.commands[2].matrix, [2, 0, 0, 2, 0, 0]);
+  // Rotation about the pivot: T(p) R T(-p).
+  const [a, b, c, d, e, f] = drawing.commands[4].matrix;
+  assert.deepEqual(
+    [a, b, c, d, e, f].map((n) => Math.round(n * 1e9) / 1e9),
+    [0, 1, -1, 0, 24, 0],
+  );
+  assert.equal(drawing.commands[6].fillRule, "evenodd");
+  assert.equal(drawing.commands[6].paint.opacity, 0.5);
+  assert.equal(drawing.commands[7].stroke.width, 2);
+  assert.equal(drawing.commands[7].stroke.cap, "round");
+});
+
+test("a tinted vector image keeps its shape in the tint color", () => {
+  const drawing = convertDrawing(
+    [
+      fact(vnode, {
+        rect,
+        viewport: { width: 4, height: 2 },
+        alpha: 0.5,
+        tint: { color: [0, 128, 0, 255] },
+        root: {
+          children: [{ path: { path: { data: "M0 0h4v2z" }, fill: red } }],
+        },
+      }),
+    ],
+    { width: 60, height: 60 },
+  );
+  const layer = drawing.commands.find((command) => command.op === "beginLayer");
+  assert.equal(layer.opacity, 0.5);
+  const tint = drawing.commands
+    .filter((command) => command.op === "fill")
+    .at(-1);
+  assert.equal(tint.paint.blend, "source-in");
+  assert.equal(tint.paint.source.color, "#008000ff");
+});
+
+test("what a vector image needs beyond the model is reported by name", () => {
+  const reasons = (path) =>
+    convertDrawing(
+      [
+        fact(vnode, {
+          rect,
+          viewport: { width: 4, height: 2 },
+          root: { children: [{ path }] },
+        }),
+      ],
+      { width: 60, height: 60 },
+    )
+      .commands.filter((command) => command.op === "unsupported")
+      .map((command) => command.reason);
+  assert.deepEqual(
+    reasons({
+      path: { data: "M0 0h4" },
+      stroke: red,
+      trimEnd: 0.5,
+      strokeWidth: 1,
+    }),
+    ["a trimmed vector path needs path geometry"],
+  );
+  assert.deepEqual(reasons({ path: { data: "M0 0h4" }, stroke: red }), [
+    "a hairline stroke (width 0) is not modeled",
+  ]);
+});
+
+test("recorded paths take path data nodes and strings", () => {
+  const drawing = convertDrawing(
+    [
+      fact(`${scope}.drawPath`, {
+        path: {
+          segments: [
+            { op: "moveTo", x: 0, y: 0 },
+            { op: "relativeHorizontalTo", x: 5 },
+            { op: "svg", data: "M10 10v5" },
+            { op: "relativeReflectiveQuadTo", x: 1, y: 1 },
+          ],
+        },
+        paint: red,
+      }),
+    ],
+    { width: 60, height: 60 },
+  );
+  assert.deepEqual(drawing.commands[0].path.segments, [
+    { kind: "move", x: 0, y: 0 },
+    { kind: "line", x: 5, y: 0 },
+    { kind: "move", x: 10, y: 10 },
+    { kind: "line", x: 10, y: 15 },
+    { kind: "quad", x1: 10, y1: 15, x: 11, y: 16 },
+  ]);
 });

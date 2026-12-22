@@ -46,6 +46,7 @@ pub(crate) mod content_limits;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
+mod draw_composite;
 pub(crate) mod drawing;
 mod elevation;
 pub(crate) mod font_values;
