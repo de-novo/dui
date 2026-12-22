@@ -149,92 +149,86 @@ fn shape_variants_budget(
         Some("boolean") => vec![("false".into(), json!(false)), ("true".into(), json!(true))],
         Some("number") => vec![("one".into(), json!(1))],
         Some("string") => vec![("value".into(), json!(format!("mock {name}")))],
-        Some("array") => {
-            let mut variants = vec![("empty".into(), json!([]))];
-            if let Some(item) = representative_budget(
-                shape.get("item").unwrap_or(&Value::Null),
-                name,
-                depth + 1,
-                budget,
-            ) {
-                variants.push(("one".into(), json!([item])));
-                let item_shape = shape.get("item").unwrap_or(&Value::Null);
-                let mut many_budget = MOCK_GENERATION_WORK_BUDGET * 3;
-                let many = (1..=3)
-                    .map(|index| {
-                        indexed_representative_budget(
-                            item_shape,
-                            name,
-                            depth + 1,
-                            &mut many_budget,
-                            index,
-                        )
-                    })
-                    .collect::<Option<Vec<_>>>();
-                if let Some(items) = many {
-                    variants.push(("many".into(), Value::Array(items)));
-                }
-            }
-            variants
-        }
-        Some("object") => {
-            let Some(fields) = shape.get("fields").and_then(Value::as_array) else {
-                return Vec::new();
-            };
-            let mut per_field = Vec::new();
-            for field in fields {
-                let Some(field_name) = field.get("name").and_then(Value::as_str) else {
-                    continue;
-                };
-                let variants = shape_variants_budget(
-                    field.get("shape").unwrap_or(&Value::Null),
-                    field_name,
-                    depth + 1,
-                    budget,
-                );
-                if !variants.is_empty() {
-                    per_field.push((field_name.to_owned(), variants));
-                }
-            }
-            if per_field.is_empty() {
-                return Vec::new();
-            }
-            let mut base = Map::new();
-            for (field_name, variants) in &per_field {
-                if let Some((_, value)) = variants.first() {
-                    base.insert(field_name.clone(), value.clone());
-                }
-            }
-            let mut out = vec![("object".into(), Value::Object(base.clone()))];
-            // One-at-a-time field alternates expose nullable, literal and Boolean decisions
-            // without a cartesian explosion. This is the rule-based combination boundary.
-            for (field_name, variants) in &per_field {
-                for (variant, value) in variants.iter().skip(1).take(3) {
-                    let mut next = base.clone();
-                    next.insert(field_name.clone(), value.clone());
-                    out.push((format!("{field_name}={variant}"), Value::Object(next)));
-                }
-            }
-            out
-        }
-        Some("union") => {
-            let mut variants = Vec::new();
-            for member in shape
-                .get("members")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                variants.extend(shape_variants_budget(member, name, depth + 1, budget));
-            }
-            let mut seen = BTreeSet::new();
-            variants
-                .into_iter()
-                .filter(|(_, value)| seen.insert(serde_json::to_string(value).unwrap_or_default()))
-                .collect()
-        }
+        Some("array") => array_variants(shape, name, depth, budget),
+        Some("object") => object_variants(shape, depth, budget),
+        Some("union") => union_variants(shape, name, depth, budget),
         _ => Vec::new(),
     }
+}
+
+/// An empty list, one item, and three distinguishable items.
+fn array_variants(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+) -> Vec<(String, Value)> {
+    let item_shape = shape.get("item").unwrap_or(&Value::Null);
+    let mut variants = vec![("empty".into(), json!([]))];
+    if let Some(item) = representative_budget(item_shape, name, depth + 1, budget) {
+        variants.push(("one".into(), json!([item])));
+        let mut many_budget = MOCK_GENERATION_WORK_BUDGET * 3;
+        let many = (1..=3)
+            .map(|index| {
+                indexed_representative_budget(item_shape, name, depth + 1, &mut many_budget, index)
+            })
+            .collect::<Option<Vec<_>>>();
+        if let Some(items) = many {
+            variants.push(("many".into(), Value::Array(items)));
+        }
+    }
+    variants
+}
+
+/// The first variant of every field, then one-at-a-time field alternates. They expose nullable,
+/// literal and Boolean decisions without a cartesian explosion. This is the rule-based
+/// combination boundary.
+fn object_variants(shape: &Value, depth: usize, budget: &mut usize) -> Vec<(String, Value)> {
+    let fields = shape.get("fields").and_then(Value::as_array);
+    let mut per_field = Vec::new();
+    for field in fields.into_iter().flatten() {
+        let Some(field_name) = field.get("name").and_then(Value::as_str) else {
+            continue;
+        };
+        let field_shape = field.get("shape").unwrap_or(&Value::Null);
+        let variants = shape_variants_budget(field_shape, field_name, depth + 1, budget);
+        if !variants.is_empty() {
+            per_field.push((field_name, variants));
+        }
+    }
+    if per_field.is_empty() {
+        return Vec::new();
+    }
+    let base: Map<String, Value> = per_field
+        .iter()
+        .map(|(field_name, variants)| ((*field_name).to_owned(), variants[0].1.clone()))
+        .collect();
+    let mut out = vec![("object".into(), Value::Object(base.clone()))];
+    for (field_name, variants) in &per_field {
+        for (variant, value) in variants.iter().skip(1).take(3) {
+            let mut next = base.clone();
+            next.insert((*field_name).to_owned(), value.clone());
+            out.push((format!("{field_name}={variant}"), Value::Object(next)));
+        }
+    }
+    out
+}
+
+/// The different variants of all members.
+fn union_variants(
+    shape: &Value,
+    name: &str,
+    depth: usize,
+    budget: &mut usize,
+) -> Vec<(String, Value)> {
+    let members = shape.get("members").and_then(Value::as_array);
+    let mut seen = BTreeSet::new();
+    members
+        .into_iter()
+        .flatten()
+        .flat_map(|member| shape_variants_budget(member, name, depth + 1, budget))
+        .filter(|(_, value)| seen.insert(canonical_json(value)))
+        .collect()
 }
 
 pub(super) fn canonical_json(value: &Value) -> String {
@@ -321,18 +315,14 @@ fn representative_state_value(
     }
 }
 
-pub(super) fn combined_representative(shape: &Value, name: &str) -> Option<Value> {
-    let mut budget = 512usize;
-    representative_state_value(shape, name, 0, &mut budget)
-}
-
 /// Canonical deterministic mock for a compiler-proven structured value. The rules are the
 /// closed representative rules used by combined review states: unions choose the best
 /// non-null candidate with canonical-JSON ties, Booleans are `true`, numbers are `1`,
 /// strings are field-name-based, arrays hold one representative item, objects fill every
 /// representable field, and unknown, function or node shapes produce nothing.
 pub(crate) fn canonical_representative_value(shape: &Value, name: &str) -> Option<Value> {
-    combined_representative(shape, name)
+    let mut budget = MOCK_GENERATION_WORK_BUDGET;
+    representative_state_value(shape, name, 0, &mut budget)
 }
 
 #[cfg(test)]

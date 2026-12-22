@@ -1,31 +1,10 @@
 //! Owns checking that inputs name slots and expressions of the model.
 
-use super::problem::invalid;
+use super::{problem::invalid, reachability::opaque_expression_keys};
 use crate::failure;
 use dui_core::source_model::SourceModel;
 use serde_json::Value;
 use std::collections::BTreeSet;
-
-fn collect_opaque(value: &Value, out: &mut BTreeSet<String>) {
-    match value {
-        Value::Object(object) => {
-            if object.get("kind").and_then(Value::as_str) == Some("opaque")
-                && let Some(text) = object.get("text").and_then(Value::as_str)
-            {
-                out.insert(text.to_owned());
-            }
-            for child in object.values() {
-                collect_opaque(child, out);
-            }
-        }
-        Value::Array(items) => {
-            for child in items {
-                collect_opaque(child, out);
-            }
-        }
-        _ => {}
-    }
-}
 
 pub(super) fn validate_references(model: &SourceModel, inputs: &Value) -> Result<(), (u8, Value)> {
     let slots: BTreeSet<&str> = model
@@ -35,7 +14,7 @@ pub(super) fn validate_references(model: &SourceModel, inputs: &Value) -> Result
         .collect();
     let model_json = serde_json::to_value(model).map_err(|e| failure(3, &e.to_string()))?;
     let mut opaque = BTreeSet::new();
-    collect_opaque(&model_json, &mut opaque);
+    opaque_expression_keys(&model_json, &mut opaque);
     let mut unknown_slots = Vec::new();
     let mut unknown_expressions = Vec::new();
     for (state, entry) in inputs["states"]

@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn valid_sha256(text: &str) -> bool {
+pub(super) fn valid_sha256(text: &str) -> bool {
     text.len() == 64
         && text
             .chars()
@@ -190,6 +190,14 @@ pub(super) fn rewrite_declared_file_assets(
     Ok(())
 }
 
+/// The project file of every static asset in a serialized expression or model, by content hash.
+/// Of several paths with the same content the first in alphabetical order counts.
+pub(super) fn static_asset_paths(value: &Value) -> BTreeMap<String, String> {
+    let mut paths = BTreeMap::new();
+    collect_static_asset_exprs(value, &mut paths);
+    paths
+}
+
 fn collect_static_asset_exprs(value: &Value, out: &mut BTreeMap<String, String>) {
     match value {
         Value::Object(object) => {
@@ -227,8 +235,7 @@ pub(super) fn attach_static_assets(
     inputs: &mut Value,
 ) -> Result<(), (u8, Value)> {
     let model_json = serde_json::to_value(model).map_err(|e| failure(3, &e.to_string()))?;
-    let mut referenced = BTreeMap::new();
-    collect_static_asset_exprs(&model_json, &mut referenced);
+    let referenced = static_asset_paths(&model_json);
     if referenced.is_empty() {
         return Ok(());
     }
@@ -263,33 +270,6 @@ pub(super) fn input_file(project: &Path, raw: &str) -> Result<PathBuf, (u8, Valu
         return Err(invalid("file path must stay inside the project"));
     }
     Ok(path)
-}
-
-/// Build the product-defined first-visit state. Values come only from the state
-/// contract itself (empty storage/query) or from a fallback/catalog value already present
-/// in the extracted source model. Custom host globals deliberately receive no value.
-pub(super) fn collect_static_asset_refs(value: &Value, refs: &mut BTreeMap<String, String>) {
-    match value {
-        Value::Object(object) => {
-            if object.get("kind").and_then(Value::as_str) == Some("staticAsset")
-                && let (Some(path), Some(sha256)) = (
-                    object.get("path").and_then(Value::as_str),
-                    object.get("sha256").and_then(Value::as_str),
-                )
-            {
-                refs.insert(sha256.to_owned(), path.to_owned());
-            }
-            for child in object.values() {
-                collect_static_asset_refs(child, refs);
-            }
-        }
-        Value::Array(items) => {
-            for child in items {
-                collect_static_asset_refs(child, refs);
-            }
-        }
-        _ => {}
-    }
 }
 
 #[cfg(test)]

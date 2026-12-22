@@ -1,134 +1,161 @@
 //! Owns generating review states from mocked slot values.
 
 use super::{
-    default_state::{location_label, partial_json},
-    mockable_slots::mock_inputs,
+    default_state::add_measured_defaults,
+    mockable_slots::{MockInput, mock_inputs},
     reachability::reachable_components,
-    shape_values::{canonical_json, combined_representative, shape_variants, variant_label},
+    shape_values::{canonical_json, canonical_representative_value, shape_variants, variant_label},
     type_queries::{TYPE_QUERY_BUDGET, mock_candidates},
+    variant_budget::{GeneratedVariantLimits, PendingVariant, VariantSelection},
 };
 use dui_core::source_model::SourceModel;
 use serde_json::{Map, Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn state_name(base: &str, used: &mut BTreeSet<String>, uniqueness_key: &str) -> String {
-    let mut clean: String = base
-        .chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
-                c
-            } else {
-                '-'
-            }
-        })
-        .collect();
-    while clean.contains("--") {
-        clean = clean.replace("--", "-");
-    }
-    let clean = clean.trim_matches('-');
-    let mut name = format!("mock:{clean}");
-    if used.contains(&name) {
-        use sha2::{Digest, Sha256};
-        let digest = format!("{:x}", Sha256::digest(uniqueness_key.as_bytes()));
-        name = format!("{name}-{}", &digest[..8]);
-    }
-    used.insert(name.clone());
-    name
-}
+/// The state names in use.
+#[derive(Clone)]
+struct StateNames(BTreeSet<String>);
 
-pub(crate) const MAX_MEASURED_CONTROL_VARIANTS: usize = 128;
-pub(crate) const BASE_MOCK_VARIANTS: usize = 768;
-pub(crate) const MOCK_VARIANTS_PER_COMPONENT: usize = 16;
-pub(crate) const HARD_MAX_MOCK_VARIANTS: usize = 1536;
-pub(crate) const MAX_OMITTED_DIAGNOSTIC_ENTRIES: usize = 512;
-
-#[derive(Clone, Copy, Debug)]
-struct GeneratedVariantLimits {
-    measured_controls: usize,
-    base_mocks: usize,
-    per_component_mocks: usize,
-    hard_max_mocks: usize,
-    max_omitted_diagnostics: usize,
-}
-
-impl GeneratedVariantLimits {
-    const DEFAULT: Self = Self {
-        measured_controls: MAX_MEASURED_CONTROL_VARIANTS,
-        base_mocks: BASE_MOCK_VARIANTS,
-        per_component_mocks: MOCK_VARIANTS_PER_COMPONENT,
-        hard_max_mocks: HARD_MAX_MOCK_VARIANTS,
-        max_omitted_diagnostics: MAX_OMITTED_DIAGNOSTIC_ENTRIES,
-    };
-}
-
-#[derive(Clone, Debug)]
-struct PendingVariant {
-    component_id: String,
-    component_name: String,
-    slot_name: String,
-    slot_id: String,
-    variant: String,
-    value: Value,
-    provenance: String,
-    category: &'static str,
-    omission_reason: &'static str,
-}
-
-fn select_fair_variants(
-    candidates: Vec<PendingVariant>,
-    limit: usize,
-) -> (Vec<PendingVariant>, Vec<PendingVariant>) {
-    if candidates.len() <= limit {
-        return (candidates, Vec::new());
-    }
-    if limit == 0 {
-        return (Vec::new(), candidates);
-    }
-    let mut bucket_index: BTreeMap<String, usize> = BTreeMap::new();
-    let mut buckets: Vec<Vec<usize>> = Vec::new();
-    for (idx, item) in candidates.iter().enumerate() {
-        let bucket = match bucket_index.get(&item.component_id).copied() {
-            Some(existing) => existing,
-            None => {
-                let next = buckets.len();
-                bucket_index.insert(item.component_id.clone(), next);
-                buckets.push(Vec::new());
-                next
-            }
-        };
-        buckets[bucket].push(idx);
-    }
-    let mut cursors = vec![0usize; buckets.len()];
-    let mut chosen = vec![false; candidates.len()];
-    let mut taken = 0usize;
-    while taken < limit {
-        let mut progressed = false;
-        for (bucket, indices) in buckets.iter().enumerate() {
-            let cursor = cursors[bucket];
-            if cursor < indices.len() {
-                chosen[indices[cursor]] = true;
-                cursors[bucket] = cursor + 1;
-                taken += 1;
-                progressed = true;
-                if taken == limit {
-                    break;
+impl StateNames {
+    /// A `mock:` name for `base`; when it is taken, a hash of `uniqueness_key` tells them apart.
+    fn claim(&mut self, base: &str, uniqueness_key: &str) -> String {
+        let mut clean: String = base
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_') {
+                    c
+                } else {
+                    '-'
                 }
-            }
+            })
+            .collect();
+        while clean.contains("--") {
+            clean = clean.replace("--", "-");
         }
-        if !progressed {
-            break;
+        let mut name = format!("mock:{}", clean.trim_matches('-'));
+        if self.0.contains(&name) {
+            let digest = format!("{:x}", Sha256::digest(uniqueness_key.as_bytes()));
+            name = format!("{name}-{}", &digest[..8]);
         }
+        self.0.insert(name.clone());
+        name
     }
-    let mut kept = Vec::with_capacity(taken);
-    let mut omitted = Vec::with_capacity(candidates.len().saturating_sub(taken));
-    for (idx, item) in candidates.into_iter().enumerate() {
-        if chosen[idx] {
-            kept.push(item);
+
+    fn claim_variant(&mut self, variant: &PendingVariant<'_>) -> String {
+        self.claim(&variant.label(), &variant.uniqueness_key())
+    }
+
+    /// Uses `name` itself if it is free.
+    fn claim_exact(&mut self, name: &str) -> String {
+        if self.0.insert(name.to_owned()) {
+            name.to_owned()
         } else {
-            omitted.push(item);
+            self.claim(name, name)
         }
     }
-    (kept, omitted)
+}
+
+/// Slot values with where each one comes from.
+#[derive(Clone, Default)]
+struct SlotValues {
+    slots: Map<String, Value>,
+    provenance: Map<String, Value>,
+}
+
+impl SlotValues {
+    fn insert(&mut self, slot: &str, value: Value, provenance: String) {
+        self.slots.insert(slot.to_owned(), value);
+        self.provenance.insert(slot.to_owned(), json!(provenance));
+    }
+
+    fn into_state(self) -> Value {
+        json!({
+            "slots": self.slots,
+            "provenance": { "slots": self.provenance },
+        })
+    }
+}
+
+/// What the mockable inputs of a model offer for review states.
+#[derive(Default)]
+struct Candidates<'a> {
+    variants: Vec<PendingVariant<'a>>,
+    /// One value per slot for states that combine a whole screen.
+    representatives: BTreeMap<&'a str, (&'a MockInput, Value)>,
+    measured_controls: Vec<&'a MockInput>,
+}
+
+impl<'a> Candidates<'a> {
+    fn collect(
+        model: &SourceModel,
+        inputs: &'a [MockInput],
+        protected_slots: &BTreeSet<String>,
+    ) -> Self {
+        let legacy_queries: BTreeSet<String> = mock_candidates(model, true)
+            .into_iter()
+            .take(TYPE_QUERY_BUDGET)
+            .map(|(_, slot)| slot)
+            .collect();
+        let mut candidates = Self::default();
+        for input in inputs {
+            // Measured derivations follow their controlling finite input. They are not
+            // independent reviewer choices, and numeric measurements themselves never gain
+            // invented values.
+            let is_derived = input.measurement && input.measured_control.is_none();
+            if is_derived || protected_slots.contains(&input.slot_id) {
+                continue;
+            }
+            if let Some(value) = canonical_representative_value(&input.shape, &input.slot_name) {
+                candidates
+                    .representatives
+                    .insert(&input.slot_id, (input, value));
+            }
+            // A proven first client value remains authoritative for a first visit. It is still
+            // available to combined review states, but no single-input mock pretends it is the
+            // first-render value.
+            if input.first_visit && !input.environment_conditional_first_visit {
+                continue;
+            }
+            if input.measured_control.is_some() {
+                candidates.measured_controls.push(input);
+            }
+            let legacy_query =
+                input.legacy_compiler_evidence && legacy_queries.contains(&input.slot_id);
+            candidates.variants.extend(variants_of(input, legacy_query));
+        }
+        candidates
+    }
+}
+
+/// The single-input variants of a slot. With `legacy_query` the compiler already answered for it
+/// in the older query budget; otherwise only values the syntax alone represents are legacy.
+fn variants_of(input: &MockInput, legacy_query: bool) -> Vec<PendingVariant<'_>> {
+    let variants = match &input.measured_control {
+        Some(domain) => domain
+            .values()
+            .iter()
+            .map(|value| (variant_label(value, "value"), value.clone()))
+            .collect(),
+        None => shape_variants(&input.shape, &input.slot_name, 0),
+    };
+    let syntax_values: BTreeSet<String> = if legacy_query || variants.is_empty() {
+        BTreeSet::new()
+    } else {
+        shape_variants(&input.syntax_shape, &input.slot_name, 0)
+            .into_iter()
+            .map(|(_, value)| canonical_json(&value))
+            .collect()
+    };
+    variants
+        .into_iter()
+        .map(|(variant, value)| PendingVariant {
+            input,
+            variant,
+            legacy: legacy_query || syntax_values.contains(&canonical_json(&value)),
+            value,
+        })
+        .collect()
 }
 
 /// Add deterministic type-derived mock states. They are separate explicit states: the
@@ -152,417 +179,136 @@ fn add_mock_states_with_limits(
         return;
     };
     let declared_count = states.len();
-    let mut used: BTreeSet<String> = states.keys().cloned().collect();
-    let declared_default = declared_default.as_deref();
-    let protected_slots: BTreeSet<String> = states
+    let mut names = StateNames(states.keys().cloned().collect());
+    let mockable = mock_inputs(model, oracle);
+    let candidates = Candidates::collect(
+        model,
+        &mockable,
+        &protected_slots(states, declared_default.as_deref()),
+    );
+    let selection = VariantSelection::choose(candidates.variants, limits);
+    let (first, last) = add_single_input_states(states, &mut names, &selection.kept);
+    let mut omitted_names = names.clone();
+    let diagnostics = selection.diagnostics(declared_count, |variant| {
+        omitted_names.claim_variant(variant)
+    });
+    add_measured_defaults(states, model, &candidates.measured_controls);
+    add_screen_states(
+        states,
+        &mut names,
+        model,
+        &candidates.representatives,
+        &candidates.measured_controls,
+    );
+    for (name, values) in [("mock:combined-first", first), ("mock:combined-last", last)] {
+        if !values.slots.is_empty() {
+            states.insert(names.claim_exact(name), values.into_state());
+        }
+    }
+    if let Some(diagnostics) = diagnostics {
+        inputs["diagnostics"] = diagnostics;
+    }
+}
+
+/// Slots that the default states already set.
+fn protected_slots(
+    states: &Map<String, Value>,
+    declared_default: Option<&str>,
+) -> BTreeSet<String> {
+    states
         .iter()
         .filter(|(name, _)| name.as_str() == "default" || declared_default == Some(name.as_str()))
         .filter_map(|(_, state)| state.get("slots").and_then(Value::as_object))
         .flat_map(|slots| slots.keys().cloned())
-        .collect();
-    let mut generated: Vec<(String, String, Value, String)> = Vec::new();
-    let mut representatives: Vec<(String, String, Value, String)> = Vec::new();
-    let mut measured_controls = Vec::new();
-    // Inputs in the legacy 384-query budget, and inputs already representable from syntax,
-    // are existing review evidence. Variants that only richer compiler coverage makes
-    // representable are strictly lower priority and can never displace them under the cap.
-    let legacy_type_query_slots: BTreeSet<String> = mock_candidates(model, true)
-        .into_iter()
-        .take(TYPE_QUERY_BUDGET)
-        .map(|(_, slot)| slot)
-        .collect();
-    let mut measured_legacy: Vec<PendingVariant> = Vec::new();
-    let mut measured_enriched: Vec<PendingVariant> = Vec::new();
-    let mut legacy_variants: Vec<PendingVariant> = Vec::new();
-    let mut enriched_variants: Vec<PendingVariant> = Vec::new();
-    let mock_inputs = mock_inputs(model, oracle);
-    for input in &mock_inputs {
-        if protected_slots.contains(&input.slot_id) {
-            continue;
-        }
-        if input.measurement && input.measured_control.is_none() {
-            // Measured derivations follow their controlling finite input. They are not
-            // independent reviewer choices, and numeric measurements themselves never gain
-            // invented values.
-            continue;
-        }
-        let provenance = if input.measurement {
-            format!(
-                "measured: type {} at {}:{}",
-                input.type_name, input.location.file, input.location.line
-            )
-        } else {
-            format!(
-                "mock: type {} at {}:{}",
-                input.type_name, input.location.file, input.location.line
-            )
-        };
-        if let Some(value) = combined_representative(&input.shape, &input.slot_name) {
-            representatives.push((
-                input.component_id.clone(),
-                input.slot_id.clone(),
-                value,
-                provenance.clone(),
-            ));
-        }
-        if input.first_visit && !input.environment_conditional_first_visit {
-            // A proven first client value remains authoritative for a first visit. It is still
-            // available to combined review states, but no single-input mock pretends it is the
-            // first-render value.
-            continue;
-        }
-        let variants = if let Some(domain) = &input.measured_control {
-            measured_controls.push((input, domain));
-            domain
-                .values()
-                .iter()
-                .map(|value| (variant_label(value, "value"), value.clone()))
-                .collect::<Vec<_>>()
-        } else {
-            shape_variants(&input.shape, &input.slot_name, 0)
-        };
-        if variants.is_empty() {
-            continue;
-        }
-        let legacy_query =
-            legacy_type_query_slots.contains(&input.slot_id) && input.legacy_compiler_evidence;
-        let syntax_values: BTreeSet<String> = if legacy_query {
-            BTreeSet::new()
-        } else {
-            shape_variants(&input.syntax_shape, &input.slot_name, 0)
-                .into_iter()
-                .map(|(_, value)| canonical_json(&value))
-                .collect()
-        };
-        for (variant, value) in variants {
-            let is_legacy = legacy_query || syntax_values.contains(&canonical_json(&value));
-            let is_measured = input.measured_control.is_some();
-            let row = PendingVariant {
-                component_id: input.component_id.clone(),
-                component_name: input.component_name.clone(),
-                slot_name: input.slot_name.clone(),
-                slot_id: input.slot_id.clone(),
-                variant,
-                value,
-                provenance: provenance.clone(),
-                category: if is_measured {
-                    "measured-control"
-                } else if is_legacy {
-                    "mock-legacy"
-                } else {
-                    "mock-enriched"
-                },
-                omission_reason: if is_measured {
-                    "measured-control-budget-exceeded"
-                } else {
-                    "mock-budget-exceeded"
-                },
-            };
-            if is_measured {
-                if is_legacy {
-                    measured_legacy.push(row);
-                } else {
-                    measured_enriched.push(row);
-                }
-            } else if is_legacy {
-                legacy_variants.push(row);
-            } else {
-                enriched_variants.push(row);
-            }
-        }
-    }
-    let mock_component_count = legacy_variants
-        .iter()
-        .chain(enriched_variants.iter())
-        .map(|item| item.component_id.as_str())
-        .collect::<BTreeSet<_>>()
-        .len();
-    let hard_max_mocks = limits.hard_max_mocks.max(limits.base_mocks);
-    let mock_budget = mock_component_count
-        .saturating_mul(limits.per_component_mocks)
-        .clamp(limits.base_mocks, hard_max_mocks);
-    let measured_candidates: Vec<PendingVariant> = measured_legacy
-        .into_iter()
-        .chain(measured_enriched)
-        .collect();
-    let (kept_measured, omitted_measured) =
-        select_fair_variants(measured_candidates, limits.measured_controls);
-    let (kept_legacy_mocks, omitted_legacy_mocks) =
-        select_fair_variants(legacy_variants, mock_budget);
-    let remaining_mock_budget = mock_budget.saturating_sub(kept_legacy_mocks.len());
-    let (kept_enriched_mocks, omitted_enriched_mocks) =
-        select_fair_variants(enriched_variants, remaining_mock_budget);
-    let kept_measured_count = kept_measured.len();
-    let kept_mocks_count = kept_legacy_mocks.len() + kept_enriched_mocks.len();
-    let omitted_measured_count = omitted_measured.len();
-    let omitted_mocks_count = omitted_legacy_mocks.len() + omitted_enriched_mocks.len();
-    for item in kept_measured
-        .into_iter()
-        .chain(kept_legacy_mocks)
-        .chain(kept_enriched_mocks)
-    {
-        let base = format!(
-            "{}.{}={}",
-            item.component_name, item.slot_name, item.variant
+        .collect()
+}
+
+/// Adds one state per variant. Returns the first and the last value of every slot.
+fn add_single_input_states(
+    states: &mut Map<String, Value>,
+    names: &mut StateNames,
+    variants: &[PendingVariant<'_>],
+) -> (SlotValues, SlotValues) {
+    let mut by_slot: BTreeMap<&str, (&PendingVariant<'_>, &PendingVariant<'_>)> = BTreeMap::new();
+    for variant in variants {
+        let mut values = SlotValues::default();
+        values.insert(
+            &variant.input.slot_id,
+            variant.value.clone(),
+            variant.input.provenance(),
         );
-        let name = state_name(
-            &base,
-            &mut used,
-            &format!("{}={}", item.slot_id, item.variant),
-        );
-        generated.push((name, item.slot_id, item.value, item.provenance));
-    }
-    let total_omitted = omitted_measured_count + omitted_mocks_count;
-    let mut omitted_entries = Vec::new();
-    if total_omitted > 0 {
-        let mut omitted_used = used.clone();
-        for item in omitted_measured
-            .into_iter()
-            .chain(omitted_legacy_mocks)
-            .chain(omitted_enriched_mocks)
-        {
-            let base = format!(
-                "{}.{}={}",
-                item.component_name, item.slot_name, item.variant
-            );
-            let name = state_name(
-                &base,
-                &mut omitted_used,
-                &format!("{}={}", item.slot_id, item.variant),
-            );
-            if omitted_entries.len() < limits.max_omitted_diagnostics {
-                omitted_entries.push(json!({
-                    "state": name,
-                    "slot": item.slot_id,
-                    "component": item.component_id,
-                    "category": item.category,
-                    "reason": item.omission_reason,
-                }));
-            }
-        }
-    }
-    let mut first_slots = Map::new();
-    let mut first_provenance = Map::new();
-    let mut last_slots = Map::new();
-    let mut last_provenance = Map::new();
-    let mut by_slot: BTreeMap<String, Vec<(String, Value, String)>> = BTreeMap::new();
-    for (state, slot, value, provenance) in generated {
-        let mut entry = Map::new();
-        entry.insert("slots".into(), json!({ slot.clone(): value.clone() }));
-        entry.insert(
-            "provenance".into(),
-            json!({ "slots": { slot.clone(): provenance.clone() } }),
-        );
-        states.insert(state.clone(), Value::Object(entry));
+        states.insert(names.claim_variant(variant), values.into_state());
         by_slot
-            .entry(slot)
-            .or_default()
-            .push((state, value, provenance));
+            .entry(&variant.input.slot_id)
+            .and_modify(|(_, last)| *last = variant)
+            .or_insert((variant, variant));
     }
-    for (slot, rows) in &by_slot {
-        if let Some((_, value, provenance)) = rows.first() {
-            first_slots.insert(slot.clone(), value.clone());
-            first_provenance.insert(slot.clone(), json!(provenance));
-        }
-        if let Some((_, value, provenance)) = rows.last() {
-            last_slots.insert(slot.clone(), value.clone());
-            last_provenance.insert(slot.clone(), json!(provenance));
+    let (mut first, mut last) = (SlotValues::default(), SlotValues::default());
+    for (slot, (first_variant, last_variant)) in by_slot {
+        for (values, variant) in [(&mut first, first_variant), (&mut last, last_variant)] {
+            values.insert(slot, variant.value.clone(), variant.input.provenance());
         }
     }
-    let mut reps_by_slot: BTreeMap<String, (String, Value, String)> = BTreeMap::new();
-    for (component, slot, value, provenance) in representatives {
-        reps_by_slot.insert(slot, (component, value, provenance));
-    }
-    if !measured_controls.is_empty() {
-        let mut additions = Vec::new();
-        for (input, domain) in &measured_controls {
-            let Some(slot) = model
-                .components
-                .iter()
-                .flat_map(|component| component.slots.iter())
-                .find(|slot| slot.id == input.slot_id)
-            else {
-                continue;
-            };
-            let Some(expr) = slot
-                .measurement
-                .as_ref()
-                .and_then(|measurement| measurement.first_render.as_ref())
-            else {
-                continue;
-            };
-            let Some(value) = partial_json(expr) else {
-                continue;
-            };
-            if domain.contains(&value) {
-                additions.push((
-                    input.slot_id.clone(),
-                    value,
-                    format!(
-                        "default state: first-render measured value proven from project source at {}",
-                        location_label(&slot.location)
-                    ),
-                ));
-            }
-        }
-        if !additions.is_empty()
-            && let Some(default_state) = states.get_mut("default").and_then(Value::as_object_mut)
-        {
-            for (slot, value, provenance_text) in additions {
-                if let Some(slots) = default_state
-                    .entry("slots".to_owned())
-                    .or_insert_with(|| json!({}))
-                    .as_object_mut()
-                {
-                    slots.entry(slot.clone()).or_insert(value);
-                }
-                if let Some(slot_provenance) = default_state
-                    .entry("provenance".to_owned())
-                    .or_insert_with(|| json!({}))
-                    .as_object_mut()
-                    .and_then(|provenance| {
-                        provenance
-                            .entry("slots".to_owned())
-                            .or_insert_with(|| json!({}))
-                            .as_object_mut()
-                    })
-                {
-                    slot_provenance
-                        .entry(slot)
-                        .or_insert_with(|| json!(provenance_text));
-                }
-            }
-        }
-    }
+    (first, last)
+}
+
+/// Adds a state per screen that gives every reachable input its representative value, and one
+/// more for each value of each measured control on that screen.
+fn add_screen_states(
+    states: &mut Map<String, Value>,
+    names: &mut StateNames,
+    model: &SourceModel,
+    representatives: &BTreeMap<&str, (&MockInput, Value)>,
+    measured_controls: &[&MockInput],
+) {
     for screen in &model.screens {
         let reachable = reachable_components(model, &screen.component);
-        let mut screen_slots = Map::new();
-        let mut screen_provenance = Map::new();
-        for (slot, (component, value, provenance)) in &reps_by_slot {
-            if reachable.contains(component) {
-                screen_slots.insert(slot.clone(), value.clone());
-                screen_provenance.insert(slot.clone(), json!(provenance));
+        let mut screen_values = SlotValues::default();
+        for (slot, (input, value)) in representatives {
+            if reachable.contains(&input.component_id) {
+                screen_values.insert(slot, value.clone(), input.provenance());
             }
         }
-        if screen_slots.is_empty() {
+        if screen_values.slots.is_empty() {
             continue;
         }
-        let name = state_name(
+        let name = names.claim(
             &format!("combined-{}", screen.name),
-            &mut used,
             &format!("combined-screen:{}", screen.id),
         );
-        states.insert(
-            name,
-            json!({
-                "slots": screen_slots.clone(),
-                "provenance": { "slots": screen_provenance.clone() },
-            }),
-        );
-        for (input, domain) in &measured_controls {
+        states.insert(name, screen_values.clone().into_state());
+        for input in measured_controls {
             if !reachable.contains(&input.component_id) {
                 continue;
             }
-            for value in domain.values() {
-                let mut variant_slots = screen_slots.clone();
-                let mut variant_provenance = screen_provenance.clone();
-                variant_slots.insert(input.slot_id.clone(), value.clone());
-                variant_provenance.insert(
-                    input.slot_id.clone(),
-                    json!(format!(
-                        "measured: type {} at {}:{}",
-                        input.type_name, input.location.file, input.location.line
-                    )),
-                );
+            let domain = input.measured_control.iter();
+            for value in domain.flat_map(|domain| domain.values()) {
                 let variant = variant_label(value, "value");
-                let variant_name = state_name(
+                let name = names.claim(
                     &format!(
-                        "combined-{}-{}.{}-{}",
-                        screen.name, input.component_name, input.slot_name, variant
+                        "combined-{}-{}.{}-{variant}",
+                        screen.name, input.component_name, input.slot_name
                     ),
-                    &mut used,
-                    &format!(
-                        "combined-screen:{}:{}={}",
-                        screen.id, input.slot_id, variant
-                    ),
+                    &format!("combined-screen:{}:{}={variant}", screen.id, input.slot_id),
                 );
-                states.insert(
-                    variant_name,
-                    json!({
-                        "slots": variant_slots,
-                        "provenance": { "slots": variant_provenance },
-                    }),
-                );
+                let mut values = screen_values.clone();
+                values.insert(&input.slot_id, value.clone(), input.provenance());
+                states.insert(name, values.into_state());
             }
         }
-    }
-
-    if !first_slots.is_empty() {
-        for (name, slots, provenance) in [
-            ("mock:combined-first", first_slots, first_provenance),
-            ("mock:combined-last", last_slots, last_provenance),
-        ] {
-            let mut unique = name.to_owned();
-            if used.contains(&unique) {
-                unique = state_name(name, &mut used, name);
-            } else {
-                used.insert(unique.clone());
-            }
-            states.insert(
-                unique,
-                json!({
-                    "slots": slots,
-                    "provenance": { "slots": provenance },
-                }),
-            );
-        }
-    }
-
-    if total_omitted > 0 {
-        let total_kept = kept_measured_count + kept_mocks_count;
-        let omitted_unlisted = total_omitted.saturating_sub(omitted_entries.len());
-        let message = format!(
-            "{total_omitted} generated state variant{} omitted due to bounded state budget ({total_kept}/{} kept)",
-            if total_omitted == 1 { "" } else { "s" },
-            total_kept + total_omitted
-        );
-        inputs["diagnostics"] = json!({
-            "truncated": true,
-            "code": "generated-state-budget-exceeded",
-            "message": message,
-            "budget": {
-                "measuredControls": limits.measured_controls,
-                "mocks": mock_budget,
-                "baseMocks": limits.base_mocks,
-                "perComponentMocks": limits.per_component_mocks,
-                "hardMaxMocks": hard_max_mocks,
-                "mockComponents": mock_component_count,
-            },
-            "counts": {
-                "declared": declared_count,
-                "measuredControlsKept": kept_measured_count,
-                "measuredControlsOmitted": omitted_measured_count,
-                "mocksKept": kept_mocks_count,
-                "mocksOmitted": omitted_mocks_count,
-                "generatedKept": total_kept,
-                "generatedOmitted": total_omitted,
-            },
-            "omitted": omitted_entries,
-            "omittedUnlistedCount": omitted_unlisted,
-        });
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        GeneratedVariantLimits, HARD_MAX_MOCK_VARIANTS, MAX_OMITTED_DIAGNOSTIC_ENTRIES,
-        add_mock_states_with_limits,
-    };
+    use super::add_mock_states_with_limits;
     use crate::source_inputs::{
         configured_with_root_and_oracle,
         state_selection::{deterministic_state_names_for_route, ordered_state_names},
         type_queries::type_queries,
+        variant_budget::{
+            GeneratedVariantLimits, HARD_MAX_MOCK_VARIANTS, MAX_OMITTED_DIAGNOSTIC_ENTRIES,
+        },
     };
     use dui_core::source_model::{Expr, SourceModel};
     use serde_json::{Value, json};

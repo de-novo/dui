@@ -17,6 +17,7 @@ mod references;
 mod shape_values;
 mod state_selection;
 mod type_queries;
+mod variant_budget;
 
 use crate::failure;
 pub(crate) use archive::{ARCHIVE_FILE, hydrate_archive_assets, store_archive};
@@ -53,6 +54,9 @@ pub(crate) fn configured_with_root(
     configured_with_root_and_oracle(project, source_root, model, None)
 }
 
+/// Read, normalize, and validate the project-supplied source renderer inputs for one
+/// extraction. A malformed or unmatched input is a CLI error rather than a silent placeholder
+/// because the value was explicit reviewer evidence.
 pub(crate) fn configured_with_root_and_oracle(
     project: &Path,
     source_root: &Path,
@@ -60,78 +64,81 @@ pub(crate) fn configured_with_root_and_oracle(
     oracle: Option<&Value>,
 ) -> Result<Option<Value>, (u8, Value)> {
     let generated = generated_default_state(project, model);
-    let manifest_path = project.join("dui.json");
-    let Ok(manifest_bytes) = fs::read(&manifest_path) else {
-        let mut merged = with_generated_default(None, generated);
-        if let Some(inputs) = merged.as_mut() {
-            add_mock_states(inputs, model, oracle);
-            add_authenticated_session_state(inputs, source_root, model);
-            attach_static_assets(source_root, model, inputs)?;
-            validate_references(model, inputs)?;
-        }
-        return Ok(merged);
-    };
-    let manifest: Value = serde_json::from_slice(&manifest_bytes)
-        .map_err(|e| failure(2, &format!("invalid dui.json: {e}")))?;
-    let Some(configured) = manifest.get("sourceInputs") else {
-        let mut merged = with_generated_default(None, generated);
-        if let Some(inputs) = merged.as_mut() {
-            add_mock_states(inputs, model, oracle);
-            add_authenticated_session_state(inputs, source_root, model);
-            attach_static_assets(source_root, model, inputs)?;
-            validate_references(model, inputs)?;
-        }
-        return Ok(merged);
-    };
-    let raw = if let Some(file) = configured.as_str() {
-        let path = input_file(project, file)?;
-        serde_json::from_slice(&fs::read(&path).map_err(|e| failure(2, &e.to_string()))?)
-            .map_err(|e| invalid(format!("{}: {e}", path.display())))?
-    } else {
-        configured.clone()
-    };
-    let mut normalized = normalized(&raw)?;
-    rewrite_declared_file_assets(project, &mut normalized)?;
-    if project != source_root
-        && let Ok(member) = project.strip_prefix(source_root)
-    {
-        let ids: BTreeSet<&str> = model
-            .components
-            .iter()
-            .flat_map(|c| c.slots.iter().map(|s| s.id.as_str()))
-            .collect();
-        for state in normalized["states"]
-            .as_object_mut()
-            .into_iter()
-            .flat_map(|states| states.values_mut())
-        {
-            if let Some(slots) = state.get_mut("slots").and_then(Value::as_object_mut) {
-                for old in slots
-                    .keys()
-                    .filter(|id| !ids.contains(id.as_str()))
-                    .cloned()
-                    .collect::<Vec<_>>()
-                {
-                    let new = format!("{}/{}", member.display(), old);
-                    if ids.contains(new.as_str()) {
-                        if slots.contains_key(&new) {
-                            return Err(invalid(format!("duplicate slot after qualifying {old}")));
-                        }
-                        if let Some(value) = slots.remove(&old) {
-                            slots.insert(new, value);
-                        }
-                    }
-                }
-            }
-        }
-    }
-    validate_references(model, &normalized)?;
-    let mut merged = with_generated_default(Some(normalized), generated);
+    let declared = declared_inputs(project, source_root, model)?;
+    let mut merged = with_generated_default(declared, generated);
     if let Some(inputs) = merged.as_mut() {
         add_mock_states(inputs, model, oracle);
-        add_authenticated_session_state(inputs, source_root, model);
+        add_authenticated_session_state(inputs, model);
         attach_static_assets(source_root, model, inputs)?;
         validate_references(model, inputs)?;
     }
     Ok(merged)
+}
+
+/// The checked `sourceInputs` of `dui.json`, written there or in the file it names.
+fn declared_inputs(
+    project: &Path,
+    source_root: &Path,
+    model: &SourceModel,
+) -> Result<Option<Value>, (u8, Value)> {
+    let Ok(manifest) = fs::read(project.join("dui.json")) else {
+        return Ok(None);
+    };
+    let manifest: Value = serde_json::from_slice(&manifest)
+        .map_err(|e| failure(2, &format!("invalid dui.json: {e}")))?;
+    let Some(configured) = manifest.get("sourceInputs") else {
+        return Ok(None);
+    };
+    let mut inputs = match configured.as_str() {
+        Some(file) => {
+            let path = input_file(project, file)?;
+            let raw =
+                serde_json::from_slice(&fs::read(&path).map_err(|e| failure(2, &e.to_string()))?)
+                    .map_err(|e| invalid(format!("{}: {e}", path.display())))?;
+            normalized(&raw)?
+        }
+        None => normalized(configured)?,
+    };
+    rewrite_declared_file_assets(project, &mut inputs)?;
+    if project != source_root
+        && let Ok(member) = project.strip_prefix(source_root)
+    {
+        qualify_member_slots(member, model, &mut inputs)?;
+    }
+    validate_references(model, &inputs)?;
+    Ok(Some(inputs))
+}
+
+/// Turns slot keys relative to a workspace member into the model's keys.
+fn qualify_member_slots(
+    member: &Path,
+    model: &SourceModel,
+    inputs: &mut Value,
+) -> Result<(), (u8, Value)> {
+    let ids: BTreeSet<&str> = model
+        .components
+        .iter()
+        .flat_map(|c| c.slots.iter().map(|s| s.id.as_str()))
+        .collect();
+    let states = inputs["states"].as_object_mut().into_iter().flatten();
+    for slots in states.filter_map(|(_, state)| state.get_mut("slots")?.as_object_mut()) {
+        let unknown: Vec<String> = slots
+            .keys()
+            .filter(|id| !ids.contains(id.as_str()))
+            .cloned()
+            .collect();
+        for old in unknown {
+            let new = format!("{}/{}", member.display(), old);
+            if !ids.contains(new.as_str()) {
+                continue;
+            }
+            if slots.contains_key(&new) {
+                return Err(invalid(format!("duplicate slot after qualifying {old}")));
+            }
+            if let Some(value) = slots.remove(&old) {
+                slots.insert(new, value);
+            }
+        }
+    }
+    Ok(())
 }

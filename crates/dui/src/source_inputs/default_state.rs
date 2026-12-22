@@ -1,7 +1,7 @@
 //! Owns the default state that the source itself proves.
 
-use super::assets::collect_static_asset_refs;
-use dui_core::source_model::{Expr, SlotKind, SourceModel};
+use super::{assets::static_asset_paths, mockable_slots::MockInput};
+use dui_core::source_model::{Expr, Location, Slot, SlotKind, SourceModel};
 use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -9,13 +9,13 @@ use std::{
     path::Path,
 };
 
-pub(super) fn location_label(location: &dui_core::source_model::Location) -> String {
+fn location_label(location: &Location) -> String {
     format!("{}:{}", location.file, location.line)
 }
 
 /// Convert the closed literal parts of a modeled catalog object. Opaque function entries
 /// stay absent rather than becoming invented strings or executable values.
-pub(super) fn partial_json(expr: &Expr) -> Option<Value> {
+fn partial_json(expr: &Expr) -> Option<Value> {
     match expr {
         Expr::Literal { value } => Some(value.clone()),
         Expr::Array { items } => {
@@ -121,184 +121,209 @@ fn opaque_texts<'a>(expr: &'a Expr, out: &mut BTreeSet<&'a str>) {
     }
 }
 
-struct StateValueTarget<'a> {
-    slots: &'a mut Map<String, Value>,
-    expressions: &'a mut Map<String, Value>,
-    slot_provenance: &'a mut Map<String, Value>,
-    expression_provenance: &'a mut Map<String, Value>,
+/// Values a state gives to slots and expressions, with where each one comes from. The first
+/// value of a key stays.
+#[derive(Default)]
+struct StateValues {
+    slots: Map<String, Value>,
+    expressions: Map<String, Value>,
+    slot_provenance: Map<String, Value>,
+    expression_provenance: Map<String, Value>,
 }
 
-fn insert_state_value(
-    target: &mut StateValueTarget<'_>,
-    slot_id: Option<&str>,
-    expression: Option<&str>,
-    value: Value,
-    provenance: String,
-) {
-    if let Some(id) = slot_id {
-        target.slots.entry(id).or_insert_with(|| value.clone());
-        target
-            .slot_provenance
+impl StateValues {
+    fn set_slot(&mut self, id: &str, value: Value, provenance: String) {
+        self.slots.entry(id).or_insert(value);
+        self.slot_provenance
             .entry(id)
-            .or_insert_with(|| provenance.clone().into());
+            .or_insert_with(|| provenance.into());
     }
-    if let Some(text) = expression {
-        target
-            .expressions
-            .entry(text)
-            .or_insert_with(|| value.clone());
-        target
-            .expression_provenance
+
+    fn set_expression(&mut self, text: &str, value: Value, provenance: String) {
+        self.expressions.entry(text).or_insert(value);
+        self.expression_provenance
             .entry(text)
             .or_insert_with(|| provenance.into());
+    }
+
+    fn into_state(self) -> Value {
+        let non_empty = |fields: [(&str, Map<String, Value>); 2]| -> Map<String, Value> {
+            fields
+                .into_iter()
+                .filter(|(_, values)| !values.is_empty())
+                .map(|(field, values)| (field.to_owned(), Value::Object(values)))
+                .collect()
+        };
+        let mut state = non_empty([("slots", self.slots), ("expressions", self.expressions)]);
+        let provenance = non_empty([
+            ("slots", self.slot_provenance),
+            ("expressions", self.expression_provenance),
+        ]);
+        state.insert("provenance".into(), Value::Object(provenance));
+        Value::Object(state)
     }
 }
 
 fn first_visit_input_value(project: &Path, model: &SourceModel, expr: &Expr) -> Option<Value> {
     let encoded = serde_json::to_value(expr).ok()?;
-    let mut refs = BTreeMap::new();
-    collect_static_asset_refs(&encoded, &mut refs);
     let mut assets = BTreeMap::new();
-    for (sha256, path) in refs {
+    for (sha256, path) in static_asset_paths(&encoded) {
         let bytes = fs::read(project.join(path)).ok()?;
         assets.insert(sha256, serde_json::from_slice(&bytes).ok()?);
     }
     dui_expand::evaluate_static_expression(model, expr, assets)
 }
 
+/// Build the product-defined first-visit state. Values come only from the state
+/// contract itself (empty storage/query) or from a fallback/catalog value already present
+/// in the extracted source model. Custom host globals deliberately receive no value.
 pub(super) fn generated_default_state(project: &Path, model: &SourceModel) -> Option<Value> {
-    let mut slots = Map::new();
-    let mut expressions = Map::new();
-    let mut slot_provenance = Map::new();
-    let mut expression_provenance = Map::new();
-    let mut target = StateValueTarget {
-        slots: &mut slots,
-        expressions: &mut expressions,
-        slot_provenance: &mut slot_provenance,
-        expression_provenance: &mut expression_provenance,
+    let mut values = StateValues::default();
+    for slot in model.components.iter().flat_map(|c| &c.slots) {
+        set_proven_slot_value(&mut values, project, model, slot);
+        set_first_visit_expressions(&mut values, slot);
+    }
+    Some(json!({"defaultState":"default","states":{"default": values.into_state()}}))
+}
+
+fn set_proven_slot_value(
+    values: &mut StateValues,
+    project: &Path,
+    model: &SourceModel,
+    slot: &Slot,
+) {
+    let at = location_label(&slot.location);
+    if slot.kind == SlotKind::Query
+        && matches!(slot.initial, Some(Expr::Literal { value: Value::Null }))
+    {
+        let key = slot.source.as_deref().unwrap_or(&slot.name);
+        values.set_slot(
+            &slot.id,
+            Value::Null,
+            format!("default state: URL query empty → no {key:?} parameter at {at}"),
+        );
+    }
+    if let Some(Expr::StaticAsset { sha256, path }) = &slot.initial {
+        values.set_slot(
+            &slot.id,
+            json!({"$asset":sha256}),
+            format!("static-asset: {path}"),
+        );
+    }
+    if let Some(first_visit) = &slot.first_visit
+        && let Some(value) = first_visit_input_value(project, model, first_visit)
+    {
+        values.set_slot(
+            &slot.id,
+            value,
+            format!(
+                "default state: first client external-store snapshot proven from project source at {at}"
+            ),
+        );
+    }
+    if slot.source.as_deref() == Some("useI18n()")
+        && let Some((locale, value)) = slot
+            .initial
+            .as_ref()
+            .and_then(|initial| i18n_fallback(&slot.name, initial))
+    {
+        values.set_slot(
+            &slot.id,
+            value,
+            format!(
+                "default state: locale {locale:?} is the source-declared i18n fallback at {at}"
+            ),
+        );
+    }
+}
+
+/// The source-declared locale and what it gives to the hook's `locale` or `t`.
+fn i18n_fallback(slot_name: &str, initial: &Expr) -> Option<(String, Value)> {
+    match (slot_name, initial) {
+        (
+            "locale",
+            Expr::Literal {
+                value: Value::String(locale),
+            },
+        ) => Some((locale.clone(), Value::String(locale.clone()))),
+        ("t", _) => catalog_value(initial),
+        _ => None,
+    }
+}
+
+/// Browser reads whose first-visit answer is fixed: the URL query and storage are empty.
+fn set_first_visit_expressions(values: &mut StateValues, slot: &Slot) {
+    let mut texts = BTreeSet::new();
+    if let Some(initial) = &slot.initial {
+        opaque_texts(initial, &mut texts);
+    }
+    for text in texts {
+        let read = text.trim();
+        let (value, rule) = if read == "location.search" {
+            (json!(""), "URL query empty → location.search is empty")
+        } else if read.starts_with("localStorage.getItem(")
+            || read.starts_with("window.localStorage.getItem(")
+        {
+            (Value::Null, "localStorage empty → getItem is null")
+        } else if read.starts_with("new URLSearchParams(location.search).get(") {
+            (Value::Null, "URL query empty → search parameter is null")
+        } else {
+            continue;
+        };
+        let at = location_label(&slot.location);
+        values.set_expression(text, value, format!("default state: {rule} at {at}"));
+    }
+}
+
+/// Gives the default state the first-render value of each measured control that the source
+/// proves, unless the state sets the slot itself.
+pub(super) fn add_measured_defaults(
+    states: &mut Map<String, Value>,
+    model: &SourceModel,
+    measured_controls: &[&MockInput],
+) {
+    let Some(state) = states.get_mut("default").and_then(Value::as_object_mut) else {
+        return;
     };
-    for component in &model.components {
-        for slot in &component.slots {
-            let at = location_label(&slot.location);
-            if slot.kind == SlotKind::Query
-                && matches!(slot.initial, Some(Expr::Literal { value: Value::Null }))
-            {
-                let key = slot.source.as_deref().unwrap_or(&slot.name);
-                insert_state_value(
-                    &mut target,
-                    Some(&slot.id),
-                    None,
-                    Value::Null,
-                    format!("default state: URL query empty → no {key:?} parameter at {at}"),
-                );
-            }
-            if let Some(Expr::StaticAsset { sha256, path }) = &slot.initial {
-                insert_state_value(
-                    &mut target,
-                    Some(&slot.id),
-                    None,
-                    json!({"$asset":sha256}),
-                    format!("static-asset: {path}"),
-                );
-            }
-            if let Some(first_visit) = &slot.first_visit
-                && let Some(value) = first_visit_input_value(project, model, first_visit)
-            {
-                insert_state_value(
-                    &mut target,
-                    Some(&slot.id),
-                    None,
-                    value,
-                    format!(
-                        "default state: first client external-store snapshot proven from project source at {at}"
-                    ),
-                );
-            }
-            if slot.name == "locale"
-                && slot.source.as_deref() == Some("useI18n()")
-                && let Some(Expr::Literal {
-                    value: Value::String(locale),
-                }) = &slot.initial
-            {
-                insert_state_value(
-                    &mut target,
-                    Some(&slot.id),
-                    None,
-                    Value::String(locale.clone()),
-                    format!(
-                        "default state: locale {locale:?} is the source-declared i18n fallback at {at}"
-                    ),
-                );
-            }
-            if slot.name == "t"
-                && slot.source.as_deref() == Some("useI18n()")
-                && let Some(initial) = &slot.initial
-                && let Some((locale, catalog)) = catalog_value(initial)
-            {
-                insert_state_value(
-                    &mut target,
-                    Some(&slot.id),
-                    None,
-                    catalog,
-                    format!(
-                        "default state: locale {locale:?} is the source-declared i18n fallback at {at}"
-                    ),
-                );
-            }
-            if let Some(initial) = &slot.initial {
-                let mut texts = BTreeSet::new();
-                opaque_texts(initial, &mut texts);
-                for text in texts {
-                    let trimmed = text.trim();
-                    let (value, rule) = if trimmed == "location.search" {
-                        (
-                            Value::String(String::new()),
-                            "URL query empty → location.search is empty".to_owned(),
-                        )
-                    } else if trimmed.starts_with("localStorage.getItem(")
-                        || trimmed.starts_with("window.localStorage.getItem(")
-                    {
-                        (
-                            Value::Null,
-                            "localStorage empty → getItem is null".to_owned(),
-                        )
-                    } else if trimmed.starts_with("new URLSearchParams(location.search).get(") {
-                        (
-                            Value::Null,
-                            "URL query empty → search parameter is null".to_owned(),
-                        )
-                    } else {
-                        continue;
-                    };
-                    insert_state_value(
-                        &mut target,
-                        None,
-                        Some(text),
-                        value,
-                        format!("default state: {rule} at {at}"),
-                    );
-                }
-            }
+    for input in measured_controls {
+        let Some((slot, value)) = first_render_value(model, input) else {
+            continue;
+        };
+        let text = format!(
+            "default state: first-render measured value proven from project source at {}",
+            location_label(&slot.location)
+        );
+        if let Some(slots) = object_entry(state, "slots") {
+            slots.entry(&slot.id).or_insert(value);
+        }
+        if let Some(provenance) = object_entry(state, "provenance")
+            .and_then(|provenance| object_entry(provenance, "slots"))
+        {
+            provenance.entry(&slot.id).or_insert_with(|| json!(text));
         }
     }
-    let mut state = Map::new();
-    if !slots.is_empty() {
-        state.insert("slots".into(), Value::Object(slots));
-    }
-    if !expressions.is_empty() {
-        state.insert("expressions".into(), Value::Object(expressions));
-    }
-    let mut provenance = Map::new();
-    if !slot_provenance.is_empty() {
-        provenance.insert("slots".into(), Value::Object(slot_provenance));
-    }
-    if !expression_provenance.is_empty() {
-        provenance.insert("expressions".into(), Value::Object(expression_provenance));
-    }
-    state.insert("provenance".into(), Value::Object(provenance));
-    let mut states = Map::new();
-    states.insert("default".into(), Value::Object(state));
-    Some(json!({"defaultState":"default","states":states}))
+}
+
+fn first_render_value<'a>(model: &'a SourceModel, input: &MockInput) -> Option<(&'a Slot, Value)> {
+    let slot = model
+        .components
+        .iter()
+        .flat_map(|component| &component.slots)
+        .find(|slot| slot.id == input.slot_id)?;
+    let value = partial_json(slot.measurement.as_ref()?.first_render.as_ref()?)?;
+    let is_possible = input.measured_control.as_ref()?.contains(&value);
+    is_possible.then_some((slot, value))
+}
+
+/// The object below `key`, added when it is missing.
+fn object_entry<'a>(
+    object: &'a mut Map<String, Value>,
+    key: &str,
+) -> Option<&'a mut Map<String, Value>> {
+    object
+        .entry(key)
+        .or_insert_with(|| json!({}))
+        .as_object_mut()
 }
 
 fn merge_state_generated(generated: &mut Value, configured: &Value) {

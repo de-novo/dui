@@ -2,7 +2,7 @@
 
 use super::{compiler_answers::compiler_shapes, type_queries::mock_candidates};
 use dui_core::{
-    source_model::{Expr, SourceModel},
+    source_model::{Expr, ItemSchema, Location, SourceModel, TypeRef},
     state_domain::FiniteDomain,
 };
 use serde_json::{Value, json};
@@ -18,11 +18,22 @@ pub(super) struct MockInput {
     pub(super) shape: Value,
     pub(super) syntax_shape: Value,
     pub(super) legacy_compiler_evidence: bool,
-    pub(super) location: dui_core::source_model::Location,
+    pub(super) location: Location,
     pub(super) first_visit: bool,
     pub(super) environment_conditional_first_visit: bool,
     pub(super) measurement: bool,
     pub(super) measured_control: Option<FiniteDomain>,
+}
+
+impl MockInput {
+    /// Names the type a generated value comes from, and whether the slot measures the page.
+    pub(super) fn provenance(&self) -> String {
+        let origin = if self.measurement { "measured" } else { "mock" };
+        format!(
+            "{origin}: type {} at {}:{}",
+            self.type_name, self.location.file, self.location.line
+        )
+    }
 }
 
 fn expr_has_environment_fact(expr: &Expr) -> bool {
@@ -40,25 +51,24 @@ fn expr_has_environment_fact(expr: &Expr) -> bool {
 }
 
 fn shape_from_model_type(
-    ty: &dui_core::source_model::TypeRef,
-    schemas: &BTreeMap<String, &dui_core::source_model::ItemSchema>,
+    ty: &TypeRef,
+    schemas: &BTreeMap<String, &ItemSchema>,
     depth: usize,
 ) -> Value {
-    use dui_core::source_model::TypeRef as T;
     if depth > 6 {
         return json!({"kind":"unknown"});
     }
     match ty {
-        T::Boolean => json!({"kind":"boolean"}),
-        T::String => json!({"kind":"string"}),
-        T::Number => json!({"kind":"number"}),
-        T::Enum { values } => {
+        TypeRef::Boolean => json!({"kind":"boolean"}),
+        TypeRef::String => json!({"kind":"string"}),
+        TypeRef::Number => json!({"kind":"number"}),
+        TypeRef::Enum { values } => {
             json!({"kind":"union","members":values.iter().map(|value| json!({"kind":"literal","value":value})).collect::<Vec<_>>()})
         }
-        T::Array { item } => {
+        TypeRef::Array { item } => {
             json!({"kind":"array","item":shape_from_model_type(item, schemas, depth + 1)})
         }
-        T::Object { schema } => {
+        TypeRef::Object { schema } => {
             let Some(item_schema) = schemas.get(schema) else {
                 return json!({"kind":"unknown"});
             };
@@ -75,12 +85,12 @@ fn shape_from_model_type(
                 .collect::<Vec<_>>();
             json!({"kind":"object","fields":fields})
         }
-        T::Node | T::Function | T::Unknown { .. } => json!({"kind":"unknown"}),
+        TypeRef::Node | TypeRef::Function | TypeRef::Unknown { .. } => json!({"kind":"unknown"}),
     }
 }
 
 pub(super) fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<MockInput> {
-    let schemas: BTreeMap<String, &dui_core::source_model::ItemSchema> = model
+    let schemas: BTreeMap<String, &ItemSchema> = model
         .item_schemas
         .iter()
         .map(|schema| (schema.id.clone(), schema))
@@ -97,28 +107,11 @@ pub(super) fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<Mo
                 continue;
             }
             let syntax_shape = shape_from_model_type(&slot.ty, &schemas, 0);
-            let fallback_type_name = match &slot.ty {
-                dui_core::source_model::TypeRef::Unknown { text } => text.clone(),
-                _ => None,
-            }
-            .unwrap_or_else(|| match slot.ty {
-                dui_core::source_model::TypeRef::Boolean => "boolean".into(),
-                dui_core::source_model::TypeRef::String => "string".into(),
-                dui_core::source_model::TypeRef::Number => "number".into(),
-                dui_core::source_model::TypeRef::Enum { .. } => "enum".into(),
-                dui_core::source_model::TypeRef::Array { .. } => "array".into(),
-                dui_core::source_model::TypeRef::Object { .. } => "object".into(),
-                dui_core::source_model::TypeRef::Node => "node".into(),
-                dui_core::source_model::TypeRef::Function => "function".into(),
-                dui_core::source_model::TypeRef::Unknown { .. } => "unknown".into(),
-            });
-            let compiler_shape = compiler.get(&slot.id).filter(|(_, _, checked, _)| *checked);
-            let legacy_compiler_evidence = compiler_shape
-                .map(|(_, _, _, legacy)| *legacy)
-                .unwrap_or(false);
-            let (type_name, shape) = compiler_shape
-                .map(|(ty, shape, _, _)| (ty.clone(), shape.clone()))
-                .unwrap_or_else(|| (fallback_type_name, syntax_shape.clone()));
+            let checked = compiler.get(&slot.id).filter(|(_, _, checked, _)| *checked);
+            let (type_name, shape, legacy_compiler_evidence) = match checked {
+                Some((ty, shape, _, legacy)) => (ty.clone(), shape.clone(), *legacy),
+                None => (model_type_name(&slot.ty), syntax_shape.clone(), false),
+            };
             out.push(MockInput {
                 slot_id: slot.id.clone(),
                 component_id: component.id.clone(),
@@ -139,36 +132,53 @@ pub(super) fn mock_inputs(model: &SourceModel, oracle: Option<&Value>) -> Vec<Mo
             });
         }
     }
-    let domains: BTreeMap<String, FiniteDomain> = out
+    find_measured_controls(model, &mut out);
+    out.sort_by_key(|input| input.measured_control.is_none());
+    out
+}
+
+fn model_type_name(ty: &TypeRef) -> String {
+    match ty {
+        TypeRef::Boolean => "boolean",
+        TypeRef::String => "string",
+        TypeRef::Number => "number",
+        TypeRef::Enum { .. } => "enum",
+        TypeRef::Array { .. } => "array",
+        TypeRef::Object { .. } => "object",
+        TypeRef::Node => "node",
+        TypeRef::Function => "function",
+        TypeRef::Unknown { text } => text.as_deref().unwrap_or("unknown"),
+    }
+    .to_owned()
+}
+
+/// A measured slot with a finite set of values controls the screen, unless it follows another
+/// such slot.
+fn find_measured_controls(model: &SourceModel, inputs: &mut [MockInput]) {
+    let domains: BTreeMap<String, FiniteDomain> = inputs
         .iter()
         .filter(|input| input.measurement)
         .filter_map(|input| {
             FiniteDomain::from_shape(&input.shape).map(|domain| (input.slot_id.clone(), domain))
         })
         .collect();
-    let model_slots: BTreeMap<&str, &dui_core::source_model::Slot> = model
+    let follows_another: BTreeSet<&str> = model
         .components
         .iter()
-        .flat_map(|component| component.slots.iter().map(|slot| (slot.id.as_str(), slot)))
-        .collect();
-    for input in &mut out {
-        if !input.measurement {
-            continue;
-        }
-        let Some(domain) = domains.get(&input.slot_id).cloned() else {
-            continue;
-        };
-        let depends_on_finite = model_slots
-            .get(input.slot_id.as_str())
-            .and_then(|slot| slot.measurement.as_ref())
-            .is_some_and(|measurement| {
+        .flat_map(|component| &component.slots)
+        .filter(|slot| {
+            slot.measurement.as_ref().is_some_and(|measurement| {
                 measurement
                     .depends_on
                     .iter()
                     .any(|dependency| domains.contains_key(dependency))
-            });
-        input.measured_control = (!depends_on_finite).then_some(domain);
+            })
+        })
+        .map(|slot| slot.id.as_str())
+        .collect();
+    for input in inputs.iter_mut().filter(|input| input.measurement) {
+        if !follows_another.contains(input.slot_id.as_str()) {
+            input.measured_control = domains.get(&input.slot_id).cloned();
+        }
     }
-    out.sort_by_key(|input| input.measured_control.is_none());
-    out
 }

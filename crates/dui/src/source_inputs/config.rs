@@ -1,327 +1,290 @@
 //! Owns checking the `sourceInputs` a project declares.
 
-use super::problem::invalid;
+use super::{assets::valid_sha256, problem::invalid};
 use serde_json::{Map, Value, json};
 
-pub(super) fn object<'a>(
-    value: &'a Value,
-    context: &str,
-) -> Result<&'a Map<String, Value>, (u8, Value)> {
-    value
-        .as_object()
-        .ok_or_else(|| invalid(format!("{context} must be an object")))
+type Checked<T> = Result<T, (u8, Value)>;
+
+const EXECUTION_STORES: [&str; 3] = ["storage", "sessionStorage", "cookies"];
+
+/// An object of the declaration and the path that names it in an error.
+struct Section<'a> {
+    path: String,
+    fields: &'a Map<String, Value>,
 }
 
-fn reject_unknown(
-    object: &Map<String, Value>,
-    allowed: &[&str],
-    context: &str,
-) -> Result<(), (u8, Value)> {
-    for key in object.keys() {
-        if !allowed.contains(&key.as_str()) {
-            return Err(invalid(format!("unknown field {context}.{key}")));
+impl<'a> Section<'a> {
+    fn new(value: &'a Value, path: String) -> Checked<Self> {
+        match value.as_object() {
+            Some(fields) => Ok(Self { path, fields }),
+            None => Err(invalid(format!("{path} must be an object"))),
         }
     }
-    Ok(())
+
+    fn child(&self, key: &str) -> Checked<Option<Self>> {
+        self.fields
+            .get(key)
+            .map(|value| Self::new(value, format!("{}.{key}", self.path)))
+            .transpose()
+    }
+
+    fn allow_only(&self, allowed: &[&str]) -> Checked<()> {
+        for key in self.fields.keys() {
+            if !allowed.contains(&key.as_str()) {
+                return Err(invalid(format!("unknown field {}.{key}", self.path)));
+            }
+        }
+        Ok(())
+    }
+
+    fn text(&self, key: &str) -> Option<&'a str> {
+        self.fields.get(key).and_then(Value::as_str)
+    }
 }
 
-fn normalized_environment(value: &Value, context: &str) -> Result<Value, (u8, Value)> {
-    let environment = object(value, context)?;
-    reject_unknown(
-        environment,
-        &[
-            "language",
-            "resources",
-            "fontMinimums",
-            "scrollbar",
-            "safeArea",
-        ],
-        context,
-    )?;
-    if let Some(raw) = environment.get("safeArea") {
-        dui_expand::safe_area_input(raw)
-            .map_err(|problem| invalid(format!("{context}.safeArea {problem}")))?;
-    }
-    if let Some(language) = environment.get("language") {
-        match language {
-            Value::Null => {}
-            Value::String(tag) if dui_expand::valid_bcp47_language_tag(tag) => {}
-            _ => {
-                return Err(invalid(format!(
-                    "{context}.language must be a BCP 47 tag or null"
-                )));
-            }
-        }
-    }
-    if let Some(raw_minimums) = environment.get("fontMinimums") {
-        let minimums = object(raw_minimums, &format!("{context}.fontMinimums"))?;
-        reject_unknown(
-            minimums,
-            &["hardPx", "logicalPx"],
-            &format!("{context}.fontMinimums"),
-        )?;
-        for key in ["hardPx", "logicalPx"] {
-            if !minimums
-                .get(key)
-                .and_then(Value::as_u64)
-                .is_some_and(|value| u32::try_from(value).is_ok())
-            {
-                return Err(invalid(format!(
-                    "{context}.fontMinimums.{key} must be a non-negative integer"
-                )));
-            }
-        }
-    }
-    if let Some(raw_scrollbar) = environment.get("scrollbar") {
-        let scrollbar = object(raw_scrollbar, &format!("{context}.scrollbar"))?;
-        reject_unknown(
-            scrollbar,
-            &["type", "autoThickness", "thinThickness"],
-            &format!("{context}.scrollbar"),
-        )?;
-        if !matches!(
-            scrollbar.get("type").and_then(Value::as_str),
-            Some("classic" | "overlay")
-        ) {
-            return Err(invalid(format!(
-                "{context}.scrollbar.type must be classic or overlay"
-            )));
-        }
-        for key in ["autoThickness", "thinThickness"] {
-            if let Some(value) = scrollbar.get(key)
-                && !value.as_f64().is_some_and(|number| number > 0.0)
-            {
-                return Err(invalid(format!(
-                    "{context}.scrollbar.{key} must be a positive finite number"
-                )));
-            }
-        }
-    }
-    if let Some(resources) = environment.get("resources") {
-        let resources = object(resources, &format!("{context}.resources"))?;
-        for (resource, availability) in resources {
-            if resource.is_empty() {
-                return Err(invalid(format!(
-                    "{context}.resources has an empty resource key"
-                )));
-            }
-            if !matches!(availability.as_str(), Some("loaded" | "failed" | "unknown")) {
-                return Err(invalid(format!(
-                    "{context}.resources.{resource} must be loaded, failed, or unknown"
-                )));
-            }
-        }
-    }
-    Ok(value.clone())
-}
-
-pub(super) fn normalized(value: &Value) -> Result<Value, (u8, Value)> {
-    let root = object(value, "sourceInputs")?;
-    reject_unknown(root, &["defaultState", "states", "assets"], "sourceInputs")?;
-    let states_value = root
-        .get("states")
+pub(super) fn normalized(value: &Value) -> Checked<Value> {
+    let root = Section::new(value, "sourceInputs".into())?;
+    root.allow_only(&["defaultState", "states", "assets"])?;
+    let states = root
+        .child("states")?
         .ok_or_else(|| invalid("states is required"))?;
-    let states_object = object(states_value, "sourceInputs.states")?;
-    if states_object.is_empty() {
+    if states.fields.is_empty() {
         return Err(invalid("states must name at least one state"));
     }
-    let default_state = match root.get("defaultState") {
-        None => None,
-        Some(value) => {
-            let state = value
-                .as_str()
-                .filter(|state| !state.is_empty())
-                .ok_or_else(|| invalid("defaultState must be a non-empty string"))?;
-            if !states_object.contains_key(state) {
-                return Err(invalid(format!("defaultState {state} has no state entry")));
-            }
-            Some(state.to_owned())
-        }
-    };
-    let mut states = Map::new();
-    for (state, raw) in states_object {
+    let default_state = declared_default(&root, &states)?;
+    let mut clean_states = Map::new();
+    for (state, raw) in states.fields {
         if state.is_empty() {
             return Err(invalid("state names must be non-empty"));
         }
-        let entry = object(raw, &format!("sourceInputs.states.{state}"))?;
-        reject_unknown(
-            entry,
-            &[
-                "slots",
-                "expressions",
-                "provenance",
-                "environment",
-                "execution",
-            ],
-            &format!("sourceInputs.states.{state}"),
-        )?;
-        if !entry.contains_key("slots")
-            && !entry.contains_key("expressions")
-            && !entry.contains_key("provenance")
-            && !entry.contains_key("environment")
-        {
-            return Err(invalid(format!(
-                "state {state} must define slots, expressions, environment, or execution"
-            )));
-        }
-        let mut clean = Map::new();
-        for field in ["slots", "expressions"] {
-            if let Some(raw_values) = entry.get(field) {
-                let values = object(raw_values, &format!("sourceInputs.states.{state}.{field}"))?;
-                for key in values.keys() {
-                    if key.is_empty() {
-                        return Err(invalid(format!("state {state} has an empty {field} key")));
-                    }
-                }
-                clean.insert(field.into(), raw_values.clone());
-            }
-        }
-        if let Some(raw_environment) = entry.get("environment") {
-            clean.insert(
-                "environment".into(),
-                normalized_environment(
-                    raw_environment,
-                    &format!("sourceInputs.states.{state}.environment"),
-                )?,
-            );
-        }
-        if let Some(raw_execution) = entry.get("execution") {
-            let execution = object(
-                raw_execution,
-                &format!("sourceInputs.states.{state}.execution"),
-            )?;
-            reject_unknown(
-                execution,
-                &["storage", "sessionStorage", "cookies", "resources"],
-                &format!("sourceInputs.states.{state}.execution"),
-            )?;
-            for field in ["storage", "sessionStorage", "cookies"] {
-                if let Some(values) = execution.get(field) {
-                    let values = object(
-                        values,
-                        &format!("sourceInputs.states.{state}.execution.{field}"),
-                    )?;
-                    for (key, value) in values {
-                        if key.is_empty() || !value.is_string() {
-                            return Err(invalid(format!(
-                                "state {state} execution {field}.{key} must be a string"
-                            )));
-                        }
-                    }
-                }
-            }
-            if let Some(resources) = execution.get("resources") {
-                let resources = object(
-                    resources,
-                    &format!("sourceInputs.states.{state}.execution.resources"),
-                )?;
-                for (resource, response) in resources {
-                    if resource.is_empty() {
-                        return Err(invalid(format!(
-                            "state {state} execution resources has an empty key"
-                        )));
-                    }
-                    if response
-                        .as_str()
-                        .is_some_and(|kind| matches!(kind, "failed" | "unknown"))
-                    {
-                        continue;
-                    }
-                    let response = object(
-                        response,
-                        &format!("sourceInputs.states.{state}.execution.resources.{resource}"),
-                    )?;
-                    if response.get("body").is_none() {
-                        return Err(invalid(format!(
-                            "state {state} execution resource {resource} must declare a body"
-                        )));
-                    }
-                }
-            }
-            clean.insert("execution".into(), raw_execution.clone());
-        }
-        if let Some(raw_provenance) = entry.get("provenance") {
-            let provenance = object(
-                raw_provenance,
-                &format!("sourceInputs.states.{state}.provenance"),
-            )?;
-            reject_unknown(
-                provenance,
-                &["slots", "expressions", "execution"],
-                &format!("sourceInputs.states.{state}.provenance"),
-            )?;
-            if let Some(execution) = provenance.get("execution") {
-                let execution = object(
-                    execution,
-                    &format!("sourceInputs.states.{state}.provenance.execution"),
-                )?;
-                for (field, raw_values) in execution {
-                    if !matches!(
-                        field.as_str(),
-                        "storage" | "sessionStorage" | "cookies" | "resources"
-                    ) {
-                        return Err(invalid(format!(
-                            "state {state} provenance.execution has unknown field {field}"
-                        )));
-                    }
-                    let values = object(
-                        raw_values,
-                        &format!("sourceInputs.states.{state}.provenance.execution.{field}"),
-                    )?;
-                    for (key, value) in values {
-                        if key.is_empty() || value.as_str().is_none_or(str::is_empty) {
-                            return Err(invalid(format!(
-                                "state {state} execution provenance {field}.{key} must be a non-empty string"
-                            )));
-                        }
-                    }
-                }
-            }
-            for field in ["slots", "expressions"] {
-                if let Some(raw_values) = provenance.get(field) {
-                    let values = object(
-                        raw_values,
-                        &format!("sourceInputs.states.{state}.provenance.{field}"),
-                    )?;
-                    for (key, value) in values {
-                        if key.is_empty() {
-                            return Err(invalid(format!(
-                                "state {state} has an empty provenance {field} key"
-                            )));
-                        }
-                        if value.as_str().is_none_or(str::is_empty) {
-                            return Err(invalid(format!(
-                                "state {state} provenance {field}.{key} must be a non-empty string"
-                            )));
-                        }
-                    }
-                }
-            }
-            clean.insert("provenance".into(), raw_provenance.clone());
-        }
-        states.insert(state.clone(), Value::Object(clean));
+        let entry = Section::new(raw, format!("{}.{state}", states.path))?;
+        clean_states.insert(state.clone(), normalized_state(state, &entry)?);
     }
     let mut clean = Map::new();
     if let Some(state) = default_state {
         clean.insert("defaultState".into(), json!(state));
     }
-    clean.insert("states".into(), Value::Object(states));
-    if let Some(assets) = root.get("assets") {
-        let assets = object(assets, "sourceInputs.assets")?;
-        for key in assets.keys() {
-            if key.len() != 64
-                || !key
-                    .chars()
-                    .all(|c| c.is_ascii_digit() || matches!(c, 'a'..='f'))
-            {
+    clean.insert("states".into(), Value::Object(clean_states));
+    if let Some(assets) = root.child("assets")? {
+        if let Some(key) = assets.fields.keys().find(|key| !valid_sha256(key)) {
+            return Err(invalid(format!(
+                "asset key {key} is not a lowercase sha256 digest"
+            )));
+        }
+        clean.insert("assets".into(), Value::Object(assets.fields.clone()));
+    }
+    Ok(Value::Object(clean))
+}
+
+fn declared_default<'a>(root: &Section<'a>, states: &Section<'_>) -> Checked<Option<&'a str>> {
+    let Some(value) = root.fields.get("defaultState") else {
+        return Ok(None);
+    };
+    let state = value
+        .as_str()
+        .filter(|state| !state.is_empty())
+        .ok_or_else(|| invalid("defaultState must be a non-empty string"))?;
+    if !states.fields.contains_key(state) {
+        return Err(invalid(format!("defaultState {state} has no state entry")));
+    }
+    Ok(Some(state))
+}
+
+fn normalized_state(state: &str, entry: &Section<'_>) -> Checked<Value> {
+    entry.allow_only(&[
+        "slots",
+        "expressions",
+        "provenance",
+        "environment",
+        "execution",
+    ])?;
+    if !["slots", "expressions", "provenance", "environment"]
+        .iter()
+        .any(|field| entry.fields.contains_key(*field))
+    {
+        return Err(invalid(format!(
+            "state {state} must define slots, expressions, environment, or execution"
+        )));
+    }
+    for field in ["slots", "expressions"] {
+        if let Some(values) = entry.child(field)?
+            && values.fields.contains_key("")
+        {
+            return Err(invalid(format!("state {state} has an empty {field} key")));
+        }
+    }
+    if let Some(environment) = entry.child("environment")? {
+        check_environment(&environment)?;
+    }
+    if let Some(execution) = entry.child("execution")? {
+        check_execution(state, &execution)?;
+    }
+    if let Some(provenance) = entry.child("provenance")? {
+        check_provenance(state, &provenance)?;
+    }
+    let ordered = [
+        "slots",
+        "expressions",
+        "environment",
+        "execution",
+        "provenance",
+    ];
+    Ok(ordered
+        .iter()
+        .filter_map(|field| Some(((*field).to_owned(), entry.fields.get(*field)?.clone())))
+        .collect::<Map<_, _>>()
+        .into())
+}
+
+fn check_environment(environment: &Section<'_>) -> Checked<()> {
+    environment.allow_only(&[
+        "language",
+        "resources",
+        "fontMinimums",
+        "scrollbar",
+        "safeArea",
+    ])?;
+    let path = &environment.path;
+    if let Some(raw) = environment.fields.get("safeArea") {
+        dui_expand::safe_area_input(raw)
+            .map_err(|problem| invalid(format!("{path}.safeArea {problem}")))?;
+    }
+    match environment.fields.get("language") {
+        None | Some(Value::Null) => {}
+        Some(Value::String(tag)) if dui_expand::valid_bcp47_language_tag(tag) => {}
+        Some(_) => {
+            return Err(invalid(format!(
+                "{path}.language must be a BCP 47 tag or null"
+            )));
+        }
+    }
+    if let Some(minimums) = environment.child("fontMinimums")? {
+        check_font_minimums(&minimums)?;
+    }
+    if let Some(scrollbar) = environment.child("scrollbar")? {
+        check_scrollbar(&scrollbar)?;
+    }
+    if let Some(resources) = environment.child("resources")? {
+        for (resource, availability) in resources.fields {
+            if resource.is_empty() {
                 return Err(invalid(format!(
-                    "asset key {key} is not a lowercase sha256 digest"
+                    "{} has an empty resource key",
+                    resources.path
+                )));
+            }
+            if !matches!(availability.as_str(), Some("loaded" | "failed" | "unknown")) {
+                return Err(invalid(format!(
+                    "{}.{resource} must be loaded, failed, or unknown",
+                    resources.path
                 )));
             }
         }
-        clean.insert("assets".into(), Value::Object(assets.clone()));
     }
-    Ok(Value::Object(clean))
+    Ok(())
+}
+
+fn check_font_minimums(minimums: &Section<'_>) -> Checked<()> {
+    let keys = ["hardPx", "logicalPx"];
+    minimums.allow_only(&keys)?;
+    for key in keys {
+        let pixels = minimums.fields.get(key).and_then(Value::as_u64);
+        if !pixels.is_some_and(|pixels| u32::try_from(pixels).is_ok()) {
+            return Err(invalid(format!(
+                "{}.{key} must be a non-negative integer",
+                minimums.path
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_scrollbar(scrollbar: &Section<'_>) -> Checked<()> {
+    scrollbar.allow_only(&["type", "autoThickness", "thinThickness"])?;
+    if !matches!(scrollbar.text("type"), Some("classic" | "overlay")) {
+        return Err(invalid(format!(
+            "{}.type must be classic or overlay",
+            scrollbar.path
+        )));
+    }
+    for key in ["autoThickness", "thinThickness"] {
+        if let Some(value) = scrollbar.fields.get(key)
+            && !value.as_f64().is_some_and(|number| number > 0.0)
+        {
+            return Err(invalid(format!(
+                "{}.{key} must be a positive finite number",
+                scrollbar.path
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_execution(state: &str, execution: &Section<'_>) -> Checked<()> {
+    execution.allow_only(&["storage", "sessionStorage", "cookies", "resources"])?;
+    for field in EXECUTION_STORES {
+        for (key, value) in execution.child(field)?.iter().flat_map(|s| s.fields) {
+            if key.is_empty() || !value.is_string() {
+                return Err(invalid(format!(
+                    "state {state} execution {field}.{key} must be a string"
+                )));
+            }
+        }
+    }
+    let Some(resources) = execution.child("resources")? else {
+        return Ok(());
+    };
+    for (resource, response) in resources.fields {
+        if resource.is_empty() {
+            return Err(invalid(format!(
+                "state {state} execution resources has an empty key"
+            )));
+        }
+        if matches!(response.as_str(), Some("failed" | "unknown")) {
+            continue;
+        }
+        let response = Section::new(response, format!("{}.{resource}", resources.path))?;
+        if !response.fields.contains_key("body") {
+            return Err(invalid(format!(
+                "state {state} execution resource {resource} must declare a body"
+            )));
+        }
+    }
+    Ok(())
+}
+
+fn check_provenance(state: &str, provenance: &Section<'_>) -> Checked<()> {
+    provenance.allow_only(&["slots", "expressions", "execution"])?;
+    if let Some(execution) = provenance.child("execution")? {
+        for field in execution.fields.keys() {
+            if field != "resources" && !EXECUTION_STORES.contains(&field.as_str()) {
+                return Err(invalid(format!(
+                    "state {state} provenance.execution has unknown field {field}"
+                )));
+            }
+            for (key, value) in execution.child(field)?.iter().flat_map(|s| s.fields) {
+                if key.is_empty() || value.as_str().is_none_or(str::is_empty) {
+                    return Err(invalid(format!(
+                        "state {state} execution provenance {field}.{key} must be a non-empty string"
+                    )));
+                }
+            }
+        }
+    }
+    for field in ["slots", "expressions"] {
+        for (key, value) in provenance.child(field)?.iter().flat_map(|s| s.fields) {
+            if key.is_empty() {
+                return Err(invalid(format!(
+                    "state {state} has an empty provenance {field} key"
+                )));
+            }
+            if value.as_str().is_none_or(str::is_empty) {
+                return Err(invalid(format!(
+                    "state {state} provenance {field}.{key} must be a non-empty string"
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]

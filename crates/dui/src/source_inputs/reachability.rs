@@ -99,7 +99,8 @@ pub(super) fn reachable_components(model: &SourceModel, root: &str) -> BTreeSet<
     seen
 }
 
-fn opaque_expression_keys(value: &Value, out: &mut BTreeSet<String>) {
+/// Collects the source text of every expression that extraction left opaque.
+pub(super) fn opaque_expression_keys(value: &Value, out: &mut BTreeSet<String>) {
     match value {
         Value::Object(object) => {
             if object.get("kind").and_then(Value::as_str) == Some("opaque")

@@ -3,16 +3,10 @@
 use crate::session_state;
 use dui_core::source_model::SourceModel;
 use serde_json::{Map, Value, json};
-use std::path::Path;
 
-/// Read, normalize, and validate the project-supplied source renderer inputs for one
-/// extraction. A malformed or unmatched input is a CLI error rather than a silent placeholder
-/// because the value was explicit reviewer evidence.
-pub(super) fn add_authenticated_session_state(
-    inputs: &mut Value,
-    _source_root: &Path,
-    model: &SourceModel,
-) {
+/// Adds a state with the storage, cookies and responses that the source expects of a signed-in
+/// user, unless the project declares that state itself.
+pub(super) fn add_authenticated_session_state(inputs: &mut Value, model: &SourceModel) {
     const STATE: &str = "mock:authenticated-session";
     if inputs
         .get("states")
@@ -28,89 +22,23 @@ pub(super) fn add_authenticated_session_state(
     let (resources, resource_provenance, _) =
         session_state::derive_response_mocks(model, &[], &graphql_proofs);
     let mut execution = Map::new();
-    if !storage.storage.is_empty() {
-        execution.insert(
-            "storage".into(),
-            Value::Object(
-                storage
-                    .storage
-                    .iter()
-                    .map(|(key, value)| (key.clone(), json!(value)))
-                    .collect(),
-            ),
-        );
-    }
-    if !storage.session_storage.is_empty() {
-        execution.insert(
-            "sessionStorage".into(),
-            Value::Object(
-                storage
-                    .session_storage
-                    .iter()
-                    .map(|(key, value)| (key.clone(), json!(value)))
-                    .collect(),
-            ),
-        );
-    }
-    if !storage.cookies.is_empty() {
-        execution.insert(
-            "cookies".into(),
-            Value::Object(
-                storage
-                    .cookies
-                    .iter()
-                    .map(|(key, value)| (key.clone(), json!(value)))
-                    .collect(),
-            ),
-        );
-    }
+    insert_strings(&mut execution, "storage", &storage.storage);
+    insert_strings(&mut execution, "sessionStorage", &storage.session_storage);
+    insert_strings(&mut execution, "cookies", &storage.cookies);
     if !resources.is_empty() {
-        execution.insert(
-            "resources".into(),
-            Value::Object(
-                resources
-                    .iter()
-                    .map(|(k, v)| (k.clone(), v.clone()))
-                    .collect(),
-            ),
-        );
+        execution.insert("resources".into(), json!(resources));
     }
     let mut provenance_execution = Map::new();
-    let mut storage_provenance = Map::new();
-    let mut session_provenance = Map::new();
-    let mut cookie_provenance = Map::new();
-    for (compound, provenance) in storage.provenance {
-        let Some((field, key)) = compound.split_once('.') else {
-            continue;
-        };
-        if field == "storage" {
-            storage_provenance.insert(key.into(), json!(provenance));
-        } else if field == "sessionStorage" {
-            session_provenance.insert(key.into(), json!(provenance));
-        } else if field == "cookies" {
-            cookie_provenance.insert(key.into(), json!(provenance));
-        }
+    for field in ["storage", "sessionStorage", "cookies"] {
+        let of_field = storage
+            .provenance
+            .iter()
+            .filter_map(|(name, provenance)| Some((name.split_once('.')?, provenance)))
+            .filter(|((store, _), _)| *store == field)
+            .map(|((_, key), provenance)| (key, provenance));
+        insert_strings(&mut provenance_execution, field, of_field);
     }
-    if !storage_provenance.is_empty() {
-        provenance_execution.insert("storage".into(), Value::Object(storage_provenance));
-    }
-    if !session_provenance.is_empty() {
-        provenance_execution.insert("sessionStorage".into(), Value::Object(session_provenance));
-    }
-    if !cookie_provenance.is_empty() {
-        provenance_execution.insert("cookies".into(), Value::Object(cookie_provenance));
-    }
-    if !resource_provenance.is_empty() {
-        provenance_execution.insert(
-            "resources".into(),
-            Value::Object(
-                resource_provenance
-                    .iter()
-                    .map(|(key, value)| (key.clone(), json!(value)))
-                    .collect(),
-            ),
-        );
-    }
+    insert_strings(&mut provenance_execution, "resources", &resource_provenance);
     let entry = json!({
         "execution": Value::Object(execution),
         "generated": true,
@@ -118,5 +46,20 @@ pub(super) fn add_authenticated_session_state(
     });
     if let Some(states) = inputs.get_mut("states").and_then(Value::as_object_mut) {
         states.insert(STATE.into(), entry);
+    }
+}
+
+/// Adds the values below `field` unless there are none.
+fn insert_strings<'a, K: Into<String>>(
+    target: &mut Map<String, Value>,
+    field: &str,
+    values: impl IntoIterator<Item = (K, &'a String)>,
+) {
+    let values: Map<String, Value> = values
+        .into_iter()
+        .map(|(key, value)| (key.into(), json!(value)))
+        .collect();
+    if !values.is_empty() {
+        target.insert(field.into(), Value::Object(values));
     }
 }
