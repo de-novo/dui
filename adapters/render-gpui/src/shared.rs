@@ -52,6 +52,7 @@ mod image_content;
 mod lighting;
 mod line_pattern;
 mod line_style;
+mod marker_image;
 pub(crate) mod paint_units;
 mod text_font;
 
@@ -2959,7 +2960,11 @@ impl SharedPainter<'_> {
         if fragment.list_marker
             && let Some(symbol) = &fragment.marker_symbol
         {
-            paint_marker_symbol(node, symbol, ink, window);
+            if symbol.kind == "image" {
+                marker_image::paint(node, symbol, (opacity, owner, self.env), window);
+            } else {
+                paint_marker_symbol(node, symbol, ink, window);
+            }
             return;
         }
         let paint =

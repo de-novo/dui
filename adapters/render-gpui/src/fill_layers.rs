@@ -109,6 +109,30 @@ fn translucent(
     Some(made)
 }
 
+/// The image of a gradient or picture paint at one tile size, filtered and with its
+/// opacity. `area` is where it is drawn, for the raster's resolution under a transform.
+/// The filter runs before the opacity, so its cache keys on the stable source image.
+pub(crate) fn sprite(
+    paint: &Value,
+    (area, (width, height)): (Bounds<Pixels>, (f32, f32)),
+    opacity: f32,
+    (values, env): (&BTreeMap<String, RValue>, &RenderEnv),
+    window: &mut Window,
+) -> Option<Arc<RenderImage>> {
+    if is_gradient(paint) {
+        return gradient::image(paint, width, height, opacity, env, window)
+            .map(crate::color_filter::image);
+    }
+    if paint.get("kind").and_then(Value::as_str) != Some("image") {
+        return None;
+    }
+    let scale = window.scale_factor() * crate::transform::raster_stretch(area);
+    let image = crate::raster::tile_image(paint, (width, height), scale, env, window)?;
+    let side = |length| crate::raster::svg_side(length, scale);
+    let image = crate::nearest::sampled(values, image, (side(width), side(height)), window);
+    translucent(crate::color_filter::image(image), opacity, window)
+}
+
 pub(crate) fn is_gradient(paint: &Value) -> bool {
     matches!(
         paint.get("kind").and_then(Value::as_str),
@@ -370,22 +394,13 @@ pub(crate) fn paint(
             continue;
         }
         // Rasterize each layer once, even for repeated tiles and rounded masks.
-        // The filter runs before the opacity, so its cache keys on the stable source image.
-        let sprite = if is_gradient(paint) {
-            gradient::image(paint, width, height, opacity, env, window)
-                .map(crate::color_filter::image)
-        } else {
-            let scale = window.scale_factor() * crate::transform::raster_stretch(clip_area);
-            is_image
-                .then(|| crate::raster::tile_image(paint, (width, height), scale, env, window))
-                .flatten()
-                .map(|image| {
-                    let side = |length| crate::raster::svg_side(length, scale);
-                    crate::nearest::sampled(values, image, (side(width), side(height)), window)
-                })
-                .map(crate::color_filter::image)
-                .and_then(|image| translucent(image, opacity, window))
-        };
+        let sprite = sprite(
+            paint,
+            (clip_area, (width, height)),
+            opacity,
+            (values, env),
+            window,
+        );
         let color = paint
             .get("color")
             .and_then(Value::as_str)
@@ -536,6 +551,11 @@ fn unsupported_reason(layer: &Value, env: &RenderEnv) -> Option<&'static str> {
     let Some(paint) = layer.get("paint") else {
         return Some("fill layer is missing paint");
     };
+    paint_reason(paint, env)
+}
+
+/// Why the painter cannot draw a fill paint; `None` when it can.
+pub(crate) fn paint_reason(paint: &Value, env: &RenderEnv) -> Option<&'static str> {
     match paint.get("kind").and_then(Value::as_str) {
         Some("solid") => paint
             .get("color")

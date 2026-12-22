@@ -86,6 +86,7 @@ fn style_value(value: &RValue) -> String {
         RValue::Tracks(v)
         | RValue::Transforms(v)
         | RValue::Position(v)
+        | RValue::Image(v)
         | RValue::FillLayers(v)
         | RValue::NineSlice(v) => v.to_string(),
     }

@@ -55,7 +55,8 @@ fn declared(value: &RValue, color: Option<&RValue>) -> Option<Value> {
         | RValue::FillLayers(_)
         | RValue::NineSlice(_)
         | RValue::TextShadows(_)
-        | RValue::Position(_) => None,
+        | RValue::Position(_)
+        | RValue::Image(_) => None,
     }
 }
 

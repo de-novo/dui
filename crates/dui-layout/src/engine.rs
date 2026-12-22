@@ -5,6 +5,7 @@ mod containment;
 mod font_size;
 mod inline_align;
 mod intrinsic_limits;
+mod marker_image;
 mod placement;
 mod pretty;
 mod split_inline;
@@ -63,6 +64,10 @@ pub struct ListMarkerSymbol {
     pub y: f64,
     pub width: f64,
     pub height: f64,
+    /// The image a marker of kind `image` draws in its rectangle: the paint of the
+    /// list item's `list-style-image`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paint: Option<sm::FillPaint>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2533,6 +2538,77 @@ fn list_marker_geometry_entry(element: &sm::Element, reason: &str) -> String {
     format!("{property}: list marker geometry: {reason}")
 }
 
+fn resolved_marker_font(font: &sm::ListMarkerFont) -> Result<&sm::ListMarkerFontResolved, String> {
+    match font {
+        sm::ListMarkerFont::Resolved(font) => Ok(font),
+        sm::ListMarkerFont::Unresolved { reason } => Err(reason.clone()),
+    }
+}
+
+/// The vertical metrics a marker run gives the first line, and its natural width.
+#[derive(Clone, Copy, Debug)]
+struct MarkerMetrics {
+    width: f64,
+    content_ascent: f64,
+    content_descent: f64,
+    line_height: f64,
+    line_ascent: f64,
+    line_descent: f64,
+}
+
+impl MarkerMetrics {
+    fn of(
+        text: &str,
+        style: &TextStyle,
+        leading_share: Option<f64>,
+        measurer: &mut dyn TextMeasurer,
+    ) -> Self {
+        let natural_style = TextStyle {
+            line_height: None,
+            ..style.clone()
+        };
+        let measured = measurer.measure(text, &natural_style, None);
+        let (shaped_ascent, shaped_descent) = measurer
+            .shaped_font_metrics(text, &natural_style)
+            .unwrap_or((
+                measured.ascent,
+                (measured.height - measured.ascent).max(0.0),
+            ));
+        let (content_ascent, content_descent) =
+            first_font_layout_metrics(measurer, &natural_style, (shaped_ascent, shaped_descent));
+        let normal_line_height = measurer
+            .font_metrics(&natural_style)
+            .normal_line_height
+            .unwrap_or(measured.height);
+        let line_height = style.line_height.unwrap_or(normal_line_height).max(0.0);
+        // The marker's leading follows the list item's `leadingDistribution`.
+        let (line_ascent, line_descent) =
+            text_rules::leading(content_ascent, content_descent, line_height, leading_share);
+        Self {
+            width: measured.width,
+            content_ascent,
+            content_descent,
+            line_height,
+            line_ascent,
+            line_descent,
+        }
+    }
+
+    fn check(&self) -> Result<(), String> {
+        let all = [
+            self.content_ascent,
+            self.content_descent,
+            self.line_ascent,
+            self.line_descent,
+        ];
+        if all.iter().all(|value| value.is_finite() && *value >= 0.0) {
+            Ok(())
+        } else {
+            Err("list marker font metrics are not finite".to_owned())
+        }
+    }
+}
+
 /// Resolve a modeled marker into a measured atomic text run. Layout uses this run as
 /// first-line input, then moves its fragments into a generated `list-marker` box.
 fn prepare_list_marker(
@@ -2555,17 +2631,21 @@ fn prepare_list_marker(
             text,
             counter_style,
         } => (text.clone(), counter_style.clone()),
-        sm::ListMarkerContent::Image { .. } => {
-            return Err("list marker image geometry is not modeled".to_owned());
+        sm::ListMarkerContent::Image { image } => {
+            let text_style = list_marker_text_style(resolved_marker_font(&marker.font)?, env)?;
+            return marker_image::prepare(
+                element,
+                image,
+                (text_style, outside),
+                env,
+                leading_share,
+                measurer,
+            )
+            .map(Some);
         }
         sm::ListMarkerContent::Unresolved { reason } => return Err(reason.clone()),
     };
-    let sm::ListMarkerFont::Resolved(font) = &marker.font else {
-        let sm::ListMarkerFont::Unresolved { reason } = &marker.font else {
-            unreachable!()
-        };
-        return Err(reason.clone());
-    };
+    let font = resolved_marker_font(&marker.font)?;
     let transform = marker_style_keyword(&font.text_transform, "text-transform")?;
     let text = transformed_marker_text(&text, &transform)?;
     if text.is_empty() {
@@ -2581,31 +2661,16 @@ fn prepare_list_marker(
             text_style.white_space
         ));
     }
-    let natural_style = TextStyle {
-        line_height: None,
-        ..text_style.clone()
-    };
-    let measured = measurer.measure(&text, &natural_style, None);
-    let mut width = measured.width;
-    let (shaped_ascent, shaped_descent) = measurer
-        .shaped_font_metrics(&text, &natural_style)
-        .unwrap_or((
-            measured.ascent,
-            (measured.height - measured.ascent).max(0.0),
-        ));
-    let (content_ascent, content_descent) =
-        first_font_layout_metrics(measurer, &natural_style, (shaped_ascent, shaped_descent));
-    let normal_line_height = measurer
-        .font_metrics(&natural_style)
-        .normal_line_height
-        .unwrap_or(measured.height);
-    let line_height = text_style
-        .line_height
-        .unwrap_or(normal_line_height)
-        .max(0.0);
-    // The marker's leading follows the list item's `leadingDistribution`.
-    let (line_ascent, line_descent) =
-        text_rules::leading(content_ascent, content_descent, line_height, leading_share);
+    let metrics = MarkerMetrics::of(&text, &text_style, leading_share, measurer);
+    let MarkerMetrics {
+        content_ascent,
+        content_descent,
+        line_height,
+        line_ascent,
+        line_descent,
+        ..
+    } = metrics;
+    let mut width = metrics.width;
 
     // Counter Styles 3 lets the UA render the three symbolic predefined styles with a
     // UA-chosen image or font. The modeled symbolic shape advances in thirds of the
@@ -2632,6 +2697,7 @@ fn prepare_list_marker(
             y: (3 * (ascent - offset) / 2) as f64,
             width: shape_size as f64,
             height: shape_size as f64,
+            paint: None,
         });
     }
     let (margin_start, margin_end) = if symbol.is_some() {
@@ -2651,17 +2717,7 @@ fn prepare_list_marker(
     if !width.is_finite() || width < 0.0 {
         return Err("list marker width is not finite".to_owned());
     }
-    if !content_ascent.is_finite()
-        || !content_descent.is_finite()
-        || !line_ascent.is_finite()
-        || !line_descent.is_finite()
-        || content_ascent < 0.0
-        || content_descent < 0.0
-        || line_ascent < 0.0
-        || line_descent < 0.0
-    {
-        return Err("list marker font metrics are not finite".to_owned());
-    }
+    metrics.check()?;
     Ok(Some(PreparedListMarker {
         owner_id: element.id.clone(),
         outside,
@@ -18590,6 +18646,63 @@ mod tests {
         let content_baseline = first_line_baseline(item);
         let marker_baseline = marker.y + marker.text_lines[0].baseline;
         assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    fn image_marked_li(id: &str, inside: bool, size: Option<(f64, f64)>) -> sm::Element {
+        let mut marker = list_marker(inside, "", 16.0);
+        marker.content = sm::ListMarkerContent::Image {
+            image: Box::new(sm::StyleValue::Image {
+                paint: sm::FillPaint::LinearGradient {
+                    angle: 90.0,
+                    corner: None,
+                    stops: Vec::new(),
+                    repeating: false,
+                    interpolation: None,
+                },
+                intrinsic_width: size.map(|size| size.0),
+                intrinsic_height: size.map(|size| size.1),
+                intrinsic_ratio: None,
+            }),
+        };
+        let mut li = element(id, "li", vec![text(&format!("{id}-text"), "alpha")]);
+        li.marker = Some(Box::new(marker));
+        li
+    }
+
+    #[test]
+    fn a_marker_image_sits_on_the_baseline_seven_pixels_from_the_text() {
+        // Chrome: an outside image ends 7px before the content edge, an inside one
+        // starts at it with the text 7px after; the bottom edge is on the baseline.
+        for inside in [false, true] {
+            let li = image_marked_li("item", inside, Some((5.0, 4.0)));
+            let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+            let item = box_by_id(&tree, "item");
+            let marker = box_by_id(&tree, "item::marker");
+            let fragment = &marker.text_lines[0];
+            let symbol = fragment.marker_symbol.as_ref().expect("an image symbol");
+            assert_eq!(symbol.kind, "image");
+            assert!(symbol.paint.is_some());
+            assert_eq!((symbol.width, symbol.height), (5.0, 4.0));
+            let image_right = marker.x + symbol.x + symbol.width;
+            let image_bottom = marker.y + symbol.y + symbol.height;
+            assert!((image_bottom - first_line_baseline(item)).abs() < 0.001);
+            if inside {
+                assert!((marker.x + symbol.x - item.x).abs() < 0.001);
+                assert!((item.text_lines[0].x - 12.0).abs() < 0.001);
+            } else {
+                assert!((item.x - image_right - 7.0).abs() < 0.001);
+            }
+        }
+        // A gradient has no size of its own: a square of half the rounded ascent.
+        let li = image_marked_li("item", false, None);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let marker = box_by_id(&tree, "item::marker");
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("an image symbol");
+        assert_eq!(symbol.width, symbol.height);
+        assert!(symbol.width > 0.0);
     }
 
     #[test]

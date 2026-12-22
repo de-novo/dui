@@ -10,17 +10,17 @@
 //!   both premultiplied). `source-in` is the mode when none is given.
 //! - `contentMirroring: rtl` mirrors the pixels horizontally in a right-to-left element.
 //! - `imageSampling` `auto`, `smooth` and `high-quality` are drawn with GPUI's smooth
-//!   sampling. `pixelated` and `crisp-edges` resample content images and background
-//!   images from their nearest pixels (see `nearest`). Border, mask and list marker
-//!   images are sampled smoothly on the CPU, so a box with one of those is reported.
+//!   sampling. `pixelated` and `crisp-edges` resample content, background and list
+//!   marker images from their nearest pixels (see `nearest`). Border and mask images
+//!   are sampled smoothly on the CPU, so a box with one of those is reported.
 
 use super::{Values, color_value, keyword};
 use crate::RValue;
 
-pub(super) const NEAREST: &str = "border, mask and list marker images are sampled smoothly; pixelated and crisp-edges need nearest-neighbour sampling";
+pub(super) const NEAREST: &str = "border and mask images are sampled smoothly; pixelated and crisp-edges need nearest-neighbour sampling";
 
 /// The image properties whose images are not resampled from their nearest pixels.
-const SMOOTH_IMAGES: [&str; 4] = ["borderImage", "maskLayers", "maskBorder", "listStyleImage"];
+const SMOOTH_IMAGES: [&str; 3] = ["borderImage", "maskLayers", "maskBorder"];
 pub(super) const TINT_VALUE: &str = "content tint is not a color, none or currentcolor";
 
 /// Whether an image content property is drawn, and why not. `None` for other properties.

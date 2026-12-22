@@ -56,7 +56,8 @@ fn value(values: &Values) -> Option<&Value> {
             | RValue::Transforms(_)
             | RValue::FillLayers(_)
             | RValue::TextShadows(_)
-            | RValue::Position(_),
+            | RValue::Position(_)
+            | RValue::Image(_),
         )
         | None => None,
     }
