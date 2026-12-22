@@ -1,6 +1,7 @@
 //! What the builder remembers about each box besides its solver style.
 
 use crate::{
+    containing_block::PositionedContainer,
     engine::{
         anchor,
         container_units::length_evidence::value_has_container_query,
@@ -8,7 +9,7 @@ use crate::{
         inline::{
             items::{InlineItem, InlineToken},
             line_align::LineAlign,
-            line_box::InlineStrut,
+            line_box::{InlineStrut, fallback_inline_strut},
         },
         line_clamp,
         list_marker::PreparedListMarker,
@@ -137,6 +138,80 @@ pub(in crate::engine) struct InlineTruncationLine {
 }
 
 impl Record {
+    /// A record of a box with no style of its own.
+    pub(in crate::engine) fn unstyled(
+        taffy: NodeId,
+        env: LayoutEnvironment,
+        font_size: f64,
+    ) -> Self {
+        Self {
+            image_view_box: None,
+            model_id: String::new(),
+            kind: String::new(),
+            tag: None,
+            taffy,
+            parent: None,
+            unresolved: Vec::new(),
+            inline_items: Vec::new(),
+            inline_tokens: Vec::new(),
+            list_marker: None,
+            inline_align: None,
+            inline_align_last: None,
+            inline_justify: Default::default(),
+            inline_vertical_align: None,
+            inline_no_wrap: false,
+            paint_transform: None,
+            order: 0,
+            unresolved_values: BTreeMap::new(),
+            font_size,
+            font: env.font,
+            container_strut: fallback_inline_strut(env.font.lh.unwrap_or(font_size * 1.2)),
+            effective_zoom: env.zoom,
+            positioned: false,
+            position: None,
+            float: None,
+            transformed: false,
+            contains: PositionedContainer::default(),
+            scroll: None,
+            anchor: None,
+            top_layer: false,
+            placement_hidden: false,
+            placement_anchor: None,
+            display: None,
+            break_inside: None,
+            fragmentation: multicol::FragmentStyle::default(),
+            wrap_shape: None,
+            column_span: None,
+            column_count: None,
+            column_width: None,
+            column_fill: None,
+            column_gap: None,
+            width_auto: None,
+            height_auto: None,
+            percentage_height_basis: false,
+            border_box: false,
+            scrollbar: EdgeSizes::default(),
+            scrollbar_content_shift: (0.0, 0.0),
+            scrollbar_inline_unknowns: Vec::new(),
+            scrollbar_block_unknowns: Vec::new(),
+            overflow_x: None,
+            overflow_y: None,
+            container_type: None,
+            container_type_unknown: false,
+            overrides: StyleOverrideFacts::default(),
+            max_lines: None,
+            block_ellipsis: false,
+            clamp: line_clamp::Clamp::default(),
+            inline_truncation: false,
+            inline_truncation_overflow_x: None,
+            inline_truncation_overflow_y: None,
+            inline_rtl: false,
+            inline_container_style: TextStyle::default(),
+            inline_truncations: BTreeMap::new(),
+            truncation_position: truncation::Position::End,
+        }
+    }
+
     pub(in crate::engine) fn line_align(&self) -> LineAlign {
         LineAlign::resolve(
             self.inline_align.as_deref(),
