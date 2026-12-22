@@ -1,5 +1,6 @@
 //! Owns confirming a session fixture and recording it in the execution output.
 
+use super::evidence_values::record_evidence;
 use serde_json::Value;
 
 pub(super) fn confirmed_fixture(output: &Value, requested: &str, evidence: &Value) -> bool {
@@ -34,8 +35,5 @@ pub(super) fn confirmed_fixture(output: &Value, requested: &str, evidence: &Valu
 }
 
 pub(super) fn attach_session_evidence(output: &mut Value, evidence: &Value) {
-    output["authenticatedSession"] = evidence.clone();
-    if let Some(metrics) = output.get_mut("metrics").and_then(Value::as_object_mut) {
-        metrics.insert("authenticatedSession".into(), evidence.clone());
-    }
+    record_evidence(output, "authenticatedSession", evidence.clone());
 }

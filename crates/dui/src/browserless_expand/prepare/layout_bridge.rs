@@ -7,6 +7,7 @@ use super::{
             ContainerFixedPointExpansion, expand_container_query_fixed_point,
             expand_container_query_fixed_point_with,
         },
+        evidence_values::record_evidence,
         grid_preview::preview_grid_slots,
         live_snapshots::{SnapshotRoutes, measure_read_time, rectangle_reply, snapshot_boxes},
         measurement_feedback::{
@@ -499,10 +500,7 @@ impl BridgeReport {
         if let Some(evidence) = self.limit_evidence {
             bridge["limitEvidence"] = evidence;
         }
-        output["layoutBridge"] = bridge.clone();
-        if let Some(metrics) = output.get_mut("metrics").and_then(Value::as_object_mut) {
-            metrics.insert("layoutBridge".into(), bridge);
-        }
+        record_evidence(output, "layoutBridge", bridge);
     }
 }
 

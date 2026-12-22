@@ -2,7 +2,7 @@
 
 use super::{
     build_evidence,
-    routes::{RedirectExpectation, url_with_route},
+    routes::{RedirectExpectation, observed_routing_mode_from_output, url_with_route},
     selected_state::merge_objects,
 };
 use dui_core::source_model::{self as sm};
@@ -75,6 +75,32 @@ pub(super) struct ProbeFailure {
     pub(super) evidence: Option<Value>,
     pub(super) observed_routing_mode: Option<String>,
     pub(super) module_error: bool,
+}
+
+impl ProbeFailure {
+    /// A failure without a usable executor output.
+    pub(super) fn without_output(reason: String) -> Self {
+        Self {
+            reason,
+            output: None,
+            evidence: None,
+            observed_routing_mode: None,
+            module_error: false,
+        }
+    }
+
+    /// A failure that keeps the output, and what it says about routing and the client module.
+    pub(super) fn with_output(reason: String, output: Value, evidence: Option<Value>) -> Self {
+        Self {
+            reason,
+            evidence,
+            observed_routing_mode: observed_routing_mode_from_output(&output).map(str::to_owned),
+            module_error: output
+                .get("moduleError")
+                .is_some_and(|value| !value.is_null()),
+            output: Some(output),
+        }
+    }
 }
 
 pub(super) fn context_with_execution(

@@ -1,11 +1,12 @@
 //! Owns one executor run and the checks that turn its output into a model.
 
 use super::{
+    evidence_values::record_evidence,
     executed_model::model_with_executed_root,
     execution_evidence::bind_executed_styles,
     navigation::archive_navigation_target,
     probe_context::{ProbeContext, ProbeFailure},
-    routes::observed_routing_mode_from_output,
+    routes::RedirectExpectation,
     session_evidence::{attach_session_evidence, confirmed_fixture},
     tree_validation::{ExecutedTreeValidation, validate_executed_tree},
 };
@@ -92,7 +93,112 @@ pub(super) fn execute_probe_detailed(
     input_provenance: &str,
     measure: Option<&mut dui_ports::ResizeMeasurement<'_>>,
 ) -> Result<(Value, SourceModel), ProbeFailure> {
-    let job = BrowserlessExecutionJob {
+    let job = execution_job(context, measurement_feedback);
+    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
+    let mut output =
+        dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
+            .map_err(|error| {
+                let reason = error.to_string();
+                ProbeFailure {
+                    module_error: reason.starts_with("execution-crashed:"),
+                    ..ProbeFailure::without_output(reason)
+                }
+            })?
+            .output;
+    let reads = output
+        .as_object_mut()
+        .and_then(|map| map.remove("artifactReads"));
+    if let Some(selection_error) = final_time_selection_error(&output) {
+        let reason = format!("execution-time-state-unavailable: {selection_error}");
+        let evidence = output.get("timeStates").cloned();
+        return Err(ProbeFailure {
+            module_error: false,
+            ..ProbeFailure::with_output(reason, output, evidence)
+        });
+    }
+    if let Some((reason, evidence)) = structured_runtime_failure(&output) {
+        return Err(ProbeFailure::with_output(reason, output, Some(evidence)));
+    }
+    if !context.build.record(&context.executed_files(), reads) {
+        return Err(ProbeFailure::without_output(
+            "execution-input-missing: runtime file identities conflict or are unavailable".into(),
+        ));
+    }
+    // A default-state navigation is evidence for this request only. Never
+    // promote it to an unconditional redirect or synthesize a signed-in state.
+    // Validate the actual returned tree against the unique destination screen.
+    let navigation = archive_navigation_target(model, component, context, &output);
+    let (proof_component, proof_url) = navigation.as_ref().map_or_else(
+        || (component, context.proof_url()),
+        |(screen, url)| (screen.component.as_str(), url.clone()),
+    );
+    let validated = validate_executed_tree(
+        model,
+        proof_component,
+        &output,
+        Some(&context.project_root),
+        &proof_url,
+        ExecutedTreeValidation {
+            static_document: context.static_document,
+            allow_static_module_scripts: context.static_document_module_scripts,
+            route_shell: context.route_shell,
+        },
+    );
+    let route_provenance = match validated {
+        Ok(provenance) => provenance,
+        Err(reason) => return Err(ProbeFailure::with_output(reason, output, None)),
+    };
+    if let Some((screen, _)) = navigation {
+        output["metrics"]["archiveDestination"] = json!(screen.route);
+    }
+    if let Some(evidence) = &context.session_evidence {
+        if evidence["redirectRecovery"] == true
+            && !confirmed_fixture(&output, &context.base_url, evidence)
+        {
+            return Err(ProbeFailure::with_output(
+                "execution-proof-missing: redirected fixture was not confirmed on replay".into(),
+                output,
+                None,
+            ));
+        }
+        attach_session_evidence(&mut output, evidence);
+    }
+    if let Some(redirect) = &context.redirect {
+        let evidence = settled_redirect_evidence(redirect, &context.base_url, &output);
+        record_evidence(&mut output, "routeRedirect", evidence);
+    }
+    if let Some(mut provenance) = route_provenance {
+        provenance["inputProvenance"] = json!(input_provenance);
+        if let Some(redirect) = output.get("routeRedirect") {
+            provenance["redirect"] = redirect.clone();
+        }
+        record_evidence(&mut output, "routeProvenance", provenance);
+    }
+    let converted = model_with_executed_root(
+        model,
+        component,
+        &output,
+        Some(&context.project_root),
+        &proof_url,
+        context.static_document,
+    );
+    let mut converted = match converted {
+        Ok(converted) => converted,
+        Err(error) => {
+            let reason = format!("execution-output-invalid: {error}");
+            return Err(ProbeFailure::with_output(reason, output, None));
+        }
+    };
+    bind_executed_styles(&mut converted, &output, context);
+    report_unavailable_resources(&mut converted, &context.remote_unavailable);
+    Ok((output, converted))
+}
+
+fn execution_job(
+    context: &ProbeContext,
+    measurement_feedback: Option<PathBuf>,
+) -> BrowserlessExecutionJob {
+    BrowserlessExecutionJob {
         artifact_root: context.artifact_root.clone(),
         html: context.html.clone(),
         module: context.module.clone(),
@@ -110,206 +216,67 @@ pub(super) fn execute_probe_detailed(
         memory_cap_bytes: context.memory_cap_bytes,
         output_size_cap_bytes: 64 * 1024 * 1024,
         cancellation: context.cancellation.clone(),
-    };
-    let mut renderer = dui_render_browserless::BrowserlessRenderer::new();
-    let mut execution =
-        dui_ports::Renderer::execute_browserless_with_resize(&mut renderer, &job, measure)
-            .map_err(|error| {
-                let reason = error.to_string();
-                let module_error = reason.starts_with("execution-crashed:");
-                ProbeFailure {
-                    reason,
-                    output: None,
-                    evidence: None,
-                    observed_routing_mode: None,
-                    module_error,
-                }
-            })?;
-    let reads = execution
-        .output
-        .as_object_mut()
-        .and_then(|map| map.remove("artifactReads"));
-    let observed_mode = observed_routing_mode_from_output(&execution.output).map(str::to_owned);
-    if let Some(selection_error) = execution
-        .output
+    }
+}
+
+/// The reason why the requested time cannot be shown, unless a later layout round may still
+/// answer it. A provisional layout read can schedule a mutation that moves the quiet point past
+/// the requested time. prepare_model rejects any remaining selection error before use.
+fn final_time_selection_error(output: &Value) -> Option<&str> {
+    let error = output
         .pointer("/timeStates/selectionError")
-        .and_then(Value::as_str)
-    {
-        // A provisional layout read can schedule a mutation that moves the
-        // quiet point past the requested time. Let layout feedback run first.
-        // prepare_model rejects any remaining selection error before use.
-        let provisional_settle = selection_error == "time-before-settle"
-            && execution
-                .output
-                .pointer("/measurementReads/count")
-                .and_then(Value::as_u64)
-                .is_some_and(|n| n > 0);
-        if selection_error != "not-an-offered-due-time"
-            && selection_error != "time-state-not-captured"
-            && !provisional_settle
-        {
-            let evidence = execution.output.get("timeStates").cloned();
-            return Err(ProbeFailure {
-                reason: format!("execution-time-state-unavailable: {selection_error}"),
-                output: Some(execution.output),
-                evidence,
-                observed_routing_mode: observed_mode,
-                module_error: false,
-            });
-        }
-    }
-    let module_error = execution
-        .output
-        .get("moduleError")
-        .is_some_and(|value| !value.is_null());
-    if let Some((reason, evidence)) = structured_runtime_failure(&execution.output) {
-        return Err(ProbeFailure {
-            reason,
-            output: Some(execution.output),
-            evidence: Some(evidence),
-            observed_routing_mode: observed_mode,
-            module_error,
-        });
-    }
-    if !context.build.record(&context.executed_files(), reads) {
-        return Err(ProbeFailure {
-            reason: "execution-input-missing: runtime file identities conflict or are unavailable"
-                .into(),
-            output: None,
-            evidence: None,
-            observed_routing_mode: None,
-            module_error: false,
-        });
-    }
-    // A default-state navigation is evidence for this request only. Never
-    // promote it to an unconditional redirect or synthesize a signed-in state.
-    // Validate the actual returned tree against the unique destination screen.
-    let navigation = archive_navigation_target(model, component, context, &execution.output);
-    let (proof_component, proof_url) = navigation.as_ref().map_or_else(
-        || (component, context.proof_url()),
-        |(screen, url)| (screen.component.as_str(), url.clone()),
-    );
-    let route_provenance = match validate_executed_tree(
-        model,
-        proof_component,
-        &execution.output,
-        Some(&context.project_root),
-        &proof_url,
-        ExecutedTreeValidation {
-            static_document: context.static_document,
-            allow_static_module_scripts: context.static_document_module_scripts,
-            route_shell: context.route_shell,
-        },
-    ) {
-        Ok(provenance) => provenance,
-        Err(reason) => {
-            return Err(ProbeFailure {
-                reason,
-                output: Some(execution.output),
-                evidence: None,
-                observed_routing_mode: observed_mode,
-                module_error,
-            });
-        }
+        .and_then(Value::as_str)?;
+    let has_layout_reads = output
+        .pointer("/measurementReads/count")
+        .and_then(Value::as_u64)
+        .is_some_and(|count| count > 0);
+    let may_still_change = match error {
+        "not-an-offered-due-time" | "time-state-not-captured" => true,
+        "time-before-settle" => has_layout_reads,
+        _ => false,
     };
-    if let Some((screen, _)) = navigation {
-        execution.output["metrics"]["archiveDestination"] = json!(screen.route);
-    }
-    if let Some(evidence) = &context.session_evidence {
-        if evidence["redirectRecovery"] == true
-            && !confirmed_fixture(&execution.output, &context.base_url, evidence)
+    (!may_still_change).then_some(error)
+}
+
+/// Proven: the request for the redirect source settled at the target. The kind names how the
+/// chain entered the model: router-declared edges are declared, edges proven by executing every
+/// deterministic state are observed.
+fn settled_redirect_evidence(
+    redirect: &RedirectExpectation,
+    requested_url: &str,
+    output: &Value,
+) -> Value {
+    let observed = !redirect.evidence.is_empty()
+        && redirect
+            .evidence
+            .iter()
+            .all(|evidence| evidence == "observed-all-states");
+    json!({
+        "kind": if observed { "observed-redirect" } else { "declared-redirect" },
+        "requestedRoute": redirect.from,
+        "settledRoute": redirect.target,
+        "chain": redirect.chain,
+        "evidence": redirect.evidence,
+        "requestedUrl": requested_url,
+        "settledUrl": output.get("settledUrl").cloned().unwrap_or(Value::Null),
+    })
+}
+
+fn report_unavailable_resources(model: &mut SourceModel, unavailable: &[String]) {
+    const CODE: &str = "remote-resource-unavailable";
+    for message in unavailable {
+        if !model
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == CODE && &diagnostic.message == message)
         {
-            return Err(ProbeFailure {
-                reason: "execution-proof-missing: redirected fixture was not confirmed on replay"
-                    .into(),
-                output: Some(execution.output),
-                evidence: None,
-                observed_routing_mode: observed_mode,
-                module_error,
-            });
-        }
-        attach_session_evidence(&mut execution.output, evidence);
-    }
-    if let Some(redirect) = &context.redirect {
-        // Proven: the request for the redirect source settled at the target. The kind names
-        // how the chain entered the model: router-declared edges are declared, edges proven
-        // by executing every deterministic state are observed.
-        let settled_url = execution
-            .output
-            .get("settledUrl")
-            .cloned()
-            .unwrap_or(Value::Null);
-        let observed = !redirect.evidence.is_empty()
-            && redirect
-                .evidence
-                .iter()
-                .all(|evidence| evidence == "observed-all-states");
-        execution.output["routeRedirect"] = json!({
-            "kind": if observed { "observed-redirect" } else { "declared-redirect" },
-            "requestedRoute": redirect.from,
-            "settledRoute": redirect.target,
-            "chain": redirect.chain,
-            "evidence": redirect.evidence,
-            "requestedUrl": context.base_url,
-            "settledUrl": settled_url,
-        });
-        let redirect = execution.output["routeRedirect"].clone();
-        if let Some(metrics) = execution
-            .output
-            .get_mut("metrics")
-            .and_then(Value::as_object_mut)
-        {
-            metrics.insert("routeRedirect".into(), redirect);
-        }
-    }
-    if let Some(mut provenance) = route_provenance {
-        if let Some(obj) = provenance.as_object_mut() {
-            obj.insert("inputProvenance".into(), json!(input_provenance));
-            if let Some(redirect) = execution.output.get("routeRedirect") {
-                obj.insert("redirect".into(), redirect.clone());
-            }
-        }
-        execution.output["routeProvenance"] = provenance.clone();
-        if let Some(metrics) = execution
-            .output
-            .get_mut("metrics")
-            .and_then(Value::as_object_mut)
-        {
-            metrics.insert("routeProvenance".into(), provenance);
-        }
-    }
-    let mut converted = match model_with_executed_root(
-        model,
-        component,
-        &execution.output,
-        Some(&context.project_root),
-        &proof_url,
-        context.static_document,
-    ) {
-        Ok(converted) => converted,
-        Err(error) => {
-            return Err(ProbeFailure {
-                reason: format!("execution-output-invalid: {error}"),
-                output: Some(execution.output),
-                evidence: None,
-                observed_routing_mode: observed_mode,
-                module_error,
-            });
-        }
-    };
-    bind_executed_styles(&mut converted, &execution.output, context);
-    for unavailable in context.remote_unavailable.iter() {
-        if !converted.diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == "remote-resource-unavailable" && &diagnostic.message == unavailable
-        }) {
-            converted.diagnostics.push(sm::Diagnostic {
-                code: "remote-resource-unavailable".into(),
-                message: unavailable.clone(),
+            model.diagnostics.push(sm::Diagnostic {
+                code: CODE.into(),
+                message: message.clone(),
                 location: None,
             });
         }
     }
-    Ok((execution.output, converted))
 }
 
 pub(super) fn execute_probe(

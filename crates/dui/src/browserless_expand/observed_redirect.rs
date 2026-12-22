@@ -1,6 +1,7 @@
 //! Owns proving and reporting a redirect that only execution reveals.
 
 use super::{
+    evidence_values::record_evidence,
     probe::{execute_probe, structured_runtime_failure},
     probe_context::{ProbeContext, context_with_execution},
     routes::{
@@ -606,10 +607,7 @@ pub(super) fn prove_observed_redirect(
 }
 
 pub(super) fn attach_observed_redirect_report(output: &mut Value, report: &Value) {
-    output["observedRedirect"] = report.clone();
-    if let Some(metrics) = output.get_mut("metrics").and_then(Value::as_object_mut) {
-        metrics.insert("observedRedirect".into(), report.clone());
-    }
+    record_evidence(output, "observedRedirect", report.clone());
 }
 
 /// When session recovery proves the screen of a route the default run left, the recovered

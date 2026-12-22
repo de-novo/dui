@@ -1,4 +1,4 @@
-//! Owns reading plain numbers and project paths out of executor evidence.
+//! Owns reading plain values out of executor evidence and recording new evidence in it.
 
 use serde_json::Value;
 use std::path::Path;
@@ -23,4 +23,12 @@ pub(super) fn numeric_u32(value: Option<&Value>) -> Option<u32> {
     value
         .and_then(Value::as_u64)
         .and_then(|value| u32::try_from(value).ok())
+}
+
+/// Stores evidence in the output and in its metrics, which outlive the output.
+pub(super) fn record_evidence(output: &mut Value, name: &str, evidence: Value) {
+    output[name] = evidence.clone();
+    if let Some(metrics) = output.get_mut("metrics").and_then(Value::as_object_mut) {
+        metrics.insert(name.into(), evidence);
+    }
 }
