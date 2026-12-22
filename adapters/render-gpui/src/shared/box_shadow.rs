@@ -588,13 +588,10 @@ pub(super) fn paint_outer(
         if normal
             && crate::transform::shadow(
                 window,
-                shape,
-                pairs(shape_radii),
-                border_box,
-                pairs(radii),
+                (shape, pairs(shape_radii)),
+                (border_box, pairs(radii)),
                 false,
-                shadow.blur_radius,
-                shadow.color,
+                (shadow.blur_radius, shadow.color),
             )
         {
             continue;
@@ -654,13 +651,10 @@ pub(super) fn paint_inset(
         }
         if crate::transform::shadow(
             window,
-            hole,
-            pairs(hole_radii),
-            padding_box,
-            pairs(radii),
+            (hole, pairs(hole_radii)),
+            (padding_box, pairs(radii)),
             true,
-            shadow.blur_radius,
-            shadow.color,
+            (shadow.blur_radius, shadow.color),
         ) {
             continue;
         }
