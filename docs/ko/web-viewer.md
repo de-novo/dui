@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-23: 영어판에서 `dui desktop` 카드가 지도 뷰어와 같은 GPUI 카드로 그려지고 창 안의 카드만 만든다는 설명으로 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-21: 영어판에 GPUI 뷰어의 인터랙티브 캔버스 토글(선언 상태·슬롯 값·리스트 개수 `0`/`1`/`many` 및 스키마 기반 결정적 목 항목 생성, 미증명 타입 플레이스홀더 유지)과 저장된 값 세트(웹 `localStorage`, 데스크톱 로컬 JSON 영속화 및 `data-dui-gpui` 상태 노출) 설명이 추가되었다(#359). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리와 명시적 `--capture`/`--url`/`--build-dir`/`dui.json` 웹 프로필 통합(`screenDiscovery.mode: "route-inventory+links"`), 증명 가능한 정적 내비게이션(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, 선언된 리디렉션)의 `linksTo`/`redirectsTo` 엣지 투영(`layoutChain` 포함), 그리고 동적/매개변수/스크립트 전용 내비게이션(`goto(...)`, `router.navigate(...)` 등)을 `unresolvedRelations`로 명시 유지하는 계약이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판의 Reference comparison provenance 절에 선택적 Chrome 레퍼런스 캡처의 결정적 환경 주입(`fixedNow`, `seed`, `locale`, `timezone`, `Accept-Language`, 브라우저 `uiLanguage`/`fontMinimums` 기록 및 `dui expand` 전달)과 레거시 미시드 레퍼런스의 시계·난수 의존 행 `unverified` (`legacy-unseeded-reference`) 분리 및 재캡처 명령이 추가되었다(#998). 이 번역은 아직 반영하지 않았다.
