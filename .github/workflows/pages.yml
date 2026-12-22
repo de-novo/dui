@@ -94,6 +94,9 @@ jobs:
           unset ANDROID_HOME ANDROID_SDK_ROOT
           export DUI_CHROMIUM="$(command -v google-chrome)"
           cargo build --release --locked
+          export DUI_REMOTE_CACHE="$(mktemp -d "$RUNNER_TEMP/dui-pages-images.XXXXXXXX")"
+          cargo run --release --locked -p dui-built-css --example prepare_pages_images
+          DUI_OFFLINE=1 cargo run --release --locked -p dui-built-css --example prepare_pages_images
           npm run build:pages-demo
           npm run check:version -- --published
           node scripts/stage-pages.mts target/pages

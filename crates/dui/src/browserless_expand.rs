@@ -5,6 +5,7 @@
 //! unchanged pure expander. Static expansion remains the labelled fallback on every failure.
 
 pub(crate) mod build_evidence;
+mod dialog;
 mod remote_fonts;
 mod runtime_fonts;
 use crate::{failure, graphql_shape, session_state};
@@ -873,7 +874,8 @@ fn classify_static_document(
     explicit_client_entry: bool,
 ) -> DocumentClassification {
     let artifact = assets.root;
-    let document_component = static_document_component(model, component);
+    let document_component =
+        static_document_component(model, component) || dialog::binding(model, component).is_some();
     let evidenced_static_html = static_html_evidence_component(model, component, project, html);
     if explicit_client_entry || (!document_component && !evidenced_static_html) {
         return DocumentClassification::ClientApplication;
@@ -3414,10 +3416,7 @@ fn validate_static_document_execution(
                     .as_array()
                     .is_some_and(Vec::is_empty)
             }) {
-                return Err(
-                    "execution-input-missing: runtime document additions have unresolved resources"
-                        .into(),
-                );
+                return Err(UNRESOLVED_DOCUMENT_RESOURCES.into());
             }
         }
     }
@@ -4493,6 +4492,17 @@ fn validate_executed_tree(
             {
                 return Err("execution-proof-missing: mounted static document did not retain its original body and address".into());
             }
+        }
+        if let Some(binding) = dialog::binding(model, component) {
+            if static_document_root_proof(tree, Some("html"))
+                && dialog::settled(execution, &binding).is_some()
+                && execution["settledUrl"] == base_url
+            {
+                return Ok(None);
+            }
+            return Err(
+                "execution-proof-missing: mapped trigger did not open its shipped dialog".into(),
+            );
         }
         if static_document_root_proof(tree, root_tag) {
             return Ok(None);
@@ -5625,6 +5635,12 @@ fn model_with_executed_root(
         .iter()
         .find(|entry| entry.id == component)
         .ok_or_else(|| format!("component {component} does not exist in the source model"))?;
+    let dialog_binding = dialog::binding(model, component);
+    let tree = if let Some(binding) = &dialog_binding {
+        dialog::settled(execution, binding).ok_or("missing settled dialog")?
+    } else {
+        tree
+    };
     let fragment_static_root = static_document && matches!(selected.root, Node::Fragment(_));
     let mut next_id = 0u64;
     let images = execution_image_evidence(execution);
@@ -5760,6 +5776,9 @@ fn model_with_executed_root(
     let root = serde_json::from_value(root)
         .map_err(|error| format!("executed DOM does not form a valid schema-v1 model: {error}"))?;
     let mut converted = model.with_component_root(selected, root);
+    if dialog_binding.is_some() {
+        converted.diagnostics.push(sm::Diagnostic{code:"dialog-presentation-unverified".into(), message:"The source button opened the dialog. Top-layer compositing and background inertness are unverified.".into(), location:Some(selected.location.clone())});
+    }
     append_file_if_missing(&mut converted.files, &execution_bytes);
     dui_expand::select_page_styles(&mut converted, &selected.id).map_err(|e| e.to_string())?;
     // A proven static document can deliberately disable every sheet. The
@@ -7686,6 +7705,48 @@ struct ProbeFailure {
     observed_routing_mode: Option<String>,
     module_error: bool,
 }
+
+fn pending_document_images_only(output: &Value) -> bool {
+    output
+        .pointer("/network/failed")
+        .and_then(Value::as_array)
+        .is_some_and(Vec::is_empty)
+        && output
+            .pointer("/network/pending")
+            .and_then(Value::as_array)
+            .is_some_and(|requests| {
+                !requests.is_empty()
+                    && requests.iter().all(|r| {
+                        r["type"] == "img"
+                            && r["method"] == "GET"
+                            && r["hasBody"] == false
+                            && r["explicitCredentials"] == false
+                    })
+            })
+}
+
+#[test]
+fn pending_image_retry_rejects_failed_mixed_and_credentialed_requests() {
+    let image = json!({"type":"img","method":"GET","hasBody":false,"explicitCredentials":false});
+    let mut output = json!({"network":{"pending":[image],"failed":[]}});
+    assert!(pending_document_images_only(&output));
+    output["network"]["failed"] = json!([image]);
+    assert!(!pending_document_images_only(&output));
+    output["network"]["failed"] = json!([]);
+    for key in ["type", "method", "hasBody", "explicitCredentials"] {
+        let mut other = image.clone();
+        other[key] = match key {
+            "type" => json!("script"),
+            "method" => json!("POST"),
+            _ => json!(true),
+        };
+        output["network"]["pending"] = json!([image, other]);
+        assert!(!pending_document_images_only(&output));
+    }
+}
+
+const UNRESOLVED_DOCUMENT_RESOURCES: &str =
+    "execution-input-missing: runtime document additions have unresolved resources";
 
 fn structured_runtime_failure(output: &Value) -> Option<(String, Value)> {
     let failure = output.get("failure").and_then(Value::as_object);
@@ -9751,7 +9812,7 @@ fn execute_context_with_runtime_resources(
     let mut active = context.clone();
     let mut rounds = Vec::new();
     for round in 0..RUNTIME_RESOURCE_MAX_ROUNDS {
-        let (returned, mut output, mut converted) = execute_context_with_session_recovery(
+        let attempt = execute_context_with_session_recovery(
             &active,
             model,
             component,
@@ -9777,7 +9838,39 @@ fn execute_context_with_runtime_resources(
                 return Ok((active.clone(), output, converted));
             }
             Err(failure)
-        })?;
+        });
+        // Conversion can reject pending document resources before the normal
+        // intake round. Only retry with an eligible recorded image response.
+        // The next execution must independently pass every document check.
+        let (returned, mut output, mut converted) = match attempt {
+            Err(failure)
+                if active.static_document
+                    && round + 1 < RUNTIME_RESOURCE_MAX_ROUNDS
+                    && active.state.get("_duiAssetPrefix").is_none()
+                    && failure.reason == UNRESOLVED_DOCUMENT_RESOURCES =>
+            {
+                let Some(output) = failure.output.as_ref() else {
+                    return Err(failure);
+                };
+                if !pending_document_images_only(output) {
+                    return Err(failure);
+                }
+                let intake = crate::remote_resources::read_runtime_resources(
+                    output,
+                    &active.base_url,
+                    &active.state,
+                    &active.remote_records,
+                    &active.initial_remote_records,
+                );
+                if intake.records.is_empty() || !intake.unavailable.is_empty() {
+                    return Err(failure);
+                }
+                rounds.push(runtime_round_evidence(output, round, false));
+                active = context_with_runtime_resource_intake(&active, intake);
+                continue;
+            }
+            result => result?,
+        };
         active = returned;
         let automatic_hash = detect_hash_routing
             && active.base_url != context.base_url
@@ -12401,7 +12494,9 @@ fn prepare_model_impl<'a>(
     // An HTML map inside a repository names its own app root. Automatic discovery
     // must not pick a different workspace member's shell or scripts.
     let app_root = project_app_root_near_model(model_path, &project);
-    let automatic_document = static_document_component(model, component)
+    let dialog_binding = dialog::binding(model, component);
+    let automatic_document = (static_document_component(model, component)
+        || dialog_binding.is_some())
         && options.html.is_none()
         && options.artifact_root.is_none()
         && !execution.contains_key("html")
@@ -12641,6 +12736,15 @@ fn prepare_model_impl<'a>(
     let (_state_name, mut worker_state) = worker_state(inputs, state);
     // This sandbox setting is an explicit CLI selection, never a boot-data field.
     if let Some(fields) = worker_state.as_object_mut() {
+        fields.remove("_duiDialog");
+        if let Some(binding) = dialog_binding {
+            if !static_document {
+                return Ok(fallback(
+                    "execution-input-missing: dialog requires its mapped document".into(),
+                ));
+            }
+            fields.insert("_duiDialog".into(), binding);
+        }
         fields.remove("_duiRecordedScripts");
         fields.remove("_duiDeferredScripts");
         if let DocumentClassification::StaticDocument {
@@ -13593,6 +13697,7 @@ pub fn executed_verification(expanded_model: &Value) -> Option<Value> {
                 diagnostic.get("code").and_then(Value::as_str),
                 Some(
                     "runtime-only-document-elements"
+                        | "dialog-presentation-unverified"
                         | LAYOUT_READ_UNKNOWN
                         | NEVER_SETTLED_TIME_DEPENDENT
                         | TIMER_DRAIN_INCOMPLETE
