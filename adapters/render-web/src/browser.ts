@@ -4,6 +4,7 @@ declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
 declare const nativeText: typeof import("./native-text.js").nativeText;
+declare const nativeBox: typeof import("./native-box.js").nativeBox;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
@@ -3621,6 +3622,7 @@ function applyResolvedStyle(
       });
   }
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
+  nativeBox(element, values, unresolved);
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);

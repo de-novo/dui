@@ -2,6 +2,7 @@ import { replayCanvasFrame } from "./canvas-frame.js";
 import { paintDrawing } from "./canvas-drawing.js";
 import { elevationCss } from "./elevation-css.js";
 import { gradientCss } from "./gradient-css.js";
+import { nativeBox } from "./native-box.js";
 import { nativeText } from "./native-text.js";
 import { simpleCss } from "./simple-css.js";
 import { settleStyleAnimations } from "./style-animations.js";
@@ -13,6 +14,7 @@ export const elementScrollScript = `const gradientCss = ${gradientCss.toString()
 const simpleCss = ${simpleCss.toString()};
 const elevationCss = ${elevationCss.toString()};
 const nativeText = ${nativeText.toString()};
+const nativeBox = ${nativeBox.toString()};
 const replayCanvasFrame = ${replayCanvasFrame.toString()};
 const paintDrawing = ${paintDrawing.toString()};
 const readElementScroll = ${readElementScroll.toString()};

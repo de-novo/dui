@@ -603,6 +603,63 @@ pictures(
 }
 
 {
+  // Android `View.hasOverlappingRendering()`: a group fades the element as one image, so
+  // the overlap of its children shows the front one only; per draw fades every step, so the
+  // back child shows through the front one.
+  pictures(
+    "opacityCompositing",
+    ["group", "per-draw"],
+    (style) => [
+      div({ position: "relative", width: "160px", height: "90px", opacity: 0.5, ...style }, [
+        div({ position: "absolute", left: "0px", top: "0px", width: "100px", height: "60px", background: "#ff0000" }),
+        div(
+          { position: "absolute", left: "50px", top: "30px", width: "100px", height: "60px", background: "#0000ff", color: "#ffffff" },
+          "Ag",
+        ),
+      ]),
+    ],
+    false,
+  );
+  // Flutter `FittedBox`: the one child is scaled into the box by `applyBoxFit`, centred.
+  const fitted = (style: Style, width: string, height: string) =>
+    div({ width: "70px", height: "70px", background: "#e0e0e0", ...style }, [
+      div({ width, height, background: "#4080ff", color: "#ffffff" }, [span({}, "Fit")]),
+    ]);
+  pictures(
+    "subtreeFit",
+    ["normal", "fill", "contain", "cover", "fit-width", "fit-height", "none", "scale-down"],
+    (style) => [
+      div({ display: "flex", columnGap: "10px" }, [
+        fitted(style, "112px", "56px"),
+        fitted(style, "28px", "21px"),
+        fitted(style, "21px", "42px"),
+      ]),
+    ],
+    false,
+  );
+  // Android `Drawable.isAutoMirrored()`: image content mirrors in a right-to-left element.
+  const quarters = png(20, 10, (x, y) =>
+    x < 10 ? (y < 5 ? [220, 0, 0] : [0, 160, 0]) : y < 5 ? [0, 0, 220] : [240, 180, 0],
+  );
+  const asset = `asset-${createHash("sha256").update(quarters).digest("hex")}.png`;
+  files.set(asset, quarters);
+  const image = (style: Style) =>
+    el("img", { display: "block", width: "80px", height: "40px", ...style }, [], {
+      src: asset,
+      assetSrc: asset,
+      alt: "",
+      intrinsicWidth: 20,
+      intrinsicHeight: 10,
+    });
+  pictures(
+    "contentMirroring",
+    ["none", "rtl"],
+    (style) => [div({ writingDirection: "rtl" }, [image(style)]), image(style)],
+    false,
+  );
+}
+
+{
   // A family with one face only, so that bold and italic have to be made up.
   const face = {
     fontFamily: "Arial Unicode MS",
