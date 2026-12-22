@@ -1,8 +1,6 @@
 //! Lists saved runs with their labels and default comparisons.
 
-use super::{
-    json_file::read_optional_json, responsive, sessions::resolve_project_path, state::ViewerState,
-};
+use super::{json_file::read_optional_json, sessions::resolve_project_path, state::ViewerState};
 use crate::{archive, sqlite_store::SqliteStore};
 use dui_core::storage::{RunFilter, RunRepository};
 use serde_json::{Value, json};
@@ -37,6 +35,20 @@ fn list_subdirs(dir: &Path) -> Vec<PathBuf> {
                 .then(|| e.path())
         })
         .collect()
+}
+
+/// Only the Vite project in which the viewer was started may be mounted live.
+fn can_open_live(state: &ViewerState, project: Option<&Path>, root: &Path) -> bool {
+    let Some(project) = project.and_then(|p| p.canonicalize().ok()) else {
+        return false;
+    };
+    if Some(&project) != state.live_project.as_ref() {
+        return false;
+    }
+    let manifest = read_optional_json(&root.join("manifest.json")).unwrap_or_default();
+    let app = project.join(manifest["appRoot"].as_str().unwrap_or("."));
+    matches!(manifest["host"].as_str(), None | Some("vite"))
+        && app.join("node_modules/vite/package.json").is_file()
 }
 
 pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
@@ -149,7 +161,7 @@ pub(super) fn list_archives(state: &ViewerState) -> Vec<ArchiveEntry> {
                 "branch": branch,
                 "version": version,
                 "liveAvailable": project_path.is_some(),
-                "responsiveAvailable": responsive::available(state, project_path.as_deref(), &root),
+                "responsiveAvailable": can_open_live(state, project_path.as_deref(), &root),
             });
             let mut report_time = None;
             if let Some(meta) = meta.filter(|m| m["projectId"].is_string()) {
@@ -238,4 +250,40 @@ pub(super) fn review_api(member: &str) -> Option<String> {
         .split_once("__")?;
     (is_run_key(before) && is_run_key(after))
         .then(|| format!("/api/diff?before={before}&after={after}&pixels=0"))
+}
+
+/// Lists the saved runs and remembers where each one is and which comes first.
+pub(super) fn index_runs(state: &mut ViewerState) -> Vec<ArchiveEntry> {
+    let listed = list_archives(state);
+    state.default_run_key = listed
+        .first()
+        .and_then(|archive| archive.run["key"].as_str())
+        .map(str::to_owned);
+    for archive in &listed {
+        if let Some(key) = archive.run["key"].as_str() {
+            state.run_roots.insert(key.to_owned(), archive.root.clone());
+        }
+    }
+    listed
+}
+
+/// The key and directory of the requested run, or of the default one. Runs are listed again only
+/// when the run is not known yet.
+pub(super) fn find_run(
+    state: &mut ViewerState,
+    requested: Option<&str>,
+) -> Option<(String, PathBuf)> {
+    let known = requested
+        .map(str::to_owned)
+        .or_else(|| state.default_run_key.clone())
+        .and_then(|key| {
+            let root = state.run_roots.get(&key)?.clone();
+            Some((key, root))
+        });
+    known.or_else(|| {
+        let picked = index_runs(state)
+            .into_iter()
+            .find(|archive| requested.is_none_or(|key| archive.run["key"].as_str() == Some(key)))?;
+        Some((picked.run["key"].as_str()?.to_owned(), picked.root))
+    })
 }

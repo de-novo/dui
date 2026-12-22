@@ -1,7 +1,7 @@
 //! Turns a saved run into the graph, trees and file list the viewer loads.
 
 use super::json_file::read_optional_json;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::{
     borrow::Cow,
     collections::{BTreeMap, BTreeSet},
@@ -100,29 +100,7 @@ pub(super) fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
         serde_json::from_slice(&fs::read(root.join("graph.json")).map_err(|e| e.to_string())?)
             .map_err(|e| e.to_string())?;
     let mut report = read_optional_json(&root.join("report.json"));
-
-    // How each snapshot lays out at the screen's other captured widths (#323), by its capture.
-    let mut reflow: BTreeMap<String, Vec<Value>> = BTreeMap::new();
-    for pair in report
-        .as_ref()
-        .and_then(|r| r["htmlReflow"]["pairs"].as_array())
-        .into_iter()
-        .flatten()
-    {
-        if let (Some(to), Some(mismatch)) = (pair["to"].as_u64(), pair["mismatch"].as_f64()) {
-            let key = json!([
-                pair["path"],
-                pair["state"],
-                pair["scenario"],
-                pair["locale"],
-                pair["from"]
-            ]);
-            reflow
-                .entry(key.to_string())
-                .or_default()
-                .push(json!({"width": to, "mismatch": mismatch}));
-        }
-    }
+    let reflow = report.as_ref().map(reflow_by_capture).unwrap_or_default();
     // Take ownership of the observations before building the response. Only
     // legacy runs need a copy, since their overview also stays in the graph.
     let captures = report
@@ -139,198 +117,264 @@ pub(super) fn open_archive(root: &Path) -> Result<OpenedArchive, String> {
             .cloned()
             .unwrap_or_default()
     });
+    let mut files = ServedFiles::new(root);
+    let mut trees = CellTrees::default();
     let mut cells = Vec::with_capacity(captures.len());
-    let mut images = BTreeSet::new();
-    let mut split_trees = BTreeSet::new();
-    let mut render_trees = BTreeMap::new();
-    let mut dims_cache: BTreeMap<String, Option<(u32, u32)>> = BTreeMap::new();
-    let mut png_dims = |img: &str| -> Option<(u32, u32)> {
-        if let Some(cached) = dims_cache.get(img) {
-            return *cached;
+    for (index, mut capture) in captures.into_iter().enumerate() {
+        let mut cell = labelled_cell(&mut capture);
+        trees.take(index, &mut capture, &mut cell)?;
+        if let Some(path) = capture["observation"]["redirectedTo"].as_str() {
+            cell["redirectedTo"] = json!(path);
         }
-        let found = read_png_dimensions(&root.join(img));
-        dims_cache.insert(img.to_owned(), found);
-        found
-    };
-    for (cell_index, mut item) in captures.into_iter().enumerate() {
-        let mut cell = json!({
-            "path": item["path"],
-            "width": item["width"],
-            "image": item["image"],
-            "status": item["status"],
-            "reason": item["reason"],
-            "state": item["state"],
-            "scenario": item["scenario"],
-        });
-        if let Some(loc) = item.get("locale").filter(|v| v.is_string()) {
-            cell["locale"] = loc.clone();
+        if let Some(image) = capture["image"].as_str() {
+            files.add_image(image, &mut cell);
         }
-        if let Some(audit) = item.get_mut("localeAudit").filter(|v| v.is_object()) {
-            cell["localeAudit"] = audit.take();
-        }
-        if let Some(observation) = item.get_mut("observation")
-            && let Some(evidence) = observation.get_mut("screenEvidence")
-        {
-            cell["screenEvidence"] = evidence.take();
-        }
-        let raw_tree = item
-            .get_mut("observation")
-            .and_then(|obs| obs.get_mut("renderTree"))
-            .filter(|v| v.is_array())
-            .map(Value::take)
-            .or_else(|| {
-                item.get_mut("renderTree")
-                    .filter(|v| v.is_array())
-                    .map(Value::take)
-            });
-        if let Some(tree) = raw_tree {
-            if let Some(nodes) = tree.as_array() {
-                let anchors = extract_link_anchors(nodes);
-                if !anchors.is_empty() {
-                    cell["linkAnchors"] = Value::Array(anchors);
-                }
-                cell["renderTreePath"] = json!(format!("render-trees/{cell_index}.json"));
-                cell["renderTreeCount"] = json!(nodes.len());
-                render_trees.insert(
-                    cell_index,
-                    serde_json::to_vec(&tree).map_err(|e| e.to_string())?,
-                );
+        if let Some(mut snapshot) = files.add_snapshot(&capture["observation"]["htmlSnapshot"]) {
+            if let Some(pairs) = reflow.get(&capture_key(&capture, &capture["width"])) {
+                snapshot["reflow"] = json!(pairs);
             }
-        } else if let Some(path) = item.get("renderTreePath").and_then(Value::as_str)
-            && parse_render_tree_index(path) == Some(cell_index)
+            cell["snapshot"] = snapshot;
+        }
+        cells.push(cell);
+    }
+    complete_overview(&mut graph, &cells, &mut files);
+    if let Some(fields) = graph.as_object_mut() {
+        fields.insert("cells".into(), Value::Array(cells));
+        files.add_model_files(fields);
+    }
+    let previews_ready = graph["nodes"].as_array().is_some_and(|nodes| {
+        nodes
+            .iter()
+            .any(|n| n["sourcePreview"]["status"] == "ready")
+    });
+    Ok(OpenedArchive {
+        graph: if previews_ready {
+            ArchiveGraph::SourcePreviews(graph)
+        } else {
+            ArchiveGraph::Static(serde_json::to_vec(&graph).map_err(|e| e.to_string())?)
+        },
+        images: files.names,
+        render_trees: trees.taken,
+        split_trees: trees.split,
+    })
+}
+
+/// How each snapshot lays out at the screen's other captured widths (#323), by its capture.
+fn reflow_by_capture(report: &Value) -> BTreeMap<String, Vec<Value>> {
+    let mut reflow: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+    for pair in report["htmlReflow"]["pairs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        if let (Some(to), Some(mismatch)) = (pair["to"].as_u64(), pair["mismatch"].as_f64()) {
+            reflow
+                .entry(capture_key(pair, &pair["from"]))
+                .or_default()
+                .push(json!({"width": to, "mismatch": mismatch}));
+        }
+    }
+    reflow
+}
+
+fn capture_key(capture: &Value, width: &Value) -> String {
+    json!([
+        capture["path"],
+        capture["state"],
+        capture["scenario"],
+        capture["locale"],
+        width
+    ])
+    .to_string()
+}
+
+/// What a card says about its capture, without the observation it was judged by.
+fn labelled_cell(capture: &mut Value) -> Value {
+    let mut cell = json!({
+        "path": capture["path"],
+        "width": capture["width"],
+        "image": capture["image"],
+        "status": capture["status"],
+        "reason": capture["reason"],
+        "state": capture["state"],
+        "scenario": capture["scenario"],
+    });
+    if let Some(locale) = capture.get("locale").filter(|v| v.is_string()) {
+        cell["locale"] = locale.clone();
+    }
+    if let Some(audit) = capture.get_mut("localeAudit").filter(|v| v.is_object()) {
+        cell["localeAudit"] = audit.take();
+    }
+    if let Some(observation) = capture.get_mut("observation")
+        && let Some(evidence) = observation.get_mut("screenEvidence")
+    {
+        cell["screenEvidence"] = evidence.take();
+    }
+    cell
+}
+
+/// The element trees of the cells, which the viewer loads one at a time.
+#[derive(Default)]
+struct CellTrees {
+    taken: BTreeMap<usize, Vec<u8>>,
+    /// Cells whose tree the run already saved as a file of its own.
+    split: BTreeSet<usize>,
+}
+
+impl CellTrees {
+    /// Moves the capture's tree out of its observation and points the cell to it.
+    fn take(&mut self, index: usize, capture: &mut Value, cell: &mut Value) -> Result<(), String> {
+        let take_tree = |holder: &mut Value| {
+            holder
+                .get_mut("renderTree")
+                .filter(|v| v.is_array())
+                .map(Value::take)
+        };
+        let tree = capture
+            .get_mut("observation")
+            .and_then(take_tree)
+            .or_else(|| take_tree(capture));
+        if let Some(tree) = tree {
+            let nodes = tree.as_array().map(Vec::as_slice).unwrap_or_default();
+            let anchors = extract_link_anchors(nodes);
+            if !anchors.is_empty() {
+                cell["linkAnchors"] = Value::Array(anchors);
+            }
+            cell["renderTreePath"] = json!(format!("render-trees/{index}.json"));
+            cell["renderTreeCount"] = json!(nodes.len());
+            let bytes = serde_json::to_vec(&tree).map_err(|e| e.to_string())?;
+            self.taken.insert(index, bytes);
+        } else if let Some(path) = capture.get("renderTreePath").and_then(Value::as_str)
+            && parse_render_tree_index(path) == Some(index)
         {
-            split_trees.insert(cell_index);
+            self.split.insert(index);
             cell["renderTreePath"] = json!(path);
-            if let Some(count) = item.get("renderTreeCount").filter(|v| v.is_u64()) {
+            if let Some(count) = capture.get("renderTreeCount").filter(|v| v.is_u64()) {
                 cell["renderTreeCount"] = count.clone();
             }
         }
         if cell.get("linkAnchors").is_none()
-            && let Some(anchors) = item.get_mut("linkAnchors").filter(|v| v.is_array())
+            && let Some(anchors) = capture.get_mut("linkAnchors").filter(|v| v.is_array())
         {
             cell["linkAnchors"] = anchors.take();
         }
-        if let Some(path) = item["observation"]["redirectedTo"].as_str() {
-            cell["redirectedTo"] = json!(path);
-        }
-        if let Some(img) = item["image"].as_str()
-            && is_safe_png_name(img)
-        {
-            images.insert(img.to_owned());
-            if let Some((iw, ih)) = png_dims(img) {
-                cell["imageWidth"] = json!(iw);
-                cell["imageHeight"] = json!(ih);
-            }
-            // The small copy map cards draw while they are small on screen (#350).
-            let thumbnail = dui_app::thumbnail::name(img);
-            if root.join(&thumbnail).is_file() {
-                images.insert(thumbnail.clone());
-                cell["thumbnail"] = json!(thumbnail);
-            }
-        }
-        // The HTML copy of the capture (docs/en/web-viewer.md#html-cards).
-        let snapshot = &item["observation"]["htmlSnapshot"];
-        if let Some(file) = snapshot["file"].as_str()
-            && is_safe_snapshot_name(file)
-            && root.join(file).is_file()
-        {
-            images.insert(file.to_owned());
-            // Fonts and images the snapshot shares with others of the run.
-            for asset in snapshot["assets"].as_array().into_iter().flatten() {
-                if let Some(name) = asset.as_str()
-                    && crate::snapshot_assets::is_asset_name(name)
-                {
-                    images.insert(name.to_owned());
-                }
-            }
-            cell["snapshot"] = json!({
-                "file": file,
-                "fidelity": snapshot["fidelity"],
-                "omitted": snapshot["omitted"].as_array().map_or(0, Vec::len),
-            });
-            let key = json!([
-                item["path"],
-                item["state"],
-                item["scenario"],
-                item["locale"],
-                item["width"]
-            ]);
-            if let Some(pairs) = reflow.get(&key.to_string()) {
-                cell["snapshot"]["reflow"] = json!(pairs);
-            }
-        }
-        cells.push(cell);
+        Ok(())
     }
-    // Overview entries are the map cards; they get the snapshot of the capture with their image.
-    let snapshots: BTreeMap<String, Value> = cells
+}
+
+/// The files of the run that may be served, collected while the graph names them.
+struct ServedFiles<'a> {
+    root: &'a Path,
+    names: BTreeSet<String>,
+    dimensions: BTreeMap<String, Option<(u32, u32)>>,
+}
+
+impl<'a> ServedFiles<'a> {
+    fn new(root: &'a Path) -> Self {
+        Self {
+            root,
+            names: BTreeSet::new(),
+            dimensions: BTreeMap::new(),
+        }
+    }
+
+    fn exists(&self, name: &str) -> bool {
+        self.root.join(name).is_file()
+    }
+
+    /// Adds a capture image and its thumbnail, and describes both on `card`.
+    fn add_image(&mut self, name: &str, card: &mut Value) {
+        if !is_safe_png_name(name) {
+            return;
+        }
+        self.names.insert(name.to_owned());
+        let dimensions = *self
+            .dimensions
+            .entry(name.to_owned())
+            .or_insert_with(|| read_png_dimensions(&self.root.join(name)));
+        if let Some((width, height)) = dimensions {
+            card["imageWidth"] = json!(width);
+            card["imageHeight"] = json!(height);
+        }
+        // The small copy map cards draw while they are small on screen (#350).
+        let thumbnail = dui_app::thumbnail::name(name);
+        if self.exists(&thumbnail) {
+            card["thumbnail"] = json!(thumbnail);
+            self.names.insert(thumbnail);
+        }
+    }
+
+    /// Adds the HTML copy of a capture (docs/en/web-viewer.md#html-cards) with the fonts and
+    /// images it shares with others of the run, and describes it.
+    fn add_snapshot(&mut self, snapshot: &Value) -> Option<Value> {
+        let file = snapshot["file"].as_str()?;
+        if !is_safe_snapshot_name(file) || !self.exists(file) {
+            return None;
+        }
+        self.names.insert(file.to_owned());
+        self.names.extend(
+            snapshot["assets"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .filter(|name| crate::snapshot_assets::is_asset_name(name))
+                .map(str::to_owned),
+        );
+        Some(json!({
+            "file": file,
+            "fidelity": snapshot["fidelity"],
+            "omitted": snapshot["omitted"].as_array().map_or(0, Vec::len),
+        }))
+    }
+
+    /// Adds the source model and what it needs, when the run saved one.
+    fn add_model_files(&mut self, graph: &mut Map<String, Value>) {
+        if !self.exists("source-model.json") {
+            return;
+        }
+        self.add_model_file(graph, "sourceModel", "source-model.json");
+        if self.exists(crate::expanded_archive::ARCHIVE_FILE) {
+            self.add_model_file(
+                graph,
+                "expandedModel",
+                crate::expanded_archive::ARCHIVE_FILE,
+            );
+        }
+        // Fonts and other local media share the same flat, content-addressed
+        // manifest. No model tree is needed to discover these files.
+        for entry in fs::read_dir(self.root).into_iter().flatten().flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
+                self.names.insert(name);
+            }
+        }
+        if self.exists(crate::source_inputs::ARCHIVE_FILE) {
+            self.add_model_file(graph, "sourceInputs", crate::source_inputs::ARCHIVE_FILE);
+        }
+    }
+
+    fn add_model_file(&mut self, graph: &mut Map<String, Value>, field: &str, name: &str) {
+        graph.insert(field.into(), json!(name));
+        self.names.insert(name.to_owned());
+    }
+}
+
+/// Overview entries are the map cards; they get the snapshot of the capture with their image.
+fn complete_overview(graph: &mut Value, cells: &[Value], files: &mut ServedFiles<'_>) {
+    let snapshots: BTreeMap<&str, &Value> = cells
         .iter()
-        .filter_map(|c| Some((c["image"].as_str()?.to_owned(), c.get("snapshot")?.clone())))
+        .filter_map(|c| Some((c["image"].as_str()?, c.get("snapshot")?)))
         .collect();
-    if let Some(overview) = graph["overview"].as_array_mut() {
-        for item in overview {
-            if let Some(snapshot) = item["image"].as_str().and_then(|img| snapshots.get(img)) {
-                item["snapshot"] = snapshot.clone();
-            }
-            if let Some(img) = item["image"].as_str().map(str::to_owned)
-                && is_safe_png_name(&img)
-            {
-                images.insert(img.clone());
-                if let Some((iw, ih)) = png_dims(&img) {
-                    item["imageWidth"] = json!(iw);
-                    item["imageHeight"] = json!(ih);
-                }
-                let thumbnail = dui_app::thumbnail::name(&img);
-                if root.join(&thumbnail).is_file() {
-                    images.insert(thumbnail.clone());
-                    item["thumbnail"] = json!(thumbnail);
-                }
-            }
+    for card in graph["overview"].as_array_mut().into_iter().flatten() {
+        let Some(image) = card["image"].as_str().map(str::to_owned) else {
+            continue;
+        };
+        if let Some(snapshot) = snapshots.get(image.as_str()) {
+            card["snapshot"] = (*snapshot).clone();
         }
+        files.add_image(&image, card);
     }
-    if let Some(obj) = graph.as_object_mut() {
-        obj.insert("cells".into(), Value::Array(cells));
-        if root.join("source-model.json").is_file() {
-            obj.insert("sourceModel".into(), json!("source-model.json"));
-            images.insert("source-model.json".into());
-            if root.join(crate::expanded_archive::ARCHIVE_FILE).is_file() {
-                obj.insert(
-                    "expandedModel".into(),
-                    json!(crate::expanded_archive::ARCHIVE_FILE),
-                );
-                images.insert(crate::expanded_archive::ARCHIVE_FILE.into());
-            }
-            // Fonts and other local media share the same flat, content-addressed
-            // manifest. No model tree is needed to discover these files.
-            for entry in fs::read_dir(root).into_iter().flatten().flatten() {
-                let name = entry.file_name().to_string_lossy().into_owned();
-                if crate::snapshot_assets::is_asset_name(&name) && entry.path().is_file() {
-                    images.insert(name);
-                }
-            }
-            if root.join(crate::source_inputs::ARCHIVE_FILE).is_file() {
-                obj.insert(
-                    "sourceInputs".into(),
-                    json!(crate::source_inputs::ARCHIVE_FILE),
-                );
-                images.insert(crate::source_inputs::ARCHIVE_FILE.into());
-            }
-        }
-    }
-    let body = if graph["nodes"].as_array().is_some_and(|nodes| {
-        nodes
-            .iter()
-            .any(|n| n["sourcePreview"]["status"] == "ready")
-    }) {
-        ArchiveGraph::SourcePreviews(graph)
-    } else {
-        ArchiveGraph::Static(serde_json::to_vec(&graph).map_err(|e| e.to_string())?)
-    };
-    Ok(OpenedArchive {
-        graph: body,
-        images,
-        render_trees,
-        split_trees,
-    })
 }
 
 fn is_safe_png_name(name: &str) -> bool {

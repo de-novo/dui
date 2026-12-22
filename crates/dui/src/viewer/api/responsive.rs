@@ -1,26 +1,36 @@
-//! Only the Vite project in which the local viewer was started may be mounted.
-use super::{json_file::read_optional_json, run_list::list_archives, state::ViewerState};
-use crate::{Reply, failure, live};
-use serde_json::{Value, json};
-use std::{
-    path::Path,
-    sync::{Arc, Mutex},
-};
+//! `/api/responsive`: drives live screens of the Vite project in which the viewer was started.
 
-pub(super) fn available(state: &ViewerState, project: Option<&Path>, root: &Path) -> bool {
-    let Some(project) = project.and_then(|p| p.canonicalize().ok()) else {
-        return false;
-    };
-    if Some(&project) != state.live_project.as_ref() {
-        return false;
+use crate::{
+    Reply, failure, live,
+    viewer::{
+        http::{Request, Response},
+        json_file::read_optional_json,
+        run_list::list_archives,
+        state::SharedState,
+    },
+};
+use serde_json::{Value, json};
+
+/// Accepts commands only from the viewer's own page on this computer.
+pub(super) fn answer(request: &Request, state: &SharedState) -> Result<Response, Response> {
+    let host = request.header("host").unwrap_or_default();
+    let loopback = request.local_addr.is_some_and(|addr| {
+        host == addr.to_string() || host == format!("localhost:{}", addr.port())
+    });
+    if request.method != "POST"
+        || !loopback
+        || request.header("origin") != Some(&format!("http://{host}"))
+        || request.header("content-type") != Some("application/json")
+    {
+        return Err(Response::json(403, &json!({"reason": "forbidden-origin"})));
     }
-    let manifest = read_optional_json(&root.join("manifest.json")).unwrap_or_default();
-    let app = project.join(manifest["appRoot"].as_str().unwrap_or("."));
-    matches!(manifest["host"].as_str(), None | Some("vite"))
-        && app.join("node_modules/vite/package.json").is_file()
+    let reply = serde_json::from_slice(&request.body)
+        .map_err(|_| failure(2, "invalid-json"))
+        .and_then(|body| command(state, &body));
+    Ok(Response::from_reply(reply))
 }
 
-pub(super) fn command(state: &Arc<Mutex<ViewerState>>, body: &Value) -> Reply {
+fn command(state: &SharedState, body: &Value) -> Reply {
     let lock = || state.lock().map_err(|_| failure(3, "viewer-unavailable"));
     let op = body["op"].as_str().unwrap_or_default();
     if op == "open" {

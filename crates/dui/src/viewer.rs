@@ -5,13 +5,13 @@
 //! viewer asks for, and `sessions` keeps one `hot_reload` watcher per run, which owns `execution`.
 //! `assets` holds the viewer's own files and `snapshots` the rules for serving saved HTML.
 
+mod api;
 mod assets;
 mod execution;
 mod hot_reload;
 mod http;
 mod json_file;
 mod opened_archive;
-mod responsive;
 mod run_list;
 mod server;
 mod sessions;

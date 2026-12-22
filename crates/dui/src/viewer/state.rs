@@ -1,13 +1,19 @@
 //! Owns what the server remembers between requests.
 
-use super::{opened_archive::OpenedArchive, sessions::HotSessions};
+use super::{http::Response, opened_archive::OpenedArchive, sessions::HotSessions};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     path::PathBuf,
-    sync::Arc,
+    sync::{Arc, Mutex, MutexGuard},
 };
+
+pub(super) type SharedState = Arc<Mutex<ViewerState>>;
+
+pub(super) fn lock(state: &SharedState) -> Result<MutexGuard<'_, ViewerState>, Response> {
+    state.lock().map_err(|_| Response::state_unavailable())
+}
 
 pub(super) struct ViewerState {
     pub(super) responsive_sessions: BTreeSet<String>,
