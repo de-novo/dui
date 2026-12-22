@@ -43,12 +43,86 @@ impl<'a> FontSession<'a> {
         self.runtime_fonts = fonts;
     }
 
+    /// The decoded face and whether an earlier pass had already decoded it.
     pub(super) fn load(
         &mut self,
         face: &sm::FontFace,
         records: &[&sm::RemoteResource],
     ) -> Option<(Loaded, bool)> {
-        let (asset, bytes, sha256, external) = match face.sources.as_slice() {
+        let source = ArchivedSource::of(face, records)?;
+        let bytes = self.verified_bytes(&source)?;
+        let (data, hit) = self.decode(source.sha256, bytes)?;
+        let loaded = Loaded {
+            data,
+            plans: Plans::new(),
+            digest: source.sha256.to_owned(),
+        };
+        Some((loaded, hit))
+    }
+
+    fn verified_bytes(&self, source: &ArchivedSource<'_>) -> Option<Vec<u8>> {
+        let ArchivedSource {
+            asset,
+            bytes,
+            sha256,
+            external,
+        } = *source;
+        // Live execution carries exact bytes for fonts constructed through the runtime
+        // Font Loading API. Verify those bytes by the same asset policy before use; stale
+        // or malformed evidence falls back only to an already verified archive/cache copy.
+        let runtime = self
+            .runtime_fonts
+            .get(sha256)
+            .filter(|data| font_blob_matches(asset, bytes, data));
+        // Live execution has not materialized its output yet. A standalone
+        // archive must be self-contained and cannot consult a user's cache.
+        let data = match (runtime, external, self.execution_cache.as_deref()) {
+            (Some(data), _, _) => data.clone(),
+            (None, true, Some(root)) => recorded_font(root, asset, bytes)?,
+            _ => read_font_asset(self.path, asset)?,
+        };
+        (data.len() as u64 == bytes).then_some(data)
+    }
+
+    /// Verification precedes every cache lookup. Drop inactive faces under
+    /// pressure so a previous screen cannot consume the current pass budget.
+    fn decode(&mut self, sha256: &str, data: Vec<u8>) -> Option<(Arc<FontData>, bool)> {
+        if let Some(font) = self.decoded.get(sha256) {
+            return Some((Arc::clone(font), true));
+        }
+        let font = if data.starts_with(b"wOF2") {
+            FontData::Woff2(Tables::parse(&data)?)
+        } else {
+            FontData::Sfnt(data)
+        };
+        let fits = |cache: &BTreeMap<String, Arc<FontData>>| {
+            cache.len() < MAX_FACES
+                && cache.values().map(|item| item.size()).sum::<usize>() + font.size()
+                    <= MAX_DECODED
+        };
+        if !fits(&self.decoded) {
+            self.decoded.retain(|_, item| Arc::strong_count(item) > 1);
+            if !fits(&self.decoded) {
+                return None;
+            }
+        }
+        let font = Arc::new(font);
+        self.decoded.insert(sha256.to_owned(), Arc::clone(&font));
+        Some((font, false))
+    }
+}
+
+/// The single archived file a face is loaded from, consistent with its recorded response.
+struct ArchivedSource<'a> {
+    asset: &'a str,
+    bytes: u64,
+    sha256: &'a str,
+    external: bool,
+}
+
+impl<'a> ArchivedSource<'a> {
+    fn of(face: &'a sm::FontFace, records: &[&sm::RemoteResource]) -> Option<Self> {
+        let source = match face.sources.as_slice() {
             [
                 sm::FontSource::Asset {
                     asset,
@@ -56,7 +130,12 @@ impl<'a> FontSession<'a> {
                     sha256,
                     ..
                 },
-            ] => (asset, bytes, sha256, false),
+            ] => Self {
+                asset,
+                bytes: *bytes,
+                sha256,
+                external: false,
+            },
             [
                 sm::FontSource::External {
                     url,
@@ -87,63 +166,16 @@ impl<'a> FontSession<'a> {
                 {
                     return None;
                 }
-                (asset, bytes, sha256, true)
+                Self {
+                    asset,
+                    bytes: *bytes,
+                    sha256,
+                    external: true,
+                }
             }
             _ => return None,
         };
-        if asset.strip_prefix("asset-")?.split_once('.')?.0 != sha256 {
-            return None;
-        }
-        // Live execution carries exact bytes for fonts constructed through the runtime
-        // Font Loading API. Verify those bytes by the same asset policy before use; stale
-        // or malformed evidence falls back only to an already verified archive/cache copy.
-        let runtime = self
-            .runtime_fonts
-            .get(sha256)
-            .filter(|data| font_blob_matches(asset, *bytes, data));
-        // Live execution has not materialized its output yet. A standalone
-        // archive must be self-contained and cannot consult a user's cache.
-        let data = match (runtime, external, self.execution_cache.as_deref()) {
-            (Some(data), _, _) => data.clone(),
-            (None, true, Some(root)) => recorded_font(root, asset, *bytes)?,
-            _ => read_font_asset(self.path, asset)?,
-        };
-        if data.len() as u64 != *bytes {
-            return None;
-        }
-        // Verification precedes every cache lookup. Drop inactive faces under
-        // pressure so a previous screen cannot consume the current pass budget.
-        let (data, hit) = if let Some(font) = self.decoded.get(sha256) {
-            (Arc::clone(font), true)
-        } else {
-            let font = if data.starts_with(b"wOF2") {
-                FontData::Woff2(Tables::parse(&data)?)
-            } else {
-                FontData::Sfnt(data)
-            };
-            let fits = |cache: &BTreeMap<String, Arc<FontData>>| {
-                cache.len() < MAX_FACES
-                    && cache.values().map(|item| item.size()).sum::<usize>() + font.size()
-                        <= MAX_DECODED
-            };
-            if !fits(&self.decoded) {
-                self.decoded.retain(|_, item| Arc::strong_count(item) > 1);
-                if !fits(&self.decoded) {
-                    return None;
-                }
-            }
-            let font = Arc::new(font);
-            self.decoded.insert(sha256.clone(), Arc::clone(&font));
-            (font, false)
-        };
-        Some((
-            Loaded {
-                data,
-                plans: Plans::new(),
-                digest: sha256.clone(),
-            },
-            hit,
-        ))
+        (source.asset.strip_prefix("asset-")?.split_once('.')?.0 == source.sha256).then_some(source)
     }
 }
 

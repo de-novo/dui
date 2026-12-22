@@ -1,9 +1,10 @@
 //! Decoded font tables of one archived face: shaping instance, advances and vertical metrics.
 
+use super::face_choice::Reason;
 use dui_built_css::woff2::Tables;
 use dui_core::source_model as sm;
 use dui_layout::TextFont;
-use rustybuzz::ttf_parser::{Face, PlatformId, RawFaceTables, Tag};
+use rustybuzz::ttf_parser::{Face, PlatformId, RawFaceTables, Tag, cmap::Format};
 use std::collections::BTreeMap;
 
 pub(super) type Plans = BTreeMap<(u16, rustybuzz::Script, String), rustybuzz::ShapePlan>;
@@ -153,6 +154,65 @@ fn first_family_name_is_platform_adjusted(face: &Face<'_>, system_backend: bool)
     false
 }
 
+/// Conventional faces on macOS use the horizontal header directly. Values are font units.
+fn horizontal_header_metrics(face: &Face<'_>) -> VerticalMetrics {
+    let hhea = face.tables().hhea;
+    VerticalMetrics {
+        ascent: f64::from(hhea.ascender),
+        descent: -f64::from(hhea.descender),
+        line_gap: f64::from(hhea.line_gap),
+    }
+}
+
+/// Color, CFF2, and avar2 web faces use the platform-independent metric source order: the
+/// typographic values when the font asks for them or has no others, then the Windows values.
+fn web_font_metrics(face: &Face<'_>) -> VerticalMetrics {
+    let tables = face.tables();
+    let hhea = (
+        f64::from(tables.hhea.ascender),
+        f64::from(tables.hhea.descender),
+        f64::from(tables.hhea.line_gap),
+    );
+    let os2 = tables.os2;
+    let typo = os2.map(|os2| {
+        (
+            f64::from(os2.typographic_ascender()),
+            f64::from(os2.typographic_descender()),
+            f64::from(os2.typographic_line_gap()),
+        )
+    });
+    let is_empty = |(ascent, descent, _): (f64, f64, f64)| ascent == 0.0 && descent == 0.0;
+    let (mut ascent, mut descent, mut line_gap) = match (os2, typo) {
+        (Some(os2), Some(typo)) if os2.use_typographic_metrics() => typo,
+        (Some(_), Some(typo)) if is_empty(hhea) && !is_empty(typo) => typo,
+        (Some(os2), _) if is_empty(hhea) => (
+            f64::from(os2.windows_ascender()),
+            f64::from(os2.windows_descender()),
+            0.0,
+        ),
+        _ => hhea,
+    };
+    let coordinates = face.variation_coordinates();
+    if !coordinates.is_empty()
+        && let Some(mvar) = tables.mvar
+    {
+        for (tag, value) in [
+            (b"hasc", &mut ascent),
+            (b"hdsc", &mut descent),
+            (b"hlgp", &mut line_gap),
+        ] {
+            if let Some(delta) = mvar.metric_offset(Tag::from_bytes(tag), coordinates) {
+                *value += f64::from(delta);
+            }
+        }
+    }
+    VerticalMetrics {
+        ascent: ascent.abs(),
+        descent: descent.abs(),
+        line_gap,
+    }
+}
+
 impl FontData {
     pub(super) fn size(&self) -> usize {
         match self {
@@ -184,6 +244,23 @@ impl FontData {
             })
             .ok(),
         }
+    }
+
+    /// Whether the face has a glyph for `ch`, read only from a cmap whose coverage is decided by
+    /// the character alone.
+    pub(super) fn maps_character(&self, ch: char) -> Result<bool, Reason> {
+        let face = self.face().ok_or("invalid-face")?;
+        let cmap = face.tables().cmap.ok_or("unverified-cmap")?;
+        if !cmap.subtables.into_iter().any(|t| {
+            t.is_unicode()
+                && !matches!(
+                    t.format,
+                    Format::MixedCoverage | Format::UnicodeVariationSequences(_)
+                )
+        }) {
+            return Err("unverified-cmap");
+        }
+        Ok(face.glyph_index(ch).is_some_and(|id| id.0 != 0))
     }
 
     fn raw_table(&self, wanted: &[u8; 4]) -> Option<&[u8]> {
@@ -308,7 +385,7 @@ impl FontData {
         weight: u16,
         variable: bool,
         axes: &[sm::FontVariationAxis],
-    ) -> Result<VerticalMetrics, &'static str> {
+    ) -> Result<VerticalMetrics, Reason> {
         let face = self
             .face_for_shaping(weight, variable, axes)
             .ok_or("unsupported-vertical-metrics")?;
@@ -337,74 +414,15 @@ impl FontData {
             return Err("variable-vertical-metrics");
         }
 
-        let hhea = face.tables().hhea;
-        let (mut ascent, mut descent, mut line_gap) = if non_system_backend {
-            // Color, CFF2, and avar2 web faces use the platform-independent
-            // metric source order; conventional faces on macOS use the
-            // horizontal header directly.
-            let os2 = face.tables().os2;
-            let hhea_values = (
-                f64::from(hhea.ascender),
-                f64::from(hhea.descender),
-                f64::from(hhea.line_gap),
-            );
-            let typo_values = os2.map(|os2| {
-                (
-                    f64::from(os2.typographic_ascender()),
-                    f64::from(os2.typographic_descender()),
-                    f64::from(os2.typographic_line_gap()),
-                )
-            });
-            let use_typo_metrics = os2.is_some_and(|os2| os2.use_typographic_metrics());
-            let mut values = if use_typo_metrics {
-                typo_values.unwrap_or(hhea_values)
-            } else {
-                hhea_values
-            };
-            if !use_typo_metrics && values.0 == 0.0 && values.1 == 0.0 {
-                values = match typo_values {
-                    Some(typo) if typo.0 != 0.0 || typo.1 != 0.0 => typo,
-                    _ => os2.map_or(values, |os2| {
-                        (
-                            f64::from(os2.windows_ascender()),
-                            f64::from(os2.windows_descender()),
-                            0.0,
-                        )
-                    }),
-                };
-            }
-            values
+        let metrics = if non_system_backend {
+            web_font_metrics(&face)
         } else {
-            (
-                f64::from(hhea.ascender),
-                f64::from(hhea.descender),
-                f64::from(hhea.line_gap),
-            )
+            horizontal_header_metrics(&face)
         };
-        if non_system_backend
-            && !face.variation_coordinates().is_empty()
-            && let Some(mvar) = face.tables().mvar
-        {
-            for (tag, value) in [
-                (b"hasc", &mut ascent),
-                (b"hdsc", &mut descent),
-                (b"hlgp", &mut line_gap),
-            ] {
-                if let Some(delta) =
-                    mvar.metric_offset(Tag::from_bytes(tag), face.variation_coordinates())
-                {
-                    *value += f64::from(delta);
-                }
-            }
-        }
-        if non_system_backend {
-            ascent = ascent.abs();
-            descent = -descent.abs();
-        }
         Ok(VerticalMetrics {
-            ascent: ascent / units,
-            descent: -descent / units,
-            line_gap: line_gap / units,
+            ascent: metrics.ascent / units,
+            descent: metrics.descent / units,
+            line_gap: metrics.line_gap / units,
         })
     }
 

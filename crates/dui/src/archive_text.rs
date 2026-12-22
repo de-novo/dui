@@ -5,13 +5,15 @@ mod face_choice;
 mod font_data;
 mod line_metrics;
 mod session;
+#[cfg(test)]
+mod test_support;
 
 use dui_core::source_model as sm;
 use dui_layout::{
     DeterministicTextMeasurer, FontMetrics, TextMeasure, TextMeasurer, TextStyle,
     measure_with_advances_and_normal_metrics,
 };
-use face_choice::{Candidate, Choice, Reason, unicode_range, weights};
+use face_choice::{Candidate, Choice, Reason, is_generic_family, unique_face, unquoted_family};
 use font_data::{Shaping, VerticalMetrics};
 use line_metrics::{
     FirstAvailableVertical, NormalLineHeight, PreparedLineMetrics, ScaledVerticalMetrics,
@@ -67,18 +69,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
             families
                 .entry(face.family.to_ascii_lowercase())
                 .or_default()
-                .push(Candidate {
-                    index,
-                    face,
-                    ranges: face
-                        .unicode_range
-                        .as_deref()
-                        .unwrap_or("U+0-10FFFF")
-                        .split(',')
-                        .map(unicode_range)
-                        .collect(),
-                    weight: weights(face.weight.as_deref().unwrap_or("normal")),
-                });
+                .push(Candidate::new(index, face));
         }
         // Font provenance is recorded where its consumer produced it: the static document
         // style for build-stage intake, the executed document for runtime fetches. One cache
@@ -184,74 +175,16 @@ impl<'a, 's> ArchiveText<'a, 's> {
         let families = dui_css::value::font_family_parts(family).ok_or("unsupported-family")?;
         let mut reason = "unavailable-family";
         for (position, name) in families.iter().enumerate() {
-            if matches!(
-                name.to_ascii_lowercase().as_str(),
-                "sans-serif"
-                    | "serif"
-                    | "monospace"
-                    | "system-ui"
-                    | "cursive"
-                    | "fantasy"
-                    | "math"
-                    | "emoji"
-                    | "fangsong"
-                    | "ui-sans-serif"
-                    | "ui-serif"
-                    | "ui-monospace"
-                    | "ui-rounded"
-            ) {
+            if is_generic_family(name) {
                 return Err(reason);
             }
-            let name = if name.starts_with(['"', '\'']) {
-                &name[1..name.len() - 1]
-            } else {
-                name.as_str()
-            };
             // An absent family may be installed outside this archive. Its absence
             // cannot prove a missing glyph or authorize a later family.
             let candidates = self
                 .families
-                .get(&name.to_ascii_lowercase())
+                .get(&unquoted_family(name).to_ascii_lowercase())
                 .ok_or(reason)?;
-            let mut selected = None;
-            let mut matching_style = false;
-            let mut proven_style = false;
-            for candidate in candidates {
-                let face = candidate.face;
-                let (low, high) = candidate.weight.ok_or("unsupported-weight")?;
-                if !(low..=high).contains(&weight) || face.style.as_deref() == Some("italic") {
-                    continue;
-                }
-                matching_style = true;
-                let applies = face
-                    .screen_evidence
-                    .as_ref()
-                    .is_some_and(|e| e.status == sm::FontFaceScreenApplicability::Applies);
-                let supported = matches!(face.stretch.as_deref(), None | Some("normal" | "100%"))
-                    && matches!(face.style.as_deref(), None | Some("normal"));
-                proven_style |= applies && supported;
-                let ranges = candidate.ranges.as_ref().ok_or("invalid-unicode-range")?;
-                if !ranges.iter().any(|&(a, b)| (a..=b).contains(&(ch as u32))) {
-                    continue;
-                }
-                if selected.is_some() {
-                    return Err("ambiguous-face");
-                }
-                if !applies {
-                    return Err("unverified-face");
-                }
-                if !supported {
-                    return Err("unsupported-style");
-                }
-                selected = Some((candidate, low != high));
-            }
-            if !matching_style {
-                return Err("unsupported-style");
-            }
-            let Some((candidate, variable)) = selected else {
-                if !proven_style {
-                    return Err("unverified-face");
-                }
+            let Some((candidate, variable)) = unique_face(candidates, weight, ch)? else {
                 reason = "unicode-excluded";
                 continue;
             };
@@ -270,19 +203,7 @@ impl<'a, 's> ArchiveText<'a, 's> {
                 })
                 .as_ref()
                 .ok_or("unavailable-asset")?;
-            let face = loaded.data.face().ok_or("invalid-face")?;
-            let cmap = face.tables().cmap.ok_or("unverified-cmap")?;
-            use rustybuzz::ttf_parser::cmap::Format;
-            if !cmap.subtables.into_iter().any(|t| {
-                t.is_unicode()
-                    && !matches!(
-                        t.format,
-                        Format::MixedCoverage | Format::UnicodeVariationSequences(_)
-                    )
-            }) {
-                return Err("unverified-cmap");
-            }
-            if require_glyph && face.glyph_index(ch).is_none_or(|id| id.0 == 0) {
+            if !loaded.data.maps_character(ch)? && require_glyph {
                 reason = "missing-glyph";
                 continue;
             }
@@ -700,172 +621,21 @@ impl TextMeasurer for ArchiveText<'_, '_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ArchiveText, MAX_RUN_BYTES};
+    use super::{
+        ArchiveText, MAX_RUN_BYTES,
+        test_support::{
+            ascii_cmap, fixture, fixture_with_data, font, os2_table, sfnt, sfnt_with_metrics,
+            sfnt_with_metrics_and_family, sfnt_with_tables,
+        },
+    };
     use crate::archive_text::session::FontSession;
     use dui_core::source_model as sm;
     use dui_layout::{TextMeasurer, TextStyle};
-    use serde_json::json;
+    use serde_json::{Value, json};
     use sha2::{Digest, Sha256};
     use std::path::Path;
 
-    fn ascii_cmap() -> Vec<u8> {
-        let mut cmap = vec![0, 0, 0, 1, 0, 3, 0, 1, 0, 0, 0, 12, 0, 0, 1, 6, 0, 0];
-        cmap.extend((0..256).map(|v| u8::from((32..127).contains(&v))));
-        cmap
-    }
-
-    // Two glyphs, 1000 units per em, printable ASCII mapped to a 300-unit glyph.
-    fn font() -> Vec<u8> {
-        sfnt(ascii_cmap(), 300)
-    }
-
-    fn sfnt(cmap: Vec<u8>, advance: u16) -> Vec<u8> {
-        sfnt_with_metrics(cmap, advance, 905, -212, 33)
-    }
-
-    fn name_table(family: &str) -> Vec<u8> {
-        let encoded = family
-            .encode_utf16()
-            .flat_map(u16::to_be_bytes)
-            .collect::<Vec<_>>();
-        let mut table = vec![0, 0, 0, 1, 0, 18];
-        table.extend([0, 3, 0, 1, 4, 9, 0, 1]);
-        table.extend((encoded.len() as u16).to_be_bytes());
-        table.extend([0, 0]);
-        table.extend(encoded);
-        table
-    }
-
-    fn sfnt_with_metrics(
-        cmap: Vec<u8>,
-        advance: u16,
-        ascender: i16,
-        descender: i16,
-        line_gap: i16,
-    ) -> Vec<u8> {
-        sfnt_with_metrics_and_family(cmap, advance, ascender, descender, line_gap, "Example")
-    }
-
-    fn sfnt_with_metrics_and_family(
-        cmap: Vec<u8>,
-        advance: u16,
-        ascender: i16,
-        descender: i16,
-        line_gap: i16,
-        family: &str,
-    ) -> Vec<u8> {
-        sfnt_with_tables(cmap, advance, ascender, descender, line_gap, family, &[])
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn sfnt_with_tables(
-        cmap: Vec<u8>,
-        advance: u16,
-        ascender: i16,
-        descender: i16,
-        line_gap: i16,
-        family: &str,
-        extra_tables: &[(&'static [u8; 4], Vec<u8>)],
-    ) -> Vec<u8> {
-        let [high, low] = advance.to_be_bytes();
-        let mut head = vec![0; 54];
-        head[18..20].copy_from_slice(&1000u16.to_be_bytes());
-        let mut hhea = vec![0; 36];
-        hhea[4..6].copy_from_slice(&ascender.to_be_bytes());
-        hhea[6..8].copy_from_slice(&descender.to_be_bytes());
-        hhea[8..10].copy_from_slice(&line_gap.to_be_bytes());
-        hhea[35] = 2;
-        let mut tables = vec![
-            (b"cmap", cmap),
-            (b"head", head),
-            (b"hhea", hhea),
-            (b"hmtx", vec![0, 0, 0, 0, high, low, 0, 0]),
-            (b"maxp", vec![0, 0, 80, 0, 0, 2]),
-            (b"name", name_table(family)),
-        ];
-        tables.extend(
-            extra_tables
-                .iter()
-                .map(|(tag, table)| (*tag, table.clone())),
-        );
-        let mut data = vec![0; 12 + 16 * tables.len()];
-        data[1] = 1;
-        data[5] = tables.len() as u8;
-        for (i, (tag, table)) in tables.into_iter().enumerate() {
-            let start = 12 + 16 * i;
-            let offset = data.len() as u32;
-            data[start..start + 4].copy_from_slice(tag);
-            data[start + 8..start + 12].copy_from_slice(&offset.to_be_bytes());
-            data[start + 12..start + 16].copy_from_slice(&(table.len() as u32).to_be_bytes());
-            data.extend(table);
-        }
-        data
-    }
-
-    fn os2_table(use_typo_metrics: bool, typo: [i16; 3], win: [u16; 2]) -> Vec<u8> {
-        let mut table = vec![0; 96];
-        table[0..2].copy_from_slice(&4u16.to_be_bytes());
-        table[62..64].copy_from_slice(&(u16::from(use_typo_metrics) << 7).to_be_bytes());
-        for (offset, value) in [(68, typo[0]), (70, typo[1]), (72, typo[2])] {
-            table[offset..offset + 2].copy_from_slice(&value.to_be_bytes());
-        }
-        table[74..76].copy_from_slice(&win[0].to_be_bytes());
-        table[76..78].copy_from_slice(&win[1].to_be_bytes());
-        table
-    }
-
-    fn fixture_with_data(path: &Path, data: Vec<u8>) -> (serde_json::Value, TextStyle) {
-        let sha = format!("{:x}", Sha256::digest(&data));
-        let name = format!("asset-{sha}.ttf");
-        std::fs::write(path.join(&name), &data).expect("write fixture");
-        let model = json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
-        "documentStyle":{"fontFaces":[{
-            "id":"face","family":"Example","unicodeRange":"U+??",
-            "screenEvidence":{"status":"applies"},
-            "sources":[{"kind":"asset","path":"dist/font.ttf","asset":name,"sha256":sha,"bytes":data.len()}],
-            "origin":"syntax","location":{"file":"dist/app.css","line":1,"column":1,"start":0,"end":1}
-        }]}});
-        let style = TextStyle {
-            font: dui_layout::TextFont {
-                family: "'Example', sans-serif".into(),
-                size: 10.,
-                weight: 400.,
-                italic: false,
-                letter_spacing: 0.,
-                word_spacing: 0.0,
-                features: Vec::new(),
-                variation_axes: Vec::new(),
-                variant_numeric: None,
-            },
-            line_height: Some(12.),
-            white_space: "normal".into(),
-            overflow_wrap: "normal".into(),
-        };
-        (model, style)
-    }
-
-    fn fixture(path: &Path) -> (serde_json::Value, TextStyle) {
-        fixture_with_data(path, font())
-    }
-
-    /// The synthetic fixture fonts of issue #1583 are generated by
-    /// scripts/generate-font-shaping-fixtures.py and their Chrome widths are
-    /// committed in reference-chrome.json. Every case measures one run with the
-    /// resolved union feature and axis maps the expansion composition emits;
-    /// the archive measurement must agree with the browser within 0.5px.
-    #[test]
-    fn chrome_reference_font_shaping_widths_match() {
-        let dir = tempfile::tempdir().expect("dir");
-        let fixture_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/font-shaping");
-        let cases: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(fixture_dir.join("cases.json")).expect("cases"),
-        )
-        .expect("parse cases");
-        let reference: serde_json::Value = serde_json::from_str(
-            &std::fs::read_to_string(fixture_dir.join("reference-chrome.json")).expect("reference"),
-        )
-        .expect("parse reference");
-        let size = cases["fontSize"].as_f64().expect("fontSize");
+    fn archive_reference_fonts(cases: &Value, fixture_dir: &Path, archive: &Path) -> Value {
         let mut faces = Vec::new();
         for (key, font) in cases["fonts"].as_object().expect("fonts") {
             let family = font["family"].as_str().expect("family");
@@ -873,7 +643,7 @@ mod tests {
                 .expect("font file");
             let sha = format!("{:x}", Sha256::digest(&data));
             let name = format!("asset-{sha}.ttf");
-            std::fs::write(dir.path().join(&name), &data).expect("write asset");
+            std::fs::write(archive.join(&name), &data).expect("write asset");
             let mut entry = json!({
                 "id": format!("face-{key}"),
                 "family": family,
@@ -891,8 +661,77 @@ mod tests {
             }
             faces.push(entry);
         }
-        let model = json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
-            "documentStyle":{"fontFaces":faces}});
+        json!({"schemaVersion":1,"extractor":{"name":"test","version":"0"},"files":[],
+            "documentStyle":{"fontFaces":faces}})
+    }
+
+    fn reference_style(case: &Value, family: &str, size: f64) -> TextStyle {
+        let resolved = &case["resolved"];
+        let features = resolved["features"]
+            .as_object()
+            .expect("features")
+            .iter()
+            .map(|(tag, value)| sm::FontFeatureSetting {
+                tag: tag.clone(),
+                value: value.as_u64().expect("feature value") as u32,
+            })
+            .collect();
+        let explicit_axes = case.get("fontVariationSettings").is_some();
+        let variation_axes = resolved["axes"]
+            .as_object()
+            .expect("axes")
+            .iter()
+            .map(|(tag, value)| sm::FontVariationAxis {
+                tag: tag.clone(),
+                value: value.as_f64().expect("axis value"),
+                origin: if explicit_axes {
+                    sm::FontVariationAxisOrigin::Explicit
+                } else {
+                    sm::FontVariationAxisOrigin::FontMatching
+                },
+            })
+            .collect();
+        let weight = case
+            .get("styleWeight")
+            .and_then(|weight| weight.as_f64())
+            .unwrap_or(400.0);
+        TextStyle {
+            font: dui_layout::TextFont {
+                family: format!("'{family}', sans-serif"),
+                size,
+                weight,
+                italic: false,
+                letter_spacing: 0.,
+                word_spacing: 0.0,
+                features,
+                variation_axes,
+                variant_numeric: None,
+            },
+            line_height: Some(size * 1.2),
+            white_space: "normal".into(),
+            overflow_wrap: "normal".into(),
+        }
+    }
+
+    /// The synthetic fixture fonts of issue #1583 are generated by
+    /// scripts/generate-font-shaping-fixtures.py and their Chrome widths are
+    /// committed in reference-chrome.json. Every case measures one run with the
+    /// resolved union feature and axis maps the expansion composition emits;
+    /// the archive measurement must agree with the browser within 0.5px.
+    #[test]
+    fn chrome_reference_font_shaping_widths_match() {
+        let dir = tempfile::tempdir().expect("dir");
+        let fixture_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/font-shaping");
+        let cases: Value = serde_json::from_str(
+            &std::fs::read_to_string(fixture_dir.join("cases.json")).expect("cases"),
+        )
+        .expect("parse cases");
+        let reference: Value = serde_json::from_str(
+            &std::fs::read_to_string(fixture_dir.join("reference-chrome.json")).expect("reference"),
+        )
+        .expect("parse reference");
+        let size = cases["fontSize"].as_f64().expect("fontSize");
+        let model = archive_reference_fonts(&cases, &fixture_dir, dir.path());
         let model: sm::SourceModel = serde_json::from_value(model).expect("model");
         let path = dir.path().join("model.json");
         let mut session = FontSession::new(&path);
@@ -902,51 +741,7 @@ mod tests {
             let id = case["id"].as_str().expect("id");
             let font_key = case["font"].as_str().expect("font");
             let family = cases["fonts"][font_key]["family"].as_str().expect("family");
-            let resolved = &case["resolved"];
-            let features = resolved["features"]
-                .as_object()
-                .expect("features")
-                .iter()
-                .map(|(tag, value)| sm::FontFeatureSetting {
-                    tag: tag.clone(),
-                    value: value.as_u64().expect("feature value") as u32,
-                })
-                .collect();
-            let explicit_axes = case.get("fontVariationSettings").is_some();
-            let variation_axes = resolved["axes"]
-                .as_object()
-                .expect("axes")
-                .iter()
-                .map(|(tag, value)| sm::FontVariationAxis {
-                    tag: tag.clone(),
-                    value: value.as_f64().expect("axis value"),
-                    origin: if explicit_axes {
-                        sm::FontVariationAxisOrigin::Explicit
-                    } else {
-                        sm::FontVariationAxisOrigin::FontMatching
-                    },
-                })
-                .collect();
-            let weight = case
-                .get("styleWeight")
-                .and_then(|weight| weight.as_f64())
-                .unwrap_or(400.0);
-            let style = TextStyle {
-                font: dui_layout::TextFont {
-                    family: format!("'{family}', sans-serif"),
-                    size,
-                    weight,
-                    italic: false,
-                    letter_spacing: 0.,
-                    word_spacing: 0.0,
-                    features,
-                    variation_axes,
-                    variant_numeric: None,
-                },
-                line_height: Some(size * 1.2),
-                white_space: "normal".into(),
-                overflow_wrap: "normal".into(),
-            };
+            let style = reference_style(case, family, size);
             let text = case["text"].as_str().expect("text");
             let before_estimated = m.estimated;
             let measured = m.measure(text, &style, None);
