@@ -2012,11 +2012,13 @@ fn paint_image_node(
         && let Some(corners) = circular_radii(radii)
     {
         window.with_content_mask(Some(ContentMask { bounds: area }), |window| {
+            let image = crate::color_filter::image(image);
             let _ = window.paint_image(area, draw, corners, image, 0, false);
         });
     } else {
         with_clip(window, area, radii, |window| {
-            let _ = window.paint_image(area, draw, Corners::default(), image.clone(), 0, false);
+            let image = crate::color_filter::image(image.clone());
+            let _ = window.paint_image(area, draw, Corners::default(), image, 0, false);
         });
     }
 }
@@ -2180,6 +2182,7 @@ impl SharedPainter<'_> {
             .iter()
             .filter_map(|values| crate::decoration::Lines::new(values, frame))
             .collect::<Vec<_>>();
+        crate::glyph_paint::paint_backgrounds(&line, origin, self.env, window, cx);
         self.shadows(
             owner,
             color,
@@ -2194,6 +2197,20 @@ impl SharedPainter<'_> {
             lines.paint(origin, false, &paint, window);
         }
         let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
+        if let Some(crate::RValue::Length(crate::LengthValue::Px(width))) =
+            owner.get("textStrokeWidth")
+        {
+            let stroke = color_value(owner, "textStrokeColor").unwrap_or(color);
+            let alpha = (f32::from(stroke as u8) * opacity.clamp(0., 1.)).round() as u32;
+            crate::glyph_paint::paint_stroke(
+                &line,
+                origin,
+                width * self.scale,
+                (stroke & 0xffffff00) | alpha,
+                window,
+                cx,
+            );
+        }
         for lines in &lines {
             lines.paint(origin, true, &paint, window);
         }
@@ -2644,6 +2661,21 @@ fn corner_inset(radius: EllipticalRadius, distance: f32) -> f32 {
     radius.horizontal * (1. - (1. - t * t).sqrt())
 }
 
+/// The device columns `[start, end)` of one device row that `with_clip` shows for `area`
+/// rounded by `radii`. CPU painters use it to cut the same pixels.
+pub(super) fn clip_row(area: Rect, radii: EllipticalRadii, row: i32, scale: f32) -> (i32, i32) {
+    let snap = |p: Pixels| (f32::from(p) * scale).round() as i32;
+    let y = px((row as f32 + 0.5) / scale);
+    if y < area.top() || y >= area.bottom() {
+        return (0, 0);
+    }
+    let top = f32::from(y - area.top());
+    let bottom = f32::from(area.bottom() - y);
+    let left = corner_inset(radii.top_left, top).max(corner_inset(radii.bottom_left, bottom));
+    let right = corner_inset(radii.top_right, top).max(corner_inset(radii.bottom_right, bottom));
+    (snap(area.left() + px(left)), snap(area.right() - px(right)))
+}
+
 // ContentMask is rectangular. Intersect first, then coalesce identical rows of
 // the rounded padding box into disjoint device-pixel bands. Nested clips only
 // visit rows still visible through the ancestor's mask.
@@ -2735,6 +2767,27 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
+        // A colour filter that never clamps is exact per painted colour; see `color_filter`.
+        match self
+            .context
+            .styles
+            .get(&node.id)
+            .and_then(|values| crate::effects::matrix(values, self.env))
+        {
+            Some(matrix) => crate::color_filter::with(matrix, || {
+                self.paint_unfiltered_box(node, parent_opacity, window, cx)
+            }),
+            None => self.paint_unfiltered_box(node, parent_opacity, window, cx),
+        }
+    }
+
+    fn paint_unfiltered_box(
+        &self,
+        node: &BoxNode,
+        parent_opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
         // A zero-sized wrapper may have sized descendants outside its box.
         // Keep traversal under the normal opacity and overflow clips.
         if empty_paint_leaf(node) {
@@ -2798,7 +2851,15 @@ impl<'a> SharedPainter<'a> {
                 paint_control_chrome(node, entry, opacity, window);
             }
         } else if node.kind != "text" {
-            paint_fill(node, values, self.env, opacity, window);
+            let content = !node.children.is_empty()
+                || !node.text_lines.is_empty()
+                || !node.inline_ellipses.is_empty()
+                || matches!(tag, "svg" | "img");
+            if !crate::effects::paint_background(
+                node, values, self.env, opacity, self.scale, content, window,
+            ) {
+                paint_fill(node, values, self.env, opacity, window);
+            }
         }
         if element && !native {
             paint_border(node, values, opacity, window);
@@ -2821,6 +2882,7 @@ impl<'a> SharedPainter<'a> {
                 .unwrap_or(0.) as i64
         });
         let skipped = keyword(values, "contentVisibility") == Some("hidden");
+        let _text_clip = crate::glyph_paint::enter(rect, values, opacity);
         let mut contents = |window: &mut Window| {
             if skipped {
                 return;
@@ -2904,6 +2966,7 @@ pub fn render_shared_tree(
     let canvas = gpui::canvas(
         move |_, _, _| (),
         move |bounds, _, window, cx| {
+            crate::raster::release(window);
             window.paint_quad(fill(bounds, hsla(background)));
             let painter = SharedPainter {
                 scale: 1.0,

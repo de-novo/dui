@@ -23,9 +23,15 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod blend;
+mod color_filter;
 mod decoration;
+mod effect_group;
+mod effects;
 mod fill_layers;
+mod glyph_paint;
 mod gradient;
+mod raster;
 mod shared;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
@@ -210,7 +216,8 @@ fn parse_color(text: &str) -> Option<u32> {
 }
 
 fn hsla(color: u32) -> Hsla {
-    rgba(color).into()
+    // Inside a filtered subtree every colour goes through the filter; see `color_filter`.
+    rgba(color_filter::apply_u32(color)).into()
 }
 
 fn eval_expr(expr: &Value) -> Option<Value> {
@@ -466,6 +473,8 @@ fn resolve_style_value(
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
+        // A filter list is a structured value like fill layers; `effects` reads it.
+        "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value
@@ -4422,6 +4431,21 @@ fn collect_report_node(
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         let in_svg = in_svg || node["tag"] == "svg";
         for item in unrenderable {
+            // Group effects the shared painter draws itself, or explains why it cannot.
+            match shared
+                .then(|| effects::support(node, &computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)
                 && !computed.declared.contains(item.property.as_str());
@@ -6284,6 +6308,64 @@ mod tests {
     }
 
     #[test]
+    fn group_effects_report_what_the_shared_painter_draws() {
+        let reasons = |style: Value, children: bool| {
+            let mut model = proven_model(style);
+            if !children {
+                model["components"][0]["root"]["children"] = json!([]);
+            }
+            analyze_model(&model, &env())
+                .unrenderable
+                .into_iter()
+                .map(|item| (item.property, item.reason))
+                .collect::<Vec<_>>()
+        };
+        let blur = json!({"kind":"filters","operations":[{"kind":"blur","radius":{"value":2,"unit":"px"}}]});
+        let grey = json!({"kind":"filters","operations":[{"kind":"grayscale","amount":1}]});
+        let mask =
+            json!({"kind":"fillLayers","layers":[{"paint":{"kind":"solid","color":"#000000ff"}}]});
+        // A box whose only paint is its background is drawn whole on the CPU.
+        assert!(
+            reasons(
+                json!([
+                    decl("filter", blur.clone()),
+                    decl("maskLayers", mask.clone())
+                ]),
+                false
+            )
+            .is_empty()
+        );
+        // Exact colour filters need no group.
+        assert!(reasons(json!([decl("filter", grey)]), true).is_empty());
+        let with_text = reasons(
+            json!([decl("filter", blur), decl("maskLayers", mask)]),
+            true,
+        );
+        assert_eq!(with_text.len(), 2, "{with_text:?}");
+        assert!(
+            with_text
+                .iter()
+                .all(|(_, reason)| reason.contains("offscreen group"))
+        );
+        assert!(
+            reasons(
+                json!([
+                    decl("backgroundClip", keyword_value("text")),
+                    decl(
+                        "textStrokeWidth",
+                        json!({"kind":"length","value":1,"unit":"px"})
+                    ),
+                    decl("isolation", keyword_value("isolate"))
+                ]),
+                true
+            )
+            .is_empty()
+        );
+        let blended = reasons(json!([decl("blendMode", keyword_value("multiply"))]), true);
+        assert!(blended[0].1.contains("backdrop"), "{blended:?}");
+    }
+
+    #[test]
     fn non_default_unsupported_values_stay_unrenderable() {
         let cases = [
             (
@@ -6295,11 +6377,6 @@ mod tests {
                 "letterSpacing",
                 json!({"kind": "length", "value": 2, "unit": "px"}),
                 "letter-spacing",
-            ),
-            (
-                "backgroundClip",
-                keyword_value("text"),
-                "no native GPUI API",
             ),
             (
                 "backgroundClip",
