@@ -1,4 +1,5 @@
 # 웹 뷰어 아키텍처
+> 2026-12-21: 영어판에 GPUI 뷰어의 인터랙티브 캔버스 토글(선언 상태·슬롯 값·리스트 개수 `0`/`1`/`many` 및 스키마 기반 결정적 목 항목 생성, 미증명 타입 플레이스홀더 유지)과 저장된 값 세트(웹 `localStorage`, 데스크톱 로컬 JSON 영속화 및 `data-dui-gpui` 상태 노출) 설명이 추가되었다(#359). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판에 SvelteKit/Angular 프레임워크 라우트 인벤토리와 명시적 `--capture`/`--url`/`--build-dir`/`dui.json` 웹 프로필 통합(`screenDiscovery.mode: "route-inventory+links"`), 증명 가능한 정적 내비게이션(`<a href="/...">`, 정적 `routerLink`/`[routerLink]`, 선언된 리디렉션)의 `linksTo`/`redirectsTo` 엣지 투영(`layoutChain` 포함), 그리고 동적/매개변수/스크립트 전용 내비게이션(`goto(...)`, `router.navigate(...)` 등)을 `unresolvedRelations`로 명시 유지하는 계약이 추가되었다(#877). 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판의 Reference comparison provenance 절에 선택적 Chrome 레퍼런스 캡처의 결정적 환경 주입(`fixedNow`, `seed`, `locale`, `timezone`, `Accept-Language`, 브라우저 `uiLanguage`/`fontMinimums` 기록 및 `dui expand` 전달)과 레거시 미시드 레퍼런스의 시계·난수 의존 행 `unverified` (`legacy-unseeded-reference`) 분리 및 재캡처 명령이 추가되었다(#998). 이 번역은 아직 반영하지 않았다.
 > 2026-12-20: 영어판에 저장된 `dui map` 아카이브가 `source-model.json` 옆에 `dui-expand`로 생성한 추가적인 schema-v1 `expanded-model.json`과 `graph.expandedModel`/`report.expandedModel` 및 화면 노드 참조를 함께 기록한다는 설명이 추가되었다(#1611, #1494). 이 번역은 아직 반영하지 않았다.
@@ -353,7 +354,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 `locale` 또는 `lang` 매개변수가 하나이고 값이 `locales` 또는 앱의 `locales/`, `messages/` 아래 카탈로그 이름과 일치하면 해당 경로에 언어를 연결할 수 있다. `localesDir`로 디렉터리를 지정할 수 있다. 자동 탐색은 2 MiB 이하의 JSON 객체를 읽는다. 명시한 연결이 우선한다. 계획한 언어만으로는 번역, 쿠키, 서버 응답을 검증할 수 없다. 선택한 문서는 브라우저 없는 실행 결과로 확인한다. [상태 후보](source-model.md)를 참고한다.
 
-[한·영 상품 지도](https://dui.sh/demo/?run=locale-products)에서 [예제 앱](../../examples/locale-products)의 두 경로를 확인할 수 있다. 사전 렌더링한 각 화면의 카드 제목은 실제 경로다. 공개 데모는 390px와 1440px에서 저장한 브라우저 캡처를 보여준다. 모델 실행 상태는 카드가 모델을 표시할 때만 나온다.
+[한·영 예제](../../examples/locale-products)를 로컬에서 실행해 두 경로를 확인할 수 있다. 사전 렌더링한 각 화면의 카드 제목은 실제 경로다. 공개 데모에는 이 회귀 테스트 예제를 포함하지 않는다.
 
 ### HTML 카드
 

@@ -393,6 +393,30 @@ pub fn animation_shorthand_timings(raw: &str) -> AnimationTimings {
     AnimationTimings::Items(out)
 }
 
+/// Only keyword easing is accepted here. A custom linear() function can
+/// change the output even at progress one.
+pub fn retained_translation_timing(raw: &str) -> Option<SingleAnimationTiming> {
+    if raw.contains(['(', ')', '\\']) {
+        return None;
+    }
+    let AnimationTimings::Items(items) = animation_shorthand_timings(raw) else {
+        return None;
+    };
+    let [timing] = items.as_slice() else {
+        return None;
+    };
+    (timing.document_timeline
+        && timing.iteration_count == AnimationIterationCount::Finite(1.0)
+        && timing.direction == AnimationDirection::Normal
+        && timing.play_state == AnimationPlayState::Running
+        && timing.delay_ms == 0.0
+        && matches!(
+            timing.fill_mode,
+            AnimationFillMode::Both | AnimationFillMode::Forwards
+        ))
+    .then(|| timing.clone())
+}
+
 fn simple_animation_list(raw: &str) -> Option<Vec<&str>> {
     if raw.trim().is_empty() || raw.to_ascii_lowercase().contains("var(") {
         return None;

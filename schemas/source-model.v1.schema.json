@@ -1003,6 +1003,10 @@
               "type": "string",
               "enum": [
                 "+",
+                "-",
+                "*",
+                "/",
+                "%",
                 "&&",
                 "||",
                 "??",
@@ -1247,6 +1251,8 @@
                 "number.isFinite",
                 "array.isArray",
                 "includes",
+                "indexOf",
+                "split",
                 "at",
                 "join",
                 "json.stringify",
@@ -1643,6 +1649,9 @@
               }
             }
           }
+        },
+        {
+          "$ref": "#/$defs/extendedUnaryExpr"
         }
       ]
     },
@@ -3300,11 +3309,117 @@
         }
       ]
     },
+    "pageStyles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "groups"
+      ],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "css"
+            ],
+            "properties": {
+              "file": {
+                "$ref": "#/$defs/path"
+              },
+              "css": {
+                "type": "string"
+              },
+              "offset": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "byte",
+                  "line",
+                  "column"
+                ],
+                "properties": {
+                  "byte": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  },
+                  "column": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4294967295
+                  }
+                }
+              }
+            }
+          }
+        },
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "documents",
+              "order"
+            ],
+            "properties": {
+              "documents": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/path"
+                }
+              },
+              "order": {
+                "type": "array",
+                "maxItems": 256,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "unknownSheets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/builtCssUnknownSheet"
+                }
+              },
+              "fontFaces": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/fontFace"
+                }
+              },
+              "externalStylesheets": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "documentStyle": {
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
       "properties": {
+        "pageStyles": {
+          "$ref": "#/$defs/pageStyles"
+        },
         "root": {
           "$ref": "#/$defs/documentElementStyle"
         },
@@ -3316,6 +3431,12 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "remoteResources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/remoteResource"
           }
         },
         "fontFaces": {
@@ -5076,6 +5197,91 @@
         }
       }
     },
+    "builtCssContainerLogic": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "width"
+            },
+            "minWidth": {
+              "$ref": "#/$defs/length"
+            },
+            "maxWidth": {
+              "$ref": "#/$defs/length"
+            },
+            "minWidthExclusive": {
+              "type": "boolean"
+            },
+            "maxWidthExclusive": {
+              "type": "boolean"
+            },
+            "inlineSize": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "const": "unsupported"
+            },
+            "reason": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "query"
+          ],
+          "properties": {
+            "type": {
+              "const": "not"
+            },
+            "query": {
+              "$ref": "#/$defs/builtCssContainerLogic"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "queries"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "queries": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/builtCssContainerLogic"
+              }
+            }
+          }
+        }
+      ]
+    },
     "builtCssContainerCondition": {
       "type": "object",
       "additionalProperties": false,
@@ -5097,6 +5303,9 @@
         },
         "inlineSize": {
           "type": "boolean"
+        },
+        "logic": {
+          "$ref": "#/$defs/builtCssContainerLogic"
         },
         "unsupported": {
           "type": "array",
@@ -5404,6 +5613,24 @@
         }
       }
     },
+    "keyframeStartLength": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "enum": ["px", "rem"] }
+      }
+    },
+    "keyframePixels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": { "type": "number" },
+        "unit": { "const": "px" }
+      }
+    },
     "builtCssKeyframes": {
       "type": "object",
       "additionalProperties": false,
@@ -5429,6 +5656,24 @@
         },
         "propertiesUnknown": {
           "type": "boolean"
+        },
+        "unconditionalStartTranslation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "$ref": "#/$defs/keyframeStartLength" },
+            "y": { "$ref": "#/$defs/keyframeStartLength" }
+          }
+        },
+        "unconditionalEndTranslation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["x", "y"],
+          "properties": {
+            "x": { "$ref": "#/$defs/keyframePixels" },
+            "y": { "$ref": "#/$defs/keyframePixels" }
+          }
         },
         "location": {
           "$ref": "#/$defs/location"
@@ -7523,6 +7768,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "quietMs": {
+          "type": "integer",
+          "minimum": 0
+        },
         "afterSettleMs": {
           "type": "integer",
           "minimum": 0
@@ -7565,6 +7814,29 @@
         },
         "beyondHorizon": {
           "type": "boolean"
+        }
+      }
+    },
+    "extendedUnaryExpr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operator",
+        "value"
+      ],
+      "properties": {
+        "kind": {
+          "const": "unary"
+        },
+        "operator": {
+          "enum": [
+            "-",
+            "typeof"
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/expr"
         }
       }
     }

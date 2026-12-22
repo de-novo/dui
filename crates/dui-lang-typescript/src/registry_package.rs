@@ -32,6 +32,8 @@ pub(crate) struct ComponentStateRule {
     pub(crate) sub_default_open_prop: Option<String>,
     pub(crate) value_prop: Option<String>,
     pub(crate) default_value_prop: Option<String>,
+    pub(crate) default_host: Option<String>,
+    pub(crate) host_override_props: Vec<String>,
     pub(crate) item_value_prop: Option<String>,
     pub(crate) item_value_auto_generated: bool,
     pub(crate) root_renders_element: bool,
@@ -153,6 +155,11 @@ fn parse_component_state_rules() -> Vec<ComponentStateRule> {
                     .get("defaultValueProp")
                     .and_then(Value::as_str)
                     .map(str::to_owned),
+                default_host: rule
+                    .get("defaultHost")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
+                host_override_props: string_list(rule, "hostOverrideProps"),
                 item_value_prop: rule
                     .get("itemValueProp")
                     .and_then(Value::as_str)

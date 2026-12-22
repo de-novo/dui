@@ -26,6 +26,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::Arc;
+use unicode_segmentation::UnicodeSegmentation;
 
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
@@ -262,6 +263,67 @@ fn fallback_text_runs(
         .collect()
 }
 
+fn styled_runs(system: &WindowTextSystem, text: &str, style: &TextStyle) -> Vec<TextRun> {
+    let font = &style.font;
+    let mut runs = fallback_text_runs(
+        system,
+        text,
+        &font.family,
+        font.weight,
+        font.italic,
+        font.variant_numeric.as_deref(),
+    );
+    if !font.features.is_empty() {
+        let features = FontFeatures(Arc::new(
+            font.features
+                .iter()
+                .map(|f| (f.tag.clone(), f.value))
+                .collect(),
+        ));
+        for run in &mut runs {
+            run.font.features = features.clone();
+        }
+    }
+    runs
+}
+
+fn tracked_width(width: Pixels, text: &str, spacing: f64) -> f64 {
+    let width = f64::from(f32::from(width));
+    if spacing == 0.0 {
+        return width;
+    }
+    (width + spacing * text.graphemes(true).count() as f64).max(0.0)
+}
+
+// GPUI caches untracked layouts. Preserve their shaping and move whole clusters
+// in paint order, even when the shaper returns descending source indices.
+fn tracked_layout(layout: &gpui::LineLayout, text: &str, spacing: f64) -> gpui::LineLayout {
+    let starts: Vec<_> = text.grapheme_indices(true).map(|(i, _)| i).collect();
+    let mut previous = None;
+    let mut offset = 0.0;
+    let mut runs = layout.runs.clone();
+    for run in &mut runs {
+        let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
+        for glyph in &mut glyphs {
+            let cluster = starts.partition_point(|&i| i <= glyph.index);
+            if previous.is_some_and(|last| last != cluster) {
+                offset += spacing;
+            }
+            previous = Some(cluster);
+            glyph.position.x += px(offset as f32);
+        }
+        run.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
+    }
+    gpui::LineLayout {
+        width: px(tracked_width(layout.width, text, spacing) as f32),
+        runs,
+        font_size: layout.font_size,
+        ascent: layout.ascent,
+        descent: layout.descent,
+        len: layout.len,
+    }
+}
+
 /// Glyph-coverage evidence collected while shaping text for measurement or painting.
 /// GPUI does not expose glyph ids publicly, so the check reads the debug representation
 /// of the shaped glyph id; the zero id is the font's missing-glyph (.notdef) entry.
@@ -317,21 +379,13 @@ impl GpuiTextMeasurer {
             return (0.0, 0.0, 0.0);
         }
         let size = style.font.size.max(0.0) as f32;
-        let runs = fallback_text_runs(
-            &self.text_system,
-            text,
-            &style.font.family,
-            style.font.weight,
-            style.font.italic,
-            style.font.variant_numeric.as_deref(),
-        );
+        let runs = styled_runs(&self.text_system, text, style);
         let line =
             self.text_system
                 .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
         self.coverage.count_line(&line);
         // CSS letter-spacing applies after every typographic character, including the last.
-        let width =
-            f32::from(line.width) as f64 + style.font.letter_spacing * text.chars().count() as f64;
+        let width = tracked_width(line.width, text, style.font.letter_spacing);
         (
             width,
             f32::from(line.ascent) as f64,
@@ -716,8 +770,10 @@ fn merge_decorations(inherited: PropagatedDecorations, values: &Values) -> Propa
 
 #[derive(Clone, Default)]
 pub struct SharedPaintContext {
+    pub(crate) archive_only: bool,
     images: Rc<RefCell<Images>>,
     // Inline fragment owners can be absent from the layout box hierarchy.
+    scroll_x: RefCell<BTreeMap<String, f64>>,
     clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
     opacities: BTreeMap<String, f32>,
     pub(crate) decorations: BTreeMap<String, PropagatedDecorations>,
@@ -1622,7 +1678,7 @@ fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window: &mut Wind
 }
 
 fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>> {
-    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).ok()?;
+    let tree = resvg::usvg::Tree::from_str(svg, &crate::svg_options(svg)).ok()?;
     let svg_width = tree.size().width();
     if svg_width <= 0.0 {
         return None;
@@ -1670,6 +1726,137 @@ struct Images {
 }
 
 impl SharedPaintContext {
+    fn overflow_x<'a>(&'a self, node: &BoxNode) -> Option<&'a str> {
+        let values = self.styles.get(&node.id)?;
+        keyword(values, "overflowX").or_else(|| keyword(values, "overflow"))
+    }
+
+    fn content_right(&self, node: &BoxNode) -> f64 {
+        let text = node
+            .text_lines
+            .iter()
+            .map(|line| node.x + line.x + line.width);
+        let children = node.children.iter().map(|child| {
+            let border = child.x + child.width;
+            if matches!(
+                self.overflow_x(child),
+                Some("auto" | "scroll" | "hidden" | "clip")
+            ) {
+                border
+            } else {
+                border.max(self.content_right(child))
+            }
+        });
+        text.chain(children).fold(node.x, f64::max)
+    }
+
+    fn scroll_limit(&self, node: &BoxNode) -> f64 {
+        let right = node.x + node.width - node.border.right - node.scrollbar.right;
+        (self.content_right(node) - right).max(0.)
+    }
+
+    pub(crate) fn scroll_card(
+        &self,
+        root: &BoxNode,
+        rect: Rect,
+        zoom: f32,
+        at: Point<Pixels>,
+        delta: Pixels,
+    ) -> bool {
+        rect.contains(&at)
+            && zoom > 0.
+            && self.scroll_horizontal(
+                root,
+                (at - rect.origin) * (1. / zoom),
+                f64::from(f32::from(delta) / zoom),
+            )
+    }
+
+    pub(crate) fn hit<'a>(&self, node: &'a BoxNode, at: Point<Pixels>) -> Option<&'a BoxNode> {
+        let bounds = frame(node);
+        if matches!(
+            self.overflow_x(node),
+            Some("auto" | "scroll" | "hidden" | "clip")
+        ) && (at.x < bounds.left() || at.x >= bounds.right())
+        {
+            return None;
+        }
+        node.children
+            .iter()
+            .rev()
+            .find_map(|child| self.hit(child, at))
+            .or_else(|| bounds.contains(&at).then_some(node))
+    }
+
+    /// Move the deepest proven horizontal scrollport under a layout-space pointer.
+    /// Return false at a boundary so the surrounding map can handle the gesture.
+    pub fn scroll_horizontal(&self, node: &BoxNode, at: Point<Pixels>, delta: f64) -> bool {
+        if delta == 0. || !delta.is_finite() || !frame(node).contains(&at) {
+            return false;
+        }
+        let offset = self
+            .scroll_x
+            .borrow()
+            .get(&node.id)
+            .copied()
+            .unwrap_or_default();
+        let content_at = at + point(px(offset as f32), px(0.));
+        if node
+            .children
+            .iter()
+            .rev()
+            .any(|child| self.scroll_horizontal(child, content_at, delta))
+        {
+            return true;
+        }
+        if !matches!(self.overflow_x(node), Some("auto" | "scroll")) {
+            return false;
+        }
+        let limit = self.scroll_limit(node);
+        let next = (offset - delta).clamp(0., limit);
+        if next == offset {
+            return false;
+        }
+        self.scroll_x.borrow_mut().insert(node.id.clone(), next);
+        true
+    }
+
+    pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
+        fn shift(
+            context: &SharedPaintContext,
+            node: &mut BoxNode,
+            offsets: &mut BTreeMap<String, f64>,
+            inherited: f64,
+        ) {
+            let own = offsets
+                .get_mut(&node.id)
+                .map(|offset| {
+                    *offset = offset.min(context.scroll_limit(node));
+                    *offset
+                })
+                .unwrap_or_default();
+            node.x -= inherited;
+            for line in &mut node.text_lines {
+                line.x -= own;
+                if let Some(marker) = &mut line.marker_symbol {
+                    marker.x -= own;
+                }
+            }
+            for ellipsis in &mut node.inline_ellipses {
+                ellipsis.x -= own;
+            }
+            for child in &mut node.children {
+                shift(context, child, offsets, inherited + own);
+            }
+        }
+        let mut projected = root.clone();
+        let mut offsets = self.scroll_x.borrow_mut();
+        if !offsets.is_empty() {
+            shift(self, &mut projected, &mut offsets, 0.);
+        }
+        projected
+    }
+
     /// Register archive bytes by assetSrc or src. Clones share this model's cache.
     pub fn insert_image_asset(&self, key: String, bytes: Arc<[u8]>) {
         let mut images = self.images.borrow_mut();
@@ -1691,15 +1878,40 @@ impl SharedPaintContext {
             .chain(src.iter())
             .find_map(|k| images.assets.get(k).cloned())
             .or_else(|| data_bytes(src.as_deref()?))
-            .or_else(|| file_bytes(node, env))
+            .or_else(|| {
+                if self.archive_only {
+                    None
+                } else {
+                    file_bytes(node, env)
+                }
+            })
             .filter(|bytes| bytes.len() <= MAX_IMAGE_BYTES)
-            .and_then(|bytes| crate::decode_fill_image(&bytes))
+            .and_then(|bytes| {
+                if asset.as_deref().is_some_and(|name| name.ends_with(".svg")) {
+                    let svg = std::str::from_utf8(&bytes).ok()?;
+                    let width = node["props"]["intrinsicWidth"]["value"].as_f64()? as f32;
+                    if !width.is_finite() || width <= 0. || width > 4096. {
+                        return None;
+                    }
+                    // The shared rasterizer produces two backing pixels per logical pixel.
+                    rasterize_svg(svg, width / 2.)
+                } else {
+                    crate::decode_fill_image(&bytes)
+                }
+            })
             .and_then(|image| crate::image_with_opacity(image, opacity));
         images.decoded.insert(cache_key, loaded.clone());
         loaded
     }
 
-    fn svg(&self, node: &Value, width: f32, color: Option<u32>, opacity: f32) -> Option<Image> {
+    fn svg(
+        &self,
+        node: &Value,
+        env: &RenderEnv,
+        width: f32,
+        color: Option<u32>,
+        opacity: f32,
+    ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
         let id = node.get("id")?.as_str()?;
         if let Some((w, a, image)) = images.svg.get(id)
@@ -1707,7 +1919,7 @@ impl SharedPaintContext {
         {
             return image.clone();
         }
-        let loaded = serialized_inline_svg(node, color)
+        let loaded = serialized_inline_svg(node, color, env)
             .ok()
             .and_then(|svg| rasterize_svg(&svg, width))
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -1809,6 +2021,7 @@ fn paint_image_node(
     let (image, draw) = if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
         let Some(image) = painter.context.svg(
             model_node,
+            painter.env,
             area.size.width.into(),
             color_value(values, "color"),
             opacity,
@@ -1964,14 +2177,7 @@ fn paint_fragment(
         .get(owner_id)
         .copied()
         .unwrap_or_else(|| decorations_from_values(owner));
-    let mut runs = fallback_text_runs(
-        window.text_system(),
-        &fragment.text,
-        &fragment.style.font.family,
-        fragment.style.font.weight,
-        fragment.style.font.italic,
-        fragment.style.font.variant_numeric.as_deref(),
-    );
+    let mut runs = styled_runs(window.text_system(), &fragment.text, &fragment.style);
     for run in &mut runs {
         run.color = ink;
         if let Some(color) = decorations.underline {
@@ -1989,13 +2195,17 @@ fn paint_fragment(
         }
     }
     let size = fragment.style.font.size.max(0.0) as f32;
-    let line = window.text_system().shape_line(
+    let mut line = window.text_system().shape_line(
         SharedString::from(fragment.text.clone()),
         px(size),
         &runs,
         None,
     );
     coverage.count_line(&line);
+    let spacing = fragment.style.font.letter_spacing;
+    if spacing != 0.0 {
+        *line = Arc::new(tracked_layout(&line, &fragment.text, spacing));
+    }
     // The fragment baseline is exact shared-layout output. Painting with a line height of
     // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
     // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -2234,6 +2444,7 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         anchor.baseline *= scale;
         anchor.available *= scale;
         anchor.style.font.size *= scale;
+        anchor.style.font.letter_spacing *= scale;
     }
     for line in &mut node.text_lines {
         line.x *= scale;
@@ -2242,6 +2453,7 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.height *= scale;
         line.baseline *= scale;
         line.style.font.size *= scale;
+        line.style.font.letter_spacing *= scale;
         if let Some(marker) = &mut line.marker_symbol {
             marker.x *= scale;
             marker.y *= scale;
@@ -2263,7 +2475,7 @@ pub(crate) fn paint_card(
     window: &mut Window,
     cx: &mut App,
 ) {
-    let mut root = layout.tree.root.clone();
+    let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
     SharedPainter {
         context,
@@ -2474,6 +2686,10 @@ fn shadow_corners(r: EllipticalRadii) -> Corners<Pixels> {
     }
 }
 
+fn empty_paint_leaf(node: &BoxNode) -> bool {
+    node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
+}
+
 struct SharedPainter<'a> {
     scale: f32,
     context: &'a SharedPaintContext,
@@ -2507,7 +2723,9 @@ impl<'a> SharedPainter<'a> {
         window: &mut Window,
         cx: &mut App,
     ) {
-        if node.width <= 0.0 && node.height <= 0.0 {
+        // A zero-sized wrapper may have sized descendants outside its box.
+        // Keep traversal under the normal opacity and overflow clips.
+        if empty_paint_leaf(node) {
             return;
         }
         let empty = BTreeMap::new();
@@ -2588,7 +2806,8 @@ impl<'a> SharedPainter<'a> {
             }
         }
         let mut children: Vec<_> = node.children.iter().collect();
-        if model_node.is_some_and(select_is_closed) {
+        // The SVG image already includes its entire subtree, including text runs.
+        if tag == "svg" || model_node.is_some_and(select_is_closed) {
             children.clear();
         }
         children.sort_by_key(|child| {
@@ -2710,7 +2929,7 @@ pub fn render_shared_tree(
     coverage: GlyphCoverage,
     background: u32,
 ) -> gpui::AnyElement {
-    let tree = tree.clone();
+    let root = context.scrolled_root(&tree.root);
     let styles = context.clone();
     let env = env.clone();
     let canvas = gpui::canvas(
@@ -2723,7 +2942,7 @@ pub fn render_shared_tree(
                 env: &env,
                 coverage: &coverage,
             };
-            painter.paint_box(&tree.root, 1., window, cx);
+            painter.paint_box(&root, 1., window, cx);
         },
     );
     canvas.size_full().into_any_element()
@@ -2732,6 +2951,49 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn glyph_run(indices: &[usize]) -> gpui::ShapedRun {
+        gpui::ShapedRun {
+            font_id: gpui::FontId(0),
+            glyphs: indices
+                .iter()
+                .map(|&index| gpui::ShapedGlyph {
+                    id: gpui::GlyphId(1),
+                    index,
+                    position: point(px(0.), px(0.)),
+                    is_emoji: false,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn negative_tracking_moves_glyphs_across_runs_and_keeps_cached_positions() {
+        let layout = gpui::LineLayout {
+            width: px(140.),
+            runs: vec![glyph_run(&[0, 1, 2]), glyph_run(&[3, 4, 5, 6, 7, 8])],
+            ..Default::default()
+        };
+        let tracked = tracked_layout(&layout, "123456789", -0.75);
+        assert_eq!(tracked.width, px(133.25));
+        assert_eq!(tracked.runs[1].glyphs[0].position.x, px(-2.25));
+        assert_eq!(tracked.runs[1].glyphs[5].position.x, px(-6.));
+        assert_eq!(layout.runs[1].glyphs[5].position.x, px(0.));
+    }
+
+    #[test]
+    fn tracking_preserves_combining_marks_and_follows_visual_order() {
+        let layout = gpui::LineLayout {
+            width: px(20.),
+            runs: vec![glyph_run(&[3, 0, 1])],
+            ..Default::default()
+        };
+        let tracked = tracked_layout(&layout, "a\u{301}b", 2.);
+        assert_eq!(tracked.width, px(24.));
+        assert_eq!(tracked.runs[0].glyphs[0].position.x, px(0.));
+        assert_eq!(tracked.runs[0].glyphs[1].position.x, px(2.));
+        assert_eq!(tracked.runs[0].glyphs[2].position.x, px(2.));
+    }
 
     fn rect(width: f32, height: f32) -> Bounds<Pixels> {
         Bounds {
@@ -3005,6 +3267,37 @@ mod tests {
     }
 
     #[test]
+    fn svg_text_has_latin_and_hangul_fallback_for_missing_families() {
+        for label in ["Tea", "쌀"] {
+            let svg = format!(
+                r#"<svg xmlns="http://www.w3.org/2000/svg" width="64" height="32"><text x="1" y="22" font-family="Absent, serif">{label}</text></svg>"#
+            );
+            let image = rasterize_svg(&svg, 32.).expect("visible SVG text");
+            assert!(
+                image
+                    .as_bytes(0)
+                    .expect("pixels")
+                    .chunks_exact(4)
+                    .any(|pixel| pixel[3] > 0)
+            );
+        }
+    }
+
+    #[test]
+    fn archived_svg_uses_verified_bytes_and_never_resolves_external_images() {
+        let env = RenderEnv::default();
+        let context = SharedPaintContext {
+            archive_only: true,
+            ..Default::default()
+        };
+        let node = json!({"props":{"assetSrc":{"kind":"literal","value":"asset-icon.svg"},"intrinsicWidth":{"kind":"literal","value":2}}});
+        let svg=br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 1"><rect width="1" height="1" fill="red"/><image href="file:///private" x="1" width="1" height="1"/></svg>"#;
+        context.insert_image_asset("asset-icon.svg".into(), Arc::from(&svg[..]));
+        let image = context.image(&node, &env, 1.).expect("SVG");
+        assert_eq!(image.as_bytes(0), Some(&[0, 0, 255, 255, 0, 0, 0, 0][..]));
+    }
+
+    #[test]
     fn preloaded_assets_invalidate_misses_and_are_scoped_to_the_archive() {
         let env = RenderEnv::default();
         let context = SharedPaintContext::default();
@@ -3027,6 +3320,28 @@ mod tests {
         );
         context.insert_image_asset("asset-poster".into(), Arc::from(&b"invalid"[..]));
         assert!(context.image(&node, &env, 1.).is_none());
+    }
+
+    #[test]
+    fn zero_sized_wrapper_keeps_descendants_subject_to_overflow() {
+        let mut node: BoxNode = serde_json::from_value(json!({
+            "id":"wrapper","kind":"element","x":0,"y":0,"width":0,"height":0,
+            "children":[{"id":"child","kind":"element","x":0,"y":0,"width":30,"height":20}]
+        }))
+        .expect("layout");
+        assert!(!empty_paint_leaf(&node));
+        let parent = rect(400., 300.);
+        let mut values = BTreeMap::new();
+        assert!(overflow_clip(&node, &values, parent).is_none());
+        values.insert("overflow".into(), Keyword("hidden".into()));
+        assert!(
+            overflow_clip(&node, &values, parent)
+                .expect("clip")
+                .0
+                .is_empty()
+        );
+        node.children.clear();
+        assert!(empty_paint_leaf(&node));
     }
 
     #[test]
@@ -3126,6 +3441,79 @@ mod tests {
             keyword(&context.styles["shown"], "visibility"),
             Some("visible")
         );
+    }
+
+    #[test]
+    fn horizontal_input_requires_proven_overflow_and_clamps_without_moving_the_port() {
+        let root: BoxNode = serde_json::from_value(
+            json!({"id":"port","kind":"element","x":10,"y":20,"width":390,"height":60,
+            "children":[{"id":"row","kind":"element","x":10,"y":20,"width":760,"height":60}]}),
+        )
+        .expect("scroll fixture");
+        let at = point(px(50.), px(40.));
+        for mode in ["hidden", "clip", "visible", "auto", "scroll"] {
+            let mut context = SharedPaintContext::default();
+            context
+                .styles
+                .entry("port".into())
+                .or_default()
+                .insert("overflowX".into(), Keyword(mode.into()));
+            assert!(!context.scroll_horizontal(&root, point(px(0.), px(0.)), -100.));
+            if !matches!(mode, "auto" | "scroll") {
+                assert!(!context.scroll_horizontal(&root, at, -100.));
+                continue;
+            }
+            assert!(context.scroll_horizontal(&root, at, -500.));
+            let projected = context.scrolled_root(&root);
+            assert_eq!(projected.x, 10.);
+            assert_eq!(projected.children[0].x, -360.);
+            assert!(!context.scroll_horizontal(&root, at, -1.));
+            assert!(context.scroll_horizontal(&root, at, 500.));
+            assert_eq!(context.scrolled_root(&root).children[0].x, 10.);
+        }
+        assert!(!SharedPaintContext::default().scroll_horizontal(&root, at, -1.));
+    }
+
+    #[test]
+    fn nested_horizontal_scroll_chains_at_edges_and_tracks_zoom_and_inspection() {
+        let mut root: BoxNode = serde_json::from_value(json!({
+            "id":"outer","kind":"element","x":0,"y":0,"width":100,"height":40,
+            "children":[{"id":"inner","kind":"element","x":0,"y":0,"width":150,"height":40,
+                "children":[{"id":"late","kind":"element","x":150,"y":0,"width":100,"height":40}]}]
+        }))
+        .expect("nested ports");
+        let mut ctx = SharedPaintContext::default();
+        for id in ["outer", "inner"] {
+            ctx.styles
+                .entry(id.into())
+                .or_default()
+                .insert("overflowX".into(), Keyword("auto".into()));
+        }
+        let other = ctx.clone();
+        let card = Bounds {
+            origin: point(px(20.), px(10.)),
+            size: size(px(200.), px(80.)),
+        };
+        let at = point(px(170.), px(30.));
+        assert!(!ctx.scroll_card(&root, card, 2., point(px(0.), px(0.)), px(-200.)));
+        assert!(ctx.scroll_card(&root, card, 2., at, px(-200.)));
+        let projected = ctx.scrolled_root(&root);
+        assert_eq!(projected.children[0].x, 0.);
+        assert_eq!(projected.children[0].children[0].x, 50.);
+        assert_eq!(
+            ctx.hit(&projected, point(px(75.), px(10.)))
+                .expect("visible")
+                .id,
+            "late"
+        );
+        assert!(ctx.hit(&projected, point(px(120.), px(10.))).is_none());
+        assert_eq!(other.scrolled_root(&root).children[0].children[0].x, 150.);
+        assert!(ctx.scroll_card(&root, card, 2., at, px(-100.)));
+        assert_eq!(ctx.scrolled_root(&root).children[0].x, -50.);
+        assert!(!ctx.scroll_card(&root, card, 2., at, px(-100.)));
+        root.width = 300.;
+        root.children[0].width = 300.;
+        assert_eq!(ctx.scrolled_root(&root).children[0].children[0].x, 150.);
     }
 
     #[test]

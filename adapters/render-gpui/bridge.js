@@ -1,3 +1,103 @@
+// GPUI 0.3 forwards web pointers as touches, but its gesture recognizer tracks
+// only the first touch. Leave single-finger taps and scrolls with GPUI.
+function connectPinch(canvas) {
+  const touches = new Map();
+  let pinch;
+  let cancel;
+  function distance(a, b) {
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  }
+  function cancelTouch(a) {
+    cancel = new PointerEvent("pointercancel", {
+      view: window,
+      pointerId: a.pointerId,
+      pointerType: "touch",
+      clientX: a.clientX,
+      clientY: a.clientY,
+    });
+    canvas.dispatchEvent(cancel);
+    cancel = undefined;
+  }
+  function pointer(event) {
+    if (event === cancel || event.pointerType !== "touch") return;
+    const id = event.pointerId;
+    if (event.type === "pointerdown") {
+      touches.set(id, event);
+      if (touches.size === 1) return;
+      // Direct touch gets implicit capture. Request it explicitly only where
+      // needed, as inactive pointer IDs can no longer be captured.
+      if (event.isTrusted && !canvas.hasPointerCapture(id)) {
+        try {
+          canvas.setPointerCapture(id);
+        } catch (error) {
+          if (error.name !== "NotFoundError") throw error;
+          touches.delete(id);
+          return;
+        }
+      }
+      if (!pinch) {
+        const [a, b] = touches.values();
+        pinch = {
+          clientX: (a.clientX + b.clientX) / 2,
+          clientY: (a.clientY + b.clientY) / 2,
+          span: distance(a, b),
+        };
+        // Clear GPUI's pending tap or pan before taking over both pointers.
+        cancelTouch(a);
+      } else {
+        pinch.span = 0;
+      }
+    } else if (!touches.has(id)) {
+      return;
+    } else if (event.type === "pointermove") {
+      touches.set(id, event);
+      if (!pinch) return;
+      if (touches.size === 2) {
+        const [a, b] = touches.values();
+        const span = distance(a, b);
+        if (span > 0 && pinch.span > 0) {
+          // Invert the map's exp(-deltaY * 0.002) wheel scale. Keep the initial
+          // midpoint fixed as browsers deliver each finger's movement separately.
+          // The wheel listener clamps each exponent to [-1, 1].
+          const exponent = Math.log(span / pinch.span);
+          const steps = Math.ceil(Math.abs(exponent));
+          for (let i = 0; i < steps; i++) {
+            canvas.dispatchEvent(
+              new WheelEvent("wheel", {
+                // GPUI reads offsetX/Y. Without a view, Chromium 158 divides
+                // synthetic event offsets by the device scale a second time.
+                view: window,
+                clientX: pinch.clientX,
+                clientY: pinch.clientY,
+                deltaY: -exponent / steps / 0.002,
+                cancelable: true,
+              }),
+            );
+          }
+        }
+        pinch.span = span;
+      }
+    } else {
+      if (!pinch && event.type === "lostpointercapture") cancelTouch(touches.get(id));
+      touches.delete(id);
+      if (!pinch) return;
+      // Swallow the remaining finger until release, even after cancellation.
+      if (!touches.size) pinch = undefined;
+      else pinch.span = 0;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+  for (const type of [
+    "pointerdown",
+    "pointermove",
+    "pointerup",
+    "pointercancel",
+    "lostpointercapture",
+  ])
+    canvas.addEventListener(type, pointer, true);
+}
+
 // The canvas owns the map and inspector. Native controls own editing, selection
 // and the virtual keyboard. Never replace an active composition with a repaint.
 export function connect(dispatch) {
@@ -18,7 +118,9 @@ export function connect(dispatch) {
   const reload = document.querySelector("#reload");
   const map = document.querySelector("textarea");
   map.setAttribute("aria-label", "Screen map. Use arrows to select a screen, slash to search.");
-  document.querySelector("canvas").setAttribute("aria-label", "Screen map");
+  const canvas = document.querySelector("canvas");
+  connectPinch(canvas);
+  canvas.setAttribute("aria-label", "Screen map");
 
   let composition;
   let commentComposing = false;
@@ -54,6 +156,14 @@ export function connect(dispatch) {
   search.addEventListener("input", () => filter(search.value));
   document.addEventListener("keydown", (event) => {
     if (event.isComposing || composition || event.ctrlKey || event.metaKey || event.altKey) return;
+    // Keep Tab in the GPUI inspector while the canvas owns keyboard input.
+    // Escape closes the inspector and restores native traversal.
+    if (event.key === "Tab" && state.tab === "inspect" && state.selected != null &&
+        (state.slotDetails?.length || state.lists?.length || state.states?.length || state.overlays?.length) &&
+        (event.target === map || event.target === document.body || event.target.matches?.("canvas"))) {
+      event.preventDefault();
+      return;
+    }
     // Other native fields keep every key, including "/" and digits.
     const editing = event.target !== search && event.target.matches?.("input, select");
     if (editing) {
@@ -230,7 +340,11 @@ export function connect(dispatch) {
 
   function sync() {
     state = JSON.parse(root.dataset.duiGpui);
+    root.style.setProperty("--rail", (state.railWidth ?? 48) + "px");
+    root.dataset.focused = String(state.selected != null);
     if (!state.ready) {
+      inspector.hidden = true;
+      composer.hidden = true;
       status.textContent = state.error ?? "Loading map";
       return;
     }
@@ -243,7 +357,7 @@ export function connect(dispatch) {
     theme.textContent = state.theme === "dark" ? "Light" : "Dark";
     theme.setAttribute("aria-label", "Switch to " + theme.textContent + " theme");
     const next = state.selection;
-    inspector.hidden = !next?.source && !next?.text;
+    inspector.hidden = !state.inspectorOpen || (!next?.source && !next?.text);
     if (inspector.hidden) selection = undefined;
     else if (selection?.source !== next.source || selection?.text !== next.text) {
       selection = next;
@@ -253,7 +367,7 @@ export function connect(dispatch) {
       showValue();
     }
     if (state.writableComments) startLive();
-    const commenting = Boolean(state.writableComments && next?.route && state.tab === "comments");
+    const commenting = Boolean(state.inspectorOpen && state.writableComments && next?.route && state.tab === "comments");
     if (composer.hidden === commenting) {
       if (!commenting && composer.contains(document.activeElement)) map.focus();
       composer.hidden = !commenting;
@@ -273,6 +387,7 @@ export function connect(dispatch) {
       state.activeProject,
       next?.state,
       next?.overlay,
+      state.activeValueSet ? "set " + state.activeValueSet : "",
       state.tab,
       state.tab === "comments" && next ? state.screenComments + " comments on this screen" : "",
     ].filter(Boolean).join(", ");

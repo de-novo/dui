@@ -185,6 +185,16 @@ pub(crate) fn build(
     model: &sm::SourceModel,
     source_inputs: Option<&Value>,
 ) -> Result<Option<sm::SourceModel>, String> {
+    build_for_viewport(model, source_inputs, None, None, None)
+}
+
+pub(crate) fn build_for_viewport(
+    model: &sm::SourceModel,
+    source_inputs: Option<&Value>,
+    mut viewport: Option<(dui_expand::Viewport, crate::archive_text::FontSession<'_>)>,
+    scrollbar: Option<sm::ScrollbarEnvironment>,
+    mut execution: Option<&mut ArchiveExecution>,
+) -> Result<Option<sm::SourceModel>, String> {
     let target_components: Vec<String> = if model.screens.is_empty() {
         model
             .components
@@ -204,9 +214,12 @@ pub(crate) fn build(
         return Ok(None);
     }
 
-    let base_values =
+    let mut base_values =
         crate::source_inputs::selected_values(source_inputs, None).unwrap_or_default();
 
+    if let Some(scrollbar) = scrollbar {
+        base_values.environment.scrollbar = Some(scrollbar);
+    }
     let mut files_by_path: BTreeMap<String, sm::SourceFile> = model
         .files
         .iter()
@@ -228,14 +241,27 @@ pub(crate) fn build(
         let options = dui_expand::ExpandOptions {
             component: component_id.clone(),
             values: base_values.clone(),
-            viewport: None,
+            viewport: viewport.as_ref().map(|(size, _)| *size),
             root_font_size: None,
             settled_execution: false,
             proven_container_inline_sizes: BTreeMap::new(),
         };
-        let expanded = dui_expand::expand_model(model, &options)
+        let executed = execution
+            .as_deref_mut()
+            .and_then(|run| run.screen(model, source_inputs, &options));
+        let expanded_model = if let Some(expanded) = executed {
+            expanded
+        } else {
+            let expanded = match &mut viewport {
+                Some((_, fonts)) => crate::browserless_expand::expand_container_query_fixed_point(
+                    fonts, model, &options,
+                )
+                .map(|result| result.expanded),
+                None => dui_expand::expand_model(model, &options),
+            }
             .map_err(|error| format!("expand {component_id}: {error}"))?;
-        let expanded_model = expanded.model;
+            expanded.model
+        };
         for file in expanded_model.files {
             files_by_path.entry(file.path.clone()).or_insert(file);
         }
@@ -374,7 +400,7 @@ pub(crate) fn build(
     let mut motion: Vec<sm::Motion> = motions_by_id.into_values().collect();
     motion.sort_by(|left, right| left.id.cmp(&right.id));
 
-    let combined = sm::SourceModel {
+    let mut combined = sm::SourceModel {
         schema_version: model.schema_version,
         extractor: model.extractor.clone(),
         files,
@@ -398,6 +424,14 @@ pub(crate) fn build(
         executed_document: model.executed_document.clone(),
     };
 
+    if let Some(run) = execution {
+        combined.executed_document = None;
+        combined.diagnostics.append(&mut run.diagnostics);
+        // Also sanitize static fallbacks. Preserve the node and its identity.
+        for component in &mut combined.components {
+            public_tree(&mut component.root)?;
+        }
+    }
     sm::validate(&combined).map_err(|errors| {
         errors
             .iter()
@@ -469,11 +503,206 @@ pub(crate) fn attach_to_archive(
     }
 }
 
+pub(crate) struct ArchiveExecution {
+    images: crate::expand_image_assets::ExecutedImages,
+    path: std::path::PathBuf,
+    digest: String,
+    executed: usize,
+    unverified: usize,
+    fallback: usize,
+    diagnostics: Vec<sm::Diagnostic>,
+}
+
+impl ArchiveExecution {
+    pub(crate) fn new(path: std::path::PathBuf, output: &std::path::Path, digest: String) -> Self {
+        Self {
+            images: crate::expand_image_assets::ExecutedImages::new(output),
+            path,
+            digest,
+            executed: 0,
+            unverified: 0,
+            fallback: 0,
+            diagnostics: Vec::new(),
+        }
+    }
+
+    pub(crate) fn summary(&self) -> Value {
+        json!({"executed":self.executed,"unverified":self.unverified,"staticFallback":self.fallback})
+    }
+
+    fn screen(
+        &mut self,
+        model: &sm::SourceModel,
+        inputs: Option<&Value>,
+        options: &dui_expand::ExpandOptions,
+    ) -> Option<sm::SourceModel> {
+        let screens: Vec<_> = model
+            .screens
+            .iter()
+            .filter(|s| s.component == options.component)
+            .collect();
+        // The combined model has one root per component. Never reuse a route's
+        // settled DOM for a different screen sharing the same source component.
+        let result = match screens.as_slice() {
+            [screen] => self.prepare(model, inputs, options, screen),
+            _ => None,
+        };
+        for screen in screens {
+            let (code, status) = if let Some((_, unverified)) = &result {
+                self.executed += 1;
+                if let Some(reason) = unverified {
+                    self.unverified += 1;
+                    (reason.as_str(), "executed, unverified")
+                } else {
+                    ("browserless-execution", "executed")
+                }
+            } else {
+                self.fallback += 1;
+                (
+                    "execution-failed",
+                    "execution unavailable or failed, static fallback",
+                )
+            };
+            self.diagnostics.push(sm::Diagnostic {
+                code: code.into(),
+                message: format!("{}: {status}", screen.id),
+                location: Some(screen.location.clone()),
+            });
+        }
+        result.map(|(m, _)| m)
+    }
+
+    fn prepare(
+        &mut self,
+        model: &sm::SourceModel,
+        inputs: Option<&Value>,
+        options: &dui_expand::ExpandOptions,
+        screen: &sm::Screen,
+    ) -> Option<(sm::SourceModel, Option<String>)> {
+        use crate::browserless_expand as runtime;
+        let viewport = options.viewport?;
+        let execute = runtime::ExecuteOptions {
+            enabled: true,
+            route: screen.route.clone(),
+            language: options.values.environment.language.clone(),
+            media: viewport.media,
+            ..Default::default()
+        };
+        let prepared = runtime::prepare_model(
+            model,
+            &runtime::PrepareModelRequest {
+                model_path: &self.path,
+                component: &options.component,
+                inputs,
+                state: None,
+                width: Some(viewport.width),
+                height: viewport.height,
+                model_sha256: Some(&self.digest),
+                options: &execute,
+                expand_options: Some(options),
+            },
+        )
+        .ok()?;
+        if prepared.failure.is_some() {
+            return None;
+        }
+        let mut expanded = match prepared.expanded {
+            Some(runtime::PreparedExpansion::Expanded(e)) => e.model,
+            Some(runtime::PreparedExpansion::Cached { model, .. }) => {
+                serde_json::from_value(model).ok()?
+            }
+            None => return None,
+        };
+        if expanded.components.len() != 1 || expanded.components[0].id != options.component {
+            return None;
+        }
+        let diagnostics = json!({"diagnostics":expanded.diagnostics});
+        let unverified = runtime::executed_verification(&diagnostics)
+            .and_then(|v| v["reason"].as_str().map(str::to_owned));
+        self.images.attach(&mut expanded, &prepared.dependencies);
+        expanded.executed_document = None;
+        // Each settled DOM has its own content hash. Its synthetic source
+        // location cannot alias a different screen's browserless-dom.json.
+        if let Some(file) = expanded
+            .files
+            .iter_mut()
+            .find(|f| f.path == "browserless-dom.json")
+        {
+            file.path = format!("browserless-dom-{}.json", file.sha256);
+            let mut value = serde_json::to_value(&expanded.components[0]).ok()?;
+            sanitize(&mut value, Some(&file.path));
+            expanded.components[0] = serde_json::from_value(value).ok()?;
+        }
+        Some((expanded, unverified))
+    }
+}
+
+fn public_tree(root: &mut sm::Node) -> Result<(), String> {
+    let mut value = serde_json::to_value(&*root).map_err(|e| e.to_string())?;
+    sanitize(&mut value, None);
+    *root = serde_json::from_value(value).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn sanitize(value: &mut Value, dom: Option<&str>) {
+    match value {
+        Value::Array(items) => {
+            for item in items {
+                sanitize(item, dom);
+            }
+        }
+        Value::Object(object) => {
+            if let Some(path) = dom
+                && object.get("file").and_then(Value::as_str) == Some("browserless-dom.json")
+            {
+                object.insert("file".into(), json!(path));
+            }
+            if object.get("kind").and_then(Value::as_str) == Some("element") {
+                if object
+                    .get("tag")
+                    .and_then(Value::as_str)
+                    .is_some_and(|tag| tag.eq_ignore_ascii_case("script"))
+                {
+                    object.remove("props");
+                    object.remove("propSources");
+                    object.insert("children".into(), json!([]));
+                } else if let Some(props) = object.get_mut("props").and_then(Value::as_object_mut) {
+                    props.retain(|key, _| {
+                        !key.starts_with("data-dui-execution-")
+                            && !key.starts_with("data-dui-measurement")
+                            && !matches!(
+                                key.as_str(),
+                                "dangerouslySetInnerHTML"
+                                    | "data-dui-layout-read"
+                                    | "data-dui-provenance"
+                                    | "data-dui-provenance-confidence"
+                            )
+                    });
+                }
+            }
+            for item in object.values_mut() {
+                sanitize(item, dom);
+            }
+        }
+        _ => {}
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::fs;
     use std::path::PathBuf;
+
+    #[test]
+    fn archive_execution_retains_inert_script_identity_only() {
+        let mut value = json!({"kind":"fragment","children":[{"kind":"element","tag":"SCRIPT","id":"s","props":{"src":"private","dangerouslySetInnerHTML":"private"},"propSources":["private"],"children":[{"kind":"text","text":"private"}],"location":{"file":"browserless-dom.json"}}]});
+        sanitize(&mut value, Some("one.json"));
+        assert_eq!(
+            value["children"][0],
+            json!({"kind":"element","tag":"SCRIPT","id":"s","children":[],"location":{"file":"one.json"}})
+        );
+    }
 
     fn write_file(path: &Path, content: &str) {
         if let Some(parent) = path.parent() {

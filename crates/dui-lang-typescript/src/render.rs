@@ -5318,6 +5318,27 @@ impl Context<'_> {
         let location = first(open)
             .map(|name| self.file.loc(name))
             .unwrap_or_else(|| self.file.loc(open));
+        if role == "host" {
+            let host = rule.default_host.as_deref()?;
+            if rule.host_override_props.is_empty() {
+                return None;
+            }
+            return Some(m::Node::Fragment(m::Fragment {
+                id: format!("{}.default-host", el.id),
+                provides: Some(m::ProvidedValue {
+                    context: format!("default-host:{host}:{}", rule.id),
+                    value: m::Expr::Object {
+                        properties: rule
+                            .host_override_props
+                            .iter()
+                            .map(|key| (key.clone(), self.component_state_prop_expr(open, key)))
+                            .collect(),
+                    },
+                }),
+                children: vec![m::Node::Element(el.clone())],
+                location,
+            }));
+        }
         let selection = |part: &str, value, children| {
             m::Node::Fragment(m::Fragment {
                 id: format!("{}.selection-{part}", el.id),

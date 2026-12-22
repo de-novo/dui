@@ -1505,7 +1505,12 @@ pub enum BindingPattern {
         defaults: BTreeMap<String, Value>,
         /// Properties whose default initializer is outside the closed literal subset. When
         /// such a property is absent or `undefined`, its binding stays unknown.
-        #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+        #[serde(
+            rename = "unsupportedDefaults",
+            alias = "unsupported_defaults",
+            default,
+            skip_serializing_if = "BTreeSet::is_empty"
+        )]
         unsupported_defaults: BTreeSet<String>,
     },
     /// One-level array destructuring. Missing elements bind `undefined`; `rest` receives
@@ -2245,6 +2250,12 @@ pub struct BuiltCssKeyframes {
     pub properties: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub properties_unknown: bool,
+    /// One explicit unconditional 0% translation, in px or rem.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unconditional_start_translation: Option<TranslateAxes>,
+    /// Complete, unconditional 100% transform endpoint, only for one px translation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unconditional_end_translation: Option<TranslateAxes>,
     pub location: Location,
 }
 

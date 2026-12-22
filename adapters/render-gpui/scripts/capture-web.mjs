@@ -221,7 +221,7 @@ async function prepareRun(binary) {
 async function exerciseMap(call, initial) {
   const passed = [];
   const center = width / 2;
-  const toolbar = height - 32;
+  const toolbar = initial.railWidth + 39;
   async function check(name, condition) {
     const deadline = Date.now() + 8000;
     let current;
@@ -250,7 +250,7 @@ async function exerciseMap(call, initial) {
     });
     await call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
   }
-  await click(center + 80, toolbar);
+  await click(toolbar, height - 163);
   const zoomed = await check("zoom button", (s) => s.zoom > initial.zoom);
   await pointer("mousePressed", center, 240, 1);
   await pointer("mouseMoved", center + 60, 280, 1);
@@ -260,7 +260,7 @@ async function exerciseMap(call, initial) {
     type: "mouseWheel", x: center, y: 280, deltaX: 0, deltaY: -160,
   });
   await check("wheel", (s) => s.zoom > zoomed.zoom);
-  await click(center + 132, toolbar);
+  await click(toolbar, height - 91);
   await check("fit", (s) => s.zoom === initial.zoom);
   await click(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
   await check("inspect node", (s) => s.selected === 0 && s.node);
@@ -269,7 +269,7 @@ async function exerciseMap(call, initial) {
   await key("ArrowRight", "ArrowRight");
   await check("arrow", (s) => s.selected === 1);
   await key("Tab", "Tab");
-  await check("tab", (s) => s.selected === 2);
+  await check("inspect focus", (s) => s.selected === 1);
   await key("Escape", "Escape");
   await check("close", (s) => s.selected === null && s.zoom === initial.zoom);
   await click(width - 48, 32);
@@ -321,6 +321,7 @@ async function exerciseMap(call, initial) {
   const selected = await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
   await click(selected.pan[0] + 195 * selected.zoom, selected.pan[1] + 120 * selected.zoom);
   await check("selected text", (s) => s.selection?.text === "서울");
+  if (width < 760) await key("i", "KeyI");
   await call("Browser.grantPermissions", {
     origin: new URL(server.url).origin, permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
   });
@@ -502,6 +503,27 @@ try {
     fs.cpSync(dist, fixtureDir, { recursive: true });
     fs.writeFileSync(path.join(fixtureDir, "dashboard.json"), JSON.stringify(dashboard(dashboardCards)));
   }
+  if (process.argv.includes("--value-sets")) {
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-value-sets-"));
+    fs.cpSync(dist, fixtureDir, { recursive: true });
+    // Use an explicit fixture filename so source-only archives do not probe
+    // for an optional expanded-model.json that the fixture does not ship.
+    const workspace = path.join(fixtureDir, "showcase/workspace");
+    fs.copyFileSync(path.join(workspace, "source-model.json"), path.join(workspace, "orders.json"));
+    const overview = path.join(workspace, "overview.json");
+    fs.writeFileSync(overview, fs.readFileSync(overview, "utf8").replaceAll('"source-model.json"', '"orders.json"'));
+    fs.cpSync(workspace, path.join(fixtureDir, "second"), { recursive: true });
+    fs.mkdirSync(path.join(fixtureDir, "archive"), { recursive: true });
+    fs.cpSync(workspace, path.join(fixtureDir, "archive/workspace"), { recursive: true });
+    fs.cpSync(path.join(fixtureDir, "showcase/dispatch"), path.join(fixtureDir, "archive/dispatch"), { recursive: true });
+    fs.writeFileSync(path.join(fixtureDir, "archive/runs.json"), JSON.stringify({
+      projects: [
+        { id: "guide", name: "City Guide", builtin: "demo" },
+        { id: "workspace", name: "Workspace · TSX", archive: "workspace/overview.json" },
+        { id: "dispatch", name: "Dispatch · HTML", archive: "dispatch/graph.json" },
+      ],
+    }));
+  }
   server = await startStaticServer(fixtureDir ?? dist);
   if (dashboardCards) server.url += "?archive=dashboard.json";
   chromeSession = await startChrome();
@@ -590,11 +612,168 @@ try {
     }))()`,
   );
   fs.mkdirSync(path.dirname(output), { recursive: true });
+  if (process.argv.includes("--value-sets")) {
+    const status = () => evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
+    const frame = async (index) => {
+      const result = await call("Page.captureScreenshot", { format: "png" });
+      fs.writeFileSync(output.replace(/\.png$/, `-${index}.png`), Buffer.from(result.data, "base64"));
+    };
+    const mobile = width < 760;
+    const tap = async (x, y, touch = mobile) => {
+      if (touch) {
+        await call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+        await call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      } else {
+        for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) {
+          await call("Input.dispatchMouseEvent", {
+            type, x, y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1,
+          });
+        }
+      }
+      await delay(220);
+      return status();
+    };
+    const key = async (key, modifiers = 0) => {
+      for (const type of ["keyDown", "keyUp"]) {
+        await call("Input.dispatchKeyEvent", { type, key, modifiers, code: key === " " ? "Space" : key });
+        await delay(85);
+      }
+      return status();
+    };
+    const scroll = async () => {
+      if (!mobile) return;
+      await call("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 180, y: 706 }] });
+      for (let y = 696; y >= 606; y -= 10) {
+        await call("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 180, y }] });
+        await delay(30);
+      }
+      await delay(200);
+      await call("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await delay(450);
+    };
+    const initial = state;
+    const select = async () => {
+      const focused = await tap(initial.pan[0] + initial.zoom * 195, initial.pan[1] + initial.zoom * 330);
+      assert.equal(focused.selected, 0);
+      await frame("focus");
+      if (!mobile) return focused;
+      assert.equal(focused.inspectorOpen, false);
+      assert(focused.zoom > 0.75);
+      return tap(155, 28);
+    };
+    await frame("map");
+    const inspected = await select();
+    assert.equal(inspected.inspectorOpen, true);
+    const overview = await key("m");
+    assert.equal(overview.selected, inspected.selected);
+    assert.equal(overview.inspectorOpen, true);
+    assert(overview.zoom < inspected.zoom);
+    assert.equal((await key("m")).zoom, inspected.zoom);
+    await frame(0);
+    const requests = await evaluate(call, "performance.getEntriesByType('resource').length");
+    const opened = await tap(mobile ? 99 : 1179, mobile ? 667 : 303);
+    assert.equal(opened.slots[1], true);
+    await frame(1);
+    const pass = await tap(mobile ? 145 : 1225, mobile ? 610 : 240, !mobile);
+    assert.equal(pass.slots[0], "Weekend pass");
+    await scroll();
+    await frame(2);
+    for (const [index, count] of ["0", "1", "many"].entries()) {
+      const changed = await tap((mobile ? 268 : 1312) + index * 36, mobile ? 620 : 372);
+      assert.equal(changed.lists[0].count, count);
+      await frame(3 + index);
+    }
+    const saved = await tap(mobile ? 334 : 1375, mobile ? 658 : 412);
+    assert.equal(saved.activeValueSet, "set-1");
+    await frame(6);
+    await tap(mobile ? 268 : 1312, mobile ? 620 : 372);
+    await frame(7);
+    assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), requests);
+    await call("Page.reload");
+    await delay(500);
+    const reloadDeadline = Date.now() + 30000;
+    while (!(await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui || '{}').ready"))) {
+      if (Date.now() > reloadDeadline) throw new Error("viewer reload timed out");
+      await delay(100);
+    }
+    const reloaded = await select();
+    assert.equal(reloaded.savedValueSets[0].id, "set-1");
+    const beforeApply = await evaluate(call, "performance.getEntriesByType('resource').length");
+    await scroll();
+    const restored = await tap(mobile ? 160 : 1230, mobile ? 696 : 452);
+    assert.equal(restored.activeValueSet, "set-1");
+    assert.equal(restored.lists[0].itemCount, 3);
+    assert.equal(restored.slotDetails.find((slot) => slot.name === "isOpen").current, true);
+    assert.equal(await evaluate(call, "performance.getEntriesByType('resource').length"), beforeApply);
+    await frame(8);
+    state.valueSetVerification = restored;
+    const deleted = await tap(mobile ? 355 : 1401, mobile ? 696 : 452);
+    assert.equal(deleted.savedValueSets.length, 0);
+    await frame(9);
+    await key("Escape");
+    await select();
+    await key("Tab");
+    assert.equal((await key("Enter")).slots[0], "Day pass");
+    for (let i = 0; i < 3; i++) await key("Tab");
+    await frame(10);
+    assert.equal((await key("Enter")).slots[1], false);
+    for (let i = 0; i < 2; i++) await key("Tab");
+    assert.equal((await key(" ")).lists[0].count, "0");
+    for (let i = 0; i < 3; i++) await key("Tab");
+    await frame(11);
+    assert.equal((await key("Enter")).savedValueSets.length, 1);
+    await key("Tab", 8);
+    assert.equal((await key("Enter")).lists[0].count, "many");
+    await key("Tab");
+    await key("Tab");
+    assert.equal((await key(" ")).lists[0].count, "0");
+    await frame(12);
+    await key("Tab");
+    assert.equal((await key("Enter")).savedValueSets.length, 0);
+    await frame(13);
+  }
   const screenshot = await call("Page.captureScreenshot", {
     format: "png",
     captureBeyondViewport: false,
   });
   fs.writeFileSync(output, Buffer.from(screenshot.data, "base64"));
+  if (process.argv.includes("--value-sets")) {
+    // Two same-origin standalone archives share a route and an identical model.
+    const command = async (name, value) => {
+      await evaluate(call, `window.__duiGpuiDispatch(${JSON.stringify(name)}, ${JSON.stringify(value)})`);
+      await delay(180);
+      return evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui)");
+    };
+    const openOrders = async (directory) => {
+      const url = new URL(server.url);
+      url.searchParams.set("archive", directory + "/overview.json");
+      await call("Page.navigate", { url: url.href });
+      await delay(500);
+      const deadline = Date.now() + 30000;
+      while (!(await evaluate(call, "JSON.parse(document.documentElement.dataset.duiGpui || '{}').ready"))) {
+        if (Date.now() > deadline) throw new Error("standalone archive timed out");
+        await delay(100);
+      }
+      const selected = await command("select", "/orders");
+      assert.equal(selected.selection.route, "/orders");
+      return selected;
+    };
+    const first = await openOrders("showcase/workspace");
+    await command("state", "empty");
+    assert.equal((await command("saveSet", "First")).activeValueSet, "first");
+    const second = await openOrders("second");
+    assert.notEqual(first.activeProject, second.activeProject);
+    assert.deepEqual(second.savedValueSets, []);
+    assert.equal((await command("applySet", "first")).state, "default");
+    await command("deleteSet", "first");
+    const reopened = await openOrders("showcase/workspace");
+    assert.equal(reopened.activeProject, first.activeProject);
+    assert.equal((await command("applySet", "first")).state, "empty");
+    const future = JSON.stringify({ schemaVersion: 99, screens: {} });
+    await evaluate(call, `localStorage.setItem("dui.gpui.valueSets.v1", ${JSON.stringify(future)})`);
+    await command("saveSet", "Blocked");
+    assert.equal(await evaluate(call, 'localStorage.getItem("dui.gpui.valueSets.v1")'), future);
+  }
   const graphicsMessage = consoleMessages.find((message) =>
     message.includes("Browser graphics initialized successfully"),
   );

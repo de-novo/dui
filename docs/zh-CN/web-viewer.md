@@ -1,4 +1,5 @@
 # Web 查看器架构
+> 2026-12-21：英文版新增 GPUI 查看器交互式画布切换说明（声明状态、槽位值、列表数量 `0`/`1`/`many` 及基于 schema 的确定性 mock 项生成、未证明类型保留占位符）与已保存值集合（Web 端 `localStorage`、桌面端本地 JSON 持久化及 `data-dui-gpui` 状态暴露，#359）。本译文尚未同步。
 > 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单与显式 `--capture`/`--url`/`--build-dir`/`dui.json` Web 配置集成说明（`screenDiscovery.mode: "route-inventory+links"`）：复用具体路由而非仅从根页爬取链接，将可证明的静态导航（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、声明重定向）提取为带源位置证据的 `linksTo`/`redirectsTo` 边（包含 `layoutChain`），并将动态、参数化或仅脚本导航（`goto(...)`、`router.navigate(...)` 等）明确保留在 `unresolvedRelations` 中（#877）。本译文尚未同步。
 > 2026-12-21：英文版 Reference comparison provenance 小节新增可选 Chrome 参考捕获的确定性环境注入（`fixedNow`、`seed`、`locale`、`timezone`、`Accept-Language` 以及浏览器 `uiLanguage`/`fontMinimums` 记录并传递给 `dui expand`）、旧版未播种参考中时钟或随机数依赖行的 `unverified`（`legacy-unseeded-reference`）排除计数与重新捕获命令（#998）。本译文尚未同步。
 > 2026-12-20：英文版新增说明：保存的 `dui map` 归档会使用 `dui-expand` 在 `source-model.json` 旁附加经 schema-v1 校验的 `expanded-model.json`，并写入 `graph.expandedModel`、`report.expandedModel` 及屏幕节点引用（#1611、#1494）。本译文尚未同步。
@@ -353,7 +354,7 @@ npm run --silent check:viewer-readiness -- inventory.json --proof=load.json > lo
 
 当只有一个 `locale` 或 `lang` 参数，且其值匹配 `locales` 或应用的 `locales/`、`messages/` 目录下的目录文件名时，可将语言绑定到路径。`localesDir` 可指定其他目录。自动发现只读取不超过 2 MiB 的 JSON 对象。显式绑定优先。规划的语言无法验证翻译、Cookie 或服务器响应。请通过无浏览器执行结果检查所选文档。参见[候选状态](source-model.md)。
 
-打开[英韩商品地图](https://dui.sh/demo/?run=locale-products)查看[示例应用](../../examples/locale-products)的两条路径。每个预渲染屏幕的卡片标题显示具体路径。公开演示展示在 390 和 1440 px 下保存的浏览器截图。仅当卡片展示模型时才显示模型执行状态。
+在本地运行[双语示例](../../examples/locale-products)可查看两条路由。每个预渲染屏幕的卡片标题显示具体路径。公开演示不包含此回归测试示例。
 
 ### HTML 卡片
 

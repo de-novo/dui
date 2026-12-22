@@ -27,14 +27,18 @@ impl Camera {
             let rows = count.div_ceil(cols) as f32;
             let across = cols as f32;
             let scale = ((width - 24.) / (w * across * 1.32))
-                .min((height - 16. - rows * 20.) / (h * rows * 1.06))
+                .min((height - 16. - rows * 32.) / (h * rows * 1.06))
                 .min(1.);
             // Prefer intact sequences of linked screens when the resulting
             // cards are still at least 70% of the largest possible size.
             let cuts_link = (cols..count)
                 .step_by(cols)
                 .any(|i| linked.get(i - 1) == Some(&true));
-            let score = if cuts_link { scale * 0.7 } else { scale };
+            let score = if cuts_link && width >= 360. {
+                scale * 0.7
+            } else {
+                scale
+            };
             if score > best_score {
                 best_score = score;
                 let pitch = ((width - 24.) / across).min(w * scale * 2.5);
@@ -43,11 +47,11 @@ impl Camera {
                     columns: cols,
                     pitch,
                     fitted: true,
-                    label_band: 20.,
+                    label_band: 32.,
                     origin: area.center()
                         - point(
                             px((w * scale + (across - 1.) * pitch) / 2.),
-                            px((h * scale * rows * 1.06 + 20. * rows) / 2.),
+                            px((h * scale * rows * 1.06 + 32. * rows) / 2.),
                         ),
                 };
             }
@@ -59,10 +63,31 @@ impl Camera {
                 pitch: w * 0.0132,
                 origin: area.origin,
                 fitted: true,
-                label_band: 20.,
+                label_band: 32.,
             };
         }
         best
+    }
+
+    // A wider map can make a smaller, unbroken sequence win the link score.
+    // Keep the previous grid centered when it still fits at a larger scale.
+    pub fn retain_larger_fit(&mut self, previous: Self, old: Rect, new: Rect) {
+        if previous.fitted
+            && new.size.width >= old.size.width
+            && new.size.height >= old.size.height
+            && previous.zoom > self.zoom
+        {
+            *self = previous;
+            self.origin += new.center() - old.center();
+        }
+    }
+
+    // A selected screen needs only its own frame and label, not the gutters
+    // reserved for links in a fitted multi-screen overview.
+    pub fn focus_zoom(area: Rect, viewport: Size<Pixels>) -> f32 {
+        ((f32::from(area.size.width) - 24.) / f32::from(viewport.width))
+            .min((f32::from(area.size.height) - 44.) / f32::from(viewport.height))
+            .clamp(0.005, 1.)
     }
 
     pub fn rect(&self, i: usize, viewport: Size<Pixels>) -> Rect {
@@ -80,6 +105,36 @@ impl Camera {
         }
     }
 
+    /// Grow only the focused card and move later rows below its extra content.
+    pub fn focused_rect(
+        &self,
+        pos: usize,
+        viewport: Size<Pixels>,
+        selected: usize,
+        height: Pixels,
+    ) -> Rect {
+        let mut rect = self.rect(pos, viewport);
+        let extra = (height - viewport.height).max(px(0.)) * self.zoom;
+        if pos == selected {
+            rect.size.height += extra;
+        } else if pos / self.columns.max(1) > selected / self.columns.max(1) {
+            rect.origin.y += extra;
+        }
+        rect
+    }
+
+    /// The card shell and its label share the same bounds for paint and picking.
+    pub fn frame(&self, rect: Rect) -> Rect {
+        let pad = ((self.pitch - f32::from(rect.size.width)) * 0.18)
+            .clamp(1., 7.)
+            .min(self.label_band * 0.2);
+        let mut outer = rect.dilate(px(pad));
+        if self.label_band >= 23. && rect.size.width >= px(38.) {
+            outer.size.height += px(21.);
+        }
+        outer
+    }
+
     pub fn zoom_at(&mut self, anchor: Pos, factor: f32) {
         let next = (self.zoom * factor).clamp(0.005, 4.);
         self.origin = anchor - (anchor - self.origin) * (next / self.zoom);
@@ -93,6 +148,68 @@ impl Camera {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn phone_focus_reserves_the_caption_but_no_neighbor_gutters() {
+        let viewport = size(px(390.), px(844.));
+        let area = Rect {
+            origin: point(px(0.), px(56.)),
+            size: size(px(390.), px(728.)),
+        };
+        let zoom = Camera::focus_zoom(area, viewport);
+        assert!(zoom > 0.8);
+        assert!(viewport.height * zoom + px(44.) <= area.size.height);
+        let camera = Camera {
+            zoom,
+            pitch: 420.,
+            label_band: 32.,
+            columns: 1,
+            ..Camera::default()
+        };
+        let model = camera.rect(0, viewport);
+        let label = model.bottom_center() + point(px(0.), px(12.));
+        assert!(!model.contains(&label));
+        assert!(camera.frame(model).contains(&label));
+    }
+
+    #[test]
+    fn collapsing_rail_keeps_ten_linked_cards_at_least_as_large() {
+        let viewport = size(px(1440.), px(920.));
+        let area = |width| Rect {
+            origin: point(px(1440. - width), px(56.)),
+            size: size(px(width), px(854.)),
+        };
+        let links: Vec<_> = (1..10).map(|i| i != 5).collect();
+        let old = area(1170.);
+        let new = area(1314.);
+        let before = Camera::fit(old, viewport, 10, &links);
+        let mut after = Camera::fit(new, viewport, 10, &links);
+        assert!(after.zoom < before.zoom);
+        after.retain_larger_fit(before, old, new);
+        assert_eq!(after.columns, before.columns);
+        assert_eq!(after.zoom, before.zoom);
+        for i in 0..10 {
+            let frame = after.frame(after.rect(i, viewport));
+            assert!(new.contains(&frame.origin) && new.contains(&frame.bottom_right()));
+        }
+    }
+
+    #[test]
+    fn tall_focus_keeps_its_top_and_moves_the_next_row_below_the_caption() {
+        let camera = Camera {
+            columns: 2,
+            zoom: 0.8,
+            pitch: 420.,
+            label_band: 32.,
+            ..Camera::default()
+        };
+        let viewport = size(px(390.), px(844.));
+        let rect = |i| camera.focused_rect(i, viewport, 2, px(2220.));
+        assert_eq!(rect(2).origin, camera.rect(2, viewport).origin);
+        assert_eq!(rect(2).size.height, px(1776.));
+        assert_eq!(rect(3), camera.rect(3, viewport));
+        assert!(camera.frame(rect(2)).bottom() < camera.frame(rect(4)).top());
+    }
+
     #[test]
     fn unfitted_camera_places_cards_without_panicking() {
         let camera = Camera::default();

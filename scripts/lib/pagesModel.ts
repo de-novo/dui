@@ -105,3 +105,11 @@ export function pruneSourceModelDoc(
   }
   return result;
 }
+
+// The CLI executes retained screens sequentially within one viewport command.
+// This outer deadline does not change the sandbox limits on individual runs.
+export function viewportTimeoutMs(screens: number, execute: boolean): number {
+  const staticBudget = 300_000;
+  if (!execute) return staticBudget;
+  return Math.min(900_000, Math.max(staticBudget, screens * 90_000));
+}

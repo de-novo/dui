@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-22`，并添加了 `(color:lab(0% 0 0))` 的实测结果。
+> 2026-12-21: 英文版新增静态 CSS 的 `defaultHost` 规则，仅在确认所有覆盖属性均未定义或为假时使用。
 > 2026-12-21: 英文版新增静态模型的 `selectionDisplay` 规则，区分选中项文本和空选择的占位文本。
 > 2026-12-21: 英文版新增透明的 `forceMountProvider` 角色，传递强制挂载设置，同时保留所有子节点。
 > 2026-12-21：英文版新增 SvelteKit/Angular 框架路由清单静态导航提取规则（`<a href="/...">`、静态 `routerLink`/`[routerLink]`、`templateUrl` 与声明重定向进入 schema-v1 `edges`，动态/参数化/相对路径与 `goto(...)`/`router.navigate(...)` 保持 `opaque`）、`SourceModel::screen_edges()` 包含 `layoutChain` 组件，以及显式 `--url`/`--build-dir`/`--capture`/`dui.json` 运行复用路由清单具体路由并附带源模型与导航证据的说明（#877）。本译文尚未同步。
@@ -151,6 +153,8 @@
 运行 `dui model PROJECT ENTRY.tsx`，从 TSX 入口及其相对导入生成 schema v1 JSON。可用 `dui model fixtures/source-model src/App.tsx` 运行示例。适配器读取具名函数和箭头函数组件、解构的 props、本地状态、已声明的调用返回类型、JSX 分支和列表模板、React Router 路由和链接、内联样式，以及 class 证据。Web 样式值只能由 compiled 或 built CSS 证明，不得把样式库源码当作构建后的样式表解析。运行时 class 列表和其他 runtime-computed 值来自按 #762 执行应用构建后的 client JS。CSS Modules、未支持的类和动态表达式保留原文。无需安装项目依赖、类型检查器或浏览器。
 
 在 `dui expand --out FILE` 中添加 `--omit-expansion-report` 可从标准输出中省略详细的 `report` 字段。查看器在回放时使用此选项，避免大型级联报告占满输出缓冲区。展开的模型、执行状态、回退原因以及通过 `--execution-report` 或 `--cascade-report` 请求的文件保持不变。
+
+在未声明路由时，TypeScript 适配器会从 `stacks.toml` 中 `[stack.bootstrap]` 所声明且被调用的客户端启动挂载（例如 `createRoot(...).render(...)`、`hydrateRoot(...)` 与 `ReactDOM.render(...)`，包括绑定的根句柄、容器空值守卫以及顶层直接调用的入口辅助函数）枚举根屏幕。它会展开线性包装与 Provider 链（如 `<StrictMode>` 或项目内 Provider），将本地导入、重导出链与透明组件包装（`memo`、`forwardRef`、`observer`）解析为被挂载的项目组件；当直接挂载内联原生 JSX 根元素而未包装组件时，使用其静态 `aria-label`、`title` 或标签名记录该根屏幕。静态分析仅做屏幕枚举：异步 `.then` 链、IIFE、未调用的辅助函数、条件分支或多个不同挂载，以及动态或未证明的挂载目标都保持未知（记录 `unresolved-bootstrap-mount` 诊断，不臆造屏幕），挂载后的具体元素树由执行构建产物客户端 JS 提供。
 
 字面量的 URL 查询选择也是源码证据。当严格的 `URLSearchParams` 相等判断控制一个能解析为单个组件的分支时，适配器会记录 `/` 或 `/?name=value` 屏幕。选择这些组件的字面量动态导入也会作为源码读取。`?name=value` 或 `?` 这类仅含查询串的链接，只有在源屏幕是根查询屏幕且目标存在时才解析；运行时条件和 `history` 写入保持为不透明或未解析。
 
@@ -363,6 +367,12 @@ CLI 对该快照应用构建后的样式级联和共享布局引擎。`deliveryT
 5. **语言中立。** 布局、状态、导航和样式使用中立术语。每个适配器把自己的语法映射到这些术语上。
 
 ## 2. 文档
+
+v1 可选字段 `builtCssCascade.keyframes[].unconditionalEndTranslation` 记录编译后无条件定义中唯一显式 `to` 或 `100%` 端点的完整变换。`x` 和 `y` 均为有限的 `px` 长度。旧模型等缺少该字段时，端点仍未证实。提取器仅接受单个平移，且只允许写入 transform 和 opacity。条件定义、重复端点或不完整定义均省略此字段。 可选字段 `executionTimeState.quietMs` 表示截至该次捕获的已证实静默时长（毫秒），不能证明更早读取时的动画阶段。
+
+v1 可选字段 `builtCssCascade.keyframes[].unconditionalStartTranslation` 记录具有已证实终点的单个显式 `from` 或 `0%` 位移，单位为 `px` 或 `rem`。仅当延迟为零且初始缓动连续时，虚拟文档时间零点的实时相交读取才能使用它。它不提供不透明度或之后的几何信息。
+
+仅当文档时间轴上运行的单个动画具有唯一定义、方向为 normal、迭代 1 次、合成为 replace、延迟和时长均为 0、填充为 forwards 或 both 时，视觉测量才可将平移与祖先矩阵合成。此时结束后阶段始于时间 0。内联时长 0 可以覆盖已证实为普通优先级的样式表简写。变换冲突、时间或胜出声明不确定时，视觉几何仍未知。平移与原点无关。不透明度、滚动溢出和其他关键帧效果仍未经验证。
 
 对于没有共同入口或可验证链接的本地文档集合，使用 `dui map PROJECT --html-dir DIR`。`DIR` 是项目相对目录或 `.`。此模式选择具有显式 HTML 根元素、标题和正文内容的独立 UTF-8 `.html` 和 `.htm` 文件。跳过隐藏路径、依赖目录、符号链接和带有元刷新指令的文档。路径段可包含字母、数字、点、下划线和连字符。上限为 16,384 个目录项、每个文档 1 MiB、全部 HTML 共 16 MiB。超出任一上限则生成失败。路由和资源路径均以 `PROJECT` 为根。显式链接可连接所选文档，但不会扩大选择范围。归档记录 `sourceEntries` 和 `screenDiscovery.htmlDirectory` 以便重新加载。文件路径不能证明公开 URL 或执行成功。此模式不会获取远程样式表或把任意页面的字体应用到全部文档。样式表序列不同时，共享级联保持未验证状态。使用 `--capture` 时应另选可运行的项目。
 

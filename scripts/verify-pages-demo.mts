@@ -1,4 +1,7 @@
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
+import { expandedHeading, type HeadingModel } from "./lib/pagesHeading.ts";
+import { assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import assert from "node:assert/strict";
 import { projects } from "./prepare-showcase.mts";
 import { checkCanvas } from "./showcase-canvas.mts";
@@ -14,9 +17,17 @@ import { launchChrome } from "../adapters/render-gpui/scripts/chromium.mts";
 import { withChromiumPage, type ChromiumPage } from "./chromium-page.mts";
 
 const root = process.cwd();
+const validateModel = new Ajv2020({ strict: false }).compile(
+  JSON.parse(fs.readFileSync(path.join(root, "schemas/source-model.v1.schema.json"), "utf8")),
+);
 const siteDir = path.resolve(root, process.env.DUI_SITE_DIR || "site");
 const demoDir = path.join(siteDir, "demo");
 const archiveDir = path.join(demoDir, "archive");
+
+const products = [
+  { path: "/en/products/tea", locale: "en", title: "Green tea" },
+  { path: "/ko/products/rice", locale: "ko", title: "이천 쌀" },
+];
 
 type Entry = {
   key: string;
@@ -42,6 +53,15 @@ function verifyArchives(): Summary[] {
   const runs = JSON.parse(fs.readFileSync(runsPath, "utf8")) as Entry[];
   if (runs.length === 0) throw new Error("runs.json is empty");
 
+  assert(!runs.some((run) => run.key === "locale-products"), "Local fixture in public runs");
+  assert(
+    !fs.lstatSync(path.join(archiveDir, "locale-products"), { throwIfNoEntry: false }),
+    "Stale local fixture in public archive",
+  );
+  return verifyRuns(runs);
+}
+
+function verifyRuns(runs: Entry[]): Summary[] {
   const summary: Summary[] = [];
   assert.equal(new Set(runs.map((r) => r.key)).size, runs.length, "Duplicate run keys");
   for (const run of runs) {
@@ -90,18 +110,43 @@ function verifyArchives(): Summary[] {
       }>;
     };
     const capturePath = path.join(dir, "capture.json");
+    assertPublicModel(graph, [root, os.homedir()]);
+    for (const name of ["capture.json", "audit.json", "overview.json"]) {
+      const file = path.join(dir, name);
+      if (fs.existsSync(file))
+        assertPublicModel(JSON.parse(fs.readFileSync(file, "utf8")), [root, os.homedir()]);
+    }
+    for (const name of [
+      "snapshot.json",
+      "browserless-next",
+      "browserless-dom.json",
+      "executed-document.json",
+    ])
+      assert(!fs.existsSync(path.join(dir, name)), run.key + "/" + name);
+    const inputs = path.join(dir, "source-inputs.json");
+    if (run.key === "workspace")
+      assert.deepEqual(
+        fs.readFileSync(inputs),
+        fs.readFileSync(
+          path.join(root, "adapters/render-gpui/fixtures/showcase/workspace/source-inputs.json"),
+        ),
+      );
+    else assert(!fs.existsSync(inputs), run.key);
     const cells: NonNullable<typeof graph.cells> = fs.existsSync(capturePath)
       ? JSON.parse(fs.readFileSync(capturePath, "utf8")).cells
       : (graph.cells ?? []);
     let modelScreens: number | undefined;
     if (!run.captureOnly) {
-      for (const name of ["source-model.json", "expanded-model.json"]) {
+      for (const name of [
+        "source-model.json",
+        "expanded-model.json",
+        "expanded-model-1440x920.json",
+      ]) {
         const modelPath = path.join(dir, name);
         assert(fs.existsSync(modelPath), `Missing ${name} for GPUI project ${run.key}`);
         const model = JSON.parse(fs.readFileSync(modelPath, "utf8")) as {
-          screens?: unknown[];
-          components?: unknown[];
-        };
+          environment?: { scrollbar?: { type: string } };
+        } & HeadingModel;
         assert(
           Array.isArray(model.screens) &&
             model.screens.length > 0 &&
@@ -109,6 +154,21 @@ function verifyArchives(): Summary[] {
             model.components.length > 0,
           run.key + "/" + name,
         );
+        assertPublicModel(model, [root, os.homedir()]);
+        assert(
+          validateModel(model),
+          run.key + "/" + name + " " + JSON.stringify(validateModel.errors?.slice(0, 2)),
+        );
+        if (name !== "source-model.json")
+          assert.equal(model.environment?.scrollbar?.type, "overlay", run.key + "/" + name);
+        if (run.key === "locale-products" && name !== "source-model.json") {
+          for (const product of products)
+            assert.equal(
+              expandedHeading(model, product.path),
+              product.title,
+              name + " " + product.path,
+            );
+        }
         if (name === "expanded-model.json") modelScreens = model.screens.length;
       }
       if (run.key === "workspace" || run.key === "dispatch") {
@@ -118,10 +178,6 @@ function verifyArchives(): Summary[] {
       }
     }
     if (run.key === "locale-products") {
-      const products = [
-        { path: "/en/products/tea", locale: "en", title: "Green tea" },
-        { path: "/ko/products/rice", locale: "ko", title: "이천 쌀" },
-      ];
       assert.deepEqual(
         graph.screenDiscovery?.routeStates?.rows?.map((row) => row.path).sort(),
         products.map((product) => product.path),
@@ -496,10 +552,12 @@ async function verifyContent(port: number, layoutOnly: boolean) {
 }
 
 type State = {
+  viewport: [number, number];
   ready: boolean;
   loading?: boolean;
   renderer: string;
   error?: string;
+  pan: [number, number];
   activeProject: string;
   cards: number;
   painted: number;
@@ -519,10 +577,12 @@ async function verifyDemo(port: number, width: number, height: number) {
   try {
     const errors = page.errors;
     const requests = new Set<string>();
+    let archiveRequests = 0;
     page.ws.addEventListener("message", (event) => {
       const { method, params } = JSON.parse(String(event.data));
       if (method === "Network.requestWillBeSent") {
         const file = new URL(params.request.url).pathname;
+        if (file.startsWith("/demo/archive/")) archiveRequests++;
         requests.add(file);
         if (/\.png$/i.test(file)) errors.push(file);
       }
@@ -565,6 +625,25 @@ async function verifyDemo(port: number, width: number, height: number) {
         text: key.length === 1 ? key : "",
       });
       await page.call("Input.dispatchKeyEvent", { type: "keyUp", key, code });
+    }
+    async function clickControl(id: "find" | "viewport" | "theme") {
+      const point = await evaluate<{ x: number; y: number }>(
+        page,
+        `(() => {
+        const control = document.getElementById("${id}");
+        const box = control.getBoundingClientRect();
+        const x = box.left + box.width / 2, y = box.top + box.height / 2;
+        if(document.elementFromPoint(x,y)!==control) throw Error("Obscured control: " + control.id);
+        return {x,y};
+      })()`,
+      );
+      for (const type of ["mousePressed", "mouseReleased"])
+        await page.call("Input.dispatchMouseEvent", {
+          type,
+          ...point,
+          button: "left",
+          clickCount: 1,
+        });
     }
     const initial = await waitFor((s) => s.painted > 0);
     assert.equal(initial.renderer, "gpui");
@@ -640,14 +719,63 @@ async function verifyDemo(port: number, width: number, height: number) {
         );
     }
     await capture("map", true);
-    await evaluate(page, 'document.querySelector("#find").focus()');
+    await clickControl("find");
     await page.call("Input.insertText", { text: "overview" });
     await waitFor((s) => s.filter === "overview" && s.visible === 1);
     await capture("search");
     await key("Escape", "Escape");
     await waitFor((s) => !s.filter && s.visible === initial.cards);
     await key("ArrowRight", "ArrowRight");
-    await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    const focused = await waitFor((s) => s.selection?.route === "/orders" && !s.selection.error);
+    const center = { x: width / 2, y: height / 2 };
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      ...center,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    const end = { ...center, y: center.y - 64 };
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      ...end,
+      button: "left",
+      buttons: 1,
+    });
+    await page.call("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      ...end,
+      button: "left",
+      clickCount: 1,
+    });
+    await waitFor((s) => s.selection?.route === "/orders" && s.pan[1] < focused.pan[1]);
+    async function checkViewports(projectKey: string, loaded: State, route?: string) {
+      const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
+      assert(requests.has(companion), projectKey + " must preload both viewport models");
+      const before = archiveRequests;
+      assert.deepEqual(loaded.viewport, [390, 844]);
+      for (const [w, h] of [
+        [1440, 920],
+        [390, 844],
+      ]) {
+        await clickControl("viewport");
+        await waitFor(
+          (s) =>
+            s.activeProject === projectKey &&
+            s.viewport[0] === w &&
+            s.viewport[1] === h &&
+            s.painted > 0 &&
+            (!route || (s.selection?.route === route && !s.selection.error)),
+        );
+        if (w === 1440 && ossKeys.has(projectKey)) await capture(projectKey + "-wide");
+        assert.equal(
+          archiveRequests,
+          before,
+          projectKey + " fetched an archive during a viewport switch",
+        );
+      }
+    }
+    await checkViewports("workspace", initial, "/orders");
     await capture("inspect");
     for (const [code, tab] of [
       ["2", "diff"],
@@ -690,13 +818,14 @@ async function verifyDemo(port: number, width: number, height: number) {
         !requests.has("/demo/archive/" + projectKey + "/source-model.json"),
         `${projectKey} must not fall back to source-model.json`,
       );
+      await checkViewports(projectKey, loaded);
       projectStates[projectKey] = { cards: loaded.cards, painted: loaded.painted };
       if (ossKeys.has(projectKey) && (!checkedOssScreenshot || evidence)) {
         await capture(projectKey, !checkedOssScreenshot);
         checkedOssScreenshot = true;
       }
     }
-    await evaluate(page, 'document.querySelector("#theme").click()');
+    await clickControl("theme");
     await waitFor((s) => s.theme !== initial.theme);
     assert.deepEqual(errors, []);
     return {
@@ -710,7 +839,16 @@ async function verifyDemo(port: number, width: number, height: number) {
     };
   } finally {
     page.ws.close();
-    page.chrome.kill("SIGTERM");
+    // Chrome can still write profile data after SIGTERM on macOS.
+    if (page.chrome.exitCode === null && page.chrome.signalCode === null) {
+      await new Promise<void>((resolve) => {
+        page.chrome.once("exit", () => resolve());
+        page.chrome.kill("SIGTERM");
+        const timer = setTimeout(() => page.chrome.kill("SIGKILL"), 5000);
+        timer.unref();
+        page.chrome.once("exit", () => clearTimeout(timer));
+      });
+    }
     page.chrome.stderr.destroy();
     fs.rmSync(page.userDataDir, { recursive: true, force: true, maxRetries: 4 });
   }
@@ -790,6 +928,10 @@ async function dogfoodAudit(port: number) {
 }
 
 async function main() {
+  if (process.argv.includes("--locale-fixture-only")) {
+    console.log(JSON.stringify(verifyRuns([{ key: "locale-products" }])));
+    return;
+  }
   const { server, port } = await startStaticServer();
   try {
     if (process.argv.includes("--layout-only")) {

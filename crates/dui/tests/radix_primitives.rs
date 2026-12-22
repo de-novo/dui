@@ -1382,3 +1382,59 @@ export function Nested() {
     let nested = expanded_text(&expand(&model, "Nested", InputValues::default()));
     assert!(nested.contains("Outer label") && !nested.contains("Inner label"));
 }
+
+#[test]
+fn default_host_is_instance_local_and_requires_proven_non_delegation() {
+    let source = r#"
+import { Select as Picker } from 'radix-ui';
+function Wrapper({...props}: any) { return <Picker.Trigger {...props} />; }
+export function Plain() { return <Wrapper>Text</Wrapper>; }
+export function Disabled() { return <Wrapper asChild={false}>Text</Wrapper>; }
+export function Delegated() { return <Wrapper asChild><a>Text</a></Wrapper>; }
+export function Dynamic({flag}: any) { return <Wrapper asChild={flag}>Text</Wrapper>; }
+export function Polymorphic() { return <Wrapper as="div">Text</Wrapper>; }
+export function Overridden() { return <Wrapper asChild={false} {...{asChild: true}}>Text</Wrapper>; }
+export function Unknown({props}: any) { return <Picker.Trigger {...props} asChild={false}>Text</Picker.Trigger>; }
+"#;
+    let dir = fixture_with_packages(&[("radix-ui", "1.8.1")], source);
+    fs::write(
+        dir.path().join("built.css"),
+        "button { display: flex } svg { display: block }",
+    )
+    .expect("built CSS");
+    let model = dui_lang_typescript::extract_in_context(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("built.css")),
+        None,
+        None,
+    )
+    .expect("extract");
+    sm::validate(&model).expect("valid source model");
+    for name in [
+        "Plain",
+        "Disabled",
+        "Delegated",
+        "Dynamic",
+        "Polymorphic",
+        "Overridden",
+        "Unknown",
+    ] {
+        let expanded = expand(&model, name, InputValues::default());
+        let sm::Node::Element(element) = &expanded.model.components[0].root else {
+            panic!("missing {name}")
+        };
+        assert_eq!(element.tag, "Select.Trigger");
+        assert_eq!(element.module.as_deref(), Some("radix-ui"));
+        let proven = element.style.iter().any(|s| {
+            s.property == sm::StyleProperty::Display
+                && matches!(&s.value, sm::StyleValue::Keyword { value } if value == "flex")
+        });
+        assert_eq!(
+            proven,
+            matches!(name, "Plain" | "Disabled"),
+            "{name}: {:?}",
+            element.style
+        );
+    }
+}
