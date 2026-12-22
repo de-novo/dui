@@ -362,10 +362,6 @@ pub(crate) fn support(
             }
         }
         "textStrokeWidth" | "textStrokeColor" => Ok(()),
-
-        "paintOrder" if stroked_text(values) && stroke_first(values) => {
-            Err("the stroke of text is drawn over its fill, not below it")
-        }
         // Nothing inside the box blends with its backdrop, so isolating it changes nothing.
         "isolation" => Ok(()),
         // Drawn inside the CPU group of the isolated ancestor or the page; the painter
@@ -469,14 +465,9 @@ pub(crate) fn filter_reach(
     }
 }
 
-fn stroked_text(values: &Values) -> bool {
-    matches!(values.get("textStrokeWidth"),
-        Some(RValue::Length(crate::LengthValue::Px(width))) if *width > 0.0)
-}
-
 /// Whether `paintOrder` puts the stroke below the fill. Parts it does not name follow in
 /// the order fill, stroke, markers (SVG 2 §13.8).
-fn stroke_first(values: &Values) -> bool {
+pub(crate) fn stroke_first(values: &Values) -> bool {
     let named = keyword(values, "paintOrder").unwrap_or_default();
     named
         .split_whitespace()

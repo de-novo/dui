@@ -1915,6 +1915,19 @@ pictures(
       ),
     ]),
   ]);
+  // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
+  for (const anchor of ["start", "end"])
+    picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [
+      div({ writingDirection: "rtl" }, [
+        svg([
+          guide({ x1: "90", y1: "0", x2: "90", y2: "120" }),
+          el("text", { fontSize: "20px", textAnchor: anchor }, "אבג", {
+            x: "90",
+            y: "60",
+          }),
+        ]),
+      ]),
+    ]);
   const baselines = [
     "alphabetic",
     "ideographic",

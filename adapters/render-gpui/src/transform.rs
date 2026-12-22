@@ -418,10 +418,15 @@ fn way(
     let turned_away = turned_away(transform, own, outer.is_some_and(|warp| warp.turned_away));
     let mut clips = outer.map_or_else(Vec::new, |warp| warp.clips.clone());
     clips.extend(pass_clip(node, scale));
+    // Moved coordinates keep GPUI's sharp primitives, which cover whole pixels; Chrome
+    // antialiases what a transform moves by part of a pixel, as the warp does.
+    let whole = |value: f64| (value - value.round()).abs() <= 1e-6;
     if let Some((k, x, y)) = similarity(&plane)
         && (planar(&total) || !holds_planes)
         && clips.is_empty()
         && !turned_away
+        && whole(x)
+        && whole(y)
     {
         return Way::Moved(k, x, y);
     }
@@ -2020,6 +2025,20 @@ mod tests {
             way(Some(&warp), plain, transform, false, 1.0, WINDOW),
             Way::Hidden
         ));
+    }
+
+    #[test]
+    fn a_move_by_part_of_a_pixel_is_antialiased() {
+        // Chrome antialiases the edges of a box a transform moves by 30.5px, so only whole
+        // pixels move GPUI's sharp primitives.
+        let place = (20.0, 20.0, 40.0, 20.0);
+        let way_of = |x: f64| {
+            let node = boxed("a", place, &t::translation(x, 0.0, 0.0), json!({}), vec![]);
+            let transform = node.transform.clone().expect("transform");
+            way(None, &node, &transform, true, 1.0, WINDOW)
+        };
+        assert!(matches!(way_of(30.0), Way::Moved(..)));
+        assert!(matches!(way_of(30.5), Way::Warped(_)));
     }
 
     #[test]

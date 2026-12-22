@@ -203,7 +203,14 @@ pub fn svg_style(
         P::TextAnchor => keyword("text-anchor", &[]),
         // SVG 2 §11.10.1: the inline base direction decides which side `start` and `end`
         // anchor, and the order of bidirectional runs.
-        P::WritingDirection => on(&["text", "tspan", "textPath"], keyword("direction", &[])),
+        // Containers pass the direction on to their text, as the page passes it to the
+        // outermost drawing.
+        P::WritingDirection => on(
+            &[
+                "svg", "g", "a", "switch", "symbol", "text", "tspan", "textPath",
+            ],
+            keyword("direction", &[]),
+        ),
         P::PaintOrder => keyword("paint-order", &[]),
         P::EdgeRendering => keyword(
             "shape-rendering",
@@ -214,14 +221,16 @@ pub fn svg_style(
             ],
         ),
         P::StrokeScaling if is_default("scaled") => Inert,
-        P::StrokeScaling => Unsupported("the SVG rasterizer scales every stroke"),
+        // SVG 2 §13.1: a fixed stroke is drawn in the host coordinate space.
+        P::StrokeScaling => Attribute("vector-effect", "non-scaling-stroke".into()),
         P::DominantBaseline => keyword("dominant-baseline", BASELINES),
         P::AlignmentBaseline => keyword("alignment-baseline", BASELINES),
         P::MaskChannel => on(&["mask"], keyword("mask-type", &[])),
-        P::VectorColorInterpolation if is_default("linear-rgb") => {
-            Unsupported("the SVG rasterizer interpolates gradients in sRGB only")
-        }
-        P::VectorColorInterpolation => Inert,
+        // SVG 1.1 §12.7.4; inherited, so containers pass it on to their gradients.
+        P::VectorColorInterpolation => keyword(
+            "color-interpolation",
+            &[("srgb", "sRGB"), ("linear-rgb", "linearRGB")],
+        ),
         P::FilterColorSpace => match value {
             V::Keyword { value } => Attribute(
                 "color-interpolation-filters",
@@ -303,6 +312,31 @@ pub struct SvgTransformInput<'a> {
     /// The width and height of the nearest viewport's user space: its `viewBox` size, or
     /// its size when it has no `viewBox`.
     pub viewport: Option<(f64, f64)>,
+    /// The element's own box in its user space as `[x, y, width, height]`, measured by the
+    /// renderer for the box [`svg_object_box`] names.
+    pub object_box: Option<[f64; 4]>,
+}
+
+/// Which of an element's own boxes a transform reference box names. CSS Transforms 1 §6:
+/// an SVG element has no CSS layout box, so `content-box` is its `fill-box` (the object
+/// bounding box) and `border-box` its `stroke-box` (the stroke bounding box).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SvgObjectBox {
+    Fill,
+    Stroke,
+}
+
+/// The element's own box a transform is drawn around, or `None` for the view box (or a
+/// reference box that is not resolved).
+pub fn svg_object_box(reference_box: Option<&V>) -> Option<SvgObjectBox> {
+    match reference_box {
+        Some(V::Keyword { value }) => match value.as_str() {
+            "fillBox" | "contentBox" => Some(SvgObjectBox::Fill),
+            "strokeBox" | "borderBox" => Some(SvgObjectBox::Stroke),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 /// The transform attribute of a vector element from its CSS transform, origin and
@@ -329,15 +363,17 @@ pub fn svg_transform(
     let view_box = match input.reference_box {
         None => true,
         Some(V::Keyword { value }) if value == "viewBox" => true,
-        Some(V::Keyword { value })
-            if matches!(
-                value.as_str(),
-                "fillBox" | "strokeBox" | "contentBox" | "borderBox"
-            ) =>
-        {
-            false
-        }
+        reference if svg_object_box(reference).is_some() => false,
         Some(_) => return Some(Unsupported("the transform reference box is unresolved")),
+    };
+    // The reference box: the view box at the user-space origin with the viewport's size,
+    // or the element's own measured box.
+    let reference = if view_box {
+        input
+            .viewport
+            .map(|(width, height)| [0.0, 0.0, width, height])
+    } else {
+        input.object_box
     };
     use crate::transform::{affine, operations_matrix, plane};
     if operations
@@ -351,16 +387,15 @@ pub fn svg_transform(
     if operations.is_empty() {
         return Some(Inert);
     }
-    // Percentages refer to the view box, which has the nearest viewport's size.
-    let basis = input.viewport.filter(|_| view_box);
+    // Percentages refer to the reference box.
     let resolve = |length: &sm::Length, size: f64| {
         if length.unit == sm::LengthUnit::Percent {
-            basis.map(|_| length.value / 100.0 * size)
+            reference.map(|_| length.value / 100.0 * size)
         } else {
             length_px(length)
         }
     };
-    let (width, height) = basis.unwrap_or((0.0, 0.0));
+    let [left, top, width, height] = reference.unwrap_or_default();
     // The model keeps the list in paint-time order; the matrix composes it as written.
     let Some(matrix) = operations_matrix(operations, width, height, &resolve) else {
         let percentage = operations.iter().any(|operation| match operation {
@@ -377,7 +412,7 @@ pub fn svg_transform(
             | sm::TransformOperation::Matrix3d(_)
             | sm::TransformOperation::Offset(_) => false,
         });
-        return Some(Unsupported(if percentage && basis.is_none() {
+        return Some(Unsupported(if percentage && reference.is_none() {
             "a percentage translation needs the element's reference box"
         } else {
             "a transform length is unresolved in the drawing's user space"
@@ -403,9 +438,10 @@ pub fn svg_transform(
         ),
         Some(_) => None,
     };
+    // The origin is placed in the reference box (CSS Transforms 1 §8).
     let (x, y) = if linear_identity {
         (0.0, 0.0)
-    } else if !view_box {
+    } else if reference.is_none() && !view_box {
         return Some(Unsupported(
             "a transform around a fill or stroke box origin needs the element's bounding box",
         ));
@@ -415,7 +451,7 @@ pub fn svg_transform(
         ));
     } else {
         match origin(input.origin_x, true).zip(origin(input.origin_y, false)) {
-            Some(origin) => origin,
+            Some((x, y)) => (left + x, top + y),
             None => return Some(Unsupported("the transform origin is unresolved")),
         }
     };
@@ -674,10 +710,13 @@ mod tests {
 
     #[test]
     fn values_without_an_equivalent_are_reported_and_inapplicable_ones_are_inert() {
-        assert!(matches!(
+        assert_eq!(
             style("path", P::StrokeScaling, keyword("fixed")),
-            Some(SvgStyle::Unsupported(_))
-        ));
+            Some(SvgStyle::Attribute(
+                "vector-effect",
+                "non-scaling-stroke".into()
+            ))
+        );
         assert_eq!(
             style("path", P::StrokeScaling, keyword("scaled")),
             Some(SvgStyle::Inert)
@@ -713,6 +752,30 @@ mod tests {
         assert_eq!(
             style("rect", P::WritingDirection, keyword("rtl")),
             Some(SvgStyle::Inert)
+        );
+        // The outermost drawing takes the page's direction and passes it on.
+        assert_eq!(
+            style("svg", P::WritingDirection, keyword("rtl")),
+            Some(SvgStyle::Attribute("direction", "rtl".into()))
+        );
+    }
+
+    #[test]
+    fn gradients_interpolate_in_the_declared_color_space() {
+        assert_eq!(
+            style(
+                "linearGradient",
+                P::VectorColorInterpolation,
+                keyword("linear-rgb")
+            ),
+            Some(SvgStyle::Attribute(
+                "color-interpolation",
+                "linearRGB".into()
+            ))
+        );
+        assert_eq!(
+            style("g", P::VectorColorInterpolation, keyword("srgb")),
+            Some(SvgStyle::Attribute("color-interpolation", "sRGB".into()))
         );
     }
 
@@ -791,6 +854,7 @@ mod tests {
             origin_y: Some(&center.1),
             reference_box: None,
             viewport: Some((24.0, 16.0)),
+            object_box: None,
         };
         assert_eq!(
             transform("g", around_center),
@@ -811,6 +875,28 @@ mod tests {
             ),
             Some(SvgStyle::Unsupported(_))
         ));
+        // With the measured box, the origin is placed in it: a quarter turn around the
+        // center of the box 10,20 40×20 moves the origin to 30,30.
+        assert_eq!(
+            transform(
+                "path",
+                SvgTransformInput {
+                    reference_box: Some(&fill_box),
+                    object_box: Some([10.0, 20.0, 40.0, 20.0]),
+                    ..around_center
+                }
+            ),
+            Some(SvgStyle::Attribute(
+                "transform",
+                "matrix(0 1 -1 0 60 0)".into()
+            ))
+        );
+        assert_eq!(svg_object_box(Some(&fill_box)), Some(SvgObjectBox::Fill));
+        assert_eq!(
+            svg_object_box(Some(&keyword("borderBox"))),
+            Some(SvgObjectBox::Stroke)
+        );
+        assert_eq!(svg_object_box(Some(&keyword("viewBox"))), None);
         assert_eq!(
             transform(
                 "linearGradient",

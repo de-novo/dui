@@ -3178,21 +3178,22 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
-        crate::transform::line(&line, origin, ascent + descent, paint(fill), window, cx);
-        if let Some(crate::RValue::Length(crate::LengthValue::Px(width))) =
-            owner.get("textStrokeWidth")
-        {
-            let stroke = color_value(owner, "textStrokeColor").unwrap_or(color);
-            let alpha = (f32::from(stroke as u8) * opacity.clamp(0., 1.)).round() as u32;
-            crate::glyph_paint::paint_stroke(
-                &line,
-                origin,
-                width * self.scale,
-                (stroke & 0xffffff00) | alpha,
-                window,
-                cx,
-            );
-        }
+        let stroke = match owner.get("textStrokeWidth") {
+            Some(crate::RValue::Length(crate::LengthValue::Px(width))) => {
+                let stroke = color_value(owner, "textStrokeColor").unwrap_or(color);
+                let alpha = (f32::from(stroke as u8) * opacity.clamp(0., 1.)).round() as u32;
+                Some((width * self.scale, (stroke & 0xffffff00) | alpha))
+            }
+            _ => None,
+        };
+        crate::glyph_paint::fill_and_stroke(
+            &line,
+            (origin, ascent + descent),
+            paint(fill),
+            stroke.map(|stroke| (stroke, crate::effects::stroke_first(owner))),
+            window,
+            cx,
+        );
         for lines in &lines {
             lines.paint(origin, true, &paint, window);
         }

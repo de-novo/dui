@@ -31,6 +31,10 @@ pub(crate) const INHERITED: [&str; 18] = [
     "filterColorSpace",
 ];
 
+/// Inherited styles of the page that the outermost drawing passes on to its content: text
+/// in a drawing takes its base direction from the page (SVG 2 §11.10.1).
+const FROM_PAGE: [&str; 1] = ["writingDirection"];
+
 /// A computed value as a declared one, or `None` for the values kept as declared.
 fn declared(value: &RValue, color: Option<&RValue>) -> Option<Value> {
     let ink = |color: u32| json!({"kind": "color", "value": format!("#{color:08x}")});
@@ -109,7 +113,7 @@ pub(crate) fn style(
     if root {
         for (property, value) in &computed.values {
             let property = property.as_str();
-            if INHERITED.contains(&property)
+            if (INHERITED.contains(&property) || FROM_PAGE.contains(&property))
                 && !winners.iter().any(|(name, _)| *name == property)
                 && !own_attribute(node, property)
                 && let Some(value) = declared(value, color)
