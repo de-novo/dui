@@ -113,7 +113,14 @@ def web_inputs():
                ",".join(sorted(index.get(name, []))) or ("unmapped" if name in measured else "unchecked"))
 
 
-def build(directory, sources, bindings):
+def properties(binding):
+    """The model properties one registry entry can write, in registry order."""
+    if "writes" not in binding:
+        return [binding["property"]]
+    return list(dict.fromkeys(write["property"] for write in binding["writes"]))
+
+
+def build(directory, sources, bindings, assessed=None):
     rows = set(web_inputs())
     hashes = {}
     for name in sources:
@@ -123,7 +130,11 @@ def build(directory, sources, bindings):
         for platform, kind, path, identity in extract(name, data.decode()):
             found = True
             binding = bindings.get(platform + "/" + path)
-            status = "unchecked" if not binding else "converter:" + binding["property"]
+            reason = (assessed or {}).get(platform + "/" + path)
+            # An entry may only accept constants that draw nothing, such as a rectangle shape.
+            status = (("converter:" + ",".join(properties(binding)) if properties(binding)
+                       else "converter-inert") if binding
+                      else "unconverted:" + reason if reason else "unchecked")
             rows.add((platform, kind, path, identity, name, status))
         if not found:
             raise ValueError("No API records in " + name)
@@ -143,7 +154,7 @@ def write_crosswalk(output, rows, concepts, bindings):
     edges = []
     for row in rows:
         platform, kind, path, identity, source, mapping = row
-        if mapping in ("unchecked", "unmapped"):
+        if mapping in ("unchecked", "unmapped", "converter-inert") or mapping.startswith("unconverted:"):
             continue
         for name in mapping.removeprefix("converter:").split(","):
             if platform == "Web":
@@ -151,9 +162,9 @@ def write_crosswalk(output, rows, concepts, bindings):
                 relation, grammar = ("direct" if direct else "effective"), ""
             else:
                 binding = bindings[platform + "/" + path]
-                if binding["property"] != name:
+                if name not in properties(binding):
                     raise ValueError("Stale binding for " + path)
-                relation, grammar = "offline-converter", binding["kind"]
+                relation, grammar = "offline-converter", binding.get("kind", "compound")
             edges.append([name, platform, path, relation, grammar, kind, identity, source,
                           candidate_id(row)])
             inputs[name].setdefault(platform, set()).add(path)
@@ -184,8 +195,9 @@ if __name__ == "__main__":
     sources = json.loads((HERE / "sources.json").read_text())
     registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
     bindings = {entry["input"]: entry for entry in registry["entries"]}
-    rows, hashes = build(args.snapshots, sources, bindings)
-    missing = bindings.keys() - {r[0] + "/" + r[2] for r in rows}
+    assessed = {entry["input"]: entry["reason"] for entry in registry.get("unconverted", [])}
+    rows, hashes = build(args.snapshots, sources, bindings, assessed)
+    missing = (bindings.keys() | assessed.keys()) - {r[0] + "/" + r[2] for r in rows}
     if missing:
         raise ValueError("Bindings missing from SDK snapshots: " + str(sorted(missing)))
     matrix = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())
@@ -203,13 +215,15 @@ if __name__ == "__main__":
         platforms = sorted({p for row in concepts.values() for p in row["renderers"]})
         writer.writerow(["input", "valueKind", "property", "affectsGeometry", *platforms])
         for name, binding in sorted(bindings.items()):
-            row = concepts[binding["property"]]
-            renderers = row["renderers"]
-            cells = []
-            for platform in platforms:
-                cell = renderers.get(platform)
-                cells.append(f"{cell['supported']}/{cell['total']}" if cell and cell["total"] else "")
-            writer.writerow([name, binding["kind"], binding["property"], row["affectsGeometry"], *cells])
+            for prop in properties(binding):
+                row = concepts[prop]
+                renderers = row["renderers"]
+                cells = []
+                for platform in platforms:
+                    cell = renderers.get(platform)
+                    cells.append(f"{cell['supported']}/{cell['total']}" if cell and cell["total"] else "")
+                writer.writerow([name, binding.get("kind", "compound"), prop, row["affectsGeometry"],
+                                 *cells])
     for file in ("rules/input/native.v1.json", "rules/support-matrix.v1.json",
                  "rules/browser-chromium-support.v1.json", "crates/dui-css/rules/css-property-values.v1.json"):
         sources[file] = "repo:" + file
@@ -217,4 +231,4 @@ if __name__ == "__main__":
     (args.output / "sources.json").write_text(json.dumps({
         name: {"source": sources[name], "sha256": digest} for name, digest in hashes.items()
     }, indent=2, sort_keys=True) + "\n")
-    print(len(rows), "records,", len(bindings), "native bindings")
+    print(len(rows), "records,", len(bindings), "native bindings,", len(assessed), "assessed gaps")
