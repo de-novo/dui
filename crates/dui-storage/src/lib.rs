@@ -3,6 +3,7 @@
 
 use std::os::unix::fs::DirBuilderExt;
 mod archive_import;
+mod archived_run;
 mod blobs;
 mod cache;
 mod comment_targets;

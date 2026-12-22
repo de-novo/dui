@@ -1,107 +1,53 @@
 //! Owns removing old map runs and the blobs nothing refers to.
 
-use super::{SqliteStore, query::db_err};
+use super::{
+    SqliteStore,
+    query::{column, db_err, exists, json_column, rows},
+};
 use dui_core::{
-    model::RunKind,
+    model::{BlobId, RunKind},
     storage::{ArtifactStore, StoreResult},
 };
-use rusqlite::{OptionalExtension, TransactionBehavior, params};
+use rusqlite::{TransactionBehavior, params};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
-    path::Path,
+    path::{Path, PathBuf},
 };
+
+/// How many blobs were removed, and the bytes they took.
+#[derive(Default)]
+struct Freed {
+    blobs: u64,
+    bytes: u64,
+}
+
+struct PrunedMapRuns {
+    removed: u64,
+    removed_bytes: u64,
+    /// Old map runs that stay because something refers to them.
+    protected: u64,
+}
+
+/// An evidence-free run directory that is no longer retained.
+struct ExpiredRun {
+    id: String,
+    dir: PathBuf,
+    bytes: u64,
+}
 
 impl SqliteStore {
     /// Applies evidence-free map-run retention, then removes unreferenced blobs. When
     /// `max_bytes` is specified, evicts oldest cache-only entries until total blob storage is
     /// within `max_bytes` while keeping every blob referenced by a listed run intact.
     pub fn prune(&mut self, max_bytes: Option<u64>, map_run_keep: usize) -> StoreResult<Value> {
-        let (removed_runs, removed_run_bytes, protected_map_runs) =
-            self.prune_archived_map_runs(map_run_keep)?;
-        let mut removed_blobs: u64 = 0;
-        let mut freed_bytes: u64 = removed_run_bytes;
-
-        let unreferenced = self.unreferenced_blobs()?;
-        for id in unreferenced {
-            let size = fs::metadata(self.blob_path(&id))
-                .map(|m| m.len())
-                .unwrap_or(0);
-            self.delete_blob(&id)?;
-            removed_blobs += 1;
-            freed_bytes += size;
-        }
-
-        // Also remove any stray files in `blobs_dir` not tracked in `image_blobs`.
-        if let Ok(entries) = fs::read_dir(&self.blobs_dir) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().and_then(|e| e.to_str()) != Some("png") {
-                    continue;
-                }
-                let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-                    continue;
-                };
-                let tracked: Option<i64> = self
-                    .conn
-                    .query_row(
-                        "SELECT 1 FROM image_blobs WHERE id = ?1",
-                        params![stem],
-                        |r| r.get(0),
-                    )
-                    .optional()
-                    .map_err(db_err)?;
-                if tracked.is_none() {
-                    let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-                    if fs::remove_file(&path).is_ok() {
-                        removed_blobs += 1;
-                        freed_bytes += size;
-                    }
-                }
-            }
-        }
-
+        let runs = self.prune_archived_map_runs(map_run_keep)?;
+        let mut freed = Freed::default();
+        self.delete_unreferenced_blobs(&mut freed)?;
+        self.delete_untracked_blob_files(&mut freed)?;
         if let Some(limit) = max_bytes {
-            let mut total = self.total_blob_bytes()?;
-            if total > limit {
-                let mut stmt = self
-                    .conn
-                    .prepare(
-                        "SELECT cache_key, image_blob_id FROM cache_entries
-                         WHERE image_blob_id IS NOT NULL
-                           AND image_blob_id NOT IN (SELECT image_blob_id FROM cells WHERE image_blob_id IS NOT NULL)
-                         ORDER BY last_hit_at_ms ASC",
-                    )
-                    .map_err(db_err)?;
-                let candidates: Vec<(String, String)> = stmt
-                    .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
-                    .map_err(db_err)?
-                    .collect::<Result<_, _>>()
-                    .map_err(db_err)?;
-                drop(stmt);
-
-                for (cache_key, _blob_id) in candidates {
-                    if total <= limit {
-                        break;
-                    }
-                    self.conn
-                        .execute(
-                            "DELETE FROM cache_entries WHERE cache_key = ?1",
-                            params![cache_key],
-                        )
-                        .map_err(db_err)?;
-                    for id in self.unreferenced_blobs()? {
-                        let size = fs::metadata(self.blob_path(&id))
-                            .map(|m| m.len())
-                            .unwrap_or(0);
-                        self.delete_blob(&id)?;
-                        removed_blobs += 1;
-                        freed_bytes += size;
-                        total = total.saturating_sub(size);
-                    }
-                }
-            }
+            self.evict_cache_entries(limit, &mut freed)?;
         }
 
         let remaining_blobs: u64 = self
@@ -112,59 +58,145 @@ impl SqliteStore {
             .map_err(db_err)? as u64;
         let remaining_bytes = self.total_blob_bytes()?;
         Ok(json!({
-            "removedBlobs": removed_blobs,
-            "removedRuns": removed_runs,
-            "removedRunBytes": removed_run_bytes,
-            "protectedMapRuns": protected_map_runs,
+            "removedBlobs": freed.blobs,
+            "removedRuns": runs.removed,
+            "removedRunBytes": runs.removed_bytes,
+            "protectedMapRuns": runs.protected,
             "mapRunKeepPerBranch": map_run_keep,
-            "freedBytes": freed_bytes,
+            "freedBytes": runs.removed_bytes + freed.bytes,
             "remainingBlobs": remaining_blobs,
             "remainingBytes": remaining_bytes,
         }))
     }
 
+    fn delete_unreferenced_blobs(&mut self, freed: &mut Freed) -> StoreResult<()> {
+        for id in self.unreferenced_blobs()? {
+            let size = file_size(&self.blob_path(&id));
+            self.delete_blob(&id)?;
+            freed.blobs += 1;
+            freed.bytes += size;
+        }
+        Ok(())
+    }
+
+    /// Removes images in the blob directory that the database does not know.
+    fn delete_untracked_blob_files(&self, freed: &mut Freed) -> StoreResult<()> {
+        let Ok(entries) = fs::read_dir(&self.blobs_dir) else {
+            return Ok(());
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("png") {
+                continue;
+            }
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            let tracked = "SELECT 1 FROM image_blobs WHERE id = ?1";
+            if exists(&self.conn, tracked, params![stem])? {
+                continue;
+            }
+            let size = file_size(&path);
+            if fs::remove_file(&path).is_ok() {
+                freed.blobs += 1;
+                freed.bytes += size;
+            }
+        }
+        Ok(())
+    }
+
+    fn evict_cache_entries(&mut self, limit: u64, freed: &mut Freed) -> StoreResult<()> {
+        let total = self.total_blob_bytes()?;
+        if total <= limit {
+            return Ok(());
+        }
+        let oldest_first: Vec<String> = rows(
+            &self.conn,
+            "SELECT cache_key FROM cache_entries
+             WHERE image_blob_id IS NOT NULL
+               AND image_blob_id NOT IN (SELECT image_blob_id FROM cells WHERE image_blob_id IS NOT NULL)
+             ORDER BY last_hit_at_ms ASC",
+            [],
+            |row| column(row, 0),
+        )?;
+        let freed_before = freed.bytes;
+        for cache_key in oldest_first {
+            if total.saturating_sub(freed.bytes - freed_before) <= limit {
+                break;
+            }
+            self.conn
+                .execute(
+                    "DELETE FROM cache_entries WHERE cache_key = ?1",
+                    params![cache_key],
+                )
+                .map_err(db_err)?;
+            self.delete_unreferenced_blobs(freed)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn total_blob_bytes(&self) -> StoreResult<u64> {
+        let ids = rows(&self.conn, "SELECT id FROM image_blobs", [], |row| {
+            BlobId::parse(column::<String>(row, 0)?).map_err(db_err)
+        })?;
+        let mut total = 0u64;
+        for id in ids {
+            total += file_size(&self.blob_path(&id));
+        }
+        Ok(total)
+    }
+
     /// Deletes evidence-free capture rows and archive directories beyond the newest
     /// `keep` runs in each project/branch group. Runs referenced by comments, live saves,
     /// or any imported cell are never candidates.
-    fn prune_archived_map_runs(&mut self, keep: usize) -> StoreResult<(u64, u64, u64)> {
-        let mut stmt = self
-            .conn
-            .prepare(
-                "SELECT r.id, r.project_id, r.kind_json, r.created_at_ms,
-                        COALESCE(r.branch, w.branch)
-                 FROM runs r
-                 INNER JOIN worktrees w ON w.id = r.worktree_id
-                 ORDER BY r.project_id ASC, COALESCE(r.branch, w.branch) ASC,
-                          r.created_at_ms DESC, r.id DESC",
-            )
-            .map_err(db_err)?;
-        let rows: Vec<(String, String, String, i64, Option<String>)> = stmt
-            .query_map([], |r| {
-                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
-            })
-            .map_err(db_err)?
-            .collect::<Result<_, _>>()
-            .map_err(db_err)?;
-        drop(stmt);
+    fn prune_archived_map_runs(&mut self, keep: usize) -> StoreResult<PrunedMapRuns> {
+        let (expired, protected) = self.expired_map_runs(keep)?;
+        self.delete_run_records(&expired)?;
+        let mut pruned = PrunedMapRuns {
+            removed: 0,
+            removed_bytes: 0,
+            protected,
+        };
+        for run in expired {
+            if run.dir.exists() {
+                fs::remove_dir_all(&run.dir).map_err(db_err)?;
+            }
+            pruned.removed += 1;
+            pruned.removed_bytes += run.bytes;
+        }
+        Ok(pruned)
+    }
 
-        let mut protected = BTreeSet::new();
-        let mut comment_stmt = self
-            .conn
-            .prepare("SELECT DISTINCT run_id FROM comments")
-            .map_err(db_err)?;
-        let commented: Vec<String> = comment_stmt
-            .query_map([], |r| r.get(0))
-            .map_err(db_err)?
-            .collect::<Result<_, _>>()
-            .map_err(db_err)?;
-        drop(comment_stmt);
-        protected.extend(commented);
-
+    /// Returns the runs to remove, and how many old map runs something still refers to.
+    fn expired_map_runs(&self, keep: usize) -> StoreResult<(Vec<ExpiredRun>, u64)> {
+        let runs: Vec<(String, String, RunKind, Option<String>)> = rows(
+            &self.conn,
+            "SELECT r.id, r.project_id, r.kind_json, COALESCE(r.branch, w.branch)
+             FROM runs r
+             INNER JOIN worktrees w ON w.id = r.worktree_id
+             ORDER BY r.project_id ASC, COALESCE(r.branch, w.branch) ASC,
+                      r.created_at_ms DESC, r.id DESC",
+            [],
+            |row| {
+                Ok((
+                    column(row, 0)?,
+                    column(row, 1)?,
+                    json_column(row, 2)?,
+                    column(row, 3)?,
+                ))
+            },
+        )?;
+        let commented: Vec<String> = rows(
+            &self.conn,
+            "SELECT DISTINCT run_id FROM comments",
+            [],
+            |row| column(row, 0),
+        )?;
+        let mut referenced = BTreeSet::from_iter(commented);
         let mut groups: BTreeMap<(String, String), Vec<(String, RunKind)>> = BTreeMap::new();
-        for (run_id, project_id, kind_json, _created, branch) in rows {
-            let kind: RunKind = serde_json::from_str(&kind_json).map_err(db_err)?;
+        for (run_id, project_id, kind, branch) in runs {
             if let RunKind::LiveSave { source_run, .. } = &kind {
-                protected.insert(source_run.as_str().to_owned());
+                referenced.insert(source_run.as_str().to_owned());
             }
             groups
                 .entry((project_id, branch.unwrap_or_default()))
@@ -172,98 +204,73 @@ impl SqliteStore {
                 .push((run_id, kind));
         }
 
-        let mut candidates = Vec::new();
-        let mut protected_map_runs = 0u64;
-        for ((project, _branch), runs) in groups {
-            for (index, (run_id, kind)) in runs.into_iter().enumerate() {
+        let mut expired = Vec::new();
+        let mut protected = 0;
+        for ((project_id, _branch), runs) in groups {
+            for (run_id, kind) in runs.into_iter().skip(keep) {
                 if kind != RunKind::Capture {
                     continue;
                 }
-                let has_cells: Option<i64> = self
-                    .conn
-                    .query_row(
-                        "SELECT 1 FROM cells WHERE run_id = ?1 LIMIT 1",
-                        params![run_id],
-                        |r| r.get(0),
-                    )
-                    .optional()
-                    .map_err(db_err)?;
-                let referenced = protected.contains(&run_id) || has_cells.is_some();
-                if referenced {
-                    if index >= keep {
-                        protected_map_runs += 1;
-                    }
-                    continue;
-                }
-                if index >= keep {
-                    candidates.push((project.clone(), run_id));
+                let has_cells = "SELECT 1 FROM cells WHERE run_id = ?1 LIMIT 1";
+                if referenced.contains(&run_id) || exists(&self.conn, has_cells, params![run_id])? {
+                    protected += 1;
+                } else {
+                    expired.extend(self.evidence_free_run(&project_id, run_id)?);
                 }
             }
         }
+        Ok((expired, protected))
+    }
 
+    /// Finds the archive directory of a run, unless it holds evidence or cannot be named safely.
+    fn evidence_free_run(&self, project_id: &str, id: String) -> StoreResult<Option<ExpiredRun>> {
         let home = self
             .blobs_dir
             .parent()
-            .ok_or_else(|| db_err("dui home has no parent"))?
-            .to_path_buf();
-        let mut removals = Vec::new();
-        for (project_id, run_id) in candidates {
-            let safe_name = !run_id.is_empty()
-                && run_id != "."
-                && run_id != ".."
-                && !run_id.contains('/')
-                && !run_id.contains('\\')
-                && !run_id.contains('\0');
-            let dir = safe_name.then(|| {
-                home.join("projects")
-                    .join(project_id)
-                    .join("runs")
-                    .join(&run_id)
-            });
-            let Some(dir) = dir else {
-                continue;
-            };
-            if !archived_evidence_free_map(&dir) {
-                continue;
-            }
-            let bytes = if dir.is_dir() {
-                directory_size(&dir)?
-            } else {
-                0
-            };
-            removals.push((run_id, Some(dir), bytes));
+            .ok_or_else(|| db_err("dui home has no parent"))?;
+        let safe_name =
+            !id.is_empty() && id != "." && id != ".." && !id.contains(['/', '\\', '\0']);
+        if !safe_name {
+            return Ok(None);
         }
+        let dir = home
+            .join("projects")
+            .join(project_id)
+            .join("runs")
+            .join(&id);
+        if !archived_evidence_free_map(&dir) {
+            return Ok(None);
+        }
+        let bytes = if dir.is_dir() {
+            directory_size(&dir)?
+        } else {
+            0
+        };
+        Ok(Some(ExpiredRun { id, dir, bytes }))
+    }
 
+    fn delete_run_records(&mut self, runs: &[ExpiredRun]) -> StoreResult<()> {
         let tx = self
             .conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(db_err)?;
-        for (run_id, _, _) in &removals {
+        for run in runs {
             for table in ["run_states", "run_screens", "edges", "cells"] {
                 tx.execute(
                     &format!("DELETE FROM {table} WHERE run_id = ?1"),
-                    params![run_id],
+                    params![run.id],
                 )
                 .map_err(db_err)?;
             }
-            tx.execute("DELETE FROM runs WHERE id = ?1", params![run_id])
+            tx.execute("DELETE FROM runs WHERE id = ?1", params![run.id])
                 .map_err(db_err)?;
         }
-        tx.commit().map_err(db_err)?;
-
-        let mut removed_runs = 0u64;
-        let mut removed_run_bytes = 0u64;
-        for (_run_id, dir, bytes) in removals {
-            if let Some(path) = dir
-                && path.exists()
-            {
-                fs::remove_dir_all(&path).map_err(db_err)?;
-            }
-            removed_runs += 1;
-            removed_run_bytes += bytes;
-        }
-        Ok((removed_runs, removed_run_bytes, protected_map_runs))
+        tx.commit().map_err(db_err)
     }
+}
+
+fn file_size(path: &Path) -> u64 {
+    fs::metadata(path).map(|m| m.len()).unwrap_or(0)
 }
 
 fn archived_evidence_free_map(dir: &Path) -> bool {

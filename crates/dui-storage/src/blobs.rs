@@ -1,11 +1,14 @@
 //! Owns image files by content hash, and the evidence stored beside them.
 
-use super::{SqliteStore, query::db_err};
+use super::{
+    SqliteStore,
+    query::{column, db_err, json_column, optional_row, rows},
+};
 use dui_core::{
     model::{BlobId, Evidence, EvidenceId, ImageBlob},
     storage::{ArtifactStore, StoreError, StoreResult},
 };
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 use std::{
     fs,
     io::ErrorKind,
@@ -29,24 +32,6 @@ impl SqliteStore {
                 Ok(())
             }
         }
-    }
-
-    pub(crate) fn total_blob_bytes(&self) -> StoreResult<u64> {
-        let mut stmt = self
-            .conn
-            .prepare("SELECT id FROM image_blobs")
-            .map_err(db_err)?;
-        let rows = stmt
-            .query_map([], |r| r.get::<_, String>(0))
-            .map_err(db_err)?;
-        let mut total = 0u64;
-        for row in rows {
-            let id = BlobId::parse(row.map_err(db_err)?).map_err(db_err)?;
-            total += fs::metadata(self.blob_path(&id))
-                .map(|m| m.len())
-                .unwrap_or(0);
-        }
-        Ok(total)
     }
 }
 
@@ -84,27 +69,25 @@ impl ArtifactStore for SqliteStore {
     }
 
     fn get_blob(&self, id: &BlobId) -> StoreResult<Option<(ImageBlob, Vec<u8>)>> {
-        let row: Option<(String, i64, i64, i64)> = self
-            .conn
-            .query_row(
-                "SELECT media_type, byte_len, width_px, height_px FROM image_blobs WHERE id = ?1",
-                params![id.as_str()],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .optional()
-            .map_err(db_err)?;
-        let Some((media_type, byte_len, width_px, height_px)) = row else {
+        let blob = optional_row(
+            &self.conn,
+            "SELECT media_type, byte_len, width_px, height_px FROM image_blobs WHERE id = ?1",
+            params![id.as_str()],
+            |row| {
+                ImageBlob::metadata(
+                    id.clone(),
+                    column::<String>(row, 0)?,
+                    column::<i64>(row, 1)? as u64,
+                    column::<i64>(row, 2)? as u32,
+                    column::<i64>(row, 3)? as u32,
+                )
+                .map_err(db_err)
+            },
+        )?;
+        let Some(blob) = blob else {
             return Ok(None);
         };
         let bytes = fs::read(self.blob_path(id)).map_err(db_err)?;
-        let blob = ImageBlob::metadata(
-            id.clone(),
-            media_type,
-            byte_len as u64,
-            width_px as u32,
-            height_px as u32,
-        )
-        .map_err(db_err)?;
         Ok(Some((blob, bytes)))
     }
 
@@ -120,37 +103,24 @@ impl ArtifactStore for SqliteStore {
     }
 
     fn get_evidence(&self, id: &EvidenceId) -> StoreResult<Option<Evidence>> {
-        let row: Option<String> = self
-            .conn
-            .query_row(
-                "SELECT payload_json FROM evidence WHERE id = ?1",
-                params![id.as_str()],
-                |r| r.get(0),
-            )
-            .optional()
-            .map_err(db_err)?;
-        row.map(|json| serde_json::from_str(&json).map_err(db_err))
-            .transpose()
+        optional_row(
+            &self.conn,
+            "SELECT payload_json FROM evidence WHERE id = ?1",
+            params![id.as_str()],
+            |row| json_column(row, 0),
+        )
     }
 
     fn unreferenced_blobs(&self) -> StoreResult<Vec<BlobId>> {
-        let mut stmt = self
-            .conn
-            .prepare(
-                "SELECT id FROM image_blobs
-                 WHERE id NOT IN (SELECT image_blob_id FROM cells WHERE image_blob_id IS NOT NULL)
-                   AND id NOT IN (SELECT image_blob_id FROM cache_entries WHERE image_blob_id IS NOT NULL)
-                 ORDER BY id",
-            )
-            .map_err(db_err)?;
-        let rows = stmt
-            .query_map([], |r| r.get::<_, String>(0))
-            .map_err(db_err)?;
-        let mut result = Vec::new();
-        for row in rows {
-            result.push(BlobId::parse(row.map_err(db_err)?).map_err(db_err)?);
-        }
-        Ok(result)
+        rows(
+            &self.conn,
+            "SELECT id FROM image_blobs
+             WHERE id NOT IN (SELECT image_blob_id FROM cells WHERE image_blob_id IS NOT NULL)
+               AND id NOT IN (SELECT image_blob_id FROM cache_entries WHERE image_blob_id IS NOT NULL)
+             ORDER BY id",
+            [],
+            |row| BlobId::parse(column::<String>(row, 0)?).map_err(db_err),
+        )
     }
 
     fn delete_blob(&mut self, id: &BlobId) -> StoreResult<()> {

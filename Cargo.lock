@@ -395,6 +395,7 @@ dependencies = [
  "dui-core",
  "dui-ports",
  "rusqlite",
+ "serde",
  "serde_json",
  "tempfile",
 ]

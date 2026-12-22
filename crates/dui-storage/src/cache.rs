@@ -1,11 +1,14 @@
 //! Owns the cached result of a cell by its inputs.
 
-use super::{SqliteStore, query::db_err};
+use super::{
+    SqliteStore,
+    query::{column, db_err, id_column, json_column, optional_row},
+};
 use dui_core::{
-    model::{BlobId, CacheEntry, CacheInputs, CacheKey, CellStatus, EvidenceId, StateId, Width},
+    model::{BlobId, CacheEntry, CacheInputs, CacheKey, EvidenceId, StateId, Width},
     storage::{CacheRepository, StoreResult},
 };
-use rusqlite::{OptionalExtension, params};
+use rusqlite::{Row, params};
 
 impl SqliteStore {
     /// Finds the most recently hit cached inputs for the same logical cell slot
@@ -39,56 +42,15 @@ impl SqliteStore {
     }
 }
 
-struct CacheRow {
-    inputs_json: String,
-    status_json: String,
-    blob_id: Option<String>,
-    ev_id: Option<String>,
-    created_at_ms: i64,
-    last_hit_at_ms: i64,
-}
-
 impl CacheRepository for SqliteStore {
     fn get_cache(&self, key: &CacheKey) -> StoreResult<Option<CacheEntry>> {
-        let row = self
-            .conn
-            .query_row(
-                "SELECT inputs_json, status_json, image_blob_id, evidence_id, created_at_ms, last_hit_at_ms
-                 FROM cache_entries WHERE cache_key = ?1",
-                params![key.as_str()],
-                |r| {
-                    Ok(CacheRow {
-                        inputs_json: r.get(0)?,
-                        status_json: r.get(1)?,
-                        blob_id: r.get(2)?,
-                        ev_id: r.get(3)?,
-                        created_at_ms: r.get(4)?,
-                        last_hit_at_ms: r.get(5)?,
-                    })
-                },
-            )
-            .optional()
-            .map_err(db_err)?;
-        let Some(row) = row else {
-            return Ok(None);
-        };
-        let inputs: CacheInputs = serde_json::from_str(&row.inputs_json).map_err(db_err)?;
-        let status: CellStatus = serde_json::from_str(&row.status_json).map_err(db_err)?;
-        let mut entry = CacheEntry::new(
-            inputs,
-            status,
-            row.blob_id.map(BlobId::parse).transpose().map_err(db_err)?,
-            row.ev_id
-                .map(EvidenceId::parse)
-                .transpose()
-                .map_err(db_err)?,
-            row.created_at_ms,
+        optional_row(
+            &self.conn,
+            "SELECT inputs_json, status_json, image_blob_id, evidence_id, created_at_ms, last_hit_at_ms
+             FROM cache_entries WHERE cache_key = ?1",
+            params![key.as_str()],
+            decode_entry,
         )
-        .map_err(db_err)?;
-        if row.last_hit_at_ms > row.created_at_ms {
-            entry.record_hit(row.last_hit_at_ms).map_err(db_err)?;
-        }
-        Ok(Some(entry))
     }
 
     fn put_cache(&mut self, entry: &CacheEntry) -> StoreResult<()> {
@@ -116,4 +78,21 @@ impl CacheRepository for SqliteStore {
             .map_err(db_err)?;
         Ok(())
     }
+}
+
+fn decode_entry(row: &Row<'_>) -> StoreResult<CacheEntry> {
+    let created_at_ms: i64 = column(row, 4)?;
+    let last_hit_at_ms: i64 = column(row, 5)?;
+    let mut entry = CacheEntry::new(
+        json_column(row, 0)?,
+        json_column(row, 1)?,
+        id_column(row, 2, BlobId::parse)?,
+        id_column(row, 3, EvidenceId::parse)?,
+        created_at_ms,
+    )
+    .map_err(db_err)?;
+    if last_hit_at_ms > created_at_ms {
+        entry.record_hit(last_hit_at_ms).map_err(db_err)?;
+    }
+    Ok(entry)
 }

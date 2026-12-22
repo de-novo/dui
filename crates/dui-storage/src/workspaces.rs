@@ -1,11 +1,14 @@
 //! Owns the projects, worktrees and commits a run belongs to.
 
-use super::{SqliteStore, query::db_err};
+use super::{
+    SqliteStore,
+    query::{column, db_err, id_column, optional_row},
+};
 use dui_core::{
     model::{Commit, CommitId, ContentHash, Project, ProjectId, Worktree, WorktreeId},
     storage::{StoreResult, WorkspaceRepository},
 };
-use rusqlite::{OptionalExtension, params};
+use rusqlite::params;
 
 impl WorkspaceRepository for SqliteStore {
     fn upsert_project(&mut self, project: &Project) -> StoreResult<()> {
@@ -25,20 +28,17 @@ impl WorkspaceRepository for SqliteStore {
     }
 
     fn get_project(&self, id: &ProjectId) -> StoreResult<Option<Project>> {
-        let row: Option<(String, String, String)> = self
-            .conn
-            .query_row(
-                "SELECT id, display_name, primary_root FROM projects WHERE id = ?1",
-                params![id.as_str()],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-            )
-            .optional()
-            .map_err(db_err)?;
-        row.map(|(id, name, root)| {
-            let pid = ProjectId::parse(id).map_err(db_err)?;
-            Project::with_id(pid, root, name).map_err(db_err)
-        })
-        .transpose()
+        optional_row(
+            &self.conn,
+            "SELECT id, display_name, primary_root FROM projects WHERE id = ?1",
+            params![id.as_str()],
+            |row| {
+                let id = ProjectId::parse(column::<String>(row, 0)?).map_err(db_err)?;
+                let name: String = column(row, 1)?;
+                let root: String = column(row, 2)?;
+                Project::with_id(id, root, name).map_err(db_err)
+            },
+        )
     }
 
     fn upsert_worktree(&mut self, worktree: &Worktree) -> StoreResult<()> {
@@ -60,25 +60,20 @@ impl WorkspaceRepository for SqliteStore {
     }
 
     fn get_worktree(&self, id: &WorktreeId) -> StoreResult<Option<Worktree>> {
-        let row: Option<(String, String, String, Option<String>)> = self
-            .conn
-            .query_row(
-                "SELECT project_id, path, app_relative, branch FROM worktrees WHERE id = ?1",
-                params![id.as_str()],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .optional()
-            .map_err(db_err)?;
-        row.map(|(pid, path, app_rel, branch)| {
-            Worktree::new(
-                ProjectId::parse(pid).map_err(db_err)?,
-                path,
-                app_rel,
-                branch,
-            )
-            .map_err(db_err)
-        })
-        .transpose()
+        optional_row(
+            &self.conn,
+            "SELECT project_id, path, app_relative, branch FROM worktrees WHERE id = ?1",
+            params![id.as_str()],
+            |row| {
+                Worktree::new(
+                    ProjectId::parse(column::<String>(row, 0)?).map_err(db_err)?,
+                    column::<String>(row, 1)?,
+                    column::<String>(row, 2)?,
+                    column(row, 3)?,
+                )
+                .map_err(db_err)
+            },
+        )
     }
 
     fn put_commit(&mut self, commit: &Commit) -> StoreResult<()> {
@@ -99,27 +94,18 @@ impl WorkspaceRepository for SqliteStore {
     }
 
     fn get_commit(&self, id: &CommitId) -> StoreResult<Option<Commit>> {
-        let row: Option<(String, Option<String>, i64, Option<String>)> = self
-            .conn
-            .query_row(
-                "SELECT project_id, git_sha, dirty, tree_digest FROM commits WHERE id = ?1",
-                params![id.as_str()],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .optional()
-            .map_err(db_err)?;
-        row.map(|(pid, git_sha, dirty, tree_digest)| {
-            let tree = tree_digest
-                .map(ContentHash::parse)
-                .transpose()
-                .map_err(db_err)?;
-            Ok(Commit::new(
-                ProjectId::parse(pid).map_err(db_err)?,
-                git_sha,
-                dirty != 0,
-                tree,
-            ))
-        })
-        .transpose()
+        optional_row(
+            &self.conn,
+            "SELECT project_id, git_sha, dirty, tree_digest FROM commits WHERE id = ?1",
+            params![id.as_str()],
+            |row| {
+                Ok(Commit::new(
+                    ProjectId::parse(column::<String>(row, 0)?).map_err(db_err)?,
+                    column(row, 1)?,
+                    column::<i64>(row, 2)? != 0,
+                    id_column(row, 3, ContentHash::parse)?,
+                ))
+            },
+        )
     }
 }
