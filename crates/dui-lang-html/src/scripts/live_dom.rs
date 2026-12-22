@@ -1,11 +1,11 @@
 //! Owns the document's attributes and text while its scripts run, and querying them.
 
 use super::{
-    super::Dom,
     facts::TextFact,
     selectors::{Tri, parse_simple_compound, selector_compounds, split_selector_list},
     value::{Host, V, js_string_value, truthiness},
 };
+use crate::dom::Dom;
 use serde_json::Value;
 use std::collections::BTreeMap;
 

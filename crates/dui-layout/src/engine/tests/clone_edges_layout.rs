@@ -4,6 +4,7 @@
 //! space its 2.8px.
 
 use super::*;
+use crate::engine::clone_edges;
 use sm::StyleProperty as P;
 
 fn span(clone: bool) -> sm::Element {

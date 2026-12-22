@@ -73,9 +73,11 @@ pub(crate) fn steps(values: &Values, env: &RenderEnv) -> Option<Vec<Step>> {
     match values.get("filter") {
         None => Some(Vec::new()),
         Some(RValue::FillLayers(value)) => color_filter::steps(value, |length| {
-            (length.get("unit").and_then(Value::as_str) != Some("percent"))
-                .then(|| crate::fill_length_px(Some(length), 0.0, env))
-                .filter(|value| value.is_finite())
+            crate::length_sum::measured(length, |term| {
+                (term.get("unit").and_then(Value::as_str) != Some("percent"))
+                    .then(|| crate::fill_length_px(Some(term), 0.0, env))
+            })
+            .filter(|value| value.is_finite())
         }),
         Some(_) => None,
     }
@@ -363,6 +365,14 @@ pub(crate) fn support(
                 Ok(())
             }
         }
+        // The fade layout gives a scroll container, drawn on its CPU group.
+        "scrollEdgeEffect" | "scrollEdgeEffectLength" => {
+            if group_refusal(node, values) {
+                Err(GROUP_REASON)
+            } else {
+                crate::shared::edge_fade::support(values)
+            }
+        }
         // Drawn by the CPU group raster of `shared::group`.
         "maskBorder" | "reflection" => {
             if group_refusal(node, values) {
@@ -374,6 +384,8 @@ pub(crate) fn support(
         "textStrokeWidth" | "textStrokeColor" => Ok(()),
         // Nothing inside the box blends with its backdrop, so isolating it changes nothing.
         "isolation" => Ok(()),
+        // `group` is the CPU group opacity is drawn as; `per-draw` fades each step on the GPU.
+        "opacityCompositing" => Ok(()),
         // Drawn inside the CPU group of the isolated ancestor or the page; the painter
         // reports the ancestor groups it cannot draw.
         "blendMode" => match keyword(values, property) {

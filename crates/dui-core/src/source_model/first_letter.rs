@@ -8,7 +8,10 @@
 //! letter at a replaced or atomic inline box, a line break, a text whose value is not a
 //! literal, or a branch or list whose content is not known; there is then no box.
 
-use super::{Element, Expr, Node, StyleProperty, StyleSyntax, StyleValue, Text, UnresolvedStyle};
+use super::declaration::{StyleSyntax, UnresolvedStyle};
+use super::property::StyleProperty;
+use super::tree::{Element, Expr, Node, Text};
+use super::value::StyleValue;
 use unicode_segmentation::UnicodeSegmentation;
 
 enum Search {
@@ -160,7 +163,7 @@ fn kind(element: &Element) -> Kind {
         return Kind::Skip;
     }
     // A nested block already took the letter with its own rule.
-    if element.tag == super::GENERATED_FIRST_LETTER_TAG {
+    if element.tag == super::tree::GENERATED_FIRST_LETTER_TAG {
         return Kind::Stop;
     }
     // Out-of-flow boxes are not on the first line.

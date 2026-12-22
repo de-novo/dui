@@ -12,10 +12,14 @@
 //! a polygon moves its edges along their normals and meets them at mitred corners. The
 //! content and the layout are not affected.
 
-use super::clip_path::{self, Area};
 use super::{
-    EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, contour_points, edges,
-    frame, keyword, paint_fill,
+    background::paint_fill,
+    border_sides::border_sides,
+    box_shadow,
+    clip_path::{self, Area},
+    painter::SharedPainter,
+    radii::{EllipticalRadii, contour_points},
+    style_values::{Rect, Values, edges, frame, keyword},
 };
 use crate::{RValue, RenderEnv};
 use dui_core::source_model as sm;
@@ -46,7 +50,7 @@ pub(super) fn applies(values: &Values) -> bool {
 }
 
 /// Whether `boxShape` is drawn, and why not. `None` for other properties.
-pub(super) fn support(
+pub(crate) fn support(
     values: &Values,
     property: &str,
     env: &RenderEnv,
@@ -63,14 +67,8 @@ pub(super) fn support(
     let Some(shapes) = Shapes::of(&clips, &node, values, env, 1.0) else {
         return Some(Err(UNREAD));
     };
-    let sides = border_sides(values, edges(node.border));
-    let first = sides[0];
-    let uniform = sides.iter().all(|side| {
-        side.width == first.width && side.color == first.color && side.style == first.style
-    });
-    let drawn = |style: &str| matches!(style, "solid" | "none" | "hidden");
     let shadows = box_shadow::layers(values, 1.0, 1.0);
-    Some(if !uniform || !sides.iter().all(|side| drawn(side.style)) {
+    Some(if !uniform_solid_border(values) {
         Err(BORDER)
     } else if values.contains_key("borderImage") && keyword(values, "borderImage") != Some("none") {
         Err(BORDER_IMAGE)
@@ -80,6 +78,23 @@ pub(super) fn support(
         Err(SHADOW)
     } else {
         Ok(())
+    })
+}
+
+/// Whether the box's border is one the shape's stroke draws: solid or absent, with the same
+/// width and colour on every side.
+pub(super) fn uniform_solid_border(values: &Values) -> bool {
+    let Some(node) = clip_path::nominal((100.0, 100.0)) else {
+        return false;
+    };
+    let sides = border_sides(values, edges(node.border));
+    let first = sides[0];
+    let drawn = |style: &str| matches!(style, "solid" | "none" | "hidden");
+    sides.iter().all(|side| {
+        side.width == first.width
+            && side.color == first.color
+            && side.style == first.style
+            && drawn(side.style)
     })
 }
 
@@ -112,7 +127,10 @@ impl Shapes {
                     bottom: border.bottom / 2.0,
                     left: border.left / 2.0,
                 };
-                let middle = rect(path, super::inset(frame(node), Default::default(), half).0);
+                let middle = rect(
+                    path,
+                    super::radii::inset(frame(node), Default::default(), half).0,
+                );
                 let fill = clip_path::area_in(path, middle, values, env, scale)?;
                 let width = f64::from(f32::from(border.top));
                 Some(Self {
@@ -135,6 +153,22 @@ impl Shapes {
             _ => None,
         }
     }
+
+    /// The edges of a box with a notch in one edge ([`super::edge_cutout`]): the border is a
+    /// stroke just inside the outline, and the background fills up to its middle.
+    fn cut(node: &BoxNode, values: &Values) -> Option<Self> {
+        let outline = super::edge_cutout::outline(node, values)?;
+        let width = f64::from(f32::from(edges(node.border).top));
+        let shape = |contour: Vec<Point>| Area::Shape {
+            contours: vec![contour],
+            even_odd: false,
+        };
+        Some(Self {
+            fill: shape(mitred(&outline, -width / 2.0)),
+            inner: shape(mitred(&outline, -width)),
+            outer: shape(outline),
+        })
+    }
 }
 
 /// `area` with its edges moved out by `distance`, or in for a negative one.
@@ -149,7 +183,7 @@ fn offset(area: &Area, distance: f64) -> Area {
                     0.0
                 }
             };
-            let corner = |corner: super::EllipticalRadius| super::EllipticalRadius {
+            let corner = |corner: super::radii::EllipticalRadius| super::radii::EllipticalRadius {
                 horizontal: grow(corner.horizontal),
                 vertical: grow(corner.vertical),
                 ..corner
@@ -176,7 +210,7 @@ fn offset(area: &Area, distance: f64) -> Area {
 
 /// A closed polygon with every edge moved `distance` outwards along its normal, its corners
 /// where the moved edges meet.
-fn mitred(points: &[Point], distance: f64) -> Vec<Point> {
+pub(super) fn mitred(points: &[Point], distance: f64) -> Vec<Point> {
     let count = points.len();
     if count < 3 {
         return points.to_vec();
@@ -247,8 +281,9 @@ fn path(contours: &[Vec<Point>]) -> Option<gpui::Path> {
 }
 
 impl SharedPainter<'_> {
-    /// Paints the shadow, background and border of a box along its shape. `false` when the
-    /// box has no shape the painter reads, so its rectangle is drawn instead.
+    /// Paints the shadow, background and border of a box along its shape, or along the
+    /// outline its edge cutout leaves. `false` when the box has neither, so its rectangle is
+    /// drawn instead.
     pub(super) fn paint_box_shape(
         &self,
         node: &BoxNode,
@@ -256,10 +291,11 @@ impl SharedPainter<'_> {
         opacity: f32,
         window: &mut Window,
     ) -> bool {
-        let Some(clips) = clips(values) else {
-            return false;
+        let shapes = match clips(values) {
+            Some(clips) => Shapes::of(&clips, node, values, self.env, self.scale),
+            None => Shapes::cut(node, values),
         };
-        let Some(shapes) = Shapes::of(&clips, node, values, self.env, self.scale) else {
+        let Some(shapes) = shapes else {
             return false;
         };
         if let Area::Rounded(rect, radii) = &shapes.outer {
@@ -274,7 +310,7 @@ impl SharedPainter<'_> {
         if stroke.width > px(0.0) {
             let ring = [contours(&shapes.outer), contours(&shapes.inner)].concat();
             if let Some(ring) = path(&ring) {
-                let color = super::with_opacity(super::hsla(stroke.color), opacity);
+                let color = super::style_values::with_opacity(crate::hsla(stroke.color), opacity);
                 window.paint_path(ring, color);
             }
         }

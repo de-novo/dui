@@ -1,19 +1,26 @@
 //! The plan of an effect group: which element forms one, the steps it draws and the area they and
 //! its effects reach.
 
-use super::super::{
-    BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, clip_coverage,
-    clip_path, color_value, decorated_box, edges, frame, number, outline, overflow_clip,
-    paints_own_style, projected_layer,
+use super::{
+    super::{box_shadow, clip_coverage, clip_path, projected_layer},
+    isolation,
+    masks::{mask_border, mirror, mirrored, reflection},
 };
-use super::isolation;
-use super::masks::{mask_border, mirror, mirrored, reflection};
-use crate::paint_order::{Chain, Painted, Step};
-use crate::{RValue, effects};
+use crate::{
+    RValue, effects,
+    paint_order::{Chain, Painted, Step},
+    shared::{
+        border_sides::{border_sides, outline},
+        clips::overflow_clip,
+        decorated_box::decorated_box,
+        painter::{SharedPainter, paints_own_style},
+        radii::EllipticalRadii,
+        style_values::{Rect, Values, color_value, edges, frame, keyword, number},
+    },
+};
+use dui_layout::BoxNode;
 use gpui::{Bounds, point, px, size};
-use std::cell::RefCell;
-use std::collections::BTreeMap;
-use std::rc::Rc;
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
 /// What the CPU groups found out about one tree while it is painted.
 #[derive(Default)]
@@ -66,6 +73,9 @@ pub(in crate::shared) fn own_effect(
     if reflection(values).is_some() {
         return Some("reflection");
     }
+    if node.edge_fade.is_some() {
+        return Some("scrollEdgeEffect");
+    }
     if effects::background_only(values, has_content(painter, node)) {
         // A box that paints only its background is drawn by `effects::paint_background`.
         return None;
@@ -77,8 +87,11 @@ pub(in crate::shared) fn own_effect(
     if !steps.is_empty() && crate::color_filter::exact(&steps).is_none() {
         return Some("filter");
     }
-    // The block container fades the text of an undecorated inline box by itself.
+    // The block container fades the text of an undecorated inline box by itself. Opacity
+    // composited per drawing step (Android `hasOverlappingRendering` false) is no group:
+    // the GPU path fades every step on its own.
     if number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
+        && keyword(values, "opacityCompositing") != Some("per-draw")
         && (node.inline_fragments.is_empty() || inline_decorated(node, values))
     {
         return Some("opacity");

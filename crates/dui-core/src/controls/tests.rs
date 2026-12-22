@@ -6,15 +6,17 @@ use crate::source_model::{
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
-const LOOKS: [&str; 6] = [
+const LOOKS: [&str; 8] = [
     "material3",
     "android-views",
     "winui",
     "adwaita",
     "cupertino",
     "qt-quick",
+    "appkit",
+    "uikit",
 ];
-const STATES: [ControlState; 10] = [
+const STATES: [ControlState; 11] = [
     ControlState::Disabled,
     ControlState::Checked,
     ControlState::Mixed,
@@ -25,6 +27,7 @@ const STATES: [ControlState; 10] = [
     ControlState::Expanded,
     ControlState::Error,
     ControlState::Indeterminate,
+    ControlState::Inactive,
 ];
 
 fn location() -> Value {
@@ -151,7 +154,7 @@ fn every_control_draws_in_every_state_variant_and_scheme() {
     let mut count = 0;
     for look in LOOKS {
         for kind in looks.kinds(look) {
-            let chain = Chain(looks.chain(look));
+            let chain = Chain::new(looks.chain(look));
             let (_, table) = chain.control(kind).expect("a listed kind");
             let (mut variants, mut sizes) = (BTreeSet::new(), BTreeSet::new());
             let mut slots = BTreeSet::new();
@@ -374,11 +377,49 @@ fn a_broken_table_is_refused() {
     );
     assert_eq!(
         table(&|table| table["extends"] = json!("b")),
-        Some("a: extends has no end".to_owned())
+        Some("a: extends no known look b".to_owned())
     );
     assert_eq!(
         table(&|table| table["controls"]["button"]["source"] = json!("none")),
         Some("a: none names no page".to_owned())
     );
     assert!(table(&|table| table["controls"]["button"]["colour"] = json!(1)).is_some());
+}
+
+#[test]
+fn a_look_extends_one_look_and_names_what_it_takes_from_it() {
+    let base = json!({ "schemaVersion": 1, "look": "base", "sources": { "page": "https://base" },
+        "colors": { "ink": { "light": "#112233", "source": "page" } },
+        "controls": {
+            "button": { "source": "page", "root": { "style": { "background": "$ink" } } },
+            "switch": { "source": "page", "root": {} } } });
+    let own = json!({ "schemaVersion": 1, "look": "own", "extends": "base",
+        "sources": { "measured": "https://own" },
+        "controls": { "switch": { "source": "measured", "root": {} } } });
+    let looks = Looks::parse(&[&base.to_string(), &own.to_string()]).expect("valid tables");
+    assert_eq!(looks.system("own"), None);
+    let open = |kind: &str| {
+        let mut model = model(json!({ "kind": kind, "look": "own" }), &[], json!([]));
+        expand_with(&mut model, &looks, ColorScheme::Light).expect("drawn");
+        root(&model)
+            .control
+            .as_ref()
+            .and_then(|control| control.open.clone())
+    };
+    assert_eq!(open("switch"), Some(Vec::new()));
+    assert_eq!(
+        open("button"),
+        Some(vec![
+            "The color ink comes from the base look; it is not measured for own".to_owned(),
+            "The control button comes from the base look; it is not measured for own".to_owned(),
+        ])
+    );
+    let mut chained = base.clone();
+    chained["look"] = json!("other");
+    let mut middle = base.clone();
+    middle["extends"] = json!("other");
+    assert_eq!(
+        Looks::parse(&[&middle.to_string(), &chained.to_string(), &own.to_string()]).err(),
+        Some("own: extends base, which extends another look".to_owned())
+    );
 }

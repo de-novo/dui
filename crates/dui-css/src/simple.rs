@@ -1474,6 +1474,23 @@ mod tests {
         }
     }
 
+    /// Chrome 161 draws `font-palette: --green` with the palette of the
+    /// `@font-palette-values --green` rule, and ignores a name without `--`.
+    #[test]
+    fn a_font_palette_is_a_keyword_or_the_name_of_a_palette_rule() {
+        for raw in ["normal", "dark", "--green", "--Mix"] {
+            assert_eq!(value("font-palette", raw), keyword(raw), "{raw}");
+        }
+        assert!(matches!(
+            value("font-palette", "green"),
+            V::Unresolved { .. }
+        ));
+        assert!(matches!(
+            value("font-palette", "--a, --b"),
+            V::Unresolved { .. }
+        ));
+    }
+
     /// The values Chrome 159 accepts and rejects in `CSS.supports`.
     #[test]
     fn anchor_placement_values_keep_their_grid_cells_and_names() {

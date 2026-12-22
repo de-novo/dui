@@ -14,13 +14,13 @@
 //! and the hole of an inset shadow has the radii GPUI gives it. Any other one, with
 //! elliptical or shaped corners, is a mask blurred here.
 
-use super::blur_style::BlurStyle;
 use super::{
-    EllipticalRadii, EllipticalRadius, Rect, Values, color_value, corner_inset, keyword,
-    length_px_value, rounded_rectangle_path, scale_radii, shadow_edges,
+    blur_style::BlurStyle,
+    radii::{EllipticalRadii, EllipticalRadius, corner_inset, rounded_rectangle_path, scale_radii},
+    shadow_edges,
+    style_values::{Rect, Values, color_value, keyword, length_px_value},
 };
-use crate::RValue;
-use crate::raster::Raster;
+use crate::{RValue, raster::Raster};
 use gpui::{Bounds, ContentMask, Corners, Hsla, Pixels, RenderImage, Window, point, px};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 
@@ -87,7 +87,7 @@ fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow>
 /// What the painter draws otherwise than Chrome. Round corners take another way there.
 pub(crate) fn issue(values: &Values) -> Option<crate::RenderIssue> {
     let any = Bounds::new(point(px(0.0), px(0.0)), gpui::size(px(1e3), px(1e3)));
-    if rounded(super::elliptical_radii(values, any)) {
+    if rounded(super::radii::elliptical_radii(values, any)) {
         return None;
     }
     own_layers(values, 1.0, 1.0)

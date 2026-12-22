@@ -20,7 +20,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use dui_core::source_model as sm;
 
-use super::{ElementTree, Tri, Viewport, rule_state};
+use super::element_ctx::ElementCascadeCtx;
+use super::element_tree::ElementTree;
+use super::evidence::Tri;
+use super::rule_state::rule_state;
+use crate::options::Viewport;
 
 const PROPERTY: &str = "scroll-target-group";
 
@@ -132,8 +136,17 @@ fn groups(
             let mut values = Vec::new();
             let mut important = false;
             for &(index, rule, value, is_important) in &declaring {
-                let (state, _) =
-                    rule_state(rule, index, table, tree, element, viewport, color_scheme);
+                let (state, _) = rule_state(
+                    rule,
+                    index,
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element,
+                        viewport,
+                        color_scheme,
+                    },
+                );
                 match state {
                     Tri::No => continue,
                     Tri::Maybe => values.push(Tri::Maybe),

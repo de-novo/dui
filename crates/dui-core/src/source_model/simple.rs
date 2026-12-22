@@ -9,7 +9,11 @@
 //! The table is platform-neutral. How a platform spells the concept belongs to that
 //! platform's input conversion (for CSS, `dui_css::simple`).
 
-use super::{ClipShape, LengthUnit, StyleDeclaration, StyleProperty, StyleValue};
+use super::clip_shape::ClipShape;
+use super::length::LengthUnit;
+use super::property::StyleProperty;
+use super::tree::StyleDeclaration;
+use super::value::StyleValue;
 
 /// The value space of one simple style property. `Unresolved` and the explicit keyword
 /// `inherit` are accepted for every property and are not repeated here.
@@ -237,7 +241,7 @@ impl SimpleStyle {
                 || match self.value {
                     SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
                     SimpleValue::Text(_) => accepts_text(value),
-                    SimpleValue::TabStops(_) => super::parse_tab_stops(value).is_some(),
+                    SimpleValue::TabStops(_) => super::tab_stops::parse_tab_stops(value).is_some(),
                     SimpleValue::Reference(_) => element_reference_id(value).is_some(),
                     SimpleValue::Names { list, .. } => accepts_names(value, list),
                     SimpleValue::Sequence { entries, .. } => value.split(", ").all(|entry| {
@@ -347,6 +351,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::GlyphScaleX
                 | P::TextWidthBasis
                 | P::FontExtentPadding
+                | P::SubtreeFit
                 | P::MinLines
                 | P::MinLineBoxHeight
                 | P::MaxLineBoxHeight
@@ -415,7 +420,6 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::InitialLetterSink
                 | P::ListMarkerGap
                 | P::ListMarkerSize
-                | P::SubtreeFit
                 | P::SpacePriority
                 | P::HyphenationLimits
                 | P::ContentLanguage
@@ -478,10 +482,10 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         // The advances of the substitute marks are not documented.
         P::InvisibleCharacterMarks => value != "none",
         // Stops whose text starts at the stop are laid out; other alignments are not yet.
-        P::TabStops => super::parse_tab_stops(value).is_none_or(|stops| {
+        P::TabStops => super::tab_stops::parse_tab_stops(value).is_none_or(|stops| {
             stops
                 .iter()
-                .any(|stop| stop.alignment != super::TabAlignment::Start)
+                .any(|stop| stop.alignment != super::tab_stops::TabAlignment::Start)
         }),
         _ => true,
     }
@@ -775,7 +779,7 @@ simple_styles! {
     FontSynthesisPosition, "fontSynthesisPosition", true, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Keywords(&["auto", "none"]);
     FontPalette, "fontPalette", true, false, SimpleInitial::Keyword("normal"),
-        SimpleValue::Keywords(&["normal", "light", "dark"]);
+        SimpleValue::Names { keywords: &["normal", "light", "dark"], list: false };
     FontSizeAdjust, "fontSizeAdjust", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Number { min: 0.0, max: f64::MAX, integer: false, keywords: &["none",
         "from-font"] };
@@ -1059,6 +1063,18 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     StrokeWaveLength, "strokeWaveLength", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutEdge, "edgeCutoutEdge", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "top", "right", "bottom", "left"]);
+    EdgeCutoutCenter, "edgeCutoutCenter", false, false, SimpleInitial::Percent(50.0),
+        SimpleValue::Length { negative: true, percent: true, keywords: &[] };
+    EdgeCutoutRadius, "edgeCutoutRadius", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutMargin, "edgeCutoutMargin", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutFilletRadius, "edgeCutoutFilletRadius", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    EdgeCutoutOffset, "edgeCutoutOffset", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     RepeatedCopyOffsetX, "repeatedCopyOffsetX", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     RepeatedCopyOffsetY, "repeatedCopyOffsetY", false, false, SimpleInitial::Px(0.0),
@@ -1077,7 +1093,27 @@ simple_styles! {
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
     RepeatedCopyColor, "repeatedCopyColor", false, false, SimpleInitial::Color("#ffffff"),
         SimpleValue::Color(&[]);
+    BorderTopLeftRadiusY, "borderTopLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderTopRightRadiusY, "borderTopRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderBottomRightRadiusY, "borderBottomRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderBottomLeftRadiusY, "borderBottomLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
 }
+
+// The lookup is a binary search, so a row out of the order of `StyleProperty` does not build.
+const _: () = {
+    let mut row = 1;
+    while row < SIMPLE_STYLES.len() {
+        assert!(
+            (SIMPLE_STYLES[row - 1].property as usize) < (SIMPLE_STYLES[row].property as usize),
+            "a row of the simple style table is out of the order of StyleProperty"
+        );
+        row += 1;
+    }
+};
 
 /// The `will-change` entries that change a frame, in model order: those that make a
 /// containing block for positioned descendants or a stacking context (CSS Will Change 1
@@ -1222,7 +1258,6 @@ mod tests {
             );
             assert_eq!(row.property.simple().unwrap().name, row.name);
         }
-        assert!(SIMPLE_STYLES.is_sorted_by_key(|row| row.property));
         assert!(StyleProperty::Display.simple().is_none());
     }
 

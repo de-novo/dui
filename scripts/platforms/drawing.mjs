@@ -11,8 +11,12 @@
 //   shader    { kind: linear, from, to, colors, stops } | { kind: radial, center, radius,
 //               colors, stops } | { kind: sweep, center, colors, stops }
 //   path      { fillType: nonzero|evenodd, segments: [{ op, ... }] } or
-//             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs
+//             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs;
+//             paths computed from paths (boolean operations, reversed, trimmed, stroke
+//             outlines) follow path-operations.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
+// Points drawn by a point mode are one `points` fact: draw-points.mjs. A replayed graphics
+// layer is one `drawLayer` fact holding its recorded facts: graphics-layer.mjs.
 // Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
 // as the facts `save` and `restore` (`path` "save" or "restore") around their calls.
@@ -21,6 +25,19 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { newPen, nodeSegments, pathDataSegments } from "./path-data.mjs";
+import {
+  clipCommands as shapeClip,
+  shapeCommands as paintShape,
+  shapeOf,
+} from "./path-operations.mjs";
+import { pointCommands } from "./draw-points.mjs";
+import { graphicsLayerCommands } from "./graphics-layer.mjs";
+import {
+  layerFilters,
+  maskBlurCommands,
+  placeFilters,
+} from "./layer-filters.mjs";
+import { inverseClipCommands, placeInverseClips } from "./inverse-clip.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -94,6 +111,25 @@ function stops(shader) {
   return colors.map((c, k) => ({ offset: at[k], color: c }));
 }
 
+/**
+ * How a gradient continues past its ends, from Compose's and Flutter's tile mode or
+ * SwiftUI's gradient options, or the reason it is not modeled.
+ */
+function spreadOf(shader) {
+  const options = shader.options ?? [];
+  if (options.includes("linearColor"))
+    return "a gradient interpolated in linear light is not modeled";
+  const mode =
+    shader.tileMode ??
+    (options.includes("mirror")
+      ? "mirror"
+      : options.includes("repeat")
+        ? "repeated"
+        : "clamp");
+  const spread = { clamp: "pad", repeated: "repeat", mirror: "reflect" }[mode];
+  return spread ?? `the ${mode} tile mode of a gradient is not modeled`;
+}
+
 /** The paint source of a paint, or the reason there is none. */
 function source(paint) {
   const shader = paint.shader;
@@ -105,6 +141,11 @@ function source(paint) {
   }
   const list = stops(shader);
   if (!list) return "its gradient colors and stops do not match";
+  const spread = spreadOf(shader);
+  if (!["pad", "repeat", "reflect"].includes(spread)) return spread;
+  if (shader.kind === "sweep" && spread !== "pad")
+    return "a sweep gradient that repeats is not modeled";
+  const spreading = spread === "pad" ? {} : { spread };
   if (shader.kind === "linear")
     return {
       kind: "linearGradient",
@@ -113,6 +154,7 @@ function source(paint) {
       x1: shader.to.x,
       y1: shader.to.y,
       stops: list,
+      ...spreading,
     };
   if (shader.kind === "radial") {
     const { x, y } = shader.center;
@@ -125,6 +167,7 @@ function source(paint) {
       y1: y,
       r1: shader.radius,
       stops: list,
+      ...spreading,
     };
   }
   if (shader.kind === "sweep")
@@ -158,12 +201,17 @@ function painted(path, paint = {}, fillRule = "nonzero", forceStroke = false) {
     return [unsupported("blend", `the blend ${blend} is not modeled`)];
   const look = { source: from, opacity: paint.alpha ?? 1, blend };
   const style = forceStroke ? "stroke" : (paint.style ?? "fill");
-  const out = [];
-  if (style === "fill" || style === "fillAndStroke")
-    out.push({ op: "fill", path, paint: look, fillRule });
-  if (style === "stroke" || style === "fillAndStroke")
-    out.push({ op: "stroke", path, paint: look, stroke: strokeOf(paint) });
-  return out;
+  const shape = (with_) => {
+    const out = [];
+    if (style === "fill" || style === "fillAndStroke")
+      out.push({ op: "fill", path, paint: with_, fillRule });
+    if (style === "stroke" || style === "fillAndStroke")
+      out.push({ op: "stroke", path, paint: with_, stroke: strokeOf(paint) });
+    return out;
+  };
+  return paint.maskFilter
+    ? maskBlurCommands(paint.maskFilter, look, shape)
+    : shape(look);
 }
 
 const unsupported = (name, reason) => ({ op: "unsupported", name, reason });
@@ -319,7 +367,7 @@ function commands(op, v, rule, layers, size) {
     spaceCommands(op, v, rule) ??
     clipCommands(op, v, rule) ??
     shapeCommands(op, v, rule, layers, size) ??
-    contentCommands(op, v, rule) ?? [
+    contentCommands(op, v, rule, size) ?? [
       unsupported(op, "this drawing operation is not modeled"),
     ]
   );
@@ -330,16 +378,24 @@ function scopeCommands(op, v, layers) {
     case "save":
       layers.push(false);
       return [{ op: "save" }];
-    case "saveLayer":
+    case "saveLayer": {
       layers.push(true);
-      return [
-        { op: "save" },
-        {
-          op: "beginLayer",
-          opacity: v.alpha ?? 1,
-          blend: v.blend ?? "source-over",
-        },
-      ];
+      const filters = layerFilters({
+        effect: v.imageFilter,
+        color: v.colorFilter,
+      });
+      const layer = {
+        op: "beginLayer",
+        opacity: v.alpha ?? 1,
+        blend: v.blend ?? "source-over",
+      };
+      return typeof filters === "string"
+        ? [unsupported("saveLayer", filters), { op: "save" }, layer]
+        : [
+            { op: "save" },
+            filters.length ? { ...layer, localFilters: filters } : layer,
+          ];
+    }
     case "restore":
       if (!layers.length) return [];
       return layers.pop()
@@ -391,27 +447,46 @@ function clipCommands(op, v, rule) {
   switch (op) {
     case "clipRect":
     case "clipPath": {
-      if ((v.op ?? "intersect") !== "intersect")
-        return [unsupported(op, "only intersecting clips are modeled")];
+      // Android's ClipOp.Difference and SwiftUI's inverse option keep the outside.
+      const inverse =
+        v.op === "difference" || (v.options ?? []).includes("inverse");
+      if (!inverse && (v.op ?? "intersect") !== "intersect")
+        return [unsupported(op, `the clip operation ${v.op} is not modeled`)];
       const shape =
         op === "clipRect"
-          ? { path: { segments: rectSegments(v.rect) }, fillRule: "nonzero" }
-          : pathOf(v.path, rule);
-      return typeof shape === "string"
-        ? [unsupported(op, shape)]
-        : [{ op: "clip", ...shape }];
+          ? {
+              kind: "path",
+              path: { segments: rectSegments(v.rect) },
+              fillRule: "nonzero",
+            }
+          : shapeOf(v.path, (value) => pathOf(value, rule));
+      if (typeof shape === "string") return [unsupported(op, shape)];
+      return inverse
+        ? inverseClipCommands(shape, unsupported)
+        : shapeClip(shape, unsupported);
     }
     default:
       return undefined;
   }
 }
 
-function contentCommands(op, v, rule) {
+function contentCommands(op, v, rule, size) {
   switch (op) {
     case "text":
       return text(v);
     case "textBox":
       return textBoxCommands(v, { source, unsupported });
+    case "points":
+      return pointCommands(v, { painted, unsupported });
+    case "drawLayer": {
+      const blend = v.layer?.blendMode ?? "source-over";
+      if (!BLENDS.has(blend))
+        return [unsupported("drawLayer", `the blend ${blend} is not modeled`)];
+      return graphicsLayerCommands(v, {
+        convert: (facts) => convertFacts(facts, size),
+        unsupported,
+      });
+    }
     case "vectorImage":
       return vectorImageCommands(v, {
         painted,
@@ -510,10 +585,10 @@ function shapeCommands(op, v, rule, layers, size) {
         true,
       );
     case "path": {
-      const shape = pathOf(v.path, rule);
+      const shape = shapeOf(v.path, (value) => pathOf(value, rule));
       return typeof shape === "string"
         ? [unsupported("path", shape)]
-        : painted(shape.path, v.paint, shape.fillRule);
+        : paintShape(shape, v.paint, { painted, unsupported });
     }
     case "color":
       return painted(
@@ -565,14 +640,8 @@ function text(v) {
   ];
 }
 
-/** The drawing of an element's recorded calls, `width` by `height` units. */
-export function convertDrawing(facts, { width, height }) {
-  if (!Array.isArray(facts) || !facts.length)
-    throw new Error("Expected recorded drawing facts");
-  const first =
-    facts.find((fact) =>
-      byInput.has(`${fact.platform}/${symbol(fact.path)}`),
-    ) ?? facts[0];
+/** The commands of recorded facts, with every save left open restored at the end. */
+function convertFacts(facts, size) {
   const layers = [];
   const out = [];
   for (const fact of facts) {
@@ -581,9 +650,7 @@ export function convertDrawing(facts, { width, height }) {
       out.push(unsupported(symbol(fact.path), "this API has no drawing rule"));
       continue;
     }
-    out.push(
-      ...commands(rule.op, fact.value ?? {}, rule, layers, { width, height }),
-    );
+    out.push(...commands(rule.op, fact.value ?? {}, rule, layers, size));
   }
   while (layers.length)
     out.push(
@@ -591,11 +658,23 @@ export function convertDrawing(facts, { width, height }) {
         ? [{ op: "endLayer" }, { op: "restore" }]
         : [{ op: "restore" }]),
     );
+  return out;
+}
+
+/** The drawing of an element's recorded calls, `width` by `height` units. */
+export function convertDrawing(facts, { width, height }) {
+  if (!Array.isArray(facts) || !facts.length)
+    throw new Error("Expected recorded drawing facts");
+  const first =
+    facts.find((fact) =>
+      byInput.has(`${fact.platform}/${symbol(fact.path)}`),
+    ) ?? facts[0];
+  const out = convertFacts(facts, { width, height });
   const drawing = {
     source: sourceOf(first.platform, symbol(first.path)),
     width,
     height,
-    commands: out,
+    commands: placeInverseClips(placeFilters(out), { width, height }),
   };
   if (!checkDrawing(drawing))
     throw new Error(ajv.errorsText(checkDrawing.errors));

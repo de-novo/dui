@@ -8,8 +8,20 @@
 //! `grow-shrink` is the automatic text size of the native platforms: the largest size between
 //! two limits at which the text fits its box. There lines break at the size that is tried.
 
-use super::inline_align::{self, Align, Leading, Place};
-use super::*;
+use super::{
+    inline::{
+        items::{InlineItem, InlineLineEntry, InlineSegment, InlineToken},
+        line_box::{InlineLine, InlineStrut},
+        white_space::wrapping_space,
+    },
+    inline_align::{self, Align, Leading, Place},
+    leaf_context::FloatRect,
+    line_clamp::line_clamp_lines,
+    style_values::keyword,
+    text_style::specified_font_size_of,
+};
+use crate::style::{ComputedStyle, LayoutEnvironment, value_length_px};
+use dui_core::source_model as sm;
 use std::{borrow::Cow, sync::Arc};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

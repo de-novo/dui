@@ -7,8 +7,9 @@
 //! transform a clip has to be convex, so a concave polygon or path is reported.
 
 use super::{
-    EllipticalRadii, EllipticalRadius, Rect, Values, edges, elliptical_radii, frame, inset,
-    length_px_value, scale_radii, with_clip,
+    clips::with_clip,
+    radii::{EllipticalRadii, EllipticalRadius, elliptical_radii, inset, scale_radii},
+    style_values::{Rect, Values, edges, frame, length_px_value},
 };
 use crate::{RValue, RenderEnv};
 use dui_core::source_model as sm;
@@ -42,7 +43,7 @@ const CONCAVE: &str =
     "under a rotation or a distorting transform a concave clip shape clips by its convex hull";
 
 /// Whether the shapes of a box can be drawn. `None` for other properties.
-pub(super) fn support(
+pub(crate) fn support(
     values: &Values,
     property: &str,
     env: &RenderEnv,
@@ -50,7 +51,7 @@ pub(super) fn support(
     if property != "clipShape" {
         return None;
     }
-    if super::keyword(values, property) == Some("none") {
+    if super::style_values::keyword(values, property) == Some("none") {
         return Some(Ok(()));
     }
     // Whether a length resolves does not depend on the size of the box.
@@ -134,11 +135,12 @@ pub(super) fn reference(
         Reference::MarginBox => {
             let margin = |name: &str| px(length_px_value(values, name).unwrap_or(0.0));
             let (start, end) = (margin("marginStart"), margin("marginEnd"));
-            let (left, right) = if super::keyword(values, "writingDirection") == Some("rtl") {
-                (end, start)
-            } else {
-                (start, end)
-            };
+            let (left, right) =
+                if super::style_values::keyword(values, "writingDirection") == Some("rtl") {
+                    (end, start)
+                } else {
+                    (start, end)
+                };
             let margins = Edges {
                 top: margin("marginTop"),
                 right,
@@ -215,7 +217,7 @@ pub(super) fn area_in(
         .map_or(f64::from(env.root_font_size), |size| {
             f64::from(size) / scale
         });
-    let length = |length: &sm::Length, basis: f64| {
+    let term = |length: &sm::Length, basis: f64| {
         if length.unit == sm::LengthUnit::Percent {
             return Some(length.value * basis / 100.0);
         }
@@ -231,6 +233,7 @@ pub(super) fn area_in(
         )
         .map(|px| px * scale)
     };
+    let length = |length: &sm::LengthSum, basis: f64| length.resolve(|length| term(length, basis));
     let corners = |round: Option<&sm::ClipShapeCorners>| {
         let Some(round) = round else {
             return Some(EllipticalRadii::default());
@@ -360,11 +363,7 @@ pub(super) fn area_in(
         }
         ClipShape::Polygon(shape) => {
             let polygon = &shape.polygon;
-            if polygon
-                .round
-                .as_ref()
-                .is_some_and(|round| round.value != 0.0)
-            {
+            if polygon.round.as_ref().is_some_and(|round| !round.is_zero()) {
                 return None;
             }
             let points = polygon

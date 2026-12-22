@@ -20,11 +20,26 @@
 //!
 //! Sticky boxes are then placed at that offset; see [`sticky`].
 
-use super::*;
+use super::{
+    output::{BoxNode, LayoutError, Size2},
+    reasons::push_unresolved_once,
+    style_values::keyword,
+    tree_build::{builder::Builder, record::Record},
+};
+use crate::{
+    containing_block::PositionedContainer,
+    style::{ComputedStyle, LayoutEnvironment, value_length_px},
+};
+use dui_core::source_model as sm;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use taffy::prelude::{Display, FlexDirection, LengthPercentageAuto, Rect};
 
+mod edge_fade;
 mod indicators;
 mod sticky;
 
+pub use edge_fade::EdgeFade;
 pub use indicators::{IndicatorRect, ScrollIndicator, ScrollIndicators};
 
 /// An offset in CSS pixels.
@@ -153,6 +168,8 @@ pub(super) struct ScrollStyle {
     /// Whether `scrollSnapType` names an axis, also on a box that is no container.
     snap_type: bool,
     indicators: indicators::IndicatorStyle,
+    /// The fade toward the edges the content can scroll past (`scrollEdgeEffect`).
+    fade: Option<edge_fade::Fade>,
 }
 
 impl ScrollStyle {
@@ -216,7 +233,8 @@ impl ScrollStyle {
             || keyword(values, P::OverflowX) == Some("clip")
             || keyword(values, P::OverflowY) == Some("clip");
         let snap_type = axis != "none";
-        if !clips && !aligned && !target && !margined && !snap_type {
+        let fade = edge_fade::style(style, env, font_size).filter(|_| container);
+        if !clips && !aligned && !target && !margined && !snap_type && fade.is_none() {
             return None;
         }
         Some(Box::new(Self {
@@ -234,6 +252,7 @@ impl ScrollStyle {
             clips,
             snap_type,
             indicators: indicator_style(values, env, font_size),
+            fade,
         }))
     }
 }
@@ -712,6 +731,7 @@ pub(super) fn apply(
             indicators::of(item.node, style, start.offset, start.extent)
         })
         .collect();
+    let fades = fades(&flat, &starts, &mut reasons);
     // Tree order visits a containing block before the boxes it contains.
     let mut shifts = vec![ScrollPosition::default(); flat.len()];
     for index in 0..flat.len() {
@@ -734,6 +754,7 @@ pub(super) fn apply(
             shifts: &shifts,
             recorded: &recorded,
             indicators: &shown,
+            fades: &fades,
         },
         &mut reasons,
     );
@@ -786,6 +807,32 @@ struct Moves<'a> {
     shifts: &'a [ScrollPosition],
     recorded: &'a [bool],
     indicators: &'a [Option<ScrollIndicators>],
+    fades: &'a [Option<EdgeFade>],
+}
+
+/// The edge fade of every scroll container that asks for one.
+fn fades(
+    flat: &[Flat<'_>],
+    starts: &[Start],
+    reasons: &mut BTreeMap<usize, Vec<String>>,
+) -> Vec<Option<EdgeFade>> {
+    (0..flat.len())
+        .map(|index| {
+            let item = &flat[index];
+            match item.scroll.and_then(|scroll| scroll.fade) {
+                Some(_) if !is_container(item) => None,
+                Some(edge_fade::Fade::Soft(length)) => {
+                    let start = &starts[index];
+                    edge_fade::of(item, length, start.offset, start.extent)
+                }
+                Some(edge_fade::Fade::Reported(reason)) => {
+                    reasons.entry(index).or_default().push(reason.to_owned());
+                    None
+                }
+                None => None,
+            }
+        })
+        .collect()
 }
 
 /// A box without a record of this layout keeps its own layout's offset and adds this
@@ -803,6 +850,7 @@ fn write(
         node.scroll_offset = moves.offsets[index].nonzero();
         node.scroll_shift = shift.nonzero();
         node.scroll_indicators = moves.indicators[index];
+        node.edge_fade = moves.fades[index];
     } else {
         let own = node.scroll_shift.unwrap_or_default();
         node.scroll_shift = ScrollPosition {

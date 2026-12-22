@@ -17216,6 +17216,22 @@
   "unresolved": 0
  },
  {
+  "input": "Flutter/material.BottomAppBar.notchMargin",
+  "value": 2,
+  "unit": "dp",
+  "style": [
+   [
+    "edgeCutoutMargin",
+    {
+     "kind": "length",
+     "value": 2,
+     "unit": "dp"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "Flutter/material.ButtonStyle.alignment",
   "value": {
    "x": {

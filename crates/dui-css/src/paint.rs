@@ -229,7 +229,7 @@ pub fn stroke_dasharray_value(raw: &str) -> V {
             continue;
         }
         match stroke_length(part) {
-            Some(length) if length.value >= 0.0 => entries.push(length),
+            Some(length) if length.value >= 0.0 => entries.push(length.into()),
             _ => {
                 invalid = true;
                 break;

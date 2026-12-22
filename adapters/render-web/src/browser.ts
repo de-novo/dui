@@ -7,11 +7,14 @@ declare const boxPathCss: typeof import("./box-path-css.js").boxPathCss;
 declare const symbolNode: typeof import("./symbols.js").symbolNode;
 declare const installSymbolFonts: typeof import("./symbols.js").installSymbolFonts;
 declare const nativeText: typeof import("./native-text.js").nativeText;
+declare const nativeBox: typeof import("./native-box.js").nativeBox;
+declare const edgeCutout: typeof import("./edge-cutout.js").edgeCutout;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
+declare const drawStrokesApart: typeof import("./apart-strokes.js").drawStrokesApart;
 
 type RenderInput = {
   component?: string;
@@ -342,7 +345,7 @@ function isFontRelativeValue(value: Json | undefined): boolean {
   }
   if (value.kind === "dashPattern") {
     return ((value.dashes ?? []) as Json[]).some((dash) =>
-      FONT_RELATIVE_UNITS.has(String(dash?.unit)),
+      lengthTerms(dash).some((term) => FONT_RELATIVE_UNITS.has(String(term?.unit))),
     );
   }
   return false;
@@ -387,9 +390,13 @@ const LENGTH_PROPERTIES = new Set([
   "shadowBlur",
   "shadowSpread",
   "borderTopLeftRadius",
+  "borderTopLeftRadiusY",
   "borderTopRightRadius",
+  "borderTopRightRadiusY",
   "borderBottomRightRadius",
+  "borderBottomRightRadiusY",
   "borderBottomLeftRadius",
+  "borderBottomLeftRadiusY",
   "borderTopWidth",
   "borderRightWidth",
   "borderBottomWidth",
@@ -436,6 +443,11 @@ function lookupPath(value: unknown, path: string[] | undefined): unknown {
 
 function deepEqual(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
+}
+
+/** The lengths a length adds up: a sum of several units has `sum`, any other is itself. */
+function lengthTerms(length: Json | undefined): (Json | undefined)[] {
+  return Array.isArray(length?.sum) ? (length.sum as Json[]) : [length];
 }
 
 function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
@@ -485,6 +497,10 @@ function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0)
 }
 
 function lengthCss(length: Json, input: Required<RenderInput>): string {
+  if (Array.isArray(length?.sum))
+    return `calc(${lengthTerms(length)
+      .map((term) => lengthCss(term as Json, input))
+      .join(" + ")})`;
   const value = Number(length?.value ?? 0);
   switch (length?.unit) {
     case "percent":
@@ -2070,7 +2086,7 @@ function clipRoundCss(round: Json | undefined, input: Required<RenderInput>): st
 
 function clipRadiusCss(radius: unknown, input: Required<RenderInput>): string | undefined {
   if (typeof radius === "string") return radius.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
-  if (radius && typeof radius === "object" && (radius as Json).unit)
+  if (radius && typeof radius === "object" && ("unit" in radius || "sum" in radius))
     return clipLengthCss(radius as Json, input);
   return undefined;
 }
@@ -2308,6 +2324,44 @@ function applyVectorPaint(
   }
   const dashOffset = scalarCss(values.strokeDashOffset, input);
   if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
+}
+
+/**
+ * Marks a stroke on one side of its outline or a wavy stroke for `drawStrokesApart`, which
+ * writes it as plain SVG once the page has laid out.
+ */
+function markStrokeApart(
+  element: HTMLElement,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const data = element.dataset;
+  delete data.duiStrokeAlign;
+  delete data.duiWaveAmplitude;
+  delete data.duiWaveLength;
+  const side = values.strokeAlignment;
+  if (side?.kind === "number") {
+    const number = Number(side.value);
+    if (number === -1) data.duiStrokeAlign = "inside";
+    else if (number === 1) data.duiStrokeAlign = "outside";
+    else if (number !== 0)
+      unresolved.push({
+        property: "strokeAlignment",
+        text: `strokeAlignment: ${number}`,
+        reason: "a stroke between centred and one side has no plain SVG equivalent",
+      });
+  }
+  const length = (value: Json | undefined): number | undefined => {
+    const css = scalarCss(value, input);
+    return css?.endsWith("px") ? Number.parseFloat(css) : undefined;
+  };
+  const amplitude = length(values.strokeWaveAmplitude);
+  const wavelength = length(values.strokeWaveLength);
+  if (amplitude && wavelength) {
+    data.duiWaveAmplitude = String(amplitude);
+    data.duiWaveLength = String(wavelength);
+  }
 }
 
 /** The generated boxes the browser draws as pseudo-elements of their element. */
@@ -3459,10 +3513,19 @@ function applyResolvedStyle(
 
   const radius = scalarCss(values.borderRadius, input);
   if (radius) style.borderRadius = radius;
-  setLength("border-top-left-radius", "borderTopLeftRadius");
-  setLength("border-top-right-radius", "borderTopRightRadius");
-  setLength("border-bottom-right-radius", "borderBottomRightRadius");
-  setLength("border-bottom-left-radius", "borderBottomLeftRadius");
+  for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]) {
+    const horizontal = values[`border${corner}Radius`];
+    const vertical = values[`border${corner}RadiusY`];
+    if (!horizontal && !vertical) continue;
+    // A corner without a radius of its own has that of the box in this direction.
+    const own = horizontal ?? values.borderRadius ?? { kind: "length", value: 0, unit: "px" };
+    const radii = [own, vertical]
+      .filter((value) => value && keywordCss(value) !== "auto")
+      .map((value) => scalarCss(value, input));
+    const name = corner.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    if (radii.every((radius) => radius !== undefined))
+      style.setProperty(`border${name}-radius`, radii.join(" "));
+  }
   const borderWidth = scalarCss(values.borderWidth, input);
   if (borderWidth) style.borderWidth = borderWidth;
   setLength("border-top-width", "borderTopWidth");
@@ -3658,6 +3721,8 @@ function applyResolvedStyle(
       });
   }
   nativeText(element, values, (value) => scalarCss(value, input), unresolved);
+  nativeBox(element, values, unresolved);
+  edgeCutout(element, values, unresolved);
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
   applyMaskBorder(style, values.maskBorder, input, unresolved);
@@ -3678,6 +3743,7 @@ function applyResolvedStyle(
   )
     style.position = "relative";
   applyVectorPaint(style, values, input, unresolved);
+  markStrokeApart(element, values, input, unresolved);
   applyLineClamp(element, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
 }
@@ -4723,6 +4789,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
     if (!input.nativeColumns) layoutMulticolContainers(mount);
+    drawStrokesApart(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);

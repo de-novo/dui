@@ -56,6 +56,13 @@ const arc = (cx: number, cy: number, r: number, start: number, end: number, ccw 
   end,
   counterclockwise: ccw,
 });
+const layer = (opacity: number, commands: Json[]): Json[] => [
+  { op: "save" },
+  { op: "beginLayer", opacity, blend: "source-over" },
+  ...commands,
+  { op: "endLayer" },
+  { op: "restore" },
+];
 const star = {
   segments: [
     move(60, 10),
@@ -301,6 +308,319 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       fill(rect(0, 0, 200, 120), color("#008000ff", 1, "source-in")),
       { op: "endLayer" },
     ],
+  ],
+  // Shadows (HTML Standard, canvas shadows): the shape's alpha in the shadow color,
+  // blurred and moved in the drawing's own space, under the shape.
+  ...(
+    [
+      ["sharp-offset", 0, 8, 6],
+      ["blurred", 4, 6, 6],
+      ["blurred-without-offset", 6, 0, 0],
+    ] as const
+  ).map(([name, blur, x, y]): [string, Json[]] => [
+    `shadow-${name}`,
+    [
+      fill(rect(30, 25, 100, 50), {
+        ...color("#3070e0ff"),
+        shadow: { color: "#00000080", blur, offsetX: x, offsetY: y },
+      }),
+    ],
+  ]),
+  [
+    "shadow-of-a-stroke-at-half-alpha",
+    [
+      stroke(
+        star,
+        {
+          ...color("#a02020ff", 0.5),
+          shadow: { color: "#0000ffc0", blur: 2, offsetX: 5, offsetY: 5 },
+        },
+        line(6),
+      ),
+    ],
+  ],
+  [
+    "shadow-is-not-rotated",
+    [
+      { op: "transform", matrix: [0.7071, 0.7071, -0.7071, 0.7071, 100, 10] },
+      fill(rect(0, 0, 60, 40), {
+        ...color("#30a060ff"),
+        shadow: { color: "#000000a0", blur: 3, offsetX: 10, offsetY: 0 },
+      }),
+    ],
+  ],
+  [
+    "shadow-of-text",
+    [
+      text("Shadow", 30, 70, {
+        paint: {
+          ...color("#202060ff"),
+          shadow: { color: "#ff000080", blur: 2, offsetX: 3, offsetY: 3 },
+        },
+      }),
+    ],
+  ],
+  // Clips to the outside of a path, written with the clips the model has as the native
+  // converter writes them (scripts/platforms/inverse-clip.mjs): a rectangle around the
+  // drawing wound k times together with the path, for k from -K to K except 0.
+  ...(
+    [
+      ["circle", { segments: [arc(100, 60, 35, 0, Math.PI * 2), close] }, "nonzero", 8],
+      [
+        "wound-twice",
+        {
+          segments: [...rect(50, 20, 100, 80).segments, ...rect(80, 40, 40, 40).segments],
+        },
+        "nonzero",
+        10,
+      ],
+      [
+        "evenodd",
+        {
+          segments: [...rect(50, 20, 100, 80).segments, ...rect(80, 40, 40, 40).segments],
+        },
+        "evenodd",
+        1,
+      ],
+    ] as [string, Json, string, number][]
+  ).map(([name, path, fillRule, bound]): [string, Json[]] => {
+    const around = (times: number): Json[] => {
+      const corners = [
+        [-1, -1],
+        [201, -1],
+        [201, 121],
+        [-1, 121],
+      ];
+      const order = times < 0 ? [...corners].reverse() : corners;
+      const out: Json[] = [];
+      for (let turn = 0; turn < Math.abs(times); turn += 1)
+        order.forEach(([x, y], at) => out.push(at || turn ? lineTo(x, y) : move(x, y)));
+      return [...out, close];
+    };
+    const clip = (times: number, rule: string) => ({
+      op: "clip",
+      path: { segments: [...around(times), ...path.segments] },
+      fillRule: rule,
+    });
+    const clips =
+      fillRule === "evenodd"
+        ? [clip(1, "evenodd")]
+        : Array.from({ length: bound }, (_, k) => [
+            clip(k + 1, "nonzero"),
+            clip(-k - 1, "nonzero"),
+          ]).flat();
+    return [
+      `inverse-clip-${name}`,
+      [{ op: "save" }, ...clips, fill(rect(0, 0, 200, 120), color("#3070e0ff")), { op: "restore" }],
+    ];
+  }),
+  // Gradients that repeat or reflect their stops past their ends.
+  ...(
+    [
+      [
+        "linear-repeat",
+        { kind: "linearGradient", x0: 40, y0: 0, x1: 70, y1: 0, spread: "repeat" },
+        [],
+      ],
+      [
+        "linear-reflect",
+        { kind: "linearGradient", x0: 60, y0: 30, x1: 90, y1: 50, spread: "reflect" },
+        [],
+      ],
+      [
+        "linear-reflect-turned",
+        { kind: "linearGradient", x0: 0, y0: 0, x1: 25, y1: 0, spread: "reflect" },
+        [{ op: "transform", matrix: [0.8, 0.6, -0.6, 0.8, 100, 0] }],
+      ],
+      [
+        "radial-repeat",
+        {
+          kind: "radialGradient",
+          x0: 100,
+          y0: 60,
+          r0: 0,
+          x1: 100,
+          y1: 60,
+          r1: 20,
+          spread: "repeat",
+        },
+        [],
+      ],
+      [
+        "radial-reflect-focal",
+        {
+          kind: "radialGradient",
+          x0: 90,
+          y0: 55,
+          r0: 0,
+          x1: 100,
+          y1: 60,
+          r1: 25,
+          spread: "reflect",
+        },
+        [],
+      ],
+    ] as [string, Json, Json[]][]
+  ).map(([name, gradient, space]): [string, Json[]] => [
+    `gradient-${name}`,
+    [
+      { op: "save" },
+      ...space,
+      fill(rect(-200, -200, 600, 600), {
+        source: {
+          ...gradient,
+          stops: [
+            { offset: 0.2, color: "#2050e0ff" },
+            { offset: 0.6, color: "#f0c020ff" },
+            { offset: 0.8, color: "#e0204080" },
+          ],
+        },
+        opacity: 1,
+        blend: "source-over",
+      }),
+      { op: "restore" },
+    ],
+  ]),
+  // Layer filters, in the drawing's own units over the drawing's bitmap.
+  ...(
+    [
+      ["blur", [{ kind: "blur", stdDeviationX: 3, stdDeviationY: 3 }]],
+      ["uneven-blur", [{ kind: "blur", stdDeviationX: 6, stdDeviationY: 1 }]],
+      ["offset", [{ kind: "offset", dx: 12, dy: -8 }]],
+      [
+        "color-matrix",
+        [
+          {
+            kind: "colorMatrix",
+            values: [
+              0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0.2, 0, 0, 0,
+              0.8, 0,
+            ],
+          },
+        ],
+      ],
+      [
+        "blur-then-offset",
+        [
+          { kind: "blur", stdDeviationX: 2, stdDeviationY: 2 },
+          { kind: "offset", dx: 6, dy: 6 },
+        ],
+      ],
+    ] as [string, Json[]][]
+  ).map(([name, filters]): [string, Json[]] => [
+    `layer-filter-${name}`,
+    [
+      { op: "save" },
+      { op: "beginLayer", opacity: 1, blend: "source-over", filters },
+      fill(rect(30, 30, 80, 50), color("#3070e0ff")),
+      fill({ segments: [arc(140, 60, 30, 0, Math.PI * 2)] }, color("#e04040ff")),
+      { op: "endLayer" },
+      { op: "restore" },
+    ],
+  ]),
+  // A paint's blur mask filter as the native converter writes it
+  // (scripts/platforms/layer-filters.mjs): the shape blurred in a layer, and the sharp
+  // shape over it, removing it or keeping only it, by the blur style.
+  ...(
+    [
+      ["normal", []],
+      ["solid", ["source-over", "#3070e0ff"]],
+      ["outer", ["destination-out", "#000000ff"]],
+      ["inner", ["destination-in", "#000000ff"]],
+    ] as [string, string[]][]
+  ).map(([style, sharp]): [string, Json[]] => {
+    const shape = (blend: string, paint: string) => [
+      fill(rect(40, 40, 100, 60), color(paint, 1, blend)),
+      fill({ segments: [arc(190, 70, 35, 0, Math.PI * 2)] }, color(paint, 1, blend)),
+    ];
+    return [
+      `mask-blur-${style}`,
+      [
+        { op: "beginLayer", opacity: 1, blend: "source-over" },
+        {
+          op: "beginLayer",
+          opacity: 1,
+          blend: "source-over",
+          filters: [{ kind: "blur", stdDeviationX: 6, stdDeviationY: 6 }],
+        },
+        ...shape("source-over", "#3070e0ff"),
+        { op: "endLayer" },
+        ...(sharp.length ? shape(sharp[0], sharp[1]) : []),
+        { op: "endLayer" },
+      ],
+    ];
+  }),
+  [
+    "layer-filter-is-not-rotated",
+    [
+      { op: "save" },
+      { op: "transform", matrix: [0.8, 0.6, -0.6, 0.8, 80, 10] },
+      {
+        op: "beginLayer",
+        opacity: 0.8,
+        blend: "source-over",
+        filters: [
+          { kind: "offset", dx: 10, dy: 0 },
+          { kind: "blur", stdDeviationX: 4, stdDeviationY: 0 },
+        ],
+      },
+      fill(rect(10, 10, 80, 40), color("#20a040ff")),
+      { op: "endLayer" },
+      { op: "restore" },
+    ],
+  ],
+  // Paths computed from paths, as the native converter paints them
+  // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
+  // layer with the operator that keeps or removes the overlap, and the lines of a path
+  // inside or outside an area as its stroke clipped to it or removed by it.
+  ...(
+    [
+      ["union-at-half-alpha", 0.5, ["source-over"]],
+      ["intersection", 1, ["destination-in"]],
+      ["difference", 1, ["destination-out"]],
+    ] as const
+  ).map(([name, opacity, [blend]]): [string, Json[]] => [
+    `path-${name}`,
+    layer(opacity, [
+      fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(70, 30, 100, 60), color("#3070e0ff", 1, blend)),
+    ]),
+  ]),
+  [
+    "path-xor",
+    layer(1, [
+      ...layer(1, [
+        fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+        fill(rect(70, 30, 100, 60), color("#3070e0ff", 1, "destination-out")),
+      ]),
+      ...layer(1, [
+        fill(rect(70, 30, 100, 60), color("#3070e0ff")),
+        fill(
+          { segments: [arc(80, 60, 45, 0, 6.2831853)] },
+          color("#3070e0ff", 1, "destination-out"),
+        ),
+      ]),
+    ]),
+  ],
+  [
+    "path-lines-inside-an-area",
+    [
+      { op: "save" },
+      {
+        op: "clip",
+        path: { segments: [arc(60, 55, 35, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
+      stroke(star, color("#a02020ff"), line(4)),
+      { op: "restore" },
+    ],
+  ],
+  [
+    "path-lines-outside-an-area",
+    layer(0.75, [
+      stroke(star, color("#a02020ff"), line(4)),
+      fill({ segments: [arc(60, 55, 35, 0, 6.2831853)] }, color("#000000ff", 1, "destination-out")),
+    ]),
   ],
   // Text the platform lays out: lines broken inside a width, aligned and anchored.
   ...(

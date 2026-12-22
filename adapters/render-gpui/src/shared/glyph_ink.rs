@@ -5,8 +5,11 @@
 //! subpixel smoothing are drawn from the outlines of the glyphs where those are known, and
 //! from their coverage elsewhere.
 
-use super::{Values, color_value, hsla, keyword, with_opacity};
-use crate::glyph_outline::{self, Form, Ink, Synthesis};
+use super::style_values::{Values, color_value, keyword, with_opacity};
+use crate::{
+    glyph_outline::{self, Form, Ink, Synthesis},
+    hsla,
+};
 use dui_layout::TextStyle;
 use gpui::{App, Font, FontId, Pixels, Point, ShapedLine, TextRun, Window};
 

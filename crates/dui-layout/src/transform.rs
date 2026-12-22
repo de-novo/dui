@@ -8,6 +8,7 @@
 //! Matrices are 4×4, row-major, and act on column vectors (`p' = M p`). The operations of a
 //! model transform list are in paint-time order, so the list `[a, b]` is the matrix `b · a`.
 
+use crate::corner_radii::{self, CornerRadii};
 use crate::engine::BoxNode;
 use crate::style::{LayoutEnvironment, value_length_px};
 use dui_core::source_model as sm;
@@ -471,13 +472,6 @@ pub(crate) struct TransformStyle {
     z: f64,
 }
 
-const RADII: [sm::StyleProperty; 4] = [
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
-];
-
 const CORNER_SHAPES: [sm::StyleProperty; 4] = [
     sm::StyleProperty::CornerTopLeftShape,
     sm::StyleProperty::CornerTopRightShape,
@@ -513,12 +507,8 @@ const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
     sm::StyleProperty::OffsetAnchorY,
     sm::StyleProperty::OffsetPositionX,
     sm::StyleProperty::OffsetPositionY,
-    // The corners of a containing block that a box-shaped offset path follows.
-    sm::StyleProperty::BorderRadius,
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
+    // The corners of a containing block that a box-shaped offset path follows, next to
+    // their radii.
     sm::StyleProperty::CornerTopLeftShape,
     sm::StyleProperty::CornerTopRightShape,
     sm::StyleProperty::CornerBottomRightShape,
@@ -544,9 +534,9 @@ impl TransformStyle {
             Some(sm::StyleValue::Number { value }) if positioned || item => *value,
             _ => 0.0,
         };
-        let kept: BTreeMap<_, _> = TRANSFORM_INPUTS
-            .iter()
-            .filter_map(|property| Some((*property, values.get(property)?.clone())))
+        let kept: BTreeMap<_, _> = (TRANSFORM_INPUTS.iter().copied())
+            .chain(corner_radii::properties())
+            .filter_map(|property| Some((property, values.get(&property)?.clone())))
             .collect();
         let relevant = [
             sm::StyleProperty::Transform,
@@ -558,13 +548,11 @@ impl TransformStyle {
         .any(|property| kept.contains_key(property))
             || crate::motion::has_path(&kept)
             || crate::depth_alignment::Depth::of(&kept).is_some();
-        let rounded = std::iter::once(sm::StyleProperty::BorderRadius)
-            .chain(RADII)
-            .any(|property| {
-                kept.get(&property).is_some_and(
-                    |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
-                )
-            });
+        let rounded = corner_radii::properties().any(|property| {
+            kept.get(&property).is_some_and(
+                |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
+            )
+        });
         (relevant || rounded || z != 0.0).then_some(Self {
             values: kept,
             env,
@@ -598,7 +586,7 @@ impl TransformStyle {
 
     /// The corner radii a box-shaped offset path of a contained box follows, or an
     /// error when a corner is not round.
-    fn radii(&self) -> Result<[Option<sm::StyleValue>; 4], String> {
+    fn radii(&self) -> Result<CornerRadii, String> {
         for shape in CORNER_SHAPES {
             match self.values.get(&shape) {
                 None => {}
@@ -608,8 +596,7 @@ impl TransformStyle {
                 }
             }
         }
-        let uniform = self.values.get(&sm::StyleProperty::BorderRadius);
-        Ok(RADII.map(|corner| self.values.get(&corner).or(uniform).cloned()))
+        Ok(CornerRadii::of(&self.values))
     }
 
     fn keyword(&self, property: sm::StyleProperty) -> Option<&str> {
@@ -801,11 +788,18 @@ struct Walk {
     ancestors: Vec<(String, crate::motion::Container)>,
     /// The 3D rendering contexts met so far, with the id of each root.
     scenes: Vec<(String, crate::depth::Scene)>,
+    /// The matrices that fit a box into its parent ([`crate::subtree_fit`]), applied after
+    /// the box's own transform.
+    fits: BTreeMap<String, Matrix4>,
 }
 
 /// Attach the paint transform of every transformed box. Content of an `svg` element is
 /// transformed by the vector renderer itself, so only the `svg` box takes part.
-pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle>) {
+pub(crate) fn apply(
+    root: &mut BoxNode,
+    styles: &BTreeMap<String, TransformStyle>,
+    fits: BTreeMap<String, Matrix4>,
+) {
     let parent = Parent {
         style: None,
         x: 0.0,
@@ -817,7 +811,10 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
         scene: None,
         plane: None,
     };
-    let mut walk = Walk::default();
+    let mut walk = Walk {
+        fits,
+        ..Walk::default()
+    };
     visit(root, parent, styles, &mut walk);
     let mut orders = BTreeMap::new();
     for (root_id, scene) in walk.scenes {
@@ -1018,7 +1015,8 @@ fn visit(
 }
 
 /// The parent's perspective, written in this box's coordinates, then the box's own
-/// transform with the one layout placed on it underneath.
+/// transform with the ones layout placed on it underneath: its place on a wheel or around
+/// a point, and the scale that fits it into its container.
 fn local_matrix(
     node: &mut BoxNode,
     parent: Parent<'_>,
@@ -1027,11 +1025,7 @@ fn local_matrix(
     problems: &mut Vec<String>,
 ) -> Option<Matrix4> {
     let perspective = match parent.style.map(|style| {
-        style.child_perspective(&BoxNode {
-            width: parent.width,
-            height: parent.height,
-            ..empty_box()
-        })
+        style.child_perspective(&BoxNode::at((0.0, 0.0), (parent.width, parent.height)))
     }) {
         Some(Ok(matrix)) => matrix,
         Some(Err(problem)) => {
@@ -1061,6 +1055,10 @@ fn local_matrix(
     let own = match (node.placed_transform, own) {
         (None, own) => own,
         (Some(placed), own) => Some(multiply(&placed, &own.unwrap_or(IDENTITY))),
+    };
+    let own = match (walk.fits.get(&node.id), own) {
+        (None, own) => own,
+        (Some(fit), own) => Some(multiply(fit, &own.unwrap_or(IDENTITY))),
     };
     let (dx, dy) = (node.x - parent.x, node.y - parent.y);
     match (perspective, own) {
@@ -1114,42 +1112,6 @@ fn enter_scene(
         (scene, planes.len() - 1)
     });
     (scene, plane_slot)
-}
-
-fn empty_box() -> BoxNode {
-    BoxNode {
-        gaps: Vec::new(),
-        collapsed_borders: None,
-        decoration_area: None,
-        image_view_box: None,
-        block_fragments: Vec::new(),
-        contains_positioned: Default::default(),
-        scroll_offset: None,
-        scroll_shift: None,
-        placement_hidden: false,
-        popover_arrow: None,
-        pixel_snapped: false,
-        scroll_indicators: None,
-        placed_transform: None,
-        copy_tint: None,
-        id: String::new(),
-        kind: String::new(),
-        tag: None,
-        x: 0.0,
-        y: 0.0,
-        width: 0.0,
-        height: 0.0,
-        border: Default::default(),
-        padding: Default::default(),
-        scrollbar: Default::default(),
-        unresolved: Vec::new(),
-        text_lines: Vec::new(),
-        block_ellipsis: None,
-        inline_ellipses: Vec::new(),
-        inline_fragments: Vec::new(),
-        children: Vec::new(),
-        transform: None,
-    }
 }
 
 /// The painted bounding rectangle `(x, y, width, height)` of a box's border box through

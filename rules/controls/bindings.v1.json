@@ -948,7 +948,7 @@
       }
     },
     "ios": {
-      "look": "cupertino",
+      "look": "uikit",
       "prefixes": ["UIKit.", "SwiftUI."],
       "classes": {
         "SwiftUI.ActionSheet": {"kind": "action-sheet", "arguments": {"message": {"slot": "text"}}},
@@ -1130,6 +1130,183 @@
         "text": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
         "actions": {"slot": "actions"},
         "message": {"slot": "text"},
+        "content": {"slot": "content"},
+        "image": {"slot": "icon"},
+        "systemImage": {"slot": "icon"}
+      }
+    },
+    "macos": {
+      "look": "appkit",
+      "prefixes": ["AppKit.", "SwiftUI."],
+      "classes": {
+        "AppKit.NSBox": {
+          "kind": "group-box",
+          "arguments": {
+            "boxType": {"kindWhen": {"separator": "divider", "custom": "custom-box", "oldStyle": "old-style-box"}}
+          }
+        },
+        "AppKit.NSButton": {
+          "kind": "button",
+          "arguments": {
+            "checkboxWithTitle": {"kind": "checkbox", "slot": "label"},
+            "radioButtonWithTitle": {"kind": "radio-button", "slot": "label"},
+            "bezelStyle": {
+              "variant": {
+                "push": "push",
+                "rounded": "push",
+                "automatic": "automatic",
+                "flexiblePush": "flexible-push",
+                "regularSquare": "flexible-push",
+                "disclosure": "disclosure",
+                "circular": "circular",
+                "helpButton": "help",
+                "smallSquare": "small-square",
+                "shadowlessSquare": "small-square",
+                "texturedSquare": "small-square",
+                "toolbar": "toolbar",
+                "texturedRounded": "toolbar",
+                "accessoryBarAction": "accessory-bar-action",
+                "roundRect": "accessory-bar-action",
+                "accessoryBar": "accessory-bar",
+                "recessed": "accessory-bar",
+                "pushDisclosure": "push-disclosure",
+                "roundedDisclosure": "push-disclosure",
+                "badge": "badge",
+                "inline": "badge",
+                "glass": "glass"
+              }
+            },
+            "keyEquivalent": {"variant": {"\r": "default"}},
+            "buttonType": {
+              "kindWhen": {
+                "switch": "checkbox",
+                "radio": "radio-button",
+                "pushOnPushOff": "toggle-button",
+                "toggle": "toggle-button",
+                "onOff": "toggle-button"
+              }
+            },
+            "allowsMixedState": null,
+            "sound": null,
+            "keyEquivalentModifierMask": null,
+            "maxAcceleratorLevel": null
+          }
+        },
+        "AppKit.NSComboBox": {"kind": "autocomplete-field"},
+        "AppKit.NSPopUpButton": {"kind": "drop-down-list", "arguments": {"pullsDown": {"kindWhen": "menu-button"}}},
+        "AppKit.NSProgressIndicator": {
+          "kind": "progress-bar",
+          "arguments": {"style": {"kindWhen": {"spinning": "progress-ring"}}, "isIndeterminate": {"state": "indeterminate"}}
+        },
+        "AppKit.NSSearchField": {"kind": "search-field"},
+        "AppKit.NSSecureTextField": {"kind": "password-field"},
+        "AppKit.NSSlider": {"kind": "slider", "arguments": {"sliderType": {"kindWhen": {"circular": "circular-slider"}}}},
+        "AppKit.NSStepper": {"kind": "stepper"},
+        "AppKit.NSSwitch": {"kind": "switch"},
+        "AppKit.NSTableRowView": {"kind": "list-row"},
+        "AppKit.NSTextField": {
+          "kind": "text-field",
+          "arguments": {
+            "labelWithString": {"kind": "text-label", "slot": "content"},
+            "wrappingLabelWithString": {"kind": "text-label", "slot": "content"},
+            "labelWithAttributedString": {"kind": "text-label", "slot": "content"}
+          }
+        },
+        "AppKit.NSWindow": {"kind": "window"},
+        "SwiftUI.Button": {
+          "kind": "button",
+          "arguments": {
+            "buttonStyle": {
+              "variant": {
+                "automatic": "push",
+                "bordered": "push",
+                "borderedProminent": "bordered-prominent",
+                "borderless": "borderless",
+                "plain": "plain",
+                "link": "link",
+                "accessoryBar": "accessory-bar",
+                "accessoryBarAction": "accessory-bar-action",
+                "glass": "glass",
+                "glassProminent": "glass-prominent"
+              }
+            },
+            "role": {"variant": {}}
+          }
+        },
+        "SwiftUI.Divider": {"kind": "divider"},
+        "SwiftUI.GroupBox": {"kind": "group-box"},
+        "SwiftUI.Menu": {"kind": "menu-button"},
+        "SwiftUI.Picker": {
+          "kind": "drop-down-list",
+          "arguments": {
+            "pickerStyle": {
+              "kindWhen": {
+                "segmented": "segmented-control",
+                "radioGroup": "radio-group",
+                "inline": "list",
+                "palette": "palette"
+              }
+            }
+          }
+        },
+        "SwiftUI.ProgressView": {
+          "kind": "progress-ring",
+          "arguments": {
+            "value": {"number": "value", "kind": "progress-bar"},
+            "total": {"number": "maximum"},
+            "progressViewStyle": {"kindWhen": {"circular": "progress-ring", "linear": "progress-bar"}}
+          }
+        },
+        "SwiftUI.SecureField": {"kind": "password-field"},
+        "SwiftUI.Slider": {"kind": "slider", "arguments": {"in": {"range": ["minimum", "maximum"]}}},
+        "SwiftUI.Stepper": {"kind": "stepper"},
+        "SwiftUI.TextField": {
+          "kind": "text-field",
+          "arguments": {
+            "textFieldStyle": {
+              "variant": {"automatic": "square", "squareBorder": "square", "roundedBorder": "rounded", "plain": "borderless"}
+            }
+          }
+        },
+        "SwiftUI.Toggle": {
+          "kind": "checkbox",
+          "arguments": {
+            "toggleStyle": {
+              "kindWhen": {"automatic": "checkbox", "checkbox": "checkbox", "switch": "switch", "button": "toggle-button"}
+            }
+          }
+        }
+      },
+      "arguments": {
+        "isEnabled": {"state": "disabled", "when": false},
+        "disabled": {"state": "disabled"},
+        "isOn": {"state": "checked"},
+        "state": {"states": {"on": "checked", "mixed": "mixed"}},
+        "isSelected": {"state": "selected"},
+        "isHighlighted": {"state": "pressed"},
+        "controlSize": {
+          "size": {"mini": "mini", "small": "small", "regular": "regular", "large": "large", "extraLarge": "extra-large"}
+        },
+        "value": {"number": "value"},
+        "doubleValue": {"number": "value"},
+        "floatValue": {"number": "value"},
+        "intValue": {"number": "value"},
+        "integerValue": {"number": "value"},
+        "minValue": {"number": "minimum"},
+        "maxValue": {"number": "maximum"},
+        "label": {"slot": "label"},
+        "title": {
+          "by": "kind",
+          "default": {"slot": "label"},
+          "group-box": {"slot": "title"},
+          "window": null
+        },
+        "attributedTitle": {"by": "kind", "default": {"slot": "label"}, "group-box": {"slot": "title"}},
+        "string": {"slot": "text"},
+        "stringValue": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
+        "placeholderString": {"slot": "placeholder"},
+        "prompt": {"slot": "placeholder"},
+        "text": {"by": "kind", "default": {"slot": "text"}, "text-label": {"slot": "content"}},
         "content": {"slot": "content"},
         "image": {"slot": "icon"},
         "systemImage": {"slot": "icon"}

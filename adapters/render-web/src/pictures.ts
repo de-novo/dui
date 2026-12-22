@@ -12,6 +12,7 @@ import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 import { boxPathPictures } from "./box-path-pictures.js";
 import { scrollAnchorPictures } from "./scroll-anchor-pictures.js";
+import { lengthSumPictures } from "./length-sum-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -274,6 +275,7 @@ const redSvgPaint = {
       ["negative", shadows([px(-3), px(-2), px(0), "#00aa00"])],
       ["current-color", shadows([px(4), px(4), px(0)])],
       ["blur", shadows([px(4), px(4), px(4), "#000000"])],
+      ["of-two-units", shadows([{ sum: [em(0.1), px(2)] }, { sum: [em(0.25), px(-2)] }, px(0)])],
       ["wide-blur", shadows([px(0), px(0), px(16), "#ff0000"])],
       ["alpha", shadows([px(4), px(4), px(0), "#ff000080"])],
       ["em", shadows([em(0.15), em(0.1), em(0.05), "#ff0000"])],
@@ -677,6 +679,145 @@ pictures(
 }
 
 {
+  // Android `View.hasOverlappingRendering()`: a group fades the element as one image, so
+  // the overlap of its children shows the front one only; per draw fades every step, so the
+  // back child shows through the front one.
+  pictures(
+    "opacityCompositing",
+    ["group", "per-draw"],
+    (style) => [
+      div({ position: "relative", width: "160px", height: "90px", opacity: 0.5, ...style }, [
+        div({
+          position: "absolute",
+          left: "0px",
+          top: "0px",
+          width: "100px",
+          height: "60px",
+          background: "#ff0000",
+        }),
+        div(
+          {
+            position: "absolute",
+            left: "50px",
+            top: "30px",
+            width: "100px",
+            height: "60px",
+            background: "#0000ff",
+            color: "#ffffff",
+          },
+          "Ag",
+        ),
+      ]),
+    ],
+    false,
+  );
+  // Flutter `FittedBox`: the one child is scaled into the box by `applyBoxFit`, centred.
+  const fitted = (style: Style, width: string, height: string) =>
+    div({ width: "70px", height: "70px", background: "#e0e0e0", ...style }, [
+      div({ width, height, background: "#4080ff", color: "#ffffff" }, [span({}, "Fit")]),
+    ]);
+  pictures(
+    "subtreeFit",
+    ["normal", "fill", "contain", "cover", "fit-width", "fit-height", "none", "scale-down"],
+    (style) => [
+      div({ display: "flex", columnGap: "10px" }, [
+        fitted(style, "112px", "56px"),
+        fitted(style, "28px", "21px"),
+        fitted(style, "21px", "42px"),
+      ]),
+    ],
+    false,
+  );
+  // Android `View` fading edges: the content fades toward the edges it can scroll past.
+  const stripes = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      div({ height: "20px", background: index % 2 === 0 ? "#ff8000" : "#0060ff" }),
+    );
+  const scroller = (style: Style) =>
+    div({ display: "flex", columnGap: "10px", background: "#ffffff" }, [
+      div(
+        { width: "120px", height: "100px", overflowX: "hidden", overflowY: "hidden", ...style },
+        stripes(8),
+      ),
+      div({ width: "80px", height: "60px", overflowX: "hidden", overflowY: "hidden", ...style }, [
+        div({ width: "200px", height: "60px", background: "#00a060" }, "Wide row"),
+      ]),
+    ]);
+  pictures("scrollEdgeEffect", ["none", "soft", "hard"], (style) => [scroller(style)], false);
+  pictures(
+    "scrollEdgeEffectLength",
+    ["auto", "30px", "0px"],
+    (style) => [scroller({ scrollEdgeEffect: "soft", ...style })],
+    false,
+  );
+  // Android `Drawable.isAutoMirrored()`: image content mirrors in a right-to-left element.
+  const quarters = png(20, 10, (x, y) =>
+    x < 10 ? (y < 5 ? [220, 0, 0] : [0, 160, 0]) : y < 5 ? [0, 0, 220] : [240, 180, 0],
+  );
+  const asset = `asset-${createHash("sha256").update(quarters).digest("hex")}.png`;
+  files.set(asset, quarters);
+  const image = (style: Style) =>
+    el("img", { display: "block", width: "80px", height: "40px", ...style }, [], {
+      src: asset,
+      assetSrc: asset,
+      alt: "",
+      intrinsicWidth: 20,
+      intrinsicHeight: 10,
+    });
+  pictures(
+    "contentMirroring",
+    ["none", "rtl"],
+    (style) => [div({ writingDirection: "rtl" }, [image(style)]), image(style)],
+    false,
+  );
+  // Material `BottomAppBar` cradle, Flutter `BottomAppBar.notchMargin`: a round notch with
+  // tangent fillets in one edge of the box (src/edge-cutout.ts).
+  const notched = (style: Style, children: SceneNode[] = []) => [
+    div(
+      {
+        marginTop: "20px",
+        marginStart: "20px",
+        width: "160px",
+        height: "100px",
+        background: "#2050d0",
+        edgeCutoutEdge: "top",
+        edgeCutoutRadius: "20px",
+        edgeCutoutMargin: "4px",
+        edgeCutoutFilletRadius: "8px",
+        ...style,
+      },
+      children,
+    ),
+  ];
+  pictures("edgeCutoutEdge", ["none", "top", "right", "bottom", "left"], notched, false);
+  picture(
+    "edgeCutoutEdge",
+    "bordered",
+    notched({ borderWidth: "4px", borderStyle: "solid", borderColor: "#c02000" }),
+  );
+  picture("edgeCutoutEdge", "rounded", notched({ borderRadius: "30px" }));
+  picture("edgeCutoutEdge", "wider", notched({ edgeCutoutMargin: "70px" }));
+  picture("edgeCutoutEdge", "shadow", notched({ boxShadow: "0px 4px 8px 0px #00000080" }));
+  picture(
+    "edgeCutoutEdge",
+    "clipped",
+    notched({ overflowX: "hidden", overflowY: "hidden" }, [
+      div({ height: "40px", background: "#f0a000" }),
+    ]),
+  );
+  pictures("edgeCutoutCenter", ["50%", "30%", "40px"], notched, false);
+  pictures("edgeCutoutRadius", ["0px", "12px", "30px"], notched, false);
+  pictures("edgeCutoutMargin", ["0px", "10px"], notched, false);
+  pictures(
+    "edgeCutoutFilletRadius",
+    ["0px", "8px", "60px"],
+    (style) => notched({ edgeCutoutCenter: "50px", ...style }),
+    false,
+  );
+  pictures("edgeCutoutOffset", ["0px", "12px", "-10px", "30px"], notched, false);
+}
+
+{
   // A family with one face only, so that bold and italic have to be made up.
   const face = {
     fontFamily: "Arial Unicode MS",
@@ -993,6 +1134,54 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     ],
     false,
   );
+
+{
+  // A corner whose vertical radius is not its horizontal one (CSS Backgrounds 3 §4.1).
+  const corners = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
+  const box = (style: Style, children?: Content) => [
+    div(
+      {
+        position: "absolute",
+        left: "50px",
+        top: "30px",
+        width: "120px",
+        height: "80px",
+        background: "#ddddff",
+        ...style,
+      },
+      children,
+    ),
+  ];
+  const border = { borderWidth: "4px", borderStyle: "solid", borderColor: "#aa0000" };
+  for (const corner of corners)
+    pictures(`border${corner}RadiusY`, ["10px", "50%", "0px", "auto"], (style) =>
+      box({ ...border, [`border${corner}Radius`]: "40px", ...style }),
+    );
+  const all = (horizontal: string, vertical: string): Style =>
+    Object.fromEntries(
+      corners.flatMap((corner) => [
+        [`border${corner}Radius`, horizontal],
+        [`border${corner}RadiusY`, vertical],
+      ]),
+    );
+  const flat = all("40px", "15px");
+  const scenes: [name: string, style: Style, children?: SceneNode[]][] = [
+    ["fill", flat],
+    ["overfull", all("90px", "30px")],
+    ["uneven-border", { ...flat, ...border, borderLeftWidth: "12px", borderBottomWidth: "0px" }],
+    ["dashed-border", { ...flat, ...border, borderStyle: "dashed" }],
+    ["outline", { ...flat, outlineWidth: "5px", outlineStyle: "solid", outlineColor: "#0000aa" }],
+    ["shadow", { ...flat, shadowX: "6px", shadowY: "6px", shadowColor: "#00000080" }],
+    ["inset-shadow", { ...flat, boxShadow: "inset 0 0 0 6px #00aa00" }],
+    [
+      "clip",
+      { ...flat, overflowX: "hidden", overflowY: "hidden" },
+      [div({ width: "120px", height: "80px", background: "#ff8800" })],
+    ],
+  ];
+  for (const [name, style, children] of scenes)
+    picture("borderTopLeftRadiusY", name, box(style, children));
+}
 
 // The outer edge of an outline around concave corners, and an outline wider than a corner.
 for (const [name, style] of [
@@ -2077,6 +2266,54 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         { width: "200", height: "140" },
       ),
     ]);
+  // Strokes on one side of their outline and wavy strokes, against the plain SVG that
+  // draws them (`apart-strokes.ts`).
+  const ring = { fillPaint: "#ffd080", strokePaint: "#0040c0", strokeWidth: "8px" };
+  for (const [name, side] of [
+    ["inside", -1],
+    ["outside", 1],
+  ] as const) {
+    picture("strokeAlignment", `${name}-of-a-circle`, [
+      svg([el("circle", { ...ring, strokeAlignment: side }, [], { cx: "100", cy: "70", r: "40" })]),
+    ]);
+    picture("strokeAlignment", `${name}-of-a-star`, [
+      svg([
+        el("path", { ...ring, strokeLineJoin: "round", strokeAlignment: side }, [], {
+          d: "M100 20 L130 110 L55 55 L145 55 L70 110 Z",
+        }),
+      ]),
+    ]);
+  }
+  const wavy = { fillPaint: "none", strokePaint: "#0040c0", strokeWidth: "3px" };
+  picture("strokeWaveAmplitude", "along-a-line", [
+    svg([
+      el("line", { ...wavy, strokeWaveAmplitude: "6px", strokeWaveLength: "24px" }, [], {
+        x1: "20",
+        y1: "70",
+        x2: "180",
+        y2: "70",
+      }),
+    ]),
+  ]);
+  picture("strokeWaveLength", "around-a-circle", [
+    svg([
+      el("circle", { ...wavy, strokeWaveAmplitude: "4px", strokeWaveLength: "20px" }, [], {
+        cx: "100",
+        cy: "70",
+        r: "45",
+      }),
+    ]),
+  ]);
+  picture("strokeWaveAmplitude", "with-round-caps", [
+    svg([
+      el(
+        "path",
+        { ...wavy, strokeLineCap: "round", strokeWaveAmplitude: "5px", strokeWaveLength: "30px" },
+        [],
+        { d: "M20 110 C60 20 140 20 180 110" },
+      ),
+    ]),
+  ]);
   // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
   for (const anchor of ["start", "end"])
     picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [
@@ -2632,6 +2869,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         "Ag Moon",
       ),
     ]);
+  // A baseline that `scale(2.5)` puts exactly halfway between two device rows.
+  picture("transform", "scale-half-row", [
+    div(
+      {
+        width: "28px",
+        height: "21px",
+        background: "#4080ff",
+        color: "#ffffff",
+        transformOriginX: "0px",
+        transformOriginY: "0px",
+        transform: [{ scale: { x: 2.5, y: 2.5 } }],
+      },
+      [span({}, "Fit")],
+    ),
+  ]);
   pictures(
     "transformOriginZ",
     ["0px", "40px", "-40px"],
@@ -3527,6 +3779,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 
 scrollAnchorPictures({ pictures, div });
 boxPathPictures({ pictures, div });
+for (const [property, name, style] of lengthSumPictures) picture(property, name, [div(style)]);
 
 const dir = resolve(adapterRoot, "fixtures/pictures");
 const check = process.argv.includes("--check");

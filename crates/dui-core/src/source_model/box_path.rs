@@ -5,7 +5,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{ClipShapeFillRule, Length, PathSegment, number};
+use super::length_sum::LengthSum;
+use super::number::number;
+use super::{ClipShapeFillRule, PathSegment};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -26,45 +28,45 @@ pub struct BoxPathShape {
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum BoxPathSegment {
     Move {
-        x: Length,
-        y: Length,
+        x: LengthSum,
+        y: LengthSum,
     },
     Line {
-        x: Length,
-        y: Length,
+        x: LengthSum,
+        y: LengthSum,
     },
     Cubic {
-        x1: Length,
-        y1: Length,
-        x2: Length,
-        y2: Length,
-        x: Length,
-        y: Length,
+        x1: LengthSum,
+        y1: LengthSum,
+        x2: LengthSum,
+        y2: LengthSum,
+        x: LengthSum,
+        y: LengthSum,
     },
     Quadratic {
-        x1: Length,
-        y1: Length,
-        x: Length,
-        y: Length,
+        x1: LengthSum,
+        y1: LengthSum,
+        x: LengthSum,
+        y: LengthSum,
     },
     /// An elliptical arc with SVG 2 §9.3.8 endpoint parameters; `rotation` is in degrees.
     Arc {
-        rx: Length,
-        ry: Length,
+        rx: LengthSum,
+        ry: LengthSum,
         #[serde(serialize_with = "number")]
         rotation: f64,
         #[serde(rename = "largeArc")]
         large_arc: bool,
         sweep: bool,
-        x: Length,
-        y: Length,
+        x: LengthSum,
+        y: LengthSum,
     },
     Close,
 }
 
 impl BoxPathSegment {
     /// Every length with whether it counts along the width (true) or the height.
-    pub fn lengths(&self) -> Vec<(&Length, bool)> {
+    pub fn lengths(&self) -> Vec<(&LengthSum, bool)> {
         match self {
             Self::Move { x, y } | Self::Line { x, y } => vec![(x, true), (y, false)],
             Self::Cubic {
@@ -98,13 +100,13 @@ impl BoxPathShape {
         &self,
         width: f64,
         height: f64,
-        length: impl Fn(&Length, f64) -> Option<f64>,
+        length: impl Fn(&LengthSum, f64) -> Option<f64>,
     ) -> Option<Vec<PathSegment>> {
-        let at = |value: &Length, horizontal: bool| {
+        let at = |value: &LengthSum, horizontal: bool| {
             length(value, if horizontal { width } else { height }).filter(|v| v.is_finite())
         };
-        let x = |value: &Length| at(value, true);
-        let y = |value: &Length| at(value, false);
+        let x = |value: &LengthSum| at(value, true);
+        let y = |value: &LengthSum| at(value, false);
         self.segments
             .iter()
             .map(|segment| {
@@ -170,16 +172,17 @@ impl BoxPathShape {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::source_model::LengthUnit;
+    use crate::source_model::{Length, LengthUnit};
 
-    fn pct(value: f64) -> Length {
-        Length {
+    fn pct(value: f64) -> LengthSum {
+        LengthSum::Length(Length {
             value,
             unit: LengthUnit::Percent,
-        }
+        })
     }
 
-    fn resolve(length: &Length, basis: f64) -> Option<f64> {
+    fn resolve(length: &LengthSum, basis: f64) -> Option<f64> {
+        let length = length.single()?;
         match length.unit {
             LengthUnit::Percent => Some(length.value * basis / 100.0),
             LengthUnit::Px => Some(length.value),
@@ -216,10 +219,10 @@ mod tests {
         let em = BoxPathShape {
             segments: vec![BoxPathSegment::Line {
                 x: pct(1.0),
-                y: Length {
+                y: LengthSum::Length(Length {
                     value: 1.0,
                     unit: LengthUnit::Em,
-                },
+                }),
             }],
             fill_rule: None,
         };

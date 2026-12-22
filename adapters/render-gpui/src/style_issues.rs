@@ -5,8 +5,9 @@
 
 use super::{
     BTreeMap, BTreeSet, RValue, RenderEnv, RenderIssue, as_length, css_paint_noop,
-    decoration_detail_relevant, dot_pattern_spec, fill_layers, gpui_absolute, parse_box_shadow,
-    placement_limits, simple_style_shows_nothing, text_limits, uniform_edge_value, unsupported,
+    decoration_detail_relevant, dot_pattern_spec, effect_limits, fill_layers, gpui_absolute,
+    parse_box_shadow, placement_limits, simple_style_shows_nothing, text_limits,
+    uniform_edge_value, unsupported,
 };
 
 type Values = BTreeMap<String, RValue>;
@@ -581,6 +582,7 @@ fn rest(values: &Values, used: &BTreeSet<&'static str>, issues: &mut Vec<RenderI
             }
             let reason = text_limits::reason(property)
                 .or_else(|| placement_limits::reason(property))
+                .or_else(|| effect_limits::reason(property))
                 .unwrap_or("no native GPUI API");
             issues.push(unsupported(property, reason));
         }

@@ -1,0 +1,323 @@
+//! Flex containers and the sizes of their items.
+
+use super::*;
+
+#[test]
+fn fit_minimum_is_measured_on_both_flex_axes() {
+    use sm::StyleProperty as P;
+    for (direction, min) in [
+        ("row", "fit"),
+        ("row-reverse", "fit"),
+        ("column", "fit"),
+        ("column", "auto"),
+    ] {
+        let mut item = displayed(
+            element("label", "button", vec![text("copy", "Long label")]),
+            "inline-flex",
+        );
+        item.style.extend([
+            declaration(P::WhiteSpace, keyword("nowrap")),
+            declaration(P::MinWidth, keyword("fit")),
+            declaration(P::MinWidth, keyword(min)),
+            declaration(P::FlexBasis, px(0.0)),
+            declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+        ]);
+        let mut root = displayed(element("row", "div", vec![sm::Node::Element(item)]), "flex");
+        root.style.extend([
+            declaration(P::Direction, keyword(direction)),
+            declaration(P::Width, px(20.0)),
+        ]);
+        let tree = layout_test_tree(root);
+        let label = box_by_id(&tree, "label");
+        assert!(label.unresolved.is_empty(), "{direction} {min} {label:?}");
+        assert_eq!(
+            label.width > 20.0,
+            min == "fit" || direction != "column",
+            "{direction} {min} {label:?}"
+        );
+    }
+}
+
+#[test]
+fn flex_row_intrinsic_width_respects_a_definite_zero_preferred_width() {
+    use sm::StyleProperty as P;
+    let percent = |value| length(value, sm::LengthUnit::Percent);
+    for (direction, width, minimum, expected_table, expected_item) in [
+        ("row", px(0.0), 0.0, 240.0, 204.0),
+        ("row-reverse", px(0.0), 340.0, 376.0, 340.0),
+        ("row", keyword("auto"), 0.0, 556.0, 520.0),
+        ("row", percent(0.0), 0.0, 556.0, 520.0),
+        ("column", px(0.0), 0.0, 240.0, 0.0),
+    ] {
+        let mut wide = element("wide", "div", vec![]);
+        wide.style.extend([
+            declaration(P::Width, px(520.0)),
+            declaration(P::Height, px(20.0)),
+        ]);
+        let mut item = element("item", "div", vec![sm::Node::Element(wide)]);
+        item.style.extend([
+            declaration(P::Width, width),
+            declaration(P::MinWidth, px(minimum)),
+            declaration(P::FlexBasis, percent(0.0)),
+            declaration(P::Grow, sm::StyleValue::Number { value: 1.0 }),
+            declaration(P::OverflowX, keyword("hidden")),
+        ]);
+        let mut label = element("label", "div", vec![]);
+        label.style.extend([
+            declaration(P::Width, px(36.0)),
+            declaration(P::Shrink, sm::StyleValue::Number { value: 0.0 }),
+        ]);
+        let mut row = displayed(
+            element(
+                "row",
+                "div",
+                vec![sm::Node::Element(label), sm::Node::Element(item)],
+            ),
+            "flex",
+        );
+        row.style
+            .push(declaration(P::Direction, keyword(direction)));
+        let cell = displayed(
+            element("cell", "div", vec![sm::Node::Element(row.clone())]),
+            "table-cell",
+        );
+        for child in [row, cell.clone(), table_row("tr", vec![cell])] {
+            let has_cell = child.id != "row";
+            let mut table = displayed(
+                element("table", "div", vec![sm::Node::Element(child)]),
+                "table",
+            );
+            table.style.push(declaration(P::MinWidth, percent(100.0)));
+            let mut root = element("root", "div", vec![sm::Node::Element(table)]);
+            root.style.push(declaration(P::Width, px(240.0)));
+            let tree = layout_test_tree(root);
+            assert_eq!(
+                box_by_id(&tree, "table").width,
+                expected_table,
+                "{direction}"
+            );
+            if has_cell {
+                assert_eq!(box_by_id(&tree, "cell").width, expected_table);
+            }
+            assert_eq!(box_by_id(&tree, "row").width, expected_table);
+            assert_eq!(box_by_id(&tree, "item").width, expected_item);
+            assert_eq!(box_by_id(&tree, "item").height, 20.0);
+            assert_eq!(box_by_id(&tree, "wide").width, 520.0);
+        }
+    }
+}
+
+#[test]
+fn inline_flex_leaf_shrinks_to_fit_text() {
+    let link = displayed(
+        element("link", "a", vec![text("link-text", "short")]),
+        "inline-flex",
+    );
+    let tree = layout_test_tree(element("root", "main", vec![sm::Node::Element(link)]));
+    let link_box = box_by_id(&tree, "link");
+    assert!(
+        link_box.width < 100.0,
+        "inline-level flex boxes are shrink-to-fit: {link_box:?}"
+    );
+}
+
+#[test]
+fn diagnostic_width_does_not_displace_flex_sibling() {
+    for width in [390.0, 1440.0] {
+        for wrapped in [false, true] {
+            let measure = |reason: &str| {
+                let mut child = sm::Node::Placeholder(sm::Placeholder {
+                    id: "unknown".into(),
+                    reason: reason.into(),
+                    subject: Some("state".into()),
+                    location: location(),
+                });
+                if wrapped {
+                    child = sm::Node::Element(element(
+                        "wrapper",
+                        "div",
+                        vec![text("prefix", "A"), child],
+                    ));
+                }
+                let mut main = element("main", "main", vec![text("content", "Content")]);
+                main.style.extend([
+                    declaration(
+                        sm::StyleProperty::Grow,
+                        sm::StyleValue::Number { value: 1.0 },
+                    ),
+                    declaration(sm::StyleProperty::MinWidth, px(0.0)),
+                ]);
+                let mut row = element("row", "div", vec![child, sm::Node::Element(main)]);
+                row.style.extend([
+                    declaration(sm::StyleProperty::Display, keyword("flex")),
+                    declaration(sm::StyleProperty::Width, px(width)),
+                ]);
+                let tree = layout_test_tree(row);
+                let b = box_by_id(&tree, "main");
+                (b.x, b.width)
+            };
+            let short = measure("?");
+            let long = measure(&"unknown ".repeat(80));
+            assert_eq!(short, long);
+            assert_eq!(long, (10.0, width - 10.0));
+        }
+    }
+}
+
+#[test]
+fn authored_nowrap_still_overflows_a_flex_row() {
+    for width in [390.0, 1440.0] {
+        let mut label = element("label", "div", vec![text("author", &"word ".repeat(200))]);
+        label.style.push(declaration(
+            sm::StyleProperty::WhiteSpace,
+            keyword("nowrap"),
+        ));
+        let mut row = element(
+            "row",
+            "div",
+            vec![
+                sm::Node::Element(label),
+                sm::Node::Element(element("main", "main", vec![])),
+            ],
+        );
+        row.style.extend([
+            declaration(sm::StyleProperty::Display, keyword("flex")),
+            declaration(sm::StyleProperty::Width, px(width)),
+        ]);
+        assert!(box_by_id(&layout_test_tree(row), "main").x > width);
+    }
+}
+
+#[test]
+fn flex_column_reverse_and_row_reverse_order_children_along_reversed_axis() {
+    let mut a = element("a", "div", Vec::new());
+    a.style
+        .push(declaration(sm::StyleProperty::Height, px(32.0)));
+    let mut b = element("b", "div", Vec::new());
+    b.style
+        .push(declaration(sm::StyleProperty::Height, px(32.0)));
+    let mut col_rev = element(
+        "col-rev",
+        "div",
+        vec![sm::Node::Element(a), sm::Node::Element(b)],
+    );
+    col_rev.style.extend([
+        declaration(sm::StyleProperty::Display, keyword("flex")),
+        declaration(sm::StyleProperty::Direction, keyword("column-reverse")),
+        declaration(sm::StyleProperty::Gap, px(8.0)),
+        declaration(sm::StyleProperty::Width, px(200.0)),
+    ]);
+
+    let mut first = element("first", "div", Vec::new());
+    first.style.extend([
+        declaration(sm::StyleProperty::Width, px(40.0)),
+        declaration(sm::StyleProperty::Height, px(20.0)),
+    ]);
+    let mut second = element("second", "div", Vec::new());
+    second.style.extend([
+        declaration(sm::StyleProperty::Width, px(50.0)),
+        declaration(sm::StyleProperty::Height, px(20.0)),
+    ]);
+    let mut row_rev = element(
+        "row-rev",
+        "div",
+        vec![sm::Node::Element(first), sm::Node::Element(second)],
+    );
+    row_rev.style.extend([
+        declaration(sm::StyleProperty::Display, keyword("flex")),
+        declaration(sm::StyleProperty::Direction, keyword("row-reverse")),
+        declaration(sm::StyleProperty::JustifyContent, keyword("spaceBetween")),
+        declaration(sm::StyleProperty::Width, px(200.0)),
+    ]);
+
+    let root = element(
+        "root",
+        "div",
+        vec![sm::Node::Element(col_rev), sm::Node::Element(row_rev)],
+    );
+    let tree = layout_test_tree(root);
+    let col_box = box_by_id(&tree, "col-rev");
+    let a_box = box_by_id(&tree, "a");
+    let b_box = box_by_id(&tree, "b");
+    assert!((col_box.height - 72.0).abs() < 0.01, "{col_box:?}");
+    assert!((b_box.y - 0.0).abs() < 0.01, "{b_box:?}");
+    assert!((a_box.y - 40.0).abs() < 0.01, "{a_box:?}");
+
+    let first_box = box_by_id(&tree, "first");
+    let second_box = box_by_id(&tree, "second");
+    assert!((first_box.x - 160.0).abs() < 0.01, "{first_box:?}");
+    assert!((second_box.x - 0.0).abs() < 0.01, "{second_box:?}");
+}
+
+#[test]
+fn reversed_flex_start_packs_items_from_the_reversed_main_start() {
+    let mut row_first = element("row-first", "div", Vec::new());
+    row_first.style.extend([
+        declaration(sm::StyleProperty::Width, px(40.0)),
+        declaration(sm::StyleProperty::Height, px(20.0)),
+    ]);
+    let mut row_second = element("row-second", "div", Vec::new());
+    row_second.style.extend([
+        declaration(sm::StyleProperty::Width, px(50.0)),
+        declaration(sm::StyleProperty::Height, px(20.0)),
+    ]);
+    let mut row = element(
+        "row",
+        "div",
+        vec![sm::Node::Element(row_first), sm::Node::Element(row_second)],
+    );
+    row.style.extend([
+        declaration(sm::StyleProperty::Display, keyword("flex")),
+        declaration(sm::StyleProperty::Direction, keyword("row-reverse")),
+        declaration(sm::StyleProperty::Width, px(200.0)),
+    ]);
+
+    let mut a = element("col-a", "div", Vec::new());
+    a.style
+        .push(declaration(sm::StyleProperty::Height, px(32.0)));
+    let mut b = element("col-b", "div", Vec::new());
+    b.style
+        .push(declaration(sm::StyleProperty::Height, px(32.0)));
+    let mut column = element(
+        "column",
+        "div",
+        vec![sm::Node::Element(a), sm::Node::Element(b)],
+    );
+    column.style.extend([
+        declaration(sm::StyleProperty::Display, keyword("flex")),
+        declaration(sm::StyleProperty::Direction, keyword("column-reverse")),
+        declaration(sm::StyleProperty::Gap, px(8.0)),
+        declaration(sm::StyleProperty::Width, px(200.0)),
+        declaration(sm::StyleProperty::Height, px(100.0)),
+    ]);
+
+    let root = element(
+        "root",
+        "div",
+        vec![sm::Node::Element(row), sm::Node::Element(column)],
+    );
+    let tree = layout_test_tree(root);
+    let row_box = box_by_id(&tree, "row");
+    let row_first_box = box_by_id(&tree, "row-first");
+    let row_second_box = box_by_id(&tree, "row-second");
+    assert!(
+        (row_first_box.x - row_box.x - 160.0).abs() < 0.01,
+        "first DOM item starts at the right main-start edge: {row_first_box:?}"
+    );
+    assert!(
+        (row_second_box.x - row_box.x - 110.0).abs() < 0.01,
+        "the next item continues toward the left main-end: {row_second_box:?}"
+    );
+
+    let column_box = box_by_id(&tree, "column");
+    let a_box = box_by_id(&tree, "col-a");
+    let b_box = box_by_id(&tree, "col-b");
+    assert!(
+        (a_box.y - column_box.y - 68.0).abs() < 0.01,
+        "first DOM item starts at the bottom main-start edge: {a_box:?}"
+    );
+    assert!(
+        (b_box.y - column_box.y - 28.0).abs() < 0.01,
+        "the next item continues toward the top main-end: {b_box:?}"
+    );
+}

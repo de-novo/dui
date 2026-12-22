@@ -5,40 +5,45 @@
 
 pub mod containing_block;
 pub mod controls;
+mod corner_radii;
 mod depth;
 mod depth_alignment;
 pub mod drawing_text;
+mod edge_cutout;
 mod effects;
 mod engine;
 mod gap_cells;
 mod gaps;
+mod length_sum;
 mod measure;
 mod motion;
 mod pixel_snapping;
 mod popover_arrow;
 mod repeated_copies;
 mod style;
+mod subtree_fit;
 mod svg_instance;
 mod svg_style;
 mod symbols;
 pub mod transform;
 mod wheel;
 
+pub use edge_cutout::{CutoutEdge, EdgeCutout};
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
-    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, DateTimeIcon, EdgeSizes, GlyphTurn,
-    IndicatorRect, InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer,
-    LengthUnits, LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts, ScrollIndicator,
-    ScrollIndicators, ScrollPosition, Size2, TextLineFragment, broken_image_id, control_text_id,
-    date_time_icon, default_display, fieldset_content_id, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment, layout_model_with_units, list_line_height, mask_text,
-    resolved_text_style, scrolled,
+    CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, DateTimeIcon, EdgeFade, EdgeSizes,
+    GlyphTurn, IndicatorRect, InlineBoxFragment, LayoutError, LayoutFacts, LayoutInput,
+    LayoutMeasurer, LengthUnits, LengthUnitsById, ListMarkerSymbol, NodeLayoutFacts,
+    ScrollIndicator, ScrollIndicators, ScrollPosition, Size2, TextLineFragment, broken_image_id,
+    control_text_id, date_time_icon, default_display, fieldset_content_id, layout_model,
+    layout_model_with_facts, layout_model_with_inline_containment, layout_model_with_units,
+    list_line_height, mask_text, resolved_text_style, scrolled,
 };
 pub use gap_cells::GapCell;
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
-    DeterministicTextMeasurer, FontMetrics, GlyphShape, TextFont, TextMeasure, TextMeasurer,
-    TextStyle, inline_leading_metrics, is_word_separator, measure_with_advances,
+    DeterministicTextMeasurer, FontMetrics, FontSynthesis, GlyphShape, TextFont, TextMeasure,
+    TextMeasurer, TextStyle, inline_leading_metrics, is_word_separator, measure_with_advances,
     measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};

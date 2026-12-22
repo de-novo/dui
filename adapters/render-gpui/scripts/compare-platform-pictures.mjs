@@ -1,0 +1,244 @@
+#!/usr/bin/env node
+// Compares the pictures dui paints of platform controls with the pictures that the platform's
+// own toolkit draws of the same controls in a reference host. Build the tools and run the host
+// first:
+//   cargo build --example expand_controls -p dui-core
+//   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
+//     --target-dir adapters/render-gpui/target
+//   node scripts/platforms/appkit-controls.mjs (or uikit-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit] [--filter a,b]
+//     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
+// The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
+// than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
+// the rect where the toolkit puts the title count apart, as text: the two sides rasterize
+// glyphs with their own antialiasing. A case is equal with at most --pixels (8) other pixels,
+// near with at most --near percent (2) of the control's area, and different otherwise. A case
+// whose host picture has a capture limit is reported as limited, with the reason.
+// The color limit hides an edge fainter than it, such as a field's border. So every color
+// the host measured at a point and that differs from the window by less than the limit is
+// checked apart: our picture must have it at that point within 3. A point where the host's
+// own 1x picture does not show the measured color is not checked.
+
+import fs from "node:fs";
+import path from "node:path";
+import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
+import { marks } from "./picture-diff.mjs";
+import { readPng } from "./png.mjs";
+import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
+
+const HOSTS = {
+  appkit: {
+    measured: "rules/controls/measured/appkit.v1.json",
+    pictures: "target/appkit-host/pictures",
+    margin: 8,
+    windowColor: "windowBackgroundColor",
+    compared: () => true,
+  },
+  uikit: {
+    measured: "rules/controls/measured/uikit.v1.json",
+    pictures: "target/uikit-host/pictures",
+    margin: 8,
+    windowColor: "systemBackground",
+    // The hosted SwiftUI cases hold plain blocks and symbols, to measure where the parts go;
+    // a model holds no such content.
+    compared: (one) => !one.source.startsWith("SwiftUI."),
+  },
+};
+const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
+/// Where each recorded text of the host goes in the control, by kind.
+const SLOTS = {
+  title: { "group-box": "title", default: "label" },
+  string: { "text-label": "content", default: "text" },
+  placeholder: { default: "placeholder" },
+  content: { default: "content" },
+};
+
+/// Texts the host records as items, each one a control of its own in the content, selected
+/// when it is the item the host's `index` names.
+const ITEMS = { segments: "segment" };
+
+const look = option("--host", "appkit");
+const host = HOSTS[look];
+const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
+const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
+const measured = read(host.measured);
+const tables = lookTables();
+const drawn = (kind) => Boolean(controlOf(tables, look, kind));
+const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+const location = { file: "host", line: 1, column: 1, start: 0, end: 1 };
+const declare = (property, value) => ({ property, value, from: { syntax: "inline", text: "host", location } });
+const px = (value) => ({ kind: "length", value, unit: "px" });
+
+/// A model of one case in one scene: the window background with the control at the margin.
+function model(id, one, scene, width, height) {
+  const dark = scene.startsWith("dark");
+  const state = [...one.states, ...(scene.endsWith("inactive") ? ["inactive"] : [])];
+  const control = { kind: one.kind, look, scheme: dark ? "dark" : "light" };
+  if (one.variant) control.variant = one.variant;
+  if (one.size) control.size = sizeName(one.size);
+  if (state.length) control.state = state;
+  if (one.numbers) control.numbers = one.numbers;
+  const children = [];
+  const slots = {};
+  for (const [name, value] of Object.entries(one.texts ?? {})) {
+    if (ITEMS[name]) {
+      children.push(...value.map((text, at) => item(ITEMS[name], text, at === one.numbers?.index, { ...control, state })));
+      continue;
+    }
+    const slot = SLOTS[name]?.[one.kind] ?? SLOTS[name]?.default;
+    if (!slot) continue;
+    for (const text of [value].flat()) {
+      const child = `${slot}.${children.length}`;
+      children.push({ kind: "text", id: child, location, parts: [{ kind: "literal", value: text }] });
+      if (slot !== "content") (slots[slot] ??= []).push(child);
+    }
+  }
+  if (Object.keys(slots).length) control.slots = slots;
+  const element = { kind: "element", id: "control", tag: "Control", location, control };
+  // The control takes the frame the host's layout gave it, as a container would: AppKit rounds
+  // a fitting size up to whole points, so a 64.5pt button is 65pt wide, and that rounding is
+  // the window's layout, not the look.
+  const { frame } = one.geometry;
+  element.style = [declare("width", px(frame.width)), declare("height", px(frame.height))];
+  if (children.length) element.children = children;
+  const background = measured.colors[host.windowColor][dark ? "dark" : "light"];
+  const root = {
+    kind: "element",
+    id: "root",
+    tag: "div",
+    location,
+    style: [
+      declare("boxSizing", { kind: "keyword", value: "border-box" }),
+      declare("width", px(width)),
+      declare("height", px(height)),
+      declare("background", { kind: "color", value: background }),
+      declare("direction", { kind: "keyword", value: "column" }),
+      declare("alignItems", { kind: "keyword", value: "start" }),
+      ...["paddingTop", "paddingEnd", "paddingBottom", "paddingStart"].map((side) => declare(side, px(host.margin))),
+    ],
+    children: [element],
+  };
+  return {
+    schemaVersion: 1,
+    extractor: { name: "compare-platform-pictures", version: "1" },
+    files: [{ path: "host", language: "swift", sha256: "0".repeat(64) }],
+    components: [{ id: `host#${id}`, name: id, location, root }],
+    documentStyle: { rootFontSize: { value: 13, unit: "px" }, colorScheme: dark ? "dark" : "light" },
+  };
+}
+
+/// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
+/// state of its parent, and selected when `selected` holds.
+function item(kind, text, selected, parent) {
+  const id = `${kind}.${text}`;
+  const state = [...parent.state.filter((one) => one !== "selected"), ...(selected ? ["selected"] : [])];
+  const control = { kind, look: parent.look, scheme: parent.scheme, slots: { label: [`${id}/label`] } };
+  if (state.length) control.state = state;
+  const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: text }] };
+  return { kind: "element", id, tag: "Control", location, control, children: [label] };
+}
+
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+function textRects(one) {
+  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect;
+  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
+  if (!one.texts) return [];
+  const inset = one.geometry?.alignmentRectInsets ?? {};
+  return rects.map((rect) => {
+    const left = Math.floor(host.margin + rect.x - (inset.left ?? 0)) - 1;
+    const top = Math.floor(host.margin + rect.y - (inset.top ?? 0)) - 1;
+    return { left, top, right: Math.ceil(left + rect.width) + 2, bottom: Math.ceil(top + rect.height) + 2 };
+  });
+}
+
+const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const spread = (a, b) => Math.max(...a.map((value, at) => Math.abs(value - b[at])));
+const at = (picture, x, y) => {
+  const offset = (y * picture.width + x) * picture.channels;
+  return [0, 1, 2].map((channel) => picture.pixels[offset + channel]);
+};
+
+/// The faint colors of one case and scene that our picture lacks, of those checked.
+function faintEdges(job, dui, platform, limit) {
+  const measuredHere = job.case.scenes[job.scene]?.measured ?? {};
+  const window = rgb(measured.colors[host.windowColor][job.scene.startsWith("dark") ? "dark" : "light"]);
+  const found = { checked: 0, missing: [] };
+  for (const [name, point] of Object.entries(job.case.points ?? {})) {
+    const value = measuredHere[name];
+    if (typeof value !== "string" || value.length !== 7 || spread(rgb(value), window) >= limit) continue;
+    const [x, y] = [Math.floor(host.margin + point.x), Math.floor(host.margin + point.y)];
+    if (spread(at(platform, x, y), rgb(value)) > 3) continue;
+    found.checked += 1;
+    if (spread(at(dui, x, y), rgb(value)) > 3) found.missing.push(name);
+  }
+  return found;
+}
+
+function compare(job, limit) {
+  const report = JSON.parse(fs.readFileSync(`${job.dui}.json`, "utf8"));
+  if (report.error) return { pixels: -1, text: 0, error: report.error };
+  const dui = readPng(job.dui);
+  const platform = readPng(job.host);
+  const mark = marks(dui, platform, limit);
+  const rects = textRects(job.case);
+  let [pixels, text] = [0, 0];
+  mark.forEach((set, at) => {
+    if (!set) return;
+    const [x, y] = [at % dui.width, Math.floor(at / dui.width)];
+    if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
+    else pixels += 1;
+  });
+  const faint = faintEdges(job, dui, platform, limit);
+  return { pixels, text, faint, unrenderable: (report.unrenderable ?? []).map((issue) => issue.property) };
+}
+
+const filters = option("--filter")?.split(",").filter(Boolean);
+const jobs = [];
+fs.rmSync(out, { recursive: true, force: true });
+for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
+for (const [id, one] of Object.entries(measured.cases)) {
+  if (!drawn(one.kind) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
+  for (const scene of SCENES) {
+    const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@1x.png`);
+    if (!fs.existsSync(picture)) continue;
+    const { width, height } = readPng(picture);
+    const name = `${id}-${scene}`;
+    const file = path.join(out, "models", `${name}.json`);
+    fs.writeFileSync(file, JSON.stringify(model(id, one, scene, width, height)));
+    jobs.push({ id, scene, case: one, name, width, height, model: file, host: picture,
+      expanded: path.join(out, "expanded", `${name}.json`), dui: path.join(out, "dui", `${name}.png`) });
+  }
+}
+if (!jobs.length) throw new Error(`no pictures of the ${look} host; run its script first`);
+await run(path.join(repoRoot, "target/debug/examples/expand_controls"), jobs.flatMap((job) => [job.model, job.expanded]));
+const list = path.join(out, "dui.tsv");
+fs.writeFileSync(list, jobs.map((job) => [job.expanded, job.dui, job.width, job.height].join("\t")).join("\n"));
+await run(path.resolve(option("--tool", path.join(adapterRoot, "target/debug/draw-models"))), [list]);
+
+const limit = Number(option("--color", "24"));
+const most = Number(option("--pixels", "8"));
+const near = Number(option("--near", "2")) / 100;
+const rows = jobs.map((job) => {
+  const open = JSON.parse(fs.readFileSync(job.expanded, "utf8")).components[0].root.children[0].control.open ?? [];
+  const found = compare(job, limit);
+  const frame = job.case.geometry.frame;
+  const verdict = job.case.captureLimit ? "limited" : found.pixels < 0 ? "error" : found.pixels <= most ? "equal" : found.pixels <= near * frame.width * frame.height ? "near" : "different";
+  return { id: job.id, scene: job.scene, kind: job.case.kind, verdict, ...found, open, captureLimit: job.case.captureLimit };
+});
+const kinds = {};
+for (const row of rows) {
+  const entry = (kinds[row.kind] ??= { equal: 0, near: 0, different: 0, limited: 0, error: 0, text: 0, faint: 0, faintMissing: 0 });
+  entry[row.verdict] += 1;
+  entry.text += row.text > 0 ? 1 : 0;
+  entry.faint += row.faint?.checked ?? 0;
+  entry.faintMissing += row.faint?.missing.length ?? 0;
+}
+for (const [kind, count] of Object.entries(kinds).sort(([a], [b]) => a.localeCompare(b))) {
+  const more = [count.limited && `${count.limited} limited`, count.error && `${count.error} errors`].filter(Boolean);
+  const faint = count.faint ? `; faint edges ${count.faint - count.faintMissing}/${count.faint}` : "";
+  console.log(`${kind}: ${count.equal} equal, ${count.near} near, ${count.different} different${more.map((one) => `, ${one}`).join("")}; text differs in ${count.text}${faint}`);
+}
+const total = rows.reduce((sum, row) => ({ ...sum, [row.verdict]: (sum[row.verdict] ?? 0) + 1 }), {});
+console.log(`${rows.length} pictures: ${JSON.stringify(total)}`);
+const json = option("--json");
+if (json) fs.writeFileSync(json, JSON.stringify(rows, null, 1));

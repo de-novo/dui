@@ -203,8 +203,8 @@ fn executed_font_asset_hashes(
         return None;
     }
     let mut hashes = Vec::new();
-    for (url, _) in entries {
-        let url = url?;
+    for entry in entries {
+        let url = entry.url?;
         if url.starts_with("data:")
             || url.starts_with("http:")
             || url.starts_with("https:")

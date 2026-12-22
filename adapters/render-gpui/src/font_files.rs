@@ -1,0 +1,111 @@
+//! A page's own font file, made into a face GPUI can load (CSS Fonts 4 §4.3 `src`).
+//!
+//! The archive holds the bytes as the page served them: WOFF2, WOFF, TrueType, OpenType or a
+//! collection. GPUI loads plain OpenType faces only, and it applies none of the descriptors of
+//! an `@font-face` rule. So each face is unwrapped and the descriptors that change the face
+//! itself are written into it: its size and vertical metrics, its colour palette and its
+//! variation instance. Layout and painting then read every number from the same face.
+//! Each prepared face also gets a family name of its own, so that it never meets an installed
+//! font or a face of another page.
+
+mod character_map;
+mod container;
+mod metrics;
+mod naming;
+mod outlines;
+mod palette;
+pub(crate) mod sfnt;
+mod web_tables;
+
+pub(crate) use metrics::Metrics;
+pub(crate) use outlines::Shape;
+pub(crate) use palette::{BasePalette, Palette};
+use sha2::{Digest, Sha256};
+
+/// What the face's `@font-face` rule changes in the face itself.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct FaceChanges {
+    pub metrics: Metrics,
+    /// Variation axis values (tag, value) the face is instanced at; empty keeps the font as
+    /// it is.
+    pub axes: Vec<([u8; 4], f32)>,
+    /// The colour palette of a colour font.
+    pub palette: Palette,
+    /// The slant and outset of synthetic italic and bold.
+    pub shape: Shape,
+}
+
+/// A face ready for GPUI: its file and the family name it answers to.
+#[derive(Clone, Debug)]
+pub(crate) struct PreparedFace {
+    pub family: String,
+    pub bytes: Vec<u8>,
+}
+
+/// Where a face's file comes from.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Origin {
+    /// Downloaded by the page: a browser reads only the tables of a web font.
+    Download,
+    /// An installed font a `local()` source names, which a browser reads as it is.
+    Installed,
+}
+
+/// The tables GPUI needs before it draws a single glyph of a face.
+const REQUIRED: [&[u8; 4]; 5] = [b"cmap", b"head", b"hhea", b"hmtx", b"maxp"];
+
+/// The first face of `file` as a font file of its own: unwrapped from WOFF or WOFF2, taken
+/// out of a collection, without the tables a browser does not read of a download, and checked for the tables every reader needs. The error names why
+/// the face cannot be used; the page's text then falls back as it would in a browser that
+/// cannot load the face.
+pub(crate) fn decode(file: &[u8], origin: Origin) -> Result<Vec<u8>, String> {
+    let sfnt = container::unwrap(file)?;
+    let mut tables = sfnt::Tables::read(&sfnt, 0)?;
+    match origin {
+        Origin::Download => web_tables::keep(&mut tables),
+        Origin::Installed => {}
+    }
+    if let Some(missing) = REQUIRED.iter().find(|tag| tables.get(tag).is_none()) {
+        return Err(format!("the font has no {} table", sfnt::tag_name(missing)));
+    }
+    let outlined = [b"glyf", b"CFF ", b"CFF2"]
+        .iter()
+        .any(|tag| tables.get(tag).is_some());
+    if !outlined {
+        return Err("the font has no glyph outlines (glyf, CFF or CFF2)".to_owned());
+    }
+    ttf_parser::Face::parse(&sfnt, 0)
+        .map_err(|error| format!("the font does not parse: {error}"))?;
+    Ok(tables.write())
+}
+
+/// Write `changes` into a face that [`decode`] gave, under a family name of its own.
+pub(crate) fn prepare(face: &[u8], changes: &FaceChanges) -> Result<PreparedFace, String> {
+    let mut tables = sfnt::Tables::read(face, 0)?;
+    outlines::apply(face, &mut tables, &changes.axes, changes.shape)?;
+    metrics::apply(&mut tables, changes.metrics)?;
+    palette::apply(&mut tables, &changes.palette)?;
+    character_map::apply(face, &mut tables)?;
+    let family = family_name(face, changes);
+    tables.tables.insert(*b"name", naming::table(&family));
+    Ok(PreparedFace {
+        family,
+        bytes: tables.write(),
+    })
+}
+
+/// A name that only this file prepared with these changes has.
+fn family_name(face: &[u8], changes: &FaceChanges) -> String {
+    let mut hash = Sha256::new();
+    hash.update(face);
+    hash.update(format!("{changes:?}").as_bytes());
+    let digest = hash.finalize();
+    let hex: String = digest[..8]
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    format!("dui-page-font-{hex}")
+}
+
+#[cfg(test)]
+pub(crate) mod tests;

@@ -1,0 +1,29 @@
+//! The device row a line of upright text sits on.
+//!
+//! A baseline exactly halfway between two device rows is drawn on the lower one: Chrome 161
+//! draws a 20px Arial line under `scale(2.5)` (baseline 19 × 2.5 = 47.5) on the same rows as at
+//! 47.75, 48 and 48.25 (measured, picture `transform--scale-half-row`). GPUI 0.3 rounds the
+//! half toward zero, one row higher, so the painter places the baseline on its row before
+//! handing the line over. A baseline on a whole row, as in every unscaled line, does not move.
+
+/// The baseline `y`, in points, moved onto the device row Chrome draws it on.
+pub(super) fn on_device_row(y: f32, device: f32) -> f32 {
+    if device <= 0.0 || !y.is_finite() {
+        return y;
+    }
+    (y * device + 0.5).floor() / device
+}
+
+#[cfg(test)]
+mod tests {
+    use super::on_device_row;
+
+    #[test]
+    fn a_half_row_goes_down_and_whole_rows_stay() {
+        assert_eq!(on_device_row(47.5, 1.0), 48.0);
+        assert_eq!(on_device_row(47.25, 1.0), 47.0);
+        assert_eq!(on_device_row(47.75, 1.0), 48.0);
+        assert_eq!(on_device_row(19.0, 1.0), 19.0);
+        assert_eq!(on_device_row(19.25, 2.0), 19.5);
+    }
+}

@@ -13,9 +13,11 @@ mod blend;
 mod color_filter;
 mod decoration;
 mod effect_group;
+mod effect_limits;
 mod effects;
 mod emphasis;
 mod fill_layers;
+mod font_files;
 mod glyph_outline;
 mod glyph_paint;
 pub mod glyph_smoothing;
@@ -23,7 +25,9 @@ mod gradient;
 mod group_opacity;
 mod hyphenation;
 mod inline_svg;
+mod installed_fonts;
 mod nearest;
+mod page_fonts;
 mod paint_order;
 mod placement_limits;
 mod placement_visibility;
@@ -51,7 +55,8 @@ pub fn run_application(start: impl FnOnce(&mut App) + 'static) {
     let platform = gpui_platform::current_platform(false);
     // As in single_threaded_web, disable the background web worker pool.
     #[cfg(target_family = "wasm")]
-    let platform: Rc<dyn gpui::Platform> = Rc::new(gpui_platform_web::WebPlatform::new(false));
+    let platform: std::rc::Rc<dyn gpui::Platform> =
+        std::rc::Rc::new(gpui_platform_web::WebPlatform::new(false));
     let fonts = platform.text_system();
     gpui::Application::with_platform(platform).run(move |cx| {
         register_text_system(cx, fonts);
@@ -72,6 +77,7 @@ mod dark_page;
 mod document;
 mod dot_pattern;
 mod fill_geometry;
+mod length_sum;
 mod model_nodes;
 mod paint_images;
 mod report;
@@ -97,10 +103,12 @@ pub(crate) use dot_pattern::dot_pattern_spec;
 pub(crate) use fill_geometry::{
     fill_area, fill_axis_position, fill_insets_for_box, fill_length_px,
 };
+#[cfg(not(target_family = "wasm"))]
+pub(crate) use model_nodes::proven_image_path;
 pub(crate) use model_nodes::{
-    descendant_text, drawn_children, literal_prop, proven_image_path, selected_option_text,
-    string_prop, text_content,
+    descendant_text, drawn_children, literal_prop, selected_option_text, string_prop, text_content,
 };
+pub use page_fonts::registered_font_bytes;
 pub(crate) use paint_images::{
     decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
     render_image,

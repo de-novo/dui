@@ -30,7 +30,7 @@ pub(super) fn of(owner: &Value) -> Option<Value> {
 
 /// `listStyleImage` is drawn through the list item's model marker, whose content is
 /// reported on its own (`listMarkerContent`), so the property itself needs no report.
-pub(super) fn support(property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(property: &str) -> Option<Result<(), &'static str>> {
     (property == "listStyleImage").then_some(Ok(()))
 }
 

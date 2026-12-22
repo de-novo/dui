@@ -10,14 +10,24 @@
 //! Extraction and style-object expansion keep the inline declarations in the source text of
 //! the model declaration, in the order they were written.
 
-use super::{
-    Decision, ElementCascadeCtx, accepts_style_value, animation_uncertainty_decision, border_image,
-    compose_transform_decisions, composed, contribution, css_animation_may_override,
-    css_initial_decision, css_wide_keyword_name, exact_rule_ids, explicit_inherit_decision,
-    important_element_attached_challenger, independent_transform_property_decision,
-    initial_transform_none_decision, motion_path_present, resolve_custom_properties, singleton, sm,
-    winner_is_important, winner_is_user_agent_important,
+use super::animation_override::{animation_uncertainty_decision, css_animation_may_override};
+use super::contribution::contribution;
+use super::css_wide::{Declared, css_initial_decision, explicit_inherit_decision};
+use super::element_ctx::ElementCascadeCtx;
+use super::evidence::Decision;
+use super::rule_lookup::{exact_rule_ids, singleton};
+use super::substitution::resolve_custom_properties;
+use super::transform::{
+    compose_transform_decisions, independent_transform_property_decision,
+    initial_transform_none_decision, motion_path_present,
 };
+use super::user_agent::{
+    important_element_attached_challenger, winner_is_important, winner_is_user_agent_important,
+};
+use super::value_text::css_wide_keyword_name;
+use crate::cascade::{border_image, composed};
+use dui_core::source_model as sm;
+use dui_core::source_model::accepts_style_value;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
 const COMPOSED: [P; 3] = [P::Transform, P::BorderImage, P::MaskBorder];
@@ -36,7 +46,7 @@ pub(super) fn settles(declaration: &sm::StyleDeclaration) -> bool {
             V::Unresolved { reason, .. }
                 if reason == dui_css::border_image::UNORDERED_SHORTHAND
                     || reason == dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON
-                    || reason == crate::UNKNOWN_INLINE_INPUT
+                    || reason == crate::runtime::style_input::UNKNOWN_INLINE_INPUT
         )
 }
 
@@ -169,7 +179,7 @@ pub(super) struct Sheets<'a> {
 fn inline_wins(
     ctx: ElementCascadeCtx<'_>,
     decision: &Decision,
-    candidates: &super::CandidateRuleIds,
+    candidates: &super::evidence::CandidateRuleIds,
     css_property: &str,
     inline_important: bool,
 ) -> bool {
@@ -180,40 +190,19 @@ fn inline_wins(
             !winner_is_important(table, table_id, decision)
                 || (inline_important && !winner_is_user_agent_important(table, table_id, decision))
         }
-        Decision::Unresolved { .. } => !important_element_attached_challenger(
-            table,
-            candidates,
-            css_property,
-            inline_important,
-            ctx.tree,
-            ctx.element,
-            ctx.viewport,
-            ctx.color_scheme,
-        ),
+        Decision::Unresolved { .. } => {
+            !important_element_attached_challenger(ctx, candidates, css_property, inline_important)
+        }
     }
 }
 
 fn sheet_decision(property: P, css_property: &str, ctx: ElementCascadeCtx<'_>) -> Decision {
-    let ElementCascadeCtx {
-        table,
-        tree,
-        element,
-        viewport,
-        color_scheme,
-    } = ctx;
     if property == P::BorderImage {
-        border_image::part_decision(css_property, table, tree, element, viewport, color_scheme)
+        border_image::part_decision(css_property, ctx)
     } else if property == P::MaskBorder {
-        border_image::mask_part_decision(css_property, table, tree, element, viewport, color_scheme)
+        border_image::mask_part_decision(css_property, ctx)
     } else {
-        independent_transform_property_decision(
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-            css_property,
-        )
+        independent_transform_property_decision(ctx, css_property)
     }
 }
 
@@ -258,6 +247,11 @@ fn decide(
     else {
         return winner;
     };
+    let declared = Declared {
+        from,
+        rule_id,
+        css_property: declaration_css_property,
+    };
     // None of these properties inherits. No user-agent rule sets them, so `revert` leaves
     // the initial value; `revert-layer` rolls the style attribute back to the rules
     // (CSS Cascade 5 §7.3).
@@ -266,16 +260,8 @@ fn decide(
     let winner = match css_wide_keyword_name(value) {
         None => winner,
         Some("revert-layer") => return sheet(),
-        Some("inherit") if has_parent => {
-            explicit_inherit_decision(from, rule_id, declaration_css_property)
-        }
-        Some(_) => css_initial_decision(
-            css_property,
-            "initial",
-            from,
-            rule_id,
-            declaration_css_property,
-        ),
+        Some("inherit") if has_parent => explicit_inherit_decision(declared),
+        Some(_) => css_initial_decision(css_property, "initial", declared),
     };
     if property == P::Transform {
         initial_transform_none_decision(winner)
@@ -310,15 +296,7 @@ fn transform_decision(
 }
 
 fn animated(sheets: Sheets<'_>, css_property: &str) -> bool {
-    css_animation_may_override(
-        sheets.ctx.table,
-        sheets.ctx.tree,
-        sheets.ctx.element,
-        sheets.ctx.viewport,
-        sheets.ctx.color_scheme,
-        sheets.settled_execution,
-        css_property,
-    )
+    css_animation_may_override(sheets.ctx, sheets.settled_execution, css_property)
 }
 
 fn mask_border_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> Decision {
@@ -347,7 +325,7 @@ fn border_image_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> De
         && sheets.is_some_and(|sheets| {
             animated(sheets, border_image::SOURCE)
                 || border_image::reads_parts(&decision)
-                    && border_image::PARTS
+                    && super::property_names::BORDER_IMAGE_PARTS
                         .iter()
                         .any(|part| animated(sheets, part))
         })

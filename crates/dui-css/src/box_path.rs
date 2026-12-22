@@ -7,12 +7,12 @@
 //! commands, keyword positions and `smooth` stay unread (the value is then not a shape the
 //! model holds), because their end points add lengths of different units.
 
-use dui_core::source_model::{self as m, BoxPathSegment as S, Length};
+use dui_core::source_model::{self as m, BoxPathSegment as S, LengthSum};
 
-use crate::clip::length;
+use crate::length_sum::length;
 
 /// The point a command ends at, kept to start the next one.
-type Point = (Length, Length);
+type Point = (LengthSum, LengthSum);
 
 /// Parse the inside of `shape( … )`.
 pub(crate) fn box_path(inner: &str) -> Option<m::ClipShape> {
@@ -109,7 +109,7 @@ fn command(words: &[&str], at: &Point) -> Option<S> {
 /// `of <r> [<r>]` with the sweep, size and rotation words in any order. One radius of a
 /// percentage is not read: the draft resolves it against a diagonal-like basis that the
 /// model's per-axis percentages cannot hold.
-fn arc(x: Length, y: Length, words: &[&str]) -> Option<S> {
+fn arc(x: LengthSum, y: LengthSum, words: &[&str]) -> Option<S> {
     let (mut radii, mut sweep, mut large, mut rotation) = (None, None, None, None);
     let mut at = 0;
     while at < words.len() {
@@ -118,7 +118,7 @@ fn arc(x: Length, y: Length, words: &[&str]) -> Option<S> {
                 let rx = length(words.get(at + 1)?)?;
                 let ry = words.get(at + 2).and_then(|word| length(word));
                 at += if ry.is_some() { 3 } else { 2 };
-                if ry.is_none() && rx.unit == m::LengthUnit::Percent {
+                if ry.is_none() && crate::length_sum::has_percentage(&rx) {
                     return None;
                 }
                 let ry = ry.unwrap_or_else(|| rx.clone());
@@ -153,18 +153,18 @@ fn arc(x: Length, y: Length, words: &[&str]) -> Option<S> {
 mod tests {
     use super::*;
 
-    fn px(value: f64) -> Length {
-        Length {
+    fn px(value: f64) -> LengthSum {
+        LengthSum::Length(m::Length {
             value,
             unit: m::LengthUnit::Px,
-        }
+        })
     }
 
-    fn pct(value: f64) -> Length {
-        Length {
+    fn pct(value: f64) -> LengthSum {
+        LengthSum::Length(m::Length {
             value,
             unit: m::LengthUnit::Percent,
-        }
+        })
     }
 
     fn segments(inner: &str) -> Option<(Vec<S>, Option<m::ClipShapeFillRule>)> {
