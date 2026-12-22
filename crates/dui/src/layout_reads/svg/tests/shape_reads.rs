@@ -1,16 +1,23 @@
 //! Reads of shapes inside SVG content.
 
-use super::*;
 use crate::layout_reads::{
+    indexing::measurement_elements_with_report,
     measurement_boxes,
     rects::{VisualMatrix, VisualRect},
     svg::{
-        SvgRect, svg_attribute_transform_matrix, svg_element_bbox, svg_numbers,
-        svg_path_object_bbox, svg_viewport_matrix,
+        element_bbox::svg_element_bbox, geometry::SvgRect, lengths::svg_numbers,
+        path_bbox::svg_path_object_bbox, transforms::svg_attribute_transform_matrix,
+        viewports::svg_viewport_matrix,
+    },
+    tests::{
+        dependency_context, element, fact, keyword_style, length_style, literal, location, metric,
+        test_box, xpath,
     },
 };
-use dui_layout::BoxTree;
-use serde_json::Map;
+use dui_core::source_model as sm;
+use dui_layout::{BoxTree, LayoutFacts};
+use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 
 fn translated_visual(x: f64, y: f64, width: f64, height: f64) -> VisualRect {
     VisualRect {

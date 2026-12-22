@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod animation_reads;
 mod scrollbar_reads;
-mod svg_reads;
 mod zoom_reads;
 
 pub(super) fn location() -> sm::Location {
