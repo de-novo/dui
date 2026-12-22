@@ -1977,6 +1977,8 @@ impl Emitter<'_> {
                 list_marker: false,
                 right_to_left: false,
                 marker_symbol: None,
+                turn: None,
+                squeeze: None,
                 x: anchor.x,
                 y: anchor.y,
                 width: anchor.available,

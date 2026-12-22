@@ -718,8 +718,8 @@ struct ReplacedInline {
 #[derive(Clone, Debug)]
 struct TabStop {
     interval: f64,
-    /// A stop closer than this is skipped.
-    half_space: f64,
+    /// Half the advance of `0`. A stop closer than this is skipped.
+    half_ch: f64,
     /// Explicit stops before the interval takes over (`tabStops`).
     explicit: Vec<f64>,
 }
@@ -749,16 +749,12 @@ impl TabStop {
         if !interval.is_finite() || interval < 0.0 {
             return None;
         }
-        // CSS Text 3 §4.2 skips a stop closer than 0.5ch; Chrome skips one closer than half
-        // the advance of a space, which is what it draws (`CC` + tab at `tab-size: 2` in
-        // 20px Arial ends at 33.34, `CCC` + tab at 55.58).
-        let mut space = style.clone();
-        space.font.letter_spacing = 0.0;
-        space.font.word_spacing = 0.0;
-        let half_space = measurer.measure(" ", &space, None).width * 0.5;
+        let mut digit = style.clone();
+        digit.font.letter_spacing = 0.0;
+        let half_ch = measurer.measure("0", &digit, None).width * 0.5;
         Some(Self {
             interval,
-            half_space,
+            half_ch,
             explicit: tab_stops::positions(computed),
         })
     }
@@ -771,7 +767,7 @@ impl TabStop {
             return 0.0;
         }
         let next = self.interval - x.rem_euclid(self.interval);
-        if next < self.half_space {
+        if next < self.half_ch {
             next + self.interval
         } else {
             next
@@ -24795,7 +24791,7 @@ mod tests {
     }
 
     #[test]
-    fn preserved_tabs_use_spaces_lengths_and_the_half_space_threshold() {
+    fn preserved_tabs_use_spaces_lengths_and_the_half_ch_threshold() {
         let width = |content, mode, tab, size| {
             let mut root = tab_root(content, mode, tab);
             root.style[1] = declaration(sm::StyleProperty::FontSize, px(size));
@@ -24819,7 +24815,7 @@ mod tests {
                 width("ab", "pre", number(), size)
             );
         }
-        // The first stop at 6px is less than half a space past a 5.2px glyph.
+        // The first stop at 6px is less than 0.5ch past a 5.2px glyph.
         assert!((width("a\tb", "pre", px(6.), 10.) - 17.2).abs() < 0.01);
     }
 
@@ -24901,13 +24897,12 @@ mod tests {
         inherited
             .values
             .insert(P::TabSize, sm::StyleValue::Number { value: 4. });
-        // After two glyphs the next stop is 2px away, more than half a space (1.5px), so
-        // it is kept as Chrome keeps it, although it is less than 0.5ch.
+        // After two glyphs the next stop is only 2px away (< 0.5ch).
         let (_, tokens) = inline_content_for(&cell.children, &inherited, env, &mut Advances);
         let lines = layout_inline_tokens(&tokens, None, true, 10., &[]);
         assert_eq!(
             lines.iter().map(|line| line.width).collect::<Vec<_>>(),
-            [17., 17.]
+            [29., 17.]
         );
     }
 
