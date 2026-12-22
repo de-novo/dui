@@ -2193,6 +2193,54 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         { width: "200", height: "140" },
       ),
     ]);
+  // Strokes on one side of their outline and wavy strokes, against the plain SVG that
+  // draws them (`apart-strokes.ts`).
+  const ring = { fillPaint: "#ffd080", strokePaint: "#0040c0", strokeWidth: "8px" };
+  for (const [name, side] of [
+    ["inside", -1],
+    ["outside", 1],
+  ] as const) {
+    picture("strokeAlignment", `${name}-of-a-circle`, [
+      svg([el("circle", { ...ring, strokeAlignment: side }, [], { cx: "100", cy: "70", r: "40" })]),
+    ]);
+    picture("strokeAlignment", `${name}-of-a-star`, [
+      svg([
+        el("path", { ...ring, strokeLineJoin: "round", strokeAlignment: side }, [], {
+          d: "M100 20 L130 110 L55 55 L145 55 L70 110 Z",
+        }),
+      ]),
+    ]);
+  }
+  const wavy = { fillPaint: "none", strokePaint: "#0040c0", strokeWidth: "3px" };
+  picture("strokeWaveAmplitude", "along-a-line", [
+    svg([
+      el("line", { ...wavy, strokeWaveAmplitude: "6px", strokeWaveLength: "24px" }, [], {
+        x1: "20",
+        y1: "70",
+        x2: "180",
+        y2: "70",
+      }),
+    ]),
+  ]);
+  picture("strokeWaveLength", "around-a-circle", [
+    svg([
+      el("circle", { ...wavy, strokeWaveAmplitude: "4px", strokeWaveLength: "20px" }, [], {
+        cx: "100",
+        cy: "70",
+        r: "45",
+      }),
+    ]),
+  ]);
+  picture("strokeWaveAmplitude", "with-round-caps", [
+    svg([
+      el(
+        "path",
+        { ...wavy, strokeLineCap: "round", strokeWaveAmplitude: "5px", strokeWaveLength: "30px" },
+        [],
+        { d: "M20 110 C60 20 140 20 180 110" },
+      ),
+    ]),
+  ]);
   // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
   for (const anchor of ["start", "end"])
     picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [

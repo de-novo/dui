@@ -44,9 +44,9 @@ pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool 
 mod tests;
 
 pub use drawing::{
-    DrawBlend, DrawCommand, DrawFillRule, DrawFont, DrawImageSource, DrawLineCap, DrawLineJoin,
-    DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
-    DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
+    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop,
+    DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use font_containers::{
     FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches,

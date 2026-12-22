@@ -52,6 +52,8 @@ pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
 mod draw_composite;
+mod draw_filter;
+mod draw_shadow;
 pub(crate) mod drawing;
 mod edge_cutout;
 pub(crate) mod edge_fade;
