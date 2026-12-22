@@ -123,6 +123,6 @@ func rowProbes(_ view: UIView) -> [String: Probe] {
 
 let specs = (buttonSpecs + controlSpecs + spacingSpecs).map { spec in
   var spec = spec
-  spec.probes = rowProbes
+  spec.probes = probes(spec)
   return spec
 }

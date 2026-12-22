@@ -1,7 +1,16 @@
-// A mark that AppKit draws from a symbol, such as a check or a chevron, read from the
+// A mark that a toolkit draws from a symbol, such as a check or a chevron, read from the
 // picture so that a table can draw the same shape from plain geometry. The symbol itself is
-// never stored.
-import AppKit
+// never stored. Shared by the AppKit and UIKit hosts: each gives its picture as a `Raster`,
+// and defines `margin`, `number`, `hex` and `Facts`.
+import CoreGraphics
+
+/// A picture as sRGBA bytes, `scale` pixels per point, the control frame `margin` points in.
+protocol Raster {
+  var width: Int { get }
+  var height: Int { get }
+  var scale: CGFloat { get }
+  func pixel(_ x: Int, _ y: Int) -> [Int]
+}
 
 /// Inside `rect` (points from the control frame's top left): the color that differs most
 /// from the color at `point` is the ink. Each pixel covers the ink by how far its color
@@ -12,21 +21,22 @@ import AppKit
 /// field does. When `onFill`, the background is the rect's most frequent color instead of
 /// the one at `point`.
 func mark(
-  _ rep: NSBitmapImageRep, scale: CGFloat, in rect: NSRect, on point: (CGFloat, CGFloat),
+  _ rep: some Raster, in rect: CGRect, on point: (CGFloat, CGFloat),
   filled: Bool = false, onFill: Bool = false
 ) -> Facts? {
+  let scale = rep.scale
   let device = { (value: CGFloat) in Int(((value + margin) * scale).rounded(.down)) }
   let (x0, y0) = (device(rect.minX), device(rect.minY))
-  let (x1, y1) = (min(device(rect.maxX), rep.pixelsWide), min(device(rect.maxY), rep.pixelsHigh))
+  let (x1, y1) = (min(device(rect.maxX), rep.width), min(device(rect.maxY), rep.height))
   guard x0 < x1, y0 < y1 else { return nil }
-  var background = pixel(rep, device(point.0), device(point.1))
+  var background = rep.pixel(device(point.0), device(point.1))
   if onFill, let common = mostFrequent(rep, x0..<x1, y0..<y1, apartFrom: nil) {
     background = common
   }
   var ink = background
   for y in y0..<y1 {
     for x in x0..<x1 {
-      let here = pixel(rep, x, y)
+      let here = rep.pixel(x, y)
       let spread = { (color: [Int]) in (0..<3).map { abs(color[$0] - background[$0]) }.max()! }
       if spread(here) > spread(ink) { ink = here }
     }
@@ -39,7 +49,7 @@ func mark(
     differences[channel] > (filled ? 6 : 24)
   else { return nil }
   let coverage = { (x: Int, y: Int) -> Double in
-    let value = Double(pixel(rep, x, y)[channel] - background[channel])
+    let value = Double(rep.pixel(x, y)[channel] - background[channel])
     return min(1, max(0, value / Double(ink[channel] - background[channel])))
   }
   var (left, top, right, bottom, area) = (Int.max, Int.max, -1, -1, 0.0)
@@ -74,12 +84,12 @@ func mark(
 /// The color that most pixels of the area have, of those more than 3 from `background` when
 /// one is given.
 func mostFrequent(
-  _ rep: NSBitmapImageRep, _ xs: Range<Int>, _ ys: Range<Int>, apartFrom background: [Int]?
+  _ rep: some Raster, _ xs: Range<Int>, _ ys: Range<Int>, apartFrom background: [Int]?
 ) -> [Int]? {
   var counts: [[Int]: Int] = [:]
   for y in ys {
     for x in xs {
-      let here = pixel(rep, x, y)
+      let here = rep.pixel(x, y)
       if let background, !(0..<3).contains(where: { abs(here[$0] - background[$0]) > 3 }) {
         continue
       }
