@@ -197,6 +197,7 @@ fn quote_content_raw_text(value: &sm::StyleValue) -> Option<&str> {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }

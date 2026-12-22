@@ -931,6 +931,7 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Filters { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
@@ -1090,6 +1091,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Filters { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
@@ -2859,6 +2861,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Filters { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }

@@ -78,6 +78,8 @@ const DIRECT: &[(&str, P)] = &[
     ("left", P::Left),
     ("z-index", P::ZIndex),
     ("background-image", P::FillLayers),
+    ("mask-image", P::MaskLayers),
+    ("filter", P::Filter),
     ("background-clip", P::BackgroundClip),
     ("background-image", P::DotRadius),
     ("background-image", P::DotColor),
@@ -384,6 +386,8 @@ pub fn affected(name: &str) -> Vec<P> {
             return vec![P::FillLayers];
         }
         "background-clip" => return vec![P::FillLayers, P::BackgroundClip],
+        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
+        | "mask-clip" | "mask-composite" => return vec![P::MaskLayers],
         "box-shadow" => {
             return vec![P::BoxShadow];
         }

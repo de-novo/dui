@@ -2202,6 +2202,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::GridLine { .. }
             | m::StyleValue::Transforms { .. }
             | m::StyleValue::FillLayers { .. }
+            | m::StyleValue::Filters { .. }
             | m::StyleValue::Image { .. }
             | m::StyleValue::ClipShape { .. }
             | m::StyleValue::ScrollbarColor { .. }
@@ -2814,6 +2815,8 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "border-spacing"
             | "object-fit"
             | "object-position"
+            | "mask-image"
+            | "filter"
     ) && let Some((_, value)) = declaration(css_property, raw)
     {
         return value;
@@ -3399,6 +3402,7 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "text-decoration-color",
             "text-decoration-thickness",
         ]),
+        "mask" => Some(crate::mask::LONGHANDS.to_vec()),
         "background" => Some(vec![
             "background-color",
             "background-image",
@@ -5242,6 +5246,15 @@ pub fn expand_declaration(
                 );
             }
         }
+        "mask" => {
+            if let Some(parts) = crate::mask::shorthand_longhands(value) {
+                for (property, token) in parts {
+                    longhands.push(longhand(property, &token));
+                }
+            } else {
+                push_shorthand_failure(&mut longhands, &crate::mask::LONGHANDS.map(str::to_owned));
+            }
+        }
         "text-wrap" => {
             let mut mode: Option<String> = None;
             let mut wrap_style: Option<String> = None;
@@ -5480,6 +5493,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::ShadowColor => "box-shadow",
         P::FillLayers | P::DotRadius | P::DotColor => "background-image",
         P::BackgroundClip => "background-clip",
+        P::MaskLayers => "mask-image",
+        P::Filter => "filter",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",

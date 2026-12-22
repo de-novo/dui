@@ -2667,7 +2667,9 @@
         "spacePriority",
         "lineThroughColor",
         "lineThroughStyle",
-        "minLines"
+        "minLines",
+        "maskLayers",
+        "filter"
       ]
     },
     "length": {
@@ -3230,6 +3232,9 @@
         },
         {
           "$ref": "#/$defs/textShadowsValue"
+        },
+        {
+          "$ref": "#/$defs/filtersValue"
         }
       ]
     },
@@ -3473,6 +3478,9 @@
         },
         {
           "$ref": "#/$defs/textShadowsValue"
+        },
+        {
+          "$ref": "#/$defs/filtersValue"
         }
       ]
     },
@@ -7010,7 +7018,8 @@
                 "enum": [
                   "borderBox",
                   "paddingBox",
-                  "contentBox"
+                  "contentBox",
+                  "noClip"
                 ]
               },
               "origin": {
@@ -7019,8 +7028,148 @@
                   "paddingBox",
                   "contentBox"
                 ]
+              },
+              "mode": {
+                "enum": [
+                  "alpha",
+                  "luminance",
+                  "matchSource"
+                ]
+              },
+              "composite": {
+                "enum": [
+                  "add",
+                  "subtract",
+                  "intersect",
+                  "exclude"
+                ]
+              },
+              "blendMode": {
+                "enum": [
+                  "normal",
+                  "multiply",
+                  "screen",
+                  "overlay",
+                  "darken",
+                  "lighten",
+                  "colorDodge",
+                  "colorBurn",
+                  "hardLight",
+                  "softLight",
+                  "difference",
+                  "exclusion",
+                  "hue",
+                  "saturation",
+                  "color",
+                  "luminosity"
+                ]
               }
             }
+          }
+        }
+      }
+    },
+    "filtersValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "operations"
+      ],
+      "properties": {
+        "kind": {
+          "const": "filters"
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "amount"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "brightness",
+                      "contrast",
+                      "grayscale",
+                      "invert",
+                      "opacity",
+                      "saturate",
+                      "sepia"
+                    ]
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "degrees"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "hueRotate"
+                  },
+                  "degrees": {
+                    "type": "number"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "radius"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "blur"
+                  },
+                  "radius": {
+                    "$ref": "#/$defs/length"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "x",
+                  "y",
+                  "blur"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "dropShadow"
+                  },
+                  "x": {
+                    "$ref": "#/$defs/length"
+                  },
+                  "y": {
+                    "$ref": "#/$defs/length"
+                  },
+                  "blur": {
+                    "$ref": "#/$defs/length"
+                  },
+                  "color": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+                  }
+                }
+              }
+            ]
           }
         }
       }

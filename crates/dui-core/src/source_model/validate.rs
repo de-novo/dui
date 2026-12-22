@@ -1319,6 +1319,11 @@ impl<'a> Check<'a> {
                     self.fill_layer(&format!("{pointer}/layers/{index}"), layer);
                 }
             }
+            StyleValue::Filters { operations } => {
+                for (index, operation) in operations.iter().enumerate() {
+                    self.filter_operation(&format!("{pointer}/operations/{index}"), operation);
+                }
+            }
             StyleValue::Image {
                 paint,
                 intrinsic_width,
@@ -1337,6 +1342,9 @@ impl<'a> Check<'a> {
                         repeat: None,
                         clip: None,
                         origin: None,
+                        mode: None,
+                        composite: None,
+                        blend_mode: None,
                     },
                 );
                 for (name, value) in [
@@ -1550,6 +1558,65 @@ impl<'a> Check<'a> {
             self.style_value(&format!("{pointer}/color"), color);
         }
         self.location(&format!("{pointer}/location"), &marker.location);
+    }
+
+    fn filter_operation(&mut self, pointer: &str, operation: &super::FilterOperation) {
+        use super::FilterOperation as F;
+        match operation {
+            F::Brightness { amount }
+            | F::Contrast { amount }
+            | F::Grayscale { amount }
+            | F::Invert { amount }
+            | F::Opacity { amount }
+            | F::Saturate { amount }
+            | F::Sepia { amount } => {
+                if !amount.is_finite() || *amount < 0.0 {
+                    self.error(
+                        format!("{pointer}/amount"),
+                        "must be a finite non-negative number",
+                    );
+                }
+                // Filter Effects 1 clamps these amounts to 100% at computed-value time.
+                if matches!(
+                    operation,
+                    F::Grayscale { .. } | F::Invert { .. } | F::Opacity { .. } | F::Sepia { .. }
+                ) && *amount > 1.0
+                {
+                    self.error(format!("{pointer}/amount"), "must be at most 1");
+                }
+            }
+            F::HueRotate { degrees } => {
+                if !degrees.is_finite() {
+                    self.error(format!("{pointer}/degrees"), "must be a finite number");
+                }
+            }
+            F::Blur { radius } => {
+                if !radius.value.is_finite() || radius.value < 0.0 {
+                    self.error(
+                        format!("{pointer}/radius/value"),
+                        "must be a finite non-negative number",
+                    );
+                }
+                if radius.unit == super::LengthUnit::Percent {
+                    self.error(format!("{pointer}/radius/unit"), "must not be a percentage");
+                }
+            }
+            F::DropShadow { x, y, blur, color } => {
+                for (name, length) in [("x", x), ("y", y), ("blur", blur)] {
+                    if !length.value.is_finite() || name == "blur" && length.value < 0.0 {
+                        self.error(format!("{pointer}/{name}/value"), "must be a finite number");
+                    }
+                    if length.unit == super::LengthUnit::Percent {
+                        self.error(format!("{pointer}/{name}/unit"), "must not be a percentage");
+                    }
+                }
+                if let Some(color) = color
+                    && !is_hex_color(color)
+                {
+                    self.error(format!("{pointer}/color"), "must be #rrggbb or #rrggbbaa");
+                }
+            }
+        }
     }
 
     fn fill_layer(&mut self, pointer: &str, layer: &super::FillLayer) {
@@ -3769,6 +3836,7 @@ impl<'a> Check<'a> {
             | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Filters { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::ScrollbarColor { .. }
@@ -3917,6 +3985,7 @@ impl<'a> Check<'a> {
             | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Filters { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::ScrollbarColor { .. }
@@ -4037,6 +4106,7 @@ impl<'a> Check<'a> {
             | StyleValue::GridLine { .. }
             | StyleValue::Transforms { .. }
             | StyleValue::FillLayers { .. }
+            | StyleValue::Filters { .. }
             | StyleValue::Image { .. }
             | StyleValue::ClipShape { .. }
             | StyleValue::ScrollbarColor { .. }
@@ -4627,6 +4697,7 @@ impl FeatureScan {
                 }
             }
             StyleValue::FillLayers { .. } => {}
+            StyleValue::Filters { .. } => {}
             StyleValue::Image { .. } => {}
             StyleValue::ScrollbarColor { .. } => {}
             StyleValue::ClipShape { clips } => {
@@ -5171,6 +5242,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridLine { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
@@ -5188,9 +5260,30 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             );
         }
         P::FillLayers => {
+            return match value {
+                StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
+                    layer.mode.is_none()
+                        && layer.composite.is_none()
+                        && layer.clip != Some(super::FillBox::NoClip)
+                        && layer.origin != Some(super::FillBox::NoClip)
+                }),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::MaskLayers => {
+            return match value {
+                StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
+                    layer.blend_mode.is_none() && layer.origin != Some(super::FillBox::NoClip)
+                }),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::Filter => {
             return matches!(
                 value,
-                StyleValue::FillLayers { .. } | StyleValue::Unresolved { .. }
+                StyleValue::Filters { .. } | StyleValue::Unresolved { .. }
             );
         }
         P::ListStyleImage => {
@@ -5318,6 +5411,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridAreas { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
@@ -5355,6 +5449,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridAreas { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
@@ -5383,6 +5478,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::GridLine { .. }
                 | StyleValue::Transforms { .. }
                 | StyleValue::FillLayers { .. }
+                | StyleValue::Filters { .. }
                 | StyleValue::Image { .. }
                 | StyleValue::ClipShape { .. }
                 | StyleValue::ScrollbarColor { .. }
@@ -5800,6 +5896,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::GridRowSpan
         | P::Transform
         | P::FillLayers
+        | P::MaskLayers
+        | P::Filter
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures
@@ -5885,6 +5983,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::GridLine { .. }
         | StyleValue::Transforms { .. }
         | StyleValue::FillLayers { .. }
+        | StyleValue::Filters { .. }
         | StyleValue::Image { .. }
         | StyleValue::ClipShape { .. }
         | StyleValue::ScrollbarColor { .. }

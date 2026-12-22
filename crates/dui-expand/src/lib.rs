@@ -1220,6 +1220,26 @@ fn runtime_background_input(
     (input.present() && !runtime_decides_importance).then_some(input)
 }
 
+fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput<'_>> {
+    let mut input = dui_css::mask::MaskInput::default();
+    for (key, value) in &object.fields {
+        let RuntimeValue::String(raw) = value else {
+            continue;
+        };
+        let css_key = runtime_style_css_key(key);
+        if !dui_css::mask::input_property(&css_key) {
+            continue;
+        }
+        let raw_value = raw.trim();
+        if dui_css::syntax::split_declaration_importance(raw_value).1 == Some(true) {
+            // The runtime decides what an `!important` suffix means in a style object.
+            return None;
+        }
+        input.push(&css_key, raw_value);
+    }
+    input.present().then_some(input)
+}
+
 /// Negative keys in a left-to-right object merge. Only keys excluded by every open
 /// spread input remain impossible; an explicit merged field always wins over them.
 fn merged_excluded_keys<'a>(
@@ -5830,6 +5850,8 @@ impl<'a> Expander<'a> {
         let mut background_values = background_input
             .as_ref()
             .map(|input| dui_css::cascade::compose_background(input));
+        let mask_input = runtime_mask_input(object);
+        let mut mask_value = mask_input.as_ref().map(dui_css::mask::compose);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
@@ -5934,6 +5956,8 @@ impl<'a> Expander<'a> {
                     let declaration = dui_css::expand_declaration(&css_key, &raw, false, from);
                     let shared_background = background_input.is_some()
                         && dui_css::cascade::background_input_property(&css_key);
+                    let shared_mask =
+                        mask_input.is_some() && dui_css::mask::input_property(&css_key);
                     for longhand in declaration
                         .longhands
                         .iter()
@@ -5947,6 +5971,7 @@ impl<'a> Expander<'a> {
                         for property in properties {
                             if shared_background
                                 && dui_css::cascade::background_composed_model_property(property)
+                                || shared_mask && property == sm::StyleProperty::MaskLayers
                             {
                                 continue;
                             }
@@ -5974,7 +5999,14 @@ impl<'a> Expander<'a> {
                     if shared_background && let Some(values) = background_values.take() {
                         parsed.extend(values);
                     }
-                    if parsed.is_empty() && !css_key.is_empty() && !shared_background {
+                    if shared_mask && let Some(value) = mask_value.take() {
+                        parsed.push((sm::StyleProperty::MaskLayers, value));
+                    }
+                    if parsed.is_empty()
+                        && !css_key.is_empty()
+                        && !shared_background
+                        && !shared_mask
+                    {
                         let effect = dui_css::property_effects::classify(&css_key);
                         if !unmodeled.iter().any(|entry| entry.css_property == css_key) {
                             unmodeled.push(sm::UnmodeledStyle {
@@ -8110,6 +8142,7 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -8144,6 +8177,7 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -8388,6 +8422,7 @@ fn root_font_value_px(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
