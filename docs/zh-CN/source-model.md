@@ -1,4 +1,6 @@
 # dui 源码模型
+> 2026-12-23：英文版新增列表标记形状属性 `listMarkerGap`、`listMarkerSize`。本译文尚未同步。
+> 2026-12-23：英文版新增样式属性 `hangingPunctuation`、`lineGridSnap`、`avoidLineBreakInside`。本译文尚未同步。
 > 2026-12-23：英文版新增说明：竖排书写模式中 `paddingStart`、`paddingEnd`（以及外边距对）仍表示左右两边。本译文尚未同步。
 > 2026-12-23：英文版新增说明：行内声明在样式表层叠之前移到真实的边；同一边上的 `!important` 行内声明；样式对象数字转换为 `px`；`dir` 值不去除空白地比较；按 `input` 类型处理 `dir=auto`；挂载在文档中的组件继承的方向；HTML 用户代理规则给出的 `bidiMode`；以及静态位置规则的变化。本译文尚未同步。
 > 2026-12-22：英文版新增了 `-webkit-border-*-spacing`、`-webkit-transform-origin-x|y|z` 的层叠处理，以及 `contain-intrinsic-inline-size`、`contain-intrinsic-block-size` 的映射说明。本译文尚未同步。

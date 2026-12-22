@@ -250,6 +250,13 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         ]),
     ),
     row(
+        "hanging-punctuation",
+        P::HangingPunctuation,
+        CssInput::Set(&[&["first"], &["force-end", "allow-end"], &["last"]]),
+    ),
+    row("line-snap", P::LineGridSnap, CssInput::Same),
+    row("wrap-inside", P::AvoidLineBreakInside, CssInput::Same),
+    row(
         "ruby-position",
         P::RubyPosition,
         CssInput::Set(&[&["alternate"], &["over", "under"]]),

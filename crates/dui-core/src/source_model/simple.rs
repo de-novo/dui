@@ -247,6 +247,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::FirstBaselineOffset
                 | P::LastBaselineOffset
                 | P::BidiMode
+                | P::ListMarkerGap
+                | P::ListMarkerSize
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -283,6 +285,9 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         P::Hyphenation => value == "auto",
         // Ideographic edges need ideographic baselines.
         P::TextBoxEdge => value.contains("ideographic"),
+        // Rules Chrome does not implement; their initial values change nothing.
+        P::HangingPunctuation | P::LineGridSnap => value != "none",
+        P::AvoidLineBreakInside => value != "auto",
         _ => true,
     }
 }
@@ -690,6 +695,17 @@ simple_styles! {
     WritingMode, "writingMode", true, true, SimpleInitial::Keyword("horizontal-tb"),
         SimpleValue::Keywords(&["horizontal-tb", "vertical-rl", "vertical-lr", "sideways-rl",
         "sideways-lr"]);
+    HangingPunctuation, "hangingPunctuation", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"],
+        groups: &[&["first"], &["force-end", "allow-end"], &["last"]] };
+    LineGridSnap, "lineGridSnap", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "baseline", "contain"]);
+    AvoidLineBreakInside, "avoidLineBreakInside", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "avoid"]);
+    ListMarkerGap, "listMarkerGap", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    ListMarkerSize, "listMarkerSize", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {

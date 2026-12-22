@@ -49,6 +49,7 @@ mod gap_rule;
 mod generic_family;
 mod image_content;
 mod line_pattern;
+mod line_rules;
 mod line_style;
 pub(crate) mod paint_units;
 mod text_font;
@@ -1724,7 +1725,8 @@ pub(super) fn support(
             .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
             .or_else(|| box_extras::support(values, property))
-            .or_else(|| font_values::support(values, property)),
+            .or_else(|| font_values::support(values, property))
+            .or_else(|| line_rules::support(values, property)),
     }
 }
 
@@ -1835,7 +1837,9 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "writingDirection"
         | "writingMode"
         | "verticalGlyphOrientation"
-        | "combinedUprightText" => true,
+        | "combinedUprightText"
+        | "listMarkerGap"
+        | "listMarkerSize" => true,
         "bidiMode" => {
             !keyword(values, property).is_some_and(|mode| mode.contains("override"))
         }

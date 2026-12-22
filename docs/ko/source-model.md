@@ -1,4 +1,6 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `hangingPunctuation`, `lineGridSnap`, `avoidLineBreakInside` 스타일 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 세로 쓰기 모드에서 `paddingStart`·`paddingEnd`(여백 쌍 포함)가 왼쪽·오른쪽 변을 뜻한다는 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 인라인 선언을 스타일시트 계단식 전에 실제 변으로 옮기는 순서, 같은 변의 `!important` 인라인 선언, 스타일 객체 숫자의 `px` 변환, 잘리지 않는 `dir` 값 비교, `input` 종류별 `dir=auto`, 문서에 마운트된 컴포넌트가 물려받는 방향, HTML 사용자 에이전트 규칙의 `bidiMode`, 정적 위치 규칙 변경이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `-webkit-border-*-spacing`, `-webkit-transform-origin-x|y|z`의 계단식 처리와 `contain-intrinsic-inline-size`·`contain-intrinsic-block-size` 대응 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.

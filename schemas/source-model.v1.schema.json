@@ -2696,7 +2696,12 @@
         "offsetAnchorY",
         "offsetPositionX",
         "offsetPositionY",
-        "writingMode"
+        "writingMode",
+        "hangingPunctuation",
+        "lineGridSnap",
+        "avoidLineBreakInside",
+        "listMarkerGap",
+        "listMarkerSize"
       ]
     },
     "length": {

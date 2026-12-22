@@ -5,6 +5,7 @@ mod containment;
 mod font_size;
 mod inline_align;
 mod intrinsic_limits;
+mod list_marker_shape;
 mod orthogonal;
 mod placement;
 mod pretty;
@@ -9574,6 +9575,14 @@ impl<'a> Builder<'a> {
                     None
                 }
             };
+        if let Some(marker) = list_marker.as_mut()
+            && let Some(reason) = list_marker_shape::apply(marker, &style, self.env, font_size)
+        {
+            push_unresolved_once(
+                &mut style.unresolved,
+                &list_marker_geometry_entry(element, reason),
+            );
+        }
         if let Some(marker) = list_marker.as_mut().filter(|marker| marker.outside) {
             let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
             let unknown = style
@@ -18695,6 +18704,48 @@ mod tests {
         let content_baseline = first_line_baseline(item);
         let marker_baseline = marker.y + marker.text_lines[0].baseline;
         assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_symbol_marker_takes_the_size_and_gap_its_item_sets() {
+        let mut li = symbolic_marked_li(
+            "item",
+            vec![text("item-text", "alpha")],
+            false,
+            "disc",
+            25.0,
+        );
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerSize, px(12.0)));
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerGap, px(5.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        // The shape is 12px with its 1px padding on each side, on the centre of the 8px
+        // shape at y 12, and its box ends 5px before the content.
+        assert!((marker.width - 14.0).abs() < 0.001, "{}", marker.width);
+        assert!((item.x - (marker.x + marker.width) - 5.0).abs() < 0.001);
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("symbolic marker shape");
+        assert_eq!((symbol.width, symbol.height), (12.0, 12.0));
+        assert!((symbol.y - 10.0).abs() < 0.001, "{}", symbol.y);
+        assert!(item.unresolved.is_empty(), "{:?}", item.unresolved);
+        // On a text marker they are reported.
+        let mut li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerGap, px(5.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        assert!(
+            item.unresolved
+                .iter()
+                .any(|reason| reason.contains(list_marker_shape::TEXT_MARKER)),
+            "{:?}",
+            item.unresolved
+        );
     }
 
     #[test]

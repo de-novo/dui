@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-23：英文版 §5 新增说明：符号列表标记的大小（`listMarkerSize`）及其与内容的间距（`listMarkerGap`）。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增说明：`combinedUprightText`（在一格内横排组合文字，适配 1.1em，使用 `hwid`、`twid`、`qwid` 字形或 `textLines` 的 `squeeze`）以及直立字符在行内的横向居中位置。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增说明：竖排行中直立字符的格长（字体的 `vmtx` 竖向步进，没有时为各自取整的 ascent 与 descent 之和）以及会报告的情况。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增说明：竖排书写模式（`vertical-rl`、`vertical-lr`、`sideways-rl`、`sideways-lr`）按逻辑框的横排布局排版后转回原位、字形方向（`verticalGlyphOrientation`）、文本片段的 `turn` 以及会报告的情况。本译文尚未同步。

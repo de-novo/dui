@@ -429,6 +429,27 @@ pictures(
       div({ fontFamily: "Hiragino Sans", background: "#ffdddd" }, "国a12あ"),
     ]),
   ]);
+  // Line rules of drafts Chrome does not implement: it places and breaks the lines as if
+  // they were not set, and so does dui, which reports them.
+  const paragraph = (style: Style) => [
+    div(
+      { width: "150px", background: "#eeeeee", ...style },
+      "\u201cQuoted text, on two lines.\u201d",
+    ),
+  ];
+  pictures(
+    "hangingPunctuation",
+    ["none", "first", "last", "first allow-end last", "force-end"],
+    paragraph,
+  );
+  pictures("lineGridSnap", ["none", "baseline", "contain"], paragraph);
+  pictures("avoidLineBreakInside", ["auto", "avoid"], (style) => [
+    div({ width: "150px", background: "#eeeeee" }, [
+      run("Text before "),
+      span({ background: "#ddddff", ...style }, "an inline box"),
+      run(" and after."),
+    ]),
+  ]);
   // Characters squeezed into one upright cell (§8.1).
   pictures("combinedUprightText", ["none", "all"], (style) => [
     div(
