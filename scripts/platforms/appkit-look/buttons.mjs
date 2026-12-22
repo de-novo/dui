@@ -19,17 +19,99 @@ export function bezel(facts, kind, prefix = kind) {
   return { regular, entries, id };
 }
 
+/// Bezels drawn as one filled shape, which the host measured whole.
+const FILLED = ["circular", "help", "push-disclosure", "badge"];
+
+const camel = (name) => name.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+
+/// The corner of a filled shape from the area it covers: a rounded rect of w × h with radius
+/// r leaves (4 − π)r² of its box uncovered. A title lighter than the window also leaves
+/// pixels uncovered, so the scheme that gives the smaller corner is the one to trust.
+function shapeRadius(facts, id) {
+  const radius = (scheme) => {
+    const box = facts.probe(id, "shape", scheme);
+    return Math.sqrt(Math.max(0, (box.width * box.height - box.area) / (4 - Math.PI)));
+  };
+  return round(Math.min(radius("light"), radius("dark")));
+}
+
+/// The `when` entries of one filled bezel variant: its size, corner and fills in each size
+/// and state the host measured.
+function filledVariant(facts, name) {
+  const id = (size, ...states) => [`button.${name}`, size, ...states].join("-");
+  const variant = `variant:${name}`;
+  const titled = Boolean(facts.case(id("regular")).texts?.title);
+  const { regular, entries } = sized((size) => {
+    const frame = facts.frame(id(size));
+    const cell = facts.cell(id(size));
+    const room = titled
+      ? { paddingX: round((cell.cellSize.width - cell.titleRect.width) / 2), fontSize: cell.font.pointSize }
+      : { width: frame.width, paddingX: 0 };
+    return { height: frame.height, ...room, borderRadius: shapeRadius(facts, id(size)) };
+  });
+  const fill = (suffix, ...states) => facts.color(`${camel(name)}${suffix}`, id("regular", ...states), "fill");
+  const states = [
+    ["Pressed", "pressed"],
+    ["Disabled", "disabled"],
+  ].filter(([, state]) => facts.cases[id("regular", state)]);
+  return [
+    { if: [variant], style: { ...regular, background: fill("Fill") } },
+    ...entries.map((entry) => ({ if: [variant, ...entry.if], style: entry.style })),
+    ...states.map(([suffix, state]) => ({ if: [variant, state], style: { background: fill(suffix, state) } })),
+  ];
+}
+
+/// The chevron of a push-disclosure button: down, and up once expanded.
+function disclosure(facts) {
+  const id = (size, ...states) => ["button.push-disclosure", size, ...states].join("-");
+  const color = facts.color("disclosureArrow", id("regular"), "symbol", "color");
+  const disabled = facts.color("disclosureArrowDisabled", id("regular", "disabled"), "symbol", "color");
+  const when = [{ if: ["disabled"], style: { color: disabled } }];
+  return [
+    ...markParts(facts, {
+      name: "disclosure-down",
+      id,
+      probe: "symbol",
+      draw: (mark) => chevron(mark, "down", "drawn"),
+      style: { color },
+      conditions: ["variant:push-disclosure", "!expanded"],
+      when,
+    }),
+    ...markParts(facts, {
+      name: "disclosure-up",
+      id: (size) => id(size, "expanded"),
+      probe: "symbol",
+      draw: (mark) => chevron(mark, "up", "drawn"),
+      style: { color },
+      conditions: ["variant:push-disclosure", "expanded"],
+      when,
+    }),
+  ];
+}
+
 export function button(facts) {
   const { regular, entries, id } = bezel(facts, "button");
   const fill = (token, one, name = "fill") => facts.color(token, one, name);
+  const corner = (scheme) => (size) => ({ borderRadius: facts.probe(`button.default-${size}`, "corner", scheme) });
+  const defaultCorners = sized(corner("light"));
+  const inactiveCorners = sized(corner("light-inactive"));
   return {
     source: "button",
     plain: plain(entries),
-    open: [inactiveTitle("variant:default")],
+    open: [
+      inactiveTitle("variant:default"),
+      { if: ["variant:help"], what: "The question mark, a symbol AppKit draws" },
+      DRAWN("The push-disclosure chevron"),
+      {
+        if: ["variant:toolbar|small-square"],
+        what: "The 1-point outline these bezels draw; they show the push button's fill",
+      },
+    ],
     root: {
       name: "bezel",
       source: "measured",
       style: {
+        position: "relative",
         alignItems: "center",
         justifyContent: "center",
         color: "$controlText",
@@ -51,11 +133,16 @@ export function button(facts) {
             borderRadius: facts.probe("button.default-regular", "corner"),
           },
         },
+        ...defaultCorners.entries.map((entry) => ({ if: ["variant:default", ...entry.if], style: entry.style })),
         // An inactive window draws the default button with the push button's bezel.
         {
           if: ["variant:default", "inactive"],
           style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive") },
         },
+        ...inactiveCorners.entries.map((entry) => ({
+          if: ["variant:default", "inactive", ...entry.if],
+          style: entry.style,
+        })),
         {
           if: ["variant:default", "pressed"],
           style: { background: fill("defaultPressed", "button.default-regular-pressed") },
@@ -64,8 +151,9 @@ export function button(facts) {
           if: ["variant:default", "disabled"],
           style: { background: "$buttonDisabled", color: "$disabledControlText" },
         },
+        ...FILLED.flatMap((name) => filledVariant(facts, name)),
       ],
-      parts: [text("content", "content"), text("label", "label")],
+      parts: [text("content", "content"), text("label", "label"), ...disclosure(facts)],
     },
   };
 }
@@ -131,7 +219,7 @@ export function toggleButton(facts) {
   return {
     source: "button",
     plain: plain(entries),
-    open: [inactiveTitle("checked")],
+    open: [inactiveTitle("checked"), { if: ["checked", "disabled"], what: "The color of the title, which AppKit dims on the accent" }],
     root: {
       name: "bezel",
       source: "measured",
@@ -143,6 +231,11 @@ export function toggleButton(facts) {
           style: { background: facts.color("toggleOn", id("regular", "checked"), "fill"), color: "$onAccent" },
         },
         { if: ["disabled"], style: { background: "$buttonDisabled", color: "$disabledControlText" } },
+        // A checked button stays on the accent when disabled, paler.
+        {
+          if: ["checked", "disabled"],
+          style: { background: facts.color("toggleOnDisabled", id("regular", "checked", "disabled"), "fill") },
+        },
       ],
       parts: [text("content", "content"), text("label", "label")],
     },

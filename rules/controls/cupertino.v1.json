@@ -43,7 +43,8 @@
     "split": "https://developer.apple.com/documentation/uikit/uisplitviewcontroller",
     "swipe": "https://developer.apple.com/documentation/uikit/uicontextualaction/style-swift.enum",
     "group": "https://developer.apple.com/documentation/swiftui/controlgroup",
-    "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol"
+    "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol",
+    "uikitHost": "rules/controls/measured/uikit.v1.json: scripts/platforms/uikit-host under Mac Catalyst with the iPad idiom, macOS 26.5 (25F71), Xcode 26.6"
   },
   "colors": {
     "systemBlue": {"light": "#007aff", "dark": "#0a84ff", "source": "colors"},
@@ -441,15 +442,15 @@
       }
     },
     "button-group": {
-      "source": "group",
+      "source": "uikitHost",
       "open": [
-        {"what": "The space between the parts, which Apple does not publish"},
-        {"what": "The surface behind the buttons"}
+        {"what": "The space between the buttons, which the UIKit host has not measured"},
+        {"what": "The surface behind the buttons, which the UIKit host has not measured"}
       ],
       "root": {
         "name": "row",
-        "style": {"alignItems": "center", "gap": 8},
-        "parts": [{"name": "content", "style": {"alignItems": "center", "gap": 8}, "slot": "content"}]
+        "style": {"alignItems": "center"},
+        "parts": [{"name": "content", "style": {"alignItems": "center"}, "slot": "content"}]
       }
     },
     "checkbox": {
@@ -651,15 +652,22 @@
       }
     },
     "drop-down-list": {
-      "source": "pickerView",
+      "source": "uikitHost",
       "open": [
-        {"what": "The space between the parts, which Apple does not publish"},
-        {"what": "The outline of the CupertinoIcons glyph; an equivalent simple shape is drawn"}
+        {"what": "The outline of chevron.up.chevron.down; an equivalent simple shape is drawn in its measured ink box"},
+        {"what": "The height at other text sizes, which the UIKit host has not measured"}
       ],
       "root": {
         "name": "button",
         "type": "body",
-        "style": {"alignItems": "center", "minHeight": 44, "gap": 4, "color": "$tint"},
+        "style": {
+          "alignItems": "center",
+          "height": 34.5,
+          "paddingStart": 12,
+          "paddingEnd": 11.5,
+          "gap": 1,
+          "color": "$tint"
+        },
         "when": [{"if": ["disabled"], "style": {"color": "$tertiaryLabel"}}],
         "parts": [
           {"name": "text", "style": {"whiteSpace": "nowrap"}, "slot": "text"},
@@ -667,10 +675,16 @@
           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
           {
             "name": "arrows",
-            "style": {"direction": "column"},
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 15.5,
+              "height": 18
+            },
             "parts": [
-              {"name": "up", "style": {"square": 8}, "glyph": "chevronUp"},
-              {"name": "down", "style": {"square": 8}, "glyph": "chevronDown"}
+              {"name": "up", "style": {"width": 11.5, "height": 8}, "glyph": "chevronUp"},
+              {"name": "down", "style": {"width": 11.5, "height": 8}, "glyph": "chevronDown"}
             ]
           }
         ]
@@ -766,34 +780,25 @@
       }
     },
     "icon-label": {
-      "source": "iconLabel",
-      "open": [
-        {"what": "The space between the parts, which Apple does not publish"},
-        {"what": "The size of the icon"}
-      ],
+      "source": "uikitHost",
+      "open": [{"what": "The box a system image gets as the icon, which the UIKit host has not measured"}],
       "root": {
         "name": "row",
         "type": "body",
         "style": {"alignItems": "center", "gap": 8, "color": "$label"},
         "parts": [
-          {"name": "icon", "style": {"square": 20}, "slot": "icon"},
+          {"name": "icon", "slot": "icon"},
           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
           {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
         ]
       }
     },
     "labeled-value": {
-      "source": "labeled",
-      "open": [{"what": "The space between the parts, which Apple does not publish"}],
+      "source": "uikitHost",
+      "open": [{"what": "How the parts spread in a row wider than they are, which the UIKit host has not measured"}],
       "root": {
         "name": "row",
-        "style": {
-          "alignItems": "center",
-          "width": "fill",
-          "gap": 8,
-          "color": "$label",
-          "justifyContent": "spaceBetween"
-        },
+        "style": {"alignItems": "center", "gap": 8, "color": "$label"},
         "parts": [
           {"name": "label", "type": "body", "slot": "label"},
           {
@@ -1360,8 +1365,8 @@
         "name": "track",
         "style": {
           "width": "fill",
-          "height": 4.5,
-          "borderRadius": 2.25,
+          "height": 4,
+          "borderRadius": 2,
           "background": "$systemFill",
           "overflow": "hidden"
         },
@@ -1370,8 +1375,8 @@
             "name": "fill",
             "only": ["has:value"],
             "style": {
-              "height": 4.5,
-              "borderRadius": 2.25,
+              "height": 4,
+              "borderRadius": 2,
               "width": {"times": "value", "percent": 100},
               "background": "$tint"
             }
@@ -1857,7 +1862,7 @@
           "padding": [2, 3, 2, 3],
           "borderRadius": 9,
           "background": "$tertiarySystemFill",
-          "minHeight": 28,
+          "minHeight": 32,
           "color": "$label"
         },
         "when": [
@@ -1960,8 +1965,11 @@
       }
     },
     "split-view": {
-      "source": "split",
-      "open": [{"what": "The width of the sidebar, which the system chooses"}],
+      "source": "uikitHost",
+      "open": [
+        {"what": "The sidebar's glass, which floats 10.5 inside its column"},
+        {"what": "The sidebar's width in windows narrower than 1024, which the UIKit host has not measured"}
+      ],
       "root": {
         "name": "view",
         "style": {"width": "fill", "height": "fill", "background": "$systemBackground"},
@@ -1969,14 +1977,7 @@
           {
             "name": "sidebar",
             "only": ["slot:pane"],
-            "style": {
-              "direction": "column",
-              "width": 320,
-              "background": "$secondarySystemBackground",
-              "borderRightWidth": 1,
-              "borderRightStyle": "solid",
-              "borderRightColor": "$separator"
-            },
+            "style": {"direction": "column", "width": 426.5},
             "slot": "pane"
           },
           {
@@ -1989,7 +1990,7 @@
     },
     "swipe-action": {
       "source": "swipe",
-      "open": [{"what": "The space between the parts, which Apple does not publish"}],
+      "open": [{"what": "The size and padding of an action, which the UIKit host has not measured"}],
       "root": {
         "name": "action",
         "type": "body",
@@ -1997,14 +1998,12 @@
           "alignItems": "center",
           "justifyContent": "center",
           "height": "fill",
-          "minHeight": 44,
-          "paddingX": 16,
           "background": "$systemGrey",
           "color": "#ffffff"
         },
         "when": [{"if": ["variant:destructive"], "style": {"background": "$systemRed"}}],
         "parts": [
-          {"name": "icon", "style": {"square": 24}, "slot": "icon"},
+          {"name": "icon", "slot": "icon"},
           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
           {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
         ]

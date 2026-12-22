@@ -43,6 +43,8 @@ func record(_ spec: Spec, size: UIButton.Configuration.Size?, states: [String], 
     if scenes.isEmpty {
       facts["geometry"] = geometry(view)
       facts["parts"] = parts(view)
+      facts["texts"] = texts(view)
+      facts["numbers"] = numbers(view)
     }
     var drawn: Facts = [:]
     for scale in scales {
