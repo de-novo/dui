@@ -24,3 +24,6 @@ pub(crate) fn apply_css_text_transform(text: &str, transform: &str) -> String {
         _ => text.to_owned(),
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -642,3 +642,6 @@ pub(crate) fn collect_tokens(model: &Value) -> BTreeMap<String, Value> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

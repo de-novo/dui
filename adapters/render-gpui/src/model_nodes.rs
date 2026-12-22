@@ -165,3 +165,6 @@ pub(crate) fn selected_option_text(select: &Value) -> Option<Result<String, Stri
         .or_else(|| options.first().copied())?;
     Some(descendant_text(selected))
 }
+
+#[cfg(test)]
+mod tests;

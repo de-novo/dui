@@ -600,3 +600,6 @@ pub(crate) fn svg_options(svg: &str) -> usvg::Options<'static> {
     }
     options
 }
+
+#[cfg(test)]
+mod tests;

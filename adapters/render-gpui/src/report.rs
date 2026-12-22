@@ -555,3 +555,6 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
     glyph_smoothing::leave_document();
     report
 }
+
+#[cfg(test)]
+mod tests;

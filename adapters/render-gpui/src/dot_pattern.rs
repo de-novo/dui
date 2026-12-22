@@ -101,3 +101,6 @@ pub(crate) fn dot_pattern_spec(
         tile_height,
     }))
 }
+
+#[cfg(test)]
+mod tests;

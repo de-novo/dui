@@ -132,3 +132,6 @@ pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
     }
     0xffffffff
 }
+
+#[cfg(test)]
+mod tests;
