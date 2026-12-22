@@ -2618,6 +2618,7 @@
         "imageCrop",
         "imageSlice",
         "foregroundLayers",
+        "boxShape",
         "placementVisibility",
         "blendMode",
         "imageSampling",

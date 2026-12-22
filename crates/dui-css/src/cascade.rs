@@ -5589,6 +5589,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::OffsetPath => "offset-path",
         P::WrapShape => "shape-outside",
         P::ImageCrop => "object-view-box",
+        P::BoxShape => "border-shape",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",

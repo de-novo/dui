@@ -496,7 +496,7 @@ fn resolve_style_value(
         "clipShape"
             if matches!(
                 property,
-                "offsetPath" | "clipShape" | "wrapShape" | "imageCrop"
+                "offsetPath" | "clipShape" | "wrapShape" | "imageCrop" | "boxShape"
             ) =>
         {
             Ok(RValue::Transforms(value.clone()))

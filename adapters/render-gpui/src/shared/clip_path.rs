@@ -80,7 +80,7 @@ pub(super) fn warped(values: &Values, env: &RenderEnv) -> Option<&'static str> {
 }
 
 /// An empty box of a size, for questions that do not depend on a layout.
-fn nominal((width, height): (f64, f64)) -> Option<BoxNode> {
+pub(super) fn nominal((width, height): (f64, f64)) -> Option<BoxNode> {
     serde_json::from_value(serde_json::json!({
         "id": "", "kind": "element", "x": 0, "y": 0, "width": width, "height": height,
     }))
@@ -117,7 +117,11 @@ fn convex(contours: &[Vec<Point>]) -> bool {
 /// The box a shape is measured in, and the corner radii that box has. An element with a CSS
 /// box has no SVG boxes: `fill-box` is its content box, `stroke-box` and `view-box` its
 /// border box (CSS Masking 1 §typedef-geometry-box).
-fn reference(kind: Reference, node: &BoxNode, values: &Values) -> (Rect, EllipticalRadii) {
+pub(super) fn reference(
+    kind: Reference,
+    node: &BoxNode,
+    values: &Values,
+) -> (Rect, EllipticalRadii) {
     let rect = frame(node);
     let radii = elliptical_radii(values, rect);
     match kind {
@@ -181,8 +185,23 @@ pub(super) fn area(
     env: &RenderEnv,
     scale: f32,
 ) -> Option<Area> {
+    if let ClipShape::Box(shape) = &clip.shape {
+        let (rect, radii) = reference(shape.shaped_box, node, values);
+        return Some(Area::Rounded(rect, radii));
+    }
     let kind = clip.reference_box.unwrap_or(Reference::BorderBox);
     let (rect, _) = reference(kind, node, values);
+    area_in(clip, rect, values, env, scale)
+}
+
+/// The area one clip shows against the reference rectangle `rect`.
+pub(super) fn area_in(
+    clip: &sm::ClipShapeClip,
+    rect: Rect,
+    values: &Values,
+    env: &RenderEnv,
+    scale: f32,
+) -> Option<Area> {
     let (left, top) = (
         f64::from(f32::from(rect.origin.x)),
         f64::from(f32::from(rect.origin.y)),
@@ -368,11 +387,8 @@ pub(super) fn area(
                 .collect(),
             even_odd: shape.path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
         },
-        ClipShape::Box(shape) => {
-            let (rect, radii) = reference(shape.shaped_box, node, values);
-            Area::Rounded(rect, radii)
-        }
-        ClipShape::Ray(_) => return None,
+        // A bare box has no shape of its own; `area` takes it from the box.
+        ClipShape::Box(_) | ClipShape::Ray(_) => return None,
     })
 }
 

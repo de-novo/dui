@@ -12,7 +12,7 @@ fn length(raw: &str) -> Option<m::Length> {
         .or_else(|| crate::evaluation::calc_length(raw, &std::collections::BTreeMap::new()))
 }
 
-fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
+pub(crate) fn geometry_box(raw: &str) -> Option<m::ClipShapeReferenceBox> {
     Some(match raw {
         "margin-box" => m::ClipShapeReferenceBox::MarginBox,
         "border-box" => m::ClipShapeReferenceBox::BorderBox,

@@ -1101,6 +1101,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::ImageCrop => "imageCrop",
             sm::StyleProperty::ImageSlice => "imageSlice",
             sm::StyleProperty::ForegroundLayers => "foregroundLayers",
+            sm::StyleProperty::BoxShape => "boxShape",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1209,6 +1210,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         // The cut image fills the content box it already has.
         | sm::StyleProperty::ImageSlice
         | sm::StyleProperty::ForegroundLayers
+        // CSS Borders 4: the shape changes what is painted, not the box.
+        | sm::StyleProperty::BoxShape
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint

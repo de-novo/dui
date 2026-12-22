@@ -37,6 +37,7 @@ use paint_units::ElementUnits;
 mod border_image;
 mod box_extras;
 mod box_shadow;
+mod box_shape;
 #[cfg(test)]
 mod box_tests;
 mod clip_path;
@@ -1813,6 +1814,7 @@ pub(super) fn support(
             .or_else(|| image_content::support(values, property))
             .or_else(|| image_slice::support(values, property))
             .or_else(|| foreground::support(values, property, env))
+            .or_else(|| box_shape::support(values, property, env))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| font_values::support(values, property)),
     }
@@ -4235,6 +4237,7 @@ impl<'a> SharedPainter<'a> {
         if !box_shadow::casts(values)
             && !values.contains_key("filter")
             && !values.contains_key("borderImage")
+            && !values.contains_key("boxShape")
             && !rect.intersects(&crate::transform::local_mask(window))
         {
             return;
@@ -4244,6 +4247,9 @@ impl<'a> SharedPainter<'a> {
         }
         if !node.block_fragments.is_empty() && self.native(node, values).is_none() {
             self.paint_block_box(node, values, opacity, window);
+            return;
+        }
+        if box_shape::applies(values) && self.paint_box_shape(node, values, opacity, window) {
             return;
         }
         let radii = elliptical_radii(values, rect);

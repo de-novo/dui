@@ -5,6 +5,7 @@
 
 pub mod animation;
 pub mod border_image;
+pub mod box_shape;
 pub mod candidate;
 pub mod cascade;
 pub mod clip;

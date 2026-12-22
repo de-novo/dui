@@ -4639,6 +4639,7 @@ impl FeatureScan {
                     | P::ImageCrop
                     | P::ImageSlice
                     | P::ForegroundLayers
+                    | P::BoxShape
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -5524,6 +5525,27 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        // CSS Borders 4 §border-shape: one or two basic shapes, each with an optional box.
+        P::BoxShape => {
+            return match value {
+                StyleValue::ClipShape { clips } => {
+                    (1..=2).contains(&clips.len())
+                        && clips.iter().all(|clip| match clip.shape {
+                            super::ClipShape::Inset(_)
+                            | super::ClipShape::Xywh(_)
+                            | super::ClipShape::Rect(_)
+                            | super::ClipShape::Circle(_)
+                            | super::ClipShape::Ellipse(_)
+                            | super::ClipShape::Polygon(_)
+                            | super::ClipShape::Path(_) => true,
+                            super::ClipShape::Box(_) | super::ClipShape::Ray(_) => false,
+                        })
+                }
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
         P::ForegroundLayers => {
             return match value {
                 StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
@@ -6257,6 +6279,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::ImageCrop
         | P::ImageSlice
         | P::ForegroundLayers
+        | P::BoxShape
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures

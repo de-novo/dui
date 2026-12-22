@@ -2501,6 +2501,104 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ["later", { foregroundLayers: veil({ paint: half }) }, true],
   ] as const)
     picture("foregroundLayers", name, covered(style, later));
+  // Free outlines that the border, background and shadow follow (CSS Borders 4
+  // border-shape). The box keeps its layout; its text is not clipped.
+  const pc = (value: number) => length(value, "percent");
+  const corners = (radius: number) => {
+    const corner = { x: length(radius), y: length(radius) };
+    return { topLeft: corner, topRight: corner, bottomRight: corner, bottomLeft: corner };
+  };
+  const outline = (...clips: Json[]): Json => ({ kind: "clipShape", clips });
+  const shaped = (style: Style) => [
+    div(
+      {
+        marginTop: "24px",
+        marginStart: "24px",
+        width: "80px",
+        height: "40px",
+        background: "#ffe0a0",
+        borderWidth: "6px",
+        borderStyle: "solid",
+        borderColor: "#0000c0",
+        ...style,
+      },
+      [],
+    ),
+  ];
+  for (const [name, style] of [
+    ["none", { boxShape: "none" }],
+    ["circle", { boxShape: outline({ shape: { circle: { radius: pc(50) } } }) }],
+    [
+      "two-insets",
+      {
+        boxShape: outline(
+          {
+            shape: {
+              inset: { top: zero, right: zero, bottom: zero, left: zero, round: corners(20) },
+            },
+          },
+          {
+            shape: {
+              inset: {
+                top: length(10),
+                right: length(10),
+                bottom: length(10),
+                left: length(10),
+                round: corners(10),
+              },
+            },
+          },
+        ),
+      },
+    ],
+    [
+      "polygon",
+      {
+        boxShape: outline({
+          shape: {
+            polygon: {
+              points: [
+                { x: zero, y: zero },
+                { x: pc(100), y: pc(50) },
+                { x: zero, y: pc(100) },
+              ],
+            },
+          },
+        }),
+      },
+    ],
+    [
+      "content-box",
+      {
+        boxShape: outline(
+          {
+            shape: {
+              inset: { top: length(-4), right: length(-4), bottom: length(-4), left: length(-4) },
+            },
+            referenceBox: "contentBox",
+          },
+          {
+            shape: { inset: { top: zero, right: zero, bottom: zero, left: zero } },
+            referenceBox: "contentBox",
+          },
+        ),
+        paddingTop: "5px",
+        paddingBottom: "5px",
+        paddingStart: "5px",
+        paddingEnd: "5px",
+      },
+    ],
+    [
+      "shadow",
+      {
+        boxShape: outline({
+          shape: { ellipse: { radiusX: pc(50), radiusY: pc(50) } },
+        }),
+        boxShadow: "3px 3px 0px 2px #ff0000",
+      },
+    ],
+  ] as const)
+    picture("boxShape", name, shaped(style));
   // A 12x12 image cut 3 pixels in: red corners, green-then-blue edges and a yellow-then-
   // magenta middle, so stretching and tiling show which part goes where.
   const nine = png(12, 12, (x, y) => {

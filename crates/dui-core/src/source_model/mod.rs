@@ -3287,6 +3287,14 @@ pub enum StyleProperty {
     /// at the layer of a positioned box without a z-index, so a later positioned box or one
     /// with a positive z-index lies over them.
     ForegroundLayers,
+    /// CSS Borders 4 border-shape: the free outline that a box's border, background and
+    /// shadow follow instead of its rectangle. `none`, or a clip shape list of one or two
+    /// basic shapes. One shape is a path whose border is a stroke of the border width centred
+    /// on it, against the box inset by half its border widths by default; the background
+    /// fills the path. Two shapes are the outer and inner edges of the border, against the
+    /// border box and the padding box by default; the background fills the inner one. Layout
+    /// and the content are not affected.
+    BoxShape,
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
@@ -5024,6 +5032,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::ImageCrop),
             ReaderFeature::StyleProperty(StyleProperty::ImageSlice),
             ReaderFeature::StyleProperty(StyleProperty::ForegroundLayers),
+            ReaderFeature::StyleProperty(StyleProperty::BoxShape),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

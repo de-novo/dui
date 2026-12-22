@@ -2219,6 +2219,34 @@ function applyImageCrop(
   if (css !== undefined) style.setProperty("object-view-box", css);
 }
 
+/** `boxShape` as CSS Borders 4 `border-shape`: one or two shapes, each with its box. */
+function applyBoxShape(
+  style: CSSStyleDeclaration,
+  value: Json,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind === "keyword") {
+    style.setProperty("border-shape", String(value.value));
+    return;
+  }
+  if (value?.kind !== "clipShape") return;
+  const parts = (value.clips ?? []).map((clip: Json) => {
+    const shape = clipShapeCss(clip.shape ?? {}, input);
+    const box = clip.referenceBox ? clipBoxCss(String(clip.referenceBox)) : "";
+    return shape === undefined ? undefined : `${shape}${box ? ` ${box}` : ""}`;
+  });
+  if (parts.length === 0 || parts.some((part: string | undefined) => part === undefined)) {
+    unresolved.push({
+      property: "boxShape",
+      text: "box shape",
+      reason: "the shape cannot be written as a CSS border-shape value",
+    });
+    return;
+  }
+  style.setProperty("border-shape", parts.join(" "));
+}
+
 /** One clip shape with its reference box in CSS, or `undefined` with the reason recorded. */
 function shapeCss(
   value: Json,
@@ -3467,6 +3495,7 @@ function applyResolvedStyle(
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);
+  if (values.boxShape) applyBoxShape(style, values.boxShape, input, unresolved);
   applyImageSlice(element, values, input, unresolved);
   // The containing block of the `foregroundLayers` overlay, when the box has one.
   if (

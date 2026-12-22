@@ -1638,6 +1638,7 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
             "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
             "shape-outside" => (vec![P::WrapShape], crate::wrap_shape::value(raw)),
             "object-view-box" => (vec![P::ImageCrop], crate::image_crop::value(raw)),
+            "border-shape" => (vec![P::BoxShape], crate::box_shape::value(raw)),
             "fill" => (vec![P::FillPaint], Some(crate::paint::paint_value(raw))),
             "stroke" => (vec![P::StrokePaint], Some(crate::paint::paint_value(raw))),
             "fill-opacity" => (
