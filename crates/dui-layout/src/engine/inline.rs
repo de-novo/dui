@@ -15,6 +15,7 @@ pub(super) mod items;
 pub(super) mod line_align;
 pub(super) mod line_box;
 pub(super) mod lines;
+pub(super) mod placed_content;
 pub(super) mod text_fragments;
 mod tokenize;
 pub(super) mod tokens;

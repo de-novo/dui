@@ -207,6 +207,43 @@ pub struct BoxNode {
     pub transform: Option<crate::transform::BoxTransform>,
 }
 
+impl BoxNode {
+    /// A box of this size at this place, with nothing else known about it.
+    pub(crate) fn at((x, y): (f64, f64), (width, height): (f64, f64)) -> Self {
+        Self {
+            id: String::new(),
+            kind: String::new(),
+            tag: None,
+            x,
+            y,
+            width,
+            height,
+            border: EdgeSizes::default(),
+            padding: EdgeSizes::default(),
+            scrollbar: EdgeSizes::default(),
+            unresolved: Vec::new(),
+            text_lines: Vec::new(),
+            block_ellipsis: None,
+            inline_ellipses: Vec::new(),
+            inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
+            image_view_box: None,
+            block_fragments: Vec::new(),
+            contains_positioned: PositionedContainer::default(),
+            scroll_offset: None,
+            scroll_shift: None,
+            placement_hidden: false,
+            popover_arrow: None,
+            pixel_snapped: false,
+            scroll_indicators: None,
+            gaps: Vec::new(),
+            children: Vec::new(),
+            transform: None,
+        }
+    }
+}
+
 /// The position of an overflow ellipsis, in the same coordinates as text fragments.
 /// `available` is the inline space left between the anchor and the applicable line-box
 /// end edge. Layout has already measured and placed the ellipsis and cut the line for it

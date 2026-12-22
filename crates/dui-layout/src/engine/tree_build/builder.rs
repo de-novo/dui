@@ -3,10 +3,16 @@
 use super::{item_context::ItemContext, record::Record, table_role::TableRole};
 use crate::{
     engine::{
-        constraint_layout, container_units::axis::ScrollbarGutterRisk, containment,
-        fitting_alternative, intrinsic_limits, leaf_context::LeafContext, margin_trim, orthogonal,
-        output::LayoutFacts, safe_area, slot_placement, static_position, table, units,
-        writing_mode::WritingModeOrientation,
+        constraint_layout,
+        container_units::axis::ScrollbarGutterRisk,
+        containment,
+        document_scope::DocumentScope,
+        fitting_alternative, intrinsic_limits,
+        leaf_context::LeafContext,
+        margin_trim, orthogonal,
+        output::LayoutFacts,
+        safe_area, slot_placement, static_position, table, units, vertical_reach,
+        writing_mode::{WritingModeOrientation, collect_writing_mode_evidence},
     },
     measure::TextMeasurer,
     style::{LayoutEnvironment, QueryContainers, RootFontUnits},
@@ -76,4 +82,80 @@ pub(in crate::engine) struct Builder<'a> {
     /// Absolutely positioned boxes met after inline content, by model id: what their static
     /// position needs once the lines are laid out.
     pub(in crate::engine) inline_static: BTreeMap<String, static_position::Hypothetical>,
+}
+
+/// Where the document has vertical text, and which boxes it reaches.
+pub(in crate::engine) struct WritingModes {
+    evidence: BTreeMap<String, WritingModeOrientation>,
+    orthogonal: orthogonal::Orthogonal,
+    reach: BTreeMap<String, &'static str>,
+}
+
+impl WritingModes {
+    pub(in crate::engine) fn of(root: &sm::Node) -> Self {
+        let orthogonal = orthogonal::Orthogonal::of(root);
+        let mut evidence = BTreeMap::new();
+        collect_writing_mode_evidence(root, None, &mut evidence);
+        evidence.retain(|id, _| !orthogonal.covers(id));
+        let reach = vertical_reach::reasons(root, &evidence);
+        Self {
+            evidence,
+            orthogonal,
+            reach,
+        }
+    }
+}
+
+impl<'a> Builder<'a> {
+    pub(in crate::engine) fn new(
+        scope: &DocumentScope,
+        containers: &'a units::Containers,
+        writing_modes: WritingModes,
+        scrollbar_environment: Option<sm::ScrollbarEnvironment>,
+        measurer: &'a mut dyn TextMeasurer,
+    ) -> Self {
+        let mut builder = Self {
+            env: scope.env,
+            tree: TaffyTree::new(),
+            records: Vec::new(),
+            measurer,
+            tables: Vec::new(),
+            table_parts: BTreeMap::new(),
+            table_grids: Vec::new(),
+            table_roles: BTreeMap::new(),
+            table_caption_bottom: BTreeSet::new(),
+            child_item_context: ItemContext::Flow,
+            root_id: None,
+            root_line_height: scope.root.and_then(|(line_height, _)| line_height),
+            root_font_units: scope.root.map(|(_, font)| font).unwrap_or_default(),
+            root_element_seen: scope.root.is_some(),
+            outer_containers: scope.inherited.font_state.containers_below,
+            containers,
+            inline_facts: LayoutFacts::new(),
+            boundaries: Vec::new(),
+            contained: BTreeSet::new(),
+            layout_contained: BTreeSet::new(),
+            margin_trims: Vec::new(),
+            safe_area_ignores: BTreeMap::new(),
+            edge_constraints: BTreeMap::new(),
+            popover_arrows: BTreeMap::new(),
+            max_items_per_line: BTreeMap::new(),
+            fitting_alternatives: BTreeMap::new(),
+            optical_frames_kept: BTreeSet::new(),
+            pixel_snapped: BTreeSet::new(),
+            slots: BTreeMap::new(),
+            size_contained: BTreeMap::new(),
+            size_boundaries: Vec::new(),
+            capped_column_items: BTreeSet::new(),
+            intrinsic_limits: Vec::new(),
+            writing_mode_evidence: writing_modes.evidence,
+            orthogonal: writing_modes.orthogonal,
+            writing_mode_reach: writing_modes.reach,
+            scrollbar_gutter_risks: BTreeMap::new(),
+            scrollbar_environment,
+            inline_static: BTreeMap::new(),
+        };
+        builder.tree.disable_rounding();
+        builder
+    }
 }

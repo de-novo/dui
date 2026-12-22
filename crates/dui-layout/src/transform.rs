@@ -906,11 +906,7 @@ fn visit(
     let shares_depth = parent.style.is_some_and(|style| !style.flattens_children());
     let mut problems = Vec::new();
     let perspective = match parent.style.map(|style| {
-        style.child_perspective(&BoxNode {
-            width: parent.width,
-            height: parent.height,
-            ..empty_box()
-        })
+        style.child_perspective(&BoxNode::at((0.0, 0.0), (parent.width, parent.height)))
     }) {
         Some(Ok(matrix)) => matrix,
         Some(Err(problem)) => {
@@ -1026,40 +1022,6 @@ fn visit(
     walk.ancestors.pop();
     if let Some((scene, index)) = plane_slot {
         walk.scenes[scene].1.planes[index].extent = plane_extent(node);
-    }
-}
-
-fn empty_box() -> BoxNode {
-    BoxNode {
-        gaps: Vec::new(),
-        collapsed_borders: None,
-        decoration_area: None,
-        image_view_box: None,
-        block_fragments: Vec::new(),
-        contains_positioned: Default::default(),
-        scroll_offset: None,
-        scroll_shift: None,
-        placement_hidden: false,
-        popover_arrow: None,
-        pixel_snapped: false,
-        scroll_indicators: None,
-        id: String::new(),
-        kind: String::new(),
-        tag: None,
-        x: 0.0,
-        y: 0.0,
-        width: 0.0,
-        height: 0.0,
-        border: Default::default(),
-        padding: Default::default(),
-        scrollbar: Default::default(),
-        unresolved: Vec::new(),
-        text_lines: Vec::new(),
-        block_ellipsis: None,
-        inline_ellipses: Vec::new(),
-        inline_fragments: Vec::new(),
-        children: Vec::new(),
-        transform: None,
     }
 }
 

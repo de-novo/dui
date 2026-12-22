@@ -2,10 +2,9 @@
 
 use super::{
     list_marker::PreparedListMarker,
-    output::{BoxNode, EdgeSizes, TextLineFragment},
+    output::{BoxNode, TextLineFragment},
     reasons::push_unresolved_once,
 };
-use crate::containing_block::PositionedContainer;
 
 struct ListMarkerFragment {
     fragment: TextLineFragment,
@@ -142,33 +141,8 @@ pub(super) fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMar
         BoxNode {
             id: format!("{}::marker", out.id),
             kind: "list-marker".to_owned(),
-            tag: None,
-            x: box_x,
-            y: box_y,
-            width,
-            height,
-            border: EdgeSizes::default(),
-            padding: EdgeSizes::default(),
-            scrollbar: EdgeSizes::default(),
-            unresolved: Vec::new(),
             text_lines,
-            block_ellipsis: None,
-            inline_ellipses: Vec::new(),
-            inline_fragments: Vec::new(),
-            collapsed_borders: None,
-            decoration_area: None,
-            image_view_box: None,
-            block_fragments: Vec::new(),
-            contains_positioned: PositionedContainer::default(),
-            scroll_offset: None,
-            scroll_shift: None,
-            popover_arrow: None,
-            pixel_snapped: false,
-            scroll_indicators: None,
-            placement_hidden: false,
-            gaps: Vec::new(),
-            children: Vec::new(),
-            transform: None,
+            ..BoxNode::at((box_x, box_y), (width, height))
         },
     );
 }
