@@ -7636,6 +7636,14 @@ struct ProbeContext {
 }
 
 impl ProbeContext {
+    fn executed_files(&self) -> build_evidence::ExecutedFiles<'_> {
+        build_evidence::ExecutedFiles {
+            artifact_root: &self.artifact_root,
+            html: &self.html,
+            bootstrap_js: self.bootstrap_js.as_deref(),
+        }
+    }
+
     /// The URL the executed document must settle at: the request itself, or the declared
     /// redirect target in the request's routing form.
     fn proof_url(&self) -> String {
@@ -8009,7 +8017,7 @@ fn execute_probe_detailed(
             module_error,
         });
     }
-    if !context.build.record(context, reads) {
+    if !context.build.record(&context.executed_files(), reads) {
         return Err(ProbeFailure {
             reason: "execution-input-missing: runtime file identities conflict or are unavailable"
                 .into(),
