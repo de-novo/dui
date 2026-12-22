@@ -148,6 +148,10 @@ impl TextMeasurer for UprightAdvances<'_> {
         self.inner.first_available_font_metrics(style)
     }
 
+    fn glyph_ink(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
+        self.inner.glyph_ink(text, style)
+    }
+
     fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
         self.inner.font_metrics(style)
     }
