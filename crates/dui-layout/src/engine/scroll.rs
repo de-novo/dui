@@ -40,6 +40,22 @@ impl ScrollPosition {
 /// Why a scroll container keeps its unscrolled horizontal position.
 pub(super) const RTL_SCROLL_UNSUPPORTED: &str =
     "scroll: the initial horizontal offset of a right-to-left scroll container is not computed";
+/// Why a reversed flex container keeps its unscrolled position: its content overflows
+/// toward the start and needs negative offsets.
+pub(super) const REVERSED_SCROLL_UNSUPPORTED: &str =
+    "scroll: the initial offset of a reversed flex scroll container is not computed";
+/// Why the document keeps its unscrolled position.
+pub(super) const PAGE_SCROLL_UNSUPPORTED: &str =
+    "scroll: the initial scroll position of the viewport is not computed";
+/// Why a scroll padding does not take part.
+pub(super) const SCROLL_PADDING_UNKNOWN: &str =
+    "scroll: a scroll padding could not be resolved against the scrollport";
+/// Why an inline-level box takes no part in scrolling.
+pub(super) const INLINE_SCROLL_UNSUPPORTED: &str = "scroll: snapping, initial targets and \
+     sticky positioning of an inline-level box are not computed";
+/// Why a sticky box in a part laid out on its own stays where it is.
+pub(super) const NESTED_STICKY_UNSUPPORTED: &str =
+    "position: sticky inside an inline-level box without a scroll container is not computed";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Align {
@@ -60,17 +76,22 @@ impl Align {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-enum Inset {
-    Px(f64),
-    Fraction(f64),
+/// A scroll padding, resolved against the scrollport size of its axis.
+#[derive(Clone, Debug)]
+struct Inset {
+    value: Option<sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
 }
 
 impl Inset {
-    fn px(self, basis: f64) -> f64 {
-        match self {
-            Self::Px(px) => px,
-            Self::Fraction(fraction) => fraction * basis,
+    /// Negative results are used as zero (CSS Scroll Snap 1 §4.1).
+    fn px(&self, basis: f64) -> Option<f64> {
+        match &self.value {
+            None => Some(0.0),
+            Some(value) => {
+                value_length_px(value, self.env, self.font_size, basis).map(|px| px.max(0.0))
+            }
         }
     }
 }
@@ -91,6 +112,10 @@ pub(super) struct ScrollStyle {
     padding: [Inset; 4],
     margin: [f64; 4],
     rtl: bool,
+    /// Whether the overflow on some axis is not `visible`, `clip` included.
+    clips: bool,
+    /// Whether `scrollSnapType` names an axis, also on a box that is no container.
+    snap_type: bool,
 }
 
 impl ScrollStyle {
@@ -126,13 +151,10 @@ impl ScrollStyle {
             P::ScrollPaddingBottom,
             P::ScrollPaddingLeft,
         ]
-        .map(|property| match values.get(&property) {
-            Some(sm::StyleValue::Length {
-                value,
-                unit: sm::LengthUnit::Percent,
-            }) => Inset::Fraction(value / 100.0),
-            Some(value) => Inset::Px(value_length_px(value, env, font_size, 0.0).unwrap_or(0.0)),
-            None => Inset::Px(0.0),
+        .map(|property| Inset {
+            value: values.get(&property).cloned(),
+            env,
+            font_size,
         });
         let margin = [
             P::ScrollMarginTop,
@@ -148,7 +170,11 @@ impl ScrollStyle {
         });
         let aligned = block != "none" || inline != "none";
         let margined = margin.iter().any(|edge| *edge != 0.0);
-        if !container && !aligned && !target && !margined {
+        let clips = container
+            || keyword(values, P::OverflowX) == Some("clip")
+            || keyword(values, P::OverflowY) == Some("clip");
+        let snap_type = axis != "none";
+        if !clips && !aligned && !target && !margined && !snap_type {
             return None;
         }
         Some(Box::new(Self {
@@ -163,6 +189,8 @@ impl ScrollStyle {
             padding,
             margin,
             rtl: keyword(values, P::WritingDirection) == Some("rtl"),
+            clips,
+            snap_type,
         }))
     }
 }
@@ -171,9 +199,18 @@ impl ScrollStyle {
 struct Flat<'a> {
     node: &'a BoxNode,
     parent: Option<usize>,
+    /// Whether the box has a record of this layout. Boxes of parts laid out on their own,
+    /// such as the contents of an inline-block, keep what their own layout gave them.
+    recorded: bool,
     position: Option<&'a str>,
     contains: PositionedContainer,
+    top_layer: bool,
+    display: Option<&'a str>,
     scroll: Option<&'a ScrollStyle>,
+    /// Whether the box is a scroll container; see [`containers`].
+    container: bool,
+    /// A reversed flex direction, horizontal and vertical.
+    reversed: (bool, bool),
     margin: Rect<f64>,
     inset: Option<Rect<LengthPercentageAuto>>,
 }
@@ -216,18 +253,34 @@ fn flatten<'a>(
 ) {
     let record = records.get(node.id.as_str()).copied();
     let layout = record.and_then(|record| builder.tree.layout(record.taffy).ok());
+    let style = record.and_then(|record| builder.tree.style(record.taffy).ok());
     let position = record.and_then(|record| record.position.as_deref());
     let inset = (position == Some("sticky"))
-        .then(|| record.and_then(|record| builder.tree.style(record.taffy).ok()))
+        .then_some(style)
         .flatten()
         .map(|style| style.inset);
+    let reversed =
+        style
+            .filter(|style| style.display == Display::Flex)
+            .map_or((false, false), |style| {
+                (
+                    style.flex_direction == FlexDirection::RowReverse,
+                    style.flex_direction == FlexDirection::ColumnReverse,
+                )
+            });
+    let scroll = record.and_then(|record| record.scroll.as_deref());
     let index = out.len();
     out.push(Flat {
         node,
         parent,
+        recorded: record.is_some(),
         position,
         contains: node.contains_positioned,
-        scroll: record.and_then(|record| record.scroll.as_deref()),
+        top_layer: record.is_some_and(|record| record.top_layer),
+        display: record.and_then(|record| record.display.as_deref()),
+        scroll,
+        container: scroll.is_some_and(|scroll| scroll.container),
+        reversed,
         margin: layout.map_or(
             Rect {
                 left: 0.0,
@@ -250,8 +303,13 @@ fn flatten<'a>(
 }
 
 /// The box whose content the box moves with: its parent, or for an absolutely positioned
-/// or fixed box the box that contains it. `None` is the viewport.
+/// or fixed box the box that contains it. `None` is the viewport, which also holds a box in
+/// the top layer and every box whose containing block lies outside a top-layer box above it
+/// (CSS Position 4 §4).
 fn containing(flat: &[Flat<'_>], index: usize) -> Option<usize> {
+    if flat[index].top_layer {
+        return None;
+    }
     let wanted: fn(PositionedContainer) -> bool = match flat[index].position {
         Some("absolute") => |contains| contains.absolute,
         Some("fixed") => |contains| contains.fixed,
@@ -262,13 +320,35 @@ fn containing(flat: &[Flat<'_>], index: usize) -> Option<usize> {
         if wanted(flat[candidate].contains) {
             return Some(candidate);
         }
+        if flat[candidate].top_layer {
+            return None;
+        }
         current = flat[candidate].parent;
     }
     None
 }
 
+/// CSS Overflow 3 §3.3: the overflow of the root element applies to the viewport, and so
+/// does the body's when the root's is `visible`. Chrome 159 makes body a scroll container
+/// of its own only when html's overflow is not `visible` (`clip` too).
+fn containers(flat: &mut [Flat<'_>]) {
+    let Some(root) = flat.first() else {
+        return;
+    };
+    if root.parent.is_some() || root.node.tag.as_deref() != Some("html") {
+        return;
+    }
+    let root_clips = root.scroll.is_some_and(|scroll| scroll.clips);
+    flat[0].container = false;
+    for item in flat.iter_mut().skip(1) {
+        if item.parent == Some(0) && item.node.tag.as_deref() == Some("body") {
+            item.container = item.container && root_clips;
+        }
+    }
+}
+
 fn is_container(flat: &Flat<'_>) -> bool {
-    flat.scroll.is_some_and(|scroll| scroll.container)
+    flat.container
 }
 
 /// The nearest scroll container whose content the box is part of.
@@ -373,12 +453,15 @@ fn initial_offset(
         extent.bottom = extent.bottom.max(area.bottom);
     }
     let size = (port.right - port.left, port.bottom - port.top);
-    let padding = [
-        scroll.padding[0].px(size.1),
-        scroll.padding[1].px(size.0),
-        scroll.padding[2].px(size.1),
-        scroll.padding[3].px(size.0),
-    ];
+    let padding = [size.1, size.0, size.1, size.0]
+        .iter()
+        .zip(&scroll.padding)
+        .map(|(basis, inset)| inset.px(*basis))
+        .collect::<Option<Vec<f64>>>()
+        .unwrap_or_else(|| {
+            unresolved.push(SCROLL_PADDING_UNKNOWN.to_owned());
+            vec![0.0; 4]
+        });
     let snapport = Area {
         left: port.left + padding[3],
         top: port.top + padding[0],
@@ -391,9 +474,27 @@ fn initial_offset(
         .find(|index| flat[*index].scroll.is_some_and(|scroll| scroll.target));
     let mut offset = ScrollPosition::default();
     for axis in [Axis { vertical: false }, Axis { vertical: true }] {
+        let moved = target.is_some()
+            || axis.snap(scroll).is_some()
+            || !matches!(axis.start(scroll), Align::None | Align::Start);
         if !axis.vertical && scroll.rtl {
             if target.is_some() || scroll.snap_x.is_some() {
                 unresolved.push(RTL_SCROLL_UNSUPPORTED.to_owned());
+            }
+            continue;
+        }
+        let reversed = if axis.vertical {
+            flat[at].reversed.1
+        } else {
+            flat[at].reversed.0
+        };
+        if reversed {
+            if moved
+                && !unresolved
+                    .iter()
+                    .any(|known| known == REVERSED_SCROLL_UNSUPPORTED)
+            {
+                unresolved.push(REVERSED_SCROLL_UNSUPPORTED.to_owned());
             }
             continue;
         }
@@ -425,7 +526,14 @@ fn initial_offset(
                     continue;
                 }
                 let (start, end) = axis.span(snap_area(&flat[index], true));
-                let candidate = aligned(align, start, end, port_start, port_end).clamp(0.0, limit);
+                // CSS Scroll Snap 1 §6.2: an area larger than the snapport snaps at every
+                // offset where it covers the snapport.
+                let candidate = if end - start >= port_end - port_start {
+                    value.clamp(start - port_start, end - port_end)
+                } else {
+                    aligned(align, start, end, port_start, port_end)
+                }
+                .clamp(0.0, limit);
                 if nearest.is_none_or(|best| (candidate - value).abs() < (best - value).abs()) {
                     nearest = Some(candidate);
                 }
@@ -478,11 +586,13 @@ fn inset_px(value: LengthPercentageAuto, basis: f64) -> Option<f64> {
     }
 }
 
-/// Give scroll containers their initial offset and every moved box its shift.
+/// Give scroll containers their initial offset and every moved box its shift. `nested` is a
+/// layout of only a part of the document, such as the contents of an inline-block.
 pub(super) fn apply(
     builder: &Builder<'_>,
     root: &mut BoxNode,
     viewport: Size2,
+    nested: bool,
 ) -> Result<(), LayoutError> {
     let records: BTreeMap<&str, &Record> = builder
         .records
@@ -496,6 +606,7 @@ pub(super) fn apply(
     if !sticky && !flat.iter().any(|item| item.scroll.is_some()) {
         return Ok(());
     }
+    containers(&mut flat);
     let cb: Vec<Option<usize>> = (0..flat.len())
         .map(|index| containing(&flat, index))
         .collect();
@@ -512,6 +623,19 @@ pub(super) fn apply(
             }
         }
     }
+    // The viewport scrolls the document; its offset is not computed.
+    for index in 0..flat.len() {
+        let page = scroller(&flat, &cb, index).is_none()
+            && flat[index].scroll.is_some_and(|scroll| {
+                scroll.target || (index == 0 && scroll.snap_type && !is_container(&flat[0]))
+            });
+        if page && !nested {
+            reasons
+                .entry(index)
+                .or_default()
+                .push(PAGE_SCROLL_UNSUPPORTED.to_owned());
+        }
+    }
     let mut sticks = vec![ScrollPosition::default(); flat.len()];
     for index in 0..flat.len() {
         let Some(inset) = flat[index].inset else {
@@ -521,14 +645,24 @@ pub(super) fn apply(
             continue;
         };
         let holder = scroller(&flat, &cb, index);
+        if holder.is_none() && nested {
+            reasons
+                .entry(index)
+                .or_default()
+                .push(NESTED_STICKY_UNSUPPORTED.to_owned());
+            continue;
+        }
+        // CSS Position 3 §3.4: the sticky view rectangle is the scrollport less the
+        // scroll container's padding (Chrome 159; its scroll padding does not count).
         let view = match holder {
             Some(at) => {
-                let port = Area::scrollport(flat[at].node);
+                let node = flat[at].node;
+                let port = Area::scrollport(node);
                 Area {
-                    left: port.left + offsets[at].x,
-                    top: port.top + offsets[at].y,
-                    right: port.right + offsets[at].x,
-                    bottom: port.bottom + offsets[at].y,
+                    left: port.left + node.padding.left + offsets[at].x,
+                    top: port.top + node.padding.top + offsets[at].y,
+                    right: port.right - node.padding.right + offsets[at].x,
+                    bottom: port.bottom - node.padding.bottom + offsets[at].y,
                 }
             }
             None => Area {
@@ -538,9 +672,41 @@ pub(super) fn apply(
                 bottom: viewport.height,
             },
         };
-        let parent_node = flat[parent].node;
-        let mut limit = if holder == Some(parent) {
-            let extent = extents[parent];
+        // Sticky boxes between this one and its scroll container have already moved.
+        let mut moved = ScrollPosition::default();
+        let mut current = cb[index];
+        while let Some(at) = current
+            && Some(at) != holder
+        {
+            moved.x += sticks[at].x;
+            moved.y += sticks[at].y;
+            current = cb[at];
+        }
+        // A table part sticks inside its table (CSS Position 3 §3.4, Chrome 159).
+        let table_part = matches!(
+            flat[index].display,
+            Some(
+                "table-cell"
+                    | "table-row"
+                    | "table-row-group"
+                    | "table-header-group"
+                    | "table-footer-group"
+            )
+        );
+        let mut limiter = parent;
+        if table_part {
+            let mut current = Some(parent);
+            while let Some(at) = current {
+                if matches!(flat[at].display, Some("table" | "inline-table")) {
+                    limiter = at;
+                    break;
+                }
+                current = flat[at].parent;
+            }
+        }
+        let parent_node = flat[limiter].node;
+        let mut limit = if holder == Some(limiter) {
+            let extent = extents[limiter];
             Area {
                 left: Area::scrollport(parent_node).left + parent_node.padding.left,
                 top: Area::scrollport(parent_node).top + parent_node.padding.top,
@@ -559,13 +725,21 @@ pub(super) fn apply(
                     - parent_node.padding.bottom,
             }
         };
-        // The margin box stays inside the containing block.
-        let margin = flat[index].margin;
-        limit.left += margin.left;
-        limit.top += margin.top;
-        limit.right -= margin.right;
-        limit.bottom -= margin.bottom;
-        let own = Area::of(flat[index].node);
+        // The margin box stays inside the containing block; a table cell has no margin.
+        if !table_part {
+            let margin = flat[index].margin;
+            limit.left += margin.left;
+            limit.top += margin.top;
+            limit.right -= margin.right;
+            limit.bottom -= margin.bottom;
+        }
+        let mut own = Area::of(flat[index].node);
+        for area in [&mut own, &mut limit] {
+            area.left += moved.x;
+            area.right += moved.x;
+            area.top += moved.y;
+            area.bottom += moved.y;
+        }
         let width = view.right - view.left;
         let height = view.bottom - view.top;
         sticks[index] = ScrollPosition {
@@ -599,27 +773,56 @@ pub(super) fn apply(
             y: base.y + sticks[index].y,
         };
     }
+    let recorded: Vec<bool> = flat.iter().map(|item| item.recorded).collect();
     let mut next = 0;
-    write(root, &mut next, &offsets, &shifts, &mut reasons);
+    write(
+        root,
+        &mut next,
+        &Moves {
+            offsets: &offsets,
+            shifts: &shifts,
+            recorded: &recorded,
+        },
+        &mut reasons,
+    );
     Ok(())
 }
 
+struct Moves<'a> {
+    offsets: &'a [ScrollPosition],
+    shifts: &'a [ScrollPosition],
+    recorded: &'a [bool],
+}
+
+/// A box without a record of this layout keeps its own layout's offset and adds this
+/// layout's shift to its own.
 fn write(
     node: &mut BoxNode,
     next: &mut usize,
-    offsets: &[ScrollPosition],
-    shifts: &[ScrollPosition],
+    moves: &Moves<'_>,
     reasons: &mut BTreeMap<usize, Vec<String>>,
 ) {
     let index = *next;
     *next += 1;
-    node.scroll_offset = offsets[index].nonzero();
-    node.scroll_shift = shifts[index].nonzero();
+    let shift = moves.shifts[index];
+    if moves.recorded[index] {
+        node.scroll_offset = moves.offsets[index].nonzero();
+        node.scroll_shift = shift.nonzero();
+    } else {
+        let own = node.scroll_shift.unwrap_or_default();
+        node.scroll_shift = ScrollPosition {
+            x: own.x + shift.x,
+            y: own.y + shift.y,
+        }
+        .nonzero();
+    }
     if let Some(found) = reasons.remove(&index) {
-        node.unresolved.extend(found);
+        for reason in found {
+            push_unresolved_once(&mut node.unresolved, &reason);
+        }
     }
     for child in &mut node.children {
-        write(child, next, offsets, shifts, reasons);
+        write(child, next, moves, reasons);
     }
 }
 
@@ -640,6 +843,7 @@ fn project(node: &mut BoxNode) {
         for line in &mut node.text_lines {
             line.x -= offset.x;
             line.y -= offset.y;
+            line.baseline -= offset.y;
             if let Some(marker) = &mut line.marker_symbol {
                 marker.x -= offset.x;
                 marker.y -= offset.y;
@@ -652,6 +856,7 @@ fn project(node: &mut BoxNode) {
         {
             ellipsis.x -= offset.x;
             ellipsis.y -= offset.y;
+            ellipsis.baseline -= offset.y;
         }
     }
     for child in &mut node.children {

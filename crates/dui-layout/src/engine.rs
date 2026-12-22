@@ -7570,6 +7570,18 @@ fn inline_content_for_parts(
                         {
                             push_unresolved_once(&mut unresolved, INLINE_FILTER_HOLDS_POSITIONED);
                         }
+                        let scrolls = keyword(&style.values, sm::StyleProperty::Position)
+                            == Some("sticky")
+                            || keyword(&style.values, sm::StyleProperty::ScrollSnapAlign)
+                                .is_some_and(|align| align.split(' ').any(|word| word != "none"))
+                            || keyword(&style.values, sm::StyleProperty::InitialScrollTarget)
+                                == Some("nearest");
+                        if scrolls {
+                            push_unresolved_once(
+                                &mut unresolved,
+                                scroll::INLINE_SCROLL_UNSUPPORTED,
+                            );
+                        }
                         items.push(InlineItem {
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
@@ -11902,6 +11914,7 @@ fn absolute_box(
                         let placed = translate_box_node(root, x - root.x, y - root.y);
                         item_box.text_lines = placed.text_lines;
                         item_box.children = placed.children;
+                        item_box.scroll_offset = root.scroll_offset;
                     }
                     if !item.atomic {
                         item_box.inline_fragments = rects[index]
@@ -17434,6 +17447,7 @@ fn layout_impl(
             width: input.width,
             height: input.height,
         },
+        nested,
     )?;
     Ok(Layout {
         tree: BoxTree {

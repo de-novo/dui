@@ -556,6 +556,373 @@ fn the_still_frame_moves_content_and_keeps_sticky_boxes_in_view() {
     );
 }
 
+fn padding(all: f64) -> Styles {
+    vec![
+        (P::PaddingTop, px(all)),
+        (P::PaddingBottom, px(all)),
+        (P::PaddingStart, px(all)),
+        (P::PaddingEnd, px(all)),
+    ]
+}
+
+/// The top of `id` in the still frame, from the border-box top of `container`.
+fn frame_top(tree: &BoxTree, container: &str, id: &str) -> f64 {
+    let frame = scrolled(&tree.root);
+    box_by_id_in(&frame, id).y - box_by_id_in(&frame, container).y
+}
+
+#[test]
+fn sticky_boxes_stay_inside_the_padding_of_their_scroll_container() {
+    // Chrome 159, the scroller with `padding: 16px; height: 68px`: a `bottom: 0` footer
+    // after two 60px blocks is at 66, a `top: 0` header at offset 156 is at 18.
+    let mut style = padding(16.0);
+    style.push((P::Height, px(68.0)));
+    let footer = block(
+        "p1f",
+        20.0,
+        vec![(P::Position, keyword("sticky")), (P::Bottom, px(0.0))],
+    );
+    let content = element(
+        "p1c",
+        "div",
+        children(vec![
+            block("i1", 60.0, vec![]),
+            block("i2", 60.0, vec![]),
+            footer,
+        ]),
+    );
+    let tree = layout_test_tree(scroller("p1", style.clone(), vec![content]));
+    assert_eq!(frame_top(&tree, "p1", "p1f"), 66.0);
+    let mut items = vec![block(
+        "p2h",
+        20.0,
+        vec![(P::Position, keyword("sticky")), (P::Top, px(0.0))],
+    )];
+    items.extend(five(vec![]));
+    let tree = layout_test_tree(scroller("p2", style, items));
+    assert_eq!(offset_y(&tree, "p2"), 156.0);
+    assert_eq!(frame_top(&tree, "p2", "p2h"), 18.0);
+}
+
+#[test]
+fn a_sticky_box_inside_a_sticky_box_moves_once() {
+    // Chrome 159: at offset 180 the outer `top: 0` box and the inner one are both at 2.
+    let inner = block(
+        "n1i",
+        20.0,
+        vec![(P::Position, keyword("sticky")), (P::Top, px(0.0))],
+    );
+    let mut outer = block(
+        "n1o",
+        60.0,
+        vec![(P::Position, keyword("sticky")), (P::Top, px(0.0))],
+    );
+    outer.children = children(vec![inner]);
+    let mut items = vec![outer];
+    items.extend(five(vec![]));
+    let tree = layout_test_tree(scroller("n1", vec![], items));
+    assert_eq!(offset_y(&tree, "n1"), 180.0);
+    assert_eq!(frame_top(&tree, "n1", "n1o"), 2.0);
+    assert_eq!(frame_top(&tree, "n1", "n1i"), 2.0);
+}
+
+#[test]
+fn a_sticky_table_cell_moves_inside_its_table() {
+    // Chrome 159: the `bottom: 0` cell of the fourth row of a table with three 60px rows
+    // sits at 82, against the bottom of the scrollport, without scrolling.
+    let row = |id: &str, cell: sm::Element| element(id, "tr", children(vec![cell]));
+    let cell = |id: &str, height: f64, style: Styles| {
+        let mut all = vec![
+            (P::Height, px(height)),
+            (P::PaddingTop, px(0.0)),
+            (P::PaddingBottom, px(0.0)),
+        ];
+        all.extend(style);
+        styled(element(id, "td", Vec::new()), all)
+    };
+    let table = element(
+        "table",
+        "table",
+        children(vec![
+            row("r1", cell("c1", 60.0, vec![])),
+            row("r2", cell("c2", 60.0, vec![])),
+            row("r3", cell("c3", 60.0, vec![])),
+            row(
+                "r4",
+                cell(
+                    "tbc",
+                    20.0,
+                    vec![(P::Position, keyword("sticky")), (P::Bottom, px(0.0))],
+                ),
+            ),
+        ]),
+    );
+    let tree = layout_test_tree(scroller("tb", vec![], vec![table]));
+    assert_eq!(frame_top(&tree, "tb", "tbc"), 82.0);
+}
+
+#[test]
+fn a_snap_area_larger_than_the_snapport_snaps_where_it_covers_it() {
+    // Chrome 159, `scroll-snap-type: y mandatory`: a 30px block and a 300px `center` area
+    // give offset 30; a first 300px `end` area keeps offset 0.
+    let snap = vec![(P::ScrollSnapType, keyword("y mandatory"))];
+    let tree = layout_test_tree(scroller(
+        "lg",
+        snap.clone(),
+        vec![
+            block("a", 30.0, vec![]),
+            block(
+                "b",
+                300.0,
+                vec![(P::ScrollSnapAlign, keyword("center none"))],
+            ),
+            block("c", 60.0, vec![]),
+        ],
+    ));
+    assert_eq!(offset_y(&tree, "lg"), 30.0);
+    let tree = layout_test_tree(scroller(
+        "lg2",
+        snap,
+        vec![
+            block("a", 300.0, vec![(P::ScrollSnapAlign, keyword("end none"))]),
+            block("b", 60.0, vec![]),
+        ],
+    ));
+    assert_eq!(offset_y(&tree, "lg2"), 0.0);
+}
+
+#[test]
+fn a_calculated_scroll_padding_resolves_against_the_scrollport() {
+    // Chrome 159, `scroll-padding-top: calc(50% - 10px)`: 40px of padding, offset 80.
+    let half = expression(sm::LengthExpressionNode::Sum {
+        terms: vec![
+            sm::LengthExpressionNode::Dimension {
+                value: 50.0,
+                unit: sm::LengthUnit::Percent,
+            },
+            sm::LengthExpressionNode::Negate {
+                value: Box::new(sm::LengthExpressionNode::Dimension {
+                    value: 10.0,
+                    unit: sm::LengthUnit::Px,
+                }),
+            },
+        ],
+    });
+    let tree = layout_test_tree(scroller(
+        "sp",
+        vec![(P::ScrollPaddingTop, half)],
+        five(vec![]),
+    ));
+    assert_eq!(offset_y(&tree, "sp"), 80.0);
+}
+
+#[test]
+fn a_translated_sticky_box_sticks_before_it_is_translated() {
+    // Chrome 159, `top: 30px; transform: translateY(-10px)`: on screen at 22, so its layout
+    // box sticks at 32 and paint moves it by -10.
+    let translate = sm::StyleValue::Transforms {
+        operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+            translate: sm::TranslateAxes {
+                x: sm::Length {
+                    value: 0.0,
+                    unit: sm::LengthUnit::Px,
+                },
+                y: sm::Length {
+                    value: -10.0,
+                    unit: sm::LengthUnit::Px,
+                },
+                z: None,
+            },
+        })],
+    };
+    let sticky = block(
+        "trs",
+        20.0,
+        vec![
+            (P::Position, keyword("sticky")),
+            (P::Top, px(30.0)),
+            (P::Transform, translate),
+        ],
+    );
+    let tree = layout_test_tree(scroller(
+        "tr",
+        vec![],
+        vec![sticky, block("i1", 60.0, vec![]), block("i2", 60.0, vec![])],
+    ));
+    assert_eq!(frame_top(&tree, "tr", "trs"), 32.0);
+}
+
+#[test]
+fn text_lines_of_a_scrolled_container_move_with_their_baseline() {
+    // Chrome 159, a relative scroller holding text and absolute boxes at top 120 (the
+    // target) and 400: offset 120, and the text scrolls out of view.
+    let absolute = |id: &str, top: f64, mut style: Styles| {
+        style.extend([(P::Position, keyword("absolute")), (P::Top, px(top))]);
+        block(id, 10.0, style)
+    };
+    let mut container = scroller(
+        "bl",
+        vec![(P::Position, keyword("relative"))],
+        vec![
+            absolute(
+                "bl-t",
+                120.0,
+                vec![(P::InitialScrollTarget, keyword("nearest"))],
+            ),
+            absolute("bl-end", 400.0, vec![]),
+        ],
+    );
+    container.children.insert(0, text("bl-text", "text"));
+    let tree = layout_test_tree(container);
+    let offset = offset_y(&tree, "bl");
+    assert_eq!(offset, 120.0);
+    let before = &box_by_id(&tree, "bl").text_lines[0];
+    let frame = scrolled(&tree.root);
+    let after = &box_by_id_in(&frame, "bl").text_lines[0];
+    assert_eq!(after.y, before.y - offset);
+    assert_eq!(after.baseline, before.baseline - offset);
+}
+
+fn page(body_style: Styles, content: Vec<sm::Element>) -> sm::Element {
+    let body = styled(element("body", "body", children(content)), body_style);
+    let mut html = element("html", "html", Vec::new());
+    html.children = children(vec![body]);
+    html
+}
+
+#[test]
+fn overflow_on_body_goes_to_the_viewport() {
+    // Chrome 159, 500x500 viewport, `body { overflow-x: hidden; margin: 8px }`: the
+    // `top: 20px` header is at 20 and the `bottom: 0` footer after 900px at 470, both kept
+    // in the viewport rather than in body.
+    let sticky = |id: &str, side: P| {
+        block(
+            id,
+            30.0,
+            vec![
+                (P::Position, keyword("sticky")),
+                (side, px(if side == P::Top { 20.0 } else { 0.0 })),
+            ],
+        )
+    };
+    let mut style = vec![(P::OverflowX, keyword("hidden"))];
+    style.extend(
+        [P::MarginTop, P::MarginBottom, P::MarginStart, P::MarginEnd].map(|side| (side, px(8.0))),
+    );
+    let tree = layout_test_tree(page(
+        style,
+        vec![
+            sticky("h", P::Top),
+            block("spacer", 900.0, vec![]),
+            sticky("f", P::Bottom),
+        ],
+    ));
+    let frame = scrolled(&tree.root);
+    assert_eq!(box_by_id_in(&frame, "h").y, 20.0);
+    assert_eq!(box_by_id_in(&frame, "f").y, 470.0);
+}
+
+#[test]
+fn a_top_layer_box_does_not_move_with_its_sticky_ancestor() {
+    // Chrome 159, 500x500 viewport: a `bottom: 0` footer with a backdrop filter after
+    // 1000px sticks at 440; the popover inside it stays at (10, 20).
+    let popover = styled(
+        element("pp", "div", Vec::new()),
+        vec![
+            (P::TopLayer, keyword("auto")),
+            (P::Position, keyword("fixed")),
+            (P::Left, px(10.0)),
+            (P::Top, px(20.0)),
+            (P::Width, px(10.0)),
+            (P::Height, px(10.0)),
+        ],
+    );
+    let mut footer = block(
+        "ft",
+        60.0,
+        vec![
+            (P::Position, keyword("sticky")),
+            (P::Bottom, px(0.0)),
+            (P::BackdropBlur, px(8.0)),
+        ],
+    );
+    footer.children = children(vec![popover]);
+    let margins =
+        [P::MarginTop, P::MarginBottom, P::MarginStart, P::MarginEnd].map(|side| (side, px(0.0)));
+    let tree = layout_test_tree(page(
+        margins.to_vec(),
+        vec![block("spacer", 1000.0, vec![]), footer],
+    ));
+    let frame = scrolled(&tree.root);
+    assert_eq!(box_by_id_in(&frame, "ft").y, 440.0);
+    let popover = box_by_id_in(&frame, "pp");
+    assert_eq!((popover.x, popover.y), (10.0, 20.0));
+}
+
+#[test]
+fn scrolling_that_is_not_computed_is_reported() {
+    // Chrome 159 scrolls a `column-reverse` list to -120 to show its third item; dui does
+    // not compute negative offsets and says so.
+    let flex_none = || {
+        vec![
+            (P::Grow, sm::StyleValue::Number { value: 0.0 }),
+            (P::Shrink, sm::StyleValue::Number { value: 0.0 }),
+        ]
+    };
+    let tree = layout_test_tree(scroller(
+        "colrev",
+        vec![
+            (P::Display, keyword("flex")),
+            (P::Direction, keyword("column-reverse")),
+        ],
+        vec![
+            block("c1", 60.0, flex_none()),
+            block("c2", 60.0, flex_none()),
+            target("t", 60.0, flex_none()),
+            block("c4", 60.0, flex_none()),
+        ],
+    ));
+    let list = box_by_id(&tree, "colrev");
+    assert!(list.scroll_offset.is_none());
+    assert!(
+        list.unresolved
+            .iter()
+            .any(|entry| entry == scroll::REVERSED_SCROLL_UNSUPPORTED)
+    );
+    // Chrome 159 snaps an `overflow-x: auto` row of inline-blocks to the second one at 60;
+    // inline-level boxes have no part in the pass.
+    let item = |id: &str, width: f64, style: Styles| {
+        let mut all = vec![
+            (P::Display, keyword("inline-block")),
+            (P::Width, px(width)),
+            (P::Height, px(20.0)),
+        ];
+        all.extend(style);
+        styled(element(id, "span", Vec::new()), all)
+    };
+    let tree = layout_test_tree(scroller(
+        "row",
+        vec![
+            (P::WhiteSpace, keyword("nowrap")),
+            (P::ScrollSnapType, keyword("x mandatory")),
+        ],
+        vec![
+            item("a", 60.0, vec![]),
+            item(
+                "b",
+                150.0,
+                vec![(P::ScrollSnapAlign, keyword("none start"))],
+            ),
+        ],
+    ));
+    assert!(
+        box_by_id(&tree, "b")
+            .unresolved
+            .iter()
+            .any(|entry| entry == scroll::INLINE_SCROLL_UNSUPPORTED)
+    );
+}
+
 fn box_by_id_in<'n>(node: &'n BoxNode, id: &str) -> &'n BoxNode {
     fn find<'n>(node: &'n BoxNode, id: &str) -> Option<&'n BoxNode> {
         if node.id == id {

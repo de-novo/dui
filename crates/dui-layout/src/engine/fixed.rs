@@ -43,6 +43,11 @@ impl Builder<'_> {
                         holder = Some(found);
                         break;
                     }
+                    // A top-layer box is placed against the viewport, and so is a fixed
+                    // box in it that it does not hold (CSS Position 4 §4).
+                    if self.records[found].top_layer {
+                        break;
+                    }
                 }
                 current = self.tree.parent(ancestor);
             }
@@ -77,7 +82,9 @@ impl Builder<'_> {
     /// `absolute`. Taffy lays fixed boxes out against the root, which is that block.
     fn lift_to_top_layer(&mut self, index: usize) -> Result<(), LayoutError> {
         // Every reader of the record then finds the viewport as its containing block.
+        // Positioned now, it holds its absolutely positioned descendants.
         self.records[index].position = Some("fixed".to_owned());
+        self.records[index].contains.absolute = true;
         let node = self.records[index].taffy;
         let mut style = self.tree.style(node)?.clone();
         if style.position != Position::Fixed {
