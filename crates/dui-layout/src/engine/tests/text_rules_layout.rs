@@ -742,7 +742,7 @@ fn a_wrapped_inline_block_aligns_its_last_line_unless_it_asks_for_the_first() {
 #[test]
 fn an_inline_block_scroll_container_aligns_its_margin_edge_only_by_default() {
     let hidden = (P::OverflowY, keyword("hidden"));
-    let (root, chip) = inline_block_line(&[hidden.clone()], "aa bb cc");
+    let (root, chip) = inline_block_line(std::slice::from_ref(&hidden), "aa bb cc");
     // The bottom margin edge (30px) sits on the outer baseline.
     assert_eq!(
         (root.text_lines[0].baseline, chip.y),
