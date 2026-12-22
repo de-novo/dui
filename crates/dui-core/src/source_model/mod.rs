@@ -3487,6 +3487,10 @@ pub enum StyleProperty {
     /// lists them: an alignment and a position from the start of the line for each. Past
     /// the last stop, tabs advance by `tabSize`. Inherited.
     TabStops,
+    /// Which characters that draw nothing a native text system shows with a visible mark:
+    /// spaces, tabs, line breaks and control characters, as a text view's option to show
+    /// invisible or control characters sets it. Inherited.
+    InvisibleCharacterMarks,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

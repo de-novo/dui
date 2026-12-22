@@ -296,6 +296,8 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         // Rules Chrome does not implement; their initial values change nothing.
         P::HangingPunctuation | P::LineGridSnap => value != "none",
         P::AvoidLineBreakInside => value != "auto",
+        // The advances of the substitute marks are not documented.
+        P::InvisibleCharacterMarks => value != "none",
         // Stops whose text starts at the stop are laid out; other alignments are not yet.
         P::TabStops => super::parse_tab_stops(value).is_none_or(|stops| {
             stops
@@ -722,6 +724,9 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
     TabStops, "tabStops", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::TabStops(&["none"]);
+    InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"],
+        groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
 }
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
@@ -800,6 +805,8 @@ mod tests {
         ] {
             assert!(!accepts(P::Containment, value), "{value:?}");
         }
+        assert!(accepts(P::InvisibleCharacterMarks, "spaces line-breaks"));
+        assert!(!accepts(P::InvisibleCharacterMarks, "tabs spaces"));
         assert!(accepts(P::TextMask, "disc"));
         assert!(accepts(P::TextMask, "\"*\""));
         for value in ["*", "\"", "\"\"", "\"a\"b\"", "\"\n\""] {

@@ -48,6 +48,7 @@ pub(crate) mod font_values;
 mod gap_rule;
 mod generic_family;
 mod image_content;
+mod invisible_marks;
 mod line_pattern;
 mod line_rules;
 mod line_style;
@@ -1726,7 +1727,8 @@ pub(super) fn support(
             .or_else(|| image_content::support(values, property))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| font_values::support(values, property))
-            .or_else(|| line_rules::support(values, property)),
+            .or_else(|| line_rules::support(values, property))
+            .or_else(|| invisible_marks::support(values, property)),
     }
 }
 

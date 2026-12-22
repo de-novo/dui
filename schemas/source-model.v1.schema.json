@@ -2702,7 +2702,8 @@
         "avoidLineBreakInside",
         "listMarkerGap",
         "listMarkerSize",
-        "tabStops"
+        "tabStops",
+        "invisibleCharacterMarks"
       ]
     },
     "length": {
