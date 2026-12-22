@@ -18,8 +18,10 @@
 //!   and layout exports only the gaps between columns that both have content
 //!   (Multi-column 1 §4), so `break` and `visibility` change nothing there;
 //! - zero insets (they rename the inset properties and change their percentage bases);
-//! - `solid`, `dashed`, `dotted` and `double` (no draft says which side's shading a
-//!   three-dimensional decoration takes).
+//! - `solid`, `dashed`, `dotted` and `double` in grid containers (no draft says which
+//!   side's shading a three-dimensional decoration takes). A multi-column rule is shaded as
+//!   a left border, with `inset` drawn as `ridge` and `outset` as `groove`, as Chrome 160
+//!   draws `column-rule-style`.
 //!
 //! Anything else is reported with its reason and not drawn.
 
@@ -81,13 +83,16 @@ fn drawable(values: &Values, axis: GapAxis) -> Result<Option<&str>, &'static str
     if !columns && !matches!(keyword(values, "display"), Some("grid" | "inline-grid")) {
         return Err(NOT_GRID);
     }
+    if columns {
+        return color_and_width(values, axis).map(|()| Some(column_rule_style(style)));
+    }
     if !matches!(style, "solid" | "dashed" | "dotted" | "double") {
         return Err(SHADED);
     }
-    if !columns && keyword(values, &name("Break")) != Some("none") {
+    if keyword(values, &name("Break")) != Some("none") {
         return Err(BREAK);
     }
-    if !columns && keyword(values, &name("Visibility")) != Some("all") {
+    if keyword(values, &name("Visibility")) != Some("all") {
         return Err(VISIBILITY);
     }
     let zero = |part: &str| match values.get(&name(part)) {
@@ -106,6 +111,22 @@ fn drawable(values: &Values, axis: GapAxis) -> Result<Option<&str>, &'static str
     {
         return Err(INSET);
     }
+    color_and_width(values, axis).map(|()| Some(style))
+}
+
+/// Chrome 160 shades a multi-column rule as the left border of the column after it, and
+/// draws `inset` and `outset` as the halves of `ridge` and `groove`.
+fn column_rule_style(style: &str) -> &str {
+    match style {
+        "inset" => "ridge",
+        "outset" => "groove",
+        other => other,
+    }
+}
+
+/// Whether the divider's width is a pixel length and its color a color.
+fn color_and_width(values: &Values, axis: GapAxis) -> Result<(), &'static str> {
+    let name = |part: &str| format!("{}Divider{part}", prefix(axis));
     let width_ok = match values.get(&name("Width")) {
         None => true,
         Some(value) => crate::px_length_value(value).is_some(),
@@ -118,7 +139,7 @@ fn drawable(values: &Values, axis: GapAxis) -> Result<Option<&str>, &'static str
     if !(width_ok && color_ok) {
         return Err(VALUE);
     }
-    Ok(Some(style))
+    Ok(())
 }
 
 /// Whether the box is a multi-column container: a column count or width that is not `auto`.
@@ -196,10 +217,10 @@ pub(super) fn paint(
         let color = color_value(values, &format!("{prefix}DividerColor"))
             .or_else(|| color_value(values, "color"))
             .unwrap_or(0x000000ff);
-        let ink = with_opacity(hsla(color), opacity);
         for gap in node.gaps.iter().filter(|gap| gap.axis == axis) {
             let line = rule(gap, width);
-            for (x, y, w, h) in pieces(&line, axis, style, width * device) {
+            for (x, y, w, h, color) in pieces(&line, axis, (style, color), width * device) {
+                let ink = with_opacity(hsla(color), opacity);
                 let bounds = Bounds {
                     origin: point(px(x), px(y)),
                     size: size(px(w), px(h)),
@@ -212,40 +233,52 @@ pub(super) fn paint(
     }
 }
 
-/// The rectangles of one divider line in `style`; round dots are squares to round fully.
-fn pieces(line: &Rule, axis: GapAxis, style: &str, device_width: f32) -> Vec<(f32, f32, f32, f32)> {
+/// The rectangles of one divider line in `style` and their colors; round dots are squares
+/// to round fully. A three-dimensional line is shaded as the left or top border it is drawn
+/// as.
+fn pieces(
+    line: &Rule,
+    axis: GapAxis,
+    (style, color): (&str, u32),
+    device_width: f32,
+) -> Vec<(f32, f32, f32, f32, u32)> {
     let (width, length) = match axis {
         GapAxis::Column => (line.width, line.height),
         GapAxis::Row => (line.height, line.width),
     };
     // Across the line from `from` to `to` (fractions of its width), along it from `start`.
-    let place = |from: f32, to: f32, start: f32, end: f32| match axis {
+    let place = |from: f32, to: f32, start: f32, end: f32, ink: u32| match axis {
         GapAxis::Column => (
             line.x + from * width,
             line.y + start,
             (to - from) * width,
             end - start,
+            ink,
         ),
         GapAxis::Row => (
             line.x + start,
             line.y + from * width,
             end - start,
             (to - from) * width,
+            ink,
         ),
+    };
+    let side = match axis {
+        GapAxis::Column => 3,
+        GapAxis::Row => 0,
     };
     match style {
         "dashed" => line_pattern::dashes(length, width, device_width)
             .into_iter()
-            .map(|(start, end)| place(0.0, 1.0, start, end))
+            .map(|(start, end)| place(0.0, 1.0, start, end, color))
             .collect(),
         "dotted" => line_pattern::dot_spans(length, width, device_width)
             .into_iter()
-            .map(|(start, end)| place(0.0, 1.0, start, end))
+            .map(|(start, end)| place(0.0, 1.0, start, end, color))
             .collect(),
-        // The side only picks shading, which solid and double do not have.
-        _ => line_style::bands(style, 0, 1, device_width)
+        _ => line_style::bands(style, color, side, device_width)
             .into_iter()
-            .map(|(from, to, _)| place(from, to, 0.0, length))
+            .map(|(from, to, ink)| place(from, to, 0.0, length, ink))
             .collect(),
     }
 }
@@ -369,17 +402,20 @@ mod tests {
             width: 12.0,
             height: 200.0,
         };
-        let solid = pieces(&line, GapAxis::Column, "solid", 12.0);
-        assert_eq!(solid, vec![(0.0, 0.0, 12.0, 200.0)]);
-        let double = pieces(&line, GapAxis::Column, "double", 12.0);
+        let solid = pieces(&line, GapAxis::Column, ("solid", 0x000000ff), 12.0);
+        assert_eq!(solid, vec![(0.0, 0.0, 12.0, 200.0, 0x000000ff)]);
+        let double = pieces(&line, GapAxis::Column, ("double", 0x000000ff), 12.0);
         assert_eq!(double.len(), 2);
-        assert_eq!(double[0], (0.0, 0.0, 4.0, 200.0));
-        assert_eq!(pieces(&line, GapAxis::Column, "double", 2.0).len(), 1);
-        let dashes = pieces(&line, GapAxis::Column, "dashed", 12.0);
-        assert_eq!(dashes.first(), Some(&(0.0, 0.0, 12.0, 24.0)));
+        assert_eq!(double[0], (0.0, 0.0, 4.0, 200.0, 0x000000ff));
+        assert_eq!(
+            pieces(&line, GapAxis::Column, ("double", 0x000000ff), 2.0).len(),
+            1
+        );
+        let dashes = pieces(&line, GapAxis::Column, ("dashed", 0x000000ff), 12.0);
+        assert_eq!(dashes.first(), Some(&(0.0, 0.0, 12.0, 24.0, 0x000000ff)));
         assert_eq!(dashes.last().map(|d| d.1 + d.3), Some(200.0));
-        let dots = pieces(&line, GapAxis::Column, "dotted", 12.0);
-        assert_eq!(dots.first(), Some(&(0.0, 0.0, 12.0, 12.0)));
+        let dots = pieces(&line, GapAxis::Column, ("dotted", 0x000000ff), 12.0);
+        assert_eq!(dots.first(), Some(&(0.0, 0.0, 12.0, 12.0, 0x000000ff)));
         assert_eq!(dots.last().map(|d| d.1 + d.3), Some(200.0));
         // Regression: a thin divider had dashes of two widths. Chrome draws 6 and 4.4.
         let thin = Rule {
@@ -387,7 +423,50 @@ mod tests {
             height: 100.0,
             ..line
         };
-        let dashes = pieces(&thin, GapAxis::Column, "dashed", 2.0);
+        let dashes = pieces(&thin, GapAxis::Column, ("dashed", 0x000000ff), 2.0);
         assert_eq!((dashes.len(), dashes[0].3), (10, 6.0));
+    }
+
+    #[test]
+    fn a_multi_column_rule_is_shaded_as_a_left_border() {
+        // Chrome 160, an 8px #8080ff `column-rule`: groove and outset are dark (#5656ab) on
+        // the left half and #8080ff on the right; ridge and inset the other way round.
+        let mut values = Values::new();
+        values.insert("columnCount".into(), RValue::Number(2.0));
+        let line = Rule {
+            x: 0.0,
+            y: 0.0,
+            width: 8.0,
+            height: 60.0,
+        };
+        let halves = |style: &str| {
+            values_with(&values, style).map(|style| {
+                pieces(&line, GapAxis::Column, (style, 0x8080ffff), 8.0)
+                    .iter()
+                    .map(|piece| (piece.0, piece.4))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let dark = line_style::shades(0x8080ffff).0;
+        assert_eq!(dark, 0x5656abff);
+        let groove = Some(vec![(0.0, dark), (4.0, 0x8080ffff)]);
+        let ridge = Some(vec![(0.0, 0x8080ffff), (4.0, dark)]);
+        assert_eq!(halves("groove"), groove);
+        assert_eq!(halves("outset"), groove);
+        assert_eq!(halves("ridge"), ridge);
+        assert_eq!(halves("inset"), ridge);
+    }
+
+    fn values_with(values: &Values, style: &str) -> Option<&'static str> {
+        let mut values = values.clone();
+        values.insert("columnDividerStyle".into(), RValue::Keyword(style.into()));
+        drawable(&values, GapAxis::Column)
+            .ok()
+            .flatten()
+            .map(|style| match style {
+                "groove" => "groove",
+                "ridge" => "ridge",
+                _ => "other",
+            })
     }
 }

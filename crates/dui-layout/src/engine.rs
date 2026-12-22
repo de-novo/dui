@@ -16816,10 +16816,10 @@ fn multicol_support_reason(
     if container.width_auto.is_none() || container.height_auto.is_none() {
         return Some("multicol unresolved: container size is unknown".to_owned());
     }
-    if container.float.is_some() || container.positioned {
-        return Some(
-            "multicol unresolved: shrink-to-fit or positioned containers are not proven".to_owned(),
-        );
+    // A float or a positioned box of definite width is not shrink-to-fit: its columns are
+    // as wide as in flow.
+    if (container.float.is_some() || container.positioned) && container.width_auto != Some(false) {
+        return Some("multicol unresolved: shrink-to-fit containers are not proven".to_owned());
     }
     for child in children {
         if let Some(reason) = multicol_child_support_reason(child) {

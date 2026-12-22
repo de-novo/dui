@@ -805,3 +805,21 @@ fn a_forced_break_keeps_the_top_margin_after_it() {
     assert!(close(box_by_id(&tree, "columns").height, 48.0));
     assert_rect(box_by_id(&tree, "q"), [165.0, 8.0, 155.0, 40.0]);
 }
+
+#[test]
+fn an_absolutely_positioned_container_of_definite_width_fragments_its_content() {
+    // Not shrink-to-fit, so its columns are those of an in-flow container
+    // (picture style.minimumLinesBeforeBreak--2 in Chrome 160).
+    let mut container = columns(2.0, vec![sized("a", 30.0), lines_block("b", 6)]);
+    container.style.extend([
+        declaration(P::Position, keyword("absolute")),
+        declaration(P::Left, px(0.0)),
+        declaration(P::ColumnFill, keyword("auto")),
+        declaration(P::Height, px(80.0)),
+    ]);
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(container)]));
+    assert_fragments(
+        box_by_id(&tree, "b"),
+        &[[0.0, 30.0, 155.0, 50.0], [165.0, 0.0, 155.0, 80.0]],
+    );
+}

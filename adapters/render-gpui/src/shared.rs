@@ -45,6 +45,7 @@ pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
 pub(crate) mod font_values;
+mod fragment_parts;
 mod gap_rule;
 mod generic_family;
 mod image_content;
@@ -3653,68 +3654,6 @@ pub(super) fn with_clip(
     }
 }
 
-/// One line's part of an inline box: the box to draw, and the part of it that shows. A cut
-/// end is moved past any border or corner it would draw, so clipping to the visible part
-/// leaves a straight edge there.
-fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
-    let mut part = BoxNode {
-        children: Vec::new(),
-        text_lines: Vec::new(),
-        ..node.clone()
-    };
-    let Some(fragment) = node.inline_fragments.get(index) else {
-        let visible = frame(&part);
-        return (part, visible);
-    };
-    part.x = node.x + fragment.x;
-    part.y = node.y + fragment.y;
-    part.width = fragment.width;
-    part.height = fragment.height;
-    let visible = frame(&part);
-    let overhang = fragment.height + node.border.left + node.border.right;
-    if index > 0 {
-        part.x -= overhang;
-        part.width += overhang;
-    }
-    if index + 1 < node.inline_fragments.len() {
-        part.width += overhang;
-    }
-    (part, visible)
-}
-
-/// One column's part of a block box split over columns, like [`inline_box_part`] across
-/// the block axis. A cloned box draws every part as a whole box; a sliced one cuts the box
-/// where it breaks, so only its first part has the top edge and only its last the bottom.
-fn block_box_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode, Rect) {
-    let mut part = BoxNode {
-        children: Vec::new(),
-        text_lines: Vec::new(),
-        block_fragments: Vec::new(),
-        ..node.clone()
-    };
-    let Some(fragment) = node.block_fragments.get(index) else {
-        let visible = frame(&part);
-        return (part, visible);
-    };
-    part.x = node.x + fragment.x;
-    part.y = node.y + fragment.y;
-    part.width = fragment.width;
-    part.height = fragment.height;
-    let visible = frame(&part);
-    if clone {
-        return (part, visible);
-    }
-    let overhang = fragment.height + node.border.top + node.border.bottom;
-    if index > 0 {
-        part.y -= overhang;
-        part.height += overhang;
-    }
-    if index + 1 < node.block_fragments.len() {
-        part.height += overhang;
-    }
-    (part, visible)
-}
-
 /// Gives a box the border and padding widths layout used. Layout resolves percentages and
 /// font-relative lengths, snaps border widths and drops those of a side without a style.
 fn use_edges(values: &mut Values, node: &BoxNode) {
@@ -4061,23 +4000,7 @@ impl<'a> SharedPainter<'a> {
         // A cloned box is a whole box on every line (layout gave each fragment its edges).
         let clone = keyword(&values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
-            let (part, visible) = if clone {
-                let mut part = BoxNode {
-                    children: Vec::new(),
-                    text_lines: Vec::new(),
-                    ..node.clone()
-                };
-                if let Some(fragment) = node.inline_fragments.get(index) {
-                    part.x = node.x + fragment.x;
-                    part.y = node.y + fragment.y;
-                    part.width = fragment.width;
-                    part.height = fragment.height;
-                }
-                let visible = frame(&part);
-                (part, visible)
-            } else {
-                inline_box_part(node, index)
-            };
+            let (part, visible) = fragment_parts::inline_part(node, index, clone);
             let rect = frame(&part);
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
@@ -4121,7 +4044,7 @@ impl<'a> SharedPainter<'a> {
         };
         let clone = keyword(values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
-            let (part, visible) = block_box_part(node, index, clone);
+            let (part, visible) = fragment_parts::block_part(node, index, clone);
             let mut clip = crate::transform::local_mask(window);
             if !clone && index > 0 {
                 clip.size.height = clip.bottom() - visible.top();
@@ -4651,25 +4574,6 @@ mod tests {
     }
 
     #[test]
-    fn a_wrapped_inline_box_is_cut_only_where_it_wraps() {
-        let node: BoxNode = serde_json::from_value(serde_json::json!({
-            "id": "a", "kind": "element", "x": 10.0, "y": 20.0, "width": 90.0, "height": 44.0,
-            "border": {"left": 1.0, "top": 1.0, "right": 1.0, "bottom": 1.0}, "children": [],
-            "inlineFragments": [
-                {"line": 0, "x": 50.0, "y": 0.0, "width": 40.0, "height": 20.0},
-                {"line": 1, "x": 0.0, "y": 24.0, "width": 30.0, "height": 20.0}
-            ]
-        }))
-        .unwrap();
-        let (first, visible) = inline_box_part(&node, 0);
-        assert_eq!((first.x, first.width), (60.0, 62.0));
-        assert_eq!((visible.left(), visible.right()), (px(60.0), px(100.0)));
-        let (second, visible) = inline_box_part(&node, 1);
-        assert_eq!((second.x, second.width), (-12.0, 52.0));
-        assert_eq!((visible.left(), visible.right()), (px(10.0), px(40.0)));
-    }
-
-    #[test]
     fn a_marker_image_loads_like_an_img_from_its_asset_or_project_path() {
         let image = |reference: Value| {
             serde_json::json!({"kind":"image","paint":{"kind":"image","reference":reference},
@@ -4698,29 +4602,6 @@ mod tests {
             ))
             .is_none()
         );
-    }
-
-    #[test]
-    fn a_block_split_over_columns_is_sliced_or_cloned_per_fragment() {
-        let node: BoxNode = serde_json::from_value(serde_json::json!({
-            "id": "p", "kind": "element", "x": 0.0, "y": 0.0, "width": 210.0, "height": 60.0,
-            "border": {"left": 2.0, "top": 2.0, "right": 2.0, "bottom": 2.0}, "children": [],
-            "blockFragments": [
-                {"x": 0.0, "y": 0.0, "width": 100.0, "height": 60.0},
-                {"x": 110.0, "y": 0.0, "width": 100.0, "height": 47.0}
-            ]
-        }))
-        .unwrap();
-        // Sliced: the first part runs on past the column end, the second starts above it.
-        let (first, visible) = block_box_part(&node, 0, false);
-        assert_eq!((first.y, first.height), (0.0, 124.0));
-        assert_eq!((visible.top(), visible.bottom()), (px(0.0), px(60.0)));
-        let (second, visible) = block_box_part(&node, 1, false);
-        assert_eq!((second.x, second.y, second.height), (110.0, -51.0, 98.0));
-        assert_eq!((visible.top(), visible.bottom()), (px(0.0), px(47.0)));
-        // Cloned: every part is a whole box.
-        let (second, _) = block_box_part(&node, 1, true);
-        assert_eq!((second.x, second.y, second.height), (110.0, 0.0, 47.0));
     }
 
     #[test]
