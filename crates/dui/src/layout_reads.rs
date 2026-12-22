@@ -6204,6 +6204,22 @@ pub(crate) fn proven_container_inline_sizes(
         .proven_container_inline_widths()
 }
 
+/// The boxes painted through a transform: transformed boxes and their descendants.
+fn transformed_boxes(root: &BoxNode) -> BTreeSet<&str> {
+    fn walk<'a>(node: &'a BoxNode, inherited: bool, out: &mut BTreeSet<&'a str>) {
+        let transformed = inherited || node.transform.is_some();
+        if transformed {
+            out.insert(node.id.as_str());
+        }
+        for child in &node.children {
+            walk(child, transformed, out);
+        }
+    }
+    let mut out = BTreeSet::new();
+    walk(root, false, &mut out);
+    out
+}
+
 /// Measurement boxes keyed by settled xpath for every element whose layout answers are
 /// proven (or proven hidden), plus the unproven elements with their reason.
 #[cfg(test)]
@@ -6246,6 +6262,7 @@ pub(crate) fn measurement_boxes_with_invariance(
 ) -> (Map<String, Value>, Vec<Value>, Value) {
     let mut ctx = measurement_context(index, tree, facts, estimated_advances_only, cascade);
     let flow_boxes = ctx.verify_scroll_flows();
+    let transformed = transformed_boxes(&tree.root);
     let ids = ctx
         .elements
         .iter()
@@ -6302,6 +6319,11 @@ pub(crate) fn measurement_boxes_with_invariance(
                 }
                 let visual = visuals.get(&id).copied().flatten();
                 let mut value = proven_box_json(&mut ctx, &id, node, visual);
+                // Layout boxes exclude paint transforms. A box under one answers
+                // rectangle reads only from its transformed visual rectangle.
+                if transformed.contains(id.as_str()) {
+                    value["visualRectRequired"] = json!(true);
+                }
                 if id == tree.root.id && xpath == "/html[1]" {
                     ctx.viewport_scroll(tree, &mut value);
                 }

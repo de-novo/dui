@@ -7600,6 +7600,49 @@ rule.setAttribute('data-metrics', [item.offsetHeight, rule.offsetHeight, rule.ge
 }
 
 #[test]
+fn stylesheet_transforms_move_bounding_rects_but_not_layout() {
+    // Layout boxes exclude paint transforms. A rectangle read answers with the
+    // transformed box, as CSSOM View getBoundingClientRect does.
+    for (transform, expected) in [
+        ("translate(10px,5px)", "10,5,73"),
+        ("scale(2)", "-36.5,-10,146"),
+        ("rotate(90deg)", "26.5,-26.5,20"),
+    ] {
+        let directory = tempfile::tempdir().expect("tempdir");
+        write_fixture(
+            directory.path(),
+            &format!(
+                r#"
+const style = document.createElement('style');
+style.textContent = '.cell{{width:73px;height:20px;transform:{transform}}}';
+document.head.appendChild(style);
+const root = document.createElement('main');
+root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
+const cell = document.createElement('div');
+cell.className = 'cell';
+root.appendChild(cell);
+document.body.appendChild(root);
+const outer = root.getBoundingClientRect();
+const inner = cell.getBoundingClientRect();
+root.dataset.measured = [inner.x - outer.x, inner.y - outer.y, inner.width]
+  .map((value) => Math.round(value * 1000) / 1000).join(',');
+"#
+            ),
+        );
+        let out = directory.path().join("model.json");
+        let report = directory.path().join("report.json");
+        let (response, stderr) = run_execute_with_report(directory.path(), &out, &report);
+        assert_eq!(response["execution"]["status"], "executed", "{stderr}");
+        let root = expanded_root(&out, "src/routes/login.tsx#LoginCard");
+        let panel = find_element_by_tag(&root, "main").expect("main");
+        assert_eq!(
+            panel["props"]["data-measured"]["value"], expected,
+            "{transform}"
+        );
+    }
+}
+
+#[test]
 fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
     for (parent, child, proven) in [
         ("", "", true),
