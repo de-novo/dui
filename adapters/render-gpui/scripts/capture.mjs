@@ -25,7 +25,6 @@ const colorScheme = option("--color-scheme", undefined);
 const reportOut = option("--report-out", undefined);
 const boundsOut = option("--bounds-out", undefined);
 const assetDir = option("--asset-dir", undefined);
-const layoutMode = option("--layout-mode", undefined);
 const x = Number(option("--x", "24"));
 const y = Number(option("--y", "96"));
 
@@ -59,7 +58,6 @@ if (colorScheme !== undefined) {
 if (reportOut !== undefined) binaryArgs.push("--report-out", reportOut);
 if (boundsOut !== undefined) binaryArgs.push("--bounds-out", boundsOut);
 if (assetDir !== undefined) binaryArgs.push("--asset-dir", assetDir);
-if (layoutMode !== undefined) binaryArgs.push("--layout-mode", layoutMode);
 const child = spawn(binary, binaryArgs, {
   stdio: ["ignore", "pipe", "pipe"],
 });
@@ -87,7 +85,7 @@ try {
   await ready;
   if (assertion) {
     const readiness = readinessPayload(stdout);
-    if (layoutMode !== "legacy" && readiness?.layoutMode !== "shared") {
+    if (readiness?.layoutMode !== "shared") {
       throw new Error(
         `shared-layout proof requires layoutMode shared, got ${readiness?.layoutMode ?? "unreadable readiness"}`,
       );

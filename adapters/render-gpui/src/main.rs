@@ -4,9 +4,8 @@
 //! screenshot that window. It is an opt-in evidence path, never part of the default map path.
 
 use dui_render_gpui::{
-    BoundsRecorder, RenderEnv, SharedLayout, analyze_for_layout, canvas_background,
-    flatten_layout_evidence, layout_shared, render_env_for_model, render_model_with_bounds,
-    render_shared_tree, resolve_document_color_scheme,
+    RenderEnv, SharedLayout, analyze_for_layout, canvas_background, flatten_layout_evidence,
+    layout_shared, render_env_for_model, render_shared_tree, resolve_document_color_scheme,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -31,7 +30,6 @@ struct Args {
     bounds_out: Option<PathBuf>,
     asset_dir: Option<PathBuf>,
     component: Option<String>,
-    layout_mode: String,
 }
 
 struct SharedState {
@@ -40,11 +38,10 @@ struct SharedState {
     background: u32,
 }
 
+/// The model's window: its shared layout painted, or the reason it could not be laid out.
 struct ModelView {
-    model: Value,
     env: RenderEnv,
-    recorder: Option<BoundsRecorder>,
-    shared: Option<SharedState>,
+    shared: Result<SharedState, String>,
 }
 
 fn open_map(input: Option<PathBuf>) {
@@ -134,7 +131,7 @@ fn main() {
         unresolved_labels: true,
         asset_dir: args.asset_dir.clone(),
     };
-    let report = analyze_for_layout(&model, &env, args.layout_mode == "shared");
+    let report = analyze_for_layout(&model, &env, true);
     let text_rendering = dui_render_gpui::glyph_smoothing::model_mode(&model).ok();
     let report_out = args.report_out;
     if let Some(path) = report_out.as_ref() {
@@ -142,11 +139,6 @@ fn main() {
     }
     let width = args.width;
     let height = args.height;
-    let legacy_requested = args.layout_mode == "legacy";
-    let recorder = args
-        .bounds_out
-        .as_ref()
-        .map(|path| BoundsRecorder::writing_to(path.clone()));
     let bounds_out = args.bounds_out.clone();
     let component = args.component.clone();
     let unresolved_count = report.unresolved.len();
@@ -167,6 +159,7 @@ fn main() {
         let report = Rc::new(RefCell::new(report));
         let paint_report = report.clone();
         let effect_out = report_out.clone();
+        let layout_out = report_out.clone();
         cx.set_global(dui_render_gpui::ShadowFailureHandler(Box::new(
             move |reason| {
                 let mut report = paint_report.borrow_mut();
@@ -181,6 +174,7 @@ fn main() {
                 }
             },
         )));
+        let layout_report = report.clone();
         let effect_report = report.clone();
         cx.set_global(dui_render_gpui::EffectFailureHandler(Box::new(
             move |property, reason| {
@@ -203,7 +197,7 @@ fn main() {
             probe_missing: usize,
         }
         let outcome: Rc<RefCell<Outcome>> = Rc::new(RefCell::new(Outcome {
-            mode: "legacy",
+            mode: "none",
             missing: 0,
             total: 0,
             probe_missing: 0,
@@ -223,54 +217,48 @@ fn main() {
             },
             move |window, cx| {
                 let effective_env = render_env_for_model(&model, &env);
-                let mut shared = None;
-                if !legacy_requested {
-                    match layout_shared(
-                        &model,
-                        &effective_env,
-                        component.as_deref(),
-                        window.text_system().clone(),
-                    ) {
-                        Ok(layout) => {
-                            outcome_write.borrow_mut().missing = layout.coverage.missing.get();
-                            outcome_write.borrow_mut().total = layout.coverage.total.get();
-                            outcome_write.borrow_mut().probe_missing = layout.probe_missing;
-                            if let Some(context) = layout.paint_context(&model, &effective_env) {
-                                if let Some(path) = bounds_out.as_ref() {
-                                    let boxes =
-                                        flatten_layout_evidence(&layout.tree, Some(&context));
-                                    if let Ok(json) = serde_json::to_string_pretty(&boxes) {
-                                        if let Some(parent) = path.parent()
-                                            && !parent.as_os_str().is_empty()
-                                        {
-                                            let _ = fs::create_dir_all(parent);
-                                        }
-                                        let _ = fs::write(path, format!("{json}\n"));
-                                    }
-                                }
-                                let background = canvas_background(&model, &effective_env);
-                                shared = Some(SharedState {
-                                    layout,
-                                    context,
-                                    background,
-                                });
-                                outcome_write.borrow_mut().mode = "shared";
-                            }
-                        }
-                        Err(error) => {
-                            eprintln!(
-                                "dui-render-gpui: shared layout failed, using legacy layout: {error}"
-                            );
-                        }
+                let shared = layout_shared(
+                    &model,
+                    &effective_env,
+                    component.as_deref(),
+                    window.text_system().clone(),
+                )
+                .and_then(|layout| {
+                    let mut outcome = outcome_write.borrow_mut();
+                    outcome.missing = layout.coverage.missing.get();
+                    outcome.total = layout.coverage.total.get();
+                    outcome.probe_missing = layout.probe_missing;
+                    let context = layout
+                        .paint_context(&model, &effective_env)
+                        .ok_or_else(|| "the laid-out component has no root to paint".to_owned())?;
+                    if let Some(path) = bounds_out.as_ref() {
+                        write_bounds(path, &flatten_layout_evidence(&layout.tree, Some(&context)));
+                    }
+                    let background = canvas_background(&model, &effective_env);
+                    outcome.mode = "shared";
+                    Ok(SharedState {
+                        layout,
+                        context,
+                        background,
+                    })
+                });
+                if let Err(reason) = &shared {
+                    // Nothing is drawn in its place: the window states the reason, and the
+                    // report names it.
+                    eprintln!("dui-render-gpui: the model could not be laid out: {reason}");
+                    let mut report = layout_report.borrow_mut();
+                    report.unrenderable.push(dui_render_gpui::RenderIssue {
+                        property: "layout".into(),
+                        text: "layout".into(),
+                        reason: format!("the model could not be laid out: {reason}"),
+                        unrenderable: true,
+                    });
+                    if let Some(path) = layout_out.as_ref() {
+                        write_report(path, &report);
                     }
                 }
-                // The shared path writes bounds directly from the box tree; the recorder is
-                // only needed for the legacy element-recording path.
-                let active_recorder = if shared.is_some() { None } else { recorder.clone() };
                 cx.new(|_| ModelView {
-                    model,
                     env: effective_env,
-                    recorder: active_recorder,
                     shared,
                 })
             },
@@ -320,7 +308,6 @@ fn parse_args() -> Result<Args, String> {
     let mut bounds_out = None;
     let mut asset_dir = None;
     let mut component = None;
-    let mut layout_mode = "shared".to_owned();
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -334,15 +321,16 @@ fn parse_args() -> Result<Args, String> {
             "--asset-dir" => asset_dir = args.next().map(PathBuf::from),
             "--component" => component = args.next(),
             "--layout-mode" => {
-                layout_mode = args
+                // Shared layout is the only layout; the pre-rollout path was removed.
+                let mode = args
                     .next()
                     .ok_or_else(|| "missing value for --layout-mode".to_string())?;
-                if layout_mode != "shared" && layout_mode != "legacy" {
-                    return Err(format!("invalid --layout-mode {layout_mode}"));
+                if mode != "shared" {
+                    return Err(format!("invalid --layout-mode {mode}: only shared remains"));
                 }
             }
             "--help" | "-h" => {
-                return Err("usage: dui-render-gpui --map [ARCHIVE.json] | dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID] [--layout-mode shared|legacy]".to_string());
+                return Err("usage: dui-render-gpui --map [ARCHIVE.json] | dui-render-gpui --input MODEL.json [--width 390] [--height 844] [--font-scale 1] [--color-scheme light] [--report-out report.json] [--bounds-out bounds.json] [--asset-dir DIR] [--component ID]".to_string());
             }
             unknown => return Err(format!("unknown argument {unknown}")),
         }
@@ -358,7 +346,6 @@ fn parse_args() -> Result<Args, String> {
         bounds_out,
         asset_dir,
         component,
-        layout_mode,
     })
 }
 
@@ -371,38 +358,56 @@ fn parse_number(value: Option<String>, name: &str) -> Result<f32, String> {
 
 impl Render for ModelView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl gpui::IntoElement {
-        if let Some(shared) = &self.shared {
-            return div()
-                .size_full()
-                .on_scroll(cx.listener(|this, e: &gpui::ScrollEvent, _, cx| {
-                    let delta = e.delta.pixel_delta(px(20.));
-                    let dx = if e.modifiers.shift && delta.x == px(0.) {
-                        delta.y
-                    } else {
-                        delta.x
-                    };
-                    if let Some(shared) = &this.shared
-                        && shared.context.scroll_horizontal(
-                            &shared.layout.tree.root,
-                            e.position,
-                            f64::from(f32::from(dx)),
-                        )
-                    {
-                        cx.notify();
-                    }
-                }))
-                .child(render_shared_tree(
-                    &shared.layout.tree,
-                    &shared.context,
-                    &self.env,
-                    shared.layout.coverage.clone(),
-                    shared.background,
-                ));
+        let shared = match &self.shared {
+            Ok(shared) => shared,
+            Err(reason) => {
+                return div()
+                    .size_full()
+                    .p(px(16.0))
+                    .bg(gpui::white())
+                    .text_color(gpui::black())
+                    .child(format!("dui could not lay out this model: {reason}"))
+                    .into_any_element();
+            }
+        };
+        div()
+            .size_full()
+            .on_scroll(cx.listener(|this, e: &gpui::ScrollEvent, _, cx| {
+                let delta = e.delta.pixel_delta(px(20.));
+                let dx = if e.modifiers.shift && delta.x == px(0.) {
+                    delta.y
+                } else {
+                    delta.x
+                };
+                if let Ok(shared) = &this.shared
+                    && shared.context.scroll_horizontal(
+                        &shared.layout.tree.root,
+                        e.position,
+                        f64::from(f32::from(dx)),
+                    )
+                {
+                    cx.notify();
+                }
+            }))
+            .child(render_shared_tree(
+                &shared.layout.tree,
+                &shared.context,
+                &self.env,
+                shared.layout.coverage.clone(),
+                shared.background,
+            ))
+            .into_any_element()
+    }
+}
+
+/// Writes the laid-out boxes as `--bounds-out` evidence.
+fn write_bounds(path: &std::path::Path, boxes: &[dui_render_gpui::LayoutEvidenceBox]) {
+    if let Ok(json) = serde_json::to_string_pretty(boxes) {
+        if let Some(parent) = path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            let _ = fs::create_dir_all(parent);
         }
-        div().size_full().child(render_model_with_bounds(
-            &self.model,
-            &self.env,
-            self.recorder.as_ref(),
-        ))
+        let _ = fs::write(path, format!("{json}\n"));
     }
 }
