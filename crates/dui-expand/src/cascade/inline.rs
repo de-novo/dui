@@ -10,14 +10,24 @@
 //! Extraction and style-object expansion keep the inline declarations in the source text of
 //! the model declaration, in the order they were written.
 
-use super::{
-    Decision, ElementCascadeCtx, accepts_style_value, animation_uncertainty_decision, border_image,
-    compose_transform_decisions, composed, contribution, css_animation_may_override,
-    css_initial_decision, css_wide_keyword_name, exact_rule_ids, explicit_inherit_decision,
-    important_element_attached_challenger, independent_transform_property_decision,
-    initial_transform_none_decision, motion_path_present, resolve_custom_properties, singleton, sm,
-    winner_is_important, winner_is_user_agent_important,
+use super::animation_override::{animation_uncertainty_decision, css_animation_may_override};
+use super::contribution::contribution;
+use super::css_wide::{css_initial_decision, explicit_inherit_decision};
+use super::element_ctx::ElementCascadeCtx;
+use super::evidence::Decision;
+use super::rule_lookup::{exact_rule_ids, singleton};
+use super::substitution::resolve_custom_properties;
+use super::transform::{
+    compose_transform_decisions, independent_transform_property_decision,
+    initial_transform_none_decision, motion_path_present,
 };
+use super::user_agent::{
+    important_element_attached_challenger, winner_is_important, winner_is_user_agent_important,
+};
+use super::value_text::css_wide_keyword_name;
+use super::{border_image, composed};
+use dui_core::source_model as sm;
+use dui_core::source_model::accepts_style_value;
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
 const COMPOSED: [P; 3] = [P::Transform, P::BorderImage, P::MaskBorder];
@@ -169,7 +179,7 @@ pub(super) struct Sheets<'a> {
 fn inline_wins(
     ctx: ElementCascadeCtx<'_>,
     decision: &Decision,
-    candidates: &super::CandidateRuleIds,
+    candidates: &super::evidence::CandidateRuleIds,
     css_property: &str,
     inline_important: bool,
 ) -> bool {
@@ -347,7 +357,7 @@ fn border_image_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> De
         && sheets.is_some_and(|sheets| {
             animated(sheets, border_image::SOURCE)
                 || border_image::reads_parts(&decision)
-                    && border_image::PARTS
+                    && super::property_names::PARTS
                         .iter()
                         .any(|part| animated(sheets, part))
         })

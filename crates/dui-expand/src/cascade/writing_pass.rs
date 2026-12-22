@@ -4,11 +4,13 @@
 //! the element's proven writing mode (CSS Logical 1 §4). Source extraction maps inline
 //! declarations without knowing the writing mode, as if it were horizontal-tb ltr.
 
-use super::writing_mode::{self, WritingMode};
-use super::{
-    ElementCascadeCtx, InheritedKeyword, InlineCascadeCompetitionCtx, WritingProof,
-    attribute_direction, model_property_for_css_property, writing_proof,
-};
+use super::element_ctx::ElementCascadeCtx;
+use super::evidence::{InheritedKeyword, WritingProof};
+use super::inline_competition::InlineCascadeCompetitionCtx;
+use super::property_names::model_property_for_css_property;
+use super::writing_mode;
+use super::writing_mode::WritingMode;
+use super::writing_proof::{attribute_direction, writing_proof};
 use dui_core::source_model as sm;
 
 const SHORTHANDS: [&str; 10] = [

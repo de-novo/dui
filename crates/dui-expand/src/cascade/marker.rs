@@ -1,11 +1,15 @@
 //! List-item marker boxes (CSS Lists 3, CSS Pseudo 4 ::marker, and the
 //! predefined CSS Counter Styles 3 systems implemented here). Markers are
 //! element-level generated content, never DOM children.
-use super::generated::pseudo_owner_rule;
-use super::{
-    Contribution, ElementRecord, ElementTree, Rank, Tri, Viewport, contribution, rank,
-    rule_state_uncached, sm, subject_mismatch,
-};
+use super::contribution::{Contribution, Rank, contribution};
+use super::element_tree::{ElementRecord, ElementTree};
+use super::evidence::Tri;
+use super::generated_tags::pseudo_owner_rule;
+use super::precedence::rank;
+use super::rule_state::rule_state_uncached;
+use super::subject_index::subject_mismatch;
+use crate::Viewport;
+use dui_core::source_model as sm;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 

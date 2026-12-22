@@ -2,9 +2,9 @@
 //! specificity of a universal selector (HTML Standard, "Rendering", §15.2 and the attribute
 //! tables of §15.3 and §15.4). The attribute values follow the HTML microsyntaxes, not CSS.
 
-use super::ElementRecord;
+use super::element_tree::ElementRecord;
 
-type Hints = Vec<(&'static str, String)>;
+pub(super) type Hints = Vec<(&'static str, String)>;
 
 /// A length of the rules for parsing dimension values (HTML §2.3.4.4): a number, with a
 /// percent sign for a percentage; anything after it is ignored.

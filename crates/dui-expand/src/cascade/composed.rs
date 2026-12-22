@@ -4,7 +4,7 @@
 //! effect to an existing property or turns out to change nothing, in which case the
 //! declaration stays on the element as evidence without a paint or layout effect.
 
-use super::sm;
+use dui_core::source_model as sm;
 use sm::{StyleProperty as P, StyleValue as V};
 
 pub(crate) fn apply(node: &mut sm::Node) {

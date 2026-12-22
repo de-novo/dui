@@ -6,12 +6,20 @@
 //! into the source winner. An absent longhand keeps its initial value. A longhand whose
 //! decision cannot be proven leaves the whole value unresolved with that reason.
 
-use super::{
-    Decision, ElementCascadeCtx, ElementTree, FILL_LONGHAND_DECISION_CACHE, Viewport,
-    cascade_css_property_id, decide_simple, element_context_id, inferred_candidate_rule_ids,
-    resolve_css_wide_keyword_before_mapping, resolve_custom_properties, singleton, sm,
-    style_value_css_text,
-};
+use super::cache::FILL_LONGHAND_DECISION_CACHE;
+use super::css_wide::resolve_css_wide_keyword_before_mapping;
+use super::decide_simple::decide_simple;
+use super::element_context::element_context_id;
+use super::element_ctx::ElementCascadeCtx;
+use super::element_tree::ElementTree;
+use super::evidence::Decision;
+use super::property_names::PARTS;
+use super::property_names::cascade_css_property_id;
+use super::rule_lookup::{inferred_candidate_rule_ids, singleton};
+use super::substitution::resolve_custom_properties;
+use super::value_text::style_value_css_text;
+use crate::Viewport;
+use dui_core::source_model as sm;
 
 /// An inherited border image keeps font-relative widths and outsets unresolved: their
 /// computed value is absolute (CSS Backgrounds 3 §6.4, §6.5), measured at the parent.
@@ -56,19 +64,6 @@ pub(super) const INHERITED_SOURCE_ONLY: &str =
 
 /// The longhand that decides whether there is a border image.
 pub(super) const SOURCE: &str = "border-image-source";
-
-/// The longhands written into the source winner, in shorthand order.
-pub(super) const PARTS: [&str; 4] = [
-    "border-image-slice",
-    "border-image-width",
-    "border-image-outset",
-    "border-image-repeat",
-];
-
-/// Whether a longhand is one of the parts written into the source winner.
-pub(super) fn is_part(css_property: &str) -> bool {
-    PARTS.contains(&css_property)
-}
 
 fn family_part_decision(
     property: sm::StyleProperty,

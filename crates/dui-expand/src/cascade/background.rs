@@ -5,10 +5,13 @@
 //! declaration, the `background` shorthand included, resets `background-blend-mode`
 //! (Compositing and Blending 1 §3.2): an inline background that does not declare a blend
 //! mode keeps the stylesheet's.
-use super::{
-    Decision, ElementTree, FillGeometry, Viewport, raw_fill_geometry_decision, sm,
-    style_value_css_text,
-};
+use super::element_tree::ElementTree;
+use super::evidence::Decision;
+use super::fill::raw_fill_geometry_decision;
+use super::fill_geometry::FillGeometry;
+use super::value_text::style_value_css_text;
+use crate::Viewport;
+use dui_core::source_model as sm;
 
 /// Applies one cascaded longhand value to the layers. `None` means the value is outside
 /// the modeled grammar.

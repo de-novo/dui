@@ -18,7 +18,7 @@
 //! Compatibility Standard §3.4.4/§3.4.5 maps it to flex but marks that mapping as not
 //! web compatible.
 
-use super::sm;
+use dui_core::source_model as sm;
 use sm::{StyleProperty as P, StyleValue as V};
 
 /// `maxLines` cannot be proven because the reference engine paints content past the
