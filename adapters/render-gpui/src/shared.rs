@@ -12,8 +12,8 @@ use crate::{
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{
-    BoxNode, BoxTree, EdgeSizes, LayoutInput, TextLineFragment, TextMeasure, TextMeasurer,
-    TextStyle, layout_model,
+    BorderSide, BoxNode, BoxTree, EdgeSizes, LayoutInput, TextLineFragment, TextMeasure,
+    TextMeasurer, TextStyle, layout_model,
 };
 use gpui::prelude::*;
 use gpui::{
@@ -1476,9 +1476,13 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         property if corner_shape::PROPERTIES.contains(&property) => {
             corner_shape::paints(values, property)
         }
-        "textFillColor" => true,
+        "textFillColor" | "emptyCells" => true,
         // dui-layout already placed the boxes and text lines these styles move.
-        "textAlignLast"
+        "borderCollapse"
+        | "borderSpacing"
+        | "captionSide"
+        | "tableLayout"
+        | "textAlignLast"
         | "minLines"
         | "minLineBoxHeight"
         | "maxLineBoxHeight"
@@ -2613,6 +2617,18 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         fragment.width *= scale;
         fragment.height *= scale;
     }
+    for line in node.collapsed_borders.iter_mut().flatten() {
+        line.x *= scale;
+        line.y *= scale;
+        line.width *= scale;
+        line.height *= scale;
+    }
+    if let Some(area) = &mut node.decoration_area {
+        area.x *= scale;
+        area.y *= scale;
+        area.width *= scale;
+        area.height *= scale;
+    }
     for anchor in &mut node.inline_ellipses {
         anchor.x *= scale;
         anchor.y *= scale;
@@ -2939,6 +2955,30 @@ fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
     (part, visible)
 }
 
+/// Whether `emptyCells: hide` takes the background and borders of a cell without content.
+/// It has no effect on cells that share their borders (CSS 2.2 §17.6.1.1).
+fn hides_empty_cell(node: &BoxNode, values: &Values) -> bool {
+    keyword(values, "emptyCells") == Some("hide")
+        && keyword(values, "display") == Some("table-cell")
+        && node.collapsed_borders.is_none()
+        && node.children.is_empty()
+        && node.text_lines.is_empty()
+}
+
+/// The box that carries the background and borders of `node`: without the captions of a table.
+fn decorated_box(node: &BoxNode) -> Cow<'_, BoxNode> {
+    let Some(area) = node.decoration_area else {
+        return Cow::Borrowed(node);
+    };
+    Cow::Owned(BoxNode {
+        x: node.x + area.x,
+        y: node.y + area.y,
+        width: area.width,
+        height: area.height,
+        ..node.clone()
+    })
+}
+
 fn empty_paint_leaf(node: &BoxNode) -> bool {
     node.width <= 0.0 && node.height <= 0.0 && node.children.is_empty()
 }
@@ -2961,7 +3001,8 @@ fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
                 out.insert(of.node.id.clone());
             }
             Step::Group(_, _, steps) => collect_raised(steps, out),
-            Step::Decoration(..) | Step::Content(..) | Step::Outline(..) => {}
+            Step::Decoration(..) | Step::TableLines(..) | Step::Content(..) | Step::Outline(..) => {
+            }
         }
     }
 }
@@ -3055,6 +3096,13 @@ impl<'a> SharedPainter<'a> {
                     if self.decorates(of) {
                         self.within(clips, window, &mut |window| {
                             self.paint_decoration(of, window)
+                        });
+                    }
+                }
+                Step::TableLines(of, clips) => {
+                    if of.opacity > 0.0 {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_table_lines(of, window)
                         });
                     }
                 }
@@ -3180,6 +3228,60 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
+    /// The borders that the cells of a table share. Each line looks like the side of the
+    /// element it belongs to.
+    fn paint_table_lines(&self, of: &Painted<'a>, window: &mut Window) {
+        for line in of.node.collapsed_borders.iter().flatten() {
+            let Some(values) = self.context.styles.get(&line.node_id) else {
+                continue;
+            };
+            let mut widths = Edges::default();
+            let side = match line.side {
+                BorderSide::Top => {
+                    widths.top = px(line.height as f32);
+                    0
+                }
+                BorderSide::Right => {
+                    widths.right = px(line.width as f32);
+                    1
+                }
+                BorderSide::Bottom => {
+                    widths.bottom = px(line.height as f32);
+                    2
+                }
+                BorderSide::Left => {
+                    widths.left = px(line.width as f32);
+                    3
+                }
+            };
+            let sides = border_sides(values, widths);
+            let rect = Bounds::new(
+                point(
+                    px((of.node.x + line.x) as f32),
+                    px((of.node.y + line.y) as f32),
+                ),
+                size(px(line.width as f32), px(line.height as f32)),
+            );
+            let Stroke { style, color, .. } = sides[side];
+            let Some(halves) = line_style::shared_halves(style, color) else {
+                paint_ring(rect, Default::default(), sides, of.opacity, window);
+                continue;
+            };
+            let upright = matches!(line.side, BorderSide::Left | BorderSide::Right);
+            for (index, color) in halves.into_iter().enumerate() {
+                let mut half = rect;
+                if upright {
+                    half.size.width *= 0.5;
+                    half.origin.x += half.size.width * index as f32;
+                } else {
+                    half.size.height *= 0.5;
+                    half.origin.y += half.size.height * index as f32;
+                }
+                window.paint_quad(fill(half, with_opacity(hsla(color), of.opacity)));
+            }
+        }
+    }
+
     /// The border image when one is drawn, the border lines otherwise.
     fn paint_border_lines(
         &self,
@@ -3188,6 +3290,9 @@ impl<'a> SharedPainter<'a> {
         opacity: f32,
         window: &mut Window,
     ) {
+        if node.collapsed_borders.is_some() {
+            return;
+        }
         let border = [
             node.border.top,
             node.border.right,
@@ -3243,7 +3348,8 @@ impl<'a> SharedPainter<'a> {
     }
 
     fn paint_decoration(&self, of: &Painted<'a>, window: &mut Window) {
-        let Painted { node, opacity } = *of;
+        let opacity = of.opacity;
+        let node = &*decorated_box(of.node);
         let rect = frame(node);
         if node.kind == "placeholder" {
             let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
@@ -3253,7 +3359,7 @@ impl<'a> SharedPainter<'a> {
         }
         let values = self.values(node);
         let values = values.as_ref();
-        if hidden(values) {
+        if hidden(values) || hides_empty_cell(node, values) {
             return;
         }
         // Avoid submitting off-band boxes when a rounded clip has multiple bands.

@@ -1,8 +1,8 @@
 mod balance;
 mod containment;
-mod fixed_table;
 mod intrinsic_limits;
 mod pretty;
+mod table;
 mod text_rules;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
@@ -14,6 +14,7 @@ use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+pub use table::{BorderSide, BoxArea, CollapsedBorder};
 use taffy::prelude::*;
 use taffy::style_helpers::{flex, line, minmax, repeat, span};
 use taffy::{
@@ -133,6 +134,15 @@ pub struct BoxNode {
     /// so its background and borders are drawn, per line, before that text (CSS 2.1 §E.2).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inline_fragments: Vec<InlineBoxFragment>,
+    /// The borders of a table with `borderCollapse: collapse`, relative to the box and
+    /// weakest first. They are drawn over the backgrounds of the cells. The table and its
+    /// cells have this field and draw no borders of their own; a cell's list is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collapsed_borders: Option<Vec<CollapsedBorder>>,
+    /// The part of the box that its background, borders and shadow cover, when that is not
+    /// the whole box: a table without its captions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decoration_area: Option<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
 }
@@ -958,8 +968,10 @@ struct Builder<'a> {
     tree: TaffyTree<LeafContext>,
     records: Vec<Record>,
     measurer: &'a mut dyn TextMeasurer,
-    table_columns: Option<TableBuildContext>,
-    tables: Vec<TableLayoutPlan>,
+    /// The tables, inner ones first.
+    tables: Vec<NodeId>,
+    table_parts: BTreeMap<u64, table::Part>,
+    table_grids: Vec<table::Table>,
     table_roles: BTreeMap<u64, TableRole>,
     table_caption_bottom: BTreeSet<u64>,
     child_item_context: ItemContext,
@@ -4313,7 +4325,7 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if leaf
         && matches!(
             display,
-            "inline" | "inline-block" | "inline-flex" | "inline-grid"
+            "inline" | "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
         )
     {
         out.item_is_table = true;
@@ -4348,6 +4360,7 @@ fn blockify_out_of_flow(element: &sm::Element, style: &mut ComputedStyle) {
         "inline" | "inline-block" => "block",
         "inline-flex" => "flex",
         "inline-grid" => "grid",
+        "inline-table" => "table",
         _ => return,
     };
     style.values.insert(
@@ -4361,12 +4374,15 @@ fn blockify_out_of_flow(element: &sm::Element, style: &mut ComputedStyle) {
 fn inline_display(display: &str) -> bool {
     matches!(
         display,
-        "inline" | "inline-block" | "inline-flex" | "inline-grid"
+        "inline" | "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
     )
 }
 
 fn atomic_inline_display(display: &str) -> bool {
-    matches!(display, "inline-block" | "inline-flex" | "inline-grid")
+    matches!(
+        display,
+        "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
+    )
 }
 
 /// Whether `display: contents` strips only the element's principal box. CSS Display 3
@@ -7170,7 +7186,7 @@ fn inline_content_for_parts(
                     let creates_item = containing_item.is_none_or(|item| !items[item].atomic)
                         || matches!(
                             element_display,
-                            "inline-block" | "inline-flex" | "inline-grid"
+                            "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
                         )
                         || element.tag.eq_ignore_ascii_case("select");
                     let item = containing_item.filter(|_| !creates_item).or_else(|| {
@@ -7221,9 +7237,10 @@ fn inline_content_for_parts(
                             } else {
                                 None
                             };
-                        let atomic =
-                            matches!(display, "inline-block" | "inline-flex" | "inline-grid")
-                                || element.tag.eq_ignore_ascii_case("select");
+                        let atomic = matches!(
+                            display,
+                            "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
+                        ) || element.tag.eq_ignore_ascii_case("select");
                         let horizontal_extras = horizontal_start + horizontal_end;
                         let (border_box_width, border_box_height, content_box) =
                             atomic_inline_border_sizes(
@@ -7236,12 +7253,6 @@ fn inline_content_for_parts(
                         let mut unresolved = style.unresolved.clone();
                         if !atomic && inline_padding_contains_percentage(&style.values) {
                             push_inline_percentage_padding_unknown(&mut unresolved);
-                        }
-                        if display == "inline-table" {
-                            push_unresolved_once(
-                                &mut unresolved,
-                                "display: inline-table layout is not proven",
-                            );
                         }
                         let mut border_box_height = border_box_height;
                         let mut resolved_percent_height = None;
@@ -7715,7 +7726,7 @@ fn inline_content_for_parts(
                 let display = items[item_index].display.clone();
                 if matches!(
                     display.as_str(),
-                    "inline-block" | "inline-flex" | "inline-grid"
+                    "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
                 ) {
                     let fallback_width = token.width.max(0.0);
                     let probe_input = items[item_index].subtree.as_ref().map(|subtree| {
@@ -8063,19 +8074,6 @@ fn horizontal_style_px(
     horizontal_style_px_with_base(values, property, env, font_size, 0.0)
 }
 
-fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 {
-    let font_size = specified_font_size_of(style, env, env.root_font_size);
-    [
-        sm::StyleProperty::PaddingStart,
-        sm::StyleProperty::PaddingEnd,
-        sm::StyleProperty::BorderLeftWidth,
-        sm::StyleProperty::BorderRightWidth,
-    ]
-    .iter()
-    .map(|property| horizontal_style_px(&style.values, *property, env, font_size))
-    .sum()
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum TableRole {
     Table,
@@ -8124,18 +8122,6 @@ fn table_role(element: &sm::Element, style: &ComputedStyle) -> Option<TableRole>
 
 fn caption_side_bottom(style: &ComputedStyle) -> bool {
     keyword(&style.values, sm::StyleProperty::CaptionSide) == Some("bottom")
-}
-
-fn node_table_role(
-    node: &sm::Node,
-    inherited: &ComputedStyle,
-    env: LayoutEnvironment,
-) -> Option<TableRole> {
-    let sm::Node::Element(element) = node else {
-        return None;
-    };
-    let style = compute_element_style(element, inherited, env);
-    table_role(element, &style)
 }
 
 fn whitespace_only_text(node: &sm::Node) -> bool {
@@ -8190,7 +8176,7 @@ fn inline_node_has_content(
             if element.visual_children().is_empty() {
                 return matches!(
                     display.as_str(),
-                    "inline-block" | "inline-flex" | "inline-grid"
+                    "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
                 );
             }
             element
@@ -8229,200 +8215,6 @@ fn flow_starts_with_inline_content(
         }
     }
     false
-}
-
-#[derive(Clone, Copy, Debug)]
-struct TableColumnMeasure {
-    min_content: f64,
-    max_content: f64,
-}
-
-#[derive(Clone, Debug)]
-struct TableBuildContext {
-    fixed: Option<fixed_table::Tracks>,
-    columns: Vec<TableColumnMeasure>,
-    rows: Vec<NodeId>,
-}
-
-#[derive(Clone, Debug)]
-struct TableLayoutPlan {
-    fixed: Option<fixed_table::Tracks>,
-    table: NodeId,
-    rows: Vec<NodeId>,
-    columns: Vec<TableColumnMeasure>,
-}
-
-fn measure_table_cell_column(
-    cell: &sm::Element,
-    cell_style: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> TableColumnMeasure {
-    use sm::StyleProperty as P;
-    let mut measured = measure_table_cell_content(cell, cell_style, env, measurer);
-    // CSS 2 §17.5.2.2: a definite cell width contributes to the minimum
-    // of the entire column. Percentages still depend on the table basis.
-    let font = specified_font_size_of(cell_style, env, env.root_font_size);
-    let length = |prop| non_percent_style_length_px(cell_style.values.get(&prop), env, font);
-    let width = length(P::Width)
-        .unwrap_or_default()
-        .min(length(P::MaxWidth).unwrap_or(f64::INFINITY))
-        .max(length(P::MinWidth).unwrap_or_default());
-    if width > 0. {
-        let extras = cell_horizontal_extras(cell_style, env);
-        let outer = if keyword(&cell_style.values, P::BoxSizing) == Some("border-box") {
-            width.max(extras)
-        } else {
-            width + extras
-        };
-        measured.min_content = measured.min_content.max(outer);
-        measured.max_content = measured.max_content.max(outer);
-    }
-    measured
-}
-
-fn measure_table_cell_content(
-    cell: &sm::Element,
-    cell_style: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> TableColumnMeasure {
-    // Block children need the built formatting context, including flex and grid.
-    if !inline_only(&cell.children, cell_style, env) {
-        return TableColumnMeasure {
-            min_content: 0.0,
-            max_content: 0.0,
-        };
-    }
-    let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
-    let extras = cell_horizontal_extras(cell_style, env);
-    let no_wrap = matches!(
-        keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
-        Some("pre" | "nowrap")
-    );
-    if no_wrap || tokens.iter().any(|token| token.tab.is_some()) {
-        let column = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0 + extras;
-        return TableColumnMeasure {
-            min_content: column(true).max(1.0),
-            max_content: column(false).max(1.0),
-        };
-    }
-    let max_content = tokens.iter().map(|token| token.width).sum::<f64>() + extras;
-    let min_content = tokens
-        .iter()
-        .filter(|token| !token.space)
-        .map(|token| token.width)
-        .fold(0.0f64, f64::max)
-        + extras;
-    TableColumnMeasure {
-        min_content: min_content.max(1.0),
-        max_content: max_content.max(1.0),
-    }
-}
-
-fn measure_table_columns(
-    table: &sm::Element,
-    inherited: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> Vec<TableColumnMeasure> {
-    struct MeasuredRow<'n> {
-        cells: Vec<(&'n sm::Element, ComputedStyle)>,
-    }
-
-    fn row_cells<'n>(
-        row: &'n sm::Element,
-        row_style: &ComputedStyle,
-        env: LayoutEnvironment,
-    ) -> MeasuredRow<'n> {
-        let mut cells = Vec::new();
-        for child in &row.children {
-            let sm::Node::Element(cell) = child else {
-                continue;
-            };
-            let cell_style = compute_element_style(cell, row_style, env);
-            if table_role(cell, &cell_style) == Some(TableRole::Cell) {
-                cells.push((cell, cell_style));
-            }
-        }
-        MeasuredRow { cells }
-    }
-
-    fn collect_rows<'n>(
-        element: &'n sm::Element,
-        inherited: &ComputedStyle,
-        env: LayoutEnvironment,
-        rows: &mut Vec<MeasuredRow<'n>>,
-    ) {
-        let mut index = 0usize;
-        while index < element.visual_children().len() {
-            let child = &element.visual_children()[index];
-            if whitespace_only_text(child) {
-                index += 1;
-                continue;
-            }
-            let sm::Node::Element(child) = child else {
-                index += 1;
-                continue;
-            };
-            let child_style = compute_element_style(child, inherited, env);
-            match table_role(child, &child_style) {
-                Some(TableRole::Row) => {
-                    rows.push(row_cells(child, &child_style, env));
-                    index += 1;
-                }
-                Some(TableRole::HeaderGroup | TableRole::RowGroup | TableRole::FooterGroup) => {
-                    collect_rows(child, &child_style, env, rows);
-                    index += 1;
-                }
-                Some(TableRole::Cell) => {
-                    let mut cells = vec![(child, child_style)];
-                    let mut next = index + 1;
-                    while next < element.visual_children().len() {
-                        let sibling = &element.visual_children()[next];
-                        if whitespace_only_text(sibling) {
-                            next += 1;
-                            continue;
-                        }
-                        let sm::Node::Element(sibling) = sibling else {
-                            break;
-                        };
-                        let sibling_style = compute_element_style(sibling, inherited, env);
-                        if table_role(sibling, &sibling_style) != Some(TableRole::Cell) {
-                            break;
-                        }
-                        cells.push((sibling, sibling_style));
-                        next += 1;
-                    }
-                    rows.push(MeasuredRow { cells });
-                    index = next;
-                }
-                _ => index += 1,
-            }
-        }
-    }
-
-    let table_style = compute_element_style(table, inherited, env);
-    let mut rows = Vec::new();
-    collect_rows(table, &table_style, env, &mut rows);
-    let mut widths = Vec::<TableColumnMeasure>::new();
-    for row in rows {
-        for (column, (cell, cell_style)) in row.cells.into_iter().enumerate() {
-            let measured = measure_table_cell_column(cell, &cell_style, env, measurer);
-            if widths.len() <= column {
-                widths.resize(
-                    column + 1,
-                    TableColumnMeasure {
-                        min_content: 0.0,
-                        max_content: 0.0,
-                    },
-                );
-            }
-            widths[column].min_content = widths[column].min_content.max(measured.min_content);
-            widths[column].max_content = widths[column].max_content.max(measured.max_content);
-        }
-    }
-    widths
 }
 
 fn translation_lengths(style: &ComputedStyle) -> (Option<sm::Length>, Option<sm::Length>) {
@@ -9011,285 +8803,6 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn measure_anonymous_row_columns(
-        &mut self,
-        row_nodes: &[&sm::Node],
-        inherited: &ComputedStyle,
-    ) -> Vec<TableColumnMeasure> {
-        let mut columns = Vec::new();
-        for node in row_nodes {
-            let sm::Node::Element(cell) = node else {
-                continue;
-            };
-            let cell_style = compute_element_style(cell, inherited, self.env);
-            if table_role(cell, &cell_style) != Some(TableRole::Cell) {
-                continue;
-            }
-            columns.push(measure_table_cell_column(
-                cell,
-                &cell_style,
-                self.env,
-                self.measurer,
-            ));
-        }
-        columns
-    }
-
-    fn build_anonymous_table_row(
-        &mut self,
-        row_nodes: &[&sm::Node],
-        inherited: &ComputedStyle,
-        use_outer_table: bool,
-    ) -> NodeId {
-        let mut values = BTreeMap::new();
-        values.insert(
-            sm::StyleProperty::Display,
-            sm::StyleValue::Keyword {
-                value: "grid".to_owned(),
-            },
-        );
-        let anonymous_style = ComputedStyle {
-            values,
-            font_size_evidence: inherited.font_size_evidence,
-            unresolved: Vec::new(),
-            unresolved_values: BTreeMap::new(),
-            inherited_display: None,
-        };
-        let taffy_style = taffy_style(&anonymous_style, self.env, "div", false);
-        let mut children = Vec::new();
-        for child in row_nodes {
-            children.extend(self.build_node(child, inherited, None));
-        }
-        let node = self
-            .tree
-            .new_with_children(taffy_style, &children)
-            .expect("allocate anonymous table row");
-        for child in &children {
-            if let Some(record) = self
-                .records
-                .iter_mut()
-                .find(|record| record.taffy == *child && record.parent.is_none())
-            {
-                record.parent = Some(node);
-            }
-        }
-        self.table_roles.insert(u64::from(node), TableRole::Row);
-        self.records.push(Record {
-            model_id: format!("anonymous-table-row/{}", u64::from(node)),
-            kind: "anonymous-table-row".to_owned(),
-            tag: None,
-            taffy: node,
-            parent: None,
-            unresolved: Vec::new(),
-            inline_items: Vec::new(),
-            inline_tokens: Vec::new(),
-            list_marker: None,
-            inline_align: None,
-            inline_align_last: None,
-            inline_justify: false,
-            inline_vertical_align: None,
-            inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
-            order: 0,
-            unresolved_values: BTreeMap::new(),
-            font_size: 16.0,
-            font: self.env.font,
-            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
-            effective_zoom: self.env.zoom,
-            positioned: false,
-            position: None,
-            float: None,
-            transformed: false,
-            filtered: false,
-            display: None,
-            break_inside: None,
-            column_span: None,
-            column_count: None,
-            column_width: None,
-            column_fill: None,
-            column_gap: None,
-            width_auto: None,
-            height_auto: None,
-            percentage_height_basis: false,
-            border_box: false,
-            scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
-            scrollbar_inline_unknowns: Vec::new(),
-            scrollbar_block_unknowns: Vec::new(),
-            overflow_x: None,
-            overflow_y: None,
-            container_type: None,
-            container_type_unknown: false,
-            overrides: StyleOverrideFacts::default(),
-            max_lines: None,
-            block_ellipsis: false,
-            inline_truncation: false,
-            inline_truncation_overflow_x: None,
-            inline_truncation_overflow_y: None,
-            inline_rtl: false,
-            inline_container_style: TextStyle::default(),
-            inline_truncations: BTreeMap::new(),
-        });
-        if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
-            table_context.rows.push(node);
-        }
-        node
-    }
-
-    fn build_misparented_anonymous_table(
-        &mut self,
-        row_nodes: &[&sm::Node],
-        inherited: &ComputedStyle,
-    ) -> NodeId {
-        let columns = self.measure_anonymous_row_columns(row_nodes, inherited);
-        let row = self.build_anonymous_table_row(row_nodes, inherited, false);
-        let table_style = Style {
-            display: Display::Block,
-            item_is_table: true,
-            ..Default::default()
-        };
-        let table = self
-            .tree
-            .new_with_children(table_style, &[row])
-            .expect("allocate anonymous table");
-        if let Some(record) = self
-            .records
-            .iter_mut()
-            .find(|record| record.taffy == row && record.parent.is_none())
-        {
-            record.parent = Some(table);
-        }
-        self.table_roles.insert(u64::from(table), TableRole::Table);
-        self.records.push(Record {
-            model_id: format!("anonymous-table/{}", u64::from(table)),
-            kind: "anonymous-table".to_owned(),
-            tag: None,
-            taffy: table,
-            parent: None,
-            unresolved: Vec::new(),
-            inline_items: Vec::new(),
-            inline_tokens: Vec::new(),
-            list_marker: None,
-            inline_align: None,
-            inline_align_last: None,
-            inline_justify: false,
-            inline_vertical_align: None,
-            inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
-            order: 0,
-            unresolved_values: BTreeMap::new(),
-            font_size: 16.0,
-            font: self.env.font,
-            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
-            effective_zoom: self.env.zoom,
-            positioned: false,
-            position: None,
-            float: None,
-            transformed: false,
-            filtered: false,
-            display: None,
-            break_inside: None,
-            column_span: None,
-            column_count: None,
-            column_width: None,
-            column_fill: None,
-            column_gap: None,
-            width_auto: None,
-            height_auto: None,
-            percentage_height_basis: false,
-            border_box: false,
-            scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
-            scrollbar_inline_unknowns: Vec::new(),
-            scrollbar_block_unknowns: Vec::new(),
-            overflow_x: None,
-            overflow_y: None,
-            container_type: None,
-            container_type_unknown: false,
-            overrides: StyleOverrideFacts::default(),
-            max_lines: None,
-            block_ellipsis: false,
-            inline_truncation: false,
-            inline_truncation_overflow_x: None,
-            inline_truncation_overflow_y: None,
-            inline_rtl: false,
-            inline_container_style: TextStyle::default(),
-            inline_truncations: BTreeMap::new(),
-        });
-        self.tables.push(TableLayoutPlan {
-            fixed: None,
-            table,
-            rows: vec![row],
-            columns,
-        });
-        table
-    }
-
-    fn consecutive_cell_row<'n>(
-        children: &'n [sm::Node],
-        start: usize,
-        inherited: &ComputedStyle,
-        env: LayoutEnvironment,
-    ) -> Option<(Vec<&'n sm::Node>, usize)> {
-        let refs: Vec<&'n sm::Node> = children.iter().collect();
-        Self::consecutive_cell_row_refs(&refs, start, inherited, env)
-    }
-
-    fn consecutive_cell_row_refs<'n>(
-        children: &[&'n sm::Node],
-        start: usize,
-        inherited: &ComputedStyle,
-        env: LayoutEnvironment,
-    ) -> Option<(Vec<&'n sm::Node>, usize)> {
-        let child = *children.get(start)?;
-        if node_table_role(child, inherited, env) != Some(TableRole::Cell) {
-            return None;
-        }
-        let mut row_nodes = vec![child];
-        let mut next = start + 1;
-        while next < children.len() {
-            let sibling = children[next];
-            if whitespace_only_text(sibling) {
-                next += 1;
-                continue;
-            }
-            if node_table_role(sibling, inherited, env) != Some(TableRole::Cell) {
-                break;
-            }
-            row_nodes.push(sibling);
-            next += 1;
-        }
-        Some((row_nodes, next))
-    }
-
-    fn build_table_children(
-        &mut self,
-        element: &sm::Element,
-        inherited: &ComputedStyle,
-    ) -> Vec<NodeId> {
-        let mut children = Vec::new();
-        let mut index = 0usize;
-        while index < element.visual_children().len() {
-            let child = &element.visual_children()[index];
-            if whitespace_only_text(child) {
-                index += 1;
-                continue;
-            }
-            if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row(element.visual_children(), index, inherited, self.env)
-            {
-                children.push(self.build_anonymous_table_row(&row_nodes, inherited, true));
-                index = next;
-            } else {
-                children.extend(self.build_node(child, inherited, None));
-                index += 1;
-            }
-        }
-        children
-    }
-
     fn build_anonymous_block(
         &mut self,
         parts: &[FlowInlineNode<'_>],
@@ -9437,8 +8950,8 @@ impl<'a> Builder<'a> {
         let mut index = 0usize;
         while index < nodes.len() {
             let child = nodes[index];
-            if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row_refs(nodes, index, inherited, self.env)
+            if !child_items
+                && let Some((table, length)) = self.build_table_around(&nodes[index..], inherited)
             {
                 let marker_for_line = if !has_inflow_child {
                     pending_marker
@@ -9456,9 +8969,9 @@ impl<'a> Builder<'a> {
                     }
                     children.push(node);
                 }
-                children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
+                children.extend(table);
                 has_inflow_child = true;
-                index = next;
+                index += length;
                 continue;
             }
             if child_items {
@@ -9712,6 +9225,21 @@ impl<'a> Builder<'a> {
             self.root_line_height = element_line_height;
         }
         blockify_out_of_flow(element, &mut style);
+        if table::internal(table_role(element, &style))
+            && (self.child_item_context != ItemContext::Flow
+                || physical_float_side(&style).is_some()
+                || matches!(
+                    keyword(&style.values, sm::StyleProperty::Position),
+                    Some("absolute" | "fixed")
+                ))
+        {
+            style.values.insert(
+                sm::StyleProperty::Display,
+                sm::StyleValue::Keyword {
+                    value: "block".to_owned(),
+                },
+            );
+        }
         self.env = element_env;
         mark_unknown_font_metrics(&mut style, self.env.font);
         mark_container_query_lengths(&mut style);
@@ -9747,8 +9275,10 @@ impl<'a> Builder<'a> {
         }
         let role = table_role(element, &style);
         if element.tag == "option" || role == Some(TableRole::Column) {
+            self.env = parent_env;
             return Vec::new();
         }
+        let part = role.map(|role| table::Part::of(element, &style, self.env, role, self.measurer));
         // CSS UI 4 § field-sizing: with `content`, the control's intrinsic size is
         // its content size rather than the fixed character-based UA size. Measure the
         // control text the way the populated content path already does: a textarea
@@ -9821,15 +9351,6 @@ impl<'a> Builder<'a> {
             });
             self.env = parent_env;
             return vec![node];
-        }
-        if keyword(&style.values, sm::StyleProperty::Display)
-            .unwrap_or_else(|| default_display(&element.tag))
-            == "inline-table"
-        {
-            push_unresolved_once(
-                &mut style.unresolved,
-                "display: inline-table layout is not proven",
-            );
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
@@ -9907,7 +9428,7 @@ impl<'a> Builder<'a> {
             replaced_intrinsic(element)
                 .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
-        if all_text || no_children || inline_group {
+        if (all_text || no_children || inline_group) && !table::holds_parts(role) {
             let mut text = subtree_text(element.visual_children());
             if let Some(marker) = list_marker.as_ref().filter(|marker| !marker.outside) {
                 text.insert_str(0, &marker.text);
@@ -10009,6 +9530,8 @@ impl<'a> Builder<'a> {
                         | "inline-block"
                         | "inline-flex"
                         | "inline-grid"
+                        | "table-cell"
+                        | "table-caption"
                 );
             let node = self.leaf(LeafSpec {
                 id: element.id.clone(),
@@ -10031,24 +9554,12 @@ impl<'a> Builder<'a> {
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
                 context.no_content = true;
             }
+            if let Some(part) = part {
+                self.table_parts.insert(u64::from(node), part);
+            }
             self.env = parent_env;
             return vec![node];
         }
-        let previous_table = if role == Some(TableRole::Table) {
-            let fixed = fixed_table::tracks(element, &style, self.env);
-            let columns = if fixed.is_some() {
-                Vec::new()
-            } else {
-                measure_table_columns(element, &style, self.env, self.measurer)
-            };
-            Some(self.table_columns.replace(TableBuildContext {
-                fixed,
-                columns,
-                rows: Vec::new(),
-            }))
-        } else {
-            None
-        };
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
         let orientation = self
@@ -10120,17 +9631,12 @@ impl<'a> Builder<'a> {
             .resolve_block_minimum(&mut taffy_style, display, &element.tag);
         let previous_context = self.child_item_context;
         self.child_item_context = ItemContext::children_of(&taffy_style);
-        if matches!(
-            role,
-            Some(
-                TableRole::Table
-                    | TableRole::HeaderGroup
-                    | TableRole::RowGroup
-                    | TableRole::FooterGroup
-            )
-        ) {
-            children.extend(self.build_table_children(element, &style));
-        } else if role == Some(TableRole::Row) || full_line {
+        if let Some(role) = role.filter(|role| table::holds_parts(Some(*role))) {
+            // The solver's rows are flex and grid boxes, but a cell is no item of them.
+            self.child_item_context = ItemContext::Flow;
+            let nodes: Vec<&sm::Node> = element.visual_children().iter().collect();
+            children.extend(self.build_table_children(&nodes, &style, role));
+        } else if full_line {
             for child in element.visual_children() {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
@@ -10345,23 +9851,11 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
         });
-        if role == Some(TableRole::Row)
-            && let Some(table_context) = self.table_columns.as_mut()
-        {
-            table_context.rows.push(node);
+        if let Some(part) = part {
+            self.table_parts.insert(u64::from(node), part);
         }
-        if role == Some(TableRole::Table)
-            && let Some(context) = self.table_columns.take()
-        {
-            self.tables.push(TableLayoutPlan {
-                fixed: context.fixed,
-                table: node,
-                rows: context.rows,
-                columns: context.columns,
-            });
-        }
-        if let Some(previous) = previous_table {
-            self.table_columns = previous;
+        if role == Some(TableRole::Table) {
+            self.tables.push(node);
         }
         self.env = parent_env;
         vec![node]
@@ -11599,6 +11093,8 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
             children: Vec::new(),
         },
     );
@@ -11720,6 +11216,8 @@ fn absolute_box(
         block_ellipsis: None,
         inline_ellipses: Vec::new(),
         inline_fragments: Vec::new(),
+        collapsed_borders: None,
+        decoration_area: None,
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -11882,6 +11380,8 @@ fn absolute_box(
                         block_ellipsis: None,
                         inline_ellipses: Vec::new(),
                         inline_fragments: Vec::new(),
+                        collapsed_borders: None,
+                        decoration_area: None,
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -11969,7 +11469,7 @@ fn measure_block_cell(
     tree: &mut TaffyTree<LeafContext>,
     cell: NodeId,
     measurer: &mut dyn TextMeasurer,
-) -> Result<TableColumnMeasure, LayoutError> {
+) -> Result<(f64, f64), LayoutError> {
     // Intrinsic flex sizing uses a scroll item's basis directly. A definite
     // minimum still constrains its contribution. Clamp only for the probes:
     // changing the basis during final layout would redistribute free space.
@@ -12018,152 +11518,7 @@ fn measure_block_cell(
     for (child, style) in restore {
         tree.set_style(child, style)?;
     }
-    Ok(TableColumnMeasure {
-        min_content,
-        max_content,
-    })
-}
-
-impl Builder<'_> {
-    fn prepare_table_columns(&mut self) -> Result<(), LayoutError> {
-        // Plans are recorded inside out. A nested table must have its tracks
-        // before it contributes to its containing cell.
-        for plan in &mut self.tables {
-            if let Some(fixed) = &plan.fixed {
-                fixed.prepare(&mut self.tree, &plan.rows)?;
-                continue;
-            }
-            if plan.columns.is_empty() {
-                continue;
-            }
-            for &row in &plan.rows {
-                let children = self.tree.children(row)?;
-                let cells = children
-                    .into_iter()
-                    .filter(|id| self.table_roles.get(&u64::from(*id)) == Some(&TableRole::Cell));
-                for (column, cell) in plan.columns.iter_mut().zip(cells) {
-                    if self.tree.child_count(cell) == 0 {
-                        continue;
-                    }
-                    let measured = measure_block_cell(&mut self.tree, cell, self.measurer)?;
-                    column.min_content = column.min_content.max(measured.min_content);
-                    column.max_content = column.max_content.max(measured.max_content);
-                }
-            }
-            let tracks: Vec<taffy::GridTemplateComponent<String>> = plan
-                .columns
-                .iter()
-                .map(|column| {
-                    minmax(
-                        MinTrackSizingFunction::length(column.min_content as f32),
-                        MaxTrackSizingFunction::fr(column.max_content as f32),
-                    )
-                })
-                .collect();
-            for &row in &plan.rows {
-                let mut style = self.tree.style(row)?.clone();
-                style.grid_template_columns.clone_from(&tracks);
-                self.tree.set_style(row, style)?;
-            }
-        }
-        Ok(())
-    }
-}
-
-fn automatic_table_column_widths(
-    columns: &[TableColumnMeasure],
-    assignable_width: f64,
-) -> Vec<f64> {
-    let minimum_sum: f64 = columns.iter().map(|column| column.min_content).sum();
-    let maximum_sum: f64 = columns.iter().map(|column| column.max_content).sum();
-    if maximum_sum == 0.0 && !columns.is_empty() {
-        return vec![assignable_width / columns.len() as f64; columns.len()];
-    }
-    if assignable_width <= minimum_sum {
-        return columns.iter().map(|column| column.min_content).collect();
-    }
-    if assignable_width < maximum_sum {
-        let interpolate = (assignable_width - minimum_sum) / (maximum_sum - minimum_sum);
-        return columns
-            .iter()
-            .map(|column| {
-                column.min_content + (column.max_content - column.min_content) * interpolate
-            })
-            .collect();
-    }
-    let excess = assignable_width - maximum_sum;
-    columns
-        .iter()
-        .map(|column| column.max_content + excess * column.max_content / maximum_sum)
-        .collect()
-}
-
-fn apply_table_widths(
-    tree: &mut TaffyTree<LeafContext>,
-    plans: &[TableLayoutPlan],
-    roles: &BTreeMap<u64, TableRole>,
-) -> Result<(), LayoutError> {
-    for plan in plans {
-        let table_layout = tree
-            .layout(plan.table)
-            .map_err(|error| LayoutError(error.to_string()))?;
-        let assignable_width = (f64::from(table_layout.size.width)
-            - f64::from(table_layout.border.left)
-            - f64::from(table_layout.border.right)
-            - f64::from(table_layout.padding.left)
-            - f64::from(table_layout.padding.right))
-        .max(0.0);
-        // Resolve the author's minimum (including percentages) in the first
-        // layout. Only raise a table that actually undershoots its grid.
-        let minimum: f64 = match &plan.fixed {
-            Some(fixed) => fixed.minimum(),
-            None => plan.columns.iter().map(|column| column.min_content).sum(),
-        };
-        if minimum > assignable_width {
-            let mut style = tree.style(plan.table)?.clone();
-            let insets = if style.box_sizing == BoxSizing::BorderBox {
-                f64::from(table_layout.size.width) - assignable_width
-            } else {
-                0.0
-            };
-            style.min_size.width = LengthPercentageAuto::length((minimum + insets) as f32);
-            tree.set_style(plan.table, style)?;
-        }
-        let widths = match &plan.fixed {
-            Some(fixed) => fixed.widths(assignable_width),
-            None => automatic_table_column_widths(&plan.columns, assignable_width),
-        };
-        for row in &plan.rows {
-            // Cell constraints participate in intrinsic sizing. Once the tracks
-            // are assigned, the cell occupies its column. Applying max-width
-            // again as a grid-item cap can clip content at the padding edge.
-            if plan.fixed.is_none() {
-                for cell in tree.children(*row)? {
-                    if roles.get(&u64::from(cell)) == Some(&TableRole::Cell) {
-                        let mut style = tree.style(cell)?.clone();
-                        if style.size.width.into_option().is_some() {
-                            style.size.width = Dimension::auto();
-                        }
-                        style.max_size.width = LengthPercentageAuto::auto();
-                        tree.set_style(cell, style)?;
-                    }
-                }
-            }
-            let mut style = tree
-                .style(*row)
-                .cloned()
-                .map_err(|error| LayoutError(error.to_string()))?;
-            style.grid_template_columns = widths
-                .iter()
-                .map(|width| {
-                    taffy::GridTemplateComponent::Single(taffy::style_helpers::length(*width))
-                })
-                .collect();
-            tree.set_style(*row, style)
-                .map_err(|error| LayoutError(error.to_string()))?;
-        }
-    }
-    Ok(())
+    Ok((min_content, max_content))
 }
 
 // Atomic inline containers are measured before the parent line's containing
@@ -15350,13 +14705,15 @@ fn absolute_root_box(builder: &Builder<'_>, root: NodeId) -> Result<BoxNode, Lay
     let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
         return Err(LayoutError("root layout record missing".to_owned()));
     };
-    Ok(absolute_box(
+    let mut out = absolute_box(
         &by_id,
         &builder.tree,
         root_record,
         Origins::default(),
         &children,
-    ))
+    );
+    table::finish(builder, &mut out)?;
+    Ok(out)
 }
 
 #[derive(Clone, Copy)]
@@ -15397,6 +14754,8 @@ fn box_establishes_bfc(
             Some(
                 "flow-root"
                     | "inline-block"
+                    | "table"
+                    | "inline-table"
                     | "table-cell"
                     | "table-caption"
                     | "flex"
@@ -17271,8 +16630,9 @@ fn layout_impl(
         tree: TaffyTree::new(),
         records: Vec::new(),
         measurer,
-        table_columns: None,
         tables: Vec::new(),
+        table_parts: BTreeMap::new(),
+        table_grids: Vec::new(),
         table_roles: BTreeMap::new(),
         table_caption_bottom: BTreeSet::new(),
         child_item_context: ItemContext::Flow,
@@ -17327,12 +16687,11 @@ fn layout_impl(
     };
     builder.prepare_containment(ids)?;
     builder.prepare_size_containment(root)?;
-    builder.prepare_table_columns()?;
+    table::prepare(&mut builder)?;
     builder.compute_layout(root, available)?;
-    if !builder.tables.is_empty() {
-        let plans = builder.tables.clone();
-        apply_table_widths(&mut builder.tree, &plans, &builder.table_roles)?;
-        builder.compute_layout(root, available)?;
+    if !builder.table_grids.is_empty() {
+        table::apply_widths(&mut builder, root, available)?;
+        table::apply_heights(&mut builder, root, available)?;
     }
     resolve_container_query_lengths(&mut builder, root, available)?;
     resolve_percentage_length_expressions(
@@ -17840,6 +17199,7 @@ mod tests {
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     mod box_sizes_layout;
+    mod table_layout;
     mod text_rules_layout;
 
     fn test_text_style() -> TextStyle {
@@ -23699,8 +23059,10 @@ mod tests {
         inherited.values.insert(P::WhiteSpace, keyword("pre"));
         let cell = element("cell", "td", vec![text("data", "aa\tx\n\tx")]);
         // Without an author value the initial interval is eight space advances.
-        let columns = measure_table_cell_column(&cell, &inherited, env, &mut Advances);
-        assert_eq!((columns.min_content, columns.max_content), (29., 29.));
+        assert_eq!(
+            table::cell_content(&cell, &inherited, env, &mut Advances),
+            Some((29., 29.))
+        );
         inherited
             .values
             .insert(P::TabSize, sm::StyleValue::Number { value: 4. });
@@ -25084,17 +24446,19 @@ mod tests {
         assert!((table.height - last.y - last.height - 4.0).abs() < 0.01);
     }
 
+    fn first_row(table: sm::Element, cells: &[&str]) -> Vec<(f64, f64)> {
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(table)]));
+        cells
+            .iter()
+            .map(|id| {
+                let cell = box_by_id(&tree, id);
+                (cell.x, cell.width)
+            })
+            .collect()
+    }
+
     #[test]
     fn fixed_table_evaluates_typed_spacing_calculations() {
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
         let table = fixed_test_table(
             math_sum(vec![
                 math_dimension(1.0, sm::LengthUnit::Em),
@@ -25102,22 +24466,14 @@ mod tests {
             ]),
             math_dimension(4.0, sm::LengthUnit::Px),
         );
-        let style = compute_style(&table.style, &ComputedStyle::default(), env);
-        let tracks = fixed_table::tracks(&table, &style, env).expect("fixed tracks");
-        assert_eq!(tracks.minimum(), 80.0 + 18.0 * 4.0);
+        assert_eq!(
+            first_row(table, &["a", "b", "c"]),
+            [(18.0, 80.0), (116.0, 74.0), (208.0, 74.0)]
+        );
     }
 
     #[test]
     fn fixed_table_clamps_negative_spacing_calculations() {
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
         let table = fixed_test_table(
             math_sum(vec![
                 math_dimension(2.0, sm::LengthUnit::Px),
@@ -25125,39 +24481,27 @@ mod tests {
             ]),
             math_dimension(4.0, sm::LengthUnit::Px),
         );
-        let style = compute_style(&table.style, &ComputedStyle::default(), env);
-        let tracks = fixed_table::tracks(&table, &style, env).expect("fixed tracks");
-        assert_eq!(tracks.minimum(), 80.0);
+        assert_eq!(
+            first_row(table, &["a", "b", "c"]),
+            [(0.0, 80.0), (80.0, 110.0), (190.0, 110.0)]
+        );
     }
 
     #[test]
-    fn fixed_table_does_not_use_invalid_spacing_or_expand_spans() {
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
-        let tracks = |table: &sm::Element| {
-            let style = compute_style(&table.style, &ComputedStyle::default(), env);
-            fixed_table::tracks(table, &style, env)
-        };
+    fn fixed_table_has_no_gaps_for_unknown_spacing_and_follows_spans() {
         for invalid in ["var(--missing)", "10%", "-1px", "1px 2px 3px", "auto"] {
-            assert!(
-                tracks(&fixed_test_table_with_spacing(unresolved_spacing(invalid))).is_none(),
+            assert_eq!(
+                first_row(
+                    fixed_test_table_with_spacing(unresolved_spacing(invalid)),
+                    &["a", "b", "c"]
+                ),
+                [(0.0, 80.0), (80.0, 110.0), (190.0, 110.0)],
                 "{invalid}"
             );
         }
         let mut table = fixed_test_table(
             math_dimension(0.0, sm::LengthUnit::Px),
             math_dimension(0.0, sm::LengthUnit::Px),
-        );
-        assert_eq!(
-            tracks(&table).expect("no spacing").widths(300.0),
-            vec![80.0, 110.0, 110.0]
         );
         let sm::Node::Element(head) = &mut table.children[0] else {
             panic!("head")
@@ -25174,7 +24518,18 @@ mod tests {
                 value: serde_json::json!(2),
             },
         );
-        assert!(tracks(&table).is_none());
+        // Four columns: the spanning cell gives each of its two half of its width.
+        assert_eq!(
+            first_row(table, &["a", "b", "c", "d", "e", "f"]),
+            [
+                (0.0, 80.0),
+                (80.0, 110.0),
+                (190.0, 110.0),
+                (0.0, 40.0),
+                (40.0, 40.0),
+                (80.0, 110.0)
+            ]
+        );
     }
 
     #[test]
@@ -25335,28 +24690,14 @@ mod tests {
                 ],
             ))],
         );
-        let inherited = ComputedStyle {
-            values: BTreeMap::new(),
-            font_size_evidence: None,
-            unresolved: Vec::new(),
-            unresolved_values: BTreeMap::new(),
-            inherited_display: None,
-        };
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
-        let mut measurer = DeterministicTextMeasurer::default();
-        let columns = measure_table_columns(&table, &inherited, env, &mut measurer);
-        assert_eq!(columns.len(), 2);
-        assert!(columns[0].min_content < columns[0].max_content);
-        assert!(columns[1].min_content < columns[1].max_content);
-        assert_eq!(columns[0].max_content, columns[1].max_content);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(table)]));
+        let columns = ["c1", "c2", "c3", "c4"].map(|id| {
+            let cell = box_by_id(&tree, id);
+            (cell.x, cell.width)
+        });
+        assert_eq!(columns[0], columns[2]);
+        assert_eq!(columns[1], columns[3]);
+        assert_eq!(columns[0].1, columns[1].1);
     }
 
     #[test]
@@ -25485,11 +24826,12 @@ mod tests {
             let tree = layout_test_tree(table);
             let a = box_by_id(&tree, "a");
             let b = box_by_id(&tree, "b");
-            assert!(a.width >= 80. && b.width >= 96.);
+
             assert!(a.x + a.width <= b.x + 0.01);
             assert_eq!(a.width, box_by_id(&tree, "c").width);
             assert_eq!(b.width, box_by_id(&tree, "d").width);
-            assert!((a.width + b.width - width.max(176.)).abs() < 0.01);
+            // The widths of the cells are preferences: Chrome shrinks them to their content.
+            assert!((a.width + b.width - width).abs() < 0.01);
         }
     }
 
@@ -26032,22 +25374,6 @@ mod tests {
             font: FontUnitMetrics::default(),
         };
         assert!(inline_level(&sm::Node::Element(inner), &inherited, env));
-    }
-
-    #[test]
-    fn automatic_table_width_interpolates_between_min_and_max_content() {
-        let columns = vec![
-            TableColumnMeasure {
-                min_content: 50.0,
-                max_content: 100.0,
-            },
-            TableColumnMeasure {
-                min_content: 100.0,
-                max_content: 300.0,
-            },
-        ];
-        let widths = automatic_table_column_widths(&columns, 250.0);
-        assert_eq!(widths, vec![70.0, 180.0]);
     }
 
     fn sized_float(id: &str, side: &str, width: f64, height: f64) -> sm::Element {
@@ -28547,18 +27873,10 @@ mod tests {
             declaration(P::Display, keyword("inline-block")),
             declaration(P::PaddingTop, length(10.0, sm::LengthUnit::Percent)),
         ]);
-        let mut table = element("table", "div", vec![text("table-text", "x")]);
-        table
-            .style
-            .push(declaration(P::Display, keyword("inline-table")));
         let root = element(
             "root",
             "div",
-            vec![
-                sm::Node::Element(span),
-                sm::Node::Element(icon),
-                sm::Node::Element(table),
-            ],
+            vec![sm::Node::Element(span), sm::Node::Element(icon)],
         );
         let tree = layout_test_tree(root);
         for id in ["span", "icon"] {
@@ -28570,14 +27888,6 @@ mod tests {
                 "{id}: {node:?}"
             );
         }
-        let table = box_by_id(&tree, "table");
-        assert!(
-            table
-                .unresolved
-                .iter()
-                .any(|entry| { entry == "display: inline-table layout is not proven" }),
-            "{table:?}"
-        );
     }
 
     fn atomic_input_line(container: sm::Element) -> sm::Element {

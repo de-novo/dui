@@ -222,6 +222,7 @@ pub(crate) fn class_rules(file: &syntax::File) -> Vec<m::ClassDisplay> {
                             | "inline-grid"
                             | "contents"
                             | "table"
+                            | "inline-table"
                             | "table-cell"
                             | "table-row"
                             | "list-item"

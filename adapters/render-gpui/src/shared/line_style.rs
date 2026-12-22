@@ -66,9 +66,60 @@ pub(super) fn bands(style: &str, color: u32, side: usize) -> Vec<Band> {
     }
 }
 
+/// The shade of a color with its largest channel a third higher.
+fn light(color: u32) -> u32 {
+    let [r, g, b, a] = color.to_be_bytes().map(f64::from);
+    let largest = r.max(g).max(b);
+    if largest == 0.0 {
+        return u32::from_be_bytes([0x54, 0x54, 0x54, a as u8]);
+    }
+    let factor = (largest + 84.0).min(255.0) / largest;
+    let [r, g, b] = [r, g, b].map(|channel| (channel * factor).round().min(255.0) as u8);
+    u32::from_be_bytes([r, g, b, a as u8])
+}
+
+/// The two halves of a three-dimensional line that table cells share, from the top or the
+/// left. Such a line has no inside, so `inset` is a ridge and `outset` a groove (CSS 2.2
+/// §17.6.2), and every side is shaded alike. `None` for other styles.
+///
+/// The shades are Chrome's: one third up and down, and for colors near black one and two
+/// steps up.
+pub(super) fn shared_halves(style: &str, color: u32) -> Option<[u32; 2]> {
+    let [r, g, b, _] = color.to_be_bytes().map(u32::from);
+    let (dim, bright) = if r * r + g * g + b * b <= 3 * 0x20 * 0x20 {
+        (light(color), light(light(color)))
+    } else {
+        (dark(color), light(color))
+    };
+    match style {
+        "ridge" | "inset" => Some([bright, dim]),
+        "groove" | "outset" => Some([dim, bright]),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_line_is_shaded_alike_on_every_side() {
+        let blue = 0x6699ccff;
+        assert_eq!(shared_halves("ridge", blue), Some([0x80bfffff, dark(blue)]));
+        assert_eq!(
+            shared_halves("outset", blue),
+            Some([dark(blue), 0x80bfffff])
+        );
+        assert_eq!(
+            shared_halves("inset", 0x000000ff),
+            Some([0xa8a8a8ff, 0x545454ff])
+        );
+        assert_eq!(
+            shared_halves("groove", 0x202020ff),
+            Some([0x747474ff, 0xc8c8c8ff])
+        );
+        assert_eq!(shared_halves("solid", blue), None);
+    }
 
     #[test]
     fn the_dark_shade_lowers_the_largest_channel_by_a_third() {

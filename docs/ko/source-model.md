@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 `::before`·`::after`가 만드는 상자를 담는 `generatedBoxes`와 리더 기능 `GeneratedBoxes`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 마스크 레이어(`maskLayers`)와 필터 목록(`filter`) 절이 추가되었다. 마스크 모드와 합성 연산자, `-webkit-mask-*` 별칭, 채우기 레이어의 `blendMode`, Filter Effects 1 함수의 값을 설명한다. 이 번역은 아직 동기화되지 않았다.

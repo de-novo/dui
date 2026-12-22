@@ -3772,7 +3772,7 @@ impl<'a> Context<'a> {
     }
 
     fn table_context(display: &str) -> bool {
-        display.starts_with("table")
+        display.starts_with("table") || display == "inline-table"
     }
 
     fn in_flow(&self, id: &str) -> bool {
@@ -6946,6 +6946,8 @@ mod tests {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
             text_lines: Vec::new(),
             children,
         }
@@ -9330,6 +9332,8 @@ mod tests {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,
                 x: 0.0,

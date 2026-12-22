@@ -1975,6 +1975,8 @@ mod tests {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
             text_lines: Vec::new(),
             children,
         }

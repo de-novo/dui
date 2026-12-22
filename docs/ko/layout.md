@@ -1,4 +1,5 @@
 # 공유 레이아웃 엔진
+> 2026-12-22: 영어판 §5의 표 설명이 새로 쓰였다. 칸 병합, 간격, 열 너비 분배, 행 높이, 세로 정렬, 합쳐진 테두리(`collapsedBorders`), 캡션(`decorationArea`), 빠진 표 상자의 보충을 설명한다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판 §5에 테두리 폭 반올림, 최소·최대 크기의 `min-content`·`max-content`·`fit` 측정, `overlay` 자식의 공유 칸, `flexBasis: content`, `gridColumnMinimum`의 모든 길이 형식, display 값이 없는 표 태그의 기본값 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 줄 안 상자의 줄별 영역인 `inlineFragments`, 줄 안 상자의 여백·테두리 배치, 줄 안 콘텐츠 속 absolute 상자 규칙이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-21: 영어판 §5에 CSS Grid 1 §7.3·§8.3 `gridTemplateAreas`와 이름 `gridLine` 배치 규칙이 추가되었다. 검증된 직사각형 `gridAreas` 행렬이 `grid`/`inline-grid` 컨테이너의 Taffy `grid_template_areas`로 전달되고 이름 영역·암묵적 `<name>-start`/`<name>-end` 줄·이름 span이 추측 없이 해석되며, 비직사각형 행렬이나 무효 줄 이름은 활성 값을 비우고 정확한 사유로 미해결 기록을 남긴다(#1019). 이 번역은 아직 반영하지 않았다.

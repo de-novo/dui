@@ -6446,7 +6446,6 @@ mod tests {
                 keyword_value("content-box"),
                 "no native GPUI API",
             ),
-            ("captionSide", keyword_value("bottom"), "no native GPUI API"),
             (
                 "listStyleImage",
                 json!({

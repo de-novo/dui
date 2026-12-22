@@ -42,6 +42,8 @@ struct Clips<'a> {
 pub(crate) enum Step<'a> {
     /// Shadow, background and borders.
     Decoration(Painted<'a>, Chain<'a>),
+    /// The borders that the cells of a table share, over the backgrounds of the cells.
+    TableLines(Painted<'a>, Chain<'a>),
     /// The image, inline boxes and text of a box. The image is under the first chain. The
     /// rest is under the second, which also holds the clip of the box itself.
     Content(Painted<'a>, Chain<'a>, Chain<'a>),
@@ -273,9 +275,15 @@ fn layered<'a, S: Styles<'a>>(
 /// The in-flow, non-positioned descendants of one pseudo stacking context, by layer.
 #[derive(Default)]
 struct Flow<'a> {
-    blocks: Vec<Entry<'a>>,
+    blocks: Vec<Step<'a>>,
     floats: Vec<Entry<'a>>,
     inlines: Vec<Entry<'a>>,
+}
+
+fn has_table_lines(node: &BoxNode) -> bool {
+    node.collapsed_borders
+        .as_ref()
+        .is_some_and(|lines| !lines.is_empty())
 }
 
 fn flow<'a, S: Styles<'a>>(
@@ -296,10 +304,13 @@ fn flow<'a, S: Styles<'a>>(
             out.inlines.push(entry);
         } else {
             let Entry { of, container, .. } = entry;
-            out.blocks.push(entry.clone());
+            out.blocks.push(Step::Decoration(of, inside.flow.clone()));
             out.inlines.push(entry);
             let clips = inside.inside(styles, of, place, inside.flow.clone());
             flow(styles, of, container, &clips, out);
+            if has_table_lines(of.node) {
+                out.blocks.push(Step::TableLines(of, inside.flow.clone()));
+            }
         }
     }
 }
@@ -326,8 +337,9 @@ fn order_flow<'a, S: Styles<'a>>(
     }
     let mut steps = Flow::default();
     flow(styles, *of, container, &inside, &mut steps);
-    for step in &steps.blocks {
-        out.push(Step::Decoration(step.of, step.clips.flow.clone()));
+    out.append(&mut steps.blocks);
+    if has_table_lines(of.node) {
+        out.push(Step::TableLines(*of, own.clone()));
     }
     for step in &steps.floats {
         order_flow(styles, step, &[], out);
@@ -467,6 +479,9 @@ mod tests {
                 Step::Decoration(of, clips) => {
                     out.push(format!("{}{}", of.node.id, chain(clips)));
                 }
+                Step::TableLines(of, clips) => {
+                    out.push(format!("{}:lines{}", of.node.id, chain(clips)));
+                }
                 Step::Content(of, _, inside) => {
                     if !of.node.text_lines.is_empty() {
                         out.push(format!("{}:text{}", of.node.id, chain(inside)));
@@ -539,6 +554,16 @@ mod tests {
                 height: 1.0,
             }];
         }
+        if out.id == "table" {
+            out.collapsed_borders = Some(vec![dui_layout::CollapsedBorder {
+                x: 0.0,
+                y: 0.0,
+                width: 1.0,
+                height: 1.0,
+                node_id: "cell".into(),
+                side: dui_layout::BorderSide::Top,
+            }]);
+        }
         out.children = node[2]
             .as_array()
             .unwrap()
@@ -565,6 +590,23 @@ mod tests {
                 ["b!", {"outlineStyle": "solid"}, [["i!", {"display": "inline-block"}, []]]]
             ]])),
             "root a b f f:text a:text b:text i i:text b:outline"
+        );
+    }
+
+    #[test]
+    fn shared_table_borders_are_over_the_backgrounds_of_all_cells() {
+        let cells = json!([["a!", {}, []], ["b!", {}, []]]);
+        assert_eq!(
+            order(json!([
+                "root",
+                {},
+                [["table", {}, cells], ["after", {}, []]]
+            ])),
+            "root table a b table:lines after a:text b:text"
+        );
+        assert_eq!(
+            order(json!(["root", {}, [["table", {"float": "left"}, cells]]])),
+            "root table a b table:lines a:text b:text"
         );
     }
 
