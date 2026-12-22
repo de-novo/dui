@@ -2,9 +2,25 @@
 use dui_built_css::remote::{self, RequestMode};
 use serde_json::Value;
 
+// Signed query parameters expire. Only a reviewed destination and exact bytes may replay.
+fn matches_destination(request: &str, destination: &str, redirect: Option<&str>) -> bool {
+    match redirect {
+        None => request == destination,
+        Some(path) => {
+            path.starts_with("https://")
+                && !path.contains(['?', '#'])
+                && destination.split('?').next() == Some(path)
+        }
+    }
+}
+
 fn verify(pin: &Value, response: &remote::RemoteResource) -> Result<(), String> {
     if response.status != 200
-        || response.url != response.final_url
+        || !matches_destination(
+            &response.url,
+            &response.final_url,
+            pin["redirectPath"].as_str(),
+        )
         || pin["url"] != response.url
         || pin["sha256"] != response.sha256
         || pin["bytes"] != response.bytes.len()
@@ -44,4 +60,24 @@ fn main() -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+#[test]
+fn redirects_require_the_pinned_destination() {
+    let source = "https://example.org/image";
+    let path = "https://assets.example.org/a.png";
+    let signed = "https://assets.example.org/a.png?expires=123";
+    assert!(matches_destination(source, source, None));
+    assert!(!matches_destination(source, signed, None));
+    assert!(matches_destination(source, signed, Some(path)));
+    assert!(!matches_destination(
+        source,
+        "https://assets.example.org/a.png.extra",
+        Some(path)
+    ));
+    assert!(!matches_destination(
+        source,
+        "https://other.example.org/a.png",
+        Some(path)
+    ));
 }
