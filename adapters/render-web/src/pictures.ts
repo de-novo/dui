@@ -661,6 +661,35 @@ for (const [name, style] of [
     }),
   ]);
 
+{
+  // A raised card: the published Material levels, one height between them, and colors.
+  const card = (style: Style) => [
+    div({
+      position: "absolute",
+      left: "50px",
+      top: "40px",
+      width: "120px",
+      height: "70px",
+      background: "#ffffff",
+      borderRadius: "12px",
+      ...style,
+    }),
+  ];
+  pictures("elevation", ["1px", "3px", "6px", "8px", "12px", "4px"], card, false);
+  pictures(
+    "elevationSpotColor",
+    ["#0000ff"],
+    (style) => card({ elevation: "8px", ...style }),
+    false,
+  );
+  pictures(
+    "elevationAmbientColor",
+    ["#ff0000"],
+    (style) => card({ elevation: "12px", boxShadow: "0 0 0 2px #00aa00", ...style }),
+    false,
+  );
+}
+
 pictures(
   "marginTrim",
   ["none", "block-start", "block-end", "block-start block-end"],
