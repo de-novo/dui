@@ -34,6 +34,7 @@ use unicode_segmentation::UnicodeSegmentation;
 
 use paint_units::ElementUnits;
 
+mod blur_style;
 mod border_image;
 mod box_extras;
 mod box_shadow;
@@ -54,6 +55,7 @@ mod line_pattern;
 mod line_style;
 mod marker_image;
 pub(crate) mod paint_units;
+mod platform_effects;
 mod text_font;
 
 pub(crate) mod vector_values;
@@ -1737,6 +1739,8 @@ pub(super) fn support(
             .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
             .or_else(|| box_extras::support(values, property))
+            .or_else(|| blur_style::support(values, property))
+            .or_else(|| platform_effects::support(values, property))
             .or_else(|| font_values::support(values, property)),
     }
 }
@@ -4027,7 +4031,8 @@ impl<'a> SharedPainter<'a> {
             let paint = |window: &mut Window| {
                 let radii = elliptical_radii(&values, rect);
                 let shadows = box_shadow::layers(&values, self.scale, opacity);
-                box_shadow::paint_outer(window, rect, radii, &shadows);
+                let style = blur_style::BlurStyle::of(&values);
+                box_shadow::paint_outer(window, (rect, radii), &shadows, style);
                 // A text-clipped background paints through the glyphs; see `paint_fragment`.
                 if !crate::glyph_paint::clips_text(&values) {
                     paint_fill(&part, &values, self.env, opacity, window);
@@ -4227,7 +4232,8 @@ impl<'a> SharedPainter<'a> {
         }
         let radii = elliptical_radii(values, rect);
         let shadows = box_shadow::layers(values, self.scale, opacity);
-        box_shadow::paint_outer(window, rect, radii, &shadows);
+        let style = blur_style::BlurStyle::of(values);
+        box_shadow::paint_outer(window, (rect, radii), &shadows, style);
         // A value bar is painted between the background and an inset shadow.
         let bar = self
             .context

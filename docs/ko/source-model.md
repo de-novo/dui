@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.

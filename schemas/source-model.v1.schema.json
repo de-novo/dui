@@ -2697,7 +2697,12 @@
         "offsetAnchorX",
         "offsetAnchorY",
         "offsetPositionX",
-        "offsetPositionY"
+        "offsetPositionY",
+        "shadowBlurStyle",
+        "grainTexture",
+        "materialUnion",
+        "surfaceLighting",
+        "shaderEffect"
       ]
     },
     "length": {

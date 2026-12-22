@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了样式属性 `shadowBlurStyle`、`grainTexture`、`materialUnion`、`surfaceLighting` 和 `shaderEffect`。本译文尚未同步。
 > 2026-12-22：英文版新增文档根 `html` 的滤镜例外、`backdrop-filter` 和无法读取的滤镜的包含块规则、变换或滤镜祖先内 fixed 盒子的未解决记录，以及 `-webkit-box-reflect` 无效值规则。本译文尚未同步。
 > 2026-12-22：英文版新增蒙版边框 `maskBorder`（`-webkit-mask-box-image`）和倒影 `reflection`（`-webkit-box-reflect`）属性以及 `reflection` 值。本译文尚未同步。
 > 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。

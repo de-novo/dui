@@ -945,6 +945,11 @@ The additive v1 style vocabulary adds these properties. As with the original voc
 | `surfaceMaterial` | keyword: `none`, `ultra-thin`, `thin`, `regular`, `thick`, `ultra-thick`, `bar`, `chrome`, `glass`, `glass-clear` | The system material behind the content (SwiftUI `Material`, UIKit `UIBlurEffect`). |
 | `surfaceMaterialTint` | color, or keyword `none` | The tint of `surfaceMaterial`. |
 | `contentVibrancy` | keyword: `none`, `label`, `secondary-label`, `tertiary-label`, `quaternary-label`, `fill`, `secondary-fill`, `tertiary-fill`, `separator` | Inherited. How content on a material takes color from it (UIKit `UIVibrancyEffectStyle`). |
+| `shadowBlurStyle` | keyword: `normal`, `solid`, `outer`, `inner` | Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`): fuzzy on both sides, solid inside and fuzzy outside, fuzzy outside only, or fuzzy inside only. |
+| `grainTexture` | number from 0 to 1 | The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec` `grainIntensity`). |
+| `materialUnion` | quoted text, or keyword `none` | The group of glass elements drawn as one joined shape; elements with the same text join (SwiftUI `glassEffectUnion`). |
+| `surfaceLighting` | keyword: `none`, `ambient`, `distant`, `point`, `spot` | The kind of light that shades the surface (WinUI composition lights). |
+| `shaderEffect` | keyword: `none`, `color`, `distortion`, `layer` | The kind of custom shader that recolors or distorts the drawn element (SwiftUI `colorEffect`, `distortionEffect`, `layerEffect`). |
 | `leadingDistribution` | number in [0, 1], or keyword `proportional` | Inherited. The share of extra line height placed above the glyphs; `proportional` splits it by ascent and descent (Flutter `TextLeadingDistribution`). |
 | `minLineBoxHeight` | nonnegative length without `%`, or keyword `none` | Inherited. The least height of a line box (`NSParagraphStyle.minimumLineHeight`). |
 | `maxLineBoxHeight` | nonnegative length without `%`, or keyword `none` | Inherited. The greatest height of a line box (`NSParagraphStyle.maximumLineHeight`). |

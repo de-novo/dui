@@ -14,6 +14,7 @@
 //! and the hole of an inset shadow has the radii GPUI gives it. Any other one, with
 //! elliptical or shaped corners, is a mask blurred here.
 
+use super::blur_style::BlurStyle;
 use super::{
     EllipticalRadii, EllipticalRadius, Rect, Values, color_value, corner_inset, keyword,
     length_px_value, rounded_rectangle_path, scale_radii,
@@ -376,6 +377,7 @@ struct Masked {
     cut: Blurred,
     inset: bool,
     color: Hsla,
+    style: BlurStyle,
 }
 
 type Sprites = BTreeMap<Vec<u32>, Option<(Arc<RenderImage>, Rect)>>;
@@ -390,7 +392,7 @@ thread_local! {
 
 impl Masked {
     fn key(&self, scale: f32) -> Vec<u32> {
-        let mut key = vec![scale.to_bits(), u32::from(self.inset)];
+        let mut key = vec![scale.to_bits(), u32::from(self.inset), self.style as u32];
         let Hsla { h, s, l, a } = self.color;
         key.extend([h, s, l, a].map(f32::to_bits));
         for blurred in [self.shape, self.cut] {
@@ -424,6 +426,14 @@ impl Masked {
         if self.inset {
             for value in &mut coverage {
                 *value = 1.0 - *value;
+            }
+        } else if self.style != BlurStyle::Normal {
+            let sharp = Blurred {
+                deviation: 0.0,
+                ..self.shape
+            };
+            for (value, sharp) in coverage.iter_mut().zip(sharp.coverage(&raster)) {
+                *value = self.style.coverage(*value, sharp);
             }
         }
         if cut_inside {
@@ -482,9 +492,9 @@ impl Masked {
 /// Paint the outer shadows of a border box, below its background.
 pub(super) fn paint_outer(
     window: &mut Window,
-    border_box: Rect,
-    radii: EllipticalRadii,
+    (border_box, radii): (Rect, EllipticalRadii),
     shadows: &[gpui::BoxShadow],
+    style: BlurStyle,
 ) {
     for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
         let shape = (border_box + shadow.offset).dilate(shadow.spread_radius);
@@ -505,25 +515,32 @@ pub(super) fn paint_outer(
             },
             inset: false,
             color: shadow.color,
+            style,
         };
-        if crate::transform::active() && shaped(radii) {
+        // GPUI's own shadows are blurred on both sides of the outline.
+        let normal = style == BlurStyle::Normal;
+        if crate::transform::active() && (shaped(radii) || !normal) {
             masked().paint(window);
             continue;
         }
-        if crate::transform::shadow(
-            window,
-            shape,
-            pairs(shape_radii),
-            border_box,
-            pairs(radii),
-            false,
-            shadow.blur_radius,
-            shadow.color,
-        ) {
+        if normal
+            && crate::transform::shadow(
+                window,
+                shape,
+                pairs(shape_radii),
+                border_box,
+                pairs(radii),
+                false,
+                shadow.blur_radius,
+                shadow.color,
+            )
+        {
             continue;
         }
         outside(window, border_box, radii, |window| {
-            if shadow.blur_radius <= px(0.0) {
+            if !normal {
+                masked().paint(window);
+            } else if shadow.blur_radius <= px(0.0) {
                 if let Some(path) = rounded_rectangle_path(shape, shape_radii) {
                     window.paint_path(path, shadow.color);
                 }
@@ -567,6 +584,7 @@ pub(super) fn paint_inset(
             },
             inset: true,
             color: shadow.color,
+            style: BlurStyle::Normal,
         };
         if crate::transform::active() && shaped(radii) {
             masked().paint(window);
@@ -762,7 +780,36 @@ mod tests {
             },
             inset: false,
             color: gpui::black(),
+            style: BlurStyle::Normal,
         }
+    }
+
+    #[test]
+    fn a_blur_style_keeps_its_side_of_the_shadow_outline() {
+        let area = Bounds::new(point(px(0.), px(0.)), gpui::size(px(40.), px(40.)));
+        let alpha = |style: BlurStyle, (x, y): (f32, f32)| {
+            let masked = Masked {
+                style,
+                ..black(area, EllipticalRadii::default(), 8.0, 0.0)
+            };
+            let raster = masked.raster(1.0, false).expect("a raster");
+            let column = (x - raster.left as f32) as usize;
+            let row = (y - raster.top as f32) as usize;
+            raster.pixels[row * raster.width as usize + column][3]
+        };
+        let (middle, beside) = ((20.5, 20.5), (42.5, 20.5));
+        let normal = (
+            alpha(BlurStyle::Normal, middle),
+            alpha(BlurStyle::Normal, beside),
+        );
+        assert!(normal.0 > 0.99 && normal.1 > 0.05 && normal.1 < 0.5);
+        // Outer leaves the shape empty, inner leaves the outside empty, solid fills it.
+        assert_eq!(alpha(BlurStyle::Outer, middle), 0.0);
+        assert!((alpha(BlurStyle::Outer, beside) - normal.1).abs() < 1e-6);
+        assert!((alpha(BlurStyle::Inner, middle) - normal.0).abs() < 1e-6);
+        assert_eq!(alpha(BlurStyle::Inner, beside), 0.0);
+        assert_eq!(alpha(BlurStyle::Solid, (2.5, 2.5)), 1.0);
+        assert!(alpha(BlurStyle::Normal, (2.5, 2.5)) < 1.0);
     }
 
     #[test]

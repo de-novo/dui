@@ -3471,6 +3471,19 @@ pub enum StyleProperty {
     OffsetPositionX,
     /// CSS Motion Path 1 offset-position: the vertical start of the path.
     OffsetPositionY,
+    /// Which parts of a blurred box shadow are drawn around the outline (Flutter `BlurStyle`):
+    /// fuzzy on both sides, solid inside, outside only, or inside only.
+    ShadowBlurStyle,
+    /// The amount of fine noise laid over a blurred surface (Compose `BlurRadiusSpec`
+    /// `grainIntensity`).
+    GrainTexture,
+    /// The group of glass elements drawn as one joined shape (SwiftUI `glassEffectUnion`).
+    MaterialUnion,
+    /// The kind of light that shades the surface (WinUI composition lights).
+    SurfaceLighting,
+    /// The kind of custom shader that recolors or distorts the drawn element (SwiftUI
+    /// `colorEffect`, `distortionEffect`, `layerEffect`).
+    ShaderEffect,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
