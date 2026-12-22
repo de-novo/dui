@@ -184,3 +184,36 @@ pub(super) fn grid_template_value(raw: &str) -> Option<(Vec<P>, V)> {
     }
     auto_fit_grid_minimum(raw).map(|value| (vec![P::GridColumnMinimum], value))
 }
+
+pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
+    Some(match name {
+        "grid-auto-flow" => {
+            let value = raw.trim().to_ascii_lowercase();
+            (
+                P::GridAutoFlow,
+                matches!(value.as_str(), "row" | "column").then_some(V::Keyword { value }),
+            )
+        }
+        "grid-auto-columns" | "grid-auto-rows" => {
+            // Implicit tracks cycle as written. They do not accept repeat() or line names.
+            let axis = if name == "grid-auto-columns" {
+                P::GridAutoColumns
+            } else {
+                P::GridAutoRows
+            };
+            (axis, crate::value::grid_tracks(&raw.to_ascii_lowercase()))
+        }
+        "grid-template-areas" => (
+            P::GridTemplateAreas,
+            Some(crate::value::grid_template_areas(raw)),
+        ),
+        "grid-column-start" => (
+            P::GridColumnStart,
+            crate::value::grid_line_value(raw, false),
+        ),
+        "grid-column-end" => (P::GridColumnEnd, crate::value::grid_line_value(raw, true)),
+        "grid-row-start" => (P::GridRowStart, crate::value::grid_line_value(raw, false)),
+        "grid-row-end" => (P::GridRowEnd, crate::value::grid_line_value(raw, true)),
+        _ => return None,
+    })
+}

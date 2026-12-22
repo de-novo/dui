@@ -1,5 +1,6 @@
 //! The parts of `flex`.
 
+use super::expansion::Expansion;
 use super::words::css_words;
 
 fn flex_basis_word(word: &str) -> bool {
@@ -63,4 +64,37 @@ pub(super) fn parse_flex(raw: &str) -> Option<[&str; 3]> {
         shrink.unwrap_or("1"),
         basis.unwrap_or("0%"),
     ])
+}
+
+pub(super) fn expand_flex(name: &str, expansion: &mut Expansion<'_>) {
+    let Some([grow, shrink, basis]) = parse_flex(expansion.value) else {
+        return expansion.fail_shorthand(name);
+    };
+    expansion.set("flex-grow", grow);
+    expansion.set("flex-shrink", shrink);
+    expansion.set("flex-basis", basis);
+}
+
+pub(super) fn expand_flex_flow(name: &str, expansion: &mut Expansion<'_>) {
+    let Some((direction, wrap)) = crate::value::flex_flow(expansion.value) else {
+        return expansion.fail_shorthand(name);
+    };
+    expansion.set_or_reset("flex-direction", direction, "row");
+    expansion.set_or_reset("flex-wrap", wrap, "nowrap");
+}
+
+/// `place-items`, `place-self` and `place-content`.
+pub(super) fn expand_place(name: &str, [align, justify]: [&str; 2], expansion: &mut Expansion<'_>) {
+    let (first, second) = match css_words(expansion.value).as_slice() {
+        [both] => (*both, *both),
+        [first, second] => (*first, *second),
+        _ => return expansion.fail_shorthand(name),
+    };
+    if crate::value::alignment_keyword(align, first).is_none()
+        || crate::value::alignment_keyword(justify, second).is_none()
+    {
+        return expansion.fail_shorthand(name);
+    }
+    expansion.set(align, first);
+    expansion.set(justify, second);
 }

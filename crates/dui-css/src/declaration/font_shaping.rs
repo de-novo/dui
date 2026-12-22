@@ -495,3 +495,100 @@ pub(super) fn simple_font_keyword_value(raw: &str, property: &str, values: &[&st
         unsupported_font_value(raw, property)
     }
 }
+
+pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
+    Some(match name {
+        "font-feature-settings" => (P::FontFeatures, Some(font_feature_settings_value(raw))),
+        "font-variation-settings" => (
+            P::FontVariationAxes,
+            Some(font_variation_settings_value(raw)),
+        ),
+        "font-variant-ligatures" => (P::FontFeatures, Some(font_variant_ligatures_value(raw))),
+        "font-variant-numeric" => (P::FontFeatures, Some(font_variant_numeric_value(raw))),
+        "font-variant-east-asian" => (P::FontFeatures, Some(font_variant_east_asian_value(raw))),
+        "font-variant-alternates" => (P::FontFeatures, Some(font_variant_alternates_value(raw))),
+        "font-width" | "font-stretch" => (P::FontVariationAxes, Some(font_width_value(raw))),
+        "font-variant-caps" => (
+            P::FontFeatures,
+            Some(
+                match simple_font_keyword_value(
+                    raw,
+                    "font-variant-caps",
+                    &[
+                        "normal",
+                        "small-caps",
+                        "all-small-caps",
+                        "petite-caps",
+                        "all-petite-caps",
+                        "unicase",
+                        "titling-caps",
+                    ],
+                ) {
+                    V::Keyword { ref value } => match value.as_str() {
+                        "small-caps" => feature_map(&[("smcp", 1)]),
+                        "all-small-caps" => feature_map(&[("c2sc", 1), ("smcp", 1)]),
+                        "petite-caps" => feature_map(&[("pcap", 1)]),
+                        "all-petite-caps" => feature_map(&[("c2pc", 1), ("pcap", 1)]),
+                        "unicase" => feature_map(&[("unic", 1)]),
+                        "titling-caps" => feature_map(&[("titl", 1)]),
+                        value => V::Keyword {
+                            value: value.into(),
+                        },
+                    },
+                    value => value,
+                },
+            ),
+        ),
+        "font-variant-position" => (
+            P::FontFeatures,
+            Some(
+                match simple_font_keyword_value(
+                    raw,
+                    "font-variant-position",
+                    &["normal", "sub", "super"],
+                ) {
+                    V::Keyword { ref value } => match value.as_str() {
+                        "sub" => feature_map(&[("subs", 1)]),
+                        "super" => feature_map(&[("sups", 1)]),
+                        value => V::Keyword {
+                            value: value.into(),
+                        },
+                    },
+                    value => value,
+                },
+            ),
+        ),
+        "font-variant-emoji" => (
+            P::FontFeatures,
+            Some(simple_font_keyword_value(
+                raw,
+                "font-variant-emoji",
+                &["normal", "text", "emoji", "unicode"],
+            )),
+        ),
+        "font-kerning" => (
+            P::FontFeatures,
+            Some(simple_font_keyword_value(
+                raw,
+                "font-kerning",
+                &["auto", "normal", "none"],
+            )),
+        ),
+        "font-optical-sizing" => (
+            P::FontVariationAxes,
+            Some(simple_font_keyword_value(
+                raw,
+                "font-optical-sizing",
+                &["auto", "none"],
+            )),
+        ),
+        "font-weight" => (
+            P::FontWeight,
+            raw.parse::<f64>()
+                .ok()
+                .filter(|v| (1.0..=1000.0).contains(v))
+                .map(|value| V::Number { value }),
+        ),
+        _ => return None,
+    })
+}

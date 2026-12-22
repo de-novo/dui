@@ -1,6 +1,7 @@
 //! The layers of `background`, and layers composed from separate longhands.
 
 use super::border::color_like;
+use super::expansion::Expansion;
 use crate::legacy::LegacyValue;
 use dui_core::source_model as m;
 use std::borrow::Cow;
@@ -426,4 +427,25 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
         }
     }
     out
+}
+
+pub(super) fn expand_background(name: &str, expansion: &mut Expansion<'_>) {
+    let Some(parts) = parse_background(expansion.value) else {
+        return expansion.fail_shorthand(name);
+    };
+    let explicit: Vec<&str> = parts.iter().map(|(property, _)| *property).collect();
+    expansion.set_all(parts);
+    for (property, initial) in [
+        ("background-color", "transparent"),
+        ("background-image", "none"),
+        ("background-size", "auto"),
+        ("background-position", "0% 0%"),
+        ("background-repeat", "repeat"),
+        ("background-origin", "padding-box"),
+        ("background-clip", "border-box"),
+    ] {
+        if !explicit.contains(&property) {
+            expansion.reset(property, initial);
+        }
+    }
 }

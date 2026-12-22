@@ -1,5 +1,7 @@
 //! The parts of `font` and `font-variant`.
 
+use super::expansion::Expansion;
+use super::targets::shorthand_targets;
 use super::words::css_words;
 use crate::declaration::declaration;
 use dui_core::source_model as m;
@@ -285,4 +287,52 @@ pub(super) fn parse_font_variant(raw: &str) -> Option<Vec<(&'static str, String)
         out.push((property, value));
     }
     Some(out)
+}
+
+pub(super) fn expand_font(expansion: &mut Expansion<'_>) {
+    let Some(parts) = parse_font(expansion.value) else {
+        return expansion.fail(font_targets());
+    };
+    expansion.set_all(parts);
+    // CSS Fonts 4 §3.1 resets every font sub-property not written by the
+    // shorthand. The reset evidence stays for the properties this model
+    // consumes; the font-language-override reset is not emitted because no
+    // part of the pipeline can consume that property at any value: at its
+    // initial value the entry only falsely degraded every font-shorthand
+    // element as unmodeled, while a direct author declaration still surfaces
+    // through the ordinary unmodeled-evidence path.
+    for (property, initial) in [
+        ("font-size-adjust", "none"),
+        ("font-feature-settings", "normal"),
+        ("font-kerning", "auto"),
+        ("font-optical-sizing", "auto"),
+        ("font-variant-alternates", "normal"),
+        ("font-variant-east-asian", "normal"),
+        ("font-variant-emoji", "normal"),
+        ("font-variant-ligatures", "normal"),
+        ("font-variant-numeric", "normal"),
+        ("font-variant-position", "normal"),
+        ("font-variation-settings", "normal"),
+    ] {
+        expansion.reset(property, initial);
+    }
+}
+
+pub(super) fn expand_font_variant(name: &str, expansion: &mut Expansion<'_>) {
+    match parse_font_variant(expansion.value) {
+        Some(parts) => expansion.set_all(parts),
+        None => expansion.fail_shorthand(name),
+    }
+}
+
+/// `font` resets `font-language-override` per CSS Fonts 4 §3.1, but no part of the
+/// pipeline can consume that property at any value: emitting its undecomposed entry
+/// only falsely degraded every element whose font shorthand cannot be expanded
+/// locally. A direct author declaration still surfaces through the ordinary
+/// unmodeled-evidence path.
+pub(super) fn font_targets() -> impl Iterator<Item = &'static str> {
+    shorthand_targets("font")
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|property| *property != "font-language-override")
 }

@@ -4,7 +4,7 @@ use super::keyword::css_wide_keyword;
 use super::text_indent::length_or_calc;
 use crate::value::color;
 use dui_core::source_model as m;
-use dui_core::source_model::StyleValue as V;
+use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
 fn outline_unresolved(raw: &str, reason: &str) -> V {
     V::Unresolved {
@@ -154,4 +154,14 @@ pub(super) fn outline_offset_value(raw: &str) -> V {
         Some(_) => outline_unresolved(raw, "outline-offset never uses percentages"),
         None => outline_unresolved(raw, "Unsupported outline-offset value"),
     }
+}
+
+pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
+    Some(match name {
+        "outline-width" => (P::OutlineWidth, Some(outline_width_value(raw))),
+        "outline-style" => (P::OutlineStyle, Some(outline_style_value(raw))),
+        "outline-color" => (P::OutlineColor, Some(outline_color_value(raw))),
+        "outline-offset" => (P::OutlineOffset, Some(outline_offset_value(raw))),
+        _ => return None,
+    })
 }

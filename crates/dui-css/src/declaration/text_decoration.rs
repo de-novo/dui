@@ -1,10 +1,10 @@
 //! Text decoration longhands.
 
-use super::keyword::css_wide_keyword;
+use super::keyword::{css_wide_keyword, keyword_value};
 use super::text_indent::length_or_calc;
 use crate::value::color;
 use dui_core::source_model as m;
-use dui_core::source_model::StyleValue as V;
+use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
 pub(super) fn decoration_unresolved(raw: &str, reason: &str) -> V {
     V::Unresolved {
@@ -202,4 +202,54 @@ pub(super) fn text_underline_position_value(raw: &str) -> V {
             .collect::<Vec<_>>()
             .join(" "),
     }
+}
+
+pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
+    Some(match name {
+        "text-decoration-line" => (P::TextDecorationLine, Some(text_decoration_line_value(raw))),
+        "text-decoration-color" => (
+            P::TextDecorationColor,
+            Some(text_decoration_color_value(raw)),
+        ),
+        "text-decoration-style" => (
+            P::TextDecorationStyle,
+            Some(
+                keyword_value(
+                    raw,
+                    &[
+                        ("solid", "solid"),
+                        ("double", "double"),
+                        ("dotted", "dotted"),
+                        ("dashed", "dashed"),
+                        ("wavy", "wavy"),
+                    ],
+                )
+                .unwrap_or_else(|| {
+                    decoration_unresolved(raw, "Unsupported text-decoration-style value")
+                }),
+            ),
+        ),
+        "text-decoration-thickness" => (
+            P::TextDecorationThickness,
+            Some(text_decoration_thickness_value(raw)),
+        ),
+        "text-underline-offset" => (
+            P::TextUnderlineOffset,
+            Some(text_underline_offset_value(raw)),
+        ),
+        "text-underline-position" => (
+            P::TextUnderlinePosition,
+            Some(text_underline_position_value(raw)),
+        ),
+        "text-decoration-skip-ink" => (
+            P::TextDecorationSkipInk,
+            Some(
+                keyword_value(raw, &[("auto", "auto"), ("none", "none"), ("all", "all")])
+                    .unwrap_or_else(|| {
+                        decoration_unresolved(raw, "Unsupported text-decoration-skip-ink value")
+                    }),
+            ),
+        ),
+        _ => return None,
+    })
 }

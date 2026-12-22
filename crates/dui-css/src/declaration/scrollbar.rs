@@ -1,9 +1,9 @@
 //! `scrollbar-gutter` and `scrollbar-color`.
 
 use super::grid::split_track_list;
-use super::keyword::css_wide_keyword;
+use super::keyword::{css_wide_keyword, keyword_value};
 use crate::value::color;
-use dui_core::source_model::StyleValue as V;
+use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
 /// CSS Overflow 3 §5.2. `stable` and `both-edges` are a set in either source order;
 /// the model keeps one canonical keyword serialization.
@@ -67,5 +67,17 @@ pub(super) fn scrollbar_color_value(raw: &str) -> Option<V> {
         thumb_css,
         track,
         track_css,
+    })
+}
+
+pub(super) fn declaration(name: &str, raw: &str) -> Option<(P, Option<V>)> {
+    Some(match name {
+        "scrollbar-width" => (
+            P::ScrollbarWidth,
+            keyword_value(raw, &[("auto", "auto"), ("thin", "thin"), ("none", "none")]),
+        ),
+        "scrollbar-color" => (P::ScrollbarColor, scrollbar_color_value(raw)),
+        "scrollbar-gutter" => (P::ScrollbarGutter, scrollbar_gutter_value(raw)),
+        _ => return None,
     })
 }
