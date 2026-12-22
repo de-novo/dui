@@ -2289,6 +2289,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       },
     ]),
   ]);
+  // Drop caps from `::first-letter { initial-letter: <size> <sink> }`.
+  const dropCap = (style: Style) => [
+    div({ width: "220px", fontSize: "16px" }, [
+      {
+        ...el("p", { marginTop: "0px" }, text),
+        generatedBoxes: {
+          firstLetter: el("dui:first-letter", { color: "#c02020", ...style }),
+        },
+      },
+    ]),
+  ];
+  picture("initialLetterSize", "normal", dropCap({ initialLetterSize: "normal" }));
+  picture("initialLetterSize", "3", dropCap({ initialLetterSize: 3 }));
+  picture("initialLetterSize", "2.5", dropCap({ initialLetterSize: 2.5 }));
+  picture("initialLetterSink", "2", dropCap({ initialLetterSize: 3, initialLetterSink: 2 }));
   picture("color", "first-line", [
     div({ width: "220px", fontSize: "16px" }, [
       {
