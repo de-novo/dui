@@ -161,7 +161,13 @@ export function toggle(facts) {
           style: { position: "absolute", background: facts.color("switchKnob", id("regular"), "knob", "color"), ...knobStyle(knob.regular) },
           when: [
             ...knob.entries.map((entry) => ({ if: entry.if, style: knobStyle(entry.style) })),
-            { if: ["checked"], style: { left: knob.regular.checkedLeft } },
+            {
+              if: ["checked"],
+              style: {
+                left: knob.regular.checkedLeft,
+                background: facts.color("switchKnobOn", id("regular", "checked"), "knob", "color"),
+              },
+            },
             ...knob.entries.map((entry) => ({
               if: [...entry.if, "checked"],
               style: { left: entry.style.checkedLeft ?? knob.regular.checkedLeft },
