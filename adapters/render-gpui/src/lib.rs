@@ -4630,6 +4630,10 @@ fn collect_report_node(
                     ));
                 }
             }
+            // A value that did not resolve, the colour included, is not drawn.
+            for item in computed.issues {
+                report.push(item);
+            }
             return;
         }
         if shared && let Some(item) = shared::content_limits::issue(node) {
@@ -5246,6 +5250,29 @@ mod tests {
             "textTransform":{"kind":"keyword","value":"none"},
             "variantNumeric":{"kind":"keyword","value":"tabular-nums"}
         })
+    }
+
+    #[test]
+    fn an_unresolved_first_line_colour_is_reported() {
+        // `p::first-line{color:var(--c)}` with an unproven `--c`: Chrome draws the line in
+        // the declared colour, dui in the element's own, so the report must say so.
+        let model = json!({
+            "documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+            "components":[{"root":{"kind":"element","id":"p","tag":"p","style":[],"children":[],
+                "generatedBoxes":{"firstLine":{"kind":"element","id":"p::first-line",
+                    "tag":dui_core::source_model::GENERATED_FIRST_LINE_TAG,"children":[],
+                    "style":[{"property":"color","value":{"kind":"unresolved","text":"var(--c)",
+                        "reason":"custom property --c is not proven"}}]}}}}]
+        });
+        let report = analyze_model(&model, &env());
+        assert!(
+            report
+                .unresolved
+                .iter()
+                .chain(report.unrenderable.iter())
+                .any(|item| item.property == "color"),
+            "{report:?}"
+        );
     }
 
     #[test]

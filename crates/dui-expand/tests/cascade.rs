@@ -16649,6 +16649,28 @@ fn a_text_clipped_drop_cap_keeps_its_clip_and_visibility() {
 }
 
 #[test]
+fn a_first_line_keeps_only_the_unresolved_values_that_apply_to_it() {
+    let host = generated_panel(
+        ".panel::first-line { color: env(project-color); width: env(project-width) }",
+    );
+    let Some(sm::Node::Element(line)) = host.generated_boxes.and_then(|boxes| boxes.first_line)
+    else {
+        panic!("first line box");
+    };
+    let unresolved = |name: &str, property: sm::StyleProperty| {
+        line.unresolved_style
+            .iter()
+            .any(|style| style.css_property.as_deref() == Some(name))
+            || line.style.iter().any(|declaration| {
+                declaration.property == property
+                    && matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+            })
+    };
+    assert!(unresolved("color", sm::StyleProperty::Color), "{line:#?}");
+    assert!(!unresolved("width", sm::StyleProperty::Width), "{line:#?}");
+}
+
+#[test]
 fn url_content_becomes_an_image_box_inside_the_generated_box() {
     let css = r#".glyph::before { content: url(images/dot.png) " x" }"#;
     let before = generated_side(css, true).expect("before box");

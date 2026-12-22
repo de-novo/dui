@@ -778,6 +778,15 @@ fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
                         generated.style.retain(|declaration| {
                             typographic_property(&generated.tag, declaration.property)
                         });
+                        // An unresolved value of a property that does not apply here is
+                        // not drawn either way, so it is not reported.
+                        let tag = generated.tag.clone();
+                        generated.unresolved_style.retain(|style| {
+                            style
+                                .css_property
+                                .as_deref()
+                                .is_none_or(|property| typographic_css(&tag, property))
+                        });
                         // A box no rule styles does not exist.
                         if generated.style.is_empty()
                             && generated.unresolved_style.is_empty()
@@ -882,38 +891,68 @@ fn side(name: &str) -> Option<usize> {
 /// 4 §2.2 and §2.3): fonts, colour, opacity, backgrounds, text decoration and spacing,
 /// line layout, and for the first letter also its box edges, float and initial letter.
 /// Any other winner does not apply and is dropped.
+/// [`typographic_property`] for a CSS property name, longhand or shorthand.
+fn typographic_css(tag: &str, property: &str) -> bool {
+    let property = property.trim_start_matches("-webkit-");
+    let mut camel = String::new();
+    let mut upper = false;
+    for c in property.chars() {
+        if c == '-' {
+            upper = true;
+        } else if upper {
+            camel.extend(c.to_uppercase());
+            upper = false;
+        } else {
+            camel.push(c);
+        }
+    }
+    camel.starts_with("background")
+        || serde_json::from_value::<sm::StyleProperty>(serde_json::Value::String(camel.clone()))
+            .is_ok_and(|known| typographic_property(tag, known))
+        || typographic_name(tag, &camel)
+}
+
 fn typographic_property(tag: &str, property: sm::StyleProperty) -> bool {
     use sm::StyleProperty as P;
     let name = serde_json::to_value(property)
         .ok()
         .and_then(|value| value.as_str().map(str::to_owned))
         .unwrap_or_default();
-    let shared = name.starts_with("font")
-        || name.starts_with("textDecoration")
-        || name.starts_with("textUnderline")
-        || name.starts_with("textEmphasis")
-        || name.starts_with("textShadow")
-        || matches!(
-            property,
-            P::Color
-                | P::Opacity
-                | P::Background
-                | P::FillLayers
-                | P::BackgroundClip
-                | P::Visibility
-                | P::LetterSpacing
-                | P::WordSpacing
-                | P::LineHeight
-                | P::TextTransform
-                | P::VerticalAlign
-        );
+    let shared = matches!(
+        property,
+        P::Color
+            | P::Opacity
+            | P::Background
+            | P::FillLayers
+            | P::BackgroundClip
+            | P::Visibility
+            | P::LetterSpacing
+            | P::WordSpacing
+            | P::LineHeight
+            | P::TextTransform
+            | P::VerticalAlign
+    );
+    let letter =
+        tag == sm::GENERATED_FIRST_LETTER_TAG && matches!(property, P::Float | P::BoxShadow);
+    shared || letter || typographic_name(tag, &name)
+}
+
+/// The property families, by camel-case name prefix, that apply to `::first-letter`
+/// and `::first-line` (CSS Pseudo-Elements 4 §2.3, §2.2).
+fn typographic_name(tag: &str, name: &str) -> bool {
+    let shared = [
+        "font",
+        "textDecoration",
+        "textUnderline",
+        "textEmphasis",
+        "textShadow",
+    ]
+    .iter()
+    .any(|prefix| name.starts_with(prefix));
     let letter = tag == sm::GENERATED_FIRST_LETTER_TAG
-        && (name.starts_with("margin")
-            || name.starts_with("padding")
-            || name.starts_with("border")
-            || name.starts_with("corner")
-            || name.starts_with("initialLetter")
-            || matches!(property, P::Float | P::BoxShadow));
+        && ["margin", "padding", "border", "corner", "initialLetter"]
+            .iter()
+            .any(|prefix| name.starts_with(prefix));
     shared || letter
 }
 
