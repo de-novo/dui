@@ -78,3 +78,33 @@ fn one_copy_is_the_content_alone() {
     let tree = replicator(vec![(P::RepeatedCopies, number(1.0))]);
     assert_eq!(box_by_id(&tree, "c").children.len(), 1);
 }
+
+#[test]
+fn the_copy_color_tints_every_copy_before_the_steps() {
+    // CAReplicatorLayer.h: instanceColor is "the color to multiply the first instance by",
+    // and each offset is added to it once per further instance.
+    let color = sm::StyleValue::Color {
+        value: "#ff800080".to_owned(),
+        css: None,
+    };
+    let tree = replicator(vec![
+        (P::RepeatedCopies, number(2.0)),
+        (P::RepeatedCopyColor, color.clone()),
+        (P::RepeatedCopyBlueStep, number(0.5)),
+    ]);
+    let copies = &box_by_id(&tree, "c").children;
+    let tint = copies[0].copy_tint.expect("first copy tint");
+    assert_eq!((tint.red, tint.blue, tint.root), (1.0, 0.0, true));
+    assert!((tint.green - 128.0 / 255.0).abs() < 1e-9);
+    assert!((tint.opacity - 128.0 / 255.0).abs() < 1e-9);
+    let tint = copies[1].copy_tint.expect("second copy tint");
+    assert_eq!(tint.blue, 0.5);
+    // One copy with a colour is the content alone, tinted.
+    let tree = replicator(vec![
+        (P::RepeatedCopies, number(1.0)),
+        (P::RepeatedCopyColor, color),
+    ]);
+    let copies = &box_by_id(&tree, "c").children;
+    assert_eq!(copies.len(), 1);
+    assert!(copies[0].copy_tint.is_some());
+}

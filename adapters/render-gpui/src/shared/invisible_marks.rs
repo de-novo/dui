@@ -3,12 +3,12 @@
 //! document the substitute glyphs or their advances, so a value other than `none` is
 //! reported by name instead of being drawn with marks of the painter's own choosing.
 
-use super::{Values, keyword};
+use super::style_values::{Values, keyword};
 
 const PROPERTY: &str = "invisibleCharacterMarks";
 
 /// Whether the painter draws `property` with its value, and why not.
-pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     (property == PROPERTY).then(|| match keyword(values, property) {
         Some(value) if value != "none" => {
             Err("the marks a text view draws for invisible characters are not documented")

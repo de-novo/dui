@@ -4,7 +4,16 @@
 //! width whose greedy wrap still produces the same number of lines, which is the
 //! technique the spec sketch describes. Only fully measured, direct ASCII text
 //! participates; anything else keeps the greedy result rather than inventing breaks.
-use super::*;
+use super::{
+    inline::{
+        items::{InlineItem, InlineLineEntry, InlineToken},
+        line_box::{InlineLine, InlineStrut},
+    },
+    leaf_context::TextIndent,
+    style_values::keyword,
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
 
 pub(super) fn eligible(
     style: &ComputedStyle,

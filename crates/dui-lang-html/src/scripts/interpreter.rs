@@ -1,12 +1,12 @@
 //! Owns one run of the document's scripts and the facts it leaves.
 
 use super::{
-    super::Dom,
     facts::{AttrFact, ScriptFacts},
     live_dom::{AttrRuntime, LiveDom, initial_attrs},
     syntax::named_children,
     value::{Env, EnvRef, Scope, V},
 };
+use crate::dom::Dom;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::{Node as Ast, Tree};

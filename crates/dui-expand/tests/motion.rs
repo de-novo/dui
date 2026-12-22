@@ -393,6 +393,26 @@ fn the_outline_of_a_drawing_moves_point_by_point() {
 }
 
 #[test]
+fn both_radii_of_a_corner_move() {
+    let css = ".parent{animation:k 1s linear}\
+        @keyframes k{from{border-radius:0 30px}to{border-radius:30px 0/10px 20px}}";
+    let expansion = motion(css);
+    assert_eq!(expansion.notes, []);
+    let px = |value: f64| {
+        Some(V::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        })
+    };
+    let halfway = |property| at(&expansion, 500.0, property)[0].clone();
+    assert_eq!(halfway(P::BorderTopLeftRadius), px(15.0));
+    assert_eq!(halfway(P::BorderTopLeftRadiusY), px(5.0));
+    // A keyframe with one radius gives it to both directions.
+    assert_eq!(halfway(P::BorderTopRightRadius), px(15.0));
+    assert_eq!(halfway(P::BorderTopRightRadiusY), px(25.0));
+}
+
+#[test]
 fn a_property_without_a_place_in_the_model_is_named() {
     let css = ".parent{animation:k 1s}@keyframes k{to{math-depth:2;cursor:pointer;opacity:0}}";
     let notes = motion(css).notes;

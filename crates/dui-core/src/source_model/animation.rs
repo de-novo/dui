@@ -4,10 +4,13 @@
 //! its two-endpoint form and converts into it. No renderer reads these types:
 //! `crate::motion` turns a model and a time into a model whose values are those at that time.
 
-use super::{
-    Condition, FillInterpolation, Location, Motion, MotionEasing, MotionTrigger, PresencePhase,
-    StyleProperty, StyleValue, is_false, number, optional_number,
-};
+use super::fill::FillInterpolation;
+use super::motion::{Motion, MotionEasing, MotionTrigger, PresencePhase};
+use super::number::{is_false, number, optional_number};
+use super::property::StyleProperty;
+use super::source::Location;
+use super::tree::Condition;
+use super::value::StyleValue;
 use serde::{Deserialize, Serialize};
 
 /// One effect on one node.
@@ -353,6 +356,12 @@ pub enum Easing {
     Cycle {
         #[serde(serialize_with = "number")]
         count: f64,
+    },
+    /// A fading swing around 1 that begins at 0: `1 − 2^(−10 t) · cos(2π t / period)`. `period`
+    /// is the length of one swing as a share of the whole.
+    Elastic {
+        #[serde(serialize_with = "number")]
+        period: f64,
     },
     /// Cubic Bézier curves joined end to end from (0, 0) to (1, 1); each has two control
     /// points and an end point.

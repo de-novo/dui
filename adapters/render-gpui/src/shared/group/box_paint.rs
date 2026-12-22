@@ -1,16 +1,26 @@
 //! The CPU drawing of a group's box steps: shadows, backgrounds, borders, outlines, text
 //! decorations, images and glyph runs, at dui-layout geometry.
 
-use super::super::{
-    BoxNode, EllipticalRadii, Rect, Values, border_sides, box_extras, box_shadow, clip_coverage,
-    color_value, decorated_box, edges, elliptical_radii, fitted_rect, frame, hidden, inset,
-    keyword, line_glyphs, outline,
+use super::{
+    super::{box_extras, box_shadow, clip_coverage},
+    Drawer, Glyphs,
+    blending::{clip_into, over_into, sub_raster, work},
+    plan::own,
 };
-use super::blending::{clip_into, over_into, sub_raster, work};
-use super::plan::own;
-use super::{Drawer, Glyphs};
-use crate::raster::{Pixel, Raster};
-use crate::{effects, raster};
+use crate::{
+    effects, raster,
+    raster::{Pixel, Raster},
+    shared::{
+        border_sides::{border_sides, outline},
+        decorated_box::decorated_box,
+        image_paint::fitted_rect,
+        painter::hidden,
+        radii::{EllipticalRadii, elliptical_radii, inset},
+        style_values::{Rect, Values, color_value, edges, frame, keyword},
+        text_runs::line_glyphs,
+    },
+};
+use dui_layout::BoxNode;
 use gpui::{Pixels, point, px};
 use serde_json::Value;
 
@@ -210,7 +220,8 @@ impl Drawer<'_, '_> {
                 (f32::from(area.size.width), f32::from(area.size.height)),
                 (
                     color_value(&values, "color"),
-                    keyword(&values, "fontFamily").map(super::super::svg_font_family),
+                    keyword(&values, "fontFamily")
+                        .map(crate::shared::font_families::svg_font_family),
                 ),
                 1.0,
             )?;
@@ -323,9 +334,9 @@ pub(super) fn fill_ring(
     };
     let rows = device_span(outer.top(), outer.bottom(), raster.scale);
     for device_row in rows.0.max(raster.top)..rows.1.min(raster.top + raster.height) {
-        let (start, end) = super::super::clip_row(outer, radii, device_row, raster.scale);
+        let (start, end) = crate::shared::clips::clip_row(outer, radii, device_row, raster.scale);
         let (hole_start, hole_end) = inner.map_or((0, 0), |(inner, inner_radii)| {
-            super::super::clip_row(inner, inner_radii, device_row, raster.scale)
+            crate::shared::clips::clip_row(inner, inner_radii, device_row, raster.scale)
         });
         let columns = device_span(outer.left(), outer.right(), raster.scale);
         let row = device_row - raster.top;

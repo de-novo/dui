@@ -249,3 +249,70 @@ fn missing_placements_and_targets_are_reported() {
             .any(|reason| reason.starts_with("edgeConstraint cannot be read"))
     );
 }
+
+/// Ten boxes whose rules of one priority disagree, so many layouts are equally good.
+fn tied_chain(order: &[usize]) -> Vec<u64> {
+    let ids: Vec<String> = (0..10).map(|k| format!("n{k}")).collect();
+    let children = ids
+        .iter()
+        .enumerate()
+        .map(|(k, id)| {
+            let prev = if k == 0 {
+                "parent".to_owned()
+            } else {
+                format!("#{}", ids[k - 1])
+            };
+            let rules = [
+                format!("left >= {prev}.left + 3 @400"),
+                format!("left <= {prev}.right @400"),
+                format!("right <= parent.right - {k} @400"),
+                format!("top = {prev}.bottom @400"),
+                format!("top >= parent.top + {k} @400"),
+                "center-x = parent.center-x @400".to_owned(),
+                format!("width = {prev}.width @400"),
+            ];
+            let rules: Vec<&str> = order.iter().map(|&at| rules[at].as_str()).collect();
+            let mut node = element(id, "div", Vec::new());
+            node.style = vec![declaration(P::EdgeConstraint, quoted(&rules.join(", ")))];
+            sm::Node::Element(node)
+        })
+        .collect();
+    let tree = layout(children, None, false);
+    ids.iter()
+        .flat_map(|id| {
+            let node = box_by_id(&tree, id);
+            [node.x, node.y, node.width, node.height].map(f64::to_bits)
+        })
+        .collect()
+}
+
+#[test]
+fn equally_good_layouts_resolve_to_the_same_one_every_time() {
+    // Auto Layout leaves an ambiguous layout undefined; dui takes the first vertex its
+    // solver reaches, with the variables in model order, to the last bit.
+    let first = tied_chain(&[0, 1, 2, 3, 4, 5, 6]);
+    for _ in 0..20 {
+        assert_eq!(tied_chain(&[0, 1, 2, 3, 4, 5, 6]), first);
+    }
+}
+
+#[test]
+fn the_order_of_rules_does_not_change_a_layout_they_fix() {
+    let rules = [
+        "left = parent.left + 20",
+        "width = parent.width * 0.5",
+        "top = parent.top + 10",
+        "height = self.width * 0.25",
+    ];
+    let frames = |order: [usize; 4]| {
+        let joined: Vec<&str> = order.iter().map(|&at| rules[at]).collect();
+        let mut node = element("a", "div", Vec::new());
+        node.style = vec![declaration(P::EdgeConstraint, quoted(&joined.join(", ")))];
+        let tree = layout(vec![sm::Node::Element(node)], None, false);
+        frame(&tree, "a")
+    };
+    let expected = (20.0, 10.0, 145.0, 36.25);
+    for order in [[0, 1, 2, 3], [3, 2, 1, 0], [1, 3, 0, 2], [2, 0, 3, 1]] {
+        assert_eq!(frames(order), expected, "{order:?}");
+    }
+}

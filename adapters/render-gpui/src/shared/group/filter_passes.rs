@@ -1,10 +1,15 @@
 //! Filter passes of an effect group: the filter of the group's own raster (Filter Effects 1
 //! §5), and the backdrop a backdrop filter reads (Filter Effects 2 §3).
 
-use super::super::{Rect, Values, color_value, elliptical_radii};
 use super::{Drawer, clip_into, over_into, sub_raster, work};
-use crate::effects;
-use crate::raster::Raster;
+use crate::{
+    effects,
+    raster::Raster,
+    shared::{
+        radii::elliptical_radii,
+        style_values::{Rect, Values, color_value},
+    },
+};
 
 impl Drawer<'_, '_> {
     /// `layer` with the group's filter applied. The filtered raster covers what the filter

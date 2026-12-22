@@ -37,6 +37,7 @@ import {
   maskBlurCommands,
   placeFilters,
 } from "./layer-filters.mjs";
+import { inverseClipCommands, placeInverseClips } from "./inverse-clip.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -110,6 +111,25 @@ function stops(shader) {
   return colors.map((c, k) => ({ offset: at[k], color: c }));
 }
 
+/**
+ * How a gradient continues past its ends, from Compose's and Flutter's tile mode or
+ * SwiftUI's gradient options, or the reason it is not modeled.
+ */
+function spreadOf(shader) {
+  const options = shader.options ?? [];
+  if (options.includes("linearColor"))
+    return "a gradient interpolated in linear light is not modeled";
+  const mode =
+    shader.tileMode ??
+    (options.includes("mirror")
+      ? "mirror"
+      : options.includes("repeat")
+        ? "repeated"
+        : "clamp");
+  const spread = { clamp: "pad", repeated: "repeat", mirror: "reflect" }[mode];
+  return spread ?? `the ${mode} tile mode of a gradient is not modeled`;
+}
+
 /** The paint source of a paint, or the reason there is none. */
 function source(paint) {
   const shader = paint.shader;
@@ -121,6 +141,11 @@ function source(paint) {
   }
   const list = stops(shader);
   if (!list) return "its gradient colors and stops do not match";
+  const spread = spreadOf(shader);
+  if (!["pad", "repeat", "reflect"].includes(spread)) return spread;
+  if (shader.kind === "sweep" && spread !== "pad")
+    return "a sweep gradient that repeats is not modeled";
+  const spreading = spread === "pad" ? {} : { spread };
   if (shader.kind === "linear")
     return {
       kind: "linearGradient",
@@ -129,6 +154,7 @@ function source(paint) {
       x1: shader.to.x,
       y1: shader.to.y,
       stops: list,
+      ...spreading,
     };
   if (shader.kind === "radial") {
     const { x, y } = shader.center;
@@ -141,6 +167,7 @@ function source(paint) {
       y1: y,
       r1: shader.radius,
       stops: list,
+      ...spreading,
     };
   }
   if (shader.kind === "sweep")
@@ -420,19 +447,22 @@ function clipCommands(op, v, rule) {
   switch (op) {
     case "clipRect":
     case "clipPath": {
-      if ((v.op ?? "intersect") !== "intersect")
-        return [unsupported(op, "only intersecting clips are modeled")];
-      if (op === "clipRect")
-        return [
-          {
-            op: "clip",
-            path: { segments: rectSegments(v.rect) },
-            fillRule: "nonzero",
-          },
-        ];
-      const shape = shapeOf(v.path, (value) => pathOf(value, rule));
-      return typeof shape === "string"
-        ? [unsupported(op, shape)]
+      // Android's ClipOp.Difference and SwiftUI's inverse option keep the outside.
+      const inverse =
+        v.op === "difference" || (v.options ?? []).includes("inverse");
+      if (!inverse && (v.op ?? "intersect") !== "intersect")
+        return [unsupported(op, `the clip operation ${v.op} is not modeled`)];
+      const shape =
+        op === "clipRect"
+          ? {
+              kind: "path",
+              path: { segments: rectSegments(v.rect) },
+              fillRule: "nonzero",
+            }
+          : shapeOf(v.path, (value) => pathOf(value, rule));
+      if (typeof shape === "string") return [unsupported(op, shape)];
+      return inverse
+        ? inverseClipCommands(shape, unsupported)
         : shapeClip(shape, unsupported);
     }
     default:
@@ -644,7 +674,7 @@ export function convertDrawing(facts, { width, height }) {
     source: sourceOf(first.platform, symbol(first.path)),
     width,
     height,
-    commands: placeFilters(out),
+    commands: placeInverseClips(placeFilters(out), { width, height }),
   };
   if (!checkDrawing(drawing))
     throw new Error(ajv.errorsText(checkDrawing.errors));

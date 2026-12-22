@@ -1,7 +1,7 @@
 //! Blending transform lists (CSS Transforms 2 §10).
 
 use super::Blend;
-use super::length::{mix, optional};
+use super::length::mix;
 use super::matrix::{self, IDENTITY, Matrix};
 use crate::source_model::{
     AffineMatrix, Length, LengthUnit, Matrix3dOperation, MatrixOperation, PerspectiveDepth,
@@ -160,6 +160,18 @@ fn blend_matrices(from: &Matrix, to: &Matrix, p: f64) -> Option<Op> {
     } else {
         deep_operation(&blended)
     })
+}
+
+fn optional(a: &Option<Length>, b: &Option<Length>, p: f64) -> Option<Option<Length>> {
+    let zero = Length {
+        value: 0.0,
+        unit: LengthUnit::Px,
+    };
+    if a.is_none() && b.is_none() {
+        return Some(None);
+    }
+    let (a, b) = (a.as_ref().unwrap_or(&zero), b.as_ref().unwrap_or(&zero));
+    super::length::blend(a, b, p).map(Some)
 }
 
 /// Offsets of two units stay exact as two translations in a row.

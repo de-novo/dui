@@ -1,6 +1,6 @@
 // Controls that show a value: sliders and progress indicators.
 import { round, sized } from "./facts.mjs";
-import { plain, text, without } from "./shared.mjs";
+import { plain } from "./shared.mjs";
 
 /// The geometry of a slider in each size, read from the cases `prefix-<size>`: the frame's
 /// height, AppKit's bar and knob rects, and where the knob and the filled part reach at the

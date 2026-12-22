@@ -4,16 +4,21 @@
 //! in a larger box. `replacedContentFit: contain` scales it to the box, as Compose does.
 
 use super::{
-    BoxNode, Image, Images, SharedPaintContext, SharedPainter, Values, edges, elliptical_radii,
-    frame, image_content, inset, keyword, length_px_value, snap,
+    context::SharedPaintContext,
+    image_content,
+    images::{Image, Images},
+    painter::SharedPainter,
+    radii::{elliptical_radii, inset, snap},
+    style_values::{Values, edges, frame, keyword, length_px_value},
 };
 use crate::{RenderEnv, symbol};
 use dui_core::source_model::Symbol;
+use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
 
 /// Properties that only a symbol reads. Elsewhere they change nothing.
-pub(super) fn support(property: &str) -> Option<Result<(), &'static str>> {
+pub(crate) fn support(property: &str) -> Option<Result<(), &'static str>> {
     matches!(
         property,
         "symbolRenderingMode"
@@ -43,7 +48,7 @@ fn draw(
     symbol: &Symbol,
     model_node: &Value,
     values: &Values,
-    area: super::Rect,
+    area: super::style_values::Rect,
     opacity: f32,
     window: &mut Window,
 ) -> bool {
@@ -136,6 +141,6 @@ pub(super) fn paint(
         return;
     }
     if !draw(painter, &symbol, model_node, values, area, opacity, window) {
-        super::paint_missing(area, window);
+        super::image_paint::paint_missing(area, window);
     }
 }

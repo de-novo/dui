@@ -1435,6 +1435,28 @@ mod tests {
         crate::cascade::typed_value(css, raw)
     }
 
+    /// CSS Text 4 `hanging-punctuation`, CSS Line Grid 1 `line-snap` and CSS Text 4
+    /// `wrap-inside`.
+    #[test]
+    fn hanging_punctuation_line_snap_and_wrap_inside_are_read() {
+        assert_eq!(
+            value("hanging-punctuation", "first allow-end"),
+            keyword("first allow-end")
+        );
+        assert_eq!(value("line-snap", "baseline"), keyword("baseline"));
+        assert_eq!(value("wrap-inside", "avoid"), keyword("avoid"));
+        for (css, raw) in [
+            ("hanging-punctuation", "allow-end force-end"),
+            ("line-snap", "lines"),
+            ("wrap-inside", "never"),
+        ] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw}"
+            );
+        }
+    }
+
     /// CSS Overflow 5 `scroll-target-group` and CSS Grid 3 `fit-tolerance`.
     #[test]
     fn scroll_target_groups_and_masonry_tolerances_are_read() {

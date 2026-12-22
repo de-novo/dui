@@ -56,7 +56,6 @@ tempfile = "3"
 insta = { version = "=1.48.0", features = ["json"] }
 fontdb = "0.23.0"
 rustybuzz = "0.20.1"
-kasuari = { version = "0.4.13", default-features = false, features = ["std"] }
 taffy = { version = "=0.16.1", features = ["flexbox_balance"] }
 unicode-bidi = "0.3.18"
 unicode-linebreak = "0.1.5"

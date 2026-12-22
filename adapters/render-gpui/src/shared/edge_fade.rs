@@ -5,9 +5,8 @@
 //! distance from that edge over the fade length, inside the faded area only; the edges
 //! multiply together. The painter does not decide where or how far: layout does.
 
-use super::{Rect, Values};
-use crate::RValue;
-use crate::raster::Raster;
+use super::style_values::{Rect, Values};
+use crate::{RValue, raster::Raster};
 use dui_layout::EdgeFade;
 
 /// Why a box with an edge fade is not drawn by it.

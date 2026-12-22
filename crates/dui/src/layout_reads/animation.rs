@@ -120,7 +120,7 @@ fn inline_animation_evidence_valid(element: &sm::Element, entries: &[&sm::Unmode
     if raw.contains("/*") || raw.contains('\\') {
         return false;
     }
-    let declared = super::declaration_value_text(&winner.text);
+    let declared = super::unmodeled_values::declaration_value_text(&winner.text);
     let mut matching = false;
     for part in dui_css::split_declarations(raw) {
         let Some((key, value)) = part.split_once(':') else {
@@ -145,7 +145,7 @@ fn winner_value(entry: &sm::UnmodeledStyle) -> Option<String> {
     if !name.trim().eq_ignore_ascii_case(&entry.css_property) {
         return None;
     }
-    let raw = super::declaration_value_text(&entry.text);
+    let raw = super::unmodeled_values::declaration_value_text(&entry.text);
     if raw.to_ascii_lowercase().contains("var(") && entry.substituted_value.is_none() {
         return None;
     }

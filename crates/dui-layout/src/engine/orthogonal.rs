@@ -24,13 +24,21 @@ mod upright;
 pub use turn::GlyphTurn;
 
 use super::{
-    Builder, ComputedStyle, Layout, LayoutEnvironment, LayoutInput, RootPercentageBases,
-    RootSizing, RootWidthSpace, default_display, inline_layout_declaration, keyword, layout_impl,
+    atomic_inline::probe::inline_layout_declaration,
+    element_style::default_display,
+    layout_pass::{Layout, layout_impl},
+    output::LayoutInput,
+    root_sizing::{RootPercentageBases, RootSizing, RootWidthSpace},
+    style_values::keyword,
+    tree_build::builder::Builder,
     units,
 };
-use crate::BoxNode;
-use crate::measure::TextMeasurer;
-use crate::transform::TransformStyle;
+use crate::{
+    BoxNode,
+    measure::TextMeasurer,
+    style::{ComputedStyle, LayoutEnvironment},
+    transform::TransformStyle,
+};
 use advance::UprightAdvances;
 use dui_core::source_model as sm;
 use std::collections::{BTreeMap, BTreeSet};
@@ -248,8 +256,8 @@ fn lay_out(
     inherited: &ComputedStyle,
     available: f64,
     auto_inline: bool,
-) -> Result<Layout, super::LayoutError> {
-    let model = super::inline_subtree_model(logical, Vec::new());
+) -> Result<Layout, super::output::LayoutError> {
+    let model = super::atomic_inline::probe::inline_subtree_model(logical, Vec::new());
     let input = LayoutInput {
         component: "inline-subtree".to_owned(),
         width: env.width,
@@ -330,7 +338,7 @@ fn stand_in(element: &sm::Element, width: f64, height: f64) -> sm::Element {
 /// Puts the turned subtrees in the boxes that stood for their roots.
 pub(super) fn graft(node: &mut BoxNode, orthogonal: &mut Orthogonal) {
     if let Some(mut turned) = orthogonal.laid_out.remove(&node.id) {
-        super::translate_tree(&mut turned, node.x, node.y);
+        super::tree_shift::translate_tree(&mut turned, node.x, node.y);
         node.children = turned.children;
         node.text_lines = turned.text_lines;
         for reason in turned.unresolved {

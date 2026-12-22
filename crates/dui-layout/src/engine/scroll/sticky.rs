@@ -6,6 +6,9 @@
 //! box and its scroll container move it first, and a table part sticks inside its table.
 
 use super::*;
+use crate::engine::output::Size2;
+use std::collections::BTreeMap;
+use taffy::prelude::{LengthPercentageAuto, Rect};
 
 /// The scroll frame sticky boxes are placed in.
 pub(super) struct Frame<'a, 'b> {

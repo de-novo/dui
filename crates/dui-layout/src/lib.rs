@@ -5,6 +5,7 @@
 
 pub mod containing_block;
 pub mod controls;
+mod corner_radii;
 mod depth;
 mod depth_alignment;
 pub mod drawing_text;
@@ -13,6 +14,7 @@ mod effects;
 mod engine;
 mod gap_cells;
 mod gaps;
+mod length_sum;
 mod measure;
 mod motion;
 mod pixel_snapping;

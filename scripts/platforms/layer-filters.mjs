@@ -19,6 +19,8 @@
 // radius has no published standard deviation, and an edge mode other than decal reads
 // pixels the model's blur does not, so both are reported.
 
+import { mapInSpace } from "./command-space.mjs";
+
 const EPSILON = 1e-9;
 const near = (a, b) => Math.abs(a - b) < EPSILON;
 
@@ -131,15 +133,6 @@ export function maskBlurCommands(mask, paint, shape) {
   ];
 }
 
-const multiply = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [
-  a * g + c * h,
-  b * g + d * h,
-  a * i + c * j,
-  b * i + d * j,
-  a * k + c * l + e,
-  b * k + d * l + f,
-];
-
 /** A filter moved from a space with the linear part `[a, b, c, d]` into the drawing's. */
 function placed(filter, [a, b, c, d]) {
   switch (filter.kind) {
@@ -188,41 +181,20 @@ function placed(filter, [a, b, c, d]) {
  * under a turn other than a quarter turn, keeps no filters and is reported.
  */
 export function placeFilters(commands) {
-  const identity = [1, 0, 0, 1, 0, 0];
-  let matrix = identity;
-  const saved = [];
-  return commands.flatMap((command) => {
-    switch (command.op) {
-      case "save":
-        saved.push(matrix);
-        return [command];
-      case "restore":
-        matrix = saved.pop() ?? identity;
-        return [command];
-      case "transform":
-        matrix = multiply(matrix, command.matrix);
-        return [command];
-      case "setTransform":
-        matrix = command.matrix;
-        return [command];
-      case "beginLayer": {
-        if (!command.localFilters) return [command];
-        const { localFilters, ...layer } = command;
-        const filters = localFilters.map((filter) => placed(filter, matrix));
-        if (filters.some((filter) => !filter))
-          return [
-            {
-              op: "unsupported",
-              name: "layer filter",
-              reason:
-                "an uneven blur under a turn that is not a quarter turn is not modeled",
-            },
-            layer,
-          ];
-        return [filters.length ? { ...layer, filters } : layer];
-      }
-      default:
-        return [command];
-    }
+  return mapInSpace(commands, (command, matrix) => {
+    if (command.op !== "beginLayer" || !command.localFilters) return [command];
+    const { localFilters, ...layer } = command;
+    const filters = localFilters.map((filter) => placed(filter, matrix));
+    if (filters.some((filter) => !filter))
+      return [
+        {
+          op: "unsupported",
+          name: "layer filter",
+          reason:
+            "an uneven blur under a turn that is not a quarter turn is not modeled",
+        },
+        layer,
+      ];
+    return [filters.length ? { ...layer, filters } : layer];
   });
 }

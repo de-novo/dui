@@ -1,6 +1,4 @@
 // Reads the cases of rules/controls/measured/appkit.v1.json for the table builders.
-import { round } from "../look-facts.mjs";
-
 export { Facts, round } from "../look-facts.mjs";
 
 export const SIZES = ["mini", "small", "regular", "large", "extraLarge"];

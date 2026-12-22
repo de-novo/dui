@@ -5,10 +5,14 @@
 //! one pixel around it that keeps it apart from the page. The numbers are measured from
 //! pictures of Chrome enlarged eight times.
 
-use super::{EllipticalRadii, Rect, SharedPainter, Values, color_value, quad, with_opacity};
+use super::{
+    background::quad,
+    painter::SharedPainter,
+    radii::EllipticalRadii,
+    style_values::{Rect, Values, color_value, with_opacity},
+};
 use crate::hsla;
-use dui_layout::BoxNode;
-use dui_layout::controls::InputKind;
+use dui_layout::{BoxNode, controls::InputKind};
 use gpui::{Corners, Edges, Hsla, Window, point, px};
 
 const RING: f32 = 2.0;
@@ -51,7 +55,8 @@ impl SharedPainter<'_> {
                 super::native_controls::Kind::Input(InputKind::Range) => None,
                 _ => Some(CONTROL_RADIUS),
             });
-        let offset = super::length_px_value(values, "outlineOffset").unwrap_or(0.0) / unit;
+        let offset =
+            super::style_values::length_px_value(values, "outlineOffset").unwrap_or(0.0) / unit;
         let corners = [
             radii.top_left,
             radii.top_right,
@@ -104,7 +109,7 @@ impl SharedPainter<'_> {
                 };
                 let inside = edge(area.dilate(px(-width * unit)), reach - width);
                 let contours = [edge(area, reach), super::native_controls::hole(inside)];
-                super::fill_polygons(&contours, ink, window);
+                super::borders::fill_polygons(&contours, ink, window);
                 return;
             }
             let [top_left, top_right, bottom_right, bottom_left] =

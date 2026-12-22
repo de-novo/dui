@@ -5,7 +5,8 @@
 //! amounts that cannot exceed 100% are clamped, and a missing argument is the function's
 //! default. A `url()` reference names a filter element the model does not represent, so the
 //! whole value stays unparsed rather than dropping one step.
-use crate::value::{color, length};
+use crate::length_sum::{from_zero, has_percentage, length};
+use crate::value::color;
 use dui_core::source_model::{self as m, StyleValue as V};
 
 /// The list of filter functions, or `None` for a value outside this grammar. `none` is an
@@ -57,38 +58,8 @@ fn amount(raw: &str, default: f64) -> Option<f64> {
     (value.is_finite() && value >= 0.0).then_some(value)
 }
 
-fn filter_length(raw: &str) -> Option<m::Length> {
-    match length(raw)? {
-        V::Length { value, unit } if unit != m::LengthUnit::Percent => {
-            Some(m::Length { value, unit })
-        }
-        V::Length { .. }
-        | V::Clamp { .. }
-        | V::LengthExpression { .. }
-        | V::Color { .. }
-        | V::Number { .. }
-        | V::Keyword { .. }
-        | V::Tracks { .. }
-        | V::GridAreas { .. }
-        | V::GridLine { .. }
-        | V::NineSlice { .. }
-        | V::ImageSlice { .. }
-        | V::Reflection { .. }
-        | V::Transforms { .. }
-        | V::FillLayers { .. }
-        | V::Filters { .. }
-        | V::Image { .. }
-        | V::ClipShape { .. }
-        | V::ScrollbarColor { .. }
-        | V::FontFeatures { .. }
-        | V::FontVariationAxes { .. }
-        | V::DashPattern { .. }
-        | V::TextShadows { .. }
-        | V::BorderSpacing { .. }
-        | V::Position { .. }
-        | V::Token { .. }
-        | V::Unresolved { .. } => None,
-    }
+fn filter_length(raw: &str) -> Option<m::LengthSum> {
+    length(raw).filter(|length| !has_percentage(length))
 }
 
 fn operation(name: &str, argument: &str) -> Option<m::FilterOperation> {
@@ -126,13 +97,9 @@ fn operation(name: &str, argument: &str) -> Option<m::FilterOperation> {
         },
         "blur" => F::Blur {
             radius: if argument.is_empty() {
-                m::Length {
-                    value: 0.0,
-                    unit: m::LengthUnit::Px,
-                }
+                m::LengthSum::px(0.0)
             } else {
-                let radius = filter_length(argument)?;
-                (radius.value >= 0.0).then_some(radius)?
+                filter_length(argument).filter(from_zero)?
             },
         },
         "drop-shadow" => drop_shadow(argument)?,
@@ -193,14 +160,10 @@ fn drop_shadow(argument: &str) -> Option<m::FilterOperation> {
             | V::Unresolved { .. } => return None,
         }
     }
-    let zero = m::Length {
-        value: 0.0,
-        unit: m::LengthUnit::Px,
-    };
     let mut lengths = lengths.into_iter();
     let (x, y) = (lengths.next()?, lengths.next()?);
-    let blur = lengths.next().unwrap_or(zero);
-    if lengths.next().is_some() || blur.value < 0.0 {
+    let blur = lengths.next().unwrap_or(m::LengthSum::px(0.0));
+    if lengths.next().is_some() || !from_zero(&blur) {
         return None;
     }
     Some(m::FilterOperation::DropShadow {
@@ -216,11 +179,8 @@ mod tests {
     use super::*;
     use m::FilterOperation as F;
 
-    fn px(value: f64) -> m::Length {
-        m::Length {
-            value,
-            unit: m::LengthUnit::Px,
-        }
+    fn px(value: f64) -> m::LengthSum {
+        m::LengthSum::px(value)
     }
 
     #[test]

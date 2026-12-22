@@ -6,10 +6,11 @@
 //!   center of the box (`instanceTransform`); here it is a move by `repeatedCopyOffsetX`
 //!   and `repeatedCopyOffsetY`, a turn by `repeatedCopyTurn` degrees and a scale by
 //!   `repeatedCopyScale`, so copy `k` has the step applied `k` times;
-//! - each copy's colors are multiplied by a color that starts opaque white and gains the
-//!   red, green, blue and opacity steps once per copy, each part kept between 0 and 1
-//!   (`instanceRedOffset`, `instanceGreenOffset`, `instanceBlueOffset`,
-//!   `instanceAlphaOffset`);
+//! - each copy's colors are multiplied by a color that starts at `repeatedCopyColor`
+//!   (`instanceColor`, opaque white by default) and gains the red, green, blue and opacity
+//!   steps once per copy, each part kept between 0 and 1 (`instanceRedOffset`,
+//!   `instanceGreenOffset`, `instanceBlueOffset`, `instanceAlphaOffset`); the first copy,
+//!   the content in place, takes that color too;
 //! - every child of the box is copied; copies are drawn after the content, in order.
 //!
 //! The copies are new boxes after the box's children, with the same ids and layout. The
@@ -49,9 +50,31 @@ pub(crate) struct Replicator {
     offset: (f64, f64),
     scale: f64,
     turn: f64,
+    /// Red, green, blue and opacity of the first copy.
+    base: [f64; 4],
     /// Red, green, blue and opacity steps.
     steps: [f64; 4],
 }
+
+/// The red, green, blue and opacity of a model colour, `#rrggbb` or `#rrggbbaa`, from 0 to 1.
+fn channels(value: Option<&sm::StyleValue>) -> Option<[f64; 4]> {
+    let Some(sm::StyleValue::Color { value, .. }) = value else {
+        return None;
+    };
+    let hex = value.strip_prefix('#')?;
+    if !(hex.len() == 6 || hex.len() == 8) || !hex.is_ascii() {
+        return None;
+    }
+    let part = |at: usize| {
+        hex.get(at..at + 2)
+            .and_then(|pair| u8::from_str_radix(pair, 16).ok())
+            .map(|byte| f64::from(byte) / 255.0)
+    };
+    let alpha = if hex.len() == 8 { part(6)? } else { 1.0 };
+    Some([part(0)?, part(2)?, part(4)?, alpha])
+}
+
+const WHITE: [f64; 4] = [1.0, 1.0, 1.0, 1.0];
 
 impl Replicator {
     pub(crate) fn of(
@@ -65,7 +88,8 @@ impl Replicator {
             _ => initial,
         };
         let count = number(P::RepeatedCopies, 1.0);
-        if count < 2.0 {
+        let base = channels(values.get(&P::RepeatedCopyColor)).unwrap_or(WHITE);
+        if count < 1.0 || (count < 2.0 && base == WHITE) {
             return None;
         }
         let length = |property| {
@@ -82,6 +106,7 @@ impl Replicator {
             ),
             scale: number(P::RepeatedCopyScale, 1.0),
             turn: number(P::RepeatedCopyTurn, 0.0),
+            base,
             steps: [
                 number(P::RepeatedCopyRedStep, 0.0),
                 number(P::RepeatedCopyGreenStep, 0.0),
@@ -107,12 +132,12 @@ impl Replicator {
 
     /// The tint of copy `k`.
     fn tint(&self, k: usize) -> CopyTint {
-        let part = |step: f64| (1.0 + k as f64 * step).clamp(0.0, 1.0);
+        let part = |at: usize| (self.base[at] + k as f64 * self.steps[at]).clamp(0.0, 1.0);
         CopyTint {
-            red: part(self.steps[0]),
-            green: part(self.steps[1]),
-            blue: part(self.steps[2]),
-            opacity: part(self.steps[3]),
+            red: part(0),
+            green: part(1),
+            blue: part(2),
+            opacity: part(3),
             root: true,
         }
     }
@@ -148,6 +173,11 @@ pub(crate) fn apply(node: &mut BoxNode, replicators: &BTreeMap<String, Replicato
     }
     let step = replicator.step(node);
     let originals = node.children.clone();
+    if replicator.base != WHITE {
+        for original in &mut node.children {
+            tint_all(original, replicator.tint(0));
+        }
+    }
     let mut page = IDENTITY;
     for k in 1..count {
         page = multiply(&step, &page);

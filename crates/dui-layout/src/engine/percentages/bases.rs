@@ -1,0 +1,331 @@
+//! The proven sizes that percentages of a box refer to.
+
+use crate::engine::{
+    content_box::layout_content_width,
+    fixed,
+    output::{LayoutError, Size2},
+    root_sizing::RootPercentageBases,
+    tree_build::{builder::Builder, record::Record},
+};
+use dui_core::source_model as sm;
+use taffy::prelude::{BoxSizing, Display, FlexDirection, LengthPercentageAuto, Style};
+
+pub(in crate::engine) fn absolute_containing_block_index(
+    records: &[Record],
+    index: usize,
+) -> Option<usize> {
+    let mut parent = records[index].parent;
+    while let Some(taffy) = parent {
+        let parent_index = records.iter().position(|record| record.taffy == taffy)?;
+        let candidate = &records[parent_index];
+        if candidate.contains.absolute {
+            return Some(parent_index);
+        }
+        parent = candidate.parent;
+    }
+    None
+}
+
+fn dimension_resolution_is_proven(record: &Record, horizontal: bool) -> bool {
+    let prefixes: &[&str] = if horizontal {
+        &["width:", "minWidth:", "maxWidth:"]
+    } else {
+        &["height:", "minHeight:", "maxHeight:"]
+    };
+    !record
+        .unresolved
+        .iter()
+        .any(|entry| prefixes.iter().any(|prefix| entry.starts_with(prefix)))
+}
+
+// CSS Sizing 3 §3.3. A definite height supplies the content-box basis.
+// Use only independent lengths: an earlier layout of an auto-sized ancestor
+// may already depend on the child whose percentage we are trying to resolve.
+pub(in crate::engine) fn independent_content_height(parent: &Record, style: &Style) -> Option<f64> {
+    use taffy::style::{ExpandedLengthPercentage, ExpandedLengthPercentageAuto};
+    if !matches!(
+        parent.display.as_deref(),
+        Some("block" | "inline-block" | "flex" | "inline-flex" | "flow-root")
+    ) || parent.height_auto != Some(false)
+        || parent.percentage_height_basis
+        || parent.column_count.is_some()
+        || parent.column_width.is_some()
+        || parent.unresolved.iter().any(|entry| {
+            crate::unresolved_entry_property(entry).is_none_or(crate::property_affects_geometry)
+        })
+    {
+        return None;
+    }
+    let limit = |v: LengthPercentageAuto, default| match v.expand() {
+        ExpandedLengthPercentageAuto::Auto => Some(default),
+        ExpandedLengthPercentageAuto::Length(px) if px.is_finite() => Some(px),
+        _ => None,
+    };
+    let mut height = style.size.height.into_option()?;
+    if !height.is_finite() {
+        return None;
+    }
+    height = height
+        .min(limit(style.max_size.height, f32::INFINITY)?)
+        .max(limit(style.min_size.height, 0.0)?);
+    if style.box_sizing == BoxSizing::BorderBox {
+        for edge in [
+            style.padding.top,
+            style.padding.bottom,
+            style.border.top,
+            style.border.bottom,
+        ] {
+            let ExpandedLengthPercentage::Length(px) = edge.expand() else {
+                return None;
+            };
+            if !px.is_finite() || px < 0.0 {
+                return None;
+            }
+            height -= px;
+        }
+    }
+    Some(f64::from(height.max(0.0)))
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum PercentageBasisAxis {
+    Width,
+    Height,
+}
+
+fn flex_or_grid_display(display: Option<&str>) -> bool {
+    matches!(
+        display,
+        Some("flex" | "inline-flex" | "grid" | "inline-grid")
+    )
+}
+
+pub(in crate::engine) fn record_is_flex_or_grid_item(records: &[Record], index: usize) -> bool {
+    let Some(parent) = records[index].parent else {
+        return false;
+    };
+    records
+        .iter()
+        .find(|record| record.taffy == parent)
+        .is_some_and(|parent| flex_or_grid_display(parent.display.as_deref()))
+}
+
+/// Whether an in-flow containing block's used inline size is independent of the
+/// descendant being resolved. An explicitly sized box qualifies; an ordinary block
+/// chain rooted outside any shrink-to-fit or item-negotiated context also qualifies.
+/// This is deliberately narrower than every definite CSS case: uncertain shapes stay
+/// unresolved rather than solving a circular percentage against a speculative width.
+fn normal_width_basis_is_proven(builder: &Builder<'_>, index: usize) -> Result<bool, LayoutError> {
+    let mut current = Some(index);
+    while let Some(record_index) = current {
+        let record = &builder.records[record_index];
+        if record.float.is_some()
+            || record.positioned
+            || record_is_flex_or_grid_item(&builder.records, record_index)
+            || !dimension_resolution_is_proven(record, true)
+        {
+            return Ok(false);
+        }
+        let style = builder
+            .tree
+            .style(record.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        if !style.size.width.is_auto() {
+            return Ok(true);
+        }
+        if !matches!(
+            record.display.as_deref(),
+            Some("block" | "flow-root" | "list-item")
+        ) {
+            return Ok(false);
+        }
+        current = record.parent.and_then(|parent| {
+            builder
+                .records
+                .iter()
+                .position(|candidate| candidate.taffy == parent)
+        });
+    }
+    Ok(true)
+}
+
+fn flex_main_axis_item(builder: &Builder<'_>, index: usize, vertical: bool) -> bool {
+    let Some(parent) = builder.records[index].parent else {
+        return false;
+    };
+    let Some(parent_index) = builder
+        .records
+        .iter()
+        .position(|candidate| candidate.taffy == parent)
+    else {
+        return false;
+    };
+    let Ok(parent_style) = builder.tree.style(builder.records[parent_index].taffy) else {
+        return false;
+    };
+    parent_style.display == Display::Flex
+        && if vertical {
+            matches!(
+                parent_style.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            )
+        } else {
+            matches!(
+                parent_style.flex_direction,
+                FlexDirection::Row | FlexDirection::RowReverse
+            )
+        }
+}
+
+fn normal_height_basis(
+    builder: &Builder<'_>,
+    parent_index: usize,
+) -> Result<Option<f64>, LayoutError> {
+    let parent = &builder.records[parent_index];
+    let parent_style = builder
+        .tree
+        .style(parent.taffy)
+        .map_err(|error| LayoutError(error.to_string()))?;
+    let indefinite_flex_main_size = parent_style.display == Display::Flex
+        && matches!(
+            parent_style.flex_direction,
+            FlexDirection::Column | FlexDirection::ColumnReverse
+        );
+    if parent_style.display == Display::Grid
+        || indefinite_flex_main_size
+        || flex_main_axis_item(builder, parent_index, true)
+    {
+        return Ok(None);
+    }
+    Ok(independent_content_height(parent, parent_style))
+}
+
+#[derive(Clone, Copy, Default)]
+pub(in crate::engine) struct PercentageContainingBases {
+    pub(in crate::engine) width: Option<f64>,
+    pub(in crate::engine) height: Option<f64>,
+}
+
+pub(super) fn percentage_containing_bases(
+    builder: &Builder<'_>,
+    index: usize,
+    viewport: Size2,
+    root_bases: RootPercentageBases,
+) -> Result<PercentageContainingBases, LayoutError> {
+    let record = &builder.records[index];
+    let rehomed = fixed::rehomed(builder, record);
+    if record.position.as_deref() == Some("fixed") && !rehomed {
+        return Ok(PercentageContainingBases {
+            width: Some(viewport.width),
+            height: Some(viewport.height),
+        });
+    }
+    if record.position.as_deref() == Some("absolute") || rehomed {
+        let Some(parent_index) = absolute_containing_block_index(&builder.records, index) else {
+            // Without a positioned ancestor the containing block is outside this
+            // layout pass. That is the initial containing block for the primary
+            // root, but an external unproven box for an atomic inline probe.
+            return Ok(PercentageContainingBases {
+                width: (!root_bases.atomic_probe).then_some(viewport.width),
+                height: (!root_bases.atomic_probe).then_some(viewport.height),
+            });
+        };
+        let parent = &builder.records[parent_index];
+        let layout = builder
+            .tree
+            .layout(parent.taffy)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        // CSS2 §10.1: the absolute containing block is the ancestor's padding box.
+        let width = f64::from(layout.size.width)
+            - f64::from(layout.border.left)
+            - f64::from(layout.border.right);
+        let height = f64::from(layout.size.height)
+            - f64::from(layout.border.top)
+            - f64::from(layout.border.bottom);
+        return Ok(PercentageContainingBases {
+            width: (width >= 0.0 && dimension_resolution_is_proven(parent, true)).then_some(width),
+            height: (height >= 0.0 && dimension_resolution_is_proven(parent, false))
+                .then_some(height),
+        });
+    }
+    let Some(parent) = record.parent.and_then(|parent| {
+        builder
+            .records
+            .iter()
+            .position(|candidate| candidate.taffy == parent)
+    }) else {
+        return Ok(PercentageContainingBases {
+            width: root_bases.width,
+            height: root_bases.height,
+        });
+    };
+    let parent_record = &builder.records[parent];
+    let layout = builder
+        .tree
+        .layout(parent_record.taffy)
+        .map_err(|error| LayoutError(error.to_string()))?;
+    let width = if normal_width_basis_is_proven(builder, parent)? {
+        Some(layout_content_width(layout))
+    } else {
+        None
+    };
+    let height = normal_height_basis(builder, parent)?;
+    Ok(PercentageContainingBases { width, height })
+}
+
+pub(super) fn percentage_basis_axis(
+    builder: &Builder<'_>,
+    index: usize,
+    property: sm::StyleProperty,
+) -> Option<PercentageBasisAxis> {
+    use sm::StyleProperty as P;
+    Some(match property {
+        P::Width
+        | P::MinWidth
+        | P::MaxWidth
+        | P::Left
+        | P::Right
+        | P::PaddingStart
+        | P::PaddingEnd
+        | P::MarginStart
+        | P::MarginEnd
+        | P::PaddingTop
+        | P::PaddingBottom
+        | P::MarginTop
+        | P::MarginBottom
+        | P::ColumnGap
+        | P::ColumnWidth
+        | P::BorderLeftWidth
+        | P::BorderRightWidth => PercentageBasisAxis::Width,
+        P::Height
+        | P::MinHeight
+        | P::MaxHeight
+        | P::Top
+        | P::Bottom
+        | P::RowGap
+        | P::BorderTopWidth
+        | P::BorderBottomWidth => PercentageBasisAxis::Height,
+        P::FlexBasis => {
+            let parent = builder.records[index].parent.and_then(|parent| {
+                builder
+                    .records
+                    .iter()
+                    .position(|candidate| candidate.taffy == parent)
+            })?;
+            let parent_style = builder.tree.style(builder.records[parent].taffy).ok()?;
+            if matches!(
+                parent_style.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            ) {
+                PercentageBasisAxis::Height
+            } else {
+                PercentageBasisAxis::Width
+            }
+        }
+        // A uniform gap writes both axes, and text indentation is consumed by the inline
+        // fragmenter rather than the solver. Keep those expressions as evidence until
+        // their property-specific bases are implemented.
+        P::Gap | P::TextIndent | P::BorderWidth => return None,
+        _ => return None,
+    })
+}

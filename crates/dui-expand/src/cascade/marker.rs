@@ -1,11 +1,16 @@
 //! List-item marker boxes (CSS Lists 3, CSS Pseudo 4 ::marker, and the
 //! predefined CSS Counter Styles 3 systems implemented here). Markers are
 //! element-level generated content, never DOM children.
-use super::generated::pseudo_owner_rule;
-use super::{
-    Contribution, ElementRecord, ElementTree, Rank, Tri, Viewport, contribution, rank,
-    rule_state_uncached, sm, subject_mismatch,
-};
+use super::contribution::{Contribution, Rank, contribution};
+use super::element_ctx::ElementCascadeCtx;
+use super::element_tree::{ElementRecord, ElementTree};
+use super::evidence::Tri;
+use super::generated_tags::pseudo_owner_rule;
+use super::precedence::rank;
+use super::rule_state::rule_state_uncached;
+use super::subject_index::subject_mismatch;
+use crate::options::Viewport;
+use dui_core::source_model as sm;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -820,13 +825,7 @@ fn shorthand_marker_contribution<'a>(
     })
 }
 
-fn collect_marker_overrides(
-    table: &sm::BuiltCssCascade,
-    tree: &ElementTree,
-    element: usize,
-    viewport: Option<Viewport>,
-    scheme: Option<sm::ColorScheme>,
-) -> MarkerOverrides {
+fn collect_marker_overrides(ctx: ElementCascadeCtx<'_>) -> MarkerOverrides {
     let mut out = MarkerOverrides::default();
     let mut properties = BTreeSet::from(["content".to_owned(), "color".to_owned()]);
     properties.extend(
@@ -843,7 +842,12 @@ fn collect_marker_overrides(
     // levels. Add exactly the family members present in this sheet so their
     // declarations participate in normal cascade ordering instead of using a
     // textual global guard.
-    for rule in table.rules.iter().filter(|rule| rule_has_marker_tail(rule)) {
+    for rule in ctx
+        .table
+        .rules
+        .iter()
+        .filter(|rule| rule_has_marker_tail(rule))
+    {
         for declaration in &rule.declarations {
             for property in std::iter::once(&declaration.css_property)
                 .chain(
@@ -861,7 +865,7 @@ fn collect_marker_overrides(
             }
         }
     }
-    for (rule_index, rule) in table.rules.iter().enumerate() {
+    for (rule_index, rule) in ctx.table.rules.iter().enumerate() {
         if !rule_touches_properties(rule, &properties) || !rule_has_marker_tail(rule) {
             continue;
         }
@@ -872,19 +876,10 @@ fn collect_marker_overrides(
             );
             continue;
         };
-        if slot != 2 || subject_mismatch(&rule.selector_ast, tree, element, 0) {
+        if slot != 2 || subject_mismatch(&rule.selector_ast, ctx.tree, ctx.element, 0) {
             continue;
         }
-        let state = rule_state_uncached(
-            &owner,
-            table.rules.len() + rule_index,
-            table,
-            tree,
-            element,
-            viewport,
-            scheme,
-        )
-        .0;
+        let state = rule_state_uncached(&owner, ctx.table.rules.len() + rule_index, ctx).0;
         if state == Tri::No {
             continue;
         }
@@ -901,7 +896,7 @@ fn collect_marker_overrides(
             else {
                 continue;
             };
-            let priority = rank(table, rule, &candidate);
+            let priority = rank(ctx.table, rule, &candidate);
             let winner = MarkerWinner {
                 value: candidate.value.clone().into_owned(),
                 priority,
@@ -2125,7 +2120,13 @@ pub(super) fn apply(
         {
             continue;
         }
-        let overrides = collect_marker_overrides(table, tree, *index, viewport, scheme);
+        let overrides = collect_marker_overrides(ElementCascadeCtx {
+            table,
+            tree,
+            element: *index,
+            viewport,
+            color_scheme: scheme,
+        });
         let counter = counters
             .get(index)
             .cloned()

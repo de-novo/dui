@@ -1,11 +1,14 @@
 //! Checks of the `animations` list.
 
-use super::super::animation::{
+use super::check::Check;
+use super::scope::Scope;
+use crate::source_model::animation::{
     Animation, AnimationIterations, AnimationTimeline, AnimationTiming, AnimationTrigger, Easing,
     StepPosition,
 };
-use super::super::{ReaderFeature, StyleProperty};
-use super::{Check, FeatureScan, Scope};
+use crate::source_model::property::StyleProperty;
+use crate::source_model::reader::ReaderFeature;
+use crate::source_model::validate::features::scan::FeatureScan;
 
 impl<'a> Check<'a> {
     fn finite(&mut self, pointer: String, value: Option<f64>, non_negative: bool) {
@@ -188,7 +191,9 @@ impl<'a> Check<'a> {
             .then_some(
                 "a spring has positive mass, stiffness and step and a damping of at least 0",
             ),
-            Easing::Decay { rate } | Easing::Power { exponent: rate } => {
+            Easing::Decay { rate }
+            | Easing::Power { exponent: rate }
+            | Easing::Elastic { period: rate } => {
                 (!(rate.is_finite() && *rate > 0.0)).then_some("must be a finite positive number")
             }
             Easing::Cycle { count } => (!count.is_finite()).then_some("must be a finite number"),

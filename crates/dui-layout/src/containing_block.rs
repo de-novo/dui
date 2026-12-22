@@ -268,7 +268,8 @@ mod tests {
                     radius: sm::Length {
                         value: 0.0,
                         unit: sm::LengthUnit::Px,
-                    },
+                    }
+                    .into(),
                 }],
             },
         );

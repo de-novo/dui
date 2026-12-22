@@ -1,11 +1,10 @@
 //! The view box of a cropped image (`imageCrop`, CSS Images 5 object-view-box), which
 //! dui-layout gives as fractions of the image's natural size.
 
-use super::{Image, Rect, SharedPaintContext};
+use super::{context::SharedPaintContext, images::Image, style_values::Rect};
 use dui_layout::BoxArea;
 use gpui::{Bounds, Pixels, point, px, size};
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// The visible texels of each cropped image, by the image and the texel rectangle.
 pub(super) type Parts = BTreeMap<(usize, [u32; 4]), Option<Image>>;

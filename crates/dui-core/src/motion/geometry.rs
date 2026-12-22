@@ -115,10 +115,10 @@ fn inset(top: Length, right: Length, bottom: Length, left: Length) -> V {
         clips: vec![ClipShapeClip {
             shape: ClipShape::Inset(ClipShapeInset {
                 inset: ClipShapeInsets {
-                    top,
-                    right,
-                    bottom,
-                    left,
+                    top: top.into(),
+                    right: right.into(),
+                    bottom: bottom.into(),
+                    left: left.into(),
                     round: None,
                 },
             }),
