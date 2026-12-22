@@ -421,6 +421,45 @@ fn reach(
     (width(&text) / 2.0).min(size / 2.0)
 }
 
+/// The spaces of one text of a pair, each with the index of the character it follows. The
+/// text is between two marks and reaches `over` the text before and after the ruby.
+fn side_gaps(
+    chars: &[InlineChar],
+    (mark, end): (usize, usize),
+    places: &[usize],
+    insets: Insets,
+    over: (f64, f64),
+) -> Vec<(usize, InlineChar)> {
+    // A space belongs to the box of the text it is beside.
+    let gap = |text: usize, at: usize, space: f64, outside: Option<bool>| {
+        let mut gap = chars[text].clone();
+        gap.edge = Some(space);
+        gap.ch = GAP;
+        gap.hyphen_after = None;
+        gap.glyph.outside = outside;
+        (at, gap)
+    };
+    let start = mark + 1;
+    let mut text = (start..end).filter(|at| chars[*at].edge.is_none());
+    // Without text the space is that of the mark.
+    let first = text.next().unwrap_or(mark);
+    let last = text.next_back().unwrap_or(first);
+    let before = if first == mark { mark } else { first - 1 };
+    let mut gaps = vec![
+        gap(first, before, over.0, Some(true)),
+        gap(first, before, insets.start - over.0, None),
+    ];
+    gaps.extend(
+        places
+            .iter()
+            .map(|at| gap(start + at, start + at, insets.between, None)),
+    );
+    gaps.push(gap(last, last, insets.end - over.1, None));
+    gaps.push(gap(last, last, over.1, Some(false)));
+    gaps.retain(|(_, gap)| gap.edge != Some(0.0));
+    gaps
+}
+
 /// Give the marks of every pair their advances, and put the space between the characters.
 pub(super) fn place(
     chars: &mut Vec<InlineChar>,
@@ -488,37 +527,20 @@ pub(super) fn place(
             over(&before, around.start, true),
             over(&after, around.end, false),
         );
-        // A space belongs to the box of the text it is beside.
-        let gap = |text: usize, at: usize, space: f64, outside: Option<bool>| {
-            let mut gap = chars[text].clone();
-            gap.edge = Some(space);
-            gap.ch = GAP;
-            gap.hyphen_after = None;
-            gap.glyph.outside = outside;
-            (at, gap)
-        };
-        let mut gaps = Vec::new();
-        for (mark, end, places, insets, over) in [
-            (start, middle, base_places, around, (over_start, over_end)),
-            (middle, end, own_places, inside, (0.0, 0.0)),
-        ] {
-            let start = mark + 1;
-            let mut text = (start..end).filter(|at| chars[*at].edge.is_none());
-            // Without text the space is that of the mark.
-            let first = text.next().unwrap_or(mark);
-            let last = text.next_back().unwrap_or(first);
-            let before = if first == mark { mark } else { first - 1 };
-            gaps.push(gap(first, before, over.0, Some(true)));
-            gaps.push(gap(first, before, insets.start - over.0, None));
-            gaps.extend(
-                places
-                    .iter()
-                    .map(|at| gap(start + at, start + at, insets.between, None)),
-            );
-            gaps.push(gap(last, last, insets.end - over.1, None));
-            gaps.push(gap(last, last, over.1, Some(false)));
-        }
-        gaps.retain(|(_, gap)| gap.edge != Some(0.0));
+        let mut gaps = side_gaps(
+            chars,
+            (start, middle),
+            &base_places,
+            around,
+            (over_start, over_end),
+        );
+        gaps.extend(side_gaps(
+            chars,
+            (middle, end),
+            &own_places,
+            inside,
+            (0.0, 0.0),
+        ));
         chars[start].edge = Some(-over_start);
         chars[start].glyph.overhang = over_start;
         chars[start].glyph.outside = Some(true);

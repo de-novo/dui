@@ -18,6 +18,37 @@ pub(super) struct DocumentScope {
     pub(super) root: Option<(Option<f64>, RootFontUnits)>,
 }
 
+fn root_font_size(model: &sm::SourceModel, input: &LayoutInput) -> f64 {
+    let declared = || {
+        let length = model.document_style.as_ref()?.root_font_size.as_ref()?;
+        (length.unit == sm::LengthUnit::Px).then_some(length.value)
+    };
+    input.root_font_size.or_else(declared).unwrap_or(16.0)
+}
+
+fn dark(model: &sm::SourceModel, input: &LayoutInput) -> bool {
+    let declared = || {
+        let scheme = model.document_style.as_ref()?.color_scheme?;
+        Some(matches!(scheme, sm::ColorScheme::Dark))
+    };
+    let chosen = input.color_scheme.as_deref();
+    chosen
+        .map(|scheme| scheme == "dark")
+        .or_else(declared)
+        .unwrap_or(false)
+}
+
+/// Whether the component holds the root element and the body of its document itself.
+fn shell_of(component_root: &sm::Node) -> (bool, bool) {
+    let is = |node: &sm::Node, tag: &str| matches!(node, sm::Node::Element(element) if element.tag.eq_ignore_ascii_case(tag));
+    let has_root = is(component_root, "html");
+    let has_body = is(component_root, "body")
+        || has_root
+            && matches!(component_root, sm::Node::Element(html)
+                if html.children.iter().any(|child| is(child, "body")));
+    (has_root, has_body)
+}
+
 pub(super) fn document_scope(
     model: &sm::SourceModel,
     component_root: &sm::Node,
@@ -25,39 +56,14 @@ pub(super) fn document_scope(
     outer: Option<units::Outer<'_>>,
     measurer: &mut dyn TextMeasurer,
 ) -> DocumentScope {
-    let root_font_size = input
-        .root_font_size
-        .or_else(|| {
-            model.document_style.as_ref().and_then(|style| {
-                style.root_font_size.as_ref().and_then(|length| {
-                    if length.unit == sm::LengthUnit::Px {
-                        Some(length.value)
-                    } else {
-                        None
-                    }
-                })
-            })
-        })
-        .unwrap_or(16.0);
-    let dark = input
-        .color_scheme
-        .as_deref()
-        .map(|scheme| scheme == "dark")
-        .or_else(|| {
-            model.document_style.as_ref().and_then(|style| {
-                style
-                    .color_scheme
-                    .map(|scheme| matches!(scheme, sm::ColorScheme::Dark))
-            })
-        })
-        .unwrap_or(false);
+    let root_font_size = root_font_size(model, input);
     let mut env = LayoutEnvironment {
         width: input.width,
         height: input.height,
         root_font_size,
         font_scale: input.font_scale.unwrap_or(1.0),
         zoom: input.zoom.unwrap_or(1.0),
-        dark,
+        dark: dark(model, input),
         font: FontUnitMetrics::default(),
     };
     if let Some(outer) = outer {
@@ -70,14 +76,6 @@ pub(super) fn document_scope(
             root: Some((outer.line_height, outer.font)),
         };
     }
-    let component_root_element = match component_root {
-        sm::Node::Element(element) => Some(element),
-        _ => None,
-    };
-    let root_is = |tag: &str| {
-        component_root_element.is_some_and(|element| element.tag.eq_ignore_ascii_case(tag))
-    };
-
     let mut document_values = ComputedStyle::default();
     let mut document_root = None;
     if let Some(document) = &model.document_style {
@@ -85,17 +83,7 @@ pub(super) fn document_scope(
         // A full document already contains those elements, so applying their zoom
         // again here would scale the same element twice. The remaining inherited
         // document values stay available to components without their own shell.
-        let component_has_root = root_is("html");
-        let component_has_body = root_is("body")
-            || (component_has_root
-                && component_root_element.is_some_and(|html| {
-                    html.children.iter().any(|child| {
-                        matches!(
-                            child,
-                            sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("body")
-                        )
-                    })
-                }));
+        let (component_has_root, component_has_body) = shell_of(component_root);
         if let Some(root) = &document.root {
             let mut root_values = compute_style(&root.style, &document_values, env);
             crate::style::record_element_display(&mut root_values, default_display("html"));

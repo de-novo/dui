@@ -82,60 +82,7 @@ pub(super) fn resolve(
         inline.push((*limit, room.max(0.0)));
     }
     for (limit, room) in inline {
-        let style = builder.tree.style(limit.node)?.clone();
-        let mut probe = style.clone();
-        probe.size.width = Dimension::auto();
-        // The size of the content itself: the other limit does not hold it back.
-        probe.min_size.width = LengthPercentageAuto::auto();
-        probe.max_size.width = LengthPercentageAuto::auto();
-        builder.tree.set_style(limit.node, probe)?;
-        let mut width = |space| -> Result<f32, LayoutError> {
-            compute_tree_layout(
-                &mut builder.tree,
-                limit.node,
-                Size {
-                    width: space,
-                    height: AvailableSpace::MaxContent,
-                },
-                builder.measurer,
-            )?;
-            let layout = builder.tree.layout(limit.node)?;
-            Ok(match style.box_sizing {
-                BoxSizing::BorderBox => layout.size.width,
-                BoxSizing::ContentBox => layout_content_width(layout) as f32,
-            })
-        };
-        let smallest = width(AvailableSpace::MinContent)?;
-        let largest = width(AvailableSpace::MaxContent)?.max(smallest);
-        let layout = builder.tree.layout(limit.node)?;
-        let insets = match style.box_sizing {
-            BoxSizing::BorderBox => 0.0,
-            BoxSizing::ContentBox => layout.size.width - layout_content_width(layout) as f32,
-        };
-        let size = |kind| {
-            LengthPercentageAuto::length(match kind {
-                Intrinsic::MinContent => smallest,
-                Intrinsic::MaxContent => largest,
-                Intrinsic::Fit => largest.min((room - insets).max(smallest)),
-            })
-        };
-        let mut used = style;
-        if let Some(kind) = limit.min_width {
-            used.min_size.width = size(kind);
-        }
-        if let Some(kind) = limit.max_width {
-            used.max_size.width = size(kind);
-        }
-        builder.tree.set_style(limit.node, used)?;
-        if let Some(record) = builder
-            .records
-            .iter_mut()
-            .find(|record| record.taffy == limit.node)
-        {
-            record
-                .unresolved
-                .retain(|entry| entry != crate::style::FIT_MINIMUM);
-        }
+        limit_width(builder, limit, room)?;
     }
     builder.compute_layout(root, available)?;
     // In the block axis all three are the automatic height at the used width.
@@ -147,38 +94,111 @@ pub(super) fn resolve(
         return Ok(());
     }
     for (limit, width) in block {
-        let style = builder.tree.style(limit.node)?.clone();
-        let mut probe = style.clone();
-        probe.box_sizing = BoxSizing::BorderBox;
-        probe.size = Size {
-            width: Dimension::length(width),
-            height: Dimension::auto(),
-        };
-        probe.min_size = Size::auto();
-        probe.max_size = Size::auto();
-        builder.tree.set_style(limit.node, probe)?;
+        limit_height(builder, limit, width)?;
+    }
+    builder.compute_layout(root, available)
+}
+
+/// Sets the width limits of a box that depend on its content, with `room` for the box.
+fn limit_width(
+    builder: &mut Builder<'_>,
+    limit: IntrinsicLimits,
+    room: f32,
+) -> Result<(), LayoutError> {
+    let style = builder.tree.style(limit.node)?.clone();
+    let mut probe = style.clone();
+    probe.size.width = Dimension::auto();
+    // The size of the content itself: the other limit does not hold it back.
+    probe.min_size.width = LengthPercentageAuto::auto();
+    probe.max_size.width = LengthPercentageAuto::auto();
+    builder.tree.set_style(limit.node, probe)?;
+    let mut width = |space| -> Result<f32, LayoutError> {
         compute_tree_layout(
             &mut builder.tree,
             limit.node,
             Size {
-                width: AvailableSpace::Definite(width),
+                width: space,
                 height: AvailableSpace::MaxContent,
             },
             builder.measurer,
         )?;
         let layout = builder.tree.layout(limit.node)?;
-        let height = LengthPercentageAuto::length(match style.box_sizing {
-            BoxSizing::BorderBox => layout.size.height,
-            BoxSizing::ContentBox => layout_content_height(layout) as f32,
-        });
-        let mut used = style;
-        if limit.min_height.is_some() {
-            used.min_size.height = height;
-        }
-        if limit.max_height.is_some() {
-            used.max_size.height = height;
-        }
-        builder.tree.set_style(limit.node, used)?;
+        Ok(match style.box_sizing {
+            BoxSizing::BorderBox => layout.size.width,
+            BoxSizing::ContentBox => layout_content_width(layout) as f32,
+        })
+    };
+    let smallest = width(AvailableSpace::MinContent)?;
+    let largest = width(AvailableSpace::MaxContent)?.max(smallest);
+    let layout = builder.tree.layout(limit.node)?;
+    let insets = match style.box_sizing {
+        BoxSizing::BorderBox => 0.0,
+        BoxSizing::ContentBox => layout.size.width - layout_content_width(layout) as f32,
+    };
+    let size = |kind| {
+        LengthPercentageAuto::length(match kind {
+            Intrinsic::MinContent => smallest,
+            Intrinsic::MaxContent => largest,
+            Intrinsic::Fit => largest.min((room - insets).max(smallest)),
+        })
+    };
+    let mut used = style;
+    if let Some(kind) = limit.min_width {
+        used.min_size.width = size(kind);
     }
-    builder.compute_layout(root, available)
+    if let Some(kind) = limit.max_width {
+        used.max_size.width = size(kind);
+    }
+    builder.tree.set_style(limit.node, used)?;
+    if let Some(record) = builder
+        .records
+        .iter_mut()
+        .find(|record| record.taffy == limit.node)
+    {
+        record
+            .unresolved
+            .retain(|entry| entry != crate::style::FIT_MINIMUM);
+    }
+    Ok(())
+}
+
+/// Sets the height limits of a box that depend on its content at the used `width`.
+fn limit_height(
+    builder: &mut Builder<'_>,
+    limit: IntrinsicLimits,
+    width: f32,
+) -> Result<(), LayoutError> {
+    let style = builder.tree.style(limit.node)?.clone();
+    let mut probe = style.clone();
+    probe.box_sizing = BoxSizing::BorderBox;
+    probe.size = Size {
+        width: Dimension::length(width),
+        height: Dimension::auto(),
+    };
+    probe.min_size = Size::auto();
+    probe.max_size = Size::auto();
+    builder.tree.set_style(limit.node, probe)?;
+    compute_tree_layout(
+        &mut builder.tree,
+        limit.node,
+        Size {
+            width: AvailableSpace::Definite(width),
+            height: AvailableSpace::MaxContent,
+        },
+        builder.measurer,
+    )?;
+    let layout = builder.tree.layout(limit.node)?;
+    let height = LengthPercentageAuto::length(match style.box_sizing {
+        BoxSizing::BorderBox => layout.size.height,
+        BoxSizing::ContentBox => layout_content_height(layout) as f32,
+    });
+    let mut used = style;
+    if limit.min_height.is_some() {
+        used.min_size.height = height;
+    }
+    if limit.max_height.is_some() {
+        used.max_size.height = height;
+    }
+    builder.tree.set_style(limit.node, used)?;
+    Ok(())
 }
