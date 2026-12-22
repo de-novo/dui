@@ -4,13 +4,19 @@
 //! query containers.
 
 use super::{
-    ComputedStyle, LayoutEnvironment, LayoutFacts, LayoutInput, apply_element_zoom,
-    compute_element_style, document_scope, font_environment, specified_font_size_of,
-    value_has_container_query,
+    container_units::length_evidence::value_has_container_query,
+    document_scope::document_scope,
+    element_style::compute_element_style,
+    output::{LayoutFacts, LayoutInput},
+    text_style::{font_environment, specified_font_size_of},
+    zoom::apply_element_zoom,
 };
-use crate::measure::TextMeasurer;
-use crate::style::{
-    QueryContainerAxis, QueryContainers, RootFontUnits, length_expression_px, value_length_px,
+use crate::{
+    measure::TextMeasurer,
+    style::{
+        ComputedStyle, LayoutEnvironment, QueryContainerAxis, QueryContainers, RootFontUnits,
+        length_expression_px, value_length_px,
+    },
 };
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;

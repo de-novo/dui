@@ -2,11 +2,23 @@
 //! soft hyphens, line-break strictness and leading distribution.
 
 use super::{
-    ComputedStyle, INLINE_EDGE_OPEN, InlineChar, InlineItem, InlineLine, InlineLineEntry,
-    InlineSegment, InlineToken, LayoutEnvironment, glyph_space, keyword, ruby,
-    specified_font_size_of, value_length_px, words, wrapping_space,
+    glyph_space,
+    inline::{
+        items::{
+            INLINE_EDGE_OPEN, InlineChar, InlineItem, InlineLineEntry, InlineSegment, InlineToken,
+        },
+        line_box::InlineLine,
+        white_space::wrapping_space,
+    },
+    ruby,
+    style_values::keyword,
+    text_style::specified_font_size_of,
+    words,
 };
-use crate::measure::{TextMeasurer, TextStyle};
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::{ComputedStyle, LayoutEnvironment, value_length_px},
+};
 use dui_core::source_model as sm;
 use std::{collections::BTreeSet, sync::Arc};
 use unicode_linebreak::{BreakClass, break_property};

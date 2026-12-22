@@ -4,7 +4,14 @@
 //! logical order with a single direction. A piece that an override sets against its own
 //! direction holds only such characters, so the painter can reverse it as a whole.
 
-use super::{ComputedStyle, InlineChar, InlineItem, InlineLine, InlineToken, keyword};
+use super::{
+    inline::{
+        items::{InlineChar, InlineItem, InlineToken},
+        line_box::InlineLine,
+    },
+    style_values::keyword,
+};
+use crate::style::ComputedStyle;
 use dui_core::source_model as sm;
 use unicode_bidi::{BidiClass, BidiInfo, Level};
 
@@ -258,7 +265,7 @@ pub(super) fn resolve(
         if offsets[index].is_some() {
             continue;
         }
-        let closing = chars[index].ch == super::INLINE_EDGE_CLOSE;
+        let closing = chars[index].ch == super::inline::items::INLINE_EDGE_CLOSE;
         let neighbour = if closing {
             (0..index).rev().find(|at| offsets[*at].is_some())
         } else {
@@ -294,7 +301,7 @@ pub(super) struct Side {
     pub opens: bool,
 }
 
-fn reorders(segment: &super::InlineSegment) -> bool {
+fn reorders(segment: &super::inline::items::InlineSegment) -> bool {
     segment.bidi.own != segment.bidi.paragraph || segment.bidi.own % 2 == 1
 }
 

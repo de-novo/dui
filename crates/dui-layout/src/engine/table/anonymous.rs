@@ -1,6 +1,29 @@
 //! The boxes that CSS 2.2 §17.2.1 adds around table parts that miss a parent or a child.
 
 use super::*;
+use crate::{
+    engine::{
+        element_style::{compute_element_style, default_display},
+        inline::{display::display_contents_flattens_tag, line_box::fallback_inline_strut},
+        model_text::whitespace_only_text,
+        output::EdgeSizes,
+        style_values::{keyword, physical_float_side},
+        tree_build::{
+            builder::Builder,
+            record::{Record, StyleOverrideFacts},
+            table_role::{TableRole, table_role},
+        },
+        truncation,
+    },
+    measure::TextStyle,
+    style::{ComputedStyle, LayoutEnvironment},
+};
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+use taffy::{
+    Direction, NodeId,
+    prelude::{Display, Style},
+};
 
 /// A child where a table part can be, with `display: contents` boxes taken out.
 struct Item<'n> {
@@ -288,7 +311,7 @@ impl Builder<'_> {
             placement_anchor: None,
             display: None,
             break_inside: None,
-            fragmentation: super::multicol::FragmentStyle::default(),
+            fragmentation: super::super::multicol::FragmentStyle::default(),
             wrap_shape: None,
             column_span: None,
             column_count: None,

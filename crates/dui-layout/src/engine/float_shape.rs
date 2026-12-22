@@ -17,12 +17,12 @@
 //! distance, so a path with a margin stays unresolved; a path without one uses its exact
 //! outline, which can differ from Chrome's raster by less than a pixel.
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use dui_core::source_model as sm;
 
-use super::{BoxNode, EdgeSizes, LayoutEnvironment};
+use super::output::{BoxNode, EdgeSizes};
+use crate::style::LayoutEnvironment;
 
 /// The wrap-shape styles of one floating element, resolved when its box is known.
 #[derive(Clone, Debug, PartialEq)]

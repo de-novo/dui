@@ -7,16 +7,50 @@
 //! 3. [`apply_widths`] shares the width the table got among the columns.
 //! 4. [`apply_heights`] sizes the rows for spanning cells and the height of the table, and
 //!    aligns the content of the cells.
+use taffy::TraversePartialTree;
 mod anonymous;
 mod borders;
 mod columns;
 
-use super::*;
+use super::{
+    box_tree::absolute_root_box,
+    content_box::{layout_content_height, layout_content_width},
+    element_style::compute_element_style,
+    inline::{
+        content::inline_content_for, edges::horizontal_style_px, flow_children::inline_only,
+        lines::measure_inline_tokens,
+    },
+    model_text::literal_expr,
+    output::{BoxNode, LayoutError},
+    solver::{compute_tree_layout, measure_block_cell},
+    style_values::{keyword, non_percent_style_length_px},
+    text_style::{specified_font_size_of, use_border_widths},
+    tree_build::{
+        builder::Builder,
+        table_role::{TableRole, table_role},
+    },
+    zoom::apply_element_zoom,
+};
+use crate::{
+    measure::TextMeasurer,
+    style::{ComputedStyle, LayoutEnvironment, length_expression_px},
+};
 pub(super) use anonymous::{holds_parts, internal};
 use borders::{Bordered, Line, Lines, Origin};
 pub(super) use columns::Extent;
 use columns::Request;
+use dui_core::source_model as sm;
+use serde::{Deserialize, Serialize};
 use sm::StyleProperty as P;
+use std::collections::{BTreeMap, BTreeSet};
+use taffy::{
+    AvailableSpace, Direction, MaxTrackSizingFunction, MinTrackSizingFunction, NodeId,
+    prelude::{
+        AlignItems, BoxSizing, Dimension, Display, FlexDirection, FlexWrap, JustifyContent,
+        LengthPercentage, LengthPercentageAuto, Position, Rect, Size, Style,
+    },
+    style_helpers::minmax,
+};
 
 /// A side of a box in the output.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

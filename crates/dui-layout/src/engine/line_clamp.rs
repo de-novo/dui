@@ -3,7 +3,26 @@
 //! last counted line and each block around it end there, while the boxes after them keep
 //! their places, as Chrome lays out `-webkit-line-clamp`.
 
-use super::*;
+use super::{
+    element_style::default_display,
+    inline::{
+        line_box::InlineLine, lines::layout_inline_tokens_with_indent,
+        tokens::prepare_inline_tokens,
+    },
+    output::LayoutError,
+    style_values::{keyword, number},
+    tightening,
+    tree_build::{
+        builder::Builder,
+        record::{Record, block_ellipsis},
+    },
+};
+use crate::style::ComputedStyle;
+use dui_core::source_model as sm;
+use taffy::{
+    AvailableSpace, NodeId,
+    prelude::{BoxSizing, Dimension, Size},
+};
 
 /// How a record takes part in a line clamp.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -207,4 +226,47 @@ pub(super) fn apply(
         }
     }
     Ok(())
+}
+
+/// A clamped leaf whose text was not tokenized into line boxes.
+pub(super) const LINE_CLAMP_UNTOKENIZED: &str =
+    "maxLines: the clamped text has no measured line boxes";
+
+/// The line limit of a line-clamp container. `max-lines` applies to block containers
+/// only (CSS Overflow 4 §max-lines, §continue), so flex, grid and table boxes ignore it.
+pub(super) fn line_clamp_lines(style: &ComputedStyle, display: Option<&str>) -> Option<usize> {
+    if matches!(
+        display,
+        Some(
+            "flex"
+                | "inline-flex"
+                | "grid"
+                | "inline-grid"
+                | "table"
+                | "inline-table"
+                | "table-row"
+                | "table-row-group"
+                | "table-header-group"
+                | "table-footer-group"
+                | "contents"
+                | "none"
+                | "inline"
+        )
+    ) {
+        return None;
+    }
+    let lines = number(&style.values, sm::StyleProperty::MaxLines)?;
+    (lines.is_finite() && lines >= 1.0 && lines.fract() == 0.0).then_some(lines as usize)
+}
+
+/// The automatic block size of an inline formatting context whose line boxes after the
+/// `max_lines`th are suppressed: content after the clamp point does not count
+/// (CSS Overflow 4 §line-clamp-containers). With `max_lines` or fewer line boxes there
+/// is no clamp point and nothing changes.
+pub(super) fn clamped_lines_height(lines: &[InlineLine], max_lines: Option<usize>) -> f64 {
+    let shown = max_lines.map_or(lines.len(), |limit| limit.min(lines.len()));
+    lines[..shown]
+        .iter()
+        .map(|line| line.y + line.line_height - line.trim_end)
+        .fold(0.0f64, f64::max)
 }

@@ -1,6 +1,11 @@
 //! Small capitals a font does not have. CSS Fonts 4 §6.6 `font-variant-caps` lets a browser
 //! draw them as smaller capitals; the size is the one Chrome uses.
-use super::*;
+use super::style_values::keyword;
+use crate::{
+    measure::{TextMeasurer, TextStyle},
+    style::ComputedStyle,
+};
+use dui_core::source_model as sm;
 
 /// The size of a made-up small capital. Measured in Chrome: Arial `A` for `a` in 100px small
 /// capitals is as wide as the `A` of 70px text.

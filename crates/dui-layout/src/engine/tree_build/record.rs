@@ -1,0 +1,188 @@
+//! What the builder remembers about each box besides its solver style.
+
+use crate::{
+    engine::{
+        anchor,
+        container_units::length_evidence::value_has_container_query,
+        float_shape, glyph_space,
+        inline::{
+            items::{InlineItem, InlineToken},
+            line_align::LineAlign,
+            line_box::InlineStrut,
+        },
+        line_clamp,
+        list_marker::PreparedListMarker,
+        multicol,
+        output::{BlockEllipsisAnchor, EdgeSizes, TextLineFragment},
+        scroll,
+        style_values::{css_size_auto, keyword},
+        table::BoxArea,
+        truncation,
+    },
+    measure::TextStyle,
+    style::{ComputedStyle, FontUnitMetrics, LayoutEnvironment},
+};
+use dui_core::source_model as sm;
+use std::collections::{BTreeMap, BTreeSet};
+use taffy::NodeId;
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(in crate::engine) struct StyleOverrideFacts {
+    pub(in crate::engine) grid_template_columns: bool,
+    pub(in crate::engine) row_gap: bool,
+    pub(in crate::engine) column_gap: bool,
+    pub(in crate::engine) border_top_width: bool,
+    pub(in crate::engine) border_right_width: bool,
+    pub(in crate::engine) border_bottom_width: bool,
+    pub(in crate::engine) border_left_width: bool,
+}
+
+pub(super) fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
+    let present = |property| {
+        style.values.contains_key(&property) || style.unresolved_values.contains_key(&property)
+    };
+    StyleOverrideFacts {
+        grid_template_columns: present(sm::StyleProperty::GridTemplateColumns),
+        row_gap: present(sm::StyleProperty::RowGap),
+        column_gap: present(sm::StyleProperty::ColumnGap),
+        border_top_width: present(sm::StyleProperty::BorderTopWidth),
+        border_right_width: present(sm::StyleProperty::BorderRightWidth),
+        border_bottom_width: present(sm::StyleProperty::BorderBottomWidth),
+        border_left_width: present(sm::StyleProperty::BorderLeftWidth),
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(in crate::engine) struct Record {
+    pub(in crate::engine) model_id: String,
+    /// See [`BoxNode::image_view_box`].
+    pub(in crate::engine) image_view_box: Option<BoxArea>,
+    pub(in crate::engine) kind: String,
+    pub(in crate::engine) tag: Option<String>,
+    pub(in crate::engine) taffy: NodeId,
+    pub(in crate::engine) parent: Option<NodeId>,
+    pub(in crate::engine) unresolved: Vec<String>,
+    pub(in crate::engine) inline_items: Vec<InlineItem>,
+    pub(in crate::engine) inline_tokens: Vec<InlineToken>,
+    pub(in crate::engine) list_marker: Option<PreparedListMarker>,
+    pub(in crate::engine) inline_align: Option<String>,
+    pub(in crate::engine) inline_align_last: Option<String>,
+    pub(in crate::engine) inline_justify: glyph_space::Justify,
+    pub(in crate::engine) inline_vertical_align: Option<String>,
+    pub(in crate::engine) inline_no_wrap: bool,
+    pub(in crate::engine) paint_transform: Option<crate::transform::TransformStyle>,
+    pub(in crate::engine) order: i64,
+    pub(in crate::engine) unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    pub(in crate::engine) font_size: f64,
+    pub(in crate::engine) font: FontUnitMetrics,
+    pub(in crate::engine) container_strut: InlineStrut,
+    pub(in crate::engine) effective_zoom: f64,
+    pub(in crate::engine) positioned: bool,
+    pub(in crate::engine) position: Option<String>,
+    pub(in crate::engine) float: Option<String>,
+    pub(in crate::engine) transformed: bool,
+    /// The positioned descendants this box is the containing block of.
+    pub(in crate::engine) contains: crate::containing_block::PositionedContainer,
+    /// The scroll container, snap and initial-target styles of the element, if any.
+    pub(in crate::engine) scroll: Option<Box<scroll::ScrollStyle>>,
+    /// The anchor names, scopes and anchored placement of the element, if any.
+    pub(in crate::engine) anchor: Option<Box<anchor::AnchorStyle>>,
+    /// Rendered in the top layer (`topLayer: auto`), against the viewport.
+    pub(in crate::engine) top_layer: bool,
+    /// Hidden by `placementVisibility`; set by the anchor pass.
+    pub(in crate::engine) placement_hidden: bool,
+    /// The model id of the default anchor the anchor pass placed the box against.
+    pub(in crate::engine) placement_anchor: Option<String>,
+    pub(in crate::engine) display: Option<String>,
+    pub(in crate::engine) break_inside: Option<String>,
+    pub(in crate::engine) fragmentation: multicol::FragmentStyle,
+    pub(in crate::engine) wrap_shape: Option<float_shape::WrapInput>,
+    pub(in crate::engine) column_span: Option<String>,
+    pub(in crate::engine) column_count: Option<f64>,
+    pub(in crate::engine) column_width: Option<f64>,
+    pub(in crate::engine) column_fill: Option<String>,
+    pub(in crate::engine) column_gap: Option<f64>,
+    pub(in crate::engine) width_auto: Option<bool>,
+    pub(in crate::engine) height_auto: Option<bool>,
+    pub(in crate::engine) percentage_height_basis: bool,
+    pub(in crate::engine) border_box: bool,
+    pub(in crate::engine) scrollbar: EdgeSizes,
+    pub(in crate::engine) scrollbar_content_shift: (f64, f64),
+    pub(in crate::engine) scrollbar_inline_unknowns: Vec<String>,
+    pub(in crate::engine) scrollbar_block_unknowns: Vec<String>,
+    pub(in crate::engine) overflow_x: Option<String>,
+    pub(in crate::engine) overflow_y: Option<String>,
+    pub(in crate::engine) container_type: Option<String>,
+    pub(in crate::engine) container_type_unknown: bool,
+    pub(in crate::engine) overrides: StyleOverrideFacts,
+    pub(in crate::engine) max_lines: Option<usize>,
+    pub(in crate::engine) block_ellipsis: bool,
+    pub(in crate::engine) clamp: line_clamp::Clamp,
+    pub(in crate::engine) inline_truncation: bool,
+    pub(in crate::engine) inline_truncation_overflow_x: Option<String>,
+    pub(in crate::engine) inline_truncation_overflow_y: Option<String>,
+    pub(in crate::engine) inline_rtl: bool,
+    pub(in crate::engine) inline_container_style: TextStyle,
+    pub(in crate::engine) inline_truncations: BTreeMap<usize, InlineTruncationLine>,
+    pub(in crate::engine) truncation_position: truncation::Position,
+}
+
+#[derive(Clone, Debug, Default)]
+pub(in crate::engine) struct InlineTruncationLine {
+    pub(in crate::engine) fragments: Vec<TextLineFragment>,
+    pub(in crate::engine) hidden_items: BTreeSet<usize>,
+    pub(in crate::engine) anchor: Option<BlockEllipsisAnchor>,
+    /// The ellipsis stands for the lines a line clamp hides.
+    pub(in crate::engine) clamped: bool,
+}
+
+impl Record {
+    pub(in crate::engine) fn line_align(&self) -> LineAlign {
+        LineAlign::resolve(
+            self.inline_align.as_deref(),
+            self.inline_align_last.as_deref(),
+            self.inline_rtl,
+            self.inline_justify,
+        )
+    }
+}
+
+pub(super) fn css_size_auto_with_pending(
+    style: &ComputedStyle,
+    property: sm::StyleProperty,
+) -> Option<bool> {
+    if let Some(value) = style.unresolved_values.get(&property)
+        && (value_has_container_query(value)
+            || matches!(value, sm::StyleValue::LengthExpression { .. }))
+    {
+        return Some(false);
+    }
+    css_size_auto(&style.values, property)
+}
+
+pub(in crate::engine) fn record_geometry_unproven(record: &Record) -> bool {
+    record.unresolved.iter().any(|entry| {
+        crate::unresolved_entry_property(entry).is_none_or(crate::property_affects_geometry)
+    })
+}
+
+pub(in crate::engine) fn record_layout_env(
+    base: LayoutEnvironment,
+    record: &Record,
+) -> LayoutEnvironment {
+    let mut env = base;
+    env.font = record.font;
+    env.zoom = record.effective_zoom;
+    env
+}
+
+pub(in crate::engine) fn record_unresolved(record: &mut Record, reason: &str) {
+    if !record.unresolved.iter().any(|entry| entry == reason) {
+        record.unresolved.push(reason.to_owned());
+    }
+}
+
+/// CSS Overflow 4 §block-ellipsis (inherited): only `ellipsis` inserts an ellipsis.
+pub(in crate::engine) fn block_ellipsis(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::BlockEllipsis) == Some("ellipsis")
+}

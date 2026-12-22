@@ -2,6 +2,7 @@
 //! with a 20x10 PNG.
 
 use super::*;
+use crate::engine::table::BoxArea;
 use sm::StyleProperty as P;
 
 fn crop(shape: sm::ClipShape, width: Option<f64>) -> BoxTree {

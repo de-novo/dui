@@ -6,7 +6,13 @@
 //! only that part. The box records the view box as fractions of the natural size, which is
 //! all the painter needs to place the whole image.
 
-use super::*;
+use super::{
+    replaced::natural_size::oriented_natural_sides, table::BoxArea,
+    text_style::specified_font_size_of, tree_build::builder::Builder,
+};
+use crate::style::{ComputedStyle, LayoutEnvironment};
+use dui_core::source_model as sm;
+use taffy::NodeId;
 
 pub(super) const UNRESOLVED: &str = "imageCrop: the view box is not a proven rectangle";
 pub(super) const OTHER_ELEMENT: &str =

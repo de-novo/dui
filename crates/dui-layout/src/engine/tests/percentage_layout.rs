@@ -1,0 +1,336 @@
+//! Percentages and percentage expressions in normal flow.
+
+use super::*;
+use crate::style::{FontUnitMetrics, LayoutEnvironment, length_expression_px};
+
+#[test]
+fn mixed_percentage_calc_evaluates_against_a_definite_basis() {
+    use sm::LengthExpressionNode as N;
+    let env = LayoutEnvironment {
+        width: 500.0,
+        height: 500.0,
+        root_font_size: 16.0,
+        font_scale: 1.0,
+        zoom: 1.0,
+        dark: false,
+        font: FontUnitMetrics::default(),
+    };
+    let dim = math_dimension;
+    let sum = math_sum;
+    let neg = math_negate;
+    let eval = |node| length_expression_px(&node, env, 16.0, Some(200.0), None);
+    // calc(100% - 1.5rem)
+    assert_eq!(
+        eval(sum(vec![
+            dim(100.0, sm::LengthUnit::Percent),
+            neg(dim(1.5, sm::LengthUnit::Rem)),
+        ])),
+        Some(176.0)
+    );
+    // calc((100% - 20px) / 2)
+    assert_eq!(
+        eval(N::Product {
+            factors: vec![
+                sum(vec![
+                    dim(100.0, sm::LengthUnit::Percent),
+                    neg(dim(20.0, sm::LengthUnit::Px)),
+                ]),
+                N::Invert {
+                    value: Box::new(N::Number { value: 2.0 }),
+                },
+            ],
+        }),
+        Some(90.0)
+    );
+    // calc(min(100%, 150px) - 10px)
+    assert_eq!(
+        eval(sum(vec![
+            N::Min {
+                values: vec![
+                    dim(100.0, sm::LengthUnit::Percent),
+                    dim(150.0, sm::LengthUnit::Px),
+                ],
+            },
+            neg(dim(10.0, sm::LengthUnit::Px)),
+        ])),
+        Some(140.0)
+    );
+    // calc(-3em + 100vh), resolved against the viewport rather than a basis.
+    assert_eq!(
+        length_expression_px(
+            &sum(vec![
+                neg(dim(3.0, sm::LengthUnit::Em)),
+                dim(100.0, sm::LengthUnit::Vh),
+            ]),
+            env,
+            16.0,
+            Some(0.0),
+            None,
+        ),
+        Some(452.0)
+    );
+}
+
+#[test]
+fn absolute_child_percentage_calc_resolves_after_containing_block_layout() {
+    let mut parent = element("parent", "div", Vec::new());
+    parent.style.extend([
+        declaration(sm::StyleProperty::Position, keyword("relative")),
+        declaration(sm::StyleProperty::Width, px(400.0)),
+        declaration(sm::StyleProperty::Height, px(300.0)),
+    ]);
+    let mut child = element("child", "div", Vec::new());
+    child.style.extend([
+        declaration(sm::StyleProperty::Position, keyword("absolute")),
+        declaration(sm::StyleProperty::Width, px(500.0)),
+        declaration(
+            sm::StyleProperty::MaxWidth,
+            math_expression(math_sum(vec![
+                math_dimension(100.0, sm::LengthUnit::Percent),
+                math_negate(math_dimension(1.5, sm::LengthUnit::Rem)),
+            ])),
+        ),
+    ]);
+    parent.children.push(sm::Node::Element(child));
+    let tree = layout_test_tree(parent);
+    let child_box = box_by_id(&tree, "child");
+    assert!((child_box.width - 376.0).abs() < 0.01, "{child_box:?}");
+    assert!(child_box.unresolved.is_empty(), "{child_box:?}");
+}
+
+#[test]
+fn absolute_percentage_calc_stays_unresolved_when_containing_width_is_unproven() {
+    let mut parent = element("parent", "div", Vec::new());
+    parent.style.extend([
+        declaration(sm::StyleProperty::Position, keyword("relative")),
+        declaration(
+            sm::StyleProperty::Width,
+            sm::StyleValue::Unresolved {
+                reason: "test unresolved width".to_owned(),
+                text: "var(--missing-width)".to_owned(),
+                refinement: None,
+            },
+        ),
+        declaration(sm::StyleProperty::Height, px(300.0)),
+    ]);
+    let mut child = element("child", "div", Vec::new());
+    child.style.extend([
+        declaration(sm::StyleProperty::Position, keyword("absolute")),
+        declaration(sm::StyleProperty::Width, px(500.0)),
+        declaration(
+            sm::StyleProperty::MaxWidth,
+            math_expression(math_sum(vec![
+                math_dimension(100.0, sm::LengthUnit::Percent),
+                math_negate(math_dimension(1.5, sm::LengthUnit::Rem)),
+            ])),
+        ),
+    ]);
+    parent.children.push(sm::Node::Element(child));
+    let tree = layout_test_tree(parent);
+    let child_box = box_by_id(&tree, "child");
+    assert!(
+        child_box
+            .unresolved
+            .iter()
+            .any(|entry| entry.starts_with("maxWidth:")),
+        "{child_box:?}"
+    );
+}
+
+#[test]
+fn flow_height_uses_constrained_content_box_before_laying_out_descendants() {
+    use sm::StyleProperty as P;
+    for (sizing, min, max, expected) in [
+        ("border-box", 0.0, 100.0, 24.0),
+        ("content-box", 0.0, 100.0, 31.0),
+        ("border-box", 40.0, 100.0, 32.0),
+        ("border-box", 0.0, 30.0, 22.0),
+        ("border-box", 36.0, 30.0, 28.0),
+        ("border-box", 0.0, 5.0, 0.0),
+    ] {
+        let mut inner = element("inner", "div", vec![]);
+        inner
+            .style
+            .push(declaration(P::Height, flow_calc("calc(50% + 1px)")));
+        let mut child = element("child", "div", vec![sm::Node::Element(inner)]);
+        child
+            .style
+            .push(declaration(P::Height, flow_calc("calc(100% - 1px)")));
+        let mut parent = element("parent", "div", vec![sm::Node::Element(child)]);
+        parent.style.extend([
+            declaration(P::BoxSizing, keyword(sizing)),
+            declaration(P::Height, px(32.0)),
+            declaration(P::MinHeight, px(min)),
+            declaration(P::MaxHeight, px(max)),
+            declaration(P::PaddingTop, px(3.0)),
+            declaration(P::PaddingBottom, px(3.0)),
+            declaration(P::BorderBottomStyle, keyword("solid")),
+            declaration(P::BorderBottomWidth, px(1.0)),
+        ]);
+        let tree = layout_test_tree(parent);
+        for (id, h) in [("child", expected), ("inner", expected * 0.5 + 1.0)] {
+            let node = box_by_id(&tree, id);
+            assert!(
+                node.unresolved.is_empty() && (node.height - h).abs() < 0.01,
+                "{sizing} {min} {max} {id}: {node:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn flow_height_rejects_unproven_bases_and_unknown_cascade_values() {
+    use sm::StyleProperty as P;
+    let relative_clamp = sm::StyleValue::Clamp {
+        min: sm::Length {
+            value: 10.0,
+            unit: sm::LengthUnit::Px,
+        },
+        preferred: sm::Length {
+            value: 50.0,
+            unit: sm::LengthUnit::Percent,
+        },
+        max: sm::Length {
+            value: 80.0,
+            unit: sm::LengthUnit::Px,
+        },
+    };
+    for (height, extra, child) in [
+        (relative_clamp.clone(), None, flow_calc("calc(100% - 1px)")),
+        (
+            px(50.0),
+            Some(declaration(P::MaxHeight, relative_clamp.clone())),
+            flow_calc("calc(100% - 1px)"),
+        ),
+        (
+            px(50.0),
+            Some(declaration(P::PaddingBottom, relative_clamp)),
+            flow_calc("calc(100% - 1px)"),
+        ),
+        (keyword("auto"), None, flow_calc("calc(100% - 1px)")),
+        (keyword("auto"), None, flow_calc("calc(max(100%, 24px))")),
+        (
+            length(80.0, sm::LengthUnit::Percent),
+            None,
+            flow_calc("calc(100% - 1px)"),
+        ),
+        (
+            px(50.0),
+            Some(declaration(
+                P::PaddingTop,
+                length(10.0, sm::LengthUnit::Percent),
+            )),
+            flow_calc("calc(100% - 1px)"),
+        ),
+        (
+            px(50.0),
+            Some(declaration(
+                P::MaxHeight,
+                length(75.0, sm::LengthUnit::Percent),
+            )),
+            flow_calc("calc(100% - 1px)"),
+        ),
+        (
+            px(50.0),
+            Some(declaration(
+                P::BorderBottomWidth,
+                flow_calc("calc(var(--gap))"),
+            )),
+            flow_calc("calc(100% - 1px)"),
+        ),
+        (px(50.0), None, flow_calc("calc(100% - var(--gap))")),
+        (
+            px(50.0),
+            None,
+            sm::StyleValue::Unresolved {
+                reason: "unproven cascade".into(),
+                text: "calc(100% - 1px)".into(),
+                refinement: None,
+            },
+        ),
+    ] {
+        let mut item = element("item", "div", vec![]);
+        item.style.push(declaration(P::Height, child));
+        let mut parent = element("parent", "div", vec![sm::Node::Element(item)]);
+        parent.style.extend([
+            declaration(P::Height, height),
+            declaration(P::BoxSizing, keyword("border-box")),
+        ]);
+        parent.style.extend(extra);
+        let tree = layout_test_tree(parent);
+        let node = box_by_id(&tree, "item");
+        assert!(
+            node.unresolved.iter().any(|e| e.starts_with("height:")),
+            "{node:?}"
+        );
+    }
+}
+
+#[test]
+fn flow_height_does_not_use_a_flex_items_provisional_main_size() {
+    use sm::StyleProperty as P;
+    for direction in ["row", "column", "column-reverse"] {
+        let mut item = element("item", "div", vec![]);
+        item.style
+            .push(declaration(P::Height, flow_calc("calc(100% - 1px)")));
+        let mut parent = displayed(
+            element("parent", "div", vec![sm::Node::Element(item)]),
+            "inline-flex",
+        );
+        parent.style.push(declaration(P::Height, px(40.0)));
+        let mut outer = displayed(
+            element("outer", "div", vec![sm::Node::Element(parent)]),
+            "flex",
+        );
+        outer.style.extend([
+            declaration(P::Height, px(20.0)),
+            declaration(P::Direction, keyword(direction)),
+        ]);
+        let tree = layout_test_tree(outer);
+        let node = box_by_id(&tree, "item");
+        if direction == "row" {
+            assert!(
+                node.unresolved.is_empty() && (node.height - 39.0).abs() < 0.01,
+                "{node:?}"
+            );
+        } else {
+            assert!(
+                node.unresolved.iter().any(|e| e.starts_with("height:")),
+                "{node:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn in_flow_percentage_max_width_resolves_against_the_containing_block_width() {
+    let mut parent = element("parent", "div", Vec::new());
+    parent.style.extend([
+        declaration(sm::StyleProperty::Width, px(400.0)),
+        declaration(sm::StyleProperty::Height, px(300.0)),
+    ]);
+    let mut child = element("child", "div", Vec::new());
+    child.style.extend([
+        declaration(sm::StyleProperty::Width, px(500.0)),
+        declaration(
+            sm::StyleProperty::MaxWidth,
+            math_expression(math_sum(vec![
+                math_dimension(100.0, sm::LengthUnit::Percent),
+                math_negate(math_dimension(1.5, sm::LengthUnit::Rem)),
+            ])),
+        ),
+    ]);
+    parent.children.push(sm::Node::Element(child));
+    let tree = layout_test_tree(parent);
+    let child_box = box_by_id(&tree, "child");
+    // CSS2 10.1: max-width percentages resolve against the containing
+    // block width (400px), so calc(100% - 1.5rem) is 376px.
+    assert!((child_box.width - 376.0).abs() < 0.01, "{child_box:?}");
+    assert!(
+        !child_box
+            .unresolved
+            .iter()
+            .any(|entry| entry.starts_with("maxWidth:")),
+        "{child_box:?}"
+    );
+}

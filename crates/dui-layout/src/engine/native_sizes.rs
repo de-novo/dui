@@ -6,7 +6,12 @@
 //! - `spacePriority` (SwiftUI `layoutPriority`): a stack gives its space to the children of
 //!   the highest priority first. The others give way until they are at their least size.
 
-use super::{Layout, LayoutError, LayoutInput, RootSizing, html_boxes, layout_impl};
+use super::{
+    html_boxes,
+    layout_pass::{Layout, layout_impl},
+    output::{LayoutError, LayoutInput},
+    root_sizing::RootSizing,
+};
 use crate::{BoxNode, TextMeasurer};
 use dui_core::source_model as sm;
 use sm::StyleProperty as P;
@@ -276,14 +281,14 @@ pub(super) fn layout(
         true,
         sizing,
     )?;
-    let env = super::LayoutEnvironment {
+    let env = crate::style::LayoutEnvironment {
         width: input.width,
         height: input.height,
         root_font_size: input.root_font_size.unwrap_or(16.0),
         font_scale: input.font_scale.unwrap_or(1.0),
         zoom: input.zoom.unwrap_or(1.0),
         dark: false,
-        font: super::FontUnitMetrics::default(),
+        font: crate::style::FontUnitMetrics::default(),
     };
     for (id, fit) in &boxes {
         let Some(node) = find(&layout.tree.root, id) else {

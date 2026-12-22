@@ -8,8 +8,8 @@
 //! line, for an inside one the advance after the box. `auto` keeps the geometry the shared
 //! layout gives the marker (CSS Lists 3 with Chrome's measured shape).
 
-use super::{ComputedStyle, LayoutEnvironment, PreparedListMarker};
-use crate::style::value_length_px;
+use super::list_marker::PreparedListMarker;
+use crate::style::{ComputedStyle, LayoutEnvironment, value_length_px};
 use dui_core::source_model as sm;
 
 /// A gap or size given to a marker that is text or an image, not a symbol.

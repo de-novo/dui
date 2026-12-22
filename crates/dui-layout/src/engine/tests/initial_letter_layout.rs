@@ -3,6 +3,7 @@
 //! `Hello aa aa …` and `initial-letter` on its `::first-letter`.
 
 use super::*;
+use crate::measure::FontMetrics;
 use sm::StyleProperty as P;
 
 /// Arial's advances, vertical metrics, cap height and the ink of `H`, per em.

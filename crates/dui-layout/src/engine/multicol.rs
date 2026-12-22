@@ -28,7 +28,18 @@
 //! The gaps between columns that both have content are exported in `gaps` for column rules.
 //! Everything outside this subset stays unresolved with its reason.
 
-use super::*;
+use super::{
+    element_style::replaced_element_tag,
+    output::{BoxNode, EdgeSizes},
+    style_values::{computed_lengths_px, keyword, number},
+    table::BoxArea,
+    tree_build::{builder::Builder, record::Record},
+    tree_shift::translate_tree,
+};
+use crate::style::LayoutEnvironment;
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+use taffy::prelude::{Dimension, LengthPercentage, LengthPercentageAuto, Style};
 
 /// Chrome forces a column break only for `column` (measured in Chrome 159).
 fn forces_column_break(value: Option<&str>) -> bool {
@@ -1368,4 +1379,29 @@ pub(super) fn fit_child_to_column(
         (false, false) => {}
     }
     Ok(())
+}
+
+pub(super) fn multicol_column_count_width(
+    available_width: f64,
+    count: Option<f64>,
+    width: Option<f64>,
+    gap: f64,
+) -> Option<(usize, f64)> {
+    if count.is_none() && width.is_none() {
+        return None;
+    }
+    let denominator = (width.unwrap_or(0.0) + gap).max(0.0);
+    let fit = if denominator <= 0.0 {
+        1usize
+    } else {
+        (((available_width + gap) / denominator).floor() as isize).max(1) as usize
+    };
+    let count = match (count, width) {
+        (Some(count), Some(_)) => (count.round() as usize).max(1).min(fit),
+        (Some(count), None) => (count.round() as usize).max(1),
+        (None, Some(_)) => fit,
+        (None, None) => return None,
+    };
+    let width = (((available_width + gap) / count as f64) - gap).max(0.0);
+    Some((count, width))
 }

@@ -1,0 +1,258 @@
+//! Replaces percentage expressions and percentage heights once their basis is proven.
+
+use super::bases::{
+    PercentageBasisAxis, independent_content_height, percentage_basis_axis,
+    percentage_containing_bases,
+};
+use crate::{
+    engine::{
+        container_units::{
+            bases::container_unit_bases, length_evidence::container_property_name,
+            resolution::set_resolved_container_length,
+        },
+        output::{LayoutError, Size2},
+        root_sizing::RootPercentageBases,
+        style_values::style_value_length_expression,
+        tree_build::{
+            builder::Builder,
+            record::{Record, StyleOverrideFacts, record_layout_env},
+        },
+    },
+    style::length_expression_px,
+};
+use dui_core::source_model as sm;
+use std::collections::BTreeMap;
+use taffy::{
+    AvailableSpace, NodeId,
+    prelude::{Dimension, Display, FlexDirection, Size},
+};
+
+fn pending_flow_height(record: &Record) -> Option<&sm::LengthExpressionNode> {
+    if record.unresolved_values.is_empty()
+        || matches!(record.position.as_deref(), Some("absolute" | "fixed"))
+        || record
+            .unresolved
+            .iter()
+            .any(|s| s.starts_with("position:") || s.starts_with("display:"))
+    {
+        return None;
+    }
+    style_value_length_expression(record.unresolved_values.get(&sm::StyleProperty::Height)?)
+        .filter(|expression| expression.contains_percentage())
+}
+
+// Records are built children first. Resolve outer heights first so a nested
+// calculation can use a resolved height without a speculative layout pass.
+pub(in crate::engine) fn resolve_flow_heights(
+    builder: &mut Builder<'_>,
+) -> Result<BTreeMap<u64, f64>, LayoutError> {
+    let mut bases = BTreeMap::new();
+    if !builder
+        .records
+        .iter()
+        .any(|record| pending_flow_height(record).is_some())
+    {
+        return Ok(bases);
+    }
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(i, r)| (u64::from(r.taffy), i))
+        .collect();
+    for i in (0..builder.records.len()).rev() {
+        let record = &builder.records[i];
+        let Some(text) = pending_flow_height(record) else {
+            continue;
+        };
+        let Some(parent) = record
+            .parent
+            .and_then(|id| indices.get(&u64::from(id)))
+            .map(|&idx| &builder.records[idx])
+        else {
+            continue;
+        };
+        let style_for = |r: &Record| {
+            builder
+                .tree
+                .style(r.taffy)
+                .map_err(|e| LayoutError(e.to_string()))
+        };
+        let parent_style = style_for(parent)?;
+        let indefinite_flex_main_size = parent_style.display == Display::Flex
+            && matches!(
+                parent_style.flex_direction,
+                FlexDirection::Column | FlexDirection::ColumnReverse
+            );
+        // A flex/grid ancestor of the parent can stretch or flex the parent away from
+        // its specified height. That does not make the specified input circular here:
+        // the post-layout check below compares the parent's used content height with
+        // this basis and retries with the calculation unresolved if flex negotiation
+        // disproved it.
+        if parent_style.display == Display::Grid || indefinite_flex_main_size {
+            continue;
+        }
+        let Some(basis) = independent_content_height(parent, parent_style) else {
+            continue;
+        };
+        // Suppressed subtrees have no containing box to compare against.
+        let mut cursor = Some(record);
+        let mut hidden = false;
+        while let Some(ancestor) = cursor {
+            if style_for(ancestor)?.display == Display::None {
+                hidden = true;
+                break;
+            }
+            cursor = ancestor
+                .parent
+                .and_then(|id| indices.get(&u64::from(id)))
+                .map(|&idx| &builder.records[idx]);
+        }
+        if hidden {
+            continue;
+        }
+        let env = record_layout_env(builder.env, record);
+        let Some(px) = length_expression_px(text, env, record.font_size, Some(basis), None) else {
+            continue;
+        };
+        let height = px.max(0.0) as f32;
+        if !height.is_finite() {
+            continue;
+        }
+        bases.insert(u64::from(parent.taffy), basis);
+        let mut style = style_for(record)?.clone();
+        style.size.height = Dimension::length(height);
+        builder
+            .tree
+            .set_style(record.taffy, style)
+            .map_err(|e| LayoutError(e.to_string()))?;
+        let record = &mut builder.records[i];
+        record.height_auto = Some(false);
+        record.unresolved_values.remove(&sm::StyleProperty::Height);
+        record
+            .unresolved
+            .retain(|entry| !entry.starts_with("height:"));
+    }
+    Ok(bases)
+}
+
+struct PercentageExpressionScan {
+    updates: Vec<(NodeId, sm::StyleProperty, f64, StyleOverrideFacts)>,
+}
+
+fn scan_percentage_length_expressions(
+    builder: &Builder<'_>,
+    viewport: Size2,
+    root_bases: RootPercentageBases,
+) -> Result<PercentageExpressionScan, LayoutError> {
+    let indices: BTreeMap<_, _> = builder
+        .records
+        .iter()
+        .enumerate()
+        .map(|(index, record)| (u64::from(record.taffy), index))
+        .collect();
+    let mut updates = Vec::new();
+    for (index, record) in builder.records.iter().enumerate() {
+        if record.unresolved_values.is_empty() {
+            continue;
+        }
+        let containing = percentage_containing_bases(builder, index, viewport, root_bases)?;
+        let container_bases = container_unit_bases(builder, &indices, index)?;
+        let env = record_layout_env(builder.env, record);
+        for (property, value) in &record.unresolved_values {
+            let Some(expression) = style_value_length_expression(value) else {
+                continue;
+            };
+            if !expression.contains_percentage() {
+                continue;
+            }
+            let Some(axis) = percentage_basis_axis(builder, index, *property) else {
+                continue;
+            };
+            let percent_base = match axis {
+                PercentageBasisAxis::Width => containing.width,
+                PercentageBasisAxis::Height => containing.height,
+            };
+            let Some(percent_base) = percent_base.filter(|basis| basis.is_finite()) else {
+                continue;
+            };
+            let Some(px) = length_expression_px(
+                expression,
+                env,
+                record.font_size,
+                Some(percent_base),
+                Some(container_bases),
+            ) else {
+                continue;
+            };
+            updates.push((record.taffy, *property, px, record.overrides));
+        }
+    }
+    Ok(PercentageExpressionScan { updates })
+}
+
+fn apply_percentage_expression_scan(
+    builder: &mut Builder<'_>,
+    scan: PercentageExpressionScan,
+) -> Result<usize, LayoutError> {
+    let mut changed = Vec::new();
+    for (taffy, property, px, overrides) in scan.updates {
+        let mut taffy_style = builder
+            .tree
+            .style(taffy)
+            .cloned()
+            .map_err(|error| LayoutError(error.to_string()))?;
+        set_resolved_container_length(&mut taffy_style, property, px, overrides);
+        builder
+            .tree
+            .set_style(taffy, taffy_style)
+            .map_err(|error| LayoutError(error.to_string()))?;
+        changed.push((taffy, property, px));
+    }
+    let count = changed.len();
+    for (taffy, property, px) in changed {
+        let Some(record) = builder
+            .records
+            .iter_mut()
+            .find(|record| record.taffy == taffy)
+        else {
+            continue;
+        };
+        record.unresolved_values.remove(&property);
+        let prefix = format!("{}:", container_property_name(property));
+        record
+            .unresolved
+            .retain(|entry| !entry.starts_with(&prefix));
+        if property == sm::StyleProperty::ColumnWidth {
+            record.column_width = Some(px.max(0.0));
+        }
+        if property == sm::StyleProperty::ColumnGap
+            || (property == sm::StyleProperty::Gap && !record.overrides.column_gap)
+        {
+            record.column_gap = Some(px.max(0.0));
+        }
+    }
+    Ok(count)
+}
+
+/// Resolve typed length expressions whose percentage basis is proven by CSS2 §10.1,
+/// §10.3.7 and §10.5. Resolution is iterative: proving an outer size can prove the
+/// containing-block basis of a nested expression. A bounded scan leaves the typed
+/// value unresolved when that proof chain does not become available.
+pub(in crate::engine) fn resolve_percentage_length_expressions(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+    available: Size<AvailableSpace>,
+    viewport: Size2,
+    root_bases: RootPercentageBases,
+) -> Result<(), LayoutError> {
+    for _ in 0..8 {
+        let scan = scan_percentage_length_expressions(builder, viewport, root_bases)?;
+        if scan.updates.is_empty() {
+            break;
+        }
+        apply_percentage_expression_scan(builder, scan)?;
+        builder.compute_layout(root, available)?;
+    }
+    Ok(())
+}
