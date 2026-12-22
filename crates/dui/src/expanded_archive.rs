@@ -609,6 +609,7 @@ impl ArchiveExecution {
         use crate::browserless_expand as runtime;
         let viewport = options.viewport.ok_or("viewport-missing")?;
         let execute = runtime::ExecuteOptions {
+            archive_navigation: true,
             enabled: true,
             route: screen.route.clone(),
             language: options.values.environment.language.clone(),
@@ -646,6 +647,17 @@ impl ArchiveExecution {
         let diagnostics = json!({"diagnostics":expanded.diagnostics});
         let unverified = runtime::executed_verification(&diagnostics)
             .and_then(|v| v["reason"].as_str().map(str::to_owned));
+        if let Some(destination) = prepared
+            .evidence
+            .as_ref()
+            .and_then(|v| v["archiveDestination"].as_str())
+        {
+            self.diagnostics.push(sm::Diagnostic {
+                code: "browserless-route-navigation".into(),
+                message: format!("{}: default state settled at {destination}", screen.id),
+                location: Some(screen.location.clone()),
+            });
+        }
         self.images.attach(&mut expanded, &prepared.dependencies);
         expanded.executed_document = None;
         // Each settled DOM has its own content hash. Its synthetic source
