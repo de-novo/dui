@@ -18,6 +18,7 @@ mod placement;
 mod pretty;
 mod safe_area;
 mod scroll;
+mod slot_placement;
 mod split_inline;
 mod static_position;
 mod table;
@@ -1158,6 +1159,8 @@ struct Builder<'a> {
     optical_frames_kept: BTreeSet<String>,
     /// The elements whose computed `pixelSnapping` is `round`.
     pixel_snapped: BTreeSet<String>,
+    /// The bar slots of the elements that have one, by model id.
+    slots: BTreeMap<String, slot_placement::Slot>,
     /// Containers whose own size ignores their contents, by layout node.
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
@@ -8730,7 +8733,8 @@ impl<'a> Builder<'a> {
     /// Remember the placement styles that later passes apply: the safe area a box extends
     /// into ([`safe_area`]), its edge constraints ([`constraint_layout`]), its popover arrow
     /// ([`crate::popover_arrow`]), the most items in its lines ([`max_items_per_line`]) and
-    /// the axes it shows its first fitting child along ([`fitting_alternative`]).
+    /// the axes it shows its first fitting child along ([`fitting_alternative`]), and its bar
+    /// slot ([`slot_placement`]).
     fn note_placement(&mut self, id: &str, style: &ComputedStyle) {
         if let Some(ignore) = safe_area::Ignore::of(&style.values) {
             self.safe_area_ignores.insert(id.to_owned(), ignore);
@@ -8753,6 +8757,9 @@ impl<'a> Builder<'a> {
         }
         if let Some(axes) = fitting_alternative::Axes::of(&style.values) {
             self.fitting_alternatives.insert(id.to_owned(), axes);
+        }
+        if let Some(slot) = slot_placement::Slot::of(&style.values) {
+            self.slots.insert(id.to_owned(), slot);
         }
         if crate::pixel_snapping::rounds(keyword(&style.values, sm::StyleProperty::PixelSnapping)) {
             self.pixel_snapped.insert(id.to_owned());
@@ -17728,6 +17735,7 @@ fn layout_pass(
         fitting_alternatives: BTreeMap::new(),
         optical_frames_kept: BTreeSet::new(),
         pixel_snapped: BTreeSet::new(),
+        slots: BTreeMap::new(),
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
@@ -17854,6 +17862,7 @@ fn layout_pass(
     optical_insets::report(&mut builder);
     fitting_alternative::apply(&mut builder, root, available)?;
     max_items_per_line::apply(&mut builder, root, available)?;
+    slot_placement::apply(&mut builder, root, available)?;
     constraint_layout::apply(&mut builder, root, available)?;
     fit_static_position_boxes(&mut builder, root, available)?;
     anchor::apply(&mut builder, root, available)?;
@@ -18331,6 +18340,7 @@ mod tests {
     mod pixel_snapping_layout;
     mod placement_layout;
     mod safe_area_layout;
+    mod slot_placement_layout;
     mod table_layout;
     mod text_rules_layout;
     mod transform_layout;

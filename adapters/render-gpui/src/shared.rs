@@ -1942,6 +1942,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         }
         // dui-layout marks the boxes and the painter puts their edges on device pixels.
         "pixelSnapping" => true,
+        // dui-layout places bar items in their slots and reports those it cannot show.
+        "slotPlacement" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them

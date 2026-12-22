@@ -16,9 +16,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "whether `auto` skips content far from the viewport depends on a viewport position \
              dui-layout does not decide"
         }
-        "slotPlacement" => {
-            "a bar lays out its slots itself, and the model does not describe the bar's layout"
-        }
         "depthAlignment" => "dui-layout places boxes in a plane and has no depth axis",
         "scrollbarPlacement"
         | "scrollbarInsetTop"
