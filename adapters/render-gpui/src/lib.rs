@@ -33,6 +33,7 @@ mod fill_layers;
 mod glyph_paint;
 mod gradient;
 mod paint_order;
+mod placement_limits;
 mod raster;
 mod shared;
 mod skip_ink;
@@ -2503,7 +2504,9 @@ fn apply_values(
             if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
                 continue;
             }
-            let reason = text_limits::reason(property).unwrap_or("no native GPUI API");
+            let reason = text_limits::reason(property)
+                .or_else(|| placement_limits::reason(property))
+                .unwrap_or("no native GPUI API");
             issues.push(unsupported(property, reason));
         }
     }

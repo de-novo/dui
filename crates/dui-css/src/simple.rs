@@ -273,6 +273,42 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     ),
     row("will-change", P::WillChange, CssInput::With(will_change)),
     row(
+        "scroll-initial-target",
+        P::InitialScrollTarget,
+        CssInput::Same,
+    ),
+    row(
+        "scroll-snap-type",
+        P::ScrollSnapType,
+        CssInput::With(snap_type),
+    ),
+    row(
+        "scroll-snap-align",
+        P::ScrollSnapAlign,
+        CssInput::With(snap_align),
+    ),
+    row("scroll-padding-top", P::ScrollPaddingTop, CssInput::Same),
+    row(
+        "scroll-padding-right",
+        P::ScrollPaddingRight,
+        CssInput::Same,
+    ),
+    row(
+        "scroll-padding-bottom",
+        P::ScrollPaddingBottom,
+        CssInput::Same,
+    ),
+    row("scroll-padding-left", P::ScrollPaddingLeft, CssInput::Same),
+    row("scroll-margin-top", P::ScrollMarginTop, CssInput::Same),
+    row("scroll-margin-right", P::ScrollMarginRight, CssInput::Same),
+    row(
+        "scroll-margin-bottom",
+        P::ScrollMarginBottom,
+        CssInput::Same,
+    ),
+    row("scroll-margin-left", P::ScrollMarginLeft, CssInput::Same),
+    row("scroll-marker-group", P::ScrollMarkerGroup, CssInput::Same),
+    row(
         "mix-blend-mode",
         P::BlendMode,
         CssInput::Keywords(&[
@@ -776,6 +812,41 @@ fn will_change(raw: &str) -> Option<V> {
     } else {
         kept.join(" ")
     })
+}
+
+/// CSS Scroll Snap 1 §5.1: `none | [ x | y | block | inline | both ] [ mandatory |
+/// proximity ]?`. A missing strictness is `proximity`.
+fn snap_type(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower.trim() == "none" {
+        return words(lower.trim().into());
+    }
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let (axis, strictness) = match parts.as_slice() {
+        [axis] => (*axis, "proximity"),
+        [axis, strictness] => (*axis, *strictness),
+        _ => return None,
+    };
+    let axis_ok = matches!(axis, "x" | "y" | "block" | "inline" | "both");
+    let strict_ok = matches!(strictness, "mandatory" | "proximity");
+    (axis_ok && strict_ok).then(|| V::Keyword {
+        value: format!("{axis} {strictness}"),
+    })
+}
+
+/// CSS Scroll Snap 1 §6.3: `[ none | start | end | center ]{1,2}`, block axis first. One value
+/// sets both axes.
+fn snap_align(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let value = match parts.as_slice() {
+        [both] => format!("{both} {both}"),
+        [block, inline] => format!("{block} {inline}"),
+        _ => return None,
+    };
+    dui_core::source_model::SNAP_ALIGNMENTS
+        .contains(&value.as_str())
+        .then_some(V::Keyword { value })
 }
 
 /// `auto? [ none | <length> ]`: a first frame has no remembered size.

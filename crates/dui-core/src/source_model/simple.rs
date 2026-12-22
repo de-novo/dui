@@ -225,6 +225,18 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::MaxLineBoxHeight
                 | P::BalancedLineCount
                 | P::WillChange
+                | P::InitialScrollTarget
+                | P::InitialScrollPosition
+                | P::ScrollSnapType
+                | P::ScrollSnapAlign
+                | P::ScrollPaddingTop
+                | P::ScrollPaddingRight
+                | P::ScrollPaddingBottom
+                | P::ScrollPaddingLeft
+                | P::ScrollMarginTop
+                | P::ScrollMarginRight
+                | P::ScrollMarginBottom
+                | P::ScrollMarginLeft
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
                 | P::TextMask
@@ -472,6 +484,29 @@ simple_styles! {
         groups: &[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]] };
     WillChange, "willChange", false, true, SimpleInitial::Keyword("auto"),
         SimpleValue::Groups { single: &["auto"], groups: WILL_CHANGE };
+    InitialScrollTarget, "initialScrollTarget", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "nearest"]);
+    InitialScrollPosition, "initialScrollPosition", false, true,
+        SimpleInitial::Keyword("start start"), SimpleValue::Keywords(SCROLL_POSITIONS);
+    ScrollSnapType, "scrollSnapType", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["x", "y", "block", "inline",
+        "both"], &["mandatory", "proximity"]] };
+    ScrollSnapAlign, "scrollSnapAlign", false, true, SimpleInitial::Keyword("none none"),
+        SimpleValue::Keywords(SNAP_ALIGNMENTS);
+    ScrollPaddingTop, "scrollPaddingTop", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollPaddingRight, "scrollPaddingRight", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollPaddingBottom, "scrollPaddingBottom", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollPaddingLeft, "scrollPaddingLeft", false, true, SimpleInitial::Keyword("auto"),
+        SCROLL_PADDING;
+    ScrollMarginTop, "scrollMarginTop", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarginRight, "scrollMarginRight", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarginBottom, "scrollMarginBottom", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarginLeft, "scrollMarginLeft", false, true, SimpleInitial::Px(0.0), SCROLL_MARGIN;
+    ScrollMarkerGroup, "scrollMarkerGroup", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "before", "after"]);
     BlendMode, "blendMode", false, false, SimpleInitial::Keyword("normal"),
         SimpleValue::Keywords(&["normal", "multiply", "screen", "overlay", "darken", "lighten",
         "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue",
@@ -679,6 +714,53 @@ pub const WILL_CHANGE: &[&[&str]] = &[
     &["mask"],
     &["z-index"],
 ];
+
+/// The horizontal, then vertical alignment of `initialScrollPosition`.
+const SCROLL_POSITIONS: &[&str] = &[
+    "start start",
+    "start center",
+    "start end",
+    "center start",
+    "center center",
+    "center end",
+    "end start",
+    "end center",
+    "end end",
+];
+
+/// The block-axis, then inline-axis value of `scrollSnapAlign`.
+pub const SNAP_ALIGNMENTS: &[&str] = &[
+    "none none",
+    "none start",
+    "none end",
+    "none center",
+    "start none",
+    "start start",
+    "start end",
+    "start center",
+    "end none",
+    "end start",
+    "end end",
+    "end center",
+    "center none",
+    "center start",
+    "center end",
+    "center center",
+];
+
+/// CSS Scroll Snap 1 §6.1: `auto | <length-percentage [0,∞]>`, percentages of the scrollport.
+const SCROLL_PADDING: SimpleValue = SimpleValue::Length {
+    negative: false,
+    percent: true,
+    keywords: &["auto"],
+};
+
+/// CSS Scroll Snap 1 §6.2: `<length>`, which may be negative.
+const SCROLL_MARGIN: SimpleValue = SimpleValue::Length {
+    negative: true,
+    percent: false,
+    keywords: &[],
+};
 
 const SIGNED_LENGTH: SimpleValue = SimpleValue::Length {
     negative: true,

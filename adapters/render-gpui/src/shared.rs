@@ -744,7 +744,9 @@ fn flatten_evidence(
             walk(child, context, suppressed, out);
         }
     }
-    walk(&tree.root, context, false, &mut out);
+    // The boxes of the frame that is painted: scroll containers at their initial offset
+    // and sticky boxes where they stick.
+    walk(&dui_layout::scrolled(&tree.root), context, false, &mut out);
     if let Some(context) = context {
         fn zero_model_descendants(node: &Value, out: &mut BTreeMap<String, LayoutEvidenceBox>) {
             for child in crate::drawn_children(node) {
@@ -1491,6 +1493,19 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "containedIntrinsicHeight"
         // Layout and paint order apply the containing blocks and stacking contexts it makes.
         | "willChange"
+        // dui-layout gives scroll containers their initial offset and places sticky boxes.
+        | "initialScrollTarget"
+        | "initialScrollPosition"
+        | "scrollSnapType"
+        | "scrollSnapAlign"
+        | "scrollPaddingTop"
+        | "scrollPaddingRight"
+        | "scrollPaddingBottom"
+        | "scrollPaddingLeft"
+        | "scrollMarginTop"
+        | "scrollMarginRight"
+        | "scrollMarginBottom"
+        | "scrollMarginLeft"
         | "textMask"
         | "hyphenationCharacter"
         | "lineBreakStrictness"
@@ -1510,6 +1525,7 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "containment" => keyword(values, property)
             .is_some_and(|kinds| !kinds.split(' ').any(|kind| kind == "inline-size")),
         "contentVisibility" => keyword(values, property) == Some("hidden"),
+        "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         "overflowClipBox" | "overflowClipMargin" => true,
         "wrap" => matches!(
             keyword(values, property),
@@ -1916,7 +1932,9 @@ impl SharedPaintContext {
                 shift(context, child, offsets, inherited + own);
             }
         }
-        let mut projected = root.clone();
+        // The initial scroll offsets and sticky positions of layout come first; a viewer
+        // scroll moves the content from there.
+        let mut projected = dui_layout::scrolled(root);
         let mut offsets = self.scroll_x.borrow_mut();
         if !offsets.is_empty() {
             shift(self, &mut projected, &mut offsets, 0.);
@@ -4166,6 +4184,20 @@ mod tests {
             assert_eq!(context.scrolled_root(&root).children[0].x, 10.);
         }
         assert!(!SharedPaintContext::default().scroll_horizontal(&root, at, -1.));
+    }
+
+    #[test]
+    fn the_painted_frame_starts_at_the_initial_scroll_offset() {
+        let root: BoxNode = serde_json::from_value(json!({
+            "id":"port","kind":"element","x":0,"y":0,"width":100,"height":40,
+            "scrollOffset":{"x":0,"y":30},
+            "children":[{"id":"item","kind":"element","x":0,"y":60,"width":100,"height":20,
+                "scrollShift":{"x":0,"y":-30}}]
+        }))
+        .expect("scrolled port");
+        let projected = SharedPaintContext::default().scrolled_root(&root);
+        assert_eq!(projected.y, 0.);
+        assert_eq!(projected.children[0].y, 30.);
     }
 
     #[test]

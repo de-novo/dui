@@ -16,8 +16,8 @@ mod simple;
 mod validate;
 
 pub use simple::{
-    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, WILL_CHANGE, layout_pending,
-    layout_pending_style,
+    SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle, SimpleValue, WILL_CHANGE,
+    layout_pending, layout_pending_style,
 };
 
 /// Returns whether a typed style value is representable for a model property.
@@ -3246,6 +3246,40 @@ pub enum StyleProperty {
     /// ones whose non-initial value would make a containing block or a stacking context are
     /// kept, because only those change what a frame shows (CSS Will Change 1 §2.1).
     WillChange,
+    /// CSS Scroll Snap 2 scroll-initial-target: `nearest` makes the box decide where its
+    /// nearest scroll container starts. The first such box in tree order wins.
+    InitialScrollTarget,
+    /// Where a scroll container starts without an initial target: the horizontal, then the
+    /// vertical alignment of the scrolled content in the scrollport (SwiftUI
+    /// `defaultScrollAnchor`, Android `stackFromBottom`). CSS starts at `start start`.
+    InitialScrollPosition,
+    /// CSS Scroll Snap 1 scroll-snap-type: the axes a scroll container snaps on and how
+    /// strictly.
+    ScrollSnapType,
+    /// CSS Scroll Snap 1 scroll-snap-align: the block-axis, then the inline-axis edge of the
+    /// box that its scroll container snaps to.
+    ScrollSnapAlign,
+    /// CSS Scroll Snap 1 scroll-padding-top: how far the top of the snapport is inset from
+    /// the scrollport.
+    ScrollPaddingTop,
+    /// CSS Scroll Snap 1 scroll-padding-right.
+    ScrollPaddingRight,
+    /// CSS Scroll Snap 1 scroll-padding-bottom.
+    ScrollPaddingBottom,
+    /// CSS Scroll Snap 1 scroll-padding-left.
+    ScrollPaddingLeft,
+    /// CSS Scroll Snap 1 scroll-margin-top: how far the snap area of the box extends past its
+    /// top border edge.
+    ScrollMarginTop,
+    /// CSS Scroll Snap 1 scroll-margin-right.
+    ScrollMarginRight,
+    /// CSS Scroll Snap 1 scroll-margin-bottom.
+    ScrollMarginBottom,
+    /// CSS Scroll Snap 1 scroll-margin-left.
+    ScrollMarginLeft,
+    /// CSS Overflow 5 scroll-marker-group: whether a scroll container gets a group of scroll
+    /// markers before or after its content.
+    ScrollMarkerGroup,
     /// How the element mixes with what is behind it: the CSS Compositing 2 blend modes and the
     /// Porter-Duff operators of native canvases.
     BlendMode,

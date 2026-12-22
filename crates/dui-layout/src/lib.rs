@@ -14,8 +14,8 @@ pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
-    Size2, TextLineFragment, default_display, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment, resolved_text_style,
+    ScrollPosition, Size2, TextLineFragment, default_display, layout_model,
+    layout_model_with_facts, layout_model_with_inline_containment, resolved_text_style, scrolled,
 };
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,

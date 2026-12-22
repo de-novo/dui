@@ -281,6 +281,7 @@ impl Builder<'_> {
             float: None,
             transformed: false,
             contains: crate::containing_block::PositionedContainer::default(),
+            scroll: None,
             display: None,
             break_inside: None,
             column_span: None,

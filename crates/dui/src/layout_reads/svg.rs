@@ -1978,6 +1978,8 @@ mod tests {
             collapsed_borders: None,
             decoration_area: None,
             contains_positioned: Default::default(),
+            scroll_offset: None,
+            scroll_shift: None,
             text_lines: Vec::new(),
             children,
         }

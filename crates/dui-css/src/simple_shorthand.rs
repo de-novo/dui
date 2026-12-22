@@ -176,6 +176,24 @@ const OTHER: &[(&str, &[&str])] = &[
         ],
     ),
     ("corner-shape", CORNERS),
+    (
+        "scroll-padding",
+        &[
+            "scroll-padding-top",
+            "scroll-padding-right",
+            "scroll-padding-bottom",
+            "scroll-padding-left",
+        ],
+    ),
+    (
+        "scroll-margin",
+        &[
+            "scroll-margin-top",
+            "scroll-margin-right",
+            "scroll-margin-bottom",
+            "scroll-margin-left",
+        ],
+    ),
     ("font-synthesis", FONT_SYNTHESIS),
     ("text-box", &["text-box-trim", "text-box-edge"]),
     (
@@ -287,8 +305,9 @@ pub fn expand(name: &str, value: &str) -> Option<Vec<Part>> {
             };
             Some(all(&[width, height]))
         }
-        // The value order and repetition are those of `border-radius`.
-        "corner-shape" => {
+        // The value order and repetition are those of `border-radius`, and of `padding` for
+        // the scroll insets (CSS Scroll Snap 1 §6.1 and §6.2).
+        "corner-shape" | "scroll-padding" | "scroll-margin" => {
             let [a, b, c, d] = match words.as_slice() {
                 [a] => [a, a, a, a],
                 [a, b] => [a, b, a, b],

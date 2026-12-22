@@ -3,6 +3,7 @@ mod containment;
 mod fixed;
 mod intrinsic_limits;
 mod pretty;
+mod scroll;
 mod table;
 mod text_rules;
 
@@ -13,6 +14,7 @@ use crate::style::{
     container_query_unit, font_relative_unit, length_expression_px, value_length_px,
 };
 use dui_core::source_model as sm;
+pub use scroll::{ScrollPosition, scrolled};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -149,6 +151,14 @@ pub struct BoxNode {
     /// stacks them by the same answer.
     #[serde(default, skip_serializing_if = "PositionedContainer::is_none")]
     pub contains_positioned: PositionedContainer,
+    /// How far a scroll container's content is scrolled in the frame a still capture shows.
+    /// Positions here stay unscrolled; [`scrolled`] applies the offset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_offset: Option<ScrollPosition>,
+    /// How far the scroll offsets of its scroll containers and sticky positioning move this
+    /// box from its layout position.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub scroll_shift: Option<ScrollPosition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
 }
@@ -794,6 +804,8 @@ struct Record {
     transformed: bool,
     /// The positioned descendants this box is the containing block of.
     contains: crate::containing_block::PositionedContainer,
+    /// The scroll container, snap and initial-target styles of the element, if any.
+    scroll: Option<Box<scroll::ScrollStyle>>,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -8622,6 +8634,7 @@ impl<'a> Builder<'a> {
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
             contains: crate::containing_block::positioned_container(&style.values),
+            scroll: scroll::ScrollStyle::of(style, self.env, font_size),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9104,6 +9117,7 @@ impl<'a> Builder<'a> {
             float: None,
             transformed: false,
             contains: crate::containing_block::PositionedContainer::default(),
+            scroll: None,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -9795,6 +9809,7 @@ impl<'a> Builder<'a> {
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
             contains: crate::containing_block::positioned_container(&style.values),
+            scroll: scroll::ScrollStyle::of(&style, self.env, font_size),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -11090,6 +11105,8 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             collapsed_borders: None,
             decoration_area: None,
             contains_positioned: PositionedContainer::default(),
+            scroll_offset: None,
+            scroll_shift: None,
             children: Vec::new(),
         },
     );
@@ -11214,6 +11231,8 @@ fn absolute_box(
         collapsed_borders: None,
         decoration_area: None,
         contains_positioned: record.contains,
+        scroll_offset: None,
+        scroll_shift: None,
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -11379,6 +11398,8 @@ fn absolute_box(
                         collapsed_borders: None,
                         decoration_area: None,
                         contains_positioned: PositionedContainer::default(),
+                        scroll_offset: None,
+                        scroll_shift: None,
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -16768,6 +16789,14 @@ fn layout_impl(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    scroll::apply(
+        &builder,
+        &mut root_box,
+        Size2 {
+            width: input.width,
+            height: input.height,
+        },
+    )?;
     let facts = layout_facts(&builder);
     Ok((
         BoxTree {
