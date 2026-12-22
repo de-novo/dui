@@ -4,7 +4,9 @@ use super::{
     clips::with_clip,
     drawing,
     font_families::svg_font_family,
-    image_content, image_slice, image_view_box, native_paint,
+    image_content, image_slice, image_view_box,
+    images::Image,
+    native_paint,
     painter::SharedPainter,
     radii::{EllipticalRadii, circular_radii, contour_point, elliptical_radii, inset, snap},
     style_values::{Rect, Values, color_value, edges, frame, keyword, length_px_value},
@@ -87,47 +89,7 @@ pub(super) fn paint_image_node(
     if area.is_empty() {
         return;
     }
-    let (image, draw) = if drawing::has_drawing(model_node) {
-        let Some(found) = drawing::image(painter, model_node, values, (area, opacity), window)
-        else {
-            return;
-        };
-        found
-    } else if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
-        // A browser puts the drawing on whole device pixels and scales it to them.
-        let device = window.scale_factor();
-        let snapped = if crate::transform::active() {
-            area
-        } else {
-            snap(area, device)
-        };
-        if snapped.is_empty() {
-            return;
-        }
-        let stretch = device * crate::transform::raster_stretch(area);
-        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), stretch);
-        let Some(image) = painter.context.svg(
-            model_node,
-            painter.env,
-            (
-                side(snapped.size.width),
-                side(snapped.size.height),
-                stretch * painter.scale,
-            ),
-            (
-                f32::from(area.size.width) / painter.scale,
-                f32::from(area.size.height) / painter.scale,
-            ),
-            (
-                color_value(values, "color"),
-                keyword(values, "fontFamily").map(svg_font_family),
-            ),
-            opacity,
-        ) else {
-            return;
-        };
-        (image, snapped)
-    } else if image_slice::applies(values) {
+    if !drawing::has_drawing(model_node) && !is_svg(model_node) && image_slice::applies(values) {
         image_slice::paint_node(
             painter,
             (node, model_node),
@@ -137,68 +99,16 @@ pub(super) fn paint_image_node(
             window,
         );
         return;
+    }
+    let found = if drawing::has_drawing(model_node) {
+        drawing::image(painter, model_node, values, (area, opacity), window)
+    } else if is_svg(model_node) {
+        svg_picture(painter, model_node, values, (area, opacity), window)
     } else {
-        let adjust = image_content::adjust(values);
-        let vector = painter.context.vector_image(model_node, painter.env);
-        let decoded = match &vector {
-            Some(_) => None,
-            None => painter
-                .context
-                .adjusted_image(model_node, painter.env, opacity, adjust),
-        };
-        let unscaled = (
-            f32::from(area.size.width) / painter.scale,
-            f32::from(area.size.height) / painter.scale,
-        );
-        let natural = match (&vector, &decoded) {
-            (Some((_, vector)), _) => {
-                adjust.upright(vector.natural().default_size(adjust.upright(unscaled)))
-            }
-            (None, Some(image)) => {
-                let pixels = image.size(0);
-                let resolution = image_content::resolution(values);
-                (
-                    pixels.width.0 as f32 / resolution,
-                    pixels.height.0 as f32 / resolution,
-                )
-            }
-            (None, None) => return,
-        };
-        // `imageCrop`: the view box is fitted like a whole image and the image is drawn
-        // around it. Chrome 159 clips it to the content box only, not to the view box.
-        let view_box = node.image_view_box.as_ref();
-        let shown_natural = image_view_box::natural(natural, view_box);
-        let Some(shown) = fitted_rect(area, shown_natural, values, painter.env, painter.scale)
-        else {
-            return;
-        };
-        let draw = image_view_box::whole(shown, view_box);
-        let image = decoded.or_else(|| {
-            let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-            let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-            let size = (side(draw.size.width), side(draw.size.height));
-            painter
-                .context
-                .vector_pixels(vector?, size, opacity, adjust)
-        });
-        let Some(image) = image else {
-            return;
-        };
-        let device = window.scale_factor() * crate::transform::raster_stretch(draw);
-        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-        let covered = (side(draw.size.width), side(draw.size.height));
-        let image = crate::nearest::sampled(values, image, covered, window);
-        if view_box.is_none() {
-            (image, draw)
-        } else {
-            let Some(part) = painter
-                .context
-                .visible_part(image, draw, area.intersect(&draw))
-            else {
-                return;
-            };
-            part
-        }
+        fitted_picture(painter, (node, model_node), values, (area, opacity), window)
+    };
+    let Some((image, draw)) = found else {
+        return;
     };
     // GPUI rounds the visible intersection. For a letterboxed image, round
     // only the content box, never the interior edges of the image itself.
@@ -215,6 +125,111 @@ pub(super) fn paint_image_node(
             crate::transform::image(window, area, draw, Corners::default(), image);
         });
     }
+}
+
+fn is_svg(model_node: &Value) -> bool {
+    model_node.get("tag").and_then(Value::as_str) == Some("svg")
+}
+
+/// The pixels of an inline drawing and where they go.
+fn svg_picture(
+    painter: &SharedPainter<'_>,
+    model_node: &Value,
+    values: &Values,
+    (area, opacity): (Rect, f32),
+    window: &Window,
+) -> Option<(Image, Rect)> {
+    // A browser puts the drawing on whole device pixels and scales it to them.
+    let device = window.scale_factor();
+    let snapped = if crate::transform::active() {
+        area
+    } else {
+        snap(area, device)
+    };
+    if snapped.is_empty() {
+        return None;
+    }
+    let stretch = device * crate::transform::raster_stretch(area);
+    let side = |length: Pixels| crate::raster::svg_side(f32::from(length), stretch);
+    let image = painter.context.svg(
+        model_node,
+        painter.env,
+        (
+            side(snapped.size.width),
+            side(snapped.size.height),
+            stretch * painter.scale,
+        ),
+        (
+            f32::from(area.size.width) / painter.scale,
+            f32::from(area.size.height) / painter.scale,
+        ),
+        (
+            color_value(values, "color"),
+            keyword(values, "fontFamily").map(svg_font_family),
+        ),
+        opacity,
+    )?;
+    Some((image, snapped))
+}
+
+/// The pixels of an image fitted into its content box and where they go.
+fn fitted_picture(
+    painter: &SharedPainter<'_>,
+    (node, model_node): (&BoxNode, &Value),
+    values: &Values,
+    (area, opacity): (Rect, f32),
+    window: &mut Window,
+) -> Option<(Image, Rect)> {
+    let adjust = image_content::adjust(values);
+    let vector = painter.context.vector_image(model_node, painter.env);
+    let decoded = match &vector {
+        Some(_) => None,
+        None => painter
+            .context
+            .adjusted_image(model_node, painter.env, opacity, adjust),
+    };
+    let unscaled = (
+        f32::from(area.size.width) / painter.scale,
+        f32::from(area.size.height) / painter.scale,
+    );
+    let natural = match (&vector, &decoded) {
+        (Some((_, vector)), _) => {
+            adjust.upright(vector.natural().default_size(adjust.upright(unscaled)))
+        }
+        (None, Some(image)) => {
+            let pixels = image.size(0);
+            let resolution = image_content::resolution(values);
+            (
+                pixels.width.0 as f32 / resolution,
+                pixels.height.0 as f32 / resolution,
+            )
+        }
+        (None, None) => return None,
+    };
+    // `imageCrop`: the view box is fitted like a whole image and the image is drawn
+    // around it. Chrome 159 clips it to the content box only, not to the view box.
+    let view_box = node.image_view_box.as_ref();
+    let shown_natural = image_view_box::natural(natural, view_box);
+    let shown = fitted_rect(area, shown_natural, values, painter.env, painter.scale)?;
+    let draw = image_view_box::whole(shown, view_box);
+    let image = decoded.or_else(|| {
+        let device = window.scale_factor() * crate::transform::raster_stretch(draw);
+        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
+        let size = (side(draw.size.width), side(draw.size.height));
+        painter
+            .context
+            .vector_pixels(vector?, size, opacity, adjust)
+    })?;
+    let device = window.scale_factor() * crate::transform::raster_stretch(draw);
+    let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
+    let covered = (side(draw.size.width), side(draw.size.height));
+    let image = crate::nearest::sampled(values, image, covered, window);
+    if view_box.is_none() {
+        return Some((image, draw));
+    }
+    painter
+        .context
+        .visible_part(image, draw, area.intersect(&draw))
 }
 
 /// The mark of content this renderer has no picture of. The report says what it is.
