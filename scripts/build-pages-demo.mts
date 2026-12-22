@@ -34,9 +34,6 @@ const root = process.cwd();
 const duiBin = process.env.DUI_BIN || path.join(root, "target", "release", "dui");
 const fallbackBin = path.join(root, "target", "debug", "dui");
 const binary = fs.existsSync(duiBin) ? duiBin : fallbackBin;
-if (!fs.existsSync(binary)) {
-  throw new Error(`dui binary not found at ${duiBin} or ${fallbackBin}; build cargo first`);
-}
 
 function pngDimensions(filePath: string): { width: number; height: number } | null {
   try {
@@ -633,6 +630,9 @@ export async function exportCapturedModel(
 }
 
 async function main() {
+  if (!fs.existsSync(binary)) {
+    throw new Error(`dui binary not found at ${duiBin} or ${fallbackBin}; build cargo first`);
+  }
   fs.copyFileSync(path.join(root, "scripts/install"), path.join(root, "site/install"));
   const demoDir = path.join(root, "site", "demo");
   const archiveDir = path.join(demoDir, "archive");
