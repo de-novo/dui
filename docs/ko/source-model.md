@@ -1,4 +1,5 @@
 # dui 소스 모델
+> 2026-12-23: 영어판 `pathMarkerStart`·`pathMarkerMid`·`pathMarkerEnd` 행에 상속, 호(arc) 위 중간 마커의 차이, 문맥 칠(context paint) 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 경로 바깥으로 자르는 클립(`ClipOp.Difference`, SwiftUI `inverse`)을 모델의 클립으로 쓰는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 그라디언트가 끝을 지나 이어지는 방식(`spread`: `pad`, `repeat`, `reflect`)과 그 변환 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
