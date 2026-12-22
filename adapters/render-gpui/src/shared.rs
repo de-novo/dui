@@ -2392,11 +2392,15 @@ impl SharedPainter<'_> {
             None,
         );
         let height = mark.ascent + mark.descent;
-        let top = if marks.under {
-            origin.y + line.ascent + line.descent
-        } else {
-            origin.y - height
-        };
+        let baseline = f32::from(origin.y + line.ascent);
+        let mark_baseline = crate::emphasis::mark_baseline(
+            baseline,
+            line.ascent.into(),
+            line.descent.into(),
+            fragment.style.font.size.max(0.0) as f32,
+            marks.under,
+        );
+        let top = px(mark_baseline) - mark.ascent;
         for (start, end) in crate::emphasis::units(&fragment.text) {
             let middle = (line.x_for_index(start) + line.x_for_index(end)) / 2.0;
             let at = point(origin.x + middle - mark.width / 2.0, top);
