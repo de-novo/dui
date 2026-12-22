@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的绘图（Drawings）一节新增了渐变在两端之外的延续方式（`spread`：`pad`、`repeat`、`reflect`）及其转换规则。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了图层滤镜（`blur`、`offset`、`colorMatrix`）及其转换规则，以及绘制的模糊遮罩滤镜的说明。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增说明：网页画布记录器会记录 `globalCompositeOperation` 与阴影属性，无法转换为绘图的帧会在 `data-dui-canvas-reason` 中留下原因。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了 GPUI 按 HTML 画布阴影规则绘制绘制阴影的说明。本译文尚未同步。

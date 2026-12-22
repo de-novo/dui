@@ -360,6 +360,51 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       }),
     ],
   ],
+  // Gradients that repeat or reflect their stops past their ends.
+  ...(
+    [
+      ["linear-repeat", { kind: "linearGradient", x0: 40, y0: 0, x1: 70, y1: 0, spread: "repeat" }, []],
+      [
+        "linear-reflect",
+        { kind: "linearGradient", x0: 60, y0: 30, x1: 90, y1: 50, spread: "reflect" },
+        [],
+      ],
+      [
+        "linear-reflect-turned",
+        { kind: "linearGradient", x0: 0, y0: 0, x1: 25, y1: 0, spread: "reflect" },
+        [{ op: "transform", matrix: [0.8, 0.6, -0.6, 0.8, 100, 0] }],
+      ],
+      [
+        "radial-repeat",
+        { kind: "radialGradient", x0: 100, y0: 60, r0: 0, x1: 100, y1: 60, r1: 20, spread: "repeat" },
+        [],
+      ],
+      [
+        "radial-reflect-focal",
+        { kind: "radialGradient", x0: 90, y0: 55, r0: 0, x1: 100, y1: 60, r1: 25, spread: "reflect" },
+        [],
+      ],
+    ] as [string, Json, Json[]][]
+  ).map(([name, gradient, space]): [string, Json[]] => [
+    `gradient-${name}`,
+    [
+      { op: "save" },
+      ...space,
+      fill(rect(-200, -200, 600, 600), {
+        source: {
+          ...gradient,
+          stops: [
+            { offset: 0.2, color: "#2050e0ff" },
+            { offset: 0.6, color: "#f0c020ff" },
+            { offset: 0.8, color: "#e0204080" },
+          ],
+        },
+        opacity: 1,
+        blend: "source-over",
+      }),
+      { op: "restore" },
+    ],
+  ]),
   // Layer filters, in the drawing's own units over the drawing's bitmap.
   ...(
     [

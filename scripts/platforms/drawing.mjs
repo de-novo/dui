@@ -110,6 +110,25 @@ function stops(shader) {
   return colors.map((c, k) => ({ offset: at[k], color: c }));
 }
 
+/**
+ * How a gradient continues past its ends, from Compose's and Flutter's tile mode or
+ * SwiftUI's gradient options, or the reason it is not modeled.
+ */
+function spreadOf(shader) {
+  const options = shader.options ?? [];
+  if (options.includes("linearColor"))
+    return "a gradient interpolated in linear light is not modeled";
+  const mode =
+    shader.tileMode ??
+    (options.includes("mirror")
+      ? "mirror"
+      : options.includes("repeat")
+        ? "repeated"
+        : "clamp");
+  const spread = { clamp: "pad", repeated: "repeat", mirror: "reflect" }[mode];
+  return spread ?? `the ${mode} tile mode of a gradient is not modeled`;
+}
+
 /** The paint source of a paint, or the reason there is none. */
 function source(paint) {
   const shader = paint.shader;
@@ -121,6 +140,11 @@ function source(paint) {
   }
   const list = stops(shader);
   if (!list) return "its gradient colors and stops do not match";
+  const spread = spreadOf(shader);
+  if (!["pad", "repeat", "reflect"].includes(spread)) return spread;
+  if (shader.kind === "sweep" && spread !== "pad")
+    return "a sweep gradient that repeats is not modeled";
+  const spreading = spread === "pad" ? {} : { spread };
   if (shader.kind === "linear")
     return {
       kind: "linearGradient",
@@ -129,6 +153,7 @@ function source(paint) {
       x1: shader.to.x,
       y1: shader.to.y,
       stops: list,
+      ...spreading,
     };
   if (shader.kind === "radial") {
     const { x, y } = shader.center;
@@ -141,6 +166,7 @@ function source(paint) {
       y1: y,
       r1: shader.radius,
       stops: list,
+      ...spreading,
     };
   }
   if (shader.kind === "sweep")

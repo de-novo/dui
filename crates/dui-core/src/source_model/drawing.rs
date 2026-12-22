@@ -229,6 +229,8 @@ pub enum DrawPaintSource {
         x1: f64,
         y1: f64,
         stops: Vec<DrawStop>,
+        #[serde(default, skip_serializing_if = "DrawSpread::is_pad")]
+        spread: DrawSpread,
     },
     /// Two circles, as Canvas 2D and SVG focal gradients describe it.
     RadialGradient {
@@ -239,6 +241,8 @@ pub enum DrawPaintSource {
         y1: f64,
         r1: f64,
         stops: Vec<DrawStop>,
+        #[serde(default, skip_serializing_if = "DrawSpread::is_pad")]
+        spread: DrawSpread,
     },
     /// Around `x`, `y`, starting at `angle` radians from the positive x axis.
     ConicGradient {
@@ -247,6 +251,23 @@ pub enum DrawPaintSource {
         y: f64,
         stops: Vec<DrawStop>,
     },
+}
+
+/// How a gradient continues past its ends, as SVG's `spreadMethod` names it: the end colors
+/// (`pad`), the stops again (`repeat`), or the stops again in turn backwards (`reflect`).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum DrawSpread {
+    #[default]
+    Pad,
+    Repeat,
+    Reflect,
+}
+
+impl DrawSpread {
+    pub fn is_pad(&self) -> bool {
+        *self == Self::Pad
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

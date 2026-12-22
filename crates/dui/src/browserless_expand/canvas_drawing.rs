@@ -706,6 +706,8 @@ fn gradient(
             x1,
             y1,
             stops,
+            // Canvas 2D gradients keep their end colors past their ends.
+            spread: sm::DrawSpread::Pad,
         },
         (Some("radial"), &[x0, y0, r0, x1, y1, r1]) => P::RadialGradient {
             x0,
@@ -715,6 +717,7 @@ fn gradient(
             y1,
             r1,
             stops,
+            spread: sm::DrawSpread::Pad,
         },
         (Some("conic"), &[angle, x, y]) => P::ConicGradient { angle, x, y, stops },
         _ => return Err("the gradient's kind and coordinates do not match".into()),

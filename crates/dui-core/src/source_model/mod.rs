@@ -44,8 +44,8 @@ mod tests;
 
 pub use drawing::{
     DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
-    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop,
-    DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawSpread,
+    DrawStop, DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
 pub use validate::{ModelError, validate, validate_and_find_node};
