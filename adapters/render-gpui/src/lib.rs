@@ -72,6 +72,7 @@ mod model_nodes;
 mod paint_images;
 mod shadow_list;
 mod svg_files;
+mod text_transform;
 mod values;
 pub mod viewer;
 pub(crate) use colour::{hsla, parse_color, parse_fill_color};
@@ -108,6 +109,7 @@ pub(crate) use svg_files::{
     serialize_svg_with, serialized_inline_svg_in_box, svg_attribute_of, svg_declaration,
     svg_declarations, svg_options, svg_viewbox, xml_escape,
 };
+pub(crate) use text_transform::apply_css_text_transform;
 pub(crate) use values::{
     LengthValue, RValue, as_length, gpui_absolute, pixels_f32, px_length_value, uniform_edge_value,
     zero_length,
@@ -188,31 +190,6 @@ fn issue(property: &str, text: &str, reason: impl Into<String>, unrenderable: bo
 
 fn unsupported(property: &str, reason: &str) -> RenderIssue {
     issue(property, property, format!("unrenderable: {reason}"), true)
-}
-
-/// CSS text-transform as `dui-layout` applies it before measuring text lines
-/// (`crates/dui-layout/src/engine.rs` inline content). Shared paint draws those
-/// already-transformed fragment strings, and the control fallback uses this
-/// same mapping so its glyphs match.
-pub(crate) fn apply_css_text_transform(text: &str, transform: &str) -> String {
-    match transform {
-        "uppercase" => text.to_uppercase(),
-        "lowercase" => text.to_lowercase(),
-        "capitalize" => {
-            let mut output = String::with_capacity(text.len());
-            let mut boundary = true;
-            for ch in text.chars() {
-                if boundary {
-                    output.extend(ch.to_uppercase());
-                } else {
-                    output.push(ch);
-                }
-                boundary = ch.is_whitespace();
-            }
-            output
-        }
-        _ => text.to_owned(),
-    }
 }
 
 /// True when the value is a CSS initial or an equivalent no-op that GPUI's
