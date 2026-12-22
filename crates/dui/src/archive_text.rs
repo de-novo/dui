@@ -1549,6 +1549,7 @@ mod tests {
                 features: Vec::new(),
                 variation_axes: Vec::new(),
                 variant_numeric: None,
+                ..Default::default()
             },
             line_height: Some(12.),
             white_space: "normal".into(),
@@ -1655,6 +1656,7 @@ mod tests {
                     features,
                     variation_axes,
                     variant_numeric: None,
+                    ..Default::default()
                 },
                 line_height: Some(size * 1.2),
                 white_space: "normal".into(),
