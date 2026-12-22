@@ -1,0 +1,2578 @@
+{
+  "schemaVersion": 1,
+  "description": "Draft bindings of platform placement inputs to model properties (docs/en/source-model.md). property is null where the input is not a placement input; meaning says why. The coordinator joins these into the registry.",
+  "entries": [
+    {
+      "input": "Android/R.attr.dropDownAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/android/R.attr#dropDownAnchor"
+    },
+    {
+      "input": "Android/R.attr.layoutMode",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "opticalBounds aligns children by their optical insets; clipBounds keeps them at zero",
+      "source": "https://developer.android.com/reference/android/R.attr#layoutMode"
+    },
+    {
+      "input": "Android/R.attr.layout_above",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_above"
+    },
+    {
+      "input": "Android/R.attr.layout_alignBaseline",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignBaseline"
+    },
+    {
+      "input": "Android/R.attr.layout_alignBottom",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignBottom"
+    },
+    {
+      "input": "Android/R.attr.layout_alignEnd",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignEnd"
+    },
+    {
+      "input": "Android/R.attr.layout_alignLeft",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignLeft"
+    },
+    {
+      "input": "Android/R.attr.layout_alignRight",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignRight"
+    },
+    {
+      "input": "Android/R.attr.layout_alignStart",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignStart"
+    },
+    {
+      "input": "Android/R.attr.layout_alignTop",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_alignTop"
+    },
+    {
+      "input": "Android/R.attr.layout_below",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_below"
+    },
+    {
+      "input": "Android/R.attr.layout_toEndOf",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_toEndOf"
+    },
+    {
+      "input": "Android/R.attr.layout_toLeftOf",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_toLeftOf"
+    },
+    {
+      "input": "Android/R.attr.layout_toRightOf",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_toRightOf"
+    },
+    {
+      "input": "Android/R.attr.layout_toStartOf",
+      "property": "edgeConstraint",
+      "meaning": "a relative-layout rule placing this edge against another view's edge or baseline",
+      "source": "https://developer.android.com/reference/android/R.attr#layout_toStartOf"
+    },
+    {
+      "input": "Android/R.attr.opticalInsetBottom",
+      "property": "opticalInsetBottom",
+      "meaning": "the outer part of the drawing alignment ignores, at the bottom (left and right are physical, mapped by the writing direction)",
+      "source": "https://developer.android.com/reference/android/R.attr#opticalInsetBottom"
+    },
+    {
+      "input": "Android/R.attr.opticalInsetLeft",
+      "property": "opticalInsetStart",
+      "meaning": "the outer part of the drawing alignment ignores, at the left (left and right are physical, mapped by the writing direction)",
+      "source": "https://developer.android.com/reference/android/R.attr#opticalInsetLeft"
+    },
+    {
+      "input": "Android/R.attr.opticalInsetRight",
+      "property": "opticalInsetEnd",
+      "meaning": "the outer part of the drawing alignment ignores, at the right (left and right are physical, mapped by the writing direction)",
+      "source": "https://developer.android.com/reference/android/R.attr#opticalInsetRight"
+    },
+    {
+      "input": "Android/R.attr.opticalInsetTop",
+      "property": "opticalInsetTop",
+      "meaning": "the outer part of the drawing alignment ignores, at the top (left and right are physical, mapped by the writing direction)",
+      "source": "https://developer.android.com/reference/android/R.attr#opticalInsetTop"
+    },
+    {
+      "input": "Android/R.attr.overlapAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/android/R.attr#overlapAnchor"
+    },
+    {
+      "input": "Android/R.attr.showAsAction",
+      "property": "slotPlacement",
+      "meaning": "never puts the item in the overflow menu (overflow); always and ifRoom put it at the end (end)",
+      "source": "https://developer.android.com/reference/android/R.attr#showAsAction"
+    },
+    {
+      "input": "Android/R.attr.uiOptions",
+      "property": null,
+      "meaning": "not bound: whether an activity splits its action bar, not a slot of one item",
+      "source": "https://developer.android.com/reference/android/R.attr#uiOptions",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "Android/R.attr.verticalScrollbarPosition",
+      "property": "scrollbarPlacement",
+      "meaning": "the side the scrollbar is drawn on",
+      "source": "https://developer.android.com/reference/android/R.attr#verticalScrollbarPosition"
+    },
+    {
+      "input": "Compose/androidx.compose.foundation.layout.FlexBoxConfigScope.maxItemsInEachLine",
+      "property": "maxItemsPerLine",
+      "meaning": "the most items on one line of a wrapping row or column",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/FlexBoxConfigScope#maxItemsInEachLine"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.MenuAnchorPosition.Companion.Above",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/MenuAnchorPosition#Above"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.MenuAnchorPosition.Companion.Below",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/MenuAnchorPosition#Below"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.MenuAnchorPosition.Companion.Custom",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/MenuAnchorPosition#Custom"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/MenuDefaults#rememberDropdownMenuPopupPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.MenuDefaults.rememberDropdownMenuPopupPositionProvider-WYPSBy0",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/MenuDefaults#rememberDropdownMenuPopupPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipAnchorPosition.Companion.Above",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipAnchorPosition#Above"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipAnchorPosition.Companion.Below",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipAnchorPosition#Below"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberPlainTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider-kHDZbjc",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberPlainTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberRichTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberRichTooltipPositionProvider-kHDZbjc",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberRichTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider-Hu5FAss",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.material3.TooltipDefaults.rememberTooltipPositionProvider-kHDZbjc",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/material3/TooltipDefaults#rememberTooltipPositionProvider"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.layout.BeyondBoundsLayout.LayoutDirection.Companion.Above",
+      "property": null,
+      "meaning": "not bound: the direction a lazy list lays out items beyond its bounds, not a popup side",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/ui/layout/BeyondBoundsLayout#Above"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.layout.BeyondBoundsLayout.LayoutDirection.Companion.Below",
+      "property": null,
+      "meaning": "not bound: the direction a lazy list lays out items beyond its bounds, not a popup side",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/ui/layout/BeyondBoundsLayout#Below"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.window.PopupPositionProvider.calculatePosition",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/ui/window/PopupPositionProvider#calculatePosition"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.window.PopupPositionProvider.calculatePosition-llwVHH4",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.android.com/reference/kotlin/androidx/compose/ui/window/PopupPositionProvider#calculatePosition"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoAdaptiveTextSelectionToolbar.anchors",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoAdaptiveTextSelectionToolbar/anchors.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoDesktopTextSelectionToolbar.anchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoDesktopTextSelectionToolbar/anchor.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoMagnifier.additionalFocalPointOffset",
+      "property": null,
+      "meaning": "not bound: where a magnifier looks, away from its own center: the lens sits over other content, which is not drawn",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoMagnifier/additionalFocalPointOffset.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoMagnifier.magnificationScale",
+      "property": "lensMagnification",
+      "meaning": "the enlargement of the content under the lens",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoMagnifier/magnificationScale.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.diameterRatio",
+      "property": "wheelCurvature",
+      "meaning": "the diameter of the wheel over the viewport's size along the scroll axis",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoPicker/diameterRatio.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.magnification",
+      "property": "lensMagnification",
+      "meaning": "the enlargement of the content under the lens",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoPicker/magnification.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoPicker.useMagnifier",
+      "property": "lensMagnification",
+      "meaning": "false shows the rows unenlarged (1); true applies the magnification",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoPicker/useMagnifier.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoSpellCheckSuggestionsToolbar.anchors",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoSpellCheckSuggestionsToolbar/anchors.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoTextSelectionToolbar.anchorAbove",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoTextSelectionToolbar/anchorAbove.html"
+    },
+    {
+      "input": "Flutter/cupertino.CupertinoTextSelectionToolbar.anchorBelow",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/cupertino/CupertinoTextSelectionToolbar/anchorBelow.html"
+    },
+    {
+      "input": "Flutter/material.AdaptiveTextSelectionToolbar.anchors",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/AdaptiveTextSelectionToolbar/anchors.html"
+    },
+    {
+      "input": "Flutter/material.Autocomplete.optionsViewOpenDirection",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/Autocomplete/optionsViewOpenDirection.html"
+    },
+    {
+      "input": "Flutter/material.DesktopTextSelectionToolbar.anchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/DesktopTextSelectionToolbar/anchor.html"
+    },
+    {
+      "input": "Flutter/material.DropdownMenu.alignmentOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/DropdownMenu/alignmentOffset.html"
+    },
+    {
+      "input": "Flutter/material.Magnifier.additionalFocalPointOffset",
+      "property": null,
+      "meaning": "not bound: where a magnifier looks, away from its own center: the lens sits over other content, which is not drawn",
+      "source": "https://api.flutter.dev/flutter/material/Magnifier/additionalFocalPointOffset.html"
+    },
+    {
+      "input": "Flutter/material.MenuAnchor.alignmentOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/MenuAnchor/alignmentOffset.html"
+    },
+    {
+      "input": "Flutter/material.ReorderableListView.anchor",
+      "property": null,
+      "meaning": "not bound: where a list's zero scroll offset sits, not a popup anchor",
+      "source": "https://api.flutter.dev/flutter/material/ReorderableListView/anchor.html"
+    },
+    {
+      "input": "Flutter/material.Scrollbar.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "meaning": "the side the scrollbar is drawn on",
+      "source": "https://api.flutter.dev/flutter/material/Scrollbar/scrollbarOrientation.html"
+    },
+    {
+      "input": "Flutter/material.SpellCheckSuggestionsToolbar.anchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/SpellCheckSuggestionsToolbar/anchor.html"
+    },
+    {
+      "input": "Flutter/material.SpellCheckSuggestionsToolbarLayoutDelegate.anchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/SpellCheckSuggestionsToolbarLayoutDelegate/anchor.html"
+    },
+    {
+      "input": "Flutter/material.SubmenuButton.alignmentOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/SubmenuButton/alignmentOffset.html"
+    },
+    {
+      "input": "Flutter/material.TextSelectionToolbar.anchorAbove",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/TextSelectionToolbar/anchorAbove.html"
+    },
+    {
+      "input": "Flutter/material.TextSelectionToolbar.anchorBelow",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/TextSelectionToolbar/anchorBelow.html"
+    },
+    {
+      "input": "Flutter/material.Tooltip.positionDelegate",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/Tooltip/positionDelegate.html"
+    },
+    {
+      "input": "Flutter/material.Tooltip.preferBelow",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/Tooltip/preferBelow.html"
+    },
+    {
+      "input": "Flutter/material.Tooltip.verticalOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/Tooltip/verticalOffset.html"
+    },
+    {
+      "input": "Flutter/material.TooltipThemeData.preferBelow",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/TooltipThemeData/preferBelow.html"
+    },
+    {
+      "input": "Flutter/material.TooltipThemeData.verticalOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/material/TooltipThemeData/verticalOffset.html"
+    },
+    {
+      "input": "Flutter/rendering.FollowerLayer.linkedOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/rendering/FollowerLayer/linkedOffset.html"
+    },
+    {
+      "input": "Flutter/rendering.FollowerLayer.unlinkedOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/rendering/FollowerLayer/unlinkedOffset.html"
+    },
+    {
+      "input": "Flutter/rendering.RenderFollowerLayer.followerAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/rendering/RenderFollowerLayer/followerAnchor.html"
+    },
+    {
+      "input": "Flutter/rendering.RenderFollowerLayer.leaderAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/rendering/RenderFollowerLayer/leaderAnchor.html"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.diameterRatio",
+      "property": "wheelCurvature",
+      "meaning": "the diameter of the wheel over the viewport's size along the scroll axis",
+      "source": "https://api.flutter.dev/flutter/rendering/RenderListWheelViewport/diameterRatio.html"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.magnification",
+      "property": "lensMagnification",
+      "meaning": "the enlargement of the content under the lens",
+      "source": "https://api.flutter.dev/flutter/rendering/RenderListWheelViewport/magnification.html"
+    },
+    {
+      "input": "Flutter/rendering.RenderListWheelViewport.useMagnifier",
+      "property": "lensMagnification",
+      "meaning": "false shows the rows unenlarged (1); true applies the magnification",
+      "source": "https://api.flutter.dev/flutter/rendering/RenderListWheelViewport/useMagnifier.html"
+    },
+    {
+      "input": "Flutter/rendering.RenderViewport.anchor",
+      "property": null,
+      "meaning": "not bound: where a viewport's zero scroll offset sits, not a popup anchor",
+      "source": "https://api.flutter.dev/flutter/rendering/RenderViewport/anchor.html"
+    },
+    {
+      "input": "Flutter/widgets.CompositedTransformFollower.followerAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/CompositedTransformFollower/followerAnchor.html"
+    },
+    {
+      "input": "Flutter/widgets.CompositedTransformFollower.targetAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/CompositedTransformFollower/targetAnchor.html"
+    },
+    {
+      "input": "Flutter/widgets.DesktopTextSelectionToolbarLayoutDelegate.anchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/DesktopTextSelectionToolbarLayoutDelegate/anchor.html"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.diameterRatio",
+      "property": "wheelCurvature",
+      "meaning": "the diameter of the wheel over the viewport's size along the scroll axis",
+      "source": "https://api.flutter.dev/flutter/widgets/ListWheelScrollView/diameterRatio.html"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.magnification",
+      "property": "lensMagnification",
+      "meaning": "the enlargement of the content under the lens",
+      "source": "https://api.flutter.dev/flutter/widgets/ListWheelScrollView/magnification.html"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelScrollView.useMagnifier",
+      "property": "lensMagnification",
+      "meaning": "false shows the rows unenlarged (1); true applies the magnification",
+      "source": "https://api.flutter.dev/flutter/widgets/ListWheelScrollView/useMagnifier.html"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.diameterRatio",
+      "property": "wheelCurvature",
+      "meaning": "the diameter of the wheel over the viewport's size along the scroll axis",
+      "source": "https://api.flutter.dev/flutter/widgets/ListWheelViewport/diameterRatio.html"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.magnification",
+      "property": "lensMagnification",
+      "meaning": "the enlargement of the content under the lens",
+      "source": "https://api.flutter.dev/flutter/widgets/ListWheelViewport/magnification.html"
+    },
+    {
+      "input": "Flutter/widgets.ListWheelViewport.useMagnifier",
+      "property": "lensMagnification",
+      "meaning": "false shows the rows unenlarged (1); true applies the magnification",
+      "source": "https://api.flutter.dev/flutter/widgets/ListWheelViewport/useMagnifier.html"
+    },
+    {
+      "input": "Flutter/widgets.RawAutocomplete.optionsViewOpenDirection",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/RawAutocomplete/optionsViewOpenDirection.html"
+    },
+    {
+      "input": "Flutter/widgets.RawMagnifier.magnificationScale",
+      "property": "lensMagnification",
+      "meaning": "the enlargement of the content under the lens",
+      "source": "https://api.flutter.dev/flutter/widgets/RawMagnifier/magnificationScale.html"
+    },
+    {
+      "input": "Flutter/widgets.RawScrollbar.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "meaning": "the side the scrollbar is drawn on",
+      "source": "https://api.flutter.dev/flutter/widgets/RawScrollbar/scrollbarOrientation.html"
+    },
+    {
+      "input": "Flutter/widgets.RawTooltip.positionDelegate",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/RawTooltip/positionDelegate.html"
+    },
+    {
+      "input": "Flutter/widgets.RenderTwoDimensionalViewport.verticalOffset",
+      "property": null,
+      "meaning": "not bound: the scroll position of a viewport, not a popup offset",
+      "source": "https://api.flutter.dev/flutter/widgets/RenderTwoDimensionalViewport/verticalOffset.html"
+    },
+    {
+      "input": "Flutter/widgets.ReorderableList.anchor",
+      "property": null,
+      "meaning": "not bound: where a list's zero scroll offset sits, not a popup anchor",
+      "source": "https://api.flutter.dev/flutter/widgets/ReorderableList/anchor.html"
+    },
+    {
+      "input": "Flutter/widgets.ScrollView.anchor",
+      "property": null,
+      "meaning": "not bound: where a scroll view's zero scroll offset sits, not a popup anchor",
+      "source": "https://api.flutter.dev/flutter/widgets/ScrollView/anchor.html"
+    },
+    {
+      "input": "Flutter/widgets.ScrollbarPainter.scrollbarOrientation",
+      "property": "scrollbarPlacement",
+      "meaning": "the side the scrollbar is drawn on",
+      "source": "https://api.flutter.dev/flutter/widgets/ScrollbarPainter/scrollbarOrientation.html"
+    },
+    {
+      "input": "Flutter/widgets.SystemContextMenu.anchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/SystemContextMenu/anchor.html"
+    },
+    {
+      "input": "Flutter/widgets.TextSelectionToolbarLayoutDelegate.anchorAbove",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/TextSelectionToolbarLayoutDelegate/anchorAbove.html"
+    },
+    {
+      "input": "Flutter/widgets.TextSelectionToolbarLayoutDelegate.anchorBelow",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/TextSelectionToolbarLayoutDelegate/anchorBelow.html"
+    },
+    {
+      "input": "Flutter/widgets.TooltipPositionContext.preferBelow",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/TooltipPositionContext/preferBelow.html"
+    },
+    {
+      "input": "Flutter/widgets.TooltipPositionContext.verticalOffset",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://api.flutter.dev/flutter/widgets/TooltipPositionContext/verticalOffset.html"
+    },
+    {
+      "input": "Flutter/widgets.TwoDimensionalViewport.verticalOffset",
+      "property": null,
+      "meaning": "not bound: the scroll position of a viewport, not a popup offset",
+      "source": "https://api.flutter.dev/flutter/widgets/TwoDimensionalViewport/verticalOffset.html"
+    },
+    {
+      "input": "Flutter/widgets.Viewport.anchor",
+      "property": null,
+      "meaning": "not bound: where a viewport's zero scroll offset sits, not a popup anchor",
+      "source": "https://api.flutter.dev/flutter/widgets/Viewport/anchor.html"
+    },
+    {
+      "input": "GTK/Constraint.constant",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.constant.html"
+    },
+    {
+      "input": "GTK/Constraint.multiplier",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.multiplier.html"
+    },
+    {
+      "input": "GTK/Constraint.relation",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.relation.html"
+    },
+    {
+      "input": "GTK/Constraint.source",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.source.html"
+    },
+    {
+      "input": "GTK/Constraint.source-attribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.source-attribute.html"
+    },
+    {
+      "input": "GTK/Constraint.strength",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.strength.html"
+    },
+    {
+      "input": "GTK/Constraint.target",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.target.html"
+    },
+    {
+      "input": "GTK/Constraint.target-attribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.Constraint.target-attribute.html"
+    },
+    {
+      "input": "GTK/ConstraintGuide.strength",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://docs.gtk.org/gtk4/property.ConstraintGuide.strength.html"
+    },
+    {
+      "input": "GTK/Popover.pointing-to",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://docs.gtk.org/gtk4/property.Popover.pointing-to.html",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "GTK/ScrolledWindow.window-placement",
+      "property": "scrollbarPlacement",
+      "meaning": "where the content sits against the scrollbars: top-left content puts the bars right and bottom",
+      "source": "https://docs.gtk.org/gtk4/property.ScrolledWindow.window-placement.html"
+    },
+    {
+      "input": "Qt/Item.anchors.alignWhenCentered",
+      "property": "pixelSnapping",
+      "meaning": "true rounds the box's edges to whole device pixels (round), false keeps them (none)",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.alignWhenCentered-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.baseline",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.baseline-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.baselineOffset",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.baselineOffset-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.bottom",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.bottom-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.horizontalCenter",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.horizontalCenter-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.horizontalCenterOffset",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.horizontalCenterOffset-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.left",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.left-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.right",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.right-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.top",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.top-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.verticalCenter",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.verticalCenter-prop"
+    },
+    {
+      "input": "Qt/Item.anchors.verticalCenterOffset",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://doc.qt.io/qt-6/qml-qtquick-item.html#anchors.verticalCenterOffset-prop"
+    },
+    {
+      "input": "WinUI/UIElement.KeyTipPlacementMode",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.keytipplacementmode"
+    },
+    {
+      "input": "WinUI/UIElement.KeyTipPlacementModeProperty",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.keytipplacementmodeproperty"
+    },
+    {
+      "input": "WinUI/UIElement.UseLayoutRounding",
+      "property": "pixelSnapping",
+      "meaning": "true rounds the box's edges to whole device pixels (round), false keeps them (none)",
+      "source": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.uselayoutrounding"
+    },
+    {
+      "input": "WinUI/UIElement.UseLayoutRoundingProperty",
+      "property": "pixelSnapping",
+      "meaning": "true rounds the box's edges to whole device pixels (round), false keeps them (none)",
+      "source": "https://learn.microsoft.com/windows/windows-app-sdk/api/winrt/microsoft.ui.xaml.uielement.uselayoutroundingproperty"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+      "property": "repeatedCopyOpacityStep",
+      "meaning": "what each copy adds to its opacity",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancealphaoffset"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+      "property": "repeatedCopyBlueStep",
+      "meaning": "what each copy adds to its blue factor",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instanceblueoffset"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": null,
+      "meaning": "not bound: the color every copy, the first included, is multiplied by; the model has only the per-copy steps from white",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancecolor"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
+      "property": "repeatedCopies",
+      "meaning": "the number of copies",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancecount"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+      "property": "repeatedCopyGreenStep",
+      "meaning": "what each copy adds to its green factor",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancegreenoffset"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+      "property": "repeatedCopyRedStep",
+      "meaning": "what each copy adds to its red factor",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instanceredoffset"
+    },
+    {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+      "property": "repeatedCopyOffsetX, repeatedCopyOffsetY, repeatedCopyTurn, repeatedCopyScale",
+      "meaning": "the step from one copy to the next around the layer's center; a plane transform of moves, a z turn and a uniform scale is bound, anything else is reported",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancetransform"
+    },
+    {
+      "input": "iOS/SwiftUI.ContainerBackgroundPlacement.navigation",
+      "property": null,
+      "meaning": "not bound: which container a background is for, not a slot",
+      "source": "https://developer.apple.com/documentation/swiftui/containerbackgroundplacement/navigation"
+    },
+    {
+      "input": "iOS/SwiftUI.ControlGroupStyle.navigation",
+      "property": null,
+      "meaning": "not bound: a control group style, not a slot",
+      "source": "https://developer.apple.com/documentation/swiftui/controlgroupstyle/navigation"
+    },
+    {
+      "input": "iOS/SwiftUI.DefaultToolbarItem.init(kind:placement:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/defaulttoolbaritem/init(kind:placement:)"
+    },
+    {
+      "input": "iOS/SwiftUI.HandGestureShortcut.primaryAction",
+      "property": null,
+      "meaning": "not bound: a hand gesture, not a bar slot",
+      "source": "https://developer.apple.com/documentation/swiftui/handgestureshortcut/primaryaction"
+    },
+    {
+      "input": "iOS/SwiftUI.MenuOrder.priority",
+      "property": null,
+      "meaning": "not bound: the order of menu items, not a constraint priority",
+      "source": "https://developer.apple.com/documentation/swiftui/menuorder/priority"
+    },
+    {
+      "input": "iOS/SwiftUI.SearchFieldPlacement.navigationBarDrawer",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/searchfieldplacement/navigationbardrawer"
+    },
+    {
+      "input": "iOS/SwiftUI.SearchFieldPlacement.navigationBarDrawer(displayMode:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/searchfieldplacement/navigationbardrawer(displaymode:)"
+    },
+    {
+      "input": "iOS/SwiftUI.SearchFieldPlacement.toolbarPrincipal",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/searchfieldplacement/toolbarprincipal"
+    },
+    {
+      "input": "iOS/SwiftUI.TabBarPlacement.bottomBar",
+      "property": "slotPlacement",
+      "meaning": "the bottomBar placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/tabbarplacement/bottombar"
+    },
+    {
+      "input": "iOS/SwiftUI.TabContent.tabPlacement(_:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/tabcontent/tabplacement(_:)"
+    },
+    {
+      "input": "iOS/SwiftUI.TabPlacement.pinned",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/tabplacement/pinned"
+    },
+    {
+      "input": "iOS/SwiftUI.TabPlacement.sidebarOnly",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/tabplacement/sidebaronly"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItem.init(id:placement:content:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritem/init(id:placement:content:)"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItem.init(id:placement:showsByDefault:content:)",
+      "property": "slotPlacement, visibility",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritem/init(id:placement:showsbydefault:content:)"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItem.init(placement:content:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritem/init(placement:content:)"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemGroup.init(placement:content:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemgroup/init(placement:content:)"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemGroup.init(placement:content:label:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemgroup/init(placement:content:label:)"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.bottomBar",
+      "property": "slotPlacement",
+      "meaning": "the bottomBar placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/bottombar"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.cancellationAction",
+      "property": "slotPlacement",
+      "meaning": "the cancellationAction placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/cancellationaction"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.confirmationAction",
+      "property": "slotPlacement",
+      "meaning": "the confirmationAction placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/confirmationaction"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.destructiveAction",
+      "property": "slotPlacement",
+      "meaning": "the destructiveAction placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/destructiveaction"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.keyboard",
+      "property": "slotPlacement",
+      "meaning": "the keyboard placement: slot keyboard",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/keyboard"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.largeSubtitle",
+      "property": "slotPlacement",
+      "meaning": "the largeSubtitle placement: slot center",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/largesubtitle"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.largeTitle",
+      "property": "slotPlacement",
+      "meaning": "the largeTitle placement: slot center",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/largetitle"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.navigation",
+      "property": "slotPlacement",
+      "meaning": "the navigation placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/navigation"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.navigationBarLeading",
+      "property": "slotPlacement",
+      "meaning": "the navigationBarLeading placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/navigationbarleading"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.navigationBarTrailing",
+      "property": "slotPlacement",
+      "meaning": "the navigationBarTrailing placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/navigationbartrailing"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.primaryAction",
+      "property": "slotPlacement",
+      "meaning": "the primaryAction placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/primaryaction"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.principal",
+      "property": "slotPlacement",
+      "meaning": "the principal placement: slot center",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/principal"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.secondaryAction",
+      "property": "slotPlacement",
+      "meaning": "the secondaryAction placement: slot overflow",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/secondaryaction"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.status",
+      "property": "slotPlacement",
+      "meaning": "the status placement: slot status",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/status"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.topBarLeading",
+      "property": "slotPlacement",
+      "meaning": "the topBarLeading placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbarleading"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarItemPlacement.topBarTrailing",
+      "property": "slotPlacement",
+      "meaning": "the topBarTrailing placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbartrailing"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarPlacement.bottomBar",
+      "property": "slotPlacement",
+      "meaning": "the bottomBar placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbarplacement/bottombar"
+    },
+    {
+      "input": "iOS/SwiftUI.ToolbarSpacer.init(_:placement:)",
+      "property": "slotPlacement, columnGap, grow",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbarspacer/init(_:placement:)"
+    },
+    {
+      "input": "iOS/SwiftUI.ViewThatFits.init(in:content:)",
+      "property": "fittingAlternative",
+      "meaning": "shows the first child that fits along the given axes",
+      "source": "https://developer.apple.com/documentation/swiftui/viewthatfits/init(in:content:)"
+    },
+    {
+      "input": "iOS/SwiftUICore.Binding.constant(_:)",
+      "property": null,
+      "meaning": "not bound: a SwiftUI binding to a constant value, not a layout constraint",
+      "source": "https://developer.apple.com/documentation/swiftui/binding/constant(_:)"
+    },
+    {
+      "input": "iOS/SwiftUICore.Font.largeTitle",
+      "property": null,
+      "meaning": "not bound: a text style, not a bar slot",
+      "source": "https://developer.apple.com/documentation/swiftui/font/largetitle"
+    },
+    {
+      "input": "iOS/SwiftUICore.LayoutSubview.priority",
+      "property": null,
+      "meaning": "not bound: the order in which a custom layout offers space, which spacePriority names",
+      "source": "https://developer.apple.com/documentation/swiftui/layoutsubview/priority"
+    },
+    {
+      "input": "iOS/SwiftUICore.RectangleCornerInsets.init(topLeading:topTrailing:bottomLeading:bottomTrailing:)",
+      "property": null,
+      "meaning": "not bound: corner insets of a concentric shape, not the safe area",
+      "source": "https://developer.apple.com/documentation/swiftui/rectanglecornerinsets/init(topleading:toptrailing:bottomleading:bottomtrailing:)"
+    },
+    {
+      "input": "iOS/SwiftUICore.SafeAreaRegions.keyboard",
+      "property": null,
+      "meaning": "not bound: the keyboard region of the safe area, which safeAreaInsets binds",
+      "source": "https://developer.apple.com/documentation/swiftui/safearearegions/keyboard"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.alignmentGuide(_:computeValue:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/swiftui/view/alignmentguide(_:computevalue:)"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
+      "property": null,
+      "meaning": "not bound: an offset from a container's rounded corners, not the safe area",
+      "source": "https://developer.apple.com/documentation/swiftui/view/containercorneroffset(_:sizetofit:)",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.edgesIgnoringSafeArea(_:)",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/view/edgesignoringsafearea(_:)"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/view/ignoressafearea(_:edges:)"
+    },
+    {
+      "input": "iOS/SwiftUICore.View.safeAreaInset(edge:alignment:spacing:content:)",
+      "property": "safeAreaInsets",
+      "meaning": "content placed inside the safe area, which shrinks it for the rest; the inset content itself is a child",
+      "source": "https://developer.apple.com/documentation/swiftui/view/safeareainset(edge:alignment:spacing:content:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutAnchor.init(edges:)",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutanchor/init(edges:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutAnchor.init(edges:absoluteOffset:)",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutanchor/init(edges:absoluteoffset:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutAnchor.init(edges:fractionalOffset:)",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutanchor/init(edges:fractionaloffset:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutBoundarySupplementaryItem.init(layoutSize:elementKind:alignment:)",
+      "property": "anchorPlacement, width, height",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutboundarysupplementaryitem/init(layoutsize:elementkind:alignment:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutBoundarySupplementaryItem.init(layoutSize:elementKind:alignment:absoluteOffset:)",
+      "property": "anchorPlacement, width, height",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutboundarysupplementaryitem/init(layoutsize:elementkind:alignment:absoluteoffset:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutSection.contentInsetsReference",
+      "property": "safeAreaInsets",
+      "meaning": "whether section insets are measured from the safe area or the bounds",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutsection/contentinsetsreference"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutSection.supplementaryContentInsetsReference",
+      "property": "safeAreaInsets",
+      "meaning": "whether section insets are measured from the safe area or the bounds",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutsection/supplementarycontentinsetsreference"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutSupplementaryItem.containerAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutsupplementaryitem/containeranchor"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutSupplementaryItem.init(layoutSize:elementKind:containerAnchor:)",
+      "property": "anchorPlacement, width, height",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutsupplementaryitem/init(layoutsize:elementkind:containeranchor:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutSupplementaryItem.init(layoutSize:elementKind:containerAnchor:itemAnchor:)",
+      "property": "anchorPlacement, width, height",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutsupplementaryitem/init(layoutsize:elementkind:containeranchor:itemanchor:)"
+    },
+    {
+      "input": "iOS/UIKit.NSCollectionLayoutSupplementaryItem.itemAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/nscollectionlayoutsupplementaryitem/itemanchor"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutanchor/constraint(equalto:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(equalTo:constant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutanchor/constraint(equalto:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutanchor/constraint(greaterthanorequalto:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(greaterThanOrEqualTo:constant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutanchor/constraint(greaterthanorequalto:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutanchor/constraint(lessthanorequalto:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutAnchor.constraint(lessThanOrEqualTo:constant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutanchor/constraint(lessthanorequalto:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.constant",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/constant"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.constraints(withVisualFormat:options:metrics:views:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/constraints(withvisualformat:options:metrics:views:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.firstAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/firstanchor"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.firstAttribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/firstattribute"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.firstItem",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/firstitem"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.init(item:attribute:relatedBy:toItem:attribute:multiplier:constant:)",
+      "property": "edgeConstraint, width, height, aspectRatio",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/init(item:attribute:relatedby:toitem:attribute:multiplier:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.isActive",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/isactive"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.multiplier",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/multiplier"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.priority",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/priority"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.relation",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/relation"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.secondAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/secondanchor"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.secondAttribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/secondattribute"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutConstraint.secondItem",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutconstraint/seconditem"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(equalto:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(equalto:multiplier:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(equalToConstant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(equaltoconstant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(greaterthanorequalto:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(greaterthanorequalto:multiplier:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(greaterThanOrEqualToConstant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(greaterthanorequaltoconstant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(lessthanorequalto:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualTo:multiplier:constant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(lessthanorequalto:multiplier:constant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutDimension.constraint(lessThanOrEqualToConstant:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutdimension/constraint(lessthanorequaltoconstant:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(equalToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutxaxisanchor/constraint(equaltosystemspacingafter:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutxaxisanchor/constraint(greaterthanorequaltosystemspacingafter:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutXAxisAnchor.constraint(lessThanOrEqualToSystemSpacingAfter:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutxaxisanchor/constraint(lessthanorequaltosystemspacingafter:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(equalToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutyaxisanchor/constraint(equaltosystemspacingbelow:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(greaterThanOrEqualToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutyaxisanchor/constraint(greaterthanorequaltosystemspacingbelow:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.NSLayoutYAxisAnchor.constraint(lessThanOrEqualToSystemSpacingBelow:multiplier:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/nslayoutyaxisanchor/constraint(lessthanorequaltosystemspacingbelow:multiplier:)"
+    },
+    {
+      "input": "iOS/UIKit.UIApplication.ExtensionPointIdentifier.keyboard",
+      "property": null,
+      "meaning": "not bound: an app extension point, not a bar slot",
+      "source": "https://developer.apple.com/documentation/uikit/uiapplication/extensionpointidentifier/keyboard"
+    },
+    {
+      "input": "iOS/UIKit.UIBarButtonItem.primaryAction",
+      "property": null,
+      "meaning": "not bound: the action a bar button performs, not where it sits",
+      "source": "https://developer.apple.com/documentation/uikit/uibarbuttonitem/primaryaction"
+    },
+    {
+      "input": "iOS/UIKit.UIBarPositioning.barPosition",
+      "property": null,
+      "meaning": "not bound: where a bar is attached, which a bar layout reads, not the safe area",
+      "source": "https://developer.apple.com/documentation/uikit/uibarpositioning/barposition",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "iOS/UIKit.UICellAccessory.CustomViewConfiguration.init(customView:placement:isHidden:reservedLayoutWidth:tintColor:maintainsFixedSize:)",
+      "property": "slotPlacement, visibility, width, contentTintColor, shrink",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/uikit/uicellaccessory/customviewconfiguration/init(customview:placement:ishidden:reservedlayoutwidth:tintcolor:maintainsfixedsize:)"
+    },
+    {
+      "input": "iOS/UIKit.UICellAccessory.CustomViewConfiguration.placement",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/uikit/uicellaccessory/customviewconfiguration/placement"
+    },
+    {
+      "input": "iOS/UIKit.UICollectionViewCompositionalLayoutConfiguration.contentInsetsReference",
+      "property": "safeAreaInsets",
+      "meaning": "whether section insets are measured from the safe area or the bounds",
+      "source": "https://developer.apple.com/documentation/uikit/uicollectionviewcompositionallayoutconfiguration/contentinsetsreference"
+    },
+    {
+      "input": "iOS/UIKit.UICollectionViewFlowLayout.sectionInsetReference",
+      "property": "safeAreaInsets",
+      "meaning": "whether section insets are measured from the safe area or the bounds",
+      "source": "https://developer.apple.com/documentation/uikit/uicollectionviewflowlayout/sectioninsetreference"
+    },
+    {
+      "input": "iOS/UIKit.UIContentUnavailableConfiguration.ButtonProperties.primaryAction",
+      "property": null,
+      "meaning": "not bound: the action of a button, not a bar slot",
+      "source": "https://developer.apple.com/documentation/uikit/uicontentunavailableconfiguration/buttonproperties/primaryaction"
+    },
+    {
+      "input": "iOS/UIKit.UIDocumentViewController.LaunchOptions.primaryAction",
+      "property": null,
+      "meaning": "not bound: the action of a launch screen button, not a bar slot",
+      "source": "https://developer.apple.com/documentation/uikit/uidocumentviewcontroller/launchoptions/primaryaction"
+    },
+    {
+      "input": "iOS/UIKit.UIDocumentViewController.LaunchOptions.secondaryAction",
+      "property": null,
+      "meaning": "not bound: the action of a launch screen button, not a bar slot",
+      "source": "https://developer.apple.com/documentation/uikit/uidocumentviewcontroller/launchoptions/secondaryaction"
+    },
+    {
+      "input": "iOS/UIKit.UIEditMenuConfiguration.preferredArrowDirection",
+      "property": "popoverArrowEdge",
+      "meaning": "the edge the popover's arrow points from; a set of permitted directions lets the platform pick (auto)",
+      "source": "https://developer.apple.com/documentation/uikit/uieditmenuconfiguration/preferredarrowdirection"
+    },
+    {
+      "input": "iOS/UIKit.UIEditMenuConfiguration.sourcePoint",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uieditmenuconfiguration/sourcepoint"
+    },
+    {
+      "input": "iOS/UIKit.UIFocusDebugger.status()",
+      "property": null,
+      "meaning": "not bound: a debugging call, not a bar slot",
+      "source": "https://developer.apple.com/documentation/uikit/uifocusdebugger/status()"
+    },
+    {
+      "input": "iOS/UIKit.UIFont.TextStyle.largeTitle",
+      "property": null,
+      "meaning": "not bound: a text style, not a bar slot",
+      "source": "https://developer.apple.com/documentation/uikit/uifont/textstyle/largetitle"
+    },
+    {
+      "input": "iOS/UIKit.UIImage.alignmentRectInsets",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "the alignment rectangle inside the frame, as four insets",
+      "source": "https://developer.apple.com/documentation/uikit/uiimage/alignmentrectinsets",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "iOS/UIKit.UIImage.withAlignmentRectInsets(_:)",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "the alignment rectangle inside the frame, as four insets",
+      "source": "https://developer.apple.com/documentation/uikit/uiimage/withalignmentrectinsets(_:)"
+    },
+    {
+      "input": "iOS/UIKit.UIKeyboardLayoutGuide.usesBottomSafeArea",
+      "property": "safeAreaInsets",
+      "meaning": "whether the keyboard guide keeps out of the bottom safe area",
+      "source": "https://developer.apple.com/documentation/uikit/uikeyboardlayoutguide/usesbottomsafearea"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.bottomAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/bottomanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.centerXAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/centerxanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.centerYAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/centeryanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.heightAnchor",
+      "property": "edgeConstraint, height",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/heightanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.leadingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/leadinganchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.leftAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/leftanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.rightAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/rightanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.topAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/topanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.trailingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/trailinganchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutGuide.widthAnchor",
+      "property": "edgeConstraint, width",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutguide/widthanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutSupport.bottomAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutsupport/bottomanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutSupport.heightAnchor",
+      "property": "edgeConstraint, height",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutsupport/heightanchor"
+    },
+    {
+      "input": "iOS/UIKit.UILayoutSupport.topAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uilayoutsupport/topanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIMenuController.arrowDirection",
+      "property": "popoverArrowEdge",
+      "meaning": "the edge the popover's arrow points from; a set of permitted directions lets the platform pick (auto)",
+      "source": "https://developer.apple.com/documentation/uikit/uimenucontroller/arrowdirection"
+    },
+    {
+      "input": "iOS/UIKit.UIMenuController.setTargetRect(_:in:)",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uimenucontroller/settargetrect(_:in:)"
+    },
+    {
+      "input": "iOS/UIKit.UINavigationItem.largeSubtitle",
+      "property": "slotPlacement",
+      "meaning": "the largeSubtitle placement: slot center",
+      "source": "https://developer.apple.com/documentation/uikit/uinavigationitem/largesubtitle"
+    },
+    {
+      "input": "iOS/UIKit.UINavigationItem.largeTitle",
+      "property": "slotPlacement",
+      "meaning": "the largeTitle placement: slot center",
+      "source": "https://developer.apple.com/documentation/uikit/uinavigationitem/largetitle"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverBackgroundView.arrowDirection",
+      "property": "popoverArrowEdge",
+      "meaning": "the edge the popover's arrow points from; a set of permitted directions lets the platform pick (auto)",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverbackgroundview/arrowdirection"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverController.arrowDirection",
+      "property": "popoverArrowEdge",
+      "meaning": "the edge the popover's arrow points from; a set of permitted directions lets the platform pick (auto)",
+      "source": "https://developer.apple.com/documentation/uikit/uipopovercontroller/arrowdirection"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.arrowDirection",
+      "property": "popoverArrowEdge",
+      "meaning": "the edge the popover's arrow points from; a set of permitted directions lets the platform pick (auto)",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller/arrowdirection"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.barButtonItem",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller/barbuttonitem"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.canOverlapSourceViewRect",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller/canoverlapsourceviewrect"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.permittedArrowDirections",
+      "property": "popoverArrowEdge",
+      "meaning": "the edge the popover's arrow points from; a set of permitted directions lets the platform pick (auto)",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller/permittedarrowdirections"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.sourceItem",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller/sourceitem"
+    },
+    {
+      "input": "iOS/UIKit.UIPopoverPresentationController.sourceView",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uipopoverpresentationcontroller/sourceview"
+    },
+    {
+      "input": "iOS/UIKit.UIScrollView.automaticallyAdjustsScrollIndicatorInsets",
+      "property": "scrollbarInsetTop, scrollbarInsetBottom",
+      "meaning": "true adds the safe area to the indicator insets",
+      "source": "https://developer.apple.com/documentation/uikit/uiscrollview/automaticallyadjustsscrollindicatorinsets"
+    },
+    {
+      "input": "iOS/UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+      "property": "scrollbarInsetTop, scrollbarInsetBottom, scrollbarInsetStart, scrollbarInsetEnd",
+      "meaning": "the insets of the horizontal scroll indicator from the edges of the scroll area",
+      "source": "https://developer.apple.com/documentation/uikit/uiscrollview/horizontalscrollindicatorinsets"
+    },
+    {
+      "input": "iOS/UIKit.UIScrollView.scrollIndicatorInsets",
+      "property": "scrollbarInsetTop, scrollbarInsetBottom, scrollbarInsetStart, scrollbarInsetEnd",
+      "meaning": "the insets of the both scroll indicators from the edges of the scroll area",
+      "source": "https://developer.apple.com/documentation/uikit/uiscrollview/scrollindicatorinsets"
+    },
+    {
+      "input": "iOS/UIKit.UIScrollView.verticalScrollIndicatorInsets",
+      "property": "scrollbarInsetTop, scrollbarInsetBottom, scrollbarInsetStart, scrollbarInsetEnd",
+      "meaning": "the insets of the vertical scroll indicator from the edges of the scroll area",
+      "source": "https://developer.apple.com/documentation/uikit/uiscrollview/verticalscrollindicatorinsets"
+    },
+    {
+      "input": "iOS/UIKit.UISearchController.isActive",
+      "property": null,
+      "meaning": "not bound: whether a search controller is presented, not a constraint",
+      "source": "https://developer.apple.com/documentation/uikit/uisearchcontroller/isactive"
+    },
+    {
+      "input": "iOS/UIKit.UISearchDisplayController.isActive",
+      "property": null,
+      "meaning": "not bound: whether a search display is presented, not a constraint",
+      "source": "https://developer.apple.com/documentation/uikit/uisearchdisplaycontroller/isactive"
+    },
+    {
+      "input": "iOS/UIKit.UISheetPresentationController.sourceView",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uisheetpresentationcontroller/sourceview"
+    },
+    {
+      "input": "iOS/UIKit.UITab.preferredPlacement",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/uikit/uitab/preferredplacement"
+    },
+    {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.constraints(activeWhenAwayFrom:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uitrackinglayoutguide/constraints(activewhenawayfrom:)"
+    },
+    {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.constraints(activeWhenNearEdge:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uitrackinglayoutguide/constraints(activewhennearedge:)"
+    },
+    {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenAwayFrom:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uitrackinglayoutguide/setconstraints(_:activewhenawayfrom:)"
+    },
+    {
+      "input": "iOS/UIKit.UITrackingLayoutGuide.setConstraints(_:activeWhenNearEdge:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uitrackinglayoutguide/setconstraints(_:activewhennearedge:)"
+    },
+    {
+      "input": "iOS/UIKit.UIView.addConstraint(_:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/addconstraint(_:)"
+    },
+    {
+      "input": "iOS/UIKit.UIView.addConstraints(_:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/addconstraints(_:)"
+    },
+    {
+      "input": "iOS/UIKit.UIView.alignmentRect(forFrame:)",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "the alignment rectangle inside the frame, as four insets",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/alignmentrect(forframe:)",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "iOS/UIKit.UIView.alignmentRectInsets",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "the alignment rectangle inside the frame, as four insets",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/alignmentrectinsets",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "iOS/UIKit.UIView.bottomAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/bottomanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.centerXAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/centerxanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.centerYAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/centeryanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.constraints",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/constraints"
+    },
+    {
+      "input": "iOS/UIKit.UIView.firstBaselineAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/firstbaselineanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.heightAnchor",
+      "property": "edgeConstraint, height",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/heightanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.lastBaselineAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/lastbaselineanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.leadingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/leadinganchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.leftAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/leftanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.rightAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/rightanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.topAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/topanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.trailingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/trailinganchor"
+    },
+    {
+      "input": "iOS/UIKit.UIView.widthAnchor",
+      "property": "edgeConstraint, width",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiview/widthanchor"
+    },
+    {
+      "input": "iOS/UIKit.UIViewController.Transition.ZoomOptions.AlignmentRectContext.sourceView",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uiviewcontroller/transition/zoomoptions/alignmentrectcontext/sourceview"
+    },
+    {
+      "input": "iOS/UIKit.UIViewControllerPreviewing.sourceView",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/uikit/uiviewcontrollerpreviewing/sourceview"
+    },
+    {
+      "input": "iOS/UIKit.UIViewInvalidating.constraints",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/uikit/uiviewinvalidating/constraints"
+    },
+    {
+      "input": "iOS/UIKit.UIWindowScene.ActivationRequestOptions.placement",
+      "property": null,
+      "meaning": "not bound: where a new window opens, not a slot in a bar",
+      "source": "https://developer.apple.com/documentation/uikit/uiwindowscene/activationrequestoptions/placement"
+    },
+    {
+      "input": "macOS/AppKit.NSCollectionLayoutSupplementaryItem.containerAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/appkit/nscollectionlayoutsupplementaryitem/containeranchor"
+    },
+    {
+      "input": "macOS/AppKit.NSCollectionLayoutSupplementaryItem.itemAnchor",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/appkit/nscollectionlayoutsupplementaryitem/itemanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSDrawer.preferredEdge",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/appkit/nsdrawer/preferrededge"
+    },
+    {
+      "input": "macOS/AppKit.NSImage.alignmentRect",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "the alignment rectangle inside the frame, as four insets",
+      "source": "https://developer.apple.com/documentation/appkit/nsimage/alignmentrect",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.constant",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/constant"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.firstAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/firstanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.firstAttribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/firstattribute"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.firstItem",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/firstitem"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.multiplier",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/multiplier"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.priority",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/priority"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.relation",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/relation"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.secondAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/secondanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.secondAttribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/secondattribute"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutConstraint.secondItem",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutconstraint/seconditem"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.bottomAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/bottomanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.centerXAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/centerxanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.centerYAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/centeryanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.heightAnchor",
+      "property": "edgeConstraint, height",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/heightanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.leadingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/leadinganchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.leftAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/leftanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.rightAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/rightanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.topAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/topanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.trailingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/trailinganchor"
+    },
+    {
+      "input": "macOS/AppKit.NSLayoutGuide.widthAnchor",
+      "property": "edgeConstraint, width",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nslayoutguide/widthanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSPopUpButton.preferredEdge",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/appkit/nspopupbutton/preferrededge"
+    },
+    {
+      "input": "macOS/AppKit.NSPopUpButtonCell.preferredEdge",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/appkit/nspopupbuttoncell/preferrededge"
+    },
+    {
+      "input": "macOS/AppKit.NSPopover.positioningRect",
+      "property": "anchorPlacement",
+      "meaning": "the side of its anchor a popup, menu, tooltip or follower is placed on, with its offset and flip",
+      "source": "https://developer.apple.com/documentation/appkit/nspopover/positioningrect"
+    },
+    {
+      "input": "macOS/AppKit.NSScrollView.scrollerInsets",
+      "property": "scrollbarInsetTop, scrollbarInsetBottom, scrollbarInsetStart, scrollbarInsetEnd",
+      "meaning": "the insets of the both scroll indicators from the edges of the scroll area",
+      "source": "https://developer.apple.com/documentation/appkit/nsscrollview/scrollerinsets"
+    },
+    {
+      "input": "macOS/AppKit.NSView.alignmentRectInsets",
+      "property": "opticalInsetTop, opticalInsetBottom, opticalInsetStart, opticalInsetEnd",
+      "meaning": "the alignment rectangle inside the frame, as four insets",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/alignmentrectinsets",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/AppKit.NSView.bottomAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/bottomanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.centerXAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/centerxanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.centerYAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/centeryanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.constraints",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/constraints"
+    },
+    {
+      "input": "macOS/AppKit.NSView.firstBaselineAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/firstbaselineanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.heightAnchor",
+      "property": "edgeConstraint, height",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/heightanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.lastBaselineAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/lastbaselineanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.leadingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/leadinganchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.leftAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/leftanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.rightAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/rightanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.topAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/topanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.trailingAnchor",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/trailinganchor"
+    },
+    {
+      "input": "macOS/AppKit.NSView.widthAnchor",
+      "property": "edgeConstraint, width",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsview/widthanchor"
+    },
+    {
+      "input": "macOS/AppKit.NSViewInvalidating.constraints",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/appkit/nsviewinvalidating/constraints"
+    },
+    {
+      "input": "macOS/QuartzCore.CAConstraint.attribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/quartzcore/caconstraint/attribute"
+    },
+    {
+      "input": "macOS/QuartzCore.CAConstraint.sourceAttribute",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/quartzcore/caconstraint/sourceattribute"
+    },
+    {
+      "input": "macOS/QuartzCore.CAConstraint.sourceName",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/quartzcore/caconstraint/sourcename"
+    },
+    {
+      "input": "macOS/QuartzCore.CALayer.constraints",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/quartzcore/calayer/constraints"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+      "property": "repeatedCopyOpacityStep",
+      "meaning": "what each copy adds to its opacity",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancealphaoffset"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+      "property": "repeatedCopyBlueStep",
+      "meaning": "what each copy adds to its blue factor",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instanceblueoffset"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": null,
+      "meaning": "not bound: the color every copy, the first included, is multiplied by; the model has only the per-copy steps from white",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancecolor"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
+      "property": "repeatedCopies",
+      "meaning": "the number of copies",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancecount"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+      "property": "repeatedCopyGreenStep",
+      "meaning": "what each copy adds to its green factor",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancegreenoffset"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+      "property": "repeatedCopyRedStep",
+      "meaning": "what each copy adds to its red factor",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instanceredoffset"
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+      "property": "repeatedCopyOffsetX, repeatedCopyOffsetY, repeatedCopyTurn, repeatedCopyScale",
+      "meaning": "the step from one copy to the next around the layer's center; a plane transform of moves, a z turn and a uniform scale is bound, anything else is reported",
+      "source": "https://developer.apple.com/documentation/quartzcore/careplicatorlayer/instancetransform"
+    },
+    {
+      "input": "macOS/SwiftUI.ContainerBackgroundPlacement.navigation",
+      "property": null,
+      "meaning": "not bound: which container a background is for, not a slot",
+      "source": "https://developer.apple.com/documentation/swiftui/containerbackgroundplacement/navigation"
+    },
+    {
+      "input": "macOS/SwiftUI.ControlGroupStyle.navigation",
+      "property": null,
+      "meaning": "not bound: a control group style, not a slot",
+      "source": "https://developer.apple.com/documentation/swiftui/controlgroupstyle/navigation"
+    },
+    {
+      "input": "macOS/SwiftUI.HandGestureShortcut.primaryAction",
+      "property": null,
+      "meaning": "not bound: a hand gesture, not a bar slot",
+      "source": "https://developer.apple.com/documentation/swiftui/handgestureshortcut/primaryaction"
+    },
+    {
+      "input": "macOS/SwiftUI.MenuOrder.priority",
+      "property": null,
+      "meaning": "not bound: the order of menu items, not a constraint priority",
+      "source": "https://developer.apple.com/documentation/swiftui/menuorder/priority"
+    },
+    {
+      "input": "macOS/SwiftUI.SearchFieldPlacement.navigationBarDrawer",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/searchfieldplacement/navigationbardrawer"
+    },
+    {
+      "input": "macOS/SwiftUI.SearchFieldPlacement.navigationBarDrawer(displayMode:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/searchfieldplacement/navigationbardrawer(displaymode:)"
+    },
+    {
+      "input": "macOS/SwiftUI.SearchFieldPlacement.toolbarPrincipal",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/searchfieldplacement/toolbarprincipal"
+    },
+    {
+      "input": "macOS/SwiftUI.SquareAzimuth.back",
+      "property": null,
+      "meaning": "not bound: a direction around a square for spatial input, not an alignment",
+      "source": "https://developer.apple.com/documentation/swiftui/squareazimuth/back",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUI.SquareAzimuth.front",
+      "property": null,
+      "meaning": "not bound: a direction around a square for spatial input, not an alignment",
+      "source": "https://developer.apple.com/documentation/swiftui/squareazimuth/front",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUI.TabBarPlacement.bottomBar",
+      "property": "slotPlacement",
+      "meaning": "the bottomBar placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/tabbarplacement/bottombar"
+    },
+    {
+      "input": "macOS/SwiftUI.TabContent.tabPlacement(_:)",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/tabcontent/tabplacement(_:)"
+    },
+    {
+      "input": "macOS/SwiftUI.TabPlacement.pinned",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/tabplacement/pinned"
+    },
+    {
+      "input": "macOS/SwiftUI.TabPlacement.sidebarOnly",
+      "property": "slotPlacement",
+      "meaning": "the slot of the item in its bar",
+      "source": "https://developer.apple.com/documentation/swiftui/tabplacement/sidebaronly"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.bottomBar",
+      "property": "slotPlacement",
+      "meaning": "the bottomBar placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/bottombar"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.bottomOrnament",
+      "property": "slotPlacement",
+      "meaning": "the bottomOrnament placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/bottomornament",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.cancellationAction",
+      "property": "slotPlacement",
+      "meaning": "the cancellationAction placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/cancellationaction"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.confirmationAction",
+      "property": "slotPlacement",
+      "meaning": "the confirmationAction placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/confirmationaction"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.destructiveAction",
+      "property": "slotPlacement",
+      "meaning": "the destructiveAction placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/destructiveaction"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.keyboard",
+      "property": "slotPlacement",
+      "meaning": "the keyboard placement: slot keyboard",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/keyboard"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.largeSubtitle",
+      "property": "slotPlacement",
+      "meaning": "the largeSubtitle placement: slot center",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/largesubtitle"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.largeTitle",
+      "property": "slotPlacement",
+      "meaning": "the largeTitle placement: slot center",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/largetitle"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.navigation",
+      "property": "slotPlacement",
+      "meaning": "the navigation placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/navigation"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.navigationBarLeading",
+      "property": "slotPlacement",
+      "meaning": "the navigationBarLeading placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/navigationbarleading"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.navigationBarTrailing",
+      "property": "slotPlacement",
+      "meaning": "the navigationBarTrailing placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/navigationbartrailing"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.primaryAction",
+      "property": "slotPlacement",
+      "meaning": "the primaryAction placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/primaryaction"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.principal",
+      "property": "slotPlacement",
+      "meaning": "the principal placement: slot center",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/principal"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.secondaryAction",
+      "property": "slotPlacement",
+      "meaning": "the secondaryAction placement: slot overflow",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/secondaryaction"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.status",
+      "property": "slotPlacement",
+      "meaning": "the status placement: slot status",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/status"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.topBarLeading",
+      "property": "slotPlacement",
+      "meaning": "the topBarLeading placement: slot start",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbarleading"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarItemPlacement.topBarTrailing",
+      "property": "slotPlacement",
+      "meaning": "the topBarTrailing placement: slot end",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbaritemplacement/topbartrailing"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarPlacement.bottomBar",
+      "property": "slotPlacement",
+      "meaning": "the bottomBar placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbarplacement/bottombar"
+    },
+    {
+      "input": "macOS/SwiftUI.ToolbarPlacement.bottomOrnament",
+      "property": "slotPlacement",
+      "meaning": "the bottomOrnament placement: slot bottom",
+      "source": "https://developer.apple.com/documentation/swiftui/toolbarplacement/bottomornament",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUI.WindowManagerRole.principal",
+      "property": null,
+      "meaning": "not bound: the role of a window, not a bar slot",
+      "source": "https://developer.apple.com/documentation/swiftui/windowmanagerrole/principal"
+    },
+    {
+      "input": "macOS/SwiftUI._ScrollViewConfig.indicatorInsets",
+      "property": "scrollbarInsetTop, scrollbarInsetBottom, scrollbarInsetStart, scrollbarInsetEnd",
+      "meaning": "the insets of the both scroll indicators from the edges of the scroll area",
+      "source": "https://developer.apple.com/documentation/swiftui/_scrollviewconfig/indicatorinsets"
+    },
+    {
+      "input": "macOS/SwiftUI._TaskModifier.priority",
+      "property": null,
+      "meaning": "not bound: the priority of an async task, not a constraint priority",
+      "source": "https://developer.apple.com/documentation/swiftui/_taskmodifier/priority"
+    },
+    {
+      "input": "macOS/SwiftUI._TaskValueModifier.priority",
+      "property": null,
+      "meaning": "not bound: the priority of an async task, not a constraint priority",
+      "source": "https://developer.apple.com/documentation/swiftui/_taskvaluemodifier/priority"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.back",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/back",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.bottomBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/bottomback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.bottomFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/bottomfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.bottomLeadingBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/bottomleadingback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.bottomLeadingFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/bottomleadingfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.bottomTrailingBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/bottomtrailingback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.bottomTrailingFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/bottomtrailingfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.front",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/front",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.leadingBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/leadingback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.leadingFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/leadingfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.topBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/topback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.topFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/topfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.topLeadingBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/topleadingback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.topLeadingFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/topleadingfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.topTrailingBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/toptrailingback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.topTrailingFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/toptrailingfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.trailingBack",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/trailingback",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Alignment3D.trailingFront",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front; the other words align on the plane",
+      "source": "https://developer.apple.com/documentation/swiftui/alignment3d/trailingfront",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Binding.constant(_:)",
+      "property": null,
+      "meaning": "not bound: a SwiftUI binding to a constant value, not a layout constraint",
+      "source": "https://developer.apple.com/documentation/swiftui/binding/constant(_:)"
+    },
+    {
+      "input": "macOS/SwiftUICore.DepthAlignment.back",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the back",
+      "source": "https://developer.apple.com/documentation/swiftui/depthalignment/back",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.DepthAlignment.front",
+      "property": "depthAlignment",
+      "meaning": "aligns along the depth axis to the front",
+      "source": "https://developer.apple.com/documentation/swiftui/depthalignment/front",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.Font.largeTitle",
+      "property": null,
+      "meaning": "not bound: a text style, not a bar slot",
+      "source": "https://developer.apple.com/documentation/swiftui/font/largetitle"
+    },
+    {
+      "input": "macOS/SwiftUICore.LayoutSubview.priority",
+      "property": null,
+      "meaning": "not bound: the order in which a custom layout offers space, which spacePriority names",
+      "source": "https://developer.apple.com/documentation/swiftui/layoutsubview/priority"
+    },
+    {
+      "input": "macOS/SwiftUICore.SafeAreaRegions.keyboard",
+      "property": null,
+      "meaning": "not bound: the keyboard region of the safe area, which safeAreaInsets binds",
+      "source": "https://developer.apple.com/documentation/swiftui/safearearegions/keyboard"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.alignmentGuide(_:computeValue:)",
+      "property": "edgeConstraint",
+      "meaning": "part of a linear constraint between edges, centers, baselines or sizes: items, attributes, relation, multiplier, constant or priority",
+      "source": "https://developer.apple.com/documentation/swiftui/view/alignmentguide(_:computevalue:)"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.containerCornerOffset(_:sizeToFit:)",
+      "property": null,
+      "meaning": "not bound: an offset from a container's rounded corners, not the safe area",
+      "source": "https://developer.apple.com/documentation/swiftui/view/containercorneroffset(_:sizetofit:)",
+      "check": "judged by its name in the list; confirm against the reference"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.edgesIgnoringSafeArea(_:)",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/view/edgesignoringsafearea(_:)"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.ignoresSafeArea(_:edges:)",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/view/ignoressafearea(_:edges:)"
+    },
+    {
+      "input": "macOS/SwiftUICore.View.safeAreaInset(edge:alignment:spacing:)",
+      "property": "safeAreaInsets",
+      "meaning": "content placed inside the safe area, which shrinks it for the rest; the inset content itself is a child",
+      "source": "https://developer.apple.com/documentation/swiftui/view/safeareainset(edge:alignment:spacing:)"
+    },
+    {
+      "input": "macOS/SwiftUICore._BackgroundStyleModifier.ignoresSafeAreaEdges",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/_backgroundstylemodifier/ignoressafeareaedges"
+    },
+    {
+      "input": "macOS/SwiftUICore._OverlayStyleModifier.ignoresSafeAreaEdges",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/_overlaystylemodifier/ignoressafeareaedges"
+    },
+    {
+      "input": "macOS/SwiftUICore._SafeAreaRegionsIgnoringLayout.regions",
+      "property": "safeAreaInsets",
+      "meaning": "the safe area edges and regions the box extends into",
+      "source": "https://developer.apple.com/documentation/swiftui/_safearearegionsignoringlayout/regions"
+    }
+  ]
+}

@@ -58,6 +58,7 @@ pub(crate) fn media_type(name: &str) -> Option<&'static str> {
         "woff" => "font/woff",
         "ttf" => "font/ttf",
         "otf" => "font/otf",
+        "ttc" | "otc" => "font/collection",
         "png" => "image/png",
         "jpg" => "image/jpeg",
         "gif" => "image/gif",

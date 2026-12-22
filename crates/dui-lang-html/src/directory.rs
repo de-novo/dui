@@ -496,13 +496,42 @@ fn page_styles_with_limits(
             fonts.imports.extend(intake.imports);
             fonts.remote_resources.extend(intake.remote_resources);
             group.external_stylesheets = intake.external_stylesheets;
-            if !conditional {
-                group.font_faces = intake.faces;
+            group.font_faces = intake.faces;
+            group.font_palette_values = intake.palettes;
+            if conditional {
+                // A sheet whose owner cannot be proven may replace or remove any face of the
+                // page, so none of them is applicable yet. Each stays a named fact.
+                for face in &mut group.font_faces {
+                    face.screen_evidence = Some(unproven_page(face.screen_evidence.take()));
+                }
             }
         }
         pages.groups.push(group);
     }
     Ok(pages)
+}
+
+fn unproven_page(
+    evidence: Option<super::m::FontFaceScreenEvidence>,
+) -> super::m::FontFaceScreenEvidence {
+    use super::m;
+    let reason = "another stylesheet owner of the page has incomplete evidence".to_owned();
+    match evidence {
+        Some(evidence) if evidence.status == m::FontFaceScreenApplicability::DoesNotApply => {
+            evidence
+        }
+        Some(evidence) => m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            reason: Some(reason),
+            ..evidence
+        },
+        None => m::FontFaceScreenEvidence {
+            status: m::FontFaceScreenApplicability::Unknown,
+            media: None,
+            owner_has_event_handler: None,
+            reason: Some(reason),
+        },
+    }
 }
 
 fn is_sheet(node: &super::DomNode) -> bool {
@@ -541,7 +570,7 @@ fn uncertain_owner(node: &super::DomNode) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{DirectoryScope, extract_directory, extract_directory_with_scope};
+    use crate::{DirectoryScope, extract_directory, extract_directory_with_scope, m};
 
     fn page(root: &Path, path: &str, head: &str, body: &str) {
         let file = root.join(path);
@@ -743,6 +772,45 @@ mod tests {
                     .any(|d| d.code == "html-directory-distinct-styles")
             );
         }
+    }
+
+    #[test]
+    fn a_page_with_an_unproven_sheet_keeps_its_font_faces_as_unknown() {
+        let dir = tempfile::tempdir().expect("fixture");
+        let root = dir.path();
+        let mut font = b"wOF2".to_vec();
+        font.extend([7; 32]);
+        fs::write(root.join("brand.woff2"), font).expect("font");
+        let face = "<style>@font-face { font-family: Brand; src: url(../brand.woff2); }</style>";
+        page(root, "pages/a.html", face, "<p>A</p>");
+        let print = format!("{face}<link rel=stylesheet media=print href='../p.css'>");
+        page(root, "pages/b.html", &print, "<p>B</p>");
+        fs::write(root.join("p.css"), "p { color: red; }").expect("css");
+        let model = extract_directory(root, Path::new("pages"))
+            .expect("pages")
+            .model;
+        let groups = model
+            .document_style
+            .and_then(|style| style.page_styles)
+            .expect("page styles")
+            .groups;
+        let status: Vec<_> = groups
+            .iter()
+            .map(|group| {
+                assert_eq!(group.font_faces.len(), 1, "{group:#?}");
+                group.font_faces[0]
+                    .screen_evidence
+                    .as_ref()
+                    .map(|e| e.status)
+            })
+            .collect();
+        assert_eq!(
+            status,
+            [
+                Some(m::FontFaceScreenApplicability::Applies),
+                Some(m::FontFaceScreenApplicability::Unknown)
+            ]
+        );
     }
 
     #[test]

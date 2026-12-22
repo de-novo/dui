@@ -363,6 +363,14 @@ pub(crate) fn support(
                 Ok(())
             }
         }
+        // The fade layout gives a scroll container, drawn on its CPU group.
+        "scrollEdgeEffect" | "scrollEdgeEffectLength" => {
+            if group_refusal(node, values) {
+                Err(GROUP_REASON)
+            } else {
+                crate::shared::edge_fade::support(values)
+            }
+        }
         // Drawn by the CPU group raster of `shared::group`.
         "maskBorder" | "reflection" => {
             if group_refusal(node, values) {
@@ -374,6 +382,8 @@ pub(crate) fn support(
         "textStrokeWidth" | "textStrokeColor" => Ok(()),
         // Nothing inside the box blends with its backdrop, so isolating it changes nothing.
         "isolation" => Ok(()),
+        // `group` is the CPU group opacity is drawn as; `per-draw` fades each step on the GPU.
+        "opacityCompositing" => Ok(()),
         // Drawn inside the CPU group of the isolated ancestor or the page; the painter
         // reports the ancestor groups it cannot draw.
         "blendMode" => match keyword(values, property) {

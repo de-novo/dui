@@ -56,6 +56,7 @@ impl<'a> Sheet<'a> {
             page_styles: None,
             style_evidence: vec![],
             font_faces: vec![],
+            font_palette_values: vec![],
             stylesheet_containers: vec![],
             mount_ancestors: vec![],
         })

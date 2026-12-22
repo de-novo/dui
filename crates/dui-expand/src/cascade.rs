@@ -16,6 +16,7 @@ mod marker;
 mod mask;
 mod prefixed_axes;
 mod settled_animation;
+mod target_current;
 mod vector_inheritance;
 mod writing_mode;
 mod writing_pass;
@@ -226,6 +227,8 @@ struct ElementTree {
     /// expansions and unproven clocks carry `None`, so no animation is treated as finished.
     #[serde(skip)]
     execution_quiet_ms: Option<u64>,
+    #[serde(skip)]
+    scroll_markers: target_current::ScrollMarkerFacts,
 }
 
 #[derive(Debug)]
@@ -2234,6 +2237,7 @@ fn build_tree(
         font_minimums,
         scrollbar,
         execution_quiet_ms: None,
+        scroll_markers: Default::default(),
     }
 }
 
@@ -3026,6 +3030,7 @@ fn match_pseudo(
         "focus-visible" => focus_state(tree, index),
         "focus-within" => subtree_autofocus_state(tree, index, depth + 1),
         "hover" | "active" | "target" | "visited" | "link" => Tri::No,
+        "target-current" => target_current::state(tree, index),
         "user-invalid" | "user-valid" | "-moz-ui-invalid" | "-moz-ui-valid" => Tri::No,
         "root" => {
             if element.tag == "html" && element.parent.is_none() {
@@ -13508,6 +13513,7 @@ fn animation_override_evidence_uncached(
             font_minimums: tree.font_minimums,
             scrollbar: tree.scrollbar,
             execution_quiet_ms: tree.execution_quiet_ms,
+            scroll_markers: tree.scroll_markers.clone(),
         };
         (table, &uncertain_tree)
     } else {
@@ -16226,6 +16232,7 @@ mod tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         let check = |tree: &ElementTree, index, selector: &str, expected| {
             let (ast, _, _) = dui_css::parse_selector(selector);
@@ -16287,6 +16294,7 @@ mod tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         for (selector, expected) in [
             ("input:autofill", Tri::No),
@@ -16385,6 +16393,7 @@ mod tests {
                 font_minimums: None,
                 scrollbar: None,
                 execution_quiet_ms: None,
+                scroll_markers: Default::default(),
             };
             for depth in [2, 32, 33, 67] {
                 assert_eq!(
@@ -16428,6 +16437,7 @@ mod tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         };
         assert_eq!(
             element_namespace_state(&tree, 2, super::HTML_NAMESPACE),
@@ -21309,12 +21319,41 @@ fn strip_js_string_literal(raw: &str) -> Option<String> {
     None
 }
 
+/// The key and value of one inline declaration: CSS text (`font-stretch: condensed;`) or a
+/// style object entry (`fontStretch: "condensed",`).
 fn font_pair_key_value(text: &str) -> Option<(String, String)> {
     let (key, raw) = text.split_once(':')?;
     let key = normalize_font_input_key(key)?;
-    let raw = raw.trim().trim_end_matches(',').trim();
+    let raw = inline_value_text(raw);
     let value = strip_js_string_literal(raw).unwrap_or_else(|| raw.to_owned());
     Some((key, value))
+}
+
+/// The value of an inline declaration without the separator after it.
+fn inline_value_text(raw: &str) -> &str {
+    raw.trim().trim_end_matches([',', ';']).trim()
+}
+
+#[cfg(test)]
+mod inline_value_tests {
+    use super::*;
+
+    #[test]
+    fn an_inline_declaration_gives_its_value_without_the_separator() {
+        // HTML style attributes keep the `;`, style objects the `,`. Chrome 161 draws
+        // `style="font-stretch: condensed;"` at 75%. `font-stretch` is the legacy name of
+        // `font-width`.
+        for text in ["font-stretch: condensed;", "fontStretch: \"condensed\","] {
+            let (key, value) = font_pair_key_value(text).expect(text);
+            assert_eq!(
+                (key.as_str(), value.as_str()),
+                ("font-width", "condensed"),
+                "{text}"
+            );
+        }
+        let (_, value) = font_pair_key_value("font-variation-settings: 'wght' 650;").expect("axes");
+        assert_eq!(value, "'wght' 650");
+    }
 }
 
 fn remember_font_inline_declaration(
@@ -21495,8 +21534,9 @@ fn collect_font_inline_evidence(
                     .and_then(normalize_font_input_key)
                     .and_then(|key| {
                         text.split_once(':').map(|(_, raw)| {
-                            let (raw, importance) =
-                                dui_css::syntax::split_declaration_importance(raw.trim());
+                            let (raw, importance) = dui_css::syntax::split_declaration_importance(
+                                inline_value_text(raw),
+                            );
                             (
                                 key,
                                 raw.trim().to_owned(),
@@ -23577,6 +23617,14 @@ fn decide_with_merged_table(
             tree.evaluation_scope = next_evaluation_scope();
         }
     }
+    // Group facts are matched before `:target-current` can see them, so that prepass must
+    // leave no proofs behind, as the generated-box prepass above.
+    tree.table_identity = next_table_identity();
+    tree.scroll_markers = target_current::facts(root, table, &tree, viewport, color_scheme);
+    tree.table_identity = table_id;
+    if !tree.scroll_markers.is_empty() {
+        tree.evaluation_scope = next_evaluation_scope();
+    }
     let relevant_attrs = cascade_relevant_attribute_names(table);
     let tree_key = tree_cascade_fingerprint(&tree, &relevant_attrs);
     let preserve_tree_caches = LAST_DECISION_TREE.with(|cached| {
@@ -24776,6 +24824,7 @@ mod cascade_determinism_tests {
             font_minimums: None,
             scrollbar: None,
             execution_quiet_ms: None,
+            scroll_markers: Default::default(),
         }
     }
 
