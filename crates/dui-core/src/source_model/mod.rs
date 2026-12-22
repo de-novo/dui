@@ -2762,6 +2762,7 @@ pub enum StyleProperty {
     LineHeight,
     LetterSpacing,
     WordSpacing,
+    TextShadow,
     TextAlign,
     TextDecorationLine,
     BorderCollapse,
@@ -3026,6 +3027,11 @@ pub enum StyleValue {
     BorderSpacing {
         horizontal: LengthExpressionNode,
         vertical: LengthExpressionNode,
+    },
+    /// Shadows of the glyphs and their decorations, in back-to-front paint order.
+    /// An empty list clears inherited shadows.
+    TextShadows {
+        layers: Vec<TextShadowLayer>,
     },
     /// Lowercase sRGB hex, `#rrggbb` or `#rrggbbaa`. `css` is the exact CSS
     /// computed-value serialization when a color was computed in a non-sRGB
@@ -3722,6 +3728,20 @@ pub struct Length {
     pub unit: LengthUnit,
 }
 
+/// One shadow of the text mask. Offsets are signed and the blur radius
+/// is twice the Gaussian standard deviation. Absent color means current ink.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TextShadowLayer {
+    pub x: Length,
+    pub y: Length,
+    pub blur: Length,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+pub const MAX_TEXT_SHADOWS: usize = 32;
+
 /// One node in a typed length calculation tree (CSS Values and Units 4 §10.10).
 /// Leaf dimensions keep their source unit so layout can resolve viewport,
 /// font-relative, container-query and percentage bases with element-specific
@@ -3899,6 +3919,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::MaxLines),
             ReaderFeature::StyleProperty(StyleProperty::BlockEllipsis),
             ReaderFeature::StyleProperty(StyleProperty::TextIndent),
+            ReaderFeature::StyleProperty(StyleProperty::TextShadow),
             ReaderFeature::StyleProperty(StyleProperty::LineBreakStrategy),
             ReaderFeature::StyleProperty(StyleProperty::FieldSizing),
             ReaderFeature::StyleProperty(StyleProperty::Zoom),

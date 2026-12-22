@@ -324,6 +324,7 @@ fn collect_style_value_attr_refs(
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
         | sm::StyleValue::LengthExpression { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }

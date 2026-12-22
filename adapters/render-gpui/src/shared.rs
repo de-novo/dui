@@ -1314,6 +1314,7 @@ struct Stroke<'a> {
 
 pub(super) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
+        "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(
             values.get(property),
             Some(crate::RValue::Length(crate::LengthValue::Px(_)))
@@ -2007,101 +2008,136 @@ fn paint_marker_symbol(
     }
 }
 
-fn paint_fragment(
-    node: &BoxNode,
-    fragment: &dui_layout::TextLineFragment,
-    context: &SharedPaintContext,
-    opacity: f32,
-    coverage: &GlyphCoverage,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    if fragment.text.is_empty() {
-        return;
-    }
-    let empty = BTreeMap::new();
-    let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
-    let opacity = context.opacities.get(owner_id).copied().unwrap_or(opacity);
-    let owner = context.styles.get(owner_id).unwrap_or(&empty);
-    if opacity <= 0. || matches!(keyword(owner, "visibility"), Some("hidden" | "collapse")) {
-        return;
-    }
-    let fallback = context.styles.get(&node.id).unwrap_or(&empty);
-    if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
-        return;
-    }
-    let color = if fragment.list_marker {
-        context
-            .marker_color_overrides
-            .get(owner_id)
-            .copied()
-            .or_else(|| color_value(owner, "color"))
-    } else {
-        color_value(owner, "color")
-    }
-    .or_else(|| color_value(fallback, "color"))
-    .unwrap_or(0x000000ff);
-    let ink = with_opacity(hsla(color), opacity);
-    if fragment.list_marker
-        && let Some(symbol) = &fragment.marker_symbol
-    {
-        paint_marker_symbol(node, symbol, ink, window);
-        return;
-    }
-    let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
-    let decoration_ink = color_value(owner, "textDecorationColor")
-        .map_or(ink, |color| with_opacity(hsla(color), opacity));
-    let has = |name| decoration.split_whitespace().any(|word| word == name);
-    let mut runs = styled_runs(window.text_system(), &fragment.text, &fragment.style);
-    for run in &mut runs {
-        run.color = ink;
-        if has("underline") {
-            run.underline = Some(UnderlineStyle {
-                thickness: px(1.0),
-                color: Some(decoration_ink),
-                wavy: false,
-            });
+impl SharedPainter<'_> {
+    fn paint_fragment(
+        &self,
+        node: &BoxNode,
+        fragment: &dui_layout::TextLineFragment,
+        opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let context = self.context;
+        if fragment.text.is_empty() {
+            return;
         }
-        if has("line-through") {
-            run.strikethrough = Some(StrikethroughStyle {
-                thickness: px(1.0),
-                color: Some(decoration_ink),
-            });
+        let empty = BTreeMap::new();
+        let owner_id = fragment.node_id.as_deref().unwrap_or(&node.id);
+        let opacity = context.opacities.get(owner_id).copied().unwrap_or(opacity);
+        let owner = context.styles.get(owner_id).unwrap_or(&empty);
+        if opacity <= 0. || matches!(keyword(owner, "visibility"), Some("hidden" | "collapse")) {
+            return;
         }
-    }
-    let size = fragment.style.font.size.max(0.0) as f32;
-    let mut line = window.text_system().shape_line(
-        SharedString::from(fragment.text.clone()),
-        px(size),
-        &runs,
-        None,
-    );
-    coverage.count_line(&line);
-    let spacing = fragment.style.font.letter_spacing;
-    let word_spacing = fragment.style.font.word_spacing;
-    if spacing != 0.0 || word_spacing != 0.0 {
-        *line = Arc::new(tracked_layout(&line, &fragment.text, spacing, word_spacing));
-    }
-    // The fragment baseline is exact shared-layout output. Painting with a line height of
-    // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
-    // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
-    // therefore honors the fragment baseline without any re-alignment.
-    let ascent = line.ascent;
-    let descent = line.descent;
-    let origin: Point<Pixels> = point(
-        px((node.x + fragment.x) as f32),
-        px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
-    );
-    if has("overline") {
-        window.paint_quad(fill(
-            Bounds {
-                origin,
-                size: gpui::size(line.width, px(1.)),
+        let fallback = context.styles.get(&node.id).unwrap_or(&empty);
+        if fragment.list_marker && context.unresolved_marker_colors.contains(owner_id) {
+            return;
+        }
+        let color = if fragment.list_marker {
+            context
+                .marker_color_overrides
+                .get(owner_id)
+                .copied()
+                .or_else(|| color_value(owner, "color"))
+        } else {
+            color_value(owner, "color")
+        }
+        .or_else(|| color_value(fallback, "color"))
+        .unwrap_or(0x000000ff);
+        let ink = with_opacity(hsla(color), opacity);
+        if fragment.list_marker
+            && let Some(symbol) = &fragment.marker_symbol
+        {
+            paint_marker_symbol(node, symbol, ink, window);
+            return;
+        }
+        let decoration = keyword(owner, "textDecorationLine").unwrap_or("none");
+        let decoration_ink = color_value(owner, "textDecorationColor")
+            .map_or(ink, |color| with_opacity(hsla(color), opacity));
+        let has = |name| decoration.split_whitespace().any(|word| word == name);
+        let mut runs = styled_runs(window.text_system(), &fragment.text, &fragment.style);
+        for run in &mut runs {
+            run.color = ink;
+            if has("underline") {
+                run.underline = Some(UnderlineStyle {
+                    thickness: px(1.0),
+                    color: Some(decoration_ink),
+                    wavy: false,
+                });
+            }
+            if has("line-through") {
+                run.strikethrough = Some(StrikethroughStyle {
+                    thickness: px(1.0),
+                    color: Some(decoration_ink),
+                });
+            }
+        }
+        let size = fragment.style.font.size.max(0.0) as f32;
+        let mut line = window.text_system().shape_line(
+            SharedString::from(fragment.text.clone()),
+            px(size),
+            &runs,
+            None,
+        );
+        self.coverage.count_line(&line);
+        let spacing = fragment.style.font.letter_spacing;
+        let word_spacing = fragment.style.font.word_spacing;
+        if spacing != 0.0 || word_spacing != 0.0 {
+            *line = Arc::new(tracked_layout(&line, &fragment.text, spacing, word_spacing));
+        }
+        // The fragment baseline is exact shared-layout output. Painting with a line height of
+        // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
+        // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
+        // therefore honors the fragment baseline without any re-alignment.
+        let ascent = line.ascent;
+        let descent = line.descent;
+        let origin: Point<Pixels> = point(
+            px((node.x + fragment.x) as f32),
+            px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
+        );
+        self.shadows(
+            owner,
+            color,
+            opacity,
+            crate::text_shadow::Decorations {
+                underline: has("underline"),
+                strike: has("line-through"),
+                overline: has("overline"),
+                thickness: 1.,
             },
-            decoration_ink,
-        ));
+        )
+        .paint(&line, origin, window, cx);
+        if has("overline") {
+            window.paint_quad(fill(
+                Bounds {
+                    origin,
+                    size: gpui::size(line.width, px(1.)),
+                },
+                decoration_ink,
+            ));
+        }
+        let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
     }
-    let _ = line.paint(origin, ascent + descent, TextAlign::Left, None, window, cx);
+
+    fn shadows<'v>(
+        &self,
+        values: &'v Values,
+        ink: u32,
+        opacity: f32,
+        decorations: crate::text_shadow::Decorations,
+    ) -> crate::text_shadow::Shadows<'v> {
+        let layers = if let Some(crate::RValue::TextShadows(layers)) = values.get("textShadow") {
+            layers.as_ref()
+        } else {
+            &[]
+        };
+        crate::text_shadow::Shadows {
+            layers,
+            scale: self.scale,
+            ink,
+            opacity,
+            decorations,
+        }
+    }
 }
 
 fn control_display_text(node: &Value) -> Option<String> {
@@ -2206,64 +2242,68 @@ fn paint_control_chrome(node: &BoxNode, model_node: &Value, opacity: f32, window
     }
 }
 
-fn paint_control_text(
-    node: &BoxNode,
-    text: String,
-    values: &BTreeMap<String, crate::RValue>,
-    opacity: f32,
-    coverage: &GlyphCoverage,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let text =
-        crate::apply_css_text_transform(&text, keyword(values, "textTransform").unwrap_or("none"));
-    let weight = number(values, "fontWeight").unwrap_or(400.0);
-    let italic = keyword(values, "fontStyle") == Some("italic");
-    let size = length_px_value(values, "fontSize").unwrap_or(13.0);
-    let ink = with_opacity(
-        hsla(color_value(values, "color").unwrap_or(0x000000ff)),
-        opacity,
-    );
-    let mut runs = fallback_text_runs(
-        window.text_system(),
-        &text,
-        "system-ui",
-        weight,
-        italic,
-        None,
-    );
-    for run in &mut runs {
-        run.color = ink;
+impl SharedPainter<'_> {
+    fn paint_control_text(
+        &self,
+        node: &BoxNode,
+        text: String,
+        values: &BTreeMap<String, crate::RValue>,
+        opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let text = crate::apply_css_text_transform(
+            &text,
+            keyword(values, "textTransform").unwrap_or("none"),
+        );
+        let weight = number(values, "fontWeight").unwrap_or(400.0);
+        let italic = keyword(values, "fontStyle") == Some("italic");
+        let size = length_px_value(values, "fontSize").unwrap_or(13.0);
+        let color = color_value(values, "color").unwrap_or(0x000000ff);
+        let ink = with_opacity(hsla(color), opacity);
+        let mut runs = fallback_text_runs(
+            window.text_system(),
+            &text,
+            "system-ui",
+            weight,
+            italic,
+            None,
+        );
+        for run in &mut runs {
+            run.color = ink;
+        }
+        let line = window
+            .text_system()
+            .shape_line(SharedString::from(text), px(size), &runs, None);
+        self.coverage.count_line(&line);
+        let rect = frame(node);
+        let line_height = line.ascent + line.descent;
+        let spare = f32::from(rect.size.height) - f32::from(line_height);
+        let inset = length_px_value(values, "paddingStart")
+            .or_else(|| length_px_value(values, "paddingLeft"))
+            .unwrap_or(0.0)
+            + length_px_value(values, "borderLeftWidth")
+                .or_else(|| length_px_value(values, "borderWidth"))
+                .unwrap_or(0.0);
+        let end_inset = length_px_value(values, "paddingEnd")
+            .or_else(|| length_px_value(values, "paddingRight"))
+            .unwrap_or(0.0)
+            + length_px_value(values, "borderRightWidth")
+                .or_else(|| length_px_value(values, "borderWidth"))
+                .unwrap_or(0.0);
+        let available = (f32::from(rect.size.width) - inset - end_inset).max(0.0);
+        let text_width = f32::from(line.width);
+        let x_offset = match keyword(values, "textAlign") {
+            Some("center") => (available - text_width).max(0.0) / 2.0,
+            Some("right") | Some("end") => (available - text_width).max(0.0),
+            _ => 0.0,
+        };
+        let y = rect.origin.y + px(spare.max(0.0) / 2.0);
+        let origin = point(rect.origin.x + px(inset + x_offset), y);
+        self.shadows(values, color, opacity, Default::default())
+            .paint(&line, origin, window, cx);
+        let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
     }
-    let line = window
-        .text_system()
-        .shape_line(SharedString::from(text), px(size), &runs, None);
-    coverage.count_line(&line);
-    let rect = frame(node);
-    let line_height = line.ascent + line.descent;
-    let spare = f32::from(rect.size.height) - f32::from(line_height);
-    let inset = length_px_value(values, "paddingStart")
-        .or_else(|| length_px_value(values, "paddingLeft"))
-        .unwrap_or(0.0)
-        + length_px_value(values, "borderLeftWidth")
-            .or_else(|| length_px_value(values, "borderWidth"))
-            .unwrap_or(0.0);
-    let end_inset = length_px_value(values, "paddingEnd")
-        .or_else(|| length_px_value(values, "paddingRight"))
-        .unwrap_or(0.0)
-        + length_px_value(values, "borderRightWidth")
-            .or_else(|| length_px_value(values, "borderWidth"))
-            .unwrap_or(0.0);
-    let available = (f32::from(rect.size.width) - inset - end_inset).max(0.0);
-    let text_width = f32::from(line.width);
-    let x_offset = match keyword(values, "textAlign") {
-        Some("center") => (available - text_width).max(0.0) / 2.0,
-        Some("right") | Some("end") => (available - text_width).max(0.0),
-        _ => 0.0,
-    };
-    let y = rect.origin.y + px(spare.max(0.0) / 2.0);
-    let origin = point(rect.origin.x + px(inset + x_offset), y);
-    let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
 }
 
 /// Project a completed tree into map space. Box positions are absolute but
@@ -2657,15 +2697,7 @@ impl<'a> SharedPainter<'a> {
                 {
                     continue;
                 }
-                paint_fragment(
-                    node,
-                    fragment,
-                    self.context,
-                    opacity,
-                    self.coverage,
-                    window,
-                    cx,
-                );
+                self.paint_fragment(node, fragment, opacity, window, cx);
             }
             // Current layouts emit the measured ellipsis in textLines too.
             // Anchor-only trees still need a glyph, at the supplied baseline.
@@ -2691,15 +2723,7 @@ impl<'a> SharedPainter<'a> {
                     baseline: anchor.baseline,
                     style: anchor.style.clone(),
                 };
-                paint_fragment(
-                    node,
-                    &fragment,
-                    self.context,
-                    opacity,
-                    self.coverage,
-                    window,
-                    cx,
-                );
+                self.paint_fragment(node, &fragment, opacity, window, cx);
             }
             let control_text_tag = matches!(tag, "input" | "textarea" | "select");
             if node.text_lines.is_empty()
@@ -2708,7 +2732,7 @@ impl<'a> SharedPainter<'a> {
                 && let Some(text) = control_display_text(entry)
                 && !text.is_empty()
             {
-                paint_control_text(node, text, values, opacity, self.coverage, window, cx);
+                self.paint_control_text(node, text, values, opacity, window, cx);
             }
             for &child in &children {
                 self.paint_box(child, opacity, window, cx);
@@ -3100,7 +3124,9 @@ mod tests {
                 image
                     .as_bytes(0)
                     .expect("pixels")
-                    .chunks_exact(4)
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
                     .any(|pixel| pixel[3] > 0)
             );
         }

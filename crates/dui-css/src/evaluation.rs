@@ -582,6 +582,69 @@ pub fn canonical_length(length: m::Length) -> String {
     number + unit
 }
 
+/// CSS Text Decoration 3 §4. Colors may precede or follow the contiguous
+/// length group. Keep the whole winner unresolved if any layer is uncertain.
+pub fn text_shadow(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    // A standalone model declaration cannot carry a CSS-wide cascade token.
+    // The full cascade preserves these keywords before this conversion.
+    if raw.eq_ignore_ascii_case("none") || raw.eq_ignore_ascii_case("initial") {
+        return Some(V::TextShadows { layers: Vec::new() });
+    }
+    if raw.eq_ignore_ascii_case("inherit") || raw.eq_ignore_ascii_case("unset") {
+        return Some(V::Keyword {
+            value: "inherit".into(),
+        });
+    }
+    let items = split_top_level(raw, ',')?;
+    if items.is_empty() || items.len() > m::MAX_TEXT_SHADOWS {
+        return None;
+    }
+    let vars = BTreeMap::new();
+    let mut layers = Vec::with_capacity(items.len());
+    // CSS lists the top layer first. The model stores painter order.
+    for item in items.into_iter().rev() {
+        let words = css_words(item);
+        let mut lengths = words.as_slice();
+        let color = if let Some(first) = shadow_color(lengths.first()?, &vars) {
+            lengths = &lengths[1..];
+            Some(first)
+        } else if let Some(last) = shadow_color(lengths.last()?, &vars) {
+            lengths = &lengths[..lengths.len() - 1];
+            Some(last)
+        } else {
+            None
+        };
+        let [x, y, rest @ ..] = lengths else {
+            return None;
+        };
+        let blur = match rest {
+            [] => m::Length {
+                value: 0.,
+                unit: m::LengthUnit::Px,
+            },
+            [token] => {
+                let mut radius = shadow_length(token, &vars)?;
+                if radius.value < 0. {
+                    if !crate::math::complete_math_function_value(token) {
+                        return None;
+                    }
+                    radius.value = 0.;
+                }
+                radius
+            }
+            _ => return None,
+        };
+        layers.push(m::TextShadowLayer {
+            x: shadow_length(x, &vars)?,
+            y: shadow_length(y, &vars)?,
+            blur,
+            color: color.filter(|c| c != "currentcolor"),
+        });
+    }
+    Some(V::TextShadows { layers })
+}
+
 /// Parse the complete CSS box-shadow list after resolving custom properties. Unknown grammar
 /// makes the whole property unresolved; dropping a layer or guessing a color would invent pixels.
 pub fn parse_box_shadow(raw: &str, vars: &BTreeMap<&str, Option<&str>>) -> Option<String> {

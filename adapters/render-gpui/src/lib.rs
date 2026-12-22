@@ -24,6 +24,23 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 mod shared;
+mod text_shadow;
+pub use text_shadow::ShadowFailureHandler;
+
+/// Register the rasterizer from the same platform that creates the window.
+pub fn run_application(start: impl FnOnce(&mut App) + 'static) {
+    #[cfg(not(target_family = "wasm"))]
+    let platform = gpui_platform::current_platform(false);
+    // As in single_threaded_web, disable the background web worker pool.
+    #[cfg(target_family = "wasm")]
+    let platform: Rc<dyn gpui::Platform> = Rc::new(gpui_platform_web::WebPlatform::new(false));
+    let fonts = platform.text_system();
+    gpui::Application::with_platform(platform).run(move |cx| {
+        text_shadow::install(cx, fonts);
+        start(cx);
+    });
+}
+
 pub mod viewer;
 pub use shared::{
     GlyphCoverage, SharedLayout, SharedPaintContext, flatten_boxes, flatten_layout_evidence,
@@ -144,6 +161,7 @@ enum RValue {
     Tracks(Value),
     Transforms(Value),
     FillLayers(Value),
+    TextShadows(Arc<[text_shadow::Layer]>),
     Position(Value),
 }
 
@@ -445,6 +463,43 @@ fn resolve_style_value(
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(value.clone())),
+        "textShadows" if property == "textShadow" => {
+            use serde::Deserialize;
+            let layers = value
+                .get("layers")
+                .filter(|v| {
+                    v.as_array().is_some_and(|layers| {
+                        layers.len() <= dui_core::source_model::MAX_TEXT_SHADOWS
+                    })
+                })
+                .and_then(|v| Vec::<dui_core::source_model::TextShadowLayer>::deserialize(v).ok())
+                .ok_or_else(|| unresolved(property.into(), "invalid text shadow list".into()))?;
+            let viewport = dui_layout::Size2 {
+                width: env.width.into(),
+                height: env.height.into(),
+            };
+            text_shadow::resolve(
+                &layers,
+                |length| {
+                    dui_layout::paint_length_px(
+                        length,
+                        viewport,
+                        env.root_font_size.into(),
+                        env.font_scale.into(),
+                        Some(font_size.into()),
+                    )
+                    .map(|px| px as f32)
+                },
+                parse_color,
+            )
+            .map(RValue::TextShadows)
+            .ok_or_else(|| {
+                unsupported(
+                    property,
+                    "text shadow requires finite lengths, a nonnegative blur and a known color",
+                )
+            })
+        }
         "position" => Ok(RValue::Position(value.clone())),
         // `list-style-image: url(...)` and other image values are real paint
         // requests. They are unrenderable, not an unrecognized value kind.
@@ -484,9 +539,11 @@ fn compute_style(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         })
         .unwrap_or(env.root_font_size);
+    let mut shadow = None;
     for declaration in node
         .get("style")
         .and_then(Value::as_array)
@@ -497,6 +554,11 @@ fn compute_style(
             continue;
         }
         let property = property_name(declaration);
+        // Resolve just the winning shadow after font size, regardless of source order.
+        if property == "textShadow" {
+            shadow = Some(declaration);
+            continue;
+        }
         let font_size = parent_font_size;
         match resolve_style_value(
             declaration.get("value").unwrap_or(&Value::Null),
@@ -513,6 +575,32 @@ fn compute_style(
                 values.insert(property, value);
             }
             Err(render_issue) => issues.push(render_issue),
+        }
+    }
+    if let Some(shadow) = shadow {
+        let font_size = values
+            .get("fontSize")
+            .and_then(px_length_value)
+            .unwrap_or(parent_font_size);
+        match resolve_style_value(
+            shadow.get("value").unwrap_or(&Value::Null),
+            "textShadow",
+            parent_values,
+            tokens,
+            env,
+            font_size,
+            env.width,
+            0,
+        ) {
+            Ok(value) => {
+                declared.insert("textShadow".into());
+                values.insert("textShadow".into(), value);
+            }
+            Err(render_issue) => {
+                // A failed local shadow still overrides an inherited one.
+                values.remove("textShadow");
+                issues.push(render_issue);
+            }
         }
     }
     for entry in node
@@ -550,6 +638,7 @@ const INHERITED_PROPERTIES: &[&str] = &[
     "fontWeight",
     "letterSpacing",
     "wordSpacing",
+    "textShadow",
     "lineHeight",
     "textAlign",
     "textTransform",
@@ -579,6 +668,7 @@ fn document_inherited_values(
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::TextShadows(_)
                 | RValue::FillLayers(_) => None,
             })
             .unwrap_or(env.root_font_size);
@@ -654,6 +744,7 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::TextShadows(_)
         | RValue::FillLayers(_) => None,
     }
 }
@@ -717,6 +808,7 @@ fn css_paint_noop(property: &str, value: &RValue) -> bool {
         // `normal` and `0` add no extra advance. Non-zero spacing is not drawn
         // per glyph, so it stays unrenderable.
         "letterSpacing" | "wordSpacing" => letter_spacing_noop(value),
+        "textShadow" => matches!(value, RValue::TextShadows(layers) if layers.is_empty()),
         "textTransform" => matches!(value, RValue::Keyword(keyword) if keyword == "none"),
         // Background paint fills the border box, which is the CSS initial clip.
         "backgroundClip" => matches!(value, RValue::Keyword(keyword) if keyword == "border-box"),
@@ -738,6 +830,7 @@ fn letter_spacing_noop(value: &RValue) -> bool {
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::TextShadows(_)
         | RValue::FillLayers(_) => false,
     }
 }
@@ -822,6 +915,7 @@ fn set_size(
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::TextShadows(_)
         | RValue::FillLayers(_) => as_length(value)
             .map(|length| {
                 if uses_content_box_conversion(property) {
@@ -1697,6 +1791,7 @@ fn dot_pattern_spec(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         }),
         values.get("tileWidth").and_then(px_length_value),
@@ -1836,6 +1931,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported("display", "expected a keyword")),
         }
     }
@@ -1860,6 +1956,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
@@ -1891,6 +1988,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
@@ -1917,6 +2015,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
@@ -1944,6 +2043,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(align) = align {
@@ -1973,6 +2073,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         };
         if let Some(justify) = justify {
@@ -2002,6 +2103,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => "unknown inline-alignment keyword",
         };
         issues.push(unsupported("justifyItems", reason));
@@ -2024,6 +2126,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => "unknown inline self-alignment keyword",
         };
         issues.push(unsupported("justifySelf", reason));
@@ -2054,6 +2157,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("wrap", "GPUI supports wrap and nowrap only"))
             }
@@ -2072,6 +2176,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => match as_length(value) {
                 Some(length) => element.style().flex_basis = Some(gpui_length(length)),
                 None => issues.push(unsupported("flexBasis", "expected a length or auto")),
@@ -2102,6 +2207,7 @@ fn apply_values(
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::TextShadows(_)
                 | RValue::FillLayers(_) => None,
             };
             if let Some(overflow) = overflow {
@@ -2134,6 +2240,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported("position", "expected a keyword")),
         }
     }
@@ -2175,6 +2282,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxSizing",
                 "expected content-box or border-box",
@@ -2242,6 +2350,7 @@ fn apply_values(
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::TextShadows(_)
                 | RValue::FillLayers(_) => match as_length(value) {
                     Some(length) => {
                         let definite = gpui_definite(length);
@@ -2342,6 +2451,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("fontStyle", "GPUI supports normal and italic"))
             }
@@ -2357,6 +2467,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("lineHeight", "expected a length or number"))
             }
@@ -2377,6 +2488,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported("textAlign", "expected a keyword")),
         }
     }
@@ -2398,6 +2510,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => {
                 issues.push(unsupported("textDecorationLine", "expected a keyword"))
             }
@@ -2419,6 +2532,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported(
                 "whiteSpace",
                 "GPUI supports normal and nowrap only",
@@ -2565,6 +2679,7 @@ fn apply_values(
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => issues.push(unsupported(
                 "boxShadow",
                 "expected canonical serialized shadow keyword",
@@ -2613,6 +2728,7 @@ fn apply_values(
                         | RValue::Tracks(_)
                         | RValue::Transforms(_)
                         | RValue::Position(_)
+                        | RValue::TextShadows(_)
                         | RValue::FillLayers(_) => None,
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
@@ -2657,6 +2773,7 @@ fn apply_values(
         "gridColumnMinimum",
         "letterSpacing",
         "wordSpacing",
+        "textShadow",
         "borderCollapse",
         "verticalAlign",
         "textTransform",
@@ -2691,6 +2808,7 @@ fn apply_values(
                 "gridColumnMinimum" => "automatic responsive grid tracks have no native GPUI API",
                 "letterSpacing" => "GPUI text styles have no letter-spacing field",
                 "wordSpacing" => "word spacing requires the shared text painter",
+                "textShadow" => "glyph shadows require the shared text painter",
                 "borderCollapse" | "verticalAlign" => "table/inline layout has no native GPUI API",
                 "textTransform" => "GPUI text styles have no text-transform field",
                 "backdropBlur" => "GPUI has no backdrop blur paint API",
@@ -2845,7 +2963,7 @@ fn inline_box_exactly_flat(computed: &ComputedStyle) -> Result<(), String> {
             "borderColor" | "borderTopColor" | "borderRightColor" | "borderBottomColor"
             | "borderLeftColor" | "borderStyle" | "borderTopStyle" | "borderRightStyle"
             | "borderBottomStyle" | "borderLeftStyle" => {}
-            "letterSpacing" | "wordSpacing" | "textTransform" | "backgroundClip"
+            "letterSpacing" | "wordSpacing" | "textShadow" | "textTransform" | "backgroundClip"
             | "captionSide" | "listStyleImage" => {
                 let noop = computed
                     .values
@@ -3044,6 +3162,7 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         })
         .and_then(|families| {
@@ -3073,6 +3192,7 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
                 | RValue::Tracks(_)
                 | RValue::Transforms(_)
                 | RValue::Position(_)
+                | RValue::TextShadows(_)
                 | RValue::FillLayers(_) => None,
             })
             .unwrap_or_default(),
@@ -3094,6 +3214,7 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
             | RValue::Tracks(_)
             | RValue::Transforms(_)
             | RValue::Position(_)
+            | RValue::TextShadows(_)
             | RValue::FillLayers(_) => None,
         })
         .unwrap_or_else(|| hsla(0x000000ff));
@@ -4181,6 +4302,7 @@ fn render_image_or_svg_node(
         | RValue::Tracks(_)
         | RValue::Transforms(_)
         | RValue::Position(_)
+        | RValue::TextShadows(_)
         | RValue::FillLayers(_) => None,
     });
     let serialized_svg = if tag == "svg" {
@@ -5617,6 +5739,71 @@ mod tests {
             AnnotatedElement::new(div().w(px(20.0)).h(px(10.0)).into_any_element(), issues);
         assert!(annotated.child.is_some());
     }
+    #[test]
+    fn text_shadows_freeze_declaring_em_before_inheritance_and_handle_clears() {
+        let env = RenderEnv::default();
+        let tokens = BTreeMap::new();
+        let shadow = json!({"property":"textShadow", "value":{"kind":"textShadows","layers":[{
+            "x":{"unit":"em","value":-0.25},"y":{"unit":"vh","value":1},
+            "blur":{"unit":"rem","value":0.5},"color":"#11223380"
+        }]}});
+        let parent = compute_style(
+            &json!({"style":[shadow,
+                {"property":"fontSize","value":{"kind":"length","unit":"px","value":20}}
+            ]}),
+            &BTreeMap::new(),
+            &tokens,
+            &env,
+        );
+        let child = compute_style(
+            &json!({"style":[
+                {"property":"fontSize","value":{"kind":"length","unit":"px","value":32}}
+            ]}),
+            &parent.values,
+            &tokens,
+            &env,
+        );
+        assert!(parent.issues.is_empty() && child.issues.is_empty());
+        for style in [&parent, &child] {
+            let Some(RValue::TextShadows(layers)) = style.values.get("textShadow") else {
+                panic!("missing inherited shadow");
+            };
+            assert_eq!(layers.len(), 1);
+            assert_eq!(layers[0].x, -5.);
+            assert!((layers[0].y - 8.44).abs() < 0.001);
+            assert_eq!(layers[0].blur, 8.);
+            assert_eq!(layers[0].color, Some(0x11223380));
+        }
+        let cleared = compute_style(
+            &json!({"style":[
+                {"property":"textShadow","value":{"kind":"textShadows","layers":[]}}
+            ]}),
+            &parent.values,
+            &tokens,
+            &env,
+        );
+        assert!(
+            matches!(cleared.values.get("textShadow"),Some(RValue::TextShadows(layers)) if layers.is_empty())
+        );
+        for (key, bad) in [
+            ("x", json!({"unit":"percent","value":10})),
+            ("y", json!({"unit":"ch","value":1})),
+            ("blur", json!({"unit":"px","value":-1})),
+            ("color", json!("unknown")),
+        ] {
+            let mut invalid = shadow.clone();
+            invalid["value"]["layers"][0][key] = bad;
+            let child = compute_style(&json!({"style":[invalid]}), &parent.values, &tokens, &env);
+            assert!(!child.values.contains_key("textShadow"));
+            assert!(
+                child
+                    .issues
+                    .iter()
+                    .any(|i| i.property == "textShadow" && i.unrenderable)
+            );
+        }
+    }
+
     #[test]
     fn expanded_root_font_size_drives_rem_lengths() {
         let model = json!({

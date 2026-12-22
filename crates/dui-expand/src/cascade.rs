@@ -7402,6 +7402,24 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
                 .collect::<Vec<_>>()
                 .join(", "),
         ),
+        sm::StyleValue::TextShadows { layers } => Some(if layers.is_empty() {
+            "none".into()
+        } else {
+            layers
+                .iter()
+                .rev()
+                .map(|layer| {
+                    format!(
+                        "{} {} {} {}",
+                        layer.color.as_deref().unwrap_or("currentcolor"),
+                        css_length_text(&layer.x),
+                        css_length_text(&layer.y),
+                        css_length_text(&layer.blur)
+                    )
+                })
+                .collect::<Vec<_>>()
+                .join(", ")
+        }),
         sm::StyleValue::DashPattern { dashes } => Some(
             dashes
                 .iter()
@@ -9505,6 +9523,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::WordSpacing => "word-spacing",
+        P::TextShadow => "text-shadow",
         P::TextDecorationLine => "text-decoration-line",
         P::TextDecorationColor => "text-decoration-color",
         P::TextDecorationStyle => "text-decoration-style",
@@ -9664,6 +9683,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "line-height" => P::LineHeight,
         "letter-spacing" => P::LetterSpacing,
         "word-spacing" => P::WordSpacing,
+        "text-shadow" => P::TextShadow,
         "text-decoration-line" => P::TextDecorationLine,
         "text-decoration-color" => P::TextDecorationColor,
         "text-decoration-style" => P::TextDecorationStyle,
@@ -10661,6 +10681,7 @@ fn fill_size_list_value(value: &sm::StyleValue) -> Option<Option<Vec<sm::FillSiz
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { .. } => None,
@@ -13106,6 +13127,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
                 sm::StyleValue::FontFeatures { .. } => "font feature map",
                 sm::StyleValue::FontVariationAxes { .. } => "font variation axis map",
+                sm::StyleValue::TextShadows { .. } => "text shadow list",
                 sm::StyleValue::BorderSpacing { .. } => "border spacing pair",
                 sm::StyleValue::Position { .. } => "position value",
                 sm::StyleValue::Unresolved { .. } => "unresolved value",
@@ -15395,7 +15417,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 36] = [
+const INHERITED_PROPERTIES: [sm::StyleProperty; 37] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::ScrollbarColor,
@@ -15404,6 +15426,7 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 36] = [
     sm::StyleProperty::FontWeight,
     sm::StyleProperty::LetterSpacing,
     sm::StyleProperty::WordSpacing,
+    sm::StyleProperty::TextShadow,
     sm::StyleProperty::LineHeight,
     sm::StyleProperty::TextAlign,
     sm::StyleProperty::TextTransform,
@@ -16362,6 +16385,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. }
@@ -16463,6 +16487,7 @@ fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::WordSpacing
+            | sm::StyleProperty::TextShadow
             | sm::StyleProperty::TabSize
             | sm::StyleProperty::TextIndent
             | sm::StyleProperty::TextUnderlineOffset
@@ -16872,6 +16897,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
     }
@@ -17014,6 +17040,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => (value.clone(), None),
@@ -17180,6 +17207,55 @@ fn compute_inherited_value(
                 }
                 _ => (value.clone(), None),
             }
+        }
+        sm::StyleValue::TextShadows { layers } => {
+            let mut computed = layers.clone();
+            for layer in &mut computed {
+                for length in [&mut layer.x, &mut layer.y, &mut layer.blur] {
+                    let result = resolve_inherited_length_px(
+                        length,
+                        property,
+                        reference_font_size,
+                        root_font_size,
+                        viewport,
+                    );
+                    let reason = match result {
+                        Ok(Some(px)) if (px as f32).is_finite() => {
+                            *length = sm::Length {
+                                value: px,
+                                unit: sm::LengthUnit::Px,
+                            };
+                            continue;
+                        }
+                        Ok(None)
+                            if matches!(
+                                length.unit,
+                                sm::LengthUnit::Cqw
+                                    | sm::LengthUnit::Cqh
+                                    | sm::LengthUnit::Cqi
+                                    | sm::LengthUnit::Cqb
+                                    | sm::LengthUnit::Cqmin
+                                    | sm::LengthUnit::Cqmax
+                            ) =>
+                        {
+                            "Cannot resolve inherited text-shadow without its query container"
+                                .into()
+                        }
+                        Ok(None) => continue,
+                        Ok(Some(_)) => "A text-shadow length is not finite".into(),
+                        Err(reason) => reason,
+                    };
+                    return (
+                        sm::StyleValue::Unresolved {
+                            text: from.text.clone(),
+                            reason,
+                            refinement: None,
+                        },
+                        None,
+                    );
+                }
+            }
+            (sm::StyleValue::TextShadows { layers: computed }, None)
         }
         sm::StyleValue::DashPattern { dashes } => {
             if depth > 8 {
@@ -17354,6 +17430,11 @@ fn value_compounds_on_inheritance(
         } => [min.unit, preferred.unit, max.unit]
             .into_iter()
             .any(compounds),
+        sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
+            [&layer.x, &layer.y, &layer.blur]
+                .into_iter()
+                .any(|length| compounds(length.unit))
+        }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
@@ -17450,6 +17531,7 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::FontWeight => "font-weight",
         P::LetterSpacing => "letter-spacing",
         P::WordSpacing => "word-spacing",
+        P::TextShadow => "text-shadow",
         P::LineHeight => "line-height",
         P::TextAlign => "text-align",
         P::TextTransform => "text-transform",
@@ -19147,8 +19229,10 @@ fn resolve_inherited_keywords_node(
                             );
                             (computed, None)
                         };
-                        if property == sm::StyleProperty::BorderSpacing
-                            && computed != value
+                        if matches!(
+                            property,
+                            sm::StyleProperty::BorderSpacing | sm::StyleProperty::TextShadow
+                        ) && computed != value
                             && !matches!(computed, sm::StyleValue::Unresolved { .. })
                             && let Some(declaration) = element.style.get_mut(index)
                         {

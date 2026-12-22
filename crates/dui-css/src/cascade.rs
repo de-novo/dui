@@ -2191,6 +2191,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FontFeatures { .. }
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
+            | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
             | m::StyleValue::Token { .. }
@@ -2789,6 +2790,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "stroke-dasharray"
             | "stroke-dashoffset"
             | "stroke-opacity"
+            | "text-shadow"
             | "border-spacing"
             | "object-fit"
             | "object-position"
@@ -5384,6 +5386,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::WordSpacing => "word-spacing",
+        P::TextShadow => "text-shadow",
         P::TextDecorationLine => "text-decoration-line",
         P::TextDecorationColor => "text-decoration-color",
         P::TextDecorationStyle => "text-decoration-style",
@@ -5509,6 +5512,52 @@ mod tests {
             ("inherit", "inherit"),
         ] {
             assert_eq!(typed_value("box-shadow", raw), keyword(expected), "{raw}");
+        }
+    }
+
+    #[test]
+    fn text_shadows_are_atomic_and_keep_the_first_css_layer_on_top() {
+        let m::StyleValue::TextShadows { layers } = typed_value(
+            "text-shadow",
+            "rgba(15, 23, 42, 0.08) -1px 2px 3px, 4px -1em currentColor, 0 0",
+        ) else {
+            panic!("typed list")
+        };
+        assert_eq!(layers.len(), 3);
+        assert_eq!(layers[0].color, None);
+        assert_eq!(layers[1].color, None);
+        assert_eq!(layers[1].x.value, 4.);
+        assert_eq!(layers[1].y.unit, m::LengthUnit::Em);
+        assert_eq!(layers[1].blur.value, 0.);
+        assert_eq!(layers[2].color.as_deref(), Some("#0f172a14"));
+        assert_eq!(layers[2].x.value, -1.);
+        assert_eq!(layers[2].blur.value, 3.);
+        assert_eq!(
+            typed_value("text-shadow", "NONE"),
+            m::StyleValue::TextShadows { layers: vec![] }
+        );
+        assert_eq!(typed_value("text-shadow", "inherit"), keyword("inherit"));
+        for raw in [
+            "red",
+            "1px",
+            "0 0 -1px",
+            "0 0 1px 2px",
+            "0 2%",
+            "2px red 0",
+            "inset 0 0",
+            "red 0 0 blue",
+            "0 1px, 2px",
+            "0 1px,",
+            "0 0 var(--color)",
+            &vec!["0 0"; m::MAX_TEXT_SHADOWS + 1].join(","),
+        ] {
+            assert!(
+                matches!(
+                    typed_value("text-shadow", raw),
+                    m::StyleValue::Unresolved { .. }
+                ),
+                "{raw}"
+            );
         }
     }
 

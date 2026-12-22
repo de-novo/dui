@@ -23,6 +23,7 @@ fn fill_length(raw: &str) -> Option<m::Length> {
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
         | V::Token { .. }

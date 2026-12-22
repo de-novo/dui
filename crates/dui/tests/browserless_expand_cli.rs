@@ -9400,14 +9400,23 @@ root.dataset.probe = [box.x,box.y,box.width,box.height,root.offsetWidth].join(',
     let host = find_element_by_class(&root, "host").expect("host");
     assert_eq!(host["props"]["data-probe"]["value"], "13,0,165,44,165");
     let unmodeled = host["unmodeledStyle"].as_array().expect("paint evidence");
-    for property in ["accent-color", "text-shadow"] {
-        assert!(
-            unmodeled.iter().any(|s| s["cssProperty"] == property
-                && s["affectsPaint"] == true
-                && s["affectsLayout"] == false),
-            "{unmodeled:?}"
-        );
-    }
+    assert!(unmodeled.iter().any(|s| s["cssProperty"] == "accent-color"
+        && s["affectsPaint"] == true
+        && s["affectsLayout"] == false));
+    assert!(!unmodeled.iter().any(|s| s["cssProperty"] == "text-shadow"));
+    let shadow = host["style"]
+        .as_array()
+        .expect("style")
+        .iter()
+        .find(|declaration| declaration["property"] == "textShadow")
+        .expect("typed shadow");
+    assert_eq!(
+        shadow["value"],
+        serde_json::json!({"kind":"textShadows", "layers":[{
+            "x":{"value":1,"unit":"px"},"y":{"value":1,"unit":"px"},
+            "blur":{"value":1,"unit":"px"},"color":"#ff0000"
+        }]})
+    );
 }
 
 #[test]
@@ -9484,8 +9493,14 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         (
             "main { outline-color:red; outline-offset:1px; word-spacing:4px }",
             "two words",
-            false,
+            true,
         ),
+        (
+            "main { word-spacing:4px; text-shadow:-3px 7px 9px blue, 2px 2px red }",
+            "two words",
+            true,
+        ),
+        ("main { word-spacing:25% }", "two words", false),
         ("main { hyphens:manual }", "no soft hyphen", true),
         (
             "main { text-rendering:optimizeLegibility; word-spacing:normal }",
@@ -9494,6 +9509,11 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
         ),
         (
             "main { word-spacing:normal } span { word-spacing:3px }",
+            "text run",
+            true,
+        ),
+        (
+            "main { word-spacing:normal } span { word-spacing:25% }",
             "text run",
             false,
         ),

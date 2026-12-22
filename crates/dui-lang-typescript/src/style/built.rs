@@ -2061,6 +2061,7 @@ impl<'a> Sheet<'a> {
             P::LineHeight,
             P::LetterSpacing,
             P::WordSpacing,
+            P::TextShadow,
             P::Color,
             P::Background,
             P::ColorScheme,
@@ -2425,6 +2426,9 @@ impl<'a> Sheet<'a> {
         let raw = raw.as_ref();
         if raw == "inherit" {
             return Some(V::Keyword { value: raw.into() });
+        }
+        if property == P::TextShadow {
+            return dui_css::evaluation::text_shadow(raw);
         }
         if property == P::BackgroundClip {
             if rule.name == "background-clip" {

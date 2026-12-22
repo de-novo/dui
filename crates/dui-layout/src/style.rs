@@ -154,6 +154,7 @@ pub fn inherited(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::FontWeight
             | sm::StyleProperty::LetterSpacing
             | sm::StyleProperty::WordSpacing
+            | sm::StyleProperty::TextShadow
             | sm::StyleProperty::LineHeight
             | sm::StyleProperty::WordBreak
             | sm::StyleProperty::OverflowWrap
@@ -226,6 +227,35 @@ pub(crate) fn length_px(
                 env.zoom
             },
     )
+}
+
+/// Resolve a paint length before projection, without a percentage base, font
+/// metrics or query container. An em needs the declaring element's font size.
+pub fn paint_length_px(
+    length: &sm::Length,
+    viewport: crate::Size2,
+    root_font_size: f64,
+    font_scale: f64,
+    font_size: Option<f64>,
+) -> Option<f64> {
+    if length.unit == sm::LengthUnit::Percent {
+        return None;
+    }
+    let env = LayoutEnvironment {
+        width: viewport.width,
+        height: viewport.height,
+        root_font_size,
+        font_scale,
+        zoom: 1.0,
+        dark: false,
+        font: FontUnitMetrics::default(),
+    };
+    let em = if length.unit == sm::LengthUnit::Em {
+        font_size?
+    } else {
+        0.
+    };
+    length_px(length, env, em, 0.).filter(|px| px.is_finite())
 }
 
 pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> Option<f64> {
@@ -491,6 +521,7 @@ pub fn value_length_px(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
     }
@@ -608,6 +639,7 @@ fn resolve_value(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
     }
@@ -743,6 +775,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::LineHeight => "lineHeight",
             sm::StyleProperty::LetterSpacing => "letterSpacing",
             sm::StyleProperty::WordSpacing => "wordSpacing",
+            sm::StyleProperty::TextShadow => "textShadow",
             sm::StyleProperty::TextAlign => "textAlign",
             sm::StyleProperty::TextDecorationLine => "textDecorationLine",
             sm::StyleProperty::TextDecorationColor => "textDecorationColor",
@@ -906,6 +939,7 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ShadowSpread
         | sm::StyleProperty::ShadowColor
         | sm::StyleProperty::BoxShadow
+        | sm::StyleProperty::TextShadow
         | sm::StyleProperty::BorderTopLeftRadius
         | sm::StyleProperty::BorderTopRightRadius
         | sm::StyleProperty::BorderBottomRightRadius

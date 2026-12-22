@@ -1232,6 +1232,32 @@ impl<'a> Check<'a> {
                     }
                 }
             }
+            StyleValue::TextShadows { layers } => {
+                if layers.len() > super::MAX_TEXT_SHADOWS {
+                    self.error(format!("{pointer}/layers"), "too many text shadows");
+                }
+                for (index, layer) in layers.iter().enumerate() {
+                    let at = format!("{pointer}/layers/{index}");
+                    for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
+                        if !length.value.is_finite() || length.unit == super::LengthUnit::Percent {
+                            self.error(
+                                format!("{at}/{key}"),
+                                "expected a finite non-percentage length",
+                            );
+                        }
+                    }
+                    if layer.blur.value < 0. {
+                        self.error(format!("{at}/blur"), "blur cannot be negative");
+                    }
+                    if layer
+                        .color
+                        .as_ref()
+                        .is_some_and(|color| !is_hex_color(color))
+                    {
+                        self.error(format!("{at}/color"), "must be #rrggbb or #rrggbbaa");
+                    }
+                }
+            }
             StyleValue::Color { value, css } => {
                 if !is_hex_color(value) {
                     self.error(format!("{pointer}/value"), "must be #rrggbb or #rrggbbaa");
@@ -3714,6 +3740,7 @@ impl<'a> Check<'a> {
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
             | StyleValue::LengthExpression { .. }
+            | StyleValue::TextShadows { .. }
             | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
@@ -3861,6 +3888,7 @@ impl<'a> Check<'a> {
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
             | StyleValue::LengthExpression { .. }
+            | StyleValue::TextShadows { .. }
             | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
@@ -3980,6 +4008,7 @@ impl<'a> Check<'a> {
             other @ (StyleValue::Length { .. }
             | StyleValue::Clamp { .. }
             | StyleValue::LengthExpression { .. }
+            | StyleValue::TextShadows { .. }
             | StyleValue::BorderSpacing { .. }
             | StyleValue::Color { .. }
             | StyleValue::Number { .. }
@@ -4259,6 +4288,7 @@ impl FeatureScan {
                 | P::MaxLines
                 | P::BlockEllipsis
                 | P::TextIndent
+                | P::TextShadow
                 | P::LineBreakStrategy
                 | P::FieldSizing
                 | P::Zoom
@@ -4520,6 +4550,13 @@ impl FeatureScan {
             } => {
                 self.length_expression(&format!("{pointer}/horizontal"), horizontal);
                 self.length_expression(&format!("{pointer}/vertical"), vertical);
+            }
+            StyleValue::TextShadows { layers } => {
+                for (index, layer) in layers.iter().enumerate() {
+                    for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
+                        self.length(&format!("{pointer}/layers/{index}/{key}"), length);
+                    }
+                }
             }
             StyleValue::Color { .. } | StyleValue::Number { .. } | StyleValue::Keyword { .. } => {}
             StyleValue::Tracks { tracks } => {
@@ -5074,6 +5111,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::TextShadows { .. }
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Number { .. }
@@ -5147,6 +5185,13 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        P::TextShadow => {
+            return match value {
+                StyleValue::TextShadows { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "inherit",
+                _ => false,
+            };
+        }
         P::BorderSpacing => {
             return match value {
                 StyleValue::BorderSpacing { .. } | StyleValue::Unresolved { .. } => true,
@@ -5214,6 +5259,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::TextShadows { .. }
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
@@ -5250,6 +5296,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::TextShadows { .. }
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
@@ -5276,6 +5323,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Length { .. }
                 | StyleValue::Clamp { .. }
                 | StyleValue::LengthExpression { .. }
+                | StyleValue::TextShadows { .. }
                 | StyleValue::BorderSpacing { .. }
                 | StyleValue::Color { .. }
                 | StyleValue::Tracks { .. }
@@ -5694,6 +5742,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::FontFeatures
         | P::FontVariationAxes
         | P::BorderSpacing
+        | P::TextShadow
         | P::ReplacedContentPosition
         | P::BackgroundClip
         | P::StrokeDashArray => {
@@ -5748,7 +5797,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 && (!matches!(property, P::ColumnWidth | P::TabSize | P::WordSpacing)
                     || !expression.contains_percentage())
         }
-        StyleValue::BorderSpacing { .. } => false,
+        StyleValue::BorderSpacing { .. } | StyleValue::TextShadows { .. } => false,
         StyleValue::Number { value } => {
             number
                 && (!matches!(property, P::Order | P::ZIndex) || value.fract() == 0.0)

@@ -732,6 +732,8 @@ Every node has `id` and `location`. A branch arm's `when` is `{"equals": <value>
 
 ## 6. Style
 
+The inherited `textShadow` property paints behind glyphs and text decorations without changing advances, line breaks or box geometry. Its `textShadows` value contains up to 32 `layers` in back-to-front order. An empty list clears the effect. Each layer has signed `x` and `y` lengths, a nonnegative `blur` length (twice the Gaussian standard deviation) and an optional `color` in `#rrggbb` or `#rrggbbaa`. Lengths cannot be percentages. Omitted color uses the text's current color at paint time. Expansion resolves font-relative offsets at the declaring element before inheritance. An unresolved layer keeps the whole declaration unresolved. See [platform conversions](platform-inventory.md#offline-conversion).
+
 The scalar `gap` represents a uniform row/column gap. Both CSS and inline TSX can express it as `1.5rem 1.5rem`. Following the CSS Box Alignment shorthand rule (<https://www.w3.org/TR/css-align-3/#gap-shorthand>), a two-value or unequal gap is represented exactly by independent `rowGap` and `columnGap` declarations instead of being forced into the scalar property.
 
 An element's `style` is a list of declarations. Each has a `property`, a `value`, an optional `when` condition and `from`, the source of the declaration: `syntax` (`class`, `inline`, `modifier`, `stylesheet`, `theme`, `userAgent`), its `text` (one class, one inline entry, one modifier) and its `location`. Declarations apply in order. Among those whose conditions hold, the later one wins.
@@ -751,6 +753,7 @@ An element's `style` is a list of declarations. Each has a `property`, a `value`
 | Typography | `fontFamily` | any keyword |
 | | `fontSize` | length |
 | | `letterSpacing` | length or `normal` |
+| | `textShadow` | `textShadows` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`, `italic` |
 | | `lineHeight` | length, number or `normal` |

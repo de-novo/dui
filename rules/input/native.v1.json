@@ -77,6 +77,30 @@
       "kind": "dimension"
     },
     {
+      "input": "Android/R.attr.shadowColor",
+      "property": "textShadow",
+      "kind": "androidShadow",
+      "part": "color"
+    },
+    {
+      "input": "Android/R.attr.shadowDx",
+      "property": "textShadow",
+      "kind": "androidShadow",
+      "part": "x"
+    },
+    {
+      "input": "Android/R.attr.shadowDy",
+      "property": "textShadow",
+      "kind": "androidShadow",
+      "part": "y"
+    },
+    {
+      "input": "Android/R.attr.shadowRadius",
+      "property": "textShadow",
+      "kind": "androidShadow",
+      "part": "blur"
+    },
+    {
       "input": "Android/R.attr.textColor",
       "property": "color",
       "kind": "rgba"
@@ -102,6 +126,16 @@
       "kind": "opacity"
     },
     {
+      "input": "Compose/androidx.compose.ui.text.SpanStyle.shadow",
+      "property": "textShadow",
+      "kind": "composeShadow"
+    },
+    {
+      "input": "Compose/androidx.compose.ui.text.TextStyle.shadow",
+      "property": "textShadow",
+      "kind": "composeShadow"
+    },
+    {
       "input": "Flutter/painting.TextStyle.color",
       "property": "color",
       "kind": "rgba"
@@ -115,6 +149,11 @@
       "input": "Flutter/painting.TextStyle.letterSpacing",
       "property": "letterSpacing",
       "kind": "signedDp"
+    },
+    {
+      "input": "Flutter/painting.TextStyle.shadows",
+      "property": "textShadow",
+      "kind": "flutterShadows"
     },
     {
       "input": "Flutter/painting.TextStyle.wordSpacing",
@@ -187,6 +226,11 @@
       "kind": "rgba"
     },
     {
+      "input": "GTK/Gtk.text-shadow",
+      "property": "textShadow",
+      "kind": "cssShadows"
+    },
+    {
       "input": "GTK/Widget.opacity",
       "property": "opacity",
       "kind": "opacity"
@@ -225,6 +269,24 @@
       "input": "ReactNative/TextStyle.lineHeight",
       "property": "lineHeight",
       "kind": "dp"
+    },
+    {
+      "input": "ReactNative/TextStyle.textShadowColor",
+      "property": "textShadow",
+      "kind": "reactNativeShadow",
+      "part": "color"
+    },
+    {
+      "input": "ReactNative/TextStyle.textShadowOffset",
+      "property": "textShadow",
+      "kind": "reactNativeShadow",
+      "part": "offset"
+    },
+    {
+      "input": "ReactNative/TextStyle.textShadowRadius",
+      "property": "textShadow",
+      "kind": "reactNativeShadow",
+      "part": "blur"
     },
     {
       "input": "ReactNative/ViewStyle.aspectRatio",
@@ -365,6 +427,23 @@
       "input": "iOS/SwiftUICore.View.opacity(_:)",
       "property": "opacity",
       "kind": "opacity"
+    },
+    {
+      "input": "iOS/UIKit.NSAttributedString.Key.shadow",
+      "property": "textShadow",
+      "kind": "attributedShadow"
+    },
+    {
+      "input": "iOS/UIKit.UILabel.shadowColor",
+      "property": "textShadow",
+      "kind": "labelShadow",
+      "part": "color"
+    },
+    {
+      "input": "iOS/UIKit.UILabel.shadowOffset",
+      "property": "textShadow",
+      "kind": "labelShadow",
+      "part": "offset"
     },
     {
       "input": "iOS/UIKit.UIView.alpha",

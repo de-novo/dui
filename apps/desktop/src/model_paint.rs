@@ -361,31 +361,25 @@ fn ellipse(rect: Bounds<Pixels>, stroke: Option<f32>) -> Option<gpui_kit::Path<P
 }
 
 fn paint_text_line(
-    text: &str,
+    line: &gpui_kit::ShapedLine,
     // Left edge and baseline of the fragment, in window coordinates.
     anchor: Point<Pixels>,
-    size_px: f32,
-    run: TextRun,
     overline: Option<Hsla>,
+    shadows: crate::text_shadow::Shadows<'_>,
     window: &mut Window,
     cx: &mut App,
 ) {
-    let line = window.text_system().shape_line(
-        SharedString::from(text.to_owned()),
-        px(size_px),
-        &[run],
-        None,
-    );
     // A line height of ascent + descent puts the glyph baseline at origin.y + ascent,
     // so the fragment baseline is honoured exactly.
     let ascent = line.ascent;
     let descent = line.descent;
     let origin = point(anchor.x, anchor.y - ascent);
+    shadows.paint(line, origin, window, cx);
     if let Some(ink) = overline {
         window.paint_quad(fill(
             Bounds {
                 origin,
-                size: size(line.width, px((size_px / 16.0).max(1.0))),
+                size: size(line.width, px(shadows.decorations.thickness)),
             },
             ink,
         ));
@@ -473,6 +467,7 @@ fn paint_ops(ops: &[PaintOp], frame: Frame, window: &mut Window, cx: &mut App) {
                 rgba,
                 decoration,
                 decoration_rgba,
+                text_shadows,
                 ..
             } => {
                 let size_px = frame.len(*font_size);
@@ -497,15 +492,31 @@ fn paint_ops(ops: &[PaintOp], frame: Frame, window: &mut Window, cx: &mut App) {
                         color: Some(line_ink),
                     }),
                 };
+                let line = window.text_system().shape_line(
+                    SharedString::from(text.to_owned()),
+                    px(size_px),
+                    &[run],
+                    None,
+                );
                 paint_text_line(
-                    text,
+                    &line,
                     point(
                         px(frame.origin.0 + x * frame.scale),
                         px(frame.origin.1 + baseline * frame.scale),
                     ),
-                    size_px,
-                    run,
                     decoration.overline.then_some(line_ink),
+                    crate::text_shadow::Shadows {
+                        layers: text_shadows,
+                        scale: frame.scale,
+                        ink: *rgba,
+                        opacity: 1.,
+                        decorations: crate::text_shadow::Decorations {
+                            underline: decoration.underline,
+                            strike: decoration.line_through,
+                            overline: decoration.overline,
+                            thickness: f32::from(thickness),
+                        },
+                    },
                     window,
                     cx,
                 );

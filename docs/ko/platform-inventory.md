@@ -27,3 +27,18 @@ node scripts/platforms/convert.mjs < facts.json
 Android 명령은 UTF-8 레이아웃 XML의 계층, 미대응 속성, 원문 범위를 보존한다. 등록된 필드의 리소스 참조는 미확정으로 남긴다. 두 번째 명령은 요소 하나의 입력 배열을 순서대로 받는다. 각 입력은 플랫폼, 소속이 명시된 경로, 값, 선택적 단위와 [스타일 출처](source-model.md)인 `from`을 제공한다. 길이는 확인된 모델 단위로, 색상은 RGBA 4바이트로 전달한다. 미확정 입력에는 원문과 이유가 남는다. 두 명령은 선언 조각을 스키마로 검증한다. 기본 매핑 경로에는 연결되지 않았으며 네이티브 레이아웃, 캐스케이드, 수정자 순서와 렌더링은 검증하지 않는다.
 
 CSS `word-spacing`과 Flutter `painting.TextStyle.wordSpacing`은 모델의 `wordSpacing`에 연결된다. 웹은 `normal`과 음수를 포함한 길이를 지원하며 백분율은 미확정으로 남긴다. Flutter 오프라인 변환에는 `dp` 단위를 명시해야 한다. GPUI는 공백 처리 후 줄 너비를 측정할 때와 글리프를 배치할 때 모두 단어 구분자에 간격을 적용한다.
+
+[글자 그림자 모델](source-model.md#6-스타일)은 `textShadow` 속성 하나를 쓴다. 아래 네이티브 입력은 오프라인 변환기에 전달하는 확정된 값이다. 색상은 RGBA 바이트 네 개로 나타낸다. 필수 필드가 누락되거나 지원 범위를 벗어나면 목록 전체를 미확정으로 남긴다.
+
+| 입력 | 값과 단위 | 순서와 변환 |
+| --- | --- | --- |
+| [CSS `text-shadow`](https://www.w3.org/TR/css-text-decor-3/#text-shadow-property) | `none` 또는 쉼표로 구분한 목록. 각 항목에는 이동 거리와 선택 사항인 흐림 반경 및 색상을 지정한다. | 첫 그림자가 맨 위에 오므로 그릴 때 순서를 뒤집는다. |
+| [`androidx.compose.ui.text.TextStyle.shadow`](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/TextStyle), [`androidx.compose.ui.text.SpanStyle.shadow`](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/SpanStyle) | `{offset: {x, y}, blurRadius, color}`, `px` | 한 층 |
+| [`painting.TextStyle.shadows`](https://api.flutter.dev/flutter/painting/TextStyle/shadows.html) | `[{offset: {dx, dy}, blurSigma, color}]`, `dp` | 그리는 순서를 유지한다. `2 × blurSigma`를 `blur`로 저장한다. |
+| [`Gtk.text-shadow`](https://docs.gtk.org/gtk4/css-properties.html) | `[{x, y, blur, color}]`, `px` | `color`는 선택 사항이다. 그릴 때 순서를 뒤집는다. |
+| [Android `TextView`](https://developer.android.com/reference/android/widget/TextView#attr_android:shadowRadius) | `R.attr.shadowColor`, `shadowDx`, `shadowDy`, `shadowRadius` | XML 실수는 그리기 좌표의 픽셀 단위다. [반경이 0](https://developer.android.com/reference/android/graphics/Paint#setShadowLayer(float,float,float,int))이면 그림자를 지운다. |
+| [React Native `TextStyle`](https://reactnative.dev/docs/text-style-props#textshadowoffset) | `textShadowColor`, `textShadowOffset: {width, height}`, `textShadowRadius` | 한 층. 이동 거리와 반경에 `dp`가 필요하다. |
+| [`UIKit.NSAttributedString.Key.shadow`](https://developer.apple.com/documentation/uikit/nsshadow) | `{shadowOffset: {width, height}, shadowBlurRadius, shadowColor}`, `dp` | 논리 좌표로 확정된 한 층을 전달한다. |
+| [`UIKit.UILabel`](https://developer.apple.com/documentation/uikit/uilabel/shadowcolor) | `shadowColor`, `shadowOffset: {width, height}` | 이동 거리는 논리 단위 `dp`를 쓰고 흐림은 없다. 색상이 명시적으로 `null`이면 그림자를 지운다. |
+
+같은 선언의 관련 필드를 동일한 `from`과 함께 한 번씩 전달한다. XML은 한 요소 안의 속성만 묶고 첫 번째 관련 속성부터 마지막 관련 속성까지 원문 범위를 기록한다. 필드가 중복되거나 빠진 묶음은 각 필드의 출처를 `unresolvedStyle`에 남긴다. 색상은 단위 없이 전달한다. 변환기는 UIKit에서 확정된 논리 포인트를 `dp`로 표시한다. 모델의 `pt`는 조판에 쓰는 길이다. GPUI는 흐림 효과를 근사하며 네이티브 툴킷과의 픽셀 일치는 검증하지 않았다.

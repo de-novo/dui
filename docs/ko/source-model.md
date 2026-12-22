@@ -625,6 +625,8 @@ TypeScript 어댑터는 쿼리 슬롯을 결정적인 데이터 샘플로 초기
 
 ## 6. 스타일
 
+상속되는 `textShadow`는 글리프와 텍스트 장식 뒤에 그림자를 그리며 글자 너비, 줄바꿈, 상자 위치와 크기를 바꾸지 않는다. `textShadows` 값의 `layers`는 뒤에서 앞으로 그리는 순서로 최대 32개를 저장한다. 빈 목록은 그림자를 지운다. 각 층은 음수를 허용하는 길이 `x`, `y`와 0 이상인 길이 `blur`(가우스 표준편차의 두 배)를 가진다. `color`는 `#rrggbb` 또는 `#rrggbbaa`로 적으며 생략하면 그릴 때의 글자색을 쓴다. 길이에 백분율을 쓸 수 없다. 확장 단계에서 글꼴에 상대적인 거리는 선언한 요소를 기준으로 계산한 뒤 상속한다. 한 층이라도 해석할 수 없으면 선언 전체를 미확정으로 남긴다. [플랫폼별 변환](platform-inventory.md)을 참고한다.
+
 브라우저 없이 HTML을 배치할 때 글자 폭을 모두 추정했다면 컴파일된 스타일에서 `font-optical-sizing: auto | none`, `text-spacing-trim: space-all`, `text-autospace: no-autospace`, `font-synthesis: style | weight | none` 또는 표준 `text-rendering` 키워드 하나가 우선하는 경우 해당 추정치의 불확실성이 늘지 않는다. 보관한 글꼴에서 글자 폭을 구한 경우 이 선언들은 미확정으로 둔다. 기본 단어 간격은 폭을 추가하지 않는다. `hyphens: none | manual`은 하위 트리 전체의 텍스트가 확인되고 소프트 하이픈(U+00AD)이 없어야 한다. 자식이 덮어쓴 값은 따로 검사한다. 자동 하이픈과 표시될 수 있는 목록 마커는 미확정으로 유지한다. 원래 선언은 보존하며 이 측정으로 브라우저 픽셀 일치를 판정하지 않는다.
 
 확장 단계에서 컴파일된 `text-wrap`과 `text-wrap-mode`의 줄바꿈 모드를 `white-space`와 함께 결정한 뒤 자식에게 상속한다. 기존 `whiteSpace` 값에 두 효과를 담는다. 예를 들어 `nowrap`은 공백 처리 방식을 유지하면서 `normal`을 `nowrap`으로, `pre-wrap`을 `pre`로 바꾼다. `text-wrap: balance`와 `text-wrap: pretty` 단축 선언이 이기면 모드가 `wrap`으로 재설정된다. 텍스트만 있는 말단 요소에서 줄바꿈이 금지된 경우를 제외하고 줄 나누기 방식은 미모델링 근거로 남긴다. 이 단축 선언이 이긴 일반 가로 블록에서 리터럴 텍스트 전체가 넘치지 않고 한 줄에 놓이면 DOM 측정 시 줄을 나눌 위치를 선택할 필요가 없다. 이 판정에는 레이아웃 엔진이 근사한 글자 폭을 사용한다. [CSS Text 4](https://drafts.csswg.org/css-text-4/#valdef-text-wrap-style-balance)에 따라 `balance`는 5줄까지 줄 수를 유지한다. 측정 브리지는 한 스타일의 직접 자식 ASCII 텍스트가 2–5줄에 온전히 들어가며, 측정한 각 줄의 높이가 명시된 값과 같고 합계가 콘텐츠 높이와 일치하며, 넘침이나 분할이 없을 때 블록 크기를 인정한다. 이 균형 검사는 개별 줄바꿈 위치나 중첩 구간의 크기와 위치를 확정하지 않는다. `white-space-collapse`가 경합하거나 `pre-line`과 `nowrap`처럼 하나의 키워드로 표현할 수 없는 조합이면 미모델링 근거를 남긴다.
@@ -677,6 +679,7 @@ v1 스키마는 `backgroundClip`과 최대 512자의 선택 문자열 `unmodeled
 | | `opacity` | number |
 | Typography | `fontFamily` | 아무 keyword |
 | | `fontSize`, `letterSpacing` | length |
+| | `textShadow` | `textShadows` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`, `italic` |
 | | `lineHeight` | length 또는 number |

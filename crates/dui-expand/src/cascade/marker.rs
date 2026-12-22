@@ -69,6 +69,7 @@ fn css_property_name(property: sm::StyleProperty) -> &'static str {
         P::LineHeight => "line-height",
         P::LetterSpacing => "letter-spacing",
         P::WordSpacing => "word-spacing",
+        P::TextShadow => "text-shadow",
         P::WhiteSpace => "white-space",
         P::TextTransform => "text-transform",
         P::ListStyleType => "list-style-type",

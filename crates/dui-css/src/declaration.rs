@@ -1656,6 +1656,12 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                 vec![P::StrokeDashArray],
                 Some(crate::paint::stroke_dasharray_value(raw)),
             ),
+            "text-shadow" => (
+                vec![P::TextShadow],
+                css_wide_keyword(raw)
+                    .map(|value| V::Keyword { value })
+                    .or_else(|| crate::evaluation::text_shadow(raw)),
+            ),
             "word-spacing" => (vec![P::WordSpacing], crate::value::word_spacing(raw)),
             "letter-spacing" => (vec![P::LetterSpacing], crate::value::letter_spacing(raw)),
             "line-height" => (vec![P::LineHeight], crate::value::line_height(raw)),

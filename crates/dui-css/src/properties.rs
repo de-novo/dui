@@ -141,6 +141,7 @@ pub const DIRECT: &[(&str, P)] = &[
     ("line-height", P::LineHeight),
     ("letter-spacing", P::LetterSpacing),
     ("word-spacing", P::WordSpacing),
+    ("text-shadow", P::TextShadow),
     ("width", P::Width),
     ("height", P::Height),
     ("min-width", P::MinWidth),

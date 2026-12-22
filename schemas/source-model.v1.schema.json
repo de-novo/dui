@@ -2391,6 +2391,7 @@
         "lineHeight",
         "letterSpacing",
         "wordSpacing",
+        "textShadow",
         "textAlign",
         "textDecorationLine",
         "borderCollapse",
@@ -3067,6 +3068,9 @@
         },
         {
           "$ref": "#/$defs/gridLineValue"
+        },
+        {
+          "$ref": "#/$defs/textShadowsValue"
         }
       ]
     },
@@ -3307,6 +3311,9 @@
         },
         {
           "$ref": "#/$defs/gridLineValue"
+        },
+        {
+          "$ref": "#/$defs/textShadowsValue"
         }
       ]
     },
@@ -7838,6 +7845,75 @@
         },
         "value": {
           "$ref": "#/$defs/expr"
+        }
+      }
+    },
+    "textShadowsValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "layers"
+      ],
+      "properties": {
+        "kind": {
+          "const": "textShadows"
+        },
+        "layers": {
+          "type": "array",
+          "maxItems": 32,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "x",
+              "y",
+              "blur"
+            ],
+            "properties": {
+              "x": {
+                "type": "object",
+                "$ref": "#/$defs/length",
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "const": "percent"
+                    }
+                  }
+                }
+              },
+              "y": {
+                "type": "object",
+                "$ref": "#/$defs/length",
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "const": "percent"
+                    }
+                  }
+                }
+              },
+              "blur": {
+                "type": "object",
+                "$ref": "#/$defs/length",
+                "properties": {
+                  "unit": {
+                    "not": {
+                      "const": "percent"
+                    }
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "color": {
+                "type": "string",
+                "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+              }
+            }
+          }
         }
       }
     }

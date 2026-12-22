@@ -14,9 +14,73 @@ function fact(input, value, unit) {
   const [platform, path] = input.split("/");
   return { platform, path, value, unit, from };
 }
+const color = [0, 1, 254, 255];
+const compose = { offset: { x: -2, y: 1 }, color, blurRadius: 5 };
+const flutter = { offset: { dx: -2, dy: 1 }, color, blurSigma: 2.5 };
+const gtk = { x: -2, y: 1, color, blur: 5 };
+const attributed = {
+  shadowOffset: { width: -2, height: 1 },
+  shadowColor: color,
+  shadowBlurRadius: 5,
+};
+const shadowFacts = {
+  composeShadow: [compose, "px"],
+  flutterShadows: [[flutter], "dp"],
+  cssShadows: [[gtk], "px"],
+  attributedShadow: [attributed, "dp"],
+};
+const shadowGroups = {
+  androidShadow: [
+    fact("Android/R.attr.shadowRadius", 5, "px"),
+    fact("Android/R.attr.shadowColor", color),
+    fact("Android/R.attr.shadowDx", -2, "px"),
+    fact("Android/R.attr.shadowDy", 1, "px"),
+  ],
+  reactNativeShadow: [
+    fact("ReactNative/TextStyle.textShadowOffset", { width: -2, height: 1 }, "dp"),
+    fact("ReactNative/TextStyle.textShadowColor", color),
+    fact("ReactNative/TextStyle.textShadowRadius", 5, "dp"),
+  ],
+  labelShadow: [
+    fact("iOS/UIKit.UILabel.shadowOffset", { width: -2, height: 1 }, "dp"),
+    fact("iOS/UIKit.UILabel.shadowColor", color),
+  ],
+};
+function layer(unit) {
+  return {
+    x: { value: -2, unit },
+    y: { value: 1, unit },
+    blur: { value: 5, unit },
+    color: "#0001feff",
+  };
+}
 test("every binding produces a schema-valid declaration for a model concept", () => {
   assert(matrix.inputConverters.entries.includes("rules/input/native.v1.json"));
   for (const { input, kind, property } of registry.entries) {
+    assert(matrix.modelProperties.some((row) => row.property === property));
+    if (Object.hasOwn(shadowGroups, kind)) {
+      const group = shadowGroups[kind];
+      const field = group.find((f) => f.platform + "/" + f.path === input);
+      assert(field, input);
+      assert.equal(property, "textShadow");
+      const expected = layer(group[0].unit);
+      if (kind === "labelShadow") expected.blur.value = 0;
+      assert.deepEqual(convertElement(group), {
+        style: [{ property, from, value: { kind: "textShadows", layers: [expected] } }],
+        unresolvedStyle: [],
+      });
+      assert.equal(convertElement([field]).unresolvedStyle.length, 1);
+      continue;
+    }
+    if (Object.hasOwn(shadowFacts, kind)) {
+      const [value, unit] = shadowFacts[kind];
+      assert.equal(property, "textShadow");
+      assert.deepEqual(convertElement([fact(input, value, unit)]), {
+        style: [{ property, from, value: { kind: "textShadows", layers: [layer(unit)] } }],
+        unresolvedStyle: [],
+      });
+      continue;
+    }
     const length = ["dimension", "signedDimension", "dp", "signedDp"].includes(kind);
     const { style, unresolvedStyle } = convertElement([
       fact(input, kind === "rgba" ? [0, 1, 254, 255] : 0.5, length ? "dp" : undefined),
@@ -37,7 +101,150 @@ test("every binding produces a schema-valid declaration for a model concept", ()
       ],
       input,
     );
-    assert(matrix.modelProperties.some((row) => row.property === property));
+  }
+});
+test("shadow inputs keep paint order, current ink, zero blur and explicit clears", () => {
+  const gtkInput = "GTK/Gtk.text-shadow";
+  const flutterInput = "Flutter/painting.TextStyle.shadows";
+  const { style, unresolvedStyle } = convertElement([
+    fact(gtkInput, [gtk, { x: 0, y: 0, blur: 0 }], "px"),
+    fact(flutterInput, [flutter, { ...flutter, color: [255, 0, 0, 32] }], "dp"),
+    fact(flutterInput, [], "dp"),
+    fact(gtkInput, [], "px"),
+  ]);
+  assert.deepEqual(unresolvedStyle, []);
+  const zero = { value: 0, unit: "px" };
+  assert.deepEqual(
+    style.map((d) => d.value.layers),
+    [
+      [{ x: zero, y: zero, blur: zero }, layer("px")],
+      [layer("dp"), { ...layer("dp"), color: "#ff000020" }],
+      [],
+      [],
+    ],
+  );
+});
+test("a malformed shadow layer keeps the entire fact unresolved", () => {
+  const flutterInput = "Flutter/painting.TextStyle.shadows";
+  const gtkInput = "GTK/Gtk.text-shadow";
+  const composeInput = "Compose/androidx.compose.ui.text.TextStyle.shadow";
+  const attributedInput = "iOS/UIKit.NSAttributedString.Key.shadow";
+  const facts = [
+    fact(attributedInput, attributed, "pt"),
+    fact(attributedInput, { ...attributed, shadowColor: null }, "dp"),
+    fact(attributedInput, { ...attributed, shadowOffset: { width: 0 } }, "dp"),
+    fact(attributedInput, { ...attributed, shadowBlurRadius: -1 }, "dp"),
+    fact(gtkInput, [gtk, { ...gtk, spread: 2 }], "px"),
+    fact(gtkInput, [gtk, { ...gtk, blur: -1 }], "px"),
+    fact(gtkInput, [gtk, { ...gtk, x: NaN }], "px"),
+    fact(gtkInput, [gtk, { ...gtk, color: null }], "px"),
+    fact(gtkInput, Array(33).fill(gtk), "px"),
+    fact(gtkInput, "1px 1px red", "px"),
+    fact(composeInput, null, "px"),
+    fact(composeInput, { ...compose, offset: { x: 1 } }, "px"),
+    fact(composeInput, { ...compose, blurRadius: Infinity }, "px"),
+    fact(composeInput, compose, "dp"),
+    fact(flutterInput, [flutter], "px"),
+    fact(flutterInput, [{ ...flutter, blurSigma: "2" }], "dp"),
+    fact(flutterInput, [{ ...flutter, blurSigma: Number.MAX_VALUE }], "dp"),
+    fact(flutterInput, [{ ...flutter, color: [1, 2, 3, 256] }], "dp"),
+    fact(flutterInput, [flutter, { ...flutter, offset: null }], "dp"),
+  ];
+  const { style, unresolvedStyle } = convertElement(facts);
+  assert.deepEqual(style, []);
+  assert.equal(unresolvedStyle.length, facts.length);
+  for (const { reason, ...origin } of unresolvedStyle) {
+    assert(reason);
+    assert.deepEqual(origin, from);
+  }
+  assert.equal(
+    convertElement([fact(gtkInput, Array(32).fill(gtk), "px")]).style[0].value.layers.length,
+    32,
+  );
+});
+test("text shadow groups preserve order and do not mix facts from different declarations", () => {
+  const other = { ...from, location: { ...from.location, line: 2, start: 20, end: 34 } };
+  const [offset, ink, blur] = shadowGroups.reactNativeShadow;
+  const transparent = { ...ink, value: [1, 2, 3, 0] };
+  const second = [transparent, { ...blur, value: 0 }, offset].map((f) => ({ ...f, from: other }));
+  const { style, unresolvedStyle } = convertElement([
+    blur,
+    ink,
+    offset,
+    fact("ReactNative/ViewStyle.opacity", 0.5),
+    ...second,
+  ]);
+  assert.deepEqual(unresolvedStyle, []);
+  assert.deepEqual(
+    style.map((s) => s.property),
+    ["textShadow", "opacity", "textShadow"],
+  );
+  assert.deepEqual(style[0].from, from);
+  assert.deepEqual(style[2].from, other);
+  assert.deepEqual(style[2].value.layers, [
+    { ...layer("dp"), blur: { value: 0, unit: "dp" }, color: "#01020300" },
+  ]);
+  for (const facts of [
+    [offset, ink, { ...blur, from: other }],
+    [offset, ink, ink, blur],
+    [offset, ink, { ...blur, value: -1 }],
+    [{ ...offset, value: { height: 1 } }, ink, blur],
+    [{ ...offset, value: { width: 1, height: 2, z: 0 } }, ink, blur],
+    [offset, { ...ink, unit: "dp" }, blur],
+    [offset, ink, { ...blur, unit: "px" }],
+    [offset, ink, ...shadowGroups.androidShadow.slice(0, 1)],
+  ]) {
+    const result = convertElement(facts);
+    assert.deepEqual(result.style, []);
+    assert.deepEqual(
+      result.unresolvedStyle.map(({ reason, ...source }) => {
+        assert.match(reason, /native text shadow/);
+        return source;
+      }),
+      facts.map((f) => f.from),
+    );
+  }
+});
+test("a nil UILabel shadow color clears the label shadow without inventing a default offset", () => {
+  const ink = fact("iOS/UIKit.UILabel.shadowColor", null);
+  assert.deepEqual(convertElement([ink]), {
+    style: [{ property: "textShadow", from, value: { kind: "textShadows", layers: [] } }],
+    unresolvedStyle: [],
+  });
+  assert.equal(convertElement([{ ...ink, value: undefined }]).unresolvedStyle.length, 1);
+});
+test("Android XML combines literal shadow attributes per element with byte-exact source", () => {
+  const attrs = `a:shadowDy="1"
+    a:shadowColor="#ff0001fe" a:alpha=".6" a:shadowDx="-2" a:shadowRadius="5"`;
+  const xml = `<FrameLayout xmlns:a="http://schemas.android.com/apk/res/android">
+  <TextView a:text="거리" ${attrs}/>
+  <TextView ${attrs.replace('Radius="5"', 'Radius="0"')}/>
+  <TextView a:shadowDx="-2"/><TextView a:shadowColor="#000" a:shadowDy="1" a:shadowRadius="5"/>
+</FrameLayout>`;
+  const [, full, clear, first, second] = androidLayout("layout.xml", Buffer.from(xml));
+  assert.deepEqual(full.unresolvedStyle, []);
+  assert.deepEqual(
+    full.style.map((s) => s.property),
+    ["opacity", "textShadow"],
+  );
+  const shadow = full.style[1];
+  assert.deepEqual(shadow.value, { kind: "textShadows", layers: [layer("px")] });
+  const { text, location } = shadow.from;
+  assert.equal(text, attrs);
+  assert.equal(location.line, 2);
+  assert.equal(location.column, xml.split("\n")[1].indexOf("a:shadowDy") + 1);
+  assert.equal(Buffer.from(xml).subarray(location.start, location.end).toString(), attrs);
+  assert.deepEqual(clear.style[1].value, { kind: "textShadows", layers: [] });
+  assert.deepEqual([first.style.length, second.style.length], [0, 0]);
+  assert.deepEqual([first.unresolvedStyle.length, second.unresolvedStyle.length], [1, 3]);
+  for (const broken of ["-1", "5dp", "5px", "@dimen/blur", "#abc"]) {
+    const [, bad] = androidLayout("layout.xml", xml.replace('Radius="5"', `Radius="${broken}"`));
+    assert.deepEqual(
+      bad.style.map((s) => s.property),
+      ["opacity"],
+    );
+    assert.equal(bad.unresolvedStyle.length, 4);
+    assert.equal(bad.unresolvedStyle[3].text, `a:shadowRadius="${broken}"`);
   }
 });
 test("Flutter word spacing accepts signed logical pixels and keeps unknown units unresolved", () => {

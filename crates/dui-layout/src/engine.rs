@@ -318,6 +318,7 @@ impl TextIndent {
             | sm::StyleValue::FontFeatures { .. }
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => None,
         }
@@ -355,6 +356,7 @@ impl TextIndent {
             | sm::StyleValue::FontFeatures { .. }
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => false,
         }
@@ -1497,6 +1499,11 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::ClipShape { clips } => clips
             .iter()
             .any(|clip| clip_has_unknown_font_metric(clip, font)),
+        sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
+            [&layer.x, &layer.y, &layer.blur]
+                .into_iter()
+                .any(|length| length_metric_unknown(length, font))
+        }),
         sm::StyleValue::DashPattern { dashes } => {
             dashes.iter().any(|dash| length_metric_unknown(dash, font))
         }
@@ -1711,6 +1718,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => {
             // Compound values are rejected as a whole; the exact unit is useful but not
@@ -1852,6 +1860,11 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
             }
             found
         }
+        sm::StyleValue::TextShadows { layers } => layers.iter().any(|layer| {
+            [&layer.x, &layer.y, &layer.blur]
+                .into_iter()
+                .any(length_has_container_query)
+        }),
         sm::StyleValue::Token { resolved, .. } => {
             resolved.as_deref().is_some_and(value_has_container_query)
         }
@@ -1904,6 +1917,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => false,
     }
@@ -2953,6 +2967,7 @@ fn grid_template_areas_style(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => None,
@@ -3007,6 +3022,7 @@ fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlace
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => None,
@@ -13086,6 +13102,7 @@ fn resolve_container_value(
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
     }
@@ -13583,6 +13600,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::Position { .. } => None,

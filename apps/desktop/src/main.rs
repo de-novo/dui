@@ -1,3 +1,8 @@
+// Share the GPUI text-mask painter across the desktop and WASM toolkit versions.
+extern crate gpui_kit as gpui;
+#[path = "../../../adapters/render-gpui/src/text_shadow.rs"]
+mod text_shadow;
+
 mod i18n;
 mod layout;
 mod model_card;
@@ -4357,13 +4362,15 @@ fn run_snapshot(opts: LaunchOptions, snapshot_out: PathBuf) -> Result<Value, Str
         return Err(format!("offscreen renderer unavailable: {err}"));
     }
 
+    let fonts = gpui_kit::platform::current_platform(true).text_system();
     let mut cx = HeadlessAppContext::with_platform(
-        gpui_kit::platform::current_platform(true).text_system(),
+        fonts.clone(),
         Arc::new(Assets),
         gpui_kit::platform::current_headless_renderer,
     );
     let dark = opts.dark;
     cx.update(|app| {
+        text_shadow::install(app, fonts);
         gpui_kit::init(app);
         Theme::change(
             if dark {
@@ -4591,26 +4598,31 @@ fn main() {
     let dark = opts.dark;
     let width = opts.viewport_width;
     let height = opts.viewport_height;
-    gpui_kit::application().with_assets(Assets).run(move |cx| {
-        gpui_kit::init(cx);
-        Theme::change(
-            if dark {
-                ThemeMode::Dark
-            } else {
-                ThemeMode::Light
-            },
-            None,
-            cx,
-        );
-        let bounds = Bounds::centered(None, size(px(width as f32), px(height as f32)), cx);
-        let _ = gpui_kit::open_window(
-            WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                ..TitleBar::window_options()
-            },
-            cx,
-            move |window, cx| cx.new(|cx| DuiDesktopView::new(opts, window, cx)),
-        );
-        cx.activate(true);
-    });
+    let platform = gpui_kit::platform::current_platform(false);
+    let fonts = platform.text_system();
+    gpui_kit::Application::with_platform(platform)
+        .with_assets(Assets)
+        .run(move |cx| {
+            text_shadow::install(cx, fonts);
+            gpui_kit::init(cx);
+            Theme::change(
+                if dark {
+                    ThemeMode::Dark
+                } else {
+                    ThemeMode::Light
+                },
+                None,
+                cx,
+            );
+            let bounds = Bounds::centered(None, size(px(width as f32), px(height as f32)), cx);
+            let _ = gpui_kit::open_window(
+                WindowOptions {
+                    window_bounds: Some(WindowBounds::Windowed(bounds)),
+                    ..TitleBar::window_options()
+                },
+                cx,
+                move |window, cx| cx.new(|cx| DuiDesktopView::new(opts, window, cx)),
+            );
+            cx.activate(true);
+        });
 }

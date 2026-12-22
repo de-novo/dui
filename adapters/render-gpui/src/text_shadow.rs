@@ -1,0 +1,462 @@
+//! Glyph shadows for both GPUI front ends. The line has already been shaped
+//! and positioned. Only its coverage is filtered, never the foreground ink.
+use dui_core::source_model as sm;
+use gpui::{
+    App, Bounds, Corners, DevicePixels, Global, Pixels, PlatformTextSystem, Point,
+    RenderGlyphParams, RenderImage, ShapedLine, Window, point, px, size,
+};
+use image::{GrayImage, RgbaImage};
+use std::{
+    cell::RefCell,
+    collections::{BTreeSet, HashMap},
+    sync::Arc,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layer {
+    pub x: f32,
+    pub y: f32,
+    pub blur: f32,
+    pub color: Option<u32>,
+}
+
+/// Conversion is all-or-nothing. Missing font or viewport bases must not turn
+/// an unknown list into a partial, differently ordered effect.
+pub fn resolve(
+    layers: &[sm::TextShadowLayer],
+    length: impl Fn(&sm::Length) -> Option<f32>,
+    color: impl Fn(&str) -> Option<u32>,
+) -> Option<Arc<[Layer]>> {
+    if layers.len() > sm::MAX_TEXT_SHADOWS {
+        return None;
+    }
+    let px = |l: &sm::Length| {
+        if l.unit == sm::LengthUnit::Percent {
+            return None;
+        }
+        length(l).filter(|n| n.is_finite())
+    };
+    layers
+        .iter()
+        .map(|layer| {
+            Some(Layer {
+                x: px(&layer.x)?,
+                y: px(&layer.y)?,
+                blur: px(&layer.blur).filter(|b| *b >= 0.)?,
+                color: match layer.color.as_deref() {
+                    Some(hex) => Some(color(hex)?),
+                    None => None,
+                },
+            })
+        })
+        .collect()
+}
+
+#[derive(Default, Clone, Copy)]
+pub struct Decorations {
+    pub underline: bool,
+    pub strike: bool,
+    pub overline: bool,
+    pub thickness: f32,
+}
+
+/// Use the platform instance that shaped this window's lines. Font ids are
+/// local to its text system, including fonts registered after app launch.
+pub fn install(cx: &mut App, fonts: Arc<dyn PlatformTextSystem>) {
+    cx.set_global(ShadowPainter {
+        fonts,
+        cache: RefCell::default(),
+        reported: RefCell::default(),
+    });
+}
+
+/// The capture harness can add raster failures to its structured paint report.
+pub struct ShadowFailureHandler(pub Box<dyn Fn(&'static str)>);
+impl Global for ShadowFailureHandler {}
+
+struct ShadowPainter {
+    fonts: Arc<dyn PlatformTextSystem>,
+    cache: RefCell<Cache>,
+    reported: RefCell<BTreeSet<&'static str>>,
+}
+impl Global for ShadowPainter {}
+
+// Bound both temporary allocations and retained images on the single-threaded viewer.
+const PIXELS: usize = 4 * 1024 * 1024;
+const MAX_DIMENSION: i32 = 4096;
+const MAX_GLYPHS: usize = 4096;
+
+#[derive(Default)]
+struct Cache {
+    retained_pixels: usize,
+    entries: HashMap<Key, Arc<[Sprite]>>,
+}
+
+#[derive(Hash, PartialEq, Eq)]
+struct Key {
+    glyphs: Vec<(RenderGlyphParams, i32, i32)>,
+    // Device-space rectangles including underline, strike and overline.
+    lines: Vec<(i32, i32, i32)>,
+    // Offsets are applied at paint time. Panning reuses the same cache entry.
+    paints: Vec<(u32, u32)>,
+}
+
+struct Sprite {
+    image: Arc<RenderImage>,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+fn area(width: i32, height: i32) -> Option<usize> {
+    ((1..=MAX_DIMENSION).contains(&width) && (1..=MAX_DIMENSION).contains(&height))
+        .then(|| width as usize * height as usize)
+        .filter(|&count| count <= PIXELS)
+}
+
+fn coordinate(value: f32) -> Option<i32> {
+    (value.abs() <= 1_000_000.).then(|| value.round() as i32)
+}
+
+impl Key {
+    fn new(line: &ShapedLine, scale: f32, decorations: Decorations) -> Option<Self> {
+        let mut glyphs = Vec::new();
+        if !(0.0..=4096.).contains(&(f32::from(line.font_size) * scale)) {
+            return None;
+        }
+        for run in &line.runs {
+            for glyph in &run.glyphs {
+                if glyphs.len() == MAX_GLYPHS {
+                    return None;
+                }
+                let params = RenderGlyphParams {
+                    font_id: run.font_id,
+                    glyph_id: glyph.id,
+                    font_size: line.font_size,
+                    subpixel_variant: point(0, 0),
+                    scale_factor: scale,
+                    is_emoji: glyph.is_emoji,
+                    subpixel_rendering: false,
+                    dilation: 0,
+                };
+                glyphs.push((
+                    params,
+                    coordinate(f32::from(glyph.position.x) * scale)?,
+                    coordinate(f32::from(line.ascent + glyph.position.y) * scale)?,
+                ));
+            }
+        }
+        let mut lines = Vec::new();
+        let width = coordinate(f32::from(line.width) * scale)?;
+        let thickness = coordinate(decorations.thickness * scale)?.max(1);
+        if decorations.overline {
+            lines.push((0, width, thickness));
+        }
+        if decorations.underline {
+            let y = gpui::underline_y_offset(line.ascent + line.descent, line.ascent, line.descent);
+            lines.push((coordinate(f32::from(y) * scale)?, width, thickness));
+        }
+        if decorations.strike {
+            lines.push((
+                coordinate(f32::from(line.ascent) * 0.75 * scale)?,
+                width,
+                thickness,
+            ));
+        }
+        Some(Self {
+            glyphs,
+            lines,
+            paints: vec![],
+        })
+    }
+
+    fn mask(&self, fonts: &dyn PlatformTextSystem) -> Option<(GrayImage, i32, i32)> {
+        let mut glyphs = Vec::new();
+        let mut bounds = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+        let mut budget = PIXELS;
+        let mut include = |x: i32, y: i32, w: i32, h: i32| {
+            budget = budget.checked_sub(area(w, h)?)?;
+            bounds.0 = bounds.0.min(x);
+            bounds.1 = bounds.1.min(y);
+            bounds.2 = bounds.2.max(x.checked_add(w)?);
+            bounds.3 = bounds.3.max(y.checked_add(h)?);
+            Some(())
+        };
+        for (params, x, y) in &self.glyphs {
+            let rect = fonts.glyph_raster_bounds(params).ok()?;
+            let (w, h) = (rect.size.width.0, rect.size.height.0);
+            if w == 0 || h == 0 {
+                continue;
+            }
+            let left = x.checked_add(rect.origin.x.0)?;
+            let top = y.checked_add(rect.origin.y.0)?;
+            include(left, top, w, h)?;
+            glyphs.push((params, rect, left, top));
+        }
+        for &(y, w, h) in &self.lines {
+            if w > 0 {
+                include(0, y, w, h)?;
+            }
+        }
+        let (left, top, right, bottom) = bounds;
+        if right <= left || bottom <= top {
+            // A line of spaces without decorations has no ink.
+            return Some((GrayImage::new(0, 0), 0, 0));
+        }
+        let (w, h) = (right.checked_sub(left)?, bottom.checked_sub(top)?);
+        area(w, h)?;
+        let mut mask = GrayImage::new(w as u32, h as u32);
+        for (params, rect, x, y) in glyphs {
+            let (dimensions, bytes) = fonts.rasterize_glyph(params, rect).ok()?;
+            blit(&mut mask, x - left, y - top, dimensions, &bytes)?;
+        }
+        for &(y, w, h) in &self.lines {
+            for row in y..y + h {
+                for col in 0..w {
+                    mask[((col - left) as u32, (row - top) as u32)].0[0] = 255;
+                }
+            }
+        }
+        Some((mask, left, top))
+    }
+}
+
+// Some platforms rasterize coverage as a single channel, others supply
+// four-channel color glyphs. In either case only alpha belongs in a shadow.
+fn blit(
+    mask: &mut GrayImage,
+    x: i32,
+    y: i32,
+    dimensions: gpui::Size<DevicePixels>,
+    bytes: &[u8],
+) -> Option<()> {
+    let (w, h) = (dimensions.width.0, dimensions.height.0);
+    let count = area(w, h)?;
+    let channels = if bytes.len() == count {
+        1
+    } else if bytes.len() == count * 4 {
+        4
+    } else {
+        return None;
+    };
+    for row in 0..h {
+        for col in 0..w {
+            let alpha = bytes[((row * w + col) as usize + 1) * channels - 1];
+            let Some(dst) = mask.get_pixel_mut_checked((x + col) as u32, (y + row) as u32) else {
+                if alpha == 0 {
+                    continue;
+                }
+                return None;
+            };
+            let previous = u32::from(dst.0[0]);
+            dst.0[0] = (previous + ((255 - previous) * u32::from(alpha) + 127) / 255) as u8;
+        }
+    }
+    Some(())
+}
+
+fn tint(mask: &GrayImage, padding: u32, sigma: f32, color: u32) -> RgbaImage {
+    let mut alpha = GrayImage::new(mask.width() + 2 * padding, mask.height() + 2 * padding);
+    image::imageops::replace(&mut alpha, mask, padding.into(), padding.into());
+    // At this scale even the first neighbouring sample rounds to zero in u8.
+    let blurred = if sigma < 0.2 {
+        alpha
+    } else if sigma < 2. {
+        image::imageops::blur(&alpha, sigma)
+    } else {
+        image::imageops::fast_blur(&alpha, sigma)
+    };
+    let [r, g, b, a] = color.to_be_bytes();
+    // GPUI's image atlas uses straight-alpha BGRA pixels.
+    RgbaImage::from_fn(blurred.width(), blurred.height(), |x, y| {
+        let coverage = u16::from(blurred[(x, y)].0[0]);
+        image::Rgba([b, g, r, ((coverage * u16::from(a) + 127) / 255) as u8])
+    })
+}
+
+impl ShadowPainter {
+    fn sprites(&self, key: Key, window: &mut Window) -> Option<Arc<[Sprite]>> {
+        if let Some(sprites) = self.cache.borrow().entries.get(&key) {
+            return Some(sprites.clone());
+        }
+        let (mask, x, y) = key.mask(self.fonts.as_ref())?;
+        if mask.is_empty() {
+            return Some(Arc::from([]));
+        }
+        let mut sprites = Vec::new();
+        let mut pixels = 0;
+        for &(color, bits) in &key.paints {
+            let sigma = f32::from_bits(bits);
+            let padding = coordinate((3. * sigma).ceil())?;
+            let width = mask.width() as i32 + 2 * padding;
+            let height = mask.height() as i32 + 2 * padding;
+            pixels += area(width, height)?;
+            if pixels > PIXELS {
+                return None;
+            }
+            let bitmap = tint(&mask, padding as u32, sigma, color);
+            let image = Arc::new(RenderImage::new(smallvec::smallvec![image::Frame::new(
+                bitmap
+            )]));
+            sprites.push(Sprite {
+                image,
+                x: x - padding,
+                y: y - padding,
+                width: width as u32,
+                height: height as u32,
+            });
+        }
+        let mut cache = self.cache.borrow_mut();
+        if cache.retained_pixels + pixels > PIXELS || cache.entries.len() >= 256 {
+            for group in cache.entries.drain().map(|(_, group)| group) {
+                for sprite in group.iter() {
+                    let _ = window.drop_image(sprite.image.clone());
+                }
+            }
+            cache.retained_pixels = 0;
+        }
+        cache.retained_pixels += pixels;
+        let sprites: Arc<[Sprite]> = sprites.into();
+        cache.entries.insert(key, sprites.clone());
+        Some(sprites)
+    }
+}
+
+pub struct Shadows<'a> {
+    pub layers: &'a [Layer],
+    pub scale: f32,
+    pub ink: u32,
+    pub opacity: f32,
+    pub decorations: Decorations,
+}
+
+impl Shadows<'_> {
+    pub fn paint(&self, line: &ShapedLine, origin: Point<Pixels>, window: &mut Window, cx: &App) {
+        if self.layers.is_empty() || self.opacity <= 0. {
+            return;
+        }
+        let Some(painter) = cx.try_global::<ShadowPainter>() else {
+            eprintln!("unrenderable textShadow: missing platform text system");
+            return;
+        };
+        if let Err(reason) = self.try_paint(line, origin, window, painter)
+            && painter.reported.borrow_mut().insert(reason)
+        {
+            eprintln!("unrenderable textShadow: {reason}");
+            if let Some(handler) = cx.try_global::<ShadowFailureHandler>() {
+                (handler.0)(reason);
+            }
+        }
+    }
+
+    fn try_paint(
+        &self,
+        line: &ShapedLine,
+        origin: Point<Pixels>,
+        window: &mut Window,
+        painter: &ShadowPainter,
+    ) -> Result<(), &'static str> {
+        let device = window.scale_factor();
+        let mut key = Key::new(line, device, self.decorations)
+            .ok_or("text shadow line exceeds raster limits")?;
+        let mut offsets = Vec::new();
+        for layer in self.layers {
+            let color = layer.color.unwrap_or(self.ink);
+            let alpha = (f32::from(color as u8) * self.opacity.clamp(0., 1.)).round() as u8;
+            if alpha == 0 {
+                continue;
+            }
+            let sigma = layer.blur * self.scale * device * 0.5;
+            let x = layer.x * self.scale;
+            let y = layer.y * self.scale;
+            if !x.is_finite() || !y.is_finite() || !sigma.is_finite() || sigma < 0. {
+                return Err("invalid projected text shadow");
+            }
+            key.paints
+                .push(((color & 0xffffff00) | u32::from(alpha), sigma.to_bits()));
+            offsets.push(point(px(x), px(y)));
+        }
+        if offsets.is_empty() {
+            return Ok(());
+        }
+        let sprites = painter
+            .sprites(key, window)
+            .ok_or("text shadow mask is unavailable or exceeds raster limits")?;
+        for (sprite, offset) in sprites.iter().zip(offsets) {
+            let bounds = Bounds {
+                origin: origin
+                    + offset
+                    + point(px(sprite.x as f32 / device), px(sprite.y as f32 / device)),
+                size: size(
+                    px(sprite.width as f32 / device),
+                    px(sprite.height as f32 / device),
+                ),
+            };
+            window
+                .paint_image(
+                    bounds,
+                    bounds,
+                    Corners::default(),
+                    sprite.image.clone(),
+                    0,
+                    false,
+                )
+                .map_err(|_| "text shadow atlas upload failed")?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mask_combines_gray_and_emoji_alpha_without_copying_ink() {
+        let mut mask = GrayImage::new(3, 1);
+        let two = size(DevicePixels(2), DevicePixels(1));
+        blit(&mut mask, 0, 0, two, &[255, 128]).expect("gray glyph");
+        blit(&mut mask, 1, 0, two, &[12, 34, 56, 128, 99, 88, 77, 64]).expect("emoji");
+        assert_eq!(mask.as_raw(), &[255, 192, 64]);
+        assert!(blit(&mut mask, 0, 0, two, &[2, 3, 4]).is_none());
+        assert!(blit(&mut mask, 2, 0, two, &[0, 255]).is_none());
+        assert!(blit(&mut mask, 2, 0, two, &[0, 0]).is_some());
+    }
+
+    #[test]
+    fn tint_keeps_straight_bgra_and_blur_spreads_only_coverage() {
+        let mask = GrayImage::from_raw(2, 1, vec![255, 128]).expect("mask");
+        for sigma in [0., f32::MIN_POSITIVE] {
+            let ink = tint(&mask, 0, sigma, 0x12345680);
+            assert_eq!(ink[(0, 0)].0, [0x56, 0x34, 0x12, 128]);
+            assert_eq!(ink[(1, 0)].0, [0x56, 0x34, 0x12, 64]);
+        }
+        for sigma in [1., 4.] {
+            let mask = GrayImage::from_pixel(6, 6, image::Luma([255]));
+            let blur = tint(&mask, 12, sigma, 0x112233ff);
+            assert_eq!(blur.dimensions(), (30, 30));
+            assert_eq!(blur[(0, 0)].0[3], 0);
+            let outside = blur[(11, 14)].0;
+            assert_eq!(&outside[..3], &[0x33, 0x22, 0x11]);
+            assert!(outside[3] > 0 && outside[3] < blur[(14, 14)].0[3]);
+        }
+    }
+
+    #[test]
+    fn shadow_limits_reject_oversized_buffers_and_nonfinite_projection() {
+        assert_eq!(area(2048, 2048), Some(PIXELS));
+        for (w, h) in [
+            (0, 1),
+            (1, -1),
+            (4097, 1),
+            (2049, 2048),
+            (i32::MAX, i32::MAX),
+        ] {
+            assert_eq!(area(w, h), None);
+        }
+        for n in [f32::NAN, f32::INFINITY, -1e10] {
+            assert_eq!(coordinate(n), None);
+        }
+    }
+}

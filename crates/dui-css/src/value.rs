@@ -932,6 +932,7 @@ fn border_spacing_component(raw: &str) -> Option<m::LengthExpressionNode> {
         | V::ScrollbarColor { .. }
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
+        | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::DashPattern { .. }
         | V::Position { .. }
@@ -1091,6 +1092,7 @@ fn needs_refinement(value: &V) -> bool {
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
         | V::Token { .. }
@@ -2859,6 +2861,7 @@ pub fn nonnegative_length(value: &V) -> bool {
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
         | V::Token { .. }

@@ -71,6 +71,18 @@ fn style_value(value: &RValue) -> String {
         RValue::Number(n) => n.to_string(),
         RValue::Color(n) => format!("#{n:08x}"),
         RValue::Keyword(s) => s.clone(),
+        RValue::TextShadows(layers) if layers.is_empty() => "none".into(),
+        RValue::TextShadows(layers) => layers
+            .iter()
+            .rev()
+            .map(|layer| {
+                let color = layer
+                    .color
+                    .map_or_else(|| "currentColor".to_owned(), |c| format!("#{c:08x}"));
+                format!("{}px {}px {}px {color}", layer.x, layer.y, layer.blur)
+            })
+            .collect::<Vec<_>>()
+            .join(", "),
         RValue::Tracks(v) | RValue::Transforms(v) | RValue::Position(v) | RValue::FillLayers(v) => {
             v.to_string()
         }

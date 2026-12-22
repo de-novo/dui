@@ -66,11 +66,19 @@ def parse(data, file):
                 column += parser.CurrentColumnNumber
             location = dict(file=file, line=line, column=column, start=attr.start(), end=cursor)
             origin = dict(syntax="inline", text=attr[0].decode(), location=location)
+            value = literal(raw)
+            if fields[key].get("part") in ("x", "y", "blur"):
+                # TextView.shadowDx/Dy/Radius use raw drawing coordinates.
+                # XML dimension suffixes are invalid for these float fields.
+                if "unit" in value or not isinstance(value.get("value"), float):
+                    value = {}
+                else:
+                    value["unit"] = "px"
             item["facts"].append(dict(platform="Android", path="R.attr." + key,
-                                      **literal(raw), **{"from": origin}))
+                                      **value, **{"from": origin}))
 
     registry = Path(__file__).resolve().parents[2] / "rules/input/native.v1.json"
-    fields = {r["input"].split(".")[-1] for r in json.loads(registry.read_text())["entries"]
+    fields = {r["input"].split(".")[-1]: r for r in json.loads(registry.read_text())["entries"]
               if r["input"].startswith("Android/R.attr.")}
     parser.StartDoctypeDeclHandler = reject
     parser.StartElementHandler = begin

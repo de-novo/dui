@@ -126,6 +126,7 @@ fn resolve_aliases(tokens: &mut BTreeMap<String, m::Token>) {
                     | V::FontFeatures { .. }
                     | V::FontVariationAxes { .. }
                     | V::DashPattern { .. }
+                    | V::TextShadows { .. }
                     | V::BorderSpacing { .. }
                     | V::Position { .. }
                     | V::Token { .. }
@@ -280,6 +281,16 @@ fn inline(f: &File, pair: Ast<'_>, value_text: Option<&str>) -> Option<(Vec<P>, 
                 refinement: None,
             });
         return Some((vec![P::LineHeight], value));
+    }
+    if css_name == "text-shadow" {
+        let value = value_text
+            .and_then(dui_css::evaluation::text_shadow)
+            .unwrap_or_else(|| V::Unresolved {
+                text: f.text(raw).into(),
+                reason: "Unsupported or unresolved text shadow".into(),
+                refinement: None,
+            });
+        return Some((vec![P::TextShadow], value));
     }
     // The model stores one canonical `boxShadow` list. `typed_value` is the same
     // grammar as built CSS: `[inset ]Xpx Ypx [blur [spread]] #hex`, layers joined

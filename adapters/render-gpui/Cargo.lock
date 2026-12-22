@@ -1043,6 +1043,7 @@ dependencies = [
  "dui-layout",
  "gpui",
  "gpui_platform",
+ "gpui_platform_web",
  "image",
  "resvg 0.45.1",
  "serde",

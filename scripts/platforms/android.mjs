@@ -15,7 +15,18 @@ export function androidLayout(file, input) {
       stdio: ["pipe", "pipe", "pipe"],
     }),
   );
-  return elements.map(({ facts, ...element }) => ({ ...element, ...convertElement(facts) }));
+  const bytes = Buffer.from(input);
+  // Attribute spans come from the XML parser, in byte order for this element.
+  const span = (sources) => {
+    const { syntax, location } = sources[0];
+    const end = sources.at(-1).location.end;
+    return {
+      syntax,
+      text: bytes.subarray(location.start, end).toString("utf8"),
+      location: { ...location, end },
+    };
+  };
+  return elements.map(({ facts, ...element }) => ({ ...element, ...convertElement(facts, span) }));
 }
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   console.log(JSON.stringify(androidLayout(process.argv[2], readFileSync(0))));

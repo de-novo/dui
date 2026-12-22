@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
-import { convertNativeStyle } from "../../adapters/native-map/style-facts.mjs";
+import { convertNativeStyles } from "../../adapters/native-map/style-facts.mjs";
 
 const schema = JSON.parse(
   readFileSync(new URL("../../schemas/source-model.v1.schema.json", import.meta.url), "utf8"),
@@ -16,7 +16,7 @@ const checks = {
   unresolvedStyle: validate("unresolvedStyle"),
 };
 
-export function convertElement(facts) {
+export function convertElement(facts, sourceForGroup) {
   if (!Array.isArray(facts)) throw new Error("Expected an array of native style facts");
   const output = { style: [], unresolvedStyle: [] };
   for (const fact of facts) {
@@ -31,7 +31,8 @@ export function convertElement(facts) {
       fact.from.location.end < fact.from.location.start
     )
       throw new Error("Invalid native source fact");
-    const result = convertNativeStyle(fact);
+  }
+  for (const result of convertNativeStyles(facts, sourceForGroup)) {
     for (const [key, item] of Object.entries(result)) {
       if (!checks[key](item)) throw new Error(ajv.errorsText(checks[key].errors));
       output[key].push(item);

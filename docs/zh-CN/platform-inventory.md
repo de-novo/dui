@@ -27,3 +27,18 @@ node scripts/platforms/convert.mjs < facts.json
 Android 命令读取 UTF-8 布局 XML，保留层级、未匹配属性及原文范围。已注册字段的资源引用保持未解析状态。第二个命令按顺序接收单个元素的事实数组。每项包含平台、限定路径、值、可选单位和名为 `from` 的[样式来源](source-model.md)。长度使用已确认的模型单位，颜色使用 RGBA 4 字节。未知输入保留来源和原因。两个命令都依据架构验证声明片段。它们不在默认映射路径中运行，也不验证原生布局、级联、修饰符顺序或渲染。
 
 模型将 CSS `word-spacing` 和 Flutter `painting.TextStyle.wordSpacing` 映射到 `wordSpacing`。Web 输入支持 `normal` 和带符号的长度，百分比保留为未解析值。Flutter 离线转换要求明确指定 `dp` 单位。GPUI 在处理空白后，测量行宽和定位字形时都对分词符应用间距。
+
+[文字阴影模型](source-model.md#6-样式) 统一使用 `textShadow` 属性。下表的原生平台输入是提供给离线转换器的已解析值。颜色使用 RGBA 字节元组。必填字段缺失或不受支持时，整个列表保留为未解析值。
+
+| 输入 | 值和单位 | 顺序和转换 |
+| --- | --- | --- |
+| [CSS `text-shadow`](https://www.w3.org/TR/css-text-decor-3/#text-shadow-property) | `none` 或逗号分隔的列表，每项包含偏移量，可选模糊半径和颜色 | 第一层在最上方，绘制时反转顺序。 |
+| [`androidx.compose.ui.text.TextStyle.shadow`](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/TextStyle), [`androidx.compose.ui.text.SpanStyle.shadow`](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/SpanStyle) | `{offset: {x, y}, blurRadius, color}`, `px` | 单层 |
+| [`painting.TextStyle.shadows`](https://api.flutter.dev/flutter/painting/TextStyle/shadows.html) | `[{offset: {dx, dy}, blurSigma, color}]`, `dp` | 按绘制顺序排列。将 `2 × blurSigma` 存为 `blur`。 |
+| [`Gtk.text-shadow`](https://docs.gtk.org/gtk4/css-properties.html) | `[{x, y, blur, color}]`, `px` | `color` 可选。绘制时反转顺序。 |
+| [Android `TextView`](https://developer.android.com/reference/android/widget/TextView#attr_android:shadowRadius) | `R.attr.shadowColor`、`shadowDx`、`shadowDy`、`shadowRadius` | XML 浮点数使用绘图像素。[半径为零](https://developer.android.com/reference/android/graphics/Paint#setShadowLayer(float,float,float,int)) 时清除阴影。 |
+| [React Native `TextStyle`](https://reactnative.dev/docs/text-style-props#textshadowoffset) | `textShadowColor`、`textShadowOffset: {width, height}`、`textShadowRadius` | 单层。偏移量和半径都需要 `dp`。 |
+| [`UIKit.NSAttributedString.Key.shadow`](https://developer.apple.com/documentation/uikit/nsshadow) | `{shadowOffset: {width, height}, shadowBlurRadius, shadowColor}`，`dp` | 使用逻辑坐标表示已解析的单层阴影。 |
+| [`UIKit.UILabel`](https://developer.apple.com/documentation/uikit/uilabel/shadowcolor) | `shadowColor`、`shadowOffset: {width, height}` | 偏移量采用逻辑单位 `dp`，无模糊。显式 `null` 颜色清除阴影。 |
+
+每条声明中的相关字段只提供一次，并使用相同的 `from`。XML 读取器仅合并同一元素内的属性，记录从第一个到最后一个相关属性的源码范围。重复或不完整的分组会在 `unresolvedStyle` 中保留各自的原始出处。颜色不带单位。转换器用 `dp` 表示已解析的 UIKit 逻辑点。模型中的 `pt` 表示排印长度。GPUI 近似绘制模糊效果，尚未确认与原生工具包逐像素一致。

@@ -345,6 +345,7 @@ pub enum PaintOp {
         rgba: u32,
         decoration: Decoration,
         decoration_rgba: u32,
+        text_shadows: Vec<crate::text_shadow::Layer>,
     },
     /// A list marker symbol (`disc`, `circle`, `square`) at its layout rectangle.
     Marker {
@@ -489,7 +490,7 @@ pub fn paint_component(
         Err(error) => return CardModel::Unrenderable(format!("layout failed: {error}")),
     };
 
-    let mut styles = StyleIndex::new(width);
+    let mut styles = StyleIndex::new(width, height);
     styles.walk(&component.root, CANVAS_TEXT_RGBA);
 
     let mut emitter = Emitter {
@@ -586,6 +587,8 @@ struct NodePaint {
     radii: [Option<RadiusLength>; 4],
     opacity: f32,
     shadows: Vec<Shadow>,
+    // None inherits. An empty list suppresses the ancestor's shadows.
+    text_shadows: Option<Arc<[crate::text_shadow::Layer]>>,
     outline: Option<OutlinePaint>,
     clip_x: bool,
     clip_y: bool,
@@ -610,6 +613,7 @@ impl NodePaint {
             radii: [None; 4],
             opacity: 1.0,
             shadows: Vec::new(),
+            text_shadows: None,
             outline: None,
             clip_x: false,
             clip_y: false,
@@ -634,6 +638,7 @@ enum RadiusLength {
 /// box's decoration colour) rather than inheriting.
 struct Inherited {
     color: u32,
+    text_shadows: Option<Arc<[crate::text_shadow::Layer]>>,
     decoration: Decoration,
     decoration_rgba: Option<u32>,
 }
@@ -642,6 +647,7 @@ impl Inherited {
     fn root(color: u32) -> Self {
         Self {
             color,
+            text_shadows: None,
             decoration: Decoration::default(),
             decoration_rgba: None,
         }
@@ -659,8 +665,12 @@ impl Inherited {
             line_through: paint.decoration.line_through || self.decoration.line_through,
             overline: paint.decoration.overline || self.decoration.overline,
         };
+        if paint.text_shadows.is_none() {
+            paint.text_shadows.clone_from(&self.text_shadows);
+        }
         Inherited {
             color: paint.color,
+            text_shadows: paint.text_shadows.clone(),
             decoration: paint.decoration,
             decoration_rgba: paint.decoration_rgba,
         }
@@ -669,15 +679,17 @@ impl Inherited {
 
 struct StyleIndex {
     viewport_width: f64,
+    viewport_height: f64,
     nodes: BTreeMap<String, NodePaint>,
     dynamic: BTreeMap<&'static str, usize>,
     paint_gaps: BTreeMap<String, usize>,
 }
 
 impl StyleIndex {
-    fn new(viewport_width: f64) -> Self {
+    fn new(viewport_width: f64, viewport_height: f64) -> Self {
         Self {
             viewport_width,
+            viewport_height,
             nodes: BTreeMap::new(),
             dynamic: BTreeMap::new(),
             paint_gaps: BTreeMap::new(),
@@ -725,6 +737,7 @@ impl StyleIndex {
             }
             sm::Node::Text(text) => {
                 let mut paint = NodePaint::plain(inherited.color);
+                paint.text_shadows.clone_from(&inherited.text_shadows);
                 paint.decoration = inherited.decoration;
                 paint.decoration_rgba = inherited.decoration_rgba;
                 self.nodes.insert(text.id.clone(), paint);
@@ -788,6 +801,7 @@ impl StyleIndex {
         inherited_color: u32,
     ) -> NodePaint {
         let mut winners: BTreeMap<sm::StyleProperty, sm::StyleValue> = BTreeMap::new();
+        let mut shadow_declared = false;
         for declaration in declarations {
             if !condition_holds(declaration.when.as_ref(), self.viewport_width) {
                 continue;
@@ -795,6 +809,7 @@ impl StyleIndex {
             if !is_paint_property(declaration.property) {
                 continue;
             }
+            shadow_declared |= declaration.property == sm::StyleProperty::TextShadow;
             match resolved_value(&declaration.value, 0) {
                 Some(value) => {
                     winners.insert(declaration.property, value);
@@ -819,6 +834,28 @@ impl StyleIndex {
             Some(sm::StyleValue::Keyword { value }) if value == "currentcolor" => {}
             Some(_) => self.gap("non-colour text colour not painted".to_owned()),
             None => {}
+        }
+        match winners.get(&sm::StyleProperty::TextShadow) {
+            Some(sm::StyleValue::TextShadows { layers }) => {
+                // Font-relative values are resolved on the declaring element by expansion.
+                let viewport = dui_layout::Size2 {
+                    width: self.viewport_width,
+                    height: self.viewport_height,
+                };
+                let px = |length: &sm::Length| {
+                    dui_layout::paint_length_px(length, viewport, ROOT_FONT_SIZE, 1., None)
+                        .map(|px| px as f32)
+                };
+                paint.text_shadows = Some(
+                    crate::text_shadow::resolve(layers, px, parse_hex).unwrap_or_else(|| {
+                        self.gap("unresolved text shadow lengths or color".to_owned());
+                        Arc::from([])
+                    }),
+                );
+            }
+            Some(sm::StyleValue::Keyword { value }) if value == "inherit" => {}
+            _ if shadow_declared => paint.text_shadows = Some(Arc::from([])),
+            _ => {}
         }
         for property in [sm::StyleProperty::Background, sm::StyleProperty::FillLayers] {
             if let Some(background) = winners.get(&property).cloned() {
@@ -1063,6 +1100,7 @@ fn is_paint_property(property: sm::StyleProperty) -> bool {
             | sm::StyleProperty::BorderBottomRightRadius
             | sm::StyleProperty::BorderBottomLeftRadius
             | sm::StyleProperty::Opacity
+            | sm::StyleProperty::TextShadow
             | sm::StyleProperty::BoxShadow
             | sm::StyleProperty::OutlineColor
             | sm::StyleProperty::OutlineStyle
@@ -1086,6 +1124,8 @@ fn property_label(property: sm::StyleProperty) -> &'static str {
         "background"
     } else if property == P::Opacity {
         "opacity"
+    } else if property == P::TextShadow {
+        "text shadow"
     } else if property == P::BoxShadow {
         "box-shadow"
     } else if matches!(
@@ -1889,6 +1929,15 @@ fn text_op(
         rgba: with_opacity(ink, opacity),
         decoration,
         decoration_rgba: with_opacity(decoration_rgba, opacity),
+        text_shadows: owner
+            .and_then(|p| p.text_shadows.as_deref())
+            .unwrap_or_default()
+            .iter()
+            .map(|layer| crate::text_shadow::Layer {
+                color: Some(with_opacity(layer.color.unwrap_or(ink), opacity)),
+                ..*layer
+            })
+            .collect(),
     }
 }
 
@@ -2948,6 +2997,56 @@ mod tests {
         assert_eq!((rect.x, rect.width), (base.x, base.width));
         assert!(rect.height > 1.0e6);
         assert_eq!(*radii, [0.0; 4]);
+    }
+
+    #[test]
+    fn inherited_shadows_use_descendant_ink_apply_opacity_once_and_clear() {
+        let shadow = json!({"kind":"textShadows","layers":[
+            {"x":{"unit":"dp","value":-1},"y":{"unit":"px","value":2},"blur":{"unit":"px","value":4}},
+            {"x":{"unit":"px","value":0},"y":{"unit":"px","value":0},"blur":{"unit":"px","value":0},"color":"#aabbcc80"}
+        ]});
+        let (paint, _) = paint_single(element(
+            "outer",
+            "div",
+            vec![
+                decl("textShadow", shadow),
+                decl("opacity", json!({"kind":"number","value":0.5})),
+            ],
+            vec![
+                element(
+                    "inner",
+                    "div",
+                    vec![decl("color", color("#112233"))],
+                    vec![text("line", "Ink")],
+                ),
+                element(
+                    "none",
+                    "div",
+                    vec![decl(
+                        "textShadow",
+                        json!({"kind":"textShadows","layers":[]}),
+                    )],
+                    vec![text("plain", "Plain")],
+                ),
+            ],
+        ));
+        let ops = paint.flat_ops();
+        let shadows = |label: &str| {
+            ops.iter()
+                .find_map(|op| match op {
+                    PaintOp::Text {
+                        text, text_shadows, ..
+                    } if text == label => Some(text_shadows),
+                    _ => None,
+                })
+                .expect("text operation")
+        };
+        let layers = shadows("Ink");
+        assert_eq!(layers.len(), 2);
+        assert_eq!((layers[0].x, layers[0].y, layers[0].blur), (-1., 2., 4.));
+        assert_eq!(layers[0].color, Some(0x11223380));
+        assert_eq!(layers[1].color, Some(0xaabbcc40));
+        assert!(shadows("Plain").is_empty());
     }
 
     #[test]

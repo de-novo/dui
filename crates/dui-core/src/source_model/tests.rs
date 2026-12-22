@@ -641,6 +641,43 @@ fn content_stretch_only_requires_a_new_reader_on_the_justify_axis() {
 }
 
 #[test]
+fn text_shadows_require_an_aware_reader_and_typed_non_percentage_layers() {
+    let mut doc = reference();
+    let style = &mut doc["components"][0]["root"]["style"][0];
+    let layer = json!({"x":{"value":-1,"unit":"px"}, "y":{"value":3,"unit":"em"},
+        "blur":{"value":0,"unit":"px"}, "color":"#10203040"});
+    style["property"] = json!("textShadow");
+    style["value"] = json!({"kind":"textShadows","layers":[layer]});
+    let text = doc.to_string();
+    let model = SourceModel::from_json(&text).expect("typed shadows");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::StyleProperty(StyleProperty::TextShadow))
+    );
+    let errors = SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base())
+        .expect_err("old reader");
+    assert!(errors.iter().any(|e| e.message.contains("TextShadow")));
+    for (path, value) in [
+        ("/value/layers/0/blur/value", json!(-1)),
+        ("/value/layers/0/x/unit", json!("percent")),
+        ("/value/layers/0/color", json!("red")),
+        (
+            "/value/layers",
+            json!(vec![layer.clone(); MAX_TEXT_SHADOWS + 1]),
+        ),
+        ("/property", json!("color")),
+        ("/value", json!({"kind":"keyword","value":"0 4px red"})),
+    ] {
+        let mut bad = doc.clone();
+        *bad["components"][0]["root"]["style"][0]
+            .pointer_mut(path)
+            .expect("pointer") = value;
+        assert!(!rust_errors(&bad).is_empty(), "{path}");
+    }
+}
+
+#[test]
 fn word_break_requires_an_aware_reader_and_its_own_keywords() {
     let mut doc = reference();
     let style = &mut doc["components"][0]["root"]["style"][0];

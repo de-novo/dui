@@ -4573,6 +4573,139 @@ fn word_spacing_resolves_built_css_variables_without_a_raw_style_gap() {
 }
 
 #[test]
+fn text_shadow_substitutes_custom_properties_and_preserves_current_ink() {
+    let target = custom_length_substitution_case(
+        "textShadow",
+        "text-shadow",
+        "var(--shadow)",
+        vec![("--shadow", "0 1px red, -2px 4px")],
+    );
+    let Some(sm::StyleValue::TextShadows { layers }) =
+        style_value(&target, sm::StyleProperty::TextShadow)
+    else {
+        panic!("shadow {:?}", target.style)
+    };
+    assert_eq!(layers.len(), 2);
+    assert_eq!(layers[0].x.value, -2.);
+    assert_eq!(layers[0].color, None);
+    assert_eq!(layers[1].color.as_deref(), Some("#ff0000"));
+    assert!(
+        !target
+            .unmodeled_style
+            .iter()
+            .any(|s| s.css_property == "text-shadow")
+    );
+}
+
+#[test]
+fn inherited_text_shadows_freeze_parent_lengths_and_explicit_none_clears_them() {
+    let inner = element("inner@0", "span", "inner", vec![], vec![]);
+    let clear = element("clear@0", "span", "clear", vec![], vec![]);
+    let outer = element("outer@0", "div", "outer", vec![inner, clear], vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r1-font", 1, "outer", "font-size", "20px"),
+            parsed_class_css_rule("r2-text", 2, "outer", "text-shadow", "-0.1em 3px .5em"),
+            parsed_class_css_rule("r3-font", 3, "inner", "font-size", "12px"),
+            parsed_class_css_rule("r4-reset", 4, "clear", "text-shadow", "none"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(outer) = &root.children[0] else {
+        panic!("outer")
+    };
+    let sm::Node::Element(inner) = &outer.children[0] else {
+        panic!("inner")
+    };
+    let sm::Node::Element(clear) = &outer.children[1] else {
+        panic!("clear")
+    };
+    for element in [outer, inner] {
+        let Some(sm::StyleValue::TextShadows { layers }) =
+            style_value(element, sm::StyleProperty::TextShadow)
+        else {
+            panic!("typed shadows {:?}", element.style)
+        };
+        assert_eq!(
+            layers[0].x,
+            sm::Length {
+                value: -2.,
+                unit: sm::LengthUnit::Px
+            }
+        );
+        assert_eq!(
+            layers[0].blur,
+            sm::Length {
+                value: 10.,
+                unit: sm::LengthUnit::Px
+            }
+        );
+    }
+    assert!(
+        matches!(style_value(clear, sm::StyleProperty::TextShadow),Some(sm::StyleValue::TextShadows{layers}) if layers.is_empty())
+    );
+}
+
+#[test]
+fn text_shadow_css_wide_keywords_respect_inheritance_and_reset() {
+    let inner = ["initial", "unset", "inherit"]
+        .map(|name| element(&format!("{name}@0"), "span", name, vec![], vec![]));
+    let outer = element("outer@0", "div", "outer", inner.into(), vec![]);
+    let root = element("root@0", "section", "shell", vec![outer], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule(
+                "r1-outer-shadow",
+                1,
+                "outer",
+                "text-shadow",
+                "1px 2px #123456",
+            ),
+            parsed_class_css_rule("r2-initial-shadow", 2, "initial", "text-shadow", "initial"),
+            parsed_class_css_rule("r3-unset-shadow", 3, "unset", "text-shadow", "unset"),
+            parsed_class_css_rule(
+                "r4-inherited-shadow",
+                4,
+                "inherit",
+                "text-shadow",
+                "inherit",
+            ),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.));
+    let sm::Node::Element(root) = &expanded.model.components[0].root else {
+        panic!("root")
+    };
+    let sm::Node::Element(outer) = &root.children[0] else {
+        panic!("outer")
+    };
+    for (i, child) in outer.children.iter().enumerate() {
+        let sm::Node::Element(child) = child else {
+            panic!("child")
+        };
+        let value = style_value(child, sm::StyleProperty::TextShadow);
+        if i == 0 {
+            assert!(
+                matches!(value,Some(sm::StyleValue::TextShadows{layers}) if layers.is_empty()),
+                "{value:?}"
+            );
+        } else {
+            assert_eq!(value, style_value(outer, sm::StyleProperty::TextShadow));
+        }
+    }
+}
+
+#[test]
 fn substituted_multi_component_border_spacing_becomes_typed() {
     let target = custom_length_substitution_case(
         "borderSpacing",

@@ -188,6 +188,7 @@ fn quote_content_raw_text(value: &sm::StyleValue) -> Option<&str> {
         sm::StyleValue::Length { .. }
         | sm::StyleValue::Clamp { .. }
         | sm::StyleValue::LengthExpression { .. }
+        | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::Number { .. }

@@ -48,7 +48,7 @@ struct ModelView {
 }
 
 fn open_map(input: Option<PathBuf>) {
-    gpui_platform::application().run(move |cx| {
+    dui_render_gpui::run_application(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![
             Menu::new("dui").items([MenuItem::action("Quit", Quit)]),
@@ -79,6 +79,24 @@ fn open_map(input: Option<PathBuf>) {
         })
         .detach();
     });
+}
+
+fn write_report(path: &std::path::Path, report: &dui_render_gpui::RenderReport) {
+    match serde_json::to_string_pretty(&report) {
+        Ok(json) => {
+            if let Err(error) = fs::write(path, format!("{json}\n")) {
+                eprintln!(
+                    "dui-render-gpui: failed to write {}: {error}",
+                    path.display()
+                );
+                process::exit(2);
+            }
+        }
+        Err(error) => {
+            eprintln!("dui-render-gpui: failed to encode render report: {error}");
+            process::exit(2);
+        }
+    }
 }
 
 fn main() {
@@ -117,22 +135,9 @@ fn main() {
         asset_dir: args.asset_dir.clone(),
     };
     let report = analyze_for_layout(&model, &env, args.layout_mode == "shared");
-    if let Some(path) = &args.report_out {
-        match serde_json::to_string_pretty(&report) {
-            Ok(json) => {
-                if let Err(error) = fs::write(path, format!("{json}\n")) {
-                    eprintln!(
-                        "dui-render-gpui: failed to write {}: {error}",
-                        path.display()
-                    );
-                    process::exit(2);
-                }
-            }
-            Err(error) => {
-                eprintln!("dui-render-gpui: failed to encode render report: {error}");
-                process::exit(2);
-            }
-        }
+    let report_out = args.report_out;
+    if let Some(path) = report_out.as_ref() {
+        write_report(path, &report);
     }
     let width = args.width;
     let height = args.height;
@@ -144,8 +149,7 @@ fn main() {
     let bounds_out = args.bounds_out.clone();
     let component = args.component.clone();
     let unresolved_count = report.unresolved.len();
-    let unrenderable_count = report.unrenderable.len();
-    gpui_platform::application().run(move |cx| {
+    dui_render_gpui::run_application(move |cx| {
         cx.on_action(quit);
         cx.set_menus(vec![
             Menu::new("dui render gpui").items([MenuItem::action("Quit", Quit)]),
@@ -153,6 +157,24 @@ fn main() {
         cx.activate(true);
         use std::cell::RefCell;
         use std::rc::Rc;
+        // The glyph rasterizer can only report atlas and size failures once
+        // the window has actually painted the shaped lines.
+        let report = Rc::new(RefCell::new(report));
+        let paint_report = report.clone();
+        cx.set_global(dui_render_gpui::ShadowFailureHandler(Box::new(
+            move |reason| {
+                let mut report = paint_report.borrow_mut();
+                report.unrenderable.push(dui_render_gpui::RenderIssue {
+                    property: "textShadow".into(),
+                    text: "textShadow".into(),
+                    reason: reason.into(),
+                    unrenderable: true,
+                });
+                if let Some(path) = report_out.as_ref() {
+                    write_report(path, &report);
+                }
+            },
+        )));
         struct Outcome {
             mode: &'static str,
             missing: usize,
@@ -238,6 +260,7 @@ fn main() {
         );
         cx.spawn(async move |_cx| match opening.await {
             Ok(_) => {
+                let unrenderable_count = report.borrow().unrenderable.len();
                 let outcome = outcome.borrow();
                 let layout_mode = outcome.mode;
                 let coverage_missing = outcome.missing;

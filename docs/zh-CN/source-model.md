@@ -625,6 +625,8 @@ TypeScript 适配器可以用确定性的示例数据初始化查询槽位。它
 
 ## 6. 样式
 
+可继承的 `textShadow` 在字形和文本装饰后面绘制阴影，不改变字形前进宽度、换行或盒子几何。`textShadows` 值的 `layers` 按从后到前的顺序存放，最多 32 层。空列表清除阴影。每层包含带符号的长度 `x` 和 `y`、非负长度 `blur`（高斯标准差的两倍）以及可选的 `#rrggbb` 或 `#rrggbbaa` 格式的 `color`。长度不接受百分比。省略颜色时使用绘制时的当前文字颜色。展开阶段在声明元素上解析相对字体的偏移量，然后再继承。任一层无法解析时，整条声明保持未解析。参见[平台转换](platform-inventory.md)。
+
 当无浏览器 HTML 布局只使用估算的字形前进宽度时，编译后唯一胜出的 `font-optical-sizing: auto | none`、`text-spacing-trim: space-all`、`text-autospace: no-autospace`、`font-synthesis: style | weight | none` 或标准 `text-rendering` 关键字不会给估算增加不确定性。使用归档字形前进宽度时，这些声明仍未得到验证。正常词间距不增加额外宽度。对于 `hyphens: none | manual`，还必须确认整个子树的文本已知且不含软连字符 (U+00AD)。后代元素的覆盖声明单独检查。自动断字和可能出现的列表标记仍未得到验证。原始声明会保留。这些测量不能验证浏览器像素。
 
 展开阶段在子元素继承之前，将编译后的 `text-wrap`、`text-wrap-mode` 与 `white-space` 一起参与层叠，确定换行模式。现有的 `whiteSpace` 值同时表达两种效果。例如，`nowrap` 将 `normal` 变为 `nowrap`，将 `pre-wrap` 变为 `pre`，同时保留空白字符的处理方式。当 `text-wrap: balance` 或 `text-wrap: pretty` 简写声明胜出时，换行模式重置为 `wrap`。除非纯文本叶元素禁止换行，否则保留未建模的断行样式证据。在该简写声明胜出的普通水平块中，若完整的字面文本位于一行且没有溢出，DOM 测量无需选择断行位置。此判断采用布局引擎估算的字符宽度。根据 [CSS Text 4](https://drafts.csswg.org/css-text-4/#valdef-text-wrap-style-balance)，`balance` 在不超过 5 行时保持行数。对于单一样式、直接作为子节点的 ASCII 文本，若 2–5 行完整显示，实测各行高度相同且符合显式行高，总和等于内容高度，并且没有溢出或分栏，测量桥也可确定块尺寸。该平衡检查无法确定具体断行位置或嵌套文本的几何信息。遇到参与竞争的 `white-space-collapse` 或无法用一个关键字表达的组合（如 `pre-line` 与 `nowrap`）时，保留未建模的证据。
@@ -677,6 +679,7 @@ v1 架构接受 `backgroundClip` 和最多 512 个字符的可选字符串 `unmo
 | | `opacity` | number |
 | Typography | `fontFamily` | 任意 keyword |
 | | `fontSize`、`letterSpacing` | length |
+| | `textShadow` | `textShadows` |
 | | `fontWeight` | number |
 | | `fontStyle` | `normal`、`italic` |
 | | `lineHeight` | length 或 number |

@@ -1,10 +1,63 @@
-//! Inline `style={{ boxShadow }}` and built `box-shadow` share one canonical list.
+//! Inline and built styles share the same box and text shadow grammars.
 use dui_core::source_model::{self as m, Node, StyleProperty as P, StyleValue as V};
 use dui_lang_typescript::{extract, extract_with_css};
 use std::{fs, path::Path};
 
 const LOCAL_GRAMMAR: &str =
     "box-shadow layer needs pixel lengths and an explicit color to resolve locally";
+
+#[test]
+fn text_shadow_uses_typed_layers_and_never_interprets_expression_identifiers_as_css() {
+    let dir = tempfile::tempdir().expect("fixture");
+    fs::create_dir_all(dir.path().join("dist")).expect("dist");
+    fs::write(
+        dir.path().join("App.tsx"),
+        r#"export default function App() {
+          return <main>
+            <span style={{ textShadow: "0 1px red, -2px 1em 3px currentColor" }} />
+            <p className="shadow"/>
+            <article style={{ textShadow: none }}/>
+            <div style={{ textShadow: "0 1px red, 2px 2px -2px blue" }}/>
+            <aside style={{ textShadow: "initial" }}/>
+            <header style={{ textShadow: "unset" }}/>
+            <footer style={{ textShadow: "revert-layer" }}/>
+          </main>
+        }"#,
+    )
+    .expect("tsx");
+    fs::write(
+        dir.path().join("dist/bundle.css"),
+        ".shadow{text-shadow:0 1px red,-2px 1em 3px currentColor}",
+    )
+    .expect("css");
+    let model = extract_with_css(
+        dir.path(),
+        Path::new("App.tsx"),
+        Some(Path::new("dist/bundle.css")),
+    )
+    .expect("extract");
+    m::validate(&model).expect("valid model");
+    let Node::Element(root) = &model.components[0].root else {
+        panic!("root {:?}", model.components[0].root)
+    };
+    let shadow = |tag| {
+        &child(root, tag)
+            .style
+            .iter()
+            .find(|decl| decl.property == P::TextShadow)
+            .expect("mapped text shadow")
+            .value
+    };
+    assert_eq!(shadow("span"), shadow("p"));
+    assert!(
+        matches!(shadow("span"), V::TextShadows { layers } if layers.len()==2 && layers[0].color.is_none())
+    );
+    for tag in ["article", "div", "footer"] {
+        assert!(matches!(shadow(tag), V::Unresolved { .. }), "{tag}");
+    }
+    assert!(matches!(shadow("aside"),V::TextShadows { layers } if layers.is_empty()));
+    assert!(matches!(shadow("header"),V::Keyword { value } if value=="inherit"));
+}
 
 #[test]
 fn inline_box_shadow_uses_the_canonical_hex_list() {

@@ -20,10 +20,10 @@ Every status in this page is regenerated from code or versioned rule data. `cons
 
 ## Summary
 
-- Model properties: 164
+- Model properties: 165
 - Measured Chrome CSS properties: 716
-- Measured Chrome CSS properties with no model mapping: 460
-- Model properties with zero supported renderer cells anywhere: 3
+- Measured Chrome CSS properties with no model mapping: 459
+- Model properties with zero supported renderer cells anywhere: 4
 - Native input converter registry entries: 1
 
 | Renderer | Supported / total style cells in Table 1 |
@@ -41,7 +41,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 - Consumed by dui-layout: 107
 - Paint only: 4
 - Unsupported gpui style cells and no geometry consumption: 53
-- Recorded by neither source: 0
+- Recorded by neither source: 1
 
 ## Table 1: model style properties
 
@@ -96,6 +96,7 @@ GPUI viewer rows use the Table 1 derivation. `layout` rows are properties `dui-l
 | `lineHeight` | `all`, `font`, `line-height` | conservative | yes | yes | 0/23 | 7/29 | 0/22 | 0/22 | 0/22 | 0/22 | 34/35 | layout 7/29 |
 | `letterSpacing` | `all`, `letter-spacing` | conservative | yes | yes | 0/22 | 0/28 | 0/21 | 0/21 | 0/21 | 0/21 | 33/34 | layout 0/28 |
 | `wordSpacing` | `all`, `word-spacing` | conservative | yes | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | layout |
+| `textShadow` | `all`, `text-shadow` | conservative, paint | no | yes | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | 0/0 | — |
 | `textAlign` | `all`, `text-align` | conservative | yes | yes | 0/9 | 0/12 | 0/9 | 0/9 | 0/9 | 0/9 | 8/9 | layout 0/12 |
 | `textDecorationLine` | `all`, `text-decoration`, `text-decoration-line` | conservative, paint | no | no | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 0/7 | 6/7 | 0/7 |
 | `borderCollapse` | `all`, `border-collapse` | conservative | yes | yes | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 0/5 | 4/5 | layout 0/5 |
@@ -638,7 +639,6 @@ Rows are measured Chrome CSS property names whose queried effective model-proper
 | `text-justify` | conservative |
 | `text-orientation` | conservative |
 | `text-rendering` | conservative |
-| `text-shadow` | paint |
 | `text-size-adjust` | text-inflation |
 | `text-spacing-trim` | conservative |
 | `text-wrap-mode` | conservative |
