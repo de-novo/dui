@@ -253,13 +253,23 @@ A motion fact becomes items of the model's [`animations`](source-model.md#animat
 
 ## Controls
 
-A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, Qt Quick 4.
+A platform control such as `Switch(checked = true)` becomes the [`control`](source-model.md#platform-controls) of an element. [`rules/controls/bindings.v1.json`](../../rules/controls/bindings.v1.json) says which SDK class is which control, which look draws it, and what its arguments mean. It binds the classes of the visible controls in the SDK snapshots: Android views 44, Compose 89, Flutter 165, GTK 90, WinUI 112, iOS 115, macOS 24, Qt Quick 4.
 
 ```sh
 echo '{"platform": "compose", "type": "Switch", "arguments": {"checked": true}, "location": {"file": "A.kt", "line": 1, "column": 1, "start": 0, "end": 22}}' | node scripts/platforms/convert.mjs
 ```
 
 A JSON object on standard input is a tree of widgets. A JSON list stays the facts of one element. Each widget has `platform`, `type`, `arguments`, `facts` (its own style), `children` and `location`. Children inherit the platform and the location. An argument is a literal, a text, or another widget. The output is a source-model element. Arguments that the binding does not know go to `unresolvedStyle` with a reason. The Android layout reader adds `control` to each element whose class has a binding, and `controlTexts` for the literal texts of its slots.
+
+### Measured looks
+
+The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a Swift program that the installed Xcode builds. It uses public API only and needs no simulator. It draws each standard control offscreen: light and dark, in an active and an inactive window, in every state and size. The window is never shown, takes no focus and asks for no permission. For each case it writes pictures and the facts that AppKit answers: intrinsic size, alignment insets, baselines, cell rects, fonts and the system colors of each appearance. Numbers that no API gives are read from the 2x picture and marked `measured`: a fill color, a corner radius found by the area the corner leaves out, or a sub-pixel edge. `node scripts/platforms/appkit-controls.mjs --write` records the result, with the OS, build and scales, in [`rules/controls/measured/appkit.v1.json`](../../rules/controls/measured/appkit.v1.json). Without `--write` it compares. The pictures are build output and stay out of the repository, and so do SF Symbols, which are named and never stored. `node scripts/platforms/appkit-look.mjs --write` turns the measurements into [`rules/controls/appkit.v1.json`](../../rules/controls/appkit.v1.json). A color that changes in an inactive window gets a second token for the `inactive` state. What the host cannot capture stays in `open` with its reason: layers that Core Animation draws, such as glass bezels and indeterminate spinners.
+
+`scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json).
+
+The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
+
+### Open kinds
 
 A look uses only values that the platform publishes. These bound kinds have no such values yet. Their content is shown with a placeholder that names the reason:
 

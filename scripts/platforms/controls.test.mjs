@@ -69,6 +69,29 @@ test("one class can be several controls", () => {
   assert.equal(kind("ios", "Picker", { pickerStyle: "wheel" }).kind, "picker-wheel");
 });
 
+test("macOS controls take the look that the AppKit host measured", () => {
+  const read = (type, args) => readControl({ platform: "macos", type, arguments: args }).control;
+  // `NSButton(checkboxWithTitle:target:action:)` makes a checkbox.
+  assert.deepEqual(read("AppKit.NSButton", { checkboxWithTitle: "Wrap", state: "on" }), {
+    kind: "checkbox",
+    look: "appkit",
+    state: ["checked"],
+  });
+  // A key equivalent of Return makes the default button.
+  assert.equal(read("NSButton", { keyEquivalent: "\r" }).variant, "default");
+  assert.equal(read("NSButton", { bezelStyle: "rounded" }).variant, "push");
+  assert.deepEqual(read("NSProgressIndicator", { style: "spinning", isIndeterminate: true }), {
+    kind: "progress-ring",
+    look: "appkit",
+    state: ["indeterminate"],
+  });
+  assert.equal(read("NSSwitch", { controlSize: "extraLarge" }).size, "extra-large");
+  // A SwiftUI toggle draws as a checkbox on macOS, unless its style says otherwise.
+  assert.equal(read("SwiftUI.Toggle", { isOn: true }).kind, "checkbox");
+  assert.equal(read("Toggle", { toggleStyle: "switch" }).kind, "switch");
+  assert.equal(read("NSBox", { boxType: "separator" }).kind, "divider");
+});
+
 test("Flutter widgets take the look of their library", () => {
   const read = (type, args) => readControl({ platform: "flutter", type, arguments: args }).control;
   assert.deepEqual(read("material.Switch", { value: true, onChanged: null }), {
