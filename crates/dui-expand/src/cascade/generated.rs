@@ -825,10 +825,10 @@ fn detach_boxes_in(node: &mut sm::Node, parent: Result<Option<&str>, ()>) {
     for child in node.children_mut() {
         detach_boxes_in(
             child,
-            display
-                .as_ref()
-                .map(|display| display.as_deref())
-                .map_err(|()| ()),
+            match &display {
+                Ok(display) => Ok(display.as_deref()),
+                Err(()) => Err(()),
+            },
         );
     }
 }
