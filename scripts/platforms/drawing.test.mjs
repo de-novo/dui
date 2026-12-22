@@ -37,6 +37,8 @@ test("the rules name each API once, with a known operation", () => {
     "image",
     "vectorImage",
     "textBox",
+    "points",
+    "drawLayer",
   ]);
   for (const entry of rules.entries) assert(ops.has(entry.op), entry.input);
 });
@@ -144,7 +146,7 @@ test("a layer ends at the restore of its save, and open saves are closed", () =>
 test("what the model cannot express is named", () => {
   const commands = convertDrawing(
     [
-      fact(`${canvas}.drawPoints`, {}),
+      fact(`${canvas}.drawVertices`, {}),
       fact(`${canvas}.clipRect`, { rect, op: "difference" }),
       fact(`${scope}.drawPath`, {
         path: { segments: [{ op: "conicTo" }] },
@@ -164,7 +166,7 @@ test("what the model cannot express is named", () => {
   assert.deepEqual(
     commands.map((command) => [command.op, command.name]),
     [
-      ["unsupported", `${canvas}.drawPoints`],
+      ["unsupported", `${canvas}.drawVertices`],
       ["unsupported", "clipRect"],
       ["unsupported", "path"],
       ["unsupported", "roundRect"],
@@ -482,4 +484,79 @@ test("a trimmed vector path strokes the kept part, past the end from the start",
   const wrapped = stroke({ trimEnd: 0.25, trimOffset: 0.875 });
   assert.deepEqual(wrapped[0], { kind: "move", x: 0, y: 20 });
   assert.deepEqual(wrapped.at(-1), { kind: "line", x: 20, y: 0 });
+});
+
+test("points draw as dots or squares, line pairs or one polyline by their mode", () => {
+  const draw = (mode, cap = "butt", strokeWidth = 4) =>
+    convertDrawing(
+      [
+        fact(`${scope}.drawPoints`, {
+          mode,
+          points: [10, 10, 30, 10, 30, 30],
+          paint: { ...red, strokeWidth, cap, style: "stroke" },
+        }),
+      ],
+      { width: 60, height: 60 },
+    ).commands;
+  const [squares] = draw("points");
+  assert.equal(squares.op, "fill");
+  assert.deepEqual(squares.path.segments.slice(0, 2), [
+    { kind: "move", x: 8, y: 8 },
+    { kind: "line", x: 12, y: 8 },
+  ]);
+  const [dots] = draw("points", "round");
+  assert.equal(dots.path.segments.filter((s) => s.kind === "arc").length, 3);
+  assert.equal(dots.path.segments[0].rx, 2);
+  // Lines take pairs and ignore an odd last point.
+  const [lines] = draw("lines");
+  assert.equal(lines.op, "stroke");
+  assert.deepEqual(lines.path.segments, [
+    { kind: "move", x: 10, y: 10 },
+    { kind: "line", x: 30, y: 10 },
+  ]);
+  const [polygon] = draw("polygon");
+  assert.equal(polygon.path.segments.length, 3);
+  assert.equal(
+    draw("points", "butt", 0)[0].reason,
+    "a hairline point (width 0) is not modeled",
+  );
+});
+
+test("a graphics layer replays its facts placed, clipped and composited", () => {
+  const commands = convertDrawing(
+    [
+      fact("androidx.compose.ui.graphics.layer.GraphicsLayerKt.drawLayer", {
+        layer: {
+          topLeft: { x: 10, y: 20 },
+          size: { width: 40, height: 20 },
+          alpha: 0.5,
+          rotation: 90,
+          clip: true,
+          facts: [fact(`${scope}.drawRect`, { rect, paint: red })],
+        },
+      }),
+    ],
+    { width: 100, height: 60 },
+  ).commands;
+  assert.deepEqual(
+    commands.map((c) => c.op),
+    ["save", "transform", "clip", "beginLayer", "fill", "endLayer", "restore"],
+  );
+  // Rotated a quarter turn about its center (20, 10), placed at (10, 20).
+  const [a, b, c, d, e, f] = commands[1].matrix;
+  const at = (x, y) => [a * x + c * y + e, b * x + d * y + f];
+  assert.deepEqual(at(20, 10).map(Math.round), [30, 30]);
+  assert.deepEqual(at(0, 0).map(Math.round), [40, 10]);
+  assert.equal(commands[3].opacity, 0.5);
+  assert.equal(
+    convertDrawing(
+      [
+        fact("androidx.compose.ui.graphics.layer.GraphicsLayerKt.drawLayer", {
+          layer: { rotationX: 30, facts: [] },
+        }),
+      ],
+      { width: 10, height: 10 },
+    ).commands[0].reason,
+    "a graphics layer rotated about x or y needs a perspective transform",
+  );
 });

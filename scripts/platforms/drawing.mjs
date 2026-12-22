@@ -15,6 +15,8 @@
 //             paths computed from paths (boolean operations, reversed, trimmed, stroke
 //             outlines) follow path-operations.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
+// Points drawn by a point mode are one `points` fact: draw-points.mjs. A replayed graphics
+// layer is one `drawLayer` fact holding its recorded facts: graphics-layer.mjs.
 // Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
 // as the facts `save` and `restore` (`path` "save" or "restore") around their calls.
@@ -28,6 +30,8 @@ import {
   shapeCommands as paintShape,
   shapeOf,
 } from "./path-operations.mjs";
+import { pointCommands } from "./draw-points.mjs";
+import { graphicsLayerCommands } from "./graphics-layer.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -326,7 +330,7 @@ function commands(op, v, rule, layers, size) {
     spaceCommands(op, v, rule) ??
     clipCommands(op, v, rule) ??
     shapeCommands(op, v, rule, layers, size) ??
-    contentCommands(op, v, rule) ?? [
+    contentCommands(op, v, rule, size) ?? [
       unsupported(op, "this drawing operation is not modeled"),
     ]
   );
@@ -418,12 +422,23 @@ function clipCommands(op, v, rule) {
   }
 }
 
-function contentCommands(op, v, rule) {
+function contentCommands(op, v, rule, size) {
   switch (op) {
     case "text":
       return text(v);
     case "textBox":
       return textBoxCommands(v, { source, unsupported });
+    case "points":
+      return pointCommands(v, { painted, unsupported });
+    case "drawLayer": {
+      const blend = v.layer?.blendMode ?? "source-over";
+      if (!BLENDS.has(blend))
+        return [unsupported("drawLayer", `the blend ${blend} is not modeled`)];
+      return graphicsLayerCommands(v, {
+        convert: (facts) => convertFacts(facts, size),
+        unsupported,
+      });
+    }
     case "vectorImage":
       return vectorImageCommands(v, {
         painted,
@@ -577,14 +592,8 @@ function text(v) {
   ];
 }
 
-/** The drawing of an element's recorded calls, `width` by `height` units. */
-export function convertDrawing(facts, { width, height }) {
-  if (!Array.isArray(facts) || !facts.length)
-    throw new Error("Expected recorded drawing facts");
-  const first =
-    facts.find((fact) =>
-      byInput.has(`${fact.platform}/${symbol(fact.path)}`),
-    ) ?? facts[0];
+/** The commands of recorded facts, with every save left open restored at the end. */
+function convertFacts(facts, size) {
   const layers = [];
   const out = [];
   for (const fact of facts) {
@@ -593,9 +602,7 @@ export function convertDrawing(facts, { width, height }) {
       out.push(unsupported(symbol(fact.path), "this API has no drawing rule"));
       continue;
     }
-    out.push(
-      ...commands(rule.op, fact.value ?? {}, rule, layers, { width, height }),
-    );
+    out.push(...commands(rule.op, fact.value ?? {}, rule, layers, size));
   }
   while (layers.length)
     out.push(
@@ -603,6 +610,18 @@ export function convertDrawing(facts, { width, height }) {
         ? [{ op: "endLayer" }, { op: "restore" }]
         : [{ op: "restore" }]),
     );
+  return out;
+}
+
+/** The drawing of an element's recorded calls, `width` by `height` units. */
+export function convertDrawing(facts, { width, height }) {
+  if (!Array.isArray(facts) || !facts.length)
+    throw new Error("Expected recorded drawing facts");
+  const first =
+    facts.find((fact) =>
+      byInput.has(`${fact.platform}/${symbol(fact.path)}`),
+    ) ?? facts[0];
+  const out = convertFacts(facts, { width, height });
   const drawing = {
     source: sourceOf(first.platform, symbol(first.path)),
     width,

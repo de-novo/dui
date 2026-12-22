@@ -44,6 +44,14 @@
    "op": "path"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawRawPoints",
+   "op": "points"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.AndroidCanvas.drawRect",
    "op": "rect"
   },
@@ -122,6 +130,14 @@
   {
    "input": "Compose/androidx.compose.ui.graphics.Canvas.drawPath",
    "op": "path"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawPoints",
+   "op": "points"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.Canvas.drawRawPoints",
+   "op": "points"
   },
   {
    "input": "Compose/androidx.compose.ui.graphics.Canvas.drawRect",
@@ -210,6 +226,10 @@
    "op": "path"
   },
   {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawPoints",
+   "op": "points"
+  },
+  {
    "input": "Compose/androidx.compose.ui.graphics.drawscope.CanvasDrawScope.drawRect",
    "op": "rect"
   },
@@ -241,6 +261,10 @@
   {
    "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawPath",
    "op": "path"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawPoints",
+   "op": "points"
   },
   {
    "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawScope.drawRect",
@@ -305,6 +329,10 @@
    "input": "Compose/androidx.compose.ui.graphics.drawscope.DrawTransformKt.rotateRad",
    "op": "rotate",
    "angles": "radians"
+  },
+  {
+   "input": "Compose/androidx.compose.ui.graphics.layer.GraphicsLayerKt.drawLayer",
+   "op": "drawLayer"
   },
   {
    "input": "Compose/androidx.compose.ui.graphics.vector.VNode.draw",
