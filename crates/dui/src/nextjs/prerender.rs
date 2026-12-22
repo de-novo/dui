@@ -1,7 +1,7 @@
 //! A prerendered page is evidence for one whole path, never a list of
 //! independently interchangeable parameter values. No project code runs here.
-use super::{NEXT_EXECUTION_MAX_FILE_BYTES, NextAppRoute, route_shell_name};
-use dui_core::route_state::RouteState;
+use super::build_output::{NEXT_EXECUTION_MAX_FILE_BYTES, route_shell_name};
+use dui_core::{nextjs::NextAppRoute, route_state::RouteState};
 use serde::{Deserialize, Deserializer, de};
 use std::{
     collections::{BTreeMap, BTreeSet},
