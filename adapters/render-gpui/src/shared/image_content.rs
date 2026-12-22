@@ -336,7 +336,7 @@ mod tests {
             };
             let paints = [&layers["layers"][0]["paint"], &border["source"]];
             assert_eq!(paints[0], paints[1]);
-            let stored = paints[0].get(crate::STORED_PIXELS).is_some();
+            let stored = paints[0].get(crate::paint_images::STORED_PIXELS).is_some();
             let image = crate::fill_paint_image(paints[0], &env)
                 .map(|image| (image.size(0).width.0, image.size(0).height.0));
             (stored, image)

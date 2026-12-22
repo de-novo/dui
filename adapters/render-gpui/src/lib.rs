@@ -10,10 +10,8 @@ use gpui::App;
 use serde::Serialize;
 use serde_json::Value;
 use shared::paint_units::ElementUnits;
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::Arc;
 
 mod blend;
 mod color_filter;
@@ -68,7 +66,9 @@ pub fn register_text_system(cx: &mut App, fonts: std::sync::Arc<dyn gpui::Platfo
 
 mod colour;
 mod computed_style;
+mod dot_pattern;
 mod fill_geometry;
+mod paint_images;
 mod shadow_list;
 mod values;
 pub mod viewer;
@@ -80,8 +80,13 @@ pub(crate) use computed_style::{
     document_inherited_values, eval_expr, is_inherited, length_px, resolve_style_value,
     simple_inherited,
 };
+pub(crate) use dot_pattern::dot_pattern_spec;
 pub(crate) use fill_geometry::{
     fill_area, fill_axis_position, fill_insets_for_box, fill_length_px,
+};
+pub(crate) use paint_images::{
+    decode_raster, fill_image_bytes, fill_paint_image, image_with_opacity, orient_paint_images,
+    render_image,
 };
 pub(crate) use shadow_list::parse_box_shadow;
 pub use shared::{
@@ -259,280 +264,6 @@ fn letter_spacing_noop(value: &RValue) -> bool {
         | RValue::FillLayers(_)
         | RValue::NineSlice(_) => false,
     }
-}
-
-// Window::with_element_opacity is private. GPUI stores straight-alpha BGRA,
-// so a translucent sprite only needs its alpha channel scaled.
-fn image_with_opacity(
-    image: Arc<gpui::RenderImage>,
-    opacity: f32,
-) -> Option<Arc<gpui::RenderImage>> {
-    if opacity >= 1. {
-        return Some(image);
-    }
-    let size = image.size(0);
-    let mut data = image.as_bytes(0)?.to_vec();
-    for alpha in data.iter_mut().skip(3).step_by(4) {
-        *alpha = (*alpha as f32 * opacity).round() as u8;
-    }
-    let buffer = image::RgbaImage::from_raw(size.width.0 as u32, size.height.0 as u32, data)?;
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(buffer), 1),
-    )))
-}
-
-/// The member of an image paint that keeps its pixels as they are stored.
-const STORED_PIXELS: &str = "storedPixels";
-
-/// Marks the images that backgrounds, masks and borders draw without their Exif orientation:
-/// `image-orientation: none` applies to them too (CSS Images 3 §image-orientation). An image
-/// from another origin keeps its orientation, or the page could read it.
-fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
-    if !matches!(values.get("imageOrientation"), Some(RValue::Keyword(keyword)) if keyword == "none")
-    {
-        return;
-    }
-    fn mark(paint: Option<&mut Value>) {
-        if let Some(Value::Object(paint)) = paint
-            && paint.get("kind").and_then(Value::as_str) == Some("image")
-            && paint
-                .get("reference")
-                .and_then(|reference| reference.get("kind"))
-                .and_then(Value::as_str)
-                != Some("external")
-        {
-            paint.insert(STORED_PIXELS.into(), true.into());
-        }
-    }
-    for (property, value) in values.iter_mut() {
-        match value {
-            RValue::FillLayers(layers) if property == "fillLayers" || property == "maskLayers" => {
-                for layer in layers
-                    .get_mut("layers")
-                    .and_then(Value::as_array_mut)
-                    .into_iter()
-                    .flatten()
-                {
-                    mark(layer.get_mut("paint"));
-                }
-            }
-            RValue::NineSlice(image) => mark(image.get_mut("source")),
-            RValue::FillLayers(_)
-            | RValue::Length(_)
-            | RValue::Number(_)
-            | RValue::Color(_)
-            | RValue::Keyword(_)
-            | RValue::Tracks(_)
-            | RValue::Transforms(_)
-            | RValue::Position(_)
-            | RValue::Image(_)
-            | RValue::TextShadows(_) => {}
-        }
-    }
-}
-
-/// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
-/// orientation is applied (CSS Images 3 `image-orientation: from-image`). Browsers read it
-/// from JPEG and PNG files, not from WebP ones.
-fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
-    use image::ImageDecoder;
-    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?;
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(8192);
-    limits.max_image_height = Some(8192);
-    limits.max_alloc = Some(128 * 1024 * 1024);
-    reader.limits(limits.clone());
-    let exif = exif
-        && matches!(
-            reader.format(),
-            Some(image::ImageFormat::Jpeg | image::ImageFormat::Png)
-        );
-    let mut decoder = reader.into_decoder().ok()?;
-    limits.reserve(decoder.total_bytes()).ok()?;
-    let orientation = decoder.orientation().ok();
-    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
-    if exif && let Some(orientation) = orientation {
-        image.apply_orientation(orientation);
-    }
-    let mut data = image.into_rgba8();
-    for pixel in data.as_chunks_mut::<4>().0 {
-        pixel.swap(0, 2);
-    }
-    Some(data)
-}
-
-fn render_image(data: image::RgbaImage) -> Arc<gpui::RenderImage> {
-    Arc::new(gpui::RenderImage::new(smallvec::SmallVec::from_elem(
-        image::Frame::new(data),
-        1,
-    )))
-}
-
-fn fill_image_bytes(reference: &Value, env: &RenderEnv) -> Option<Vec<u8>> {
-    match reference.get("kind").and_then(Value::as_str) {
-        Some("asset") => {
-            let asset = reference.get("asset").and_then(Value::as_str)?;
-            if asset.starts_with("asset-") && !asset.contains('/') && !asset.contains('\\') {
-                std::fs::read(env.asset_dir.as_ref()?.join(asset)).ok()
-            } else {
-                None
-            }
-        }
-        Some("project") => {
-            let path = reference.get("path").and_then(Value::as_str)?;
-            let path = PathBuf::from(path);
-            let path = if path.is_absolute() {
-                path
-            } else {
-                std::env::current_dir().ok()?.join(path)
-            };
-            std::fs::read(path).ok()
-        }
-        Some("external") => {
-            let url = reference.get("url").and_then(Value::as_str)?;
-            if !url.starts_with("https://") && !url.starts_with("http://") {
-                return None;
-            }
-            let output = std::process::Command::new("curl")
-                .args([
-                    "-L",
-                    "--silent",
-                    "--show-error",
-                    "--fail",
-                    "--max-time",
-                    "8",
-                    url,
-                ])
-                .output()
-                .ok()?;
-            output.status.success().then_some(output.stdout)
-        }
-        _ => None,
-    }
-}
-
-thread_local! {
-    static FILL_IMAGE_CACHE: RefCell<BTreeMap<String, Option<Arc<gpui::RenderImage>>>> = const {
-        RefCell::new(BTreeMap::new())
-    };
-}
-
-fn fill_paint_image(paint: &Value, env: &RenderEnv) -> Option<Arc<gpui::RenderImage>> {
-    match paint.get("kind").and_then(Value::as_str) {
-        Some("image") => {
-            let reference = paint.get("reference")?;
-            let exif = paint.get(STORED_PIXELS).is_none();
-            let key = format!("{exif}{}", serde_json::to_string(reference).ok()?);
-            FILL_IMAGE_CACHE.with(|cache| {
-                if let Some(image) = cache.borrow().get(&key) {
-                    return image.clone();
-                }
-                let image = fill_image_bytes(reference, env)
-                    .and_then(|bytes| decode_raster(&bytes, exif))
-                    .map(render_image);
-                cache.borrow_mut().insert(key, image.clone());
-                image
-            })
-        }
-        _ => None,
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct DotPatternSpec {
-    radius: f32,
-    color: u32,
-    tile_width: f32,
-    tile_height: f32,
-}
-
-fn nonzero_box_edge(values: &BTreeMap<String, RValue>, property: &str, base: &str) -> bool {
-    !zero_length(values.get(property).or_else(|| values.get(base)))
-}
-
-fn dot_pattern_spec(
-    values: &BTreeMap<String, RValue>,
-) -> Result<Option<DotPatternSpec>, RenderIssue> {
-    let present = ["dotRadius", "dotColor", "tileWidth", "tileHeight"]
-        .iter()
-        .any(|property| values.contains_key(*property));
-    if !present {
-        return Ok(None);
-    }
-    let error = || {
-        unsupported(
-            "dotRadius",
-            "repeating dot-pattern backgrounds require proven px radius, color and positive px tile dimensions",
-        )
-    };
-    let (Some(radius), Some(color), Some(tile_width), Some(tile_height)) = (
-        values.get("dotRadius").and_then(px_length_value),
-        values.get("dotColor").and_then(|value| match value {
-            RValue::Color(color) => Some(*color),
-            RValue::Length(_)
-            | RValue::Number(_)
-            | RValue::Keyword(_)
-            | RValue::Tracks(_)
-            | RValue::Transforms(_)
-            | RValue::Position(_)
-            | RValue::Image(_)
-            | RValue::TextShadows(_)
-            | RValue::FillLayers(_)
-            | RValue::NineSlice(_) => None,
-        }),
-        values.get("tileWidth").and_then(px_length_value),
-        values.get("tileHeight").and_then(px_length_value),
-    ) else {
-        return Err(error());
-    };
-    if !radius.is_finite()
-        || radius < 0.0
-        || !tile_width.is_finite()
-        || !tile_height.is_finite()
-        || tile_width <= 0.0
-        || tile_height <= 0.0
-    {
-        return Err(error());
-    }
-    for (property, base) in [
-        ("paddingTop", "padding"),
-        ("paddingBottom", "padding"),
-        ("paddingStart", "padding"),
-        ("paddingEnd", "padding"),
-        ("borderTopWidth", "borderWidth"),
-        ("borderRightWidth", "borderWidth"),
-        ("borderBottomWidth", "borderWidth"),
-        ("borderLeftWidth", "borderWidth"),
-    ] {
-        if nonzero_box_edge(values, property, base) {
-            return Err(unsupported(
-                "dotRadius",
-                "repeating dot-pattern backgrounds on padded or bordered boxes have no exact GPUI tiling origin",
-            ));
-        }
-    }
-    for property in [
-        "borderRadius",
-        "borderTopLeftRadius",
-        "borderTopRightRadius",
-        "borderBottomRightRadius",
-        "borderBottomLeftRadius",
-    ] {
-        if !zero_length(values.get(property)) {
-            return Err(unsupported(
-                "dotRadius",
-                "rounded dot-pattern background clipping has no exact public GPUI API",
-            ));
-        }
-    }
-    Ok(Some(DotPatternSpec {
-        radius,
-        color,
-        tile_width,
-        tile_height,
-    }))
 }
 
 fn decoration_detail_relevant(property: &str, line_value: Option<&str>) -> bool {
@@ -2098,7 +1829,7 @@ mod tests {
         assert!(issues.is_empty(), "unexpected issues: {issues:?}");
         assert_eq!(
             dot_pattern_spec(&values).expect("dot spec"),
-            Some(DotPatternSpec {
+            Some(dot_pattern::DotPatternSpec {
                 radius: 0.8,
                 color: 0xcececeff,
                 tile_width: 20.0,
