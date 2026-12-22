@@ -299,6 +299,9 @@ const INHERITED_PROPERTIES = new Set([
   "strokeDashArray",
   "strokeDashOffset",
   "strokeOpacity",
+  "pathMarkerStart",
+  "pathMarkerMid",
+  "pathMarkerEnd",
 ]);
 
 const FONT_RELATIVE_INHERITED_PROPERTIES = new Set([
@@ -2324,6 +2327,19 @@ function applyVectorPaint(
   }
   const dashOffset = scalarCss(values.strokeDashOffset, input);
   if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
+  // A marker is `none` or a same-document reference `#id` (SVG 2 §13.7.2).
+  for (const [cssProperty, property] of [
+    ["marker-start", "pathMarkerStart"],
+    ["marker-mid", "pathMarkerMid"],
+    ["marker-end", "pathMarkerEnd"],
+  ] as const) {
+    const marker = keywordCss(values[property]);
+    if (marker === "none") style.setProperty(cssProperty, "none");
+    else if (marker && /^#[A-Za-z_][\w-]*$/.test(marker))
+      style.setProperty(cssProperty, `url(${marker})`);
+    else if (values[property] !== undefined)
+      unsupported(property, values[property], "a marker reference outside this document");
+  }
 }
 
 /**
