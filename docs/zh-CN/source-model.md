@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了关键帧字段 `webkitPrefixed`、已结束动画取值的新规则（无前缀 `@keyframes` 优先、中间块精简、important 规则优先、逻辑属性对应项保持未确定、填充的 `transform: none` 视为恒等变换、`currentcolor` 与内联值的处理），以及 GPUI 内联 SVG 的变换规则（按书写顺序的矩阵、外层 `svg` 为 CSS 盒子、嵌套 `svg` 用分组、`display` 与 `overflow`、报告指向其他图形的引用）。本译文尚未同步。
 > 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
 > 2026-12-22：英文版新增 `builtCssCascade.keyframes[].frames`（关键帧块的偏移与声明）字段，以及 settled 展开在动画结束并以 forwards 填充时采用最后关键帧值的条件（方向、迭代次数、缓动端点、important 优先、适用属性列表）。本译文尚未同步。
 > 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。

@@ -1246,6 +1246,37 @@ mod tests {
     #[test]
     fn css_keywords_convert_to_on_screen_meanings() {
         assert_eq!(value("shape-rendering", "crispEdges"), keyword("crisp"));
+        // SVG 2 §13.7.2: the `marker` shorthand sets all three longhands; Chrome draws
+        // no marker for `marker:none` over `marker-end:url(#m)`.
+        for (raw, expected) in [("none", "none"), ("url(#m)", "#m")] {
+            let declaration = crate::cascade::expand_declaration(
+                "marker",
+                raw,
+                false,
+                dui_core::source_model::StyleSource {
+                    syntax: dui_core::source_model::StyleSyntax::Stylesheet,
+                    text: format!("marker:{raw}"),
+                    location: dui_core::source_model::Location {
+                        file: "a.css".into(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 1,
+                    },
+                },
+            );
+            assert_eq!(
+                declaration
+                    .longhands
+                    .iter()
+                    .map(|longhand| (longhand.css_property.as_str(), longhand.value.clone()))
+                    .collect::<Vec<_>>(),
+                ["marker-start", "marker-mid", "marker-end"]
+                    .map(|property| (property, keyword(expected)))
+                    .to_vec(),
+                "{raw}"
+            );
+        }
         assert_eq!(value("marker-start", "url(#arrow)"), keyword("#arrow"));
         assert_eq!(value("marker-end", "URL( '#a-1' )"), keyword("#a-1"));
         assert_eq!(value("marker-mid", "none"), keyword("none"));

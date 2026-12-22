@@ -8,7 +8,7 @@
 use crate::paint_order::{Chain, Effect, Painted, Step, Styles};
 use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
-    resolve_style_value, selected_option_text, serialized_inline_svg,
+    resolve_style_value, selected_option_text, serialized_inline_svg_in_box,
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{
@@ -2134,12 +2134,15 @@ fn rasterize_svg(svg: &str, target_width: f32) -> Option<Arc<gpui::RenderImage>>
 
 type Image = Arc<gpui::RenderImage>;
 
+/// A rasterized drawing with the target width, content box and opacity it was made for.
+type SvgRaster = (f32, (f32, f32), f32, Option<Image>);
+
 #[derive(Default)]
 struct Images {
     assets: BTreeMap<String, Arc<[u8]>>,
     decoded: BTreeMap<(String, u32), Option<Image>>,
     // Keep only the last zoom level of each inline SVG.
-    svg: BTreeMap<String, (f32, f32, Option<Image>)>,
+    svg: BTreeMap<String, SvgRaster>,
 }
 
 impl SharedPaintContext {
@@ -2378,28 +2381,32 @@ impl SharedPaintContext {
         loaded
     }
 
+    /// The drawing rasterized `width` backing-independent pixels wide for a content box of
+    /// `content` CSS pixels.
     fn svg(
         &self,
         node: &Value,
         env: &RenderEnv,
         width: f32,
+        content: (f32, f32),
         color: Option<u32>,
         opacity: f32,
     ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
         let id = node.get("id")?.as_str()?;
-        if let Some((w, a, image)) = images.svg.get(id)
-            && (*w, *a) == (width, opacity)
+        if let Some((w, c, a, image)) = images.svg.get(id)
+            && (*w, *c, *a) == (width, content, opacity)
         {
             return image.clone();
         }
-        let loaded = serialized_inline_svg(node, color, env)
+        let root_box = Some((f64::from(content.0), f64::from(content.1)));
+        let loaded = serialized_inline_svg_in_box(node, color, env, root_box)
             .ok()
             .and_then(|svg| rasterize_svg(&svg, width))
             .and_then(|image| crate::image_with_opacity(image, opacity));
         images
             .svg
-            .insert(id.into(), (width, opacity, loaded.clone()));
+            .insert(id.into(), (width, content, opacity, loaded.clone()));
         loaded
     }
 }
@@ -2511,6 +2518,7 @@ fn paint_image_node(
             model_node,
             painter.env,
             f32::from(area.size.width) * crate::transform::raster_stretch(area),
+            (f32::from(area.size.width), f32::from(area.size.height)),
             color_value(values, "color"),
             opacity,
         ) else {

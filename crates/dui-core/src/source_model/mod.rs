@@ -2297,12 +2297,18 @@ pub struct BuiltCssKeyframes {
     /// animation that fills forwards, read them here; an absent list proves nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub frames: Vec<BuiltCssKeyframe>,
+    /// The rule is `@-webkit-keyframes`, which a browser uses only when no `@keyframes`
+    /// rule has the name. Other vendor spellings are not recorded: browsers ignore them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub webkit_prefixed: bool,
     pub location: Location,
 }
 
 /// One keyframe block (CSS Animations 1 §3): its offsets as fractions of the iteration in
 /// selector order (`from` is 0, `to` is 1) and its declarations as the cascade parsed
 /// them. Declarations marked important are ignored by keyframes and kept only as evidence.
+/// A block at neither 0% nor 100% keeps only its `animation-timing-function` and
+/// `animation-composition` declarations.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BuiltCssKeyframe {

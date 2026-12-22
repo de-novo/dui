@@ -6058,6 +6058,9 @@
             "$ref": "#/$defs/builtCssKeyframe"
           }
         },
+        "webkitPrefixed": {
+          "type": "boolean"
+        },
         "location": {
           "$ref": "#/$defs/location"
         }
@@ -6080,6 +6083,7 @@
           }
         },
         "declarations": {
+          "description": "The block's declarations. A block at neither 0% nor 100% keeps only animation-timing-function and animation-composition.",
           "type": "array",
           "items": {
             "$ref": "#/$defs/builtCssDeclaration"

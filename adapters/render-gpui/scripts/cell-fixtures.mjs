@@ -1043,11 +1043,12 @@ function vectorCompositionCases() {
       [vector("path", { d: "M20 80H220", fill: "none", stroke: BLUE, strokeWidth: "20" },
         { pathTrimStart: number(0.25), pathTrimEnd: number(0.75) })],
       [[40, 80, WHITE], [120, 80, BLUE], [200, 80, WHITE]]),
-    named("width", "svg-nested", "a typed width and height resize a nested viewport",
+    // Chrome sizes a nested svg by its attributes only and ignores CSS width and height.
+    named("width", "svg-nested", "a typed width and height leave a nested viewport at its attribute size",
       [vector("svg", { width: "10", height: "10", viewBox: "0 0 3 2" },
         { width: length(240, "px"), height: length(160, "px") },
         [vector("rect", { width: "3", height: "2", fill: BLUE })])],
-      [[230, 150, BLUE], [5, 5, BLUE]]),
+      [[230, 150, WHITE], [5, 5, BLUE]]),
     named("opacity", "svg-unknown-sibling", "an element the rasterizer lacks is left out while its siblings draw",
       [
         vector("foreignObject", { width: "240", height: "160" }),

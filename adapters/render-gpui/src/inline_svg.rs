@@ -19,6 +19,9 @@ pub(crate) struct SvgWalk {
     pub trims: Vec<String>,
     /// Measured outline lengths, by DOM id, for the second pass.
     pub lengths: BTreeMap<String, f64>,
+    /// The laid-out content box of the outermost drawing, which sizes its viewport. `None`
+    /// while it is not known: a root without a `viewBox` then has no known user space.
+    pub root_box: Option<(f64, f64)>,
 }
 
 /// Where an element sits in its drawing.
@@ -30,12 +33,18 @@ pub(crate) struct SvgScope {
     pub droppable: bool,
     /// The user-space size of the nearest viewport.
     pub viewport: Option<(f64, f64)>,
+    /// Whether the element is inside the outermost drawing rather than that drawing.
+    pub nested: bool,
 }
 
 impl SvgScope {
     /// The scope of the children of `node`.
     pub fn child(self, node: &Value, tag: &str) -> SvgScope {
+        // A clip path, mask or filter on a group can depend on the bounding box of all its
+        // children, so none of them may be left out. The outermost drawing's own clip and
+        // mask use its CSS box instead.
         let droppable = self.droppable
+            && !(self.nested && group_effect(node))
             && matches!(
                 tag,
                 "svg"
@@ -51,18 +60,49 @@ impl SvgScope {
                     | "polygon"
                     | "image"
             );
-        let viewport = if tag == "svg" {
+        let view_box = || {
             crate::svg_viewbox(node)
                 .map(|(_, _, width, height)| (f64::from(width), f64::from(height)))
-                .or_else(|| number_prop(node, "width").zip(number_prop(node, "height")))
-        } else {
-            self.viewport
+        };
+        let viewport = match tag {
+            "svg" => {
+                view_box().or_else(|| number_prop(node, "width").zip(number_prop(node, "height")))
+            }
+            // A symbol is sized by the `use` that instantiates it; only its view box is known
+            // here. Marker and pattern content keeps the outer viewport, as Chrome does.
+            "symbol" => view_box(),
+            _ => self.viewport,
         };
         SvgScope {
             droppable,
             viewport,
+            nested: true,
         }
     }
+}
+
+/// Whether `node` has a clip path, mask or filter from an attribute, a style object or a
+/// typed style.
+fn group_effect(node: &Value) -> bool {
+    const ATTRIBUTES: &[&str] = &["clip-path", "clipPath", "mask", "filter"];
+    let authored = ATTRIBUTES
+        .iter()
+        .any(|name| crate::literal_prop(node, name).is_some());
+    let style_object = matches!(
+        crate::literal_prop(node, "style"),
+        Some(Value::Object(style)) if ATTRIBUTES.iter().any(|name| style.contains_key(*name))
+    );
+    let typed = node["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .any(|declaration| {
+            matches!(
+                declaration["property"].as_str(),
+                Some("clipShape" | "maskLayers" | "filter")
+            )
+        });
+    authored || style_object || typed
 }
 
 fn number_prop(node: &Value, name: &str) -> Option<f64> {
@@ -79,10 +119,22 @@ fn number_prop(node: &Value, name: &str) -> Option<f64> {
     .filter(|value: &f64| value.is_finite() && *value > 0.0)
 }
 
-/// Elements that never paint and whose effect, if any, the expanded model already carries:
-/// metadata, scripts and style sheets the cascade has read.
-pub(crate) fn inert_tag(tag: &str) -> bool {
-    matches!(tag, "metadata" | "script" | "style")
+/// Elements that never paint: metadata, scripts and empty style sheets. A style sheet
+/// with rules may style its siblings, and a sheet that reaches the renderer is one the
+/// cascade has not read, so it is not inert.
+pub(crate) fn inert_node(node: &Value, tag: &str) -> bool {
+    match tag {
+        "metadata" | "script" => true,
+        "style" => node["children"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .all(|child| {
+                child["kind"] == "text"
+                    && crate::text_content(child).is_ok_and(|text| text.trim().is_empty())
+            }),
+        _ => false,
+    }
 }
 
 /// Whether `node` or a descendant has an id another element could reference.
@@ -99,7 +151,7 @@ fn has_id(node: &Value) -> bool {
 /// the drawing is then exactly what it would be with the element: SVG elements do not
 /// move one another, and nothing can reference an element without an id.
 pub(crate) fn may_drop(scope: SvgScope, child: &Value) -> bool {
-    scope.droppable && !has_id(child)
+    scope.droppable && !has_id(child) && child["tag"] != "style"
 }
 
 fn typed(declaration: &Value) -> Option<sm::StyleValue> {
@@ -118,60 +170,169 @@ fn last<'a>(declarations: &[&'a Value], property: &str) -> Option<&'a Value> {
         .copied()
 }
 
-/// The transform attribute from the element's typed transform, origin and reference box.
-/// An unresolved transform that is exactly the authored attribute keeps that attribute.
-pub(crate) fn transform_attribute(
+/// Write the element's transform into `attrs` from its typed transform, origin and
+/// reference box, replacing the authored attribute it won over. An unresolved transform
+/// that is exactly the authored attribute keeps that attribute. Returns the transform to
+/// draw on a group around the element instead: the rasterizer applies a nested `svg`'s
+/// own transform attribute twice.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn apply_transform(
     node: &Value,
     tag: &str,
+    depth: usize,
     declarations: &[&Value],
     font_size: f64,
     env: &crate::RenderEnv,
     scope: SvgScope,
     walk: &mut SvgWalk,
-) -> Option<(&'static str, String)> {
-    let transform = last(declarations, "transform")?;
-    let value = typed(transform)?;
-    if matches!(value, sm::StyleValue::Unresolved { .. }) {
-        let authored = ["transform", "gradientTransform", "patternTransform"]
-            .iter()
-            .find_map(|name| crate::string_prop(node, name));
-        let from = transform["from"]["text"].as_str().unwrap_or_default();
-        if authored.is_some_and(|raw| from == format!("transform:{raw};")) {
-            return None;
+    attrs: &mut BTreeMap<String, String>,
+) -> Option<Vec<(String, String)>> {
+    if depth == 0 {
+        // The outermost drawing is a CSS box: the box painter draws its transform around
+        // its CSS origin, 50% 50% by default (CSS Transforms 1 §6).
+        attrs.remove("transform");
+        attrs.remove("transform-origin");
+        return None;
+    }
+    let name = match tag {
+        "linearGradient" | "radialGradient" => "gradientTransform",
+        "pattern" => "patternTransform",
+        _ => "transform",
+    };
+    let authored = attrs.remove(name);
+    let authored_origin = attrs.remove("transform-origin");
+    let keep_authored = |attrs: &mut BTreeMap<String, String>| {
+        if let Some(raw) = &authored {
+            attrs.insert(name.to_owned(), raw.clone());
+        }
+        if let Some(origin) = &authored_origin {
+            attrs.insert("transform-origin".to_owned(), origin.clone());
+        }
+    };
+    let value = last(declarations, "transform").map(|transform| (transform, typed(transform)));
+    match value {
+        // Nothing went through the cascade, so the authored attributes stand.
+        None | Some((_, None)) => keep_authored(attrs),
+        Some((transform, Some(value @ sm::StyleValue::Unresolved { .. }))) => {
+            let from = transform["from"]["text"].as_str().unwrap_or_default();
+            if authored
+                .as_ref()
+                .is_some_and(|raw| from == format!("transform:{raw};"))
+            {
+                keep_authored(attrs);
+                if authored_origin.is_none() && last(declarations, "transformOriginX").is_some() {
+                    walk.issues.push((
+                        "transformOriginX".into(),
+                        "the origin of an untyped transform is not drawn".into(),
+                    ));
+                }
+            } else if let sm::StyleValue::Unresolved { reason, .. } = value {
+                walk.issues.push(("transform".into(), reason));
+            }
+        }
+        Some((_, Some(value))) => {
+            let origin_x = last(declarations, "transformOriginX").and_then(typed);
+            let origin_y = last(declarations, "transformOriginY").and_then(typed);
+            let reference_box = last(declarations, "transformReferenceBox").and_then(typed);
+            let style = dui_layout::svg_transform(
+                tag,
+                dui_layout::SvgTransformInput {
+                    transform: Some(&value),
+                    origin_x: origin_x.as_ref(),
+                    origin_y: origin_y.as_ref(),
+                    reference_box: reference_box.as_ref(),
+                    viewport: scope.viewport,
+                },
+                |length| {
+                    dui_layout::paint_length_px(
+                        length,
+                        dui_layout::Size2 {
+                            width: env.width.into(),
+                            height: env.height.into(),
+                        },
+                        env.root_font_size.into(),
+                        env.font_scale.into(),
+                        Some(font_size),
+                    )
+                },
+            );
+            match style {
+                Some(dui_layout::SvgStyle::Attribute(name, text)) => {
+                    attrs.insert(name.to_owned(), text);
+                }
+                Some(dui_layout::SvgStyle::Unsupported(reason)) => {
+                    walk.issues.push(("transform".into(), reason.into()));
+                }
+                Some(dui_layout::SvgStyle::Inert) | None => {}
+            }
         }
     }
-    let origin_x = last(declarations, "transformOriginX").and_then(typed);
-    let origin_y = last(declarations, "transformOriginY").and_then(typed);
-    let reference_box = last(declarations, "transformReferenceBox").and_then(typed);
-    let style = dui_layout::svg_transform(
-        tag,
-        dui_layout::SvgTransformInput {
-            transform: Some(&value),
-            origin_x: origin_x.as_ref(),
-            origin_y: origin_y.as_ref(),
-            reference_box: reference_box.as_ref(),
-            viewport: scope.viewport,
-        },
-        |length| {
-            dui_layout::paint_length_px(
-                length,
-                dui_layout::Size2 {
-                    width: env.width.into(),
-                    height: env.height.into(),
-                },
-                env.root_font_size.into(),
-                env.font_scale.into(),
-                Some(font_size),
-            )
-        },
-    )?;
-    match style {
-        dui_layout::SvgStyle::Attribute(name, text) => Some((name, text)),
-        dui_layout::SvgStyle::Unsupported(reason) => {
-            walk.issues.push(("transform".into(), reason.into()));
+    match tag {
+        "svg" => {
+            let moved: Vec<(String, String)> = ["transform", "transform-origin"]
+                .iter()
+                .filter_map(|key| attrs.remove(*key).map(|text| ((*key).to_owned(), text)))
+                .collect();
+            if moved.is_empty() {
+                None
+            } else if crate::literal_prop(node, "id").is_some() {
+                // A `use` of this element instantiates it without a group around it.
+                walk.issues.push((
+                    "transform".into(),
+                    "a transform on a nested svg that a use element may instantiate is not drawn"
+                        .into(),
+                ));
+                None
+            } else {
+                Some(moved)
+            }
+        }
+        "symbol" => {
+            if attrs.remove("transform").is_some() {
+                attrs.remove("transform-origin");
+                walk.issues.push((
+                    "transform".into(),
+                    "the SVG rasterizer does not draw a transform on symbol".into(),
+                ));
+            }
             None
         }
-        dui_layout::SvgStyle::Inert => None,
+        _ => None,
+    }
+}
+
+/// Whether `tag` is a resource whose typed `display` is `none`. Markers are drawn even then.
+pub(crate) fn hidden_resource(tag: &str, declarations: &[&Value]) -> bool {
+    matches!(
+        tag,
+        "clipPath" | "mask" | "linearGradient" | "radialGradient" | "pattern" | "filter" | "symbol"
+    ) && matches!(
+        last(declarations, "display").and_then(typed),
+        Some(sm::StyleValue::Keyword { value }) if value == "none"
+    )
+}
+
+/// The `overflow` attribute of a viewport from the typed CSS overflow on both axes. The
+/// rasterizer treats `auto` as visible while Chrome clips, so only both axes `visible`
+/// show the overflow.
+pub(crate) fn overflow_attribute(
+    tag: &str,
+    declarations: &[&Value],
+    attrs: &mut BTreeMap<String, String>,
+) {
+    if !matches!(tag, "svg" | "symbol" | "marker") {
+        return;
+    }
+    let axis = |property| match last(declarations, property).and_then(typed) {
+        Some(sm::StyleValue::Keyword { value }) => Some(value),
+        _ => None,
+    };
+    if let (Some(x), Some(y)) = (axis("overflowX"), axis("overflowY")) {
+        let visible = x == "visible" && y == "visible";
+        attrs.insert(
+            "overflow".into(),
+            if visible { "visible" } else { "hidden" }.into(),
+        );
     }
 }
 
@@ -369,6 +530,106 @@ pub(crate) fn report(node: &Value, env: &crate::RenderEnv, report: &mut crate::R
     }
 }
 
+/// Report every reference inside a drawing whose target is outside it. Chrome resolves an
+/// id to the first element with it in the whole document (DOM §4.2.4), so a sprite or a
+/// gradient in another drawing is used, and a later local duplicate is not; each drawing
+/// is rasterized on its own, which draws neither.
+pub(crate) fn report_foreign_references(root: &Value, report: &mut crate::RenderReport) {
+    let mut first = BTreeMap::new();
+    let mut drawings = Vec::new();
+    index_document(root, None, &mut first, &mut drawings);
+    for (index, drawing) in drawings.iter().enumerate() {
+        let mut references = std::collections::BTreeSet::new();
+        references_in(drawing, &mut references);
+        for id in references {
+            if first.get(&id).is_some_and(|owner| *owner != Some(index)) {
+                report.push(crate::unsupported(
+                    "svg",
+                    &format!(
+                        "the reference #{id} resolves to an element outside this drawing, which is not drawn"
+                    ),
+                ));
+            }
+        }
+    }
+}
+
+/// The owner drawing of the first element with each id, in document order.
+fn index_document<'a>(
+    node: &'a Value,
+    drawing: Option<usize>,
+    first: &mut BTreeMap<String, Option<usize>>,
+    drawings: &mut Vec<&'a Value>,
+) {
+    let drawing = match drawing {
+        None if node["kind"] == "element" && node["tag"] == "svg" => {
+            drawings.push(node);
+            Some(drawings.len() - 1)
+        }
+        other => other,
+    };
+    if let Some(Value::String(id)) = crate::literal_prop(node, "id")
+        && !id.is_empty()
+    {
+        first.entry(id).or_insert(drawing);
+    }
+    for child in crate::drawn_children(node) {
+        index_document(child, drawing, first, drawings);
+    }
+}
+
+/// The ids that `node` and its descendants refer to with `href` or `url(#…)`.
+fn references_in(node: &Value, out: &mut std::collections::BTreeSet<String>) {
+    // A bare fragment is a reference only in `href` and the typed marker properties;
+    // elsewhere `#` starts a color.
+    let mut text = |value: &str, bare: bool| {
+        let value = value.trim();
+        if bare && let Some(id) = value.strip_prefix('#') {
+            out.insert(id.to_owned());
+        }
+        let mut rest = value;
+        while let Some(start) = rest.find("url(") {
+            rest = &rest[start + 4..];
+            let inner = rest.split(')').next().unwrap_or_default();
+            let inner = inner.trim().trim_matches(['"', '\'']);
+            if let Some(id) = inner.strip_prefix('#') {
+                out.insert(id.to_owned());
+            }
+        }
+    };
+    if let Some(props) = node["props"].as_object() {
+        for (name, _) in props {
+            match crate::literal_prop(node, name) {
+                Some(Value::String(value)) if name != "id" => text(
+                    &value,
+                    matches!(name.as_str(), "href" | "xlink:href" | "xlinkHref"),
+                ),
+                Some(Value::Object(style)) => {
+                    for value in style.values().filter_map(Value::as_str) {
+                        text(value, false);
+                    }
+                }
+                Some(_) | None => {}
+            }
+        }
+    }
+    for declaration in node["style"].as_array().into_iter().flatten() {
+        let marker = declaration["property"]
+            .as_str()
+            .is_some_and(|property| property.starts_with("pathMarker"));
+        if marker && let Some(value) = declaration["value"]["value"].as_str() {
+            text(value, true);
+        }
+        if let Some(value) = declaration["from"]["text"].as_str() {
+            let value = value.split_once(':').map_or(value, |(_, value)| value);
+            text(value, false);
+        }
+    }
+    for child in crate::drawn_children(node) {
+        references_in(child, out);
+    }
+}
+
 /// Whether a declaration of `property` is drawn by the transform composition.
 pub(crate) fn transform_property(property: &str) -> bool {
     matches!(
@@ -552,7 +813,7 @@ mod tests {
     }
 
     #[test]
-    fn typed_markers_and_nested_geometry_are_drawn() {
+    fn typed_markers_are_drawn_and_a_nested_svg_keeps_its_geometry() {
         let marker = el(
             "marker",
             json!({"id":"dot","markerWidth":4,"markerHeight":4,"refX":2,"refY":2,
@@ -582,8 +843,310 @@ mod tests {
                 vec![],
             )],
         )]);
+        // Chrome ignores CSS x, y, width and height on a nested svg and keeps the 4 x 4
+        // attributes.
         let nested = pixels(&nested);
-        assert_eq!((alpha(&nested, 2, 2), alpha(&nested, 30, 14)), (0, 255));
+        assert_eq!((alpha(&nested, 2, 2), alpha(&nested, 30, 14)), (255, 0));
+    }
+
+    fn serialized(node: &Value) -> String {
+        crate::serialized_inline_svg(node, None, &crate::RenderEnv::default()).expect("serialize")
+    }
+
+    fn px(value: f64) -> Value {
+        json!({"kind":"length","value":value,"unit":"px"})
+    }
+
+    fn translate(x: f64, y: f64) -> Value {
+        let length = |value: f64| json!({"value":value,"unit":"px"});
+        json!({"kind":"transforms","operations":[{"translate":{"x":length(x),"y":length(y)}}]})
+    }
+
+    fn rect(width: f64, height: f64) -> Value {
+        el(
+            "rect",
+            json!({"width":width,"height":height}),
+            json!({}),
+            vec![],
+        )
+    }
+
+    /// Chrome turns `svg{transform:rotate(180deg)}` in place around the box center; the
+    /// box painter draws it, so the drawing itself carries no transform.
+    #[test]
+    fn the_outermost_transform_belongs_to_the_box() {
+        let mut node = drawing(vec![rect(16.0, 16.0)]);
+        node["props"]["transform"] = json!({"kind":"literal","value":"rotate(180)"});
+        node["style"] = json!([{"property":"transform","value":rotate(180.0)}]);
+        let svg = serialized(&node);
+        assert!(!svg.contains("transform"), "{svg}");
+        assert_eq!(alpha(&pixels(&node), 4, 8), 255);
+    }
+
+    /// Chrome draws `.a{transform:none}` over `transform="translate(100 20)"` at 0,0.
+    /// Expansion keeps that `none` as the identity, which replaces the attribute.
+    #[test]
+    fn a_cascade_transform_replaces_the_authored_attribute() {
+        let mut moved = el(
+            "rect",
+            json!({"width":8,"height":8,"transform":"translate(16 0)"}),
+            json!({"transform": translate(0.0, 0.0)}),
+            vec![],
+        );
+        assert_eq!(alpha(&pixels(&drawing(vec![moved.clone()])), 4, 4), 255);
+        // Without a cascade result the authored attribute stands.
+        moved["style"] = json!([]);
+        assert_eq!(alpha(&pixels(&drawing(vec![moved])), 20, 4), 255);
+    }
+
+    /// Chrome turns `transform="rotate(45)" transform-origin="center"` once around the
+    /// center; an origin composed into the matrix must not stay as an attribute.
+    #[test]
+    fn a_composed_origin_is_not_applied_again() {
+        let node = drawing(vec![el(
+            "g",
+            json!({"transform-origin":"center"}),
+            json!({
+                "transform": rotate(180.0),
+                "transformOriginX": percent(50.0),
+                "transformOriginY": percent(50.0),
+            }),
+            vec![rect(16.0, 16.0)],
+        )]);
+        let svg = serialized(&node);
+        assert!(!svg.contains("transform-origin"), "{svg}");
+        assert_eq!(alpha(&pixels(&node), 28, 8), 255);
+    }
+
+    /// Chrome turns a shape in `<symbol viewBox="0 0 24 24">` with `rotate(90deg)` and
+    /// `transform-origin:center` around (12, 12), not around the outer viewport's center.
+    #[test]
+    fn percentages_inside_a_symbol_use_its_view_box() {
+        let node = drawing(vec![el(
+            "symbol",
+            json!({"id":"s","viewBox":"0 0 24 24"}),
+            json!({}),
+            vec![el(
+                "rect",
+                json!({"width":4,"height":4}),
+                json!({
+                    "transform": rotate(90.0),
+                    "transformOriginX": percent(50.0),
+                    "transformOriginY": percent(50.0),
+                }),
+                vec![],
+            )],
+        )]);
+        assert!(
+            serialized(&node).contains("transform=\"matrix(0 1 -1 0 24 0)\""),
+            "{}",
+            serialized(&node)
+        );
+    }
+
+    /// Chrome draws a nested svg with `translate(50px, 20px)` once at (50, 20); the
+    /// rasterizer applies a nested svg's own transform twice, so it moves to a group.
+    #[test]
+    fn a_nested_svg_transform_is_drawn_once() {
+        let node = drawing(vec![el(
+            "svg",
+            json!({"width":4,"height":4}),
+            json!({"transform": translate(8.0, 0.0)}),
+            vec![rect(4.0, 4.0)],
+        )]);
+        let drawn = pixels(&node);
+        assert_eq!(
+            (
+                alpha(&drawn, 10, 2),
+                alpha(&drawn, 18, 2),
+                alpha(&drawn, 2, 2)
+            ),
+            (255, 0, 0)
+        );
+        assert!(issues(&node).is_empty(), "{:?}", issues(&node));
+    }
+
+    /// Chrome hides `.h{display:none}` on a group, treats a hidden clip path as missing,
+    /// and shows the overflow of a nested svg with CSS `overflow:visible`.
+    #[test]
+    fn display_and_overflow_from_css_are_drawn() {
+        let keyword = |value: &str| json!({"kind":"keyword","value":value});
+        let hidden = drawing(vec![el(
+            "g",
+            json!({}),
+            json!({"display": keyword("none")}),
+            vec![rect(8.0, 8.0)],
+        )]);
+        assert_eq!(alpha(&pixels(&hidden), 4, 4), 0);
+        let clip = drawing(vec![
+            el(
+                "clipPath",
+                json!({"id":"c"}),
+                json!({"display": keyword("none")}),
+                vec![rect(1.0, 1.0)],
+            ),
+            el(
+                "rect",
+                json!({"width":8,"height":8,"clip-path":"url(#c)"}),
+                json!({}),
+                vec![],
+            ),
+        ]);
+        assert!(
+            !serialized(&clip).contains("<clipPath"),
+            "{}",
+            serialized(&clip)
+        );
+        let overflowing = drawing(vec![el(
+            "svg",
+            json!({"width":4,"height":4}),
+            json!({"overflowX": keyword("visible"), "overflowY": keyword("visible")}),
+            vec![rect(16.0, 4.0)],
+        )]);
+        assert_eq!(alpha(&pixels(&overflowing), 12, 2), 255);
+    }
+
+    /// Chrome draws a marker set on a `use` on its instance and moves the instance by CSS
+    /// `x` and `y`.
+    #[test]
+    fn a_use_passes_markers_on_and_moves_by_css() {
+        let node = drawing(vec![el(
+            "use",
+            json!({"href":"#q"}),
+            json!({
+                "pathMarkerEnd": {"kind":"keyword","value":"#m"},
+                "shapeX": px(8.0),
+            }),
+            vec![],
+        )]);
+        let svg = serialized(&node);
+        assert!(
+            svg.contains("marker-end=\"url(#m)\"") && svg.contains("x=\"8\""),
+            "{svg}"
+        );
+    }
+
+    /// Chrome draws `<use href="#i">` from a sprite in another inline svg; each drawing is
+    /// rasterized alone, so the reference is reported.
+    #[test]
+    fn a_reference_into_another_drawing_is_reported() {
+        let sprite = el(
+            "svg",
+            json!({"width":0,"height":0}),
+            json!({}),
+            vec![el(
+                "symbol",
+                json!({"id":"i"}),
+                json!({}),
+                vec![rect(4.0, 4.0)],
+            )],
+        );
+        let icon = drawing(vec![el("use", json!({"href":"#i"}), json!({}), vec![])]);
+        let mut report = crate::RenderReport::default();
+        let page = el("div", json!({}), json!({}), vec![sprite, icon.clone()]);
+        super::report_foreign_references(&page, &mut report);
+        assert_eq!(report.unrenderable.len(), 1, "{:?}", report.unrenderable);
+        // A local target and a color are no foreign references.
+        let mut report = crate::RenderReport::default();
+        let page = el(
+            "div",
+            json!({}),
+            json!({}),
+            vec![drawing(vec![
+                el("symbol", json!({"id":"i"}), json!({}), vec![]),
+                el(
+                    "use",
+                    json!({"href":"#i","fill":"#ff0000"}),
+                    json!({}),
+                    vec![],
+                ),
+            ])],
+        );
+        super::report_foreign_references(&page, &mut report);
+        assert!(report.unrenderable.is_empty(), "{:?}", report.unrenderable);
+    }
+
+    /// Chrome clips the rect of an objectBoundingBox clip path against the box of every
+    /// child, so a child of the group cannot be left out alone: the group is left out as a
+    /// whole and reported.
+    #[test]
+    fn nothing_is_left_out_under_a_bounding_box_effect() {
+        let node = drawing(vec![el(
+            "g",
+            json!({"clip-path":"url(#c)"}),
+            json!({}),
+            vec![
+                el(
+                    "foreignObject",
+                    json!({"width":32,"height":16}),
+                    json!({}),
+                    vec![],
+                ),
+                rect(8.0, 8.0),
+            ],
+        )]);
+        assert_eq!(alpha(&pixels(&node), 4, 4), 0);
+        let found = issues(&node);
+        assert!(
+            found.len() == 1 && found[0].contains("left out of the drawing: g:"),
+            "{found:?}"
+        );
+    }
+
+    /// Chrome fits `viewBox="0 0 16 16"` into a 32 x 16 box with xMidYMid meet: the
+    /// drawing spans x = 8 to 24, not the whole box.
+    #[test]
+    fn the_layout_box_sizes_the_outermost_viewport() {
+        let node = el(
+            "svg",
+            json!({"width":16,"height":16,"viewBox":"0 0 16 16"}),
+            json!({}),
+            vec![rect(16.0, 16.0)],
+        );
+        let svg = crate::serialized_inline_svg_in_box(
+            &node,
+            None,
+            &crate::RenderEnv::default(),
+            Some((32.0, 16.0)),
+        )
+        .expect("serialize");
+        let tree = usvg::Tree::from_str(&svg, &crate::svg_options(&svg)).expect("parse");
+        let mut drawn = resvg::tiny_skia::Pixmap::new(32, 16).expect("pixmap");
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::identity(),
+            &mut drawn.as_mut(),
+        );
+        assert_eq!(
+            (
+                alpha(&drawn, 4, 8),
+                alpha(&drawn, 16, 8),
+                alpha(&drawn, 28, 8)
+            ),
+            (0, 255, 0)
+        );
+    }
+
+    /// Chrome fills `.cls-1{fill:#ff0000}` from a `<style>` inside the drawing; a sheet
+    /// that reaches the renderer was not read by the cascade, so the drawing is refused.
+    #[test]
+    fn an_unread_style_sheet_refuses_the_drawing() {
+        let sheet = |text: &str| {
+            let mut style = el("style", json!({}), json!({}), vec![]);
+            style["children"] = json!([{"kind":"text","parts":[{"kind":"literal","value":text}]}]);
+            drawing(vec![style, rect(8.0, 8.0)])
+        };
+        assert!(
+            crate::serialized_inline_svg(
+                &sheet(".cls-1{fill:#ff0000}"),
+                None,
+                &crate::RenderEnv::default()
+            )
+            .is_err()
+        );
+        assert!(
+            crate::serialized_inline_svg(&sheet("  "), None, &crate::RenderEnv::default()).is_ok()
+        );
     }
 
     #[test]

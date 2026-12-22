@@ -3646,8 +3646,11 @@ fn serialize_svg_node(
         return Err("inline SVG contains a non-element node".to_owned());
     }
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if inline_svg::inert_tag(tag) {
+    if inline_svg::inert_node(node, tag) {
         return Ok(());
+    }
+    if tag == "style" {
+        return Err("an SVG style sheet the cascade has not read is not drawn".to_owned());
     }
     if !dui_layout::is_svg_content_tag(tag) {
         return Err(format!(
@@ -3677,10 +3680,11 @@ fn serialize_svg_node(
     {
         return Ok(());
     }
-    out.push('<');
-    out.push_str(tag);
-    if depth == 0 {
-        out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+    let (declarations, font_size) = svg_declarations(node, env);
+    // Chrome treats a reference to a resource that is `display: none` as missing, while
+    // the rasterizer would still use it, so the resource is left out.
+    if depth > 0 && inline_svg::hidden_resource(tag, &declarations) {
+        return Ok(());
     }
     let mut attrs = BTreeMap::new();
     if let Some(props) = node.get("props").and_then(Value::as_object) {
@@ -3755,12 +3759,17 @@ fn serialize_svg_node(
             attrs.insert(name.into(), format!("url({id})"));
         }
     }
-    let (declarations, font_size) = svg_declarations(node, env);
-    if let Some((name, text)) =
-        inline_svg::transform_attribute(node, tag, &declarations, font_size, env, scope, walk)
-    {
-        attrs.insert(name.into(), text);
-    }
+    let wrapper = inline_svg::apply_transform(
+        node,
+        tag,
+        depth,
+        &declarations,
+        font_size,
+        env,
+        scope,
+        walk,
+        &mut attrs,
+    );
     for declaration in declarations.iter().copied() {
         // The box that holds the drawing already paints the root's opacity, and the
         // layout box places and sizes the outermost drawing.
@@ -3769,9 +3778,16 @@ fn serialize_svg_node(
             continue;
         }
         if depth == 0
-            && ["width", "height", "shapeX", "shapeY"]
-                .iter()
-                .any(|property| declaration["property"] == *property)
+            && [
+                "width",
+                "height",
+                "shapeX",
+                "shapeY",
+                "display",
+                "visibility",
+            ]
+            .iter()
+            .any(|property| declaration["property"] == *property)
         {
             continue;
         }
@@ -3794,8 +3810,32 @@ fn serialize_svg_node(
             },
         );
     }
+    if depth > 0 {
+        inline_svg::overflow_attribute(tag, &declarations, &mut attrs);
+    } else if let Some((width, height)) = walk.root_box {
+        // The layout box sizes the outermost viewport; the drawing is fitted into it with
+        // its `preserveAspectRatio`, as Chrome does (SVG 2 §8.2).
+        attrs.insert("width".into(), width.to_string());
+        attrs.insert("height".into(), height.to_string());
+    }
     let dom_id = svg_dom_id(node);
     inline_svg::trim_attributes(&declarations, &mut attrs, dom_id.as_deref(), walk);
+    if let Some(moved) = &wrapper {
+        out.push_str("<g");
+        for (attr, text) in moved {
+            out.push(' ');
+            out.push_str(attr);
+            out.push_str("=\"");
+            out.push_str(&xml_escape(text));
+            out.push('"');
+        }
+        out.push('>');
+    }
+    out.push('<');
+    out.push_str(tag);
+    if depth == 0 {
+        out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+    }
     for (attr, text) in attrs {
         if matches!(
             attr.as_str(),
@@ -3838,10 +3878,16 @@ fn serialize_svg_node(
         .unwrap_or_default();
     if children.is_empty() {
         out.push_str("/>");
+        if wrapper.is_some() {
+            out.push_str("</g>");
+        }
         return Ok(());
     }
     out.push('>');
-    let child_scope = scope.child(node, tag);
+    let mut child_scope = scope.child(node, tag);
+    if depth == 0 && svg_viewbox(node).is_none() {
+        child_scope.viewport = walk.root_box;
+    }
     for child in children {
         let mut part = String::new();
         match serialize_svg_node(
@@ -3866,6 +3912,9 @@ fn serialize_svg_node(
     out.push_str("</");
     out.push_str(tag);
     out.push('>');
+    if wrapper.is_some() {
+        out.push_str("</g>");
+    }
     Ok(())
 }
 
@@ -3874,13 +3923,26 @@ fn serialized_inline_svg(
     color: Option<u32>,
     env: &RenderEnv,
 ) -> Result<String, String> {
+    serialized_inline_svg_in_box(node, color, env, None)
+}
+
+/// The drawing serialized for a laid-out content box of `root_box` CSS pixels.
+fn serialized_inline_svg_in_box(
+    node: &Value,
+    color: Option<u32>,
+    env: &RenderEnv,
+    root_box: Option<(f64, f64)>,
+) -> Result<String, String> {
     let mut out = String::new();
     serialize_svg_with(
         node,
         &mut out,
         env,
         color,
-        &mut inline_svg::SvgWalk::default(),
+        &mut inline_svg::SvgWalk {
+            root_box,
+            ..inline_svg::SvgWalk::default()
+        },
     )?;
     Ok(out)
 }
@@ -3896,6 +3958,7 @@ fn serialize_svg_with(
     let scope = inline_svg::SvgScope {
         droppable: true,
         viewport: None,
+        nested: false,
     };
     serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
     if walk.trims.is_empty() {
@@ -4844,6 +4907,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
             &effective_env,
             &mut report,
         );
+        inline_svg::report_foreign_references(root, &mut report);
     }
     glyph_smoothing::leave_document();
     report

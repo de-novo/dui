@@ -9,8 +9,8 @@
 
 use super::{
     Decision, ElementCascadeCtx, Substitution, Tri, animation_candidate_rule_ids,
-    animation_rule_ranked_values, canonical_animation_property, rule_by_id, rule_index_by_id,
-    rule_state_uncached, sm, substitute_vars,
+    animation_rule_ranked_values, canonical_animation_property, rule_index_by_id,
+    rule_state_uncached, shorthand_or_logical_overlap, sm, substitute_vars,
 };
 use dui_css::animation::{
     AnimationDirection, AnimationFillMode, AnimationIterationCount, AnimationPlayState,
@@ -40,17 +40,11 @@ const SETTLED_PROPERTIES: &[&str] = &[
     "left",
 ];
 
-/// Properties that change the same model value as `transform`.
-const TRANSFORM_FAMILY: &[&str] = &["transform", "translate", "rotate", "scale"];
-
 /// The settled animation result for one property.
 #[derive(Debug, PartialEq)]
 pub(super) enum Settled {
     /// No animation changes the value at the capture: the static cascade result applies.
     Base,
-    /// A keyframe sets the property to a value the model represents by its absence, such
-    /// as `transform: none` (CSS Transforms 2 §5).
-    Absent,
     /// A keyframe value applies.
     Value(Box<KeyframeValue>),
 }
@@ -65,16 +59,19 @@ pub(super) struct KeyframeValue {
 /// Whether any keyframe block declares `css_property`, so that a completion pass can ask
 /// for a property that no ordinary rule declares.
 pub(super) fn may_supply(table: &sm::BuiltCssCascade, css_property: &str) -> bool {
-    SETTLED_PROPERTIES.contains(&css_property)
-        && table.keyframes.iter().any(|keyframes| {
-            keyframes.frames.iter().any(|frame| {
-                frame
-                    .declarations
-                    .iter()
-                    .flat_map(|declaration| &declaration.longhands)
-                    .any(|longhand| longhand.css_property == css_property)
-            })
-        })
+    SETTLED_PROPERTIES.contains(&css_property) && keyframes_may_set(table, css_property)
+}
+
+/// Whether some keyframes rule may set `css_property`, a shorthand of it, a logical twin
+/// or, for `transform`, an individual transform property.
+pub(super) fn keyframes_may_set(table: &sm::BuiltCssCascade, css_property: &str) -> bool {
+    table.keyframes.iter().any(|keyframes| {
+        keyframes.properties_unknown
+            || keyframes
+                .properties
+                .iter()
+                .any(|property| shorthand_or_logical_overlap(property, css_property))
+    })
 }
 
 /// Model properties that only keyframe blocks may declare.
@@ -115,7 +112,6 @@ pub(super) fn settle_decision(
             rule_id: keyframe.rule_id,
             declaration_css_property: css_property.to_owned(),
         },
-        Some(Settled::Absent) => Decision::Absent,
         Some(Settled::Base) => decision,
         None if animated => uncertain(),
         None => decision,
@@ -133,35 +129,17 @@ fn final_value(
     if !SETTLED_PROPERTIES.contains(&css_property) || !ctx.table.unknown_sheets.is_empty() {
         return None;
     }
-    // CSS Cascade 5 §6.1: important declarations outrank the animation origin.
-    if let Decision::Winner {
-        rule_id,
-        declaration_css_property,
-        ..
-    } = base
-    {
-        let important = rule_by_id(ctx.table, ctx.tree.table_identity, rule_id)?
-            .declarations
-            .iter()
-            .filter(|declaration| declaration.css_property == *declaration_css_property)
-            .map(|declaration| declaration.important)
-            .collect::<Vec<_>>();
-        match important.as_slice() {
-            [] => return None,
-            values if values.iter().all(|important| *important) => return Some(Settled::Base),
-            values if values.iter().any(|important| *important) => return None,
-            _ => {}
-        }
+    // CSS Cascade 5 §6.1: important declarations outrank the animation origin. The base
+    // decision may no longer say so: `transform: none !important` is an absent transform.
+    if important_declared(ctx, css_property)? {
+        return Some(Settled::Base);
     }
-    let family = if TRANSFORM_FAMILY.contains(&css_property) {
-        // The model composes `transform` with the individual transform properties.
-        if css_property != "transform" || individual_transforms_declared(ctx.table) {
-            return None;
-        }
-        TRANSFORM_FAMILY
-    } else {
-        &[]
-    };
+    // The model composes `transform` with the individual transform properties.
+    if matches!(css_property, "translate" | "rotate" | "scale")
+        || (css_property == "transform" && individual_transforms_declared(ctx.table))
+    {
+        return None;
+    }
     let items = element_animations(ctx)?;
     let mut result = Settled::Base;
     for item in items {
@@ -174,8 +152,9 @@ fn final_value(
             .iter()
             .filter(|keyframes| keyframes.name == name)
             .collect::<Vec<_>>();
-        // CSS Animations 1 §3: the last rule with the name is used.
-        definitions.sort_by_key(|keyframes| keyframes.source_order);
+        // CSS Animations 1 §3: the last rule with the name is used. A browser uses an
+        // `@-webkit-keyframes` rule only when no unprefixed rule has the name.
+        definitions.sort_by_key(|keyframes| (!keyframes.webkit_prefixed, keyframes.source_order));
         let Some(keyframes) = definitions.last() else {
             // No keyframes rule: the animation does not run.
             continue;
@@ -183,11 +162,11 @@ fn final_value(
         if keyframes.properties_unknown || definitions.iter().any(|k| k.frames.is_empty()) {
             return None;
         }
-        let animates = |candidate: &str| candidate == css_property || family.contains(&candidate);
+        // A logical twin, a shorthand or another transform property also changes it.
         if keyframes
             .properties
             .iter()
-            .any(|p| animates(p) && p != css_property)
+            .any(|p| p != css_property && shorthand_or_logical_overlap(p, css_property))
         {
             return None;
         }
@@ -243,14 +222,29 @@ fn final_value(
             }
         }
         // Without a keyframe at the end, the neutral keyframe holds the underlying value.
+        // A filling transform effect is a transform even when it is the identity: the box
+        // keeps a containing block and a stacking context (CSS Transforms 1 §2).
+        if found.is_none() && css_property == "transform" && matches!(base, Decision::Absent) {
+            found = Some((
+                sm::StyleValue::Keyword {
+                    value: "none".into(),
+                },
+                sm::StyleSource {
+                    syntax: sm::StyleSyntax::Stylesheet,
+                    text: format!("@keyframes {name}"),
+                    location: keyframes.location.clone(),
+                },
+            ));
+        }
         if let Some((value, from)) = found {
             if from.text.to_ascii_lowercase().contains("var(") {
                 return None;
             }
-            if css_property == "transform" && is_none(&value) {
-                result = Settled::Absent;
-                continue;
-            }
+            let value = if css_property == "transform" && is_none(&value) {
+                super::identity_transform_value()
+            } else {
+                value
+            };
             if !value_is_final(property, &value) {
                 return None;
             }
@@ -262,6 +256,45 @@ fn final_value(
         }
     }
     Some(result)
+}
+
+/// Whether a rule that matches the element declares `css_property`, a shorthand or a
+/// logical twin of it as important. `None` when such a rule may match.
+fn important_declared(ctx: ElementCascadeCtx<'_>, css_property: &str) -> Option<bool> {
+    let mut important = false;
+    for (index, rule) in ctx.table.rules.iter().enumerate() {
+        let declares = rule.declarations.iter().any(|declaration| {
+            declaration.important
+                && (shorthand_or_logical_overlap(&declaration.css_property, css_property)
+                    || declaration.css_property.eq_ignore_ascii_case("all")
+                    || declaration
+                        .longhands
+                        .iter()
+                        .chain(&declaration.omitted_longhand_resets)
+                        .any(|longhand| {
+                            shorthand_or_logical_overlap(&longhand.css_property, css_property)
+                        }))
+        });
+        if !declares || dui_css::rule_targets_pseudo_element(rule) {
+            continue;
+        }
+        match rule_state_uncached(
+            rule,
+            index,
+            ctx.table,
+            ctx.tree,
+            ctx.element,
+            ctx.viewport,
+            ctx.color_scheme,
+        )
+        .0
+        {
+            Tri::No => {}
+            Tri::Maybe => return None,
+            Tri::Yes => important = true,
+        }
+    }
+    Some(important)
 }
 
 fn is_none(value: &sm::StyleValue) -> bool {
@@ -582,27 +615,199 @@ mod tests {
         );
     }
 
+    fn style(css: &str, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+        let root = element("root", "root", vec![element("target", "in", vec![])]);
+        style_of(&settled(root, css, Some(2000)), property)
+    }
+
+    fn translation(value: &Option<sm::StyleValue>) -> Option<(f64, f64)> {
+        let Some(sm::StyleValue::Transforms { operations }) = value else {
+            return None;
+        };
+        match operations.as_slice() {
+            [sm::TransformOperation::Translate(op)] => {
+                Some((op.translate.x.value, op.translate.y.value))
+            }
+            _ => None,
+        }
+    }
+
+    /// Chrome keeps a filled `transform: none` as the identity matrix: the box still holds
+    /// its absolute and fixed descendants. The same holds without an end keyframe.
     #[test]
-    fn transform_none_removes_the_base_transform() {
+    fn a_filled_transform_none_is_the_identity() {
         let css = ".in{transform:translateY(8px);animation:in 300ms both}\
             @keyframes in{from{transform:translateY(8px)}to{transform:none}}";
-        let root = element("root", "root", vec![element("target", "in", vec![])]);
-        let node = settled(root.clone(), css, Some(1000));
-        assert_eq!(style_of(&node, sm::StyleProperty::Transform), None);
+        let value = style(css, sm::StyleProperty::Transform);
+        assert_eq!(translation(&value), Some((0.0, 0.0)));
+        let css = ".in{animation:in 300ms forwards}@keyframes in{from{transform:translateY(8px)}}";
+        let value = style(css, sm::StyleProperty::Transform);
+        assert_eq!(translation(&value), Some((0.0, 0.0)), "no end keyframe");
         let css = ".in{animation:in 300ms forwards}@keyframes in{to{transform:translateX(12px)}}";
-        let node = settled(root.clone(), css, Some(1000));
-        assert!(
-            matches!(
-                style_of(&node, sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { .. })
-            ),
-            "{:?}",
-            style_of(&node, sm::StyleProperty::Transform)
-        );
+        let value = style(css, sm::StyleProperty::Transform);
+        assert_eq!(translation(&value), Some((12.0, 0.0)));
+        // Without fill the finished animation has no effect.
+        let css = ".in{animation:in 300ms backwards}@keyframes in{to{transform:none}}";
+        assert_eq!(style(css, sm::StyleProperty::Transform), None);
         // An individual transform property in the keyframes changes the same model value.
         let css = ".in{transform:translateY(8px);animation:in 300ms forwards}@keyframes in{to{translate:4px}}";
-        let node = settled(root, css, Some(1000));
-        assert!(unresolved(&style_of(&node, sm::StyleProperty::Transform)));
+        assert!(unresolved(&style(css, sm::StyleProperty::Transform)));
+    }
+
+    /// Chrome: `transform:none!important` and `transform:initial!important` stay `none`
+    /// under a filled `translateX(50px)`; without `!important` the matrix is
+    /// `matrix(1, 0, 0, 1, 50, 0)`.
+    #[test]
+    fn an_important_none_outranks_the_animation() {
+        for base in ["none!important", "initial!important"] {
+            let css = format!(
+                ".in{{transform:{base};animation:a 300ms forwards}}\
+                @keyframes a{{to{{transform:translateX(50px)}}}}"
+            );
+            assert_eq!(style(&css, sm::StyleProperty::Transform), None, "{base}");
+        }
+        let css = ".in{transform:none;animation:a 300ms forwards}\
+            @keyframes a{to{transform:translateX(50px)}}";
+        let value = style(css, sm::StyleProperty::Transform);
+        assert_eq!(translation(&value), Some((50.0, 0.0)));
+    }
+
+    /// Chrome animates `width` through `inline-size` keyframes (200px over 100px) and
+    /// `left` through `inset-inline-start` (70px over 10px). Without the writing-mode
+    /// mapping the result stays unresolved rather than the base value.
+    #[test]
+    fn a_logical_twin_in_the_keyframes_is_not_ignored() {
+        let css = ".in{width:100px;animation:b 300ms forwards}@keyframes b{to{inline-size:200px}}";
+        assert!(unresolved(&style(css, sm::StyleProperty::Width)));
+        let css = ".in{position:absolute;left:10px;animation:b 300ms forwards}\
+            @keyframes b{to{inset-inline-start:70px}}";
+        assert!(unresolved(&style(css, sm::StyleProperty::Left)));
+    }
+
+    /// Chrome ignores `@-moz-keyframes` and `@-o-keyframes`, prefers `@keyframes` over a
+    /// later `@-webkit-keyframes` (opacity 1, not .4) and uses a lone
+    /// `@-webkit-keyframes` (.4).
+    #[test]
+    fn unprefixed_keyframes_win_and_other_vendors_are_ignored() {
+        let css = ".in{animation:d 300ms forwards}@keyframes d{to{transform:translateX(50px)}}\
+            @-moz-keyframes d{to{-moz-transform:translateX(50px)}}";
+        let value = style(css, sm::StyleProperty::Transform);
+        assert_eq!(translation(&value), Some((50.0, 0.0)));
+        let css = ".in{opacity:0;animation:e 300ms forwards}@keyframes e{to{opacity:1}}\
+            @-webkit-keyframes e{to{opacity:.4}}";
+        assert_eq!(opacity(css, 2000), number(1.0));
+        let css = ".in{opacity:0;animation:e 300ms forwards}@keyframes e{to{opacity:1}}\
+            @-o-keyframes e{to{opacity:.4}}";
+        assert_eq!(opacity(css, 2000), number(1.0));
+        let css = ".in{opacity:0;animation:e 300ms forwards}@-webkit-keyframes e{to{opacity:.4}}";
+        assert_eq!(opacity(css, 2000), number(0.4));
+        let css = ".in{opacity:0;animation:e 300ms forwards}@-moz-keyframes e{to{opacity:.4}}";
+        assert_eq!(opacity(css, 2000), number(0.0));
+    }
+
+    /// Chrome computes opacity 0 for the longhand form; the model cannot settle it yet,
+    /// so it must say so instead of leaving the initial opacity.
+    #[test]
+    fn an_animated_property_without_a_base_is_unresolved_when_unproven() {
+        let css = ".in{animation-name:h;animation-duration:.1s;animation-fill-mode:forwards}\
+            @keyframes h{to{opacity:0}}";
+        assert!(unresolved(&opacity(css, 2000)));
+        let css = ".in{animation:h 1s infinite}@keyframes h{to{opacity:0}}";
+        assert!(unresolved(&opacity(css, 2000)));
+    }
+
+    /// Chrome: with `color` settled to rgb(0, 0, 255), `currentcolor` backgrounds on the
+    /// element and on a child are rgb(0, 0, 255) too.
+    #[test]
+    fn currentcolor_uses_the_settled_color() {
+        let tree = || {
+            element(
+                "root",
+                "root",
+                vec![element(
+                    "target",
+                    "in",
+                    vec![element("child", "kid", vec![])],
+                )],
+            )
+        };
+        let colors = |css: &str| {
+            let node = settled(tree(), css, Some(2000));
+            let sm::Node::Element(root) = &node else {
+                panic!("root");
+            };
+            let sm::Node::Element(target) = &root.children[0] else {
+                panic!("target");
+            };
+            let sm::Node::Element(child) = &target.children[0] else {
+                panic!("child");
+            };
+            let background = |element: &sm::Element| {
+                element
+                    .style
+                    .iter()
+                    .rev()
+                    .find(|d| d.property == sm::StyleProperty::Background)
+                    .map(|d| d.value.clone())
+            };
+            (background(target), background(child))
+        };
+        let blue = Some(sm::StyleValue::Color {
+            value: "#0000ff".into(),
+            css: None,
+        });
+        let css = ".in{color:rgb(255,0,0);background-color:currentColor;animation:c 300ms forwards}\
+            .kid{background-color:currentcolor}@keyframes c{to{color:rgb(0,0,255)}}";
+        let (target, child) = colors(css);
+        assert_eq!(
+            target
+                .as_ref()
+                .map(|v| matches!(v, sm::StyleValue::Color { value, .. } if value == "#0000ff")),
+            Some(true),
+            "{target:?} {blue:?}"
+        );
+        assert_eq!(
+            child
+                .as_ref()
+                .map(|v| matches!(v, sm::StyleValue::Color { value, .. } if value == "#0000ff")),
+            Some(true),
+            "{child:?}"
+        );
+        // A running animation leaves `currentcolor` unknown instead of the base red.
+        let css = ".in{color:rgb(255,0,0);background-color:currentColor;animation:c 300ms infinite}\
+            @keyframes c{to{color:rgb(0,0,255)}}";
+        let (target, _) = colors(css);
+        assert!(
+            !matches!(&target, Some(sm::StyleValue::Color { value, .. }) if value == "#ff0000"),
+            "{target:?}"
+        );
+    }
+
+    /// Chrome shows `style="opacity:0"` under a filled fade-in at opacity 1 and keeps
+    /// `style="opacity:0!important"` at 0. The model does not settle inline values yet, so
+    /// the normal one must not stay a proven 0.
+    #[test]
+    fn a_normal_inline_value_under_an_animation_is_not_proven() {
+        let css = ".in{animation:o 300ms both}@keyframes o{from{opacity:0}to{opacity:1}}";
+        for (important, expected_unresolved) in [(false, true), (true, false)] {
+            let mut target = element("target", "in", vec![]);
+            target["style"] = json!([{
+                "property": "opacity",
+                "value": {"kind": "number", "value": 0},
+                "important": important,
+                "from": {"syntax": "inline", "text": "opacity:0", "location": location()}
+            }]);
+            let root = element("root", "root", vec![target]);
+            let value = style_of(&settled(root, css, Some(2000)), sm::StyleProperty::Opacity);
+            assert_eq!(
+                unresolved(&value),
+                expected_unresolved,
+                "{important} {value:?}"
+            );
+            if !expected_unresolved {
+                assert_eq!(value, number(0.0));
+            }
+        }
     }
 
     #[test]
@@ -621,5 +826,21 @@ mod tests {
                 .frames
                 .is_empty()
         );
+        // Blocks at neither end keep only their easing.
+        let frames =
+            &table("@keyframes a{50%{opacity:0;animation-timing-function:ease-in}to{opacity:1}}")
+                [0]
+            .frames;
+        assert_eq!(
+            frames[0]
+                .declarations
+                .iter()
+                .map(|d| d.css_property.as_str())
+                .collect::<Vec<_>>(),
+            vec!["animation-timing-function"]
+        );
+        assert_eq!(frames[1].declarations.len(), 1);
+        assert!(table("@-moz-keyframes a{to{opacity:1}}").is_empty());
+        assert!(table("@-webkit-keyframes a{to{opacity:1}}")[0].webkit_prefixed);
     }
 }

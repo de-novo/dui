@@ -9808,6 +9808,7 @@ mod tests {
                     unconditional_start_translation: None,
                     unconditional_end_translation: None,
                     frames: Vec::new(),
+                    webkit_prefixed: false,
                     source_order,
                     location: location(),
                 }

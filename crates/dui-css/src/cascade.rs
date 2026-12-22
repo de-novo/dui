@@ -976,7 +976,6 @@ fn pending_substitution_unexpanded_targets(name: &str) -> bool {
             | "corner-shape"
             | "corner-top-shape"
             | "interest-delay"
-            | "marker"
             | "overflow-clip-margin"
             | "row-rule"
             | "row-rule-inset"
@@ -1043,6 +1042,19 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     let parts = children(node);
     let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
         return;
+    };
+    // Chrome reads `@keyframes` and `@-webkit-keyframes`, which ranks below it, and drops
+    // every other vendor spelling (CSS Animations 1 §3 defines only the first).
+    let keyword = file
+        .text(node)
+        .split(|c: char| c.is_whitespace() || c == '{')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let webkit_prefixed = match keyword.as_str() {
+        "@keyframes" => false,
+        "@-webkit-keyframes" => true,
+        _ => return,
     };
     let valid_keyframe_offset = |part: Ast<'_>| match part.kind() {
         "from" | "to" => !part.is_missing(),
@@ -1231,13 +1243,35 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
         }),
         properties: properties.into_iter().collect(),
         frames: if frames_proven && !properties_unknown {
-            frames
+            frames.into_iter().map(trim_intermediate_frame).collect()
         } else {
             Vec::new()
         },
+        webkit_prefixed,
         properties_unknown,
         location: file.loc(node),
     });
+}
+
+/// A finished animation holds a value from a block at 0% or 100%; from other blocks only
+/// the easing and composition matter. Those blocks keep their offsets and only these
+/// declarations, which keeps the model small.
+fn trim_intermediate_frame(mut frame: m::BuiltCssKeyframe) -> m::BuiltCssKeyframe {
+    if !frame
+        .offsets
+        .iter()
+        .any(|offset| *offset == 0.0 || *offset == 1.0)
+    {
+        frame.declarations.retain(|declaration| {
+            matches!(
+                declaration.css_property.to_ascii_lowercase().as_str(),
+                "animation-timing-function"
+                    | "-webkit-animation-timing-function"
+                    | "animation-composition"
+            )
+        });
+    }
+    frame
 }
 
 fn rule_set_with_start<S: Stylesheet + ?Sized>(
@@ -3352,6 +3386,8 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         ]),
         "container" => Some(vec!["container-name", "container-type"]),
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
+        // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
+        "marker" => Some(vec!["marker-start", "marker-mid", "marker-end"]),
         "border-radius" => Some(vec![
             "border-top-left-radius",
             "border-top-right-radius",
@@ -4902,6 +4938,11 @@ pub fn expand_declaration(
                 longhands.push(longhand("column-gap", column));
             } else {
                 push_shorthand_failure(&mut longhands, &["row-gap".into(), "column-gap".into()]);
+            }
+        }
+        "marker" => {
+            for property in ["marker-start", "marker-mid", "marker-end"] {
+                longhands.push(longhand(property, value.trim()));
             }
         }
         "overflow" => {

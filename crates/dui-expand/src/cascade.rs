@@ -956,7 +956,23 @@ fn presentation_declaration(
                 from,
             };
         }
-        let mut declaration = dui_css::cascade::expand_declaration(property, raw, false, from);
+        // The attribute takes unitless numbers as user units, as `transform` does; Chrome
+        // draws `transform-origin="100 50"` around (100, 50).
+        let value = if property == "transform-origin" {
+            raw.split_whitespace()
+                .map(|token| {
+                    if token.parse::<f64>().is_ok_and(f64::is_finite) {
+                        format!("{token}px")
+                    } else {
+                        token.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        } else {
+            raw.to_owned()
+        };
+        let mut declaration = dui_css::cascade::expand_declaration(property, &value, false, from);
         finish_presentation_declaration(&mut declaration, raw);
         declaration
     } else {
@@ -3838,6 +3854,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        "marker" => matches!(css_property, "marker-start" | "marker-mid" | "marker-end"),
         "border-image" => dui_css::border_image::longhand(css_property),
         // CSS Backgrounds 3 §4.4: `border` resets the border image too.
         "border" if dui_css::border_image::longhand(css_property) => true,
@@ -10080,17 +10097,36 @@ fn current_color_value(
             None,
             None,
         );
-        let decision = resolve_custom_properties(
-            decision,
-            sm::StyleProperty::Color,
-            &singleton("color"),
-            ElementCascadeCtx {
+        let ctx = ElementCascadeCtx {
+            table,
+            tree,
+            element: index,
+            viewport,
+            color_scheme,
+        };
+        let decision =
+            resolve_custom_properties(decision, sm::StyleProperty::Color, &singleton("color"), ctx);
+        // An animated `color` is the color `currentcolor` uses: its settled keyframe value
+        // when proven, otherwise unknown (CSS Color 4 §4.2 uses the computed value).
+        let animated = (matches!(decision, Decision::Winner { .. })
+            || (matches!(decision, Decision::Absent)
+                && settled_animation::keyframes_may_set(table, "color")))
+            && css_animation_may_override(
                 table,
                 tree,
-                element: index,
+                index,
                 viewport,
                 color_scheme,
-            },
+                tree.execution_quiet_ms.is_some(),
+                "color",
+            );
+        let decision = settled_animation::settle_decision(
+            ctx,
+            sm::StyleProperty::Color,
+            "color",
+            decision,
+            animated,
+            animation_uncertainty_decision,
         );
         match decision {
             Decision::Winner { value, .. } => match value {
@@ -11823,6 +11859,37 @@ fn cascade_css_property_id(css_property: &str) -> usize {
         cache.borrow_mut().insert(css_property.to_owned(), id);
     });
     id
+}
+
+/// `translate(0px, 0px)`, the identity as a model transform list.
+fn identity_transform_value() -> sm::StyleValue {
+    let zero = sm::Length {
+        value: 0.0,
+        unit: sm::LengthUnit::Px,
+    };
+    sm::StyleValue::Transforms {
+        operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+            translate: sm::TranslateAxes {
+                x: zero.clone(),
+                y: zero,
+                z: None,
+            },
+        })],
+    }
+}
+
+/// Whether the element sits inside a drawing and has a transform attribute of its own.
+/// The outermost `svg` is a CSS box, where `none` is no transform at all.
+fn svg_child_with_transform_attribute(tree: &ElementTree, element: usize) -> bool {
+    let record = tree.element(element);
+    record.svg_namespace
+        && record
+            .parent
+            .is_some_and(|parent| tree.element(parent).svg_namespace)
+        && record.attrs.keys().any(|attr| {
+            svg_presentation_attribute_name(attr) == Some("transform")
+                && svg_presentation_attribute_applies(&record.tag, attr, "transform")
+        })
 }
 
 fn initial_transform_none_decision(decision: Decision) -> Decision {
@@ -13673,6 +13740,16 @@ fn decide_declaration_uncached(
         color_scheme,
         0,
     );
+    // A `none` winner over the transform attribute of an element inside a drawing must
+    // still replace that attribute, so it stays an explicit identity.
+    let svg_none_over_attribute = (property == sm::StyleProperty::Transform
+        && matches!(
+            initial_transform_none_decision(decision.clone()),
+            Decision::Absent
+        )
+        && matches!(decision, Decision::Winner { .. })
+        && svg_child_with_transform_attribute(tree, element))
+    .then(|| decision.clone());
     let decision = initial_transform_none_decision(decision);
     let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, viewport);
@@ -13743,7 +13820,26 @@ fn decide_declaration_uncached(
             "offset-path",
         );
         let motion = motion_path_present(&motion);
-        compose_transform_decisions(decision, scale, translate, rotate, motion)
+        match (
+            compose_transform_decisions(decision, scale, translate, rotate, motion),
+            svg_none_over_attribute,
+        ) {
+            (
+                Decision::Absent,
+                Some(Decision::Winner {
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                    ..
+                }),
+            ) => Decision::Winner {
+                value: identity_transform_value(),
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            (decision, _) => decision,
+        }
     } else {
         decision
     };
@@ -13827,7 +13923,14 @@ fn decide_declaration_uncached(
     } else {
         decision
     };
-    let animated = matches!(decision, Decision::Winner { .. })
+    // In a settled capture an absent base is animated too when a keyframes rule may set
+    // the property: the filled value then replaces the initial one. An absent transform
+    // keeps the layout reads' own keyframe proof (the retained translation).
+    let animated = (matches!(decision, Decision::Winner { .. })
+        || (settled_execution
+            && matches!(decision, Decision::Absent)
+            && property != sm::StyleProperty::Transform
+            && settled_animation::keyframes_may_set(table, &reference.css_property)))
         && css_animation_may_override(
             table,
             tree,
@@ -22175,6 +22278,35 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
             let Some((reference, css_property)) = inferred_reference(property) else {
                 continue;
             };
+            // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations,
+            // so an animation that may still apply leaves the inline value unproven.
+            if !inline_important
+                && css_animation_may_override(
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    &css_property,
+                )
+            {
+                let Decision::Unresolved { reason, .. } = animation_uncertainty_decision() else {
+                    continue;
+                };
+                for declaration in element.style.iter_mut().filter(|declaration| {
+                    declaration.property == property
+                        && declaration.from.syntax == sm::StyleSyntax::Inline
+                        && declaration.when.is_none()
+                }) {
+                    declaration.value = sm::StyleValue::Unresolved {
+                        text: declaration.from.text.clone(),
+                        reason: reason.clone(),
+                        refinement: None,
+                    };
+                }
+                continue;
+            }
             let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
             if rule_ids.is_empty() {
                 continue;

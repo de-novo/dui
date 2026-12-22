@@ -96,12 +96,17 @@ pub fn only_affects_vectors(property: P) -> bool {
     )
 }
 
-/// SVG 2 §13.7: the elements that draw markers at their vertices.
-const MARKABLE: &[&str] = &["path", "line", "polyline", "polygon"];
+/// SVG 2 §13.7: the elements that draw markers at their vertices, and the elements that
+/// pass the inherited marker properties on to them, among them `use` to its instance.
+const MARKERS: &[&str] = &[
+    "path", "line", "polyline", "polygon", "use", "svg", "g", "a", "defs", "symbol", "marker",
+    "pattern", "clipPath", "mask", "switch",
+];
 
-/// SVG 2 §9 geometry properties `x`, `y`, `width` and `height` apply to these elements. On
-/// the outermost `svg` they size the layout box instead, so callers skip that element.
-const POSITIONED: &[&str] = &["rect", "image", "svg", "foreignObject"];
+/// SVG 2 §9 geometry properties `x`, `y`, `width` and `height` apply to these elements.
+/// Chrome ignores the CSS properties on a nested `svg` and keeps its attributes; on the
+/// outermost `svg` they size the layout box, so callers skip that element.
+const POSITIONED: &[&str] = &["rect", "image", "foreignObject"];
 
 /// The attribute a style becomes on `tag`, or `None` when the property is not one of the
 /// vector styles this conversion covers. `length_px` resolves a non-percentage length
@@ -224,10 +229,12 @@ pub fn svg_style(
             &["feDiffuseLighting", "feSpecularLighting"],
             color("lighting-color"),
         ),
+        // Chrome moves a `use` instance by CSS `x` and `y`, but ignores its CSS size.
+        P::ShapeX if tag == "use" => length("x"),
+        P::ShapeY if tag == "use" => length("y"),
         P::ShapeX => on(POSITIONED, length("x")),
         P::ShapeY => on(POSITIONED, length("y")),
-        // SVG 2 §9: `auto` is 0 on a rectangle, the whole viewport on a nested `svg` and the
-        // intrinsic size on an image.
+        // SVG 2 §9: `auto` is 0 on a rectangle and the intrinsic size on an image.
         P::Width | P::Height => {
             let name = if property == P::Width {
                 "width"
@@ -237,7 +244,6 @@ pub fn svg_style(
             match value {
                 V::Keyword { value } if value == "auto" => match tag {
                     "rect" | "foreignObject" => Attribute(name, "0".into()),
-                    "svg" => Attribute(name, "100%".into()),
                     "image" => Unsupported("an automatic image size needs its intrinsic size"),
                     _ => Inert,
                 },
@@ -245,9 +251,23 @@ pub fn svg_style(
                 _ => Inert,
             }
         }
-        P::PathMarkerStart => on(MARKABLE, reference("marker-start")),
-        P::PathMarkerMid => on(MARKABLE, reference("marker-mid")),
-        P::PathMarkerEnd => on(MARKABLE, reference("marker-end")),
+        P::PathMarkerStart => on(MARKERS, reference("marker-start")),
+        P::PathMarkerMid => on(MARKERS, reference("marker-mid")),
+        P::PathMarkerEnd => on(MARKERS, reference("marker-end")),
+        // Chrome hides a `display: none` graphic or group but still draws a marker that is.
+        // A resource that is `display: none` is left out by the caller.
+        P::Display if tag == "marker" => Inert,
+        P::Display => match value {
+            V::Keyword { value } if value == "none" => Attribute("display", value.clone()),
+            V::Keyword { .. } => Attribute("display", "inline".into()),
+            _ => Unsupported("the vector display is unresolved"),
+        },
+        P::Visibility => match value {
+            V::Keyword { value } if matches!(value.as_str(), "visible" | "hidden" | "collapse") => {
+                Attribute("visibility", value.clone())
+            }
+            _ => Unsupported("the vector visibility is unresolved"),
+        },
         P::ShapeCenterX => on(&["circle", "ellipse"], length("cx")),
         P::ShapeCenterY => on(&["circle", "ellipse"], length("cy")),
         P::ShapeRadius => on(&["circle"], length("r")),
@@ -308,13 +328,84 @@ pub fn svg_transform(
         }
         Some(_) => return Some(Unsupported("the transform reference box is unresolved")),
     };
-    // A length along one axis of the reference box, in user units.
-    let along = |length: &sm::Length, horizontal: bool| -> Option<f64> {
+    use crate::transform::{affine, operations_matrix, plane};
+    if operations
+        .iter()
+        .any(|operation| matches!(operation, sm::TransformOperation::Offset(_)))
+    {
+        return Some(Unsupported(
+            "a motion path offset on a vector element is not drawn",
+        ));
+    }
+    if operations.is_empty() {
+        return Some(Inert);
+    }
+    // Percentages refer to the view box, which has the nearest viewport's size.
+    let basis = input.viewport.filter(|_| view_box);
+    let resolve = |length: &sm::Length, size: f64| {
         if length.unit == sm::LengthUnit::Percent {
-            let (width, height) = input.viewport.filter(|_| view_box)?;
-            Some(length.value / 100.0 * if horizontal { width } else { height })
+            basis.map(|_| length.value / 100.0 * size)
         } else {
             length_px(length)
+        }
+    };
+    let (width, height) = basis.unwrap_or((0.0, 0.0));
+    // The model keeps the list in paint-time order; the matrix composes it as written.
+    let Some(matrix) = operations_matrix(operations, width, height, &resolve) else {
+        let percentage = operations.iter().any(|operation| match operation {
+            sm::TransformOperation::Translate(op) => {
+                op.translate.x.unit == sm::LengthUnit::Percent
+                    || op.translate.y.unit == sm::LengthUnit::Percent
+            }
+            sm::TransformOperation::Scale(_)
+            | sm::TransformOperation::Rotate(_)
+            | sm::TransformOperation::Skew(_)
+            | sm::TransformOperation::Matrix(_)
+            | sm::TransformOperation::Rotate3d(_)
+            | sm::TransformOperation::Perspective(_)
+            | sm::TransformOperation::Matrix3d(_)
+            | sm::TransformOperation::Offset(_) => false,
+        });
+        return Some(Unsupported(if percentage && basis.is_none() {
+            "a percentage translation needs the element's reference box"
+        } else {
+            "a transform length is unresolved in the drawing's user space"
+        }));
+    };
+    // An SVG element is drawn in its parent's plane; a perspective has no plane image.
+    let Some([a, b, c, d, e, f]) = affine(&plane(&matrix)) else {
+        return Some(Unsupported(
+            "a perspective transform of a vector element is not drawn",
+        ));
+    };
+    let linear_identity = [a - 1.0, b, c, d - 1.0]
+        .iter()
+        .all(|value| value.abs() <= 1e-12);
+    let origin = |value: Option<&V>, horizontal: bool| match value {
+        None => Some(0.0),
+        Some(V::Length { value, unit }) => resolve(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            if horizontal { width } else { height },
+        ),
+        Some(_) => None,
+    };
+    let (x, y) = if linear_identity {
+        (0.0, 0.0)
+    } else if !view_box {
+        return Some(Unsupported(
+            "a transform around a fill or stroke box origin needs the element's bounding box",
+        ));
+    } else if name != "transform" && (input.origin_x.is_some() || input.origin_y.is_some()) {
+        return Some(Unsupported(
+            "a paint server transform origin is not drawn by the SVG rasterizer",
+        ));
+    } else {
+        match origin(input.origin_x, true).zip(origin(input.origin_y, false)) {
+            Some(origin) => origin,
+            None => return Some(Unsupported("the transform origin is unresolved")),
         }
     };
     let number = |value: f64| {
@@ -325,77 +416,21 @@ pub fn svg_transform(
             rounded.to_string()
         }
     };
-    let mut parts = Vec::new();
-    let mut origin_independent = true;
-    for operation in operations {
-        match operation {
-            sm::TransformOperation::Translate(op) => {
-                let (Some(x), Some(y)) =
-                    (along(&op.translate.x, true), along(&op.translate.y, false))
-                else {
-                    return Some(Unsupported(
-                        "a percentage translation needs the element's reference box",
-                    ));
-                };
-                parts.push(format!("translate({} {})", number(x), number(y)));
-            }
-            sm::TransformOperation::Scale(op) => {
-                origin_independent &= op.scale.x == 1.0 && op.scale.y == 1.0;
-                parts.push(format!(
-                    "scale({} {})",
-                    number(op.scale.x),
-                    number(op.scale.y)
-                ));
-            }
-            sm::TransformOperation::Rotate(op) => {
-                origin_independent &= op.rotate.degrees % 360.0 == 0.0;
-                parts.push(format!("rotate({})", number(op.rotate.degrees)));
-            }
-            sm::TransformOperation::Skew(_)
-            | sm::TransformOperation::Matrix(_)
-            | sm::TransformOperation::Rotate3d(_)
-            | sm::TransformOperation::Perspective(_)
-            | sm::TransformOperation::Matrix3d(_)
-            | sm::TransformOperation::Offset(_) => {
-                return Some(Unsupported("this transform function is not drawn"));
-            }
-        }
-    }
-    let origin = |value: Option<&V>, horizontal: bool| match value {
-        None => Some(0.0),
-        Some(V::Length { value, unit }) => along(
-            &sm::Length {
-                value: *value,
-                unit: *unit,
-            },
-            horizontal,
+    // translate(origin) · M · translate(-origin)
+    let e = e + x - (a * x + c * y);
+    let f = f + y - (b * x + d * y);
+    Some(Attribute(
+        name,
+        format!(
+            "matrix({} {} {} {} {} {})",
+            number(a),
+            number(b),
+            number(c),
+            number(d),
+            number(e),
+            number(f)
         ),
-        Some(_) => None,
-    };
-    let origin = if origin_independent {
-        Some((0.0, 0.0))
-    } else if !view_box {
-        return Some(Unsupported(
-            "a transform around a fill or stroke box origin needs the element's bounding box",
-        ));
-    } else if name != "transform" && (input.origin_x.is_some() || input.origin_y.is_some()) {
-        return Some(Unsupported(
-            "a paint server transform origin is not drawn by the SVG rasterizer",
-        ));
-    } else {
-        origin(input.origin_x, true).zip(origin(input.origin_y, false))
-    };
-    let Some((x, y)) = origin else {
-        return Some(Unsupported("the transform origin is unresolved"));
-    };
-    if parts.is_empty() {
-        return Some(Inert);
-    }
-    if x != 0.0 || y != 0.0 {
-        parts.insert(0, format!("translate({} {})", number(x), number(y)));
-        parts.push(format!("translate({} {})", number(-x), number(-y)));
-    }
-    Some(Attribute(name, parts.join(" ")))
+    ))
 }
 
 /// The SVG spelling of an attribute that may use the JSX camel-case spelling. Attributes
@@ -620,7 +655,15 @@ mod tests {
             Some(SvgStyle::Inert)
         );
         assert_eq!(style("text", P::ShapeX, ten), Some(SvgStyle::Inert));
-        assert_eq!(style("path", P::Display, keyword("block")), None);
+        // A typed display other than `none` must replace an authored display="none".
+        assert_eq!(
+            style("path", P::Display, keyword("block")),
+            Some(SvgStyle::Attribute("display", "inline".into()))
+        );
+        assert_eq!(
+            style("marker", P::Display, keyword("none")),
+            Some(SvgStyle::Inert)
+        );
     }
 
     #[test]
@@ -637,12 +680,15 @@ mod tests {
             value: 30.0,
             unit: sm::LengthUnit::Px,
         };
+        // Chrome sizes and places a nested svg only by its attributes.
+        assert_eq!(style("svg", P::Width, px.clone()), Some(SvgStyle::Inert));
+        assert_eq!(style("svg", P::ShapeX, px.clone()), Some(SvgStyle::Inert));
         assert_eq!(
-            style("svg", P::Width, px.clone()),
-            Some(SvgStyle::Attribute("width", "30".into()))
+            style("svg", P::Height, keyword("auto")),
+            Some(SvgStyle::Inert)
         );
         assert_eq!(
-            style("svg", P::ShapeX, px.clone()),
+            style("use", P::ShapeX, px.clone()),
             Some(SvgStyle::Attribute("x", "30".into()))
         );
         assert_eq!(style("path", P::Width, px), Some(SvgStyle::Inert));
@@ -700,7 +746,7 @@ mod tests {
             transform("g", around_center),
             Some(SvgStyle::Attribute(
                 "transform",
-                "translate(12 8) rotate(90) translate(-12 -8)".into()
+                "matrix(0 1 -1 0 20 -4)".into()
             ))
         );
         // A fill box needs the bounding box unless the transform is a translation.
@@ -726,10 +772,97 @@ mod tests {
             ),
             Some(SvgStyle::Attribute(
                 "gradientTransform",
-                "translate(4 8)".into()
+                "matrix(1 0 0 1 4 8)".into()
             ))
         );
         assert_eq!(transform("g", SvgTransformInput::default()), None);
+    }
+
+    /// Chrome draws `translate(100 20) rotate(45)` on a 40×20 rect with the bounding box
+    /// 86,20 to 128,63, and `translate(50px, 20px) scale(2)` from x = 50: the functions
+    /// apply in written order, while the model keeps them in paint-time order.
+    #[test]
+    fn transform_lists_keep_their_written_order() {
+        let px = |value| sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        };
+        let translate = |x, y| {
+            sm::TransformOperation::Translate(sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: px(x),
+                    y: px(y),
+                    z: None,
+                },
+            })
+        };
+        let compose = |operations: Vec<sm::TransformOperation>| {
+            let value = V::Transforms { operations };
+            svg_transform(
+                "rect",
+                SvgTransformInput {
+                    transform: Some(&value),
+                    ..SvgTransformInput::default()
+                },
+                |length| Some(length.value),
+            )
+        };
+        // Paint-time order is the reverse of `translate(100 20) rotate(45)`.
+        let turned = compose(vec![
+            sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 45.0 },
+            }),
+            translate(100.0, 20.0),
+        ]);
+        let half = (std::f64::consts::FRAC_1_SQRT_2 * 1e6).round() / 1e6;
+        assert_eq!(
+            turned,
+            Some(SvgStyle::Attribute(
+                "transform",
+                format!("matrix({half} {half} -{half} {half} 100 20)")
+            ))
+        );
+        // The rect's corners (0,0), (40,0), (0,20), (40,20) span 86..128 by 20..63.
+        let map = |x: f64, y: f64| (half * x - half * y + 100.0, half * x + half * y + 20.0);
+        let corners = [
+            map(0.0, 0.0),
+            map(40.0, 0.0),
+            map(0.0, 20.0),
+            map(40.0, 20.0),
+        ];
+        let left = corners.iter().map(|c| c.0).fold(f64::INFINITY, f64::min);
+        let bottom = corners
+            .iter()
+            .map(|c| c.1)
+            .fold(f64::NEG_INFINITY, f64::max);
+        assert_eq!((left.floor(), bottom.ceil()), (85.0, 63.0));
+        let scaled = compose(vec![
+            sm::TransformOperation::Scale(sm::ScaleOperation {
+                scale: sm::ScaleAxes {
+                    x: 2.0,
+                    y: 2.0,
+                    z: None,
+                },
+            }),
+            translate(50.0, 20.0),
+        ]);
+        assert_eq!(
+            scaled,
+            Some(SvgStyle::Attribute(
+                "transform",
+                "matrix(2 0 0 2 50 20)".into()
+            ))
+        );
+        let skew = compose(vec![sm::TransformOperation::Skew(sm::SkewOperation {
+            skew: sm::SkewDegrees { x: 0.0, y: 0.0 },
+        })]);
+        assert_eq!(
+            skew,
+            Some(SvgStyle::Attribute(
+                "transform",
+                "matrix(1 0 0 1 0 0)".into()
+            ))
+        );
     }
 
     #[test]
