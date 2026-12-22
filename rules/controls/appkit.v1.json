@@ -398,6 +398,11 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "sliderTick": {
+      "light": "#bdbdbd",
+      "dark": "#565656",
+      "source": "measured"
+    },
     "smallSquareDisabledEdge": {
       "light": "#d9d9d9",
       "dark": "#3a3a3a",
@@ -4355,6 +4360,13 @@
       "open": [
         {
           "what": "The shadow of the knob"
+        },
+        {
+          "if": [
+            "variant:ticks",
+            "!has:tickMarks"
+          ],
+          "what": "The tick marks, whose number the control does not state"
         }
       ],
       "root": {
@@ -4391,6 +4403,41 @@
           },
           {
             "if": [
+              "size:extra-large"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "variant:ticks"
+            ],
+            "style": {
+              "height": 16
+            }
+          },
+          {
+            "if": [
+              "variant:ticks",
+              "size:small"
+            ],
+            "style": {
+              "height": 18
+            }
+          },
+          {
+            "if": [
+              "variant:ticks",
+              "size:large"
+            ],
+            "style": {
+              "height": 20
+            }
+          },
+          {
+            "if": [
+              "variant:ticks",
               "size:extra-large"
             ],
             "style": {
@@ -4446,6 +4493,56 @@
                 "style": {
                   "top": 7
                 }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "top": 5,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 6,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "top": 7,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
               }
             ]
           },
@@ -4455,16 +4552,16 @@
             "style": {
               "position": "absolute",
               "left": 0,
+              "background": "$sliderFilled",
+              "top": 5,
+              "height": 6,
+              "borderRadius": 3,
               "width": {
                 "times": "value",
                 "percent": 100,
                 "dp": -20,
                 "plus": 10
-              },
-              "background": "$sliderFilled",
-              "top": 5,
-              "height": 6,
-              "borderRadius": 3
+              }
             },
             "when": [
               {
@@ -4509,6 +4606,246 @@
                 "style": {
                   "top": 7
                 }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "top": 5,
+                  "height": 6,
+                  "borderRadius": 3
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "top": 6,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "top": 7,
+                  "height": 4,
+                  "borderRadius": 2
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "top": 7
+                }
+              },
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 8
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 9
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 10
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 4
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 5
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "width": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 12
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "name": "ticks",
+            "source": "measured",
+            "only": [
+              "variant:ticks",
+              "has:tickMarks"
+            ],
+            "style": {
+              "position": "absolute",
+              "justifyContent": "spaceBetween",
+              "left": 9,
+              "right": 9,
+              "top": 14,
+              "height": 2
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "left": 3,
+                  "right": 3,
+                  "top": 12
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "left": 4,
+                  "right": 4
+                }
+              },
+              {
+                "if": [
+                  "size:large"
+                ],
+                "style": {
+                  "left": 11,
+                  "right": 11,
+                  "top": 16
+                }
+              },
+              {
+                "if": [
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": 11,
+                  "right": 11,
+                  "top": 16
+                }
+              }
+            ],
+            "parts": [
+              {
+                "name": "tick",
+                "repeat": "tickMarks",
+                "style": {
+                  "width": 2,
+                  "height": 2,
+                  "borderRadius": 1.05,
+                  "background": "$sliderTick"
+                }
               }
             ]
           },
@@ -4517,13 +4854,13 @@
             "source": "measured",
             "style": {
               "position": "absolute",
+              "background": "$sliderKnob",
               "left": {
                 "times": "value",
                 "percent": 100,
                 "dp": -20,
                 "plus": 0
               },
-              "background": "$sliderKnob",
               "top": 0,
               "width": 20,
               "height": 16,
@@ -4535,6 +4872,12 @@
                   "size:mini"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -16,
+                    "plus": 0
+                  },
                   "width": 16,
                   "height": 12,
                   "borderRadius": 6
@@ -4545,6 +4888,12 @@
                   "size:small"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -18,
+                    "plus": 0
+                  },
                   "width": 18,
                   "height": 14,
                   "borderRadius": 7
@@ -4555,6 +4904,12 @@
                   "size:large"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
                   "width": 24,
                   "height": 20,
                   "borderRadius": 10
@@ -4565,6 +4920,96 @@
                   "size:extra-large"
                 ],
                 "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
+                  "width": 24,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -20,
+                    "plus": 0
+                  },
+                  "top": 0,
+                  "width": 20,
+                  "height": 16,
+                  "borderRadius": 8
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:mini"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -8,
+                    "plus": 0
+                  },
+                  "width": 8,
+                  "borderRadius": 4
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:small"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -10,
+                    "plus": 0
+                  },
+                  "width": 10,
+                  "height": 18,
+                  "borderRadius": 5
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
+                  "width": 24,
+                  "height": 20,
+                  "borderRadius": 10
+                }
+              },
+              {
+                "if": [
+                  "variant:ticks",
+                  "size:extra-large"
+                ],
+                "style": {
+                  "left": {
+                    "times": "value",
+                    "percent": 100,
+                    "dp": -24,
+                    "plus": 0
+                  },
                   "width": 24,
                   "height": 20,
                   "borderRadius": 10

@@ -131,12 +131,21 @@ func slider(_ view: NSView) -> [String: Probe] {
   guard let slider = view as? NSSlider, let cell = slider.cell as? NSSliderCell else { return [:] }
   let bar = cell.barRect(flipped: slider.isFlipped)
   let knob = cell.knobRect(flipped: slider.isFlipped)
-  return [
+  var probes: [String: Probe] = [
     "filled": .color(bar.minX + 4, bar.midY),
     "rest": .color(bar.maxX - 4, bar.midY),
     "barCorner": .corner(fill: (bar.minX + bar.height / 2, bar.midY), column: bar.minX + 8),
     "knob": .extent(knob.midX, knob.midY),
   ]
+  // The marks under the bar at both ends, which the knob leaves clear unless it stands
+  // there; AppKit spaces the others evenly between them.
+  if slider.numberOfTickMarks > 0 {
+    let below = NSRect(
+      x: 0, y: bar.maxY, width: knob.width, height: view.frame.height - bar.maxY)
+    probes["firstTick"] = .mark(below, background: nil)
+    probes["lastTick"] = .mark(below.offsetBy(dx: view.frame.width - knob.width, dy: 0), background: nil)
+  }
+  return probes
 }
 
 func bar(_ view: NSView) -> [String: Probe] {
