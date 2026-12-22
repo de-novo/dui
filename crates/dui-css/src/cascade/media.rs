@@ -37,148 +37,155 @@ pub fn media_condition(query: &str) -> m::BuiltCssMediaCondition {
             .and_then(|f| f.strip_suffix(')'))
             .unwrap_or(feature)
             .trim();
-        if matches!(
-            inner,
-            "width"
-                | "height"
-                | "hover"
-                | "pointer"
-                | "prefers-reduced-motion"
-                | "prefers-contrast"
-                | "forced-colors"
-                | "prefers-color-scheme"
-        ) {
+        if is_boolean_feature(inner) {
             out.boolean_features.push(inner.to_owned());
-            continue;
-        }
-        if let Some((name, value)) = inner.split_once(':') {
-            let name = name.trim();
-            let value = value.trim();
-            if matches!(
-                name,
-                "min-width" | "max-width" | "width" | "min-height" | "max-height" | "height"
-            ) {
-                if let Some(m::Length { value, unit }) = crate::value::length(value).into_length() {
-                    let length = Some(m::Length { value, unit });
-                    match name {
-                        "min-width" => out.min_width = length,
-                        "max-width" => out.max_width = length,
-                        "width" => {
-                            out.min_width = length.clone();
-                            out.max_width = length;
-                        }
-                        "min-height" => out.min_height = length,
-                        "max-height" => out.max_height = length,
-                        _ => {
-                            out.min_height = length.clone();
-                            out.max_height = length;
-                        }
-                    }
-                } else {
-                    out.unsupported.push(format!("media-feature:{inner}"));
-                }
-            } else if name == "prefers-color-scheme" {
-                let selected = match value {
-                    "light" => Some(m::ColorScheme::Light),
-                    "dark" => Some(m::ColorScheme::Dark),
-                    _ => None,
-                };
-                if selected.is_none()
-                    || (out.color_scheme.is_some() && out.color_scheme != selected)
-                {
-                    // Conflicting conjuncts cannot be reduced to the last one.
-                    out.unsupported.push(format!("media-feature:{inner}"));
-                } else {
-                    out.color_scheme = selected;
-                }
-            } else if name == "hover" {
-                match value {
-                    "none" => out.hover = Some(m::MediaHover::None),
-                    "hover" => out.hover = Some(m::MediaHover::Hover),
-                    _ => out.unsupported.push(format!("media-feature:{inner}")),
-                }
-            } else if name == "pointer" {
-                match value {
-                    "none" => out.pointer = Some(m::MediaPointer::None),
-                    "coarse" => out.pointer = Some(m::MediaPointer::Coarse),
-                    "fine" => out.pointer = Some(m::MediaPointer::Fine),
-                    _ => out.unsupported.push(format!("media-feature:{inner}")),
-                }
-            } else if name == "forced-colors" {
-                match m::MediaForcedColors::from_keyword(value) {
-                    Some(choice) if out.forced_colors.is_none_or(|prior| prior == choice) => {
-                        out.forced_colors = Some(choice);
-                    }
-                    _ => out.unsupported.push(format!("media-feature:{inner}")),
-                }
-            } else if name == "prefers-contrast" {
-                match m::MediaContrast::from_keyword(value) {
-                    Some(choice) if out.prefers_contrast.is_none_or(|prior| prior == choice) => {
-                        out.prefers_contrast = Some(choice);
-                    }
-                    _ => out.unsupported.push(format!("media-feature:{inner}")),
-                }
-            } else if name == "prefers-reduced-motion" {
-                match value {
-                    "no-preference" => {
-                        out.prefers_reduced_motion = Some(m::MediaReducedMotion::NoPreference)
-                    }
-                    "reduce" => out.prefers_reduced_motion = Some(m::MediaReducedMotion::Reduce),
-                    _ => out.unsupported.push(format!("media-feature:{inner}")),
-                }
-            } else {
-                out.unsupported.push(format!("media-feature:{inner}"));
-            }
-        } else if let Some((feature, range)) = inner
-            .strip_prefix("width")
-            .map(|range| ("width", range))
-            .or_else(|| inner.strip_prefix("height").map(|range| ("height", range)))
-        {
-            let range = range.trim_start();
-            let parsed = [">=", "<=", ">", "<", "="].into_iter().find_map(|op| {
-                range.strip_prefix(op).and_then(|raw| {
-                    crate::value::length(raw.trim())
-                        .into_length()
-                        .map(|l| (op, l))
-                })
-            });
-            if let Some((op, length)) = parsed {
-                let (min, max) = if feature == "width" {
-                    (&mut out.min_width, &mut out.max_width)
-                } else {
-                    (&mut out.min_height, &mut out.max_height)
-                };
-                match op {
-                    ">=" => *min = Some(length),
-                    "<=" => *max = Some(length),
-                    ">" => {
-                        *min = Some(m::Length {
-                            value: length.value.next_up(),
-                            unit: length.unit,
-                        })
-                    }
-                    "<" => {
-                        *max = Some(m::Length {
-                            value: length.value.next_down(),
-                            unit: length.unit,
-                        })
-                    }
-                    _ => {
-                        *min = Some(m::Length {
-                            value: length.value,
-                            unit: length.unit,
-                        });
-                        *max = Some(length);
-                    }
-                }
-            } else {
-                out.unsupported.push(format!("media-feature:{inner}"));
-            }
-        } else {
+        } else if !apply_feature(&mut out, inner) {
             out.unsupported.push(format!("media-feature:{inner}"));
         }
     }
     out.boolean_features.sort();
     out.boolean_features.dedup();
     out
+}
+
+fn is_boolean_feature(feature: &str) -> bool {
+    matches!(
+        feature,
+        "width"
+            | "height"
+            | "hover"
+            | "pointer"
+            | "prefers-reduced-motion"
+            | "prefers-contrast"
+            | "forced-colors"
+            | "prefers-color-scheme"
+    )
+}
+
+/// Record one feature with a value. False when the condition cannot hold it.
+fn apply_feature(out: &mut m::BuiltCssMediaCondition, feature: &str) -> bool {
+    if let Some((name, value)) = feature.split_once(':') {
+        return apply_named_feature(out, name.trim(), value.trim());
+    }
+    if let Some(range) = feature.strip_prefix("width") {
+        return apply_range(range, &mut out.min_width, &mut out.max_width);
+    }
+    if let Some(range) = feature.strip_prefix("height") {
+        return apply_range(range, &mut out.min_height, &mut out.max_height);
+    }
+    false
+}
+
+fn apply_named_feature(out: &mut m::BuiltCssMediaCondition, name: &str, value: &str) -> bool {
+    match name {
+        "min-width" => set_known(&mut out.min_width, length(value)),
+        "max-width" => set_known(&mut out.max_width, length(value)),
+        "width" => {
+            set_known(&mut out.min_width, length(value))
+                && set_known(&mut out.max_width, length(value))
+        }
+        "min-height" => set_known(&mut out.min_height, length(value)),
+        "max-height" => set_known(&mut out.max_height, length(value)),
+        "height" => {
+            set_known(&mut out.min_height, length(value))
+                && set_known(&mut out.max_height, length(value))
+        }
+        "prefers-color-scheme" => {
+            let scheme = match value {
+                "light" => Some(m::ColorScheme::Light),
+                "dark" => Some(m::ColorScheme::Dark),
+                _ => None,
+            };
+            set_agreeing(&mut out.color_scheme, scheme)
+        }
+        "hover" => {
+            let hover = match value {
+                "none" => Some(m::MediaHover::None),
+                "hover" => Some(m::MediaHover::Hover),
+                _ => None,
+            };
+            set_known(&mut out.hover, hover)
+        }
+        "pointer" => {
+            let pointer = match value {
+                "none" => Some(m::MediaPointer::None),
+                "coarse" => Some(m::MediaPointer::Coarse),
+                "fine" => Some(m::MediaPointer::Fine),
+                _ => None,
+            };
+            set_known(&mut out.pointer, pointer)
+        }
+        "forced-colors" => set_agreeing(
+            &mut out.forced_colors,
+            m::MediaForcedColors::from_keyword(value),
+        ),
+        "prefers-contrast" => set_agreeing(
+            &mut out.prefers_contrast,
+            m::MediaContrast::from_keyword(value),
+        ),
+        "prefers-reduced-motion" => {
+            let motion = match value {
+                "no-preference" => Some(m::MediaReducedMotion::NoPreference),
+                "reduce" => Some(m::MediaReducedMotion::Reduce),
+                _ => None,
+            };
+            set_known(&mut out.prefers_reduced_motion, motion)
+        }
+        _ => false,
+    }
+}
+
+/// `<op> <length>` after `width` or `height`.
+fn apply_range(range: &str, min: &mut Option<m::Length>, max: &mut Option<m::Length>) -> bool {
+    let range = range.trim_start();
+    let parsed = [">=", "<=", ">", "<", "="].into_iter().find_map(|op| {
+        let length = length(range.strip_prefix(op)?.trim())?;
+        Some((op, length))
+    });
+    let Some((op, length)) = parsed else {
+        return false;
+    };
+    match op {
+        ">=" => *min = Some(length),
+        "<=" => *max = Some(length),
+        ">" => {
+            *min = Some(m::Length {
+                value: length.value.next_up(),
+                unit: length.unit,
+            })
+        }
+        "<" => {
+            *max = Some(m::Length {
+                value: length.value.next_down(),
+                unit: length.unit,
+            })
+        }
+        _ => {
+            *min = Some(length.clone());
+            *max = Some(length);
+        }
+    }
+    true
+}
+
+fn length(raw: &str) -> Option<m::Length> {
+    crate::value::length(raw).into_length()
+}
+
+/// The last conjunct wins.
+fn set_known<T>(slot: &mut Option<T>, value: Option<T>) -> bool {
+    let known = value.is_some();
+    if known {
+        *slot = value;
+    }
+    known
+}
+
+/// Conflicting conjuncts cannot be reduced to the last one.
+fn set_agreeing<T: PartialEq>(slot: &mut Option<T>, value: Option<T>) -> bool {
+    if value.is_none() || (slot.is_some() && *slot != value) {
+        return false;
+    }
+    *slot = value;
+    true
 }

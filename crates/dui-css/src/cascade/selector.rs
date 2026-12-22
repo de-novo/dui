@@ -324,9 +324,19 @@ pub(super) fn parse_relative_selector(
     (ast, weight, limits)
 }
 
-pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
-    // Tokenize at top level, treating whitespace as descendant unless an explicit combinator follows.
-    let mut pieces: Vec<(bool, String)> = Vec::new(); // true compound, false combinator text
+enum SelectorPiece<'a> {
+    Compound(&'a str),
+    Combinator(m::CssCombinator),
+}
+
+fn end_of_whitespace(selector: &str, pos: usize) -> usize {
+    selector.len() - selector[pos..].trim_start().len()
+}
+
+/// Compounds and the combinators between them. Top-level whitespace is the descendant
+/// combinator unless an explicit combinator follows.
+fn selector_pieces(selector: &str) -> Vec<SelectorPiece<'_>> {
+    let mut pieces = Vec::new();
     let mut start = 0usize;
     let mut pos = 0usize;
     let mut depth = 0usize;
@@ -349,41 +359,25 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
             '(' | '[' => depth += 1,
             ')' | ']' => depth = depth.saturating_sub(1),
             c if depth == 0 && c.is_whitespace() => {
-                if !selector[start..pos].trim().is_empty() {
-                    pieces.push((true, selector[start..pos].trim().into()));
-                }
-                while pos < selector.len()
-                    && selector[pos..]
-                        .chars()
-                        .next()
-                        .is_some_and(char::is_whitespace)
-                {
-                    pos += selector[pos..].chars().next().unwrap_or('\0').len_utf8();
-                }
-                if !pieces.is_empty()
-                    && pieces.last().is_some_and(|p| p.0)
+                push_compound(&mut pieces, &selector[start..pos]);
+                pos = end_of_whitespace(selector, pos);
+                if matches!(pieces.last(), Some(SelectorPiece::Compound(_)))
                     && !selector[pos..].starts_with(['>', '+', '~'])
                     && pos < selector.len()
                 {
-                    pieces.push((false, " ".into()));
+                    pieces.push(SelectorPiece::Combinator(m::CssCombinator::Descendant));
                 }
                 start = pos;
                 continue;
             }
             '>' | '+' | '~' if depth == 0 => {
-                if !selector[start..pos].trim().is_empty() {
-                    pieces.push((true, selector[start..pos].trim().into()));
-                }
-                pieces.push((false, c.into()));
-                pos += 1;
-                while pos < selector.len()
-                    && selector[pos..]
-                        .chars()
-                        .next()
-                        .is_some_and(char::is_whitespace)
-                {
-                    pos += selector[pos..].chars().next().unwrap_or('\0').len_utf8();
-                }
+                push_compound(&mut pieces, &selector[start..pos]);
+                pieces.push(SelectorPiece::Combinator(match c {
+                    '>' => m::CssCombinator::Child,
+                    '+' => m::CssCombinator::AdjacentSibling,
+                    _ => m::CssCombinator::GeneralSibling,
+                }));
+                pos = end_of_whitespace(selector, pos + 1);
                 start = pos;
                 continue;
             }
@@ -391,33 +385,33 @@ pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<
         }
         pos += c.len_utf8();
     }
-    if !selector[start..].trim().is_empty() {
-        pieces.push((true, selector[start..].trim().into()));
+    push_compound(&mut pieces, &selector[start..]);
+    pieces
+}
+
+fn push_compound<'a>(pieces: &mut Vec<SelectorPiece<'a>>, text: &'a str) {
+    if !text.trim().is_empty() {
+        pieces.push(SelectorPiece::Compound(text.trim()));
     }
-    let compounds_text: Vec<_> = pieces
-        .iter()
-        .filter(|p| p.0)
-        .map(|p| p.1.as_str())
-        .collect();
-    let combinators: Vec<_> = pieces
-        .iter()
-        .filter(|p| !p.0)
-        .map(|p| match p.1.as_str() {
-            ">" => m::CssCombinator::Child,
-            "+" => m::CssCombinator::AdjacentSibling,
-            "~" => m::CssCombinator::GeneralSibling,
-            _ => m::CssCombinator::Descendant,
-        })
-        .collect();
+}
+
+pub fn parse_selector(selector: &str) -> (m::CssSelectorAst, [u32; 3], BTreeSet<String>) {
     let mut compounds = Vec::new();
+    let mut combinators = Vec::new();
     let mut limits = BTreeSet::new();
-    let mut valid = !compounds_text.is_empty() && combinators.len() + 1 == compounds_text.len();
-    for text in compounds_text {
-        let (compound, mut one, ok) = parse_compound(text);
-        valid &= ok;
-        limits.append(&mut one);
-        compounds.push(compound);
+    let mut valid = true;
+    for piece in selector_pieces(selector) {
+        match piece {
+            SelectorPiece::Compound(text) => {
+                let (compound, mut one, ok) = parse_compound(text);
+                valid &= ok;
+                limits.append(&mut one);
+                compounds.push(compound);
+            }
+            SelectorPiece::Combinator(combinator) => combinators.push(combinator),
+        }
     }
+    valid &= !compounds.is_empty() && combinators.len() + 1 == compounds.len();
     let ast = m::CssSelectorAst {
         compounds,
         combinators,

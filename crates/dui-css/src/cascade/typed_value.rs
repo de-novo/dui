@@ -45,31 +45,93 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             "CSS custom property depends on the element cascade environment",
         );
     }
-    if css_property == "display"
-        && let Some((_, value)) = crate::declaration::declaration(css_property, raw)
-        && !matches!(value, m::StyleValue::Unresolved { .. })
+    if let Some(value) = specific_value(css_property, raw) {
+        return value;
+    }
+    if let Some(value) = declared_value(css_property, raw) {
+        return value;
+    }
+    let lower = raw.to_ascii_lowercase();
+    if ["calc(", "clamp(", "min(", "max("]
+        .iter()
+        .any(|function| lower.contains(function))
+    {
+        return math_value(css_property, raw);
+    }
+    if css_property == "backdrop-filter"
+        && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
+        && let Some(value) = crate::value::length(inner)
     {
         return value;
     }
+    general_value(css_property, raw)
+}
+
+/// The value of a property whose grammar decides the whole text on its own.
+fn specific_value(css_property: &str, raw: &str) -> Option<m::StyleValue> {
+    if css_property == "display"
+        && let Some((_, value)) = declaration(css_property, raw)
+        && !matches!(value, m::StyleValue::Unresolved { .. })
+    {
+        return Some(value);
+    }
     if css_property == "vertical-align" && raw.eq_ignore_ascii_case("-webkit-baseline-middle") {
-        return m::StyleValue::Keyword {
+        return Some(m::StyleValue::Keyword {
             value: "baseline-middle".into(),
-        };
+        });
     }
     if css_property == "list-style-type"
         && let Some(text) = crate::syntax::decode_string_token(raw)
     {
         // A marker of its own text (CSS Lists 3 §3.4), in quotes as any text in a keyword.
-        return m::StyleValue::Keyword {
+        return Some(m::StyleValue::Keyword {
             value: format!("\"{text}\""),
-        };
+        });
     }
     // A logical corner shape has the grammar of the physical corner it competes with.
     let simple_property = crate::simple::logical_corner_shape(css_property).unwrap_or(css_property);
     if let Some((_, value)) = crate::simple::declaration(simple_property, raw) {
-        return value;
+        return Some(value);
     }
-    if matches!(
+    if declaration_is_final(css_property)
+        && let Some((_, value)) = declaration(css_property, raw)
+    {
+        return Some(value);
+    }
+    let lower = raw.to_ascii_lowercase();
+    match css_property {
+        "word-break" => {
+            let valid = matches!(
+                lower.as_str(),
+                "normal" | "break-all" | "keep-all" | "break-word"
+            );
+            Some(checked_keyword(css_property, raw, valid))
+        }
+        "container-type" => {
+            let valid = matches!(lower.as_str(), "normal" | "size" | "inline-size");
+            Some(checked_keyword(css_property, raw, valid))
+        }
+        "container-name" => Some(container_name(raw)),
+        "text-overflow" => Some(text_overflow(raw)),
+        "box-shadow" => Some(box_shadow_typed_value(raw)),
+        _ => border_image_part(css_property, raw),
+    }
+}
+
+/// The lower-case text when it is `valid` or a css-wide keyword.
+fn checked_keyword(css_property: &str, raw: &str, valid: bool) -> m::StyleValue {
+    if valid || css_wide_keyword(raw).is_some() {
+        m::StyleValue::Keyword {
+            value: raw.to_ascii_lowercase(),
+        }
+    } else {
+        raw_unresolved(raw, &format!("Unsupported {css_property} value"))
+    }
+}
+
+/// Properties whose declaration parser has the last word, an unresolved one included.
+fn declaration_is_final(css_property: &str) -> bool {
+    matches!(
         css_property,
         "grid-template-areas"
             | "text-indent"
@@ -118,230 +180,145 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             | "object-position"
             | "mask-image"
             | "filter"
-    ) && let Some((_, value)) = declaration(css_property, raw)
-    {
-        return value;
-    }
-    if css_property == "word-break" {
-        let value = raw.to_ascii_lowercase();
-        return if matches!(
-            value.as_str(),
-            "normal" | "break-all" | "keep-all" | "break-word"
-        ) || css_wide_keyword(raw).is_some()
-        {
-            m::StyleValue::Keyword { value }
-        } else {
-            raw_unresolved(raw, "Unsupported word-break value")
+    )
+}
+
+fn text_overflow(raw: &str) -> m::StyleValue {
+    if let Some(keyword) = css_wide_keyword(raw) {
+        return m::StyleValue::Keyword {
+            value: keyword.into(),
         };
     }
-    if css_property == "text-overflow" {
-        if let Some(keyword) = css_wide_keyword(raw) {
-            return m::StyleValue::Keyword {
-                value: keyword.into(),
-            };
-        }
-        let lower = raw.to_ascii_lowercase();
-        if matches!(lower.as_str(), "clip" | "ellipsis") {
-            return m::StyleValue::Keyword { value: lower };
-        }
-        let parts = crate::value::css_components(raw).unwrap_or_default();
-        if parts.len() > 1 {
-            return raw_unresolved(
-                raw,
-                "text-overflow two-edge values are not representable in the model",
-            );
-        }
-        if raw.starts_with('\'') || raw.starts_with('"') {
-            return raw_unresolved(
-                raw,
-                "text-overflow string requires proof that the fonts cover its glyphs",
-            );
-        }
-        if lower == "fade" || lower.starts_with("fade(") {
-            return raw_unresolved(raw, "text-overflow fade is not representable in the model");
-        }
-        return raw_unresolved(raw, "Unsupported text-overflow value");
+    let lower = raw.to_ascii_lowercase();
+    if matches!(lower.as_str(), "clip" | "ellipsis") {
+        return m::StyleValue::Keyword { value: lower };
     }
-    if css_property == "container-type" {
-        let value = raw.to_ascii_lowercase();
-        return if matches!(value.as_str(), "normal" | "size" | "inline-size")
-            || css_wide_keyword(raw).is_some()
-        {
-            m::StyleValue::Keyword { value }
-        } else {
-            raw_unresolved(raw, "Unsupported container-type value")
+    let edges = crate::value::css_components(raw).unwrap_or_default();
+    let reason = if edges.len() > 1 {
+        "text-overflow two-edge values are not representable in the model"
+    } else if raw.starts_with('\'') || raw.starts_with('"') {
+        "text-overflow string requires proof that the fonts cover its glyphs"
+    } else if lower == "fade" || lower.starts_with("fade(") {
+        "text-overflow fade is not representable in the model"
+    } else {
+        "Unsupported text-overflow value"
+    };
+    raw_unresolved(raw, reason)
+}
+
+fn container_name(raw: &str) -> m::StyleValue {
+    if raw.eq_ignore_ascii_case("none") || css_wide_keyword(raw).is_some() {
+        return m::StyleValue::Keyword {
+            value: raw.to_ascii_lowercase(),
         };
     }
-    if css_property == "container-name" {
-        let lower = raw.to_ascii_lowercase();
-        if lower == "none" || css_wide_keyword(raw).is_some() {
-            return m::StyleValue::Keyword { value: lower };
-        }
-        return if let Some(names) = container_name_idents(raw) {
-            m::StyleValue::Keyword {
-                value: names.join(" "),
-            }
-        } else {
-            raw_unresolved(raw, "Unsupported container-name value")
-        };
+    match container_name_idents(raw) {
+        Some(names) => m::StyleValue::Keyword {
+            value: names.join(" "),
+        },
+        None => raw_unresolved(raw, "Unsupported container-name value"),
     }
-    if css_property == "box-shadow" {
-        return box_shadow_typed_value(raw);
-    }
-    // The cascade composes these parts with the winning source; keep their checked text.
-    if matches!(
-        css_property,
-        "border-image-slice" | "border-image-width" | "border-image-outset" | "border-image-repeat"
-    ) {
-        use crate::border_image as b;
-        let valid = css_wide_keyword(raw).is_some()
-            || match css_property {
-                "border-image-slice" => b::parse_slice(raw).is_some(),
-                "border-image-width" => b::parse_width(raw).is_some(),
-                "border-image-outset" => b::parse_outset(raw).is_some(),
-                _ => b::parse_repeat(raw).is_some(),
-            };
-        return if valid {
-            m::StyleValue::Keyword {
-                value: raw.trim().to_ascii_lowercase(),
-            }
-        } else {
-            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
-        };
-    }
-    if matches!(
-        css_property,
-        "-webkit-mask-box-image-slice"
-            | "-webkit-mask-box-image-width"
-            | "-webkit-mask-box-image-outset"
-            | "-webkit-mask-box-image-repeat"
-    ) {
-        use crate::border_image as b;
-        let valid = css_wide_keyword(raw).is_some()
-            || match css_property {
-                "-webkit-mask-box-image-slice" => b::parse_slice(raw).is_some(),
-                "-webkit-mask-box-image-width" => b::parse_width(raw).is_some(),
-                "-webkit-mask-box-image-outset" => b::parse_outset(raw).is_some(),
-                _ => b::parse_repeat(raw).is_some(),
-            };
-        return if valid {
-            m::StyleValue::Keyword {
-                value: raw.trim().to_ascii_lowercase(),
-            }
-        } else {
-            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
-        };
-    }
+}
+
+/// The cascade composes these parts with the winning source; keep their checked text.
+fn border_image_part(css_property: &str, raw: &str) -> Option<m::StyleValue> {
+    use crate::border_image as b;
+    let part = css_property
+        .strip_prefix("border-image-")
+        .or_else(|| css_property.strip_prefix("-webkit-mask-box-image-"))?;
+    let valid = match part {
+        "slice" => b::parse_slice(raw).is_some(),
+        "width" => b::parse_width(raw).is_some(),
+        "outset" => b::parse_outset(raw).is_some(),
+        "repeat" => b::parse_repeat(raw).is_some(),
+        _ => return None,
+    };
+    Some(checked_keyword(css_property, raw, valid))
+}
+
+/// The value the declaration parser gives, where the general path below knows no better.
+fn declared_value(css_property: &str, raw: &str) -> Option<m::StyleValue> {
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
     );
     if implicit_grid && let Some(keyword) = css_wide_keyword(raw) {
-        return m::StyleValue::Keyword {
+        return Some(m::StyleValue::Keyword {
             value: keyword.into(),
-        };
+        });
     }
     let grid_line_property = matches!(
         css_property,
         "grid-column-start" | "grid-column-end" | "grid-row-start" | "grid-row-end"
     );
     let whole_math_function = crate::math::complete_math_function_value(raw);
+    let value = declaration(css_property, raw).map(|(_, value)| value);
+    let resolved = value
+        .as_ref()
+        .is_some_and(|value| !matches!(value, m::StyleValue::Unresolved { .. }));
     // The value of an individual transform property is an operation, so a lone math function
-    // is not the plain length the generic path below makes of it.
+    // is not the plain length the general path makes of it.
     if whole_math_function && matches!(css_property, "translate" | "rotate" | "scale") {
-        return declaration(css_property, raw)
-            .map(|(_, value)| value)
-            .filter(|value| !matches!(value, m::StyleValue::Unresolved { .. }))
-            .unwrap_or_else(|| {
-                raw_unresolved(
-                    raw,
-                    &format!("CSS {css_property} math does not reduce to one value and unit"),
-                )
-            });
+        return Some(value.filter(|_| resolved).unwrap_or_else(|| {
+            raw_unresolved(
+                raw,
+                &format!("CSS {css_property} math does not reduce to one value and unit"),
+            )
+        }));
     }
-    if let Some((_, value)) = declaration(css_property, raw)
-        && (!matches!(value, m::StyleValue::Unresolved { .. }) && !whole_math_function
-            || grid_line_property
-            || implicit_grid)
+    value.filter(|_| resolved && !whole_math_function || grid_line_property || implicit_grid)
+}
+
+/// The value of text that contains a CSS math function.
+fn math_value(css_property: &str, raw: &str) -> m::StyleValue {
+    use crate::evaluation::CalcValue;
+    use MathNumberKind as Kind;
+    let number_kind = math_number_kind(css_property);
+    // `<integer>`/`<number>`-only grammars reject length math outright; reading the text as
+    // a length there would invent a value the property cannot take.
+    let accepts_length = !matches!(number_kind, Some(Kind::Integer | Kind::Number));
+    if ["calc(", "min(", "max(", "clamp("]
+        .iter()
+        .any(|function| raw.starts_with(function))
     {
-        return value;
-    }
-    let lower = raw.to_ascii_lowercase();
-    if lower.contains("calc(")
-        || lower.contains("clamp(")
-        || lower.contains("min(")
-        || lower.contains("max(")
-    {
-        let number_kind = math_number_kind(css_property);
-        if (raw.starts_with("calc(")
-            || raw.starts_with("min(")
-            || raw.starts_with("max(")
-            || raw.starts_with("clamp("))
-            && let Some(value) =
-                crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new())
-        {
-            match value {
-                crate::evaluation::CalcValue::Length(length) => {
-                    // A length-typed calculation is only valid where the property's
-                    // grammar accepts a length. On `<integer>`/`<number>`-only
-                    // properties fall through to the property-appropriate error.
-                    if !matches!(
-                        number_kind,
-                        Some(MathNumberKind::Integer | MathNumberKind::Number)
-                    ) {
-                        return m::StyleValue::Length {
-                            value: length.value,
-                            unit: length.unit,
-                        };
-                    }
-                }
-                crate::evaluation::CalcValue::Number(value) => match number_kind {
-                    Some(MathNumberKind::Integer) => {
-                        return m::StyleValue::Number {
-                            value: round_math_integer(value),
-                        };
-                    }
-                    Some(MathNumberKind::Number | MathNumberKind::NumberOrLength) => {
-                        return m::StyleValue::Number { value };
-                    }
-                    None => {}
-                },
+        let calculated = crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new());
+        match (calculated, number_kind) {
+            (Some(CalcValue::Length(length)), _) if accepts_length => {
+                return m::StyleValue::Length {
+                    value: length.value,
+                    unit: length.unit,
+                };
             }
+            (Some(CalcValue::Number(value)), Some(Kind::Integer)) => {
+                return m::StyleValue::Number {
+                    value: round_math_integer(value),
+                };
+            }
+            (Some(CalcValue::Number(value)), Some(Kind::Number | Kind::NumberOrLength)) => {
+                return m::StyleValue::Number { value };
+            }
+            (Some(CalcValue::Length(_) | CalcValue::Number(_)) | None, _) => {}
         }
-        // `<integer>`/`<number>`-only grammars reject length math outright; parsing
-        // the text as a length here would invent a value the property cannot take.
-        if !matches!(
-            number_kind,
-            Some(MathNumberKind::Integer | MathNumberKind::Number)
-        ) && let Some(value) = crate::value::length(raw)
-        {
-            return value;
-        }
-        let reason = if whole_math_function {
-            let expectation = match number_kind {
-                Some(MathNumberKind::Integer | MathNumberKind::Number) => {
-                    crate::math::MathTypeExpectation::Number
-                }
-                Some(MathNumberKind::NumberOrLength) | None => {
-                    crate::math::MathTypeExpectation::LengthPercentage
-                }
-            };
-            crate::math::typed_expression(raw, expectation)
-                .err()
-                .map_or(m::PENDING_CSS_CALCULATION.into(), |error| {
-                    error.reason().to_owned()
-                })
-        } else {
-            m::PENDING_CSS_CALCULATION.into()
-        };
-        return raw_unresolved(raw, &reason);
     }
-    if css_property == "backdrop-filter"
-        && let Some(inner) = raw.strip_prefix("blur(").and_then(|v| v.strip_suffix(')'))
-        && let Some(value) = crate::value::length(inner)
-    {
+    if accepts_length && let Some(value) = crate::value::length(raw) {
         return value;
     }
+    let mut reason = m::PENDING_CSS_CALCULATION.to_owned();
+    if crate::math::complete_math_function_value(raw) {
+        let expectation = if accepts_length {
+            crate::math::MathTypeExpectation::LengthPercentage
+        } else {
+            crate::math::MathTypeExpectation::Number
+        };
+        if let Err(error) = crate::math::typed_expression(raw, expectation) {
+            reason = error.reason().to_owned();
+        }
+    }
+    raw_unresolved(raw, &reason)
+}
+
+/// Lengths, colours, numbers and keywords, for properties with no grammar of their own.
+fn general_value(css_property: &str, raw: &str) -> m::StyleValue {
     if let Some(value) = crate::value::length(raw) {
         return value;
     }
@@ -357,7 +334,7 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     {
         return value;
     }
-    if matches!(css_property, "font-family")
+    if css_property == "font-family"
         && let Some(value) = crate::value::font_family_list(raw)
     {
         return m::StyleValue::Keyword { value };

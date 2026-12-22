@@ -8,6 +8,7 @@ use super::namespace::namespace_statement;
 use super::registration::property_registration;
 use super::table::{Context, WalkState};
 use crate::source::{Stylesheet, children};
+use crate::supports::{SupportFact, evaluate_supports};
 use crate::syntax::{DottedLayer, is_layer_name, parse_dotted_layer_at, strip_css_comments};
 use tree_sitter::Node as Ast;
 
@@ -27,34 +28,7 @@ fn walk_children<S: Stylesheet + ?Sized>(
             if stylesheet_root {
                 state.namespace_closed = true;
             }
-            match dotted {
-                DottedLayer::Statement {
-                    names,
-                    next_index,
-                    trailing_rule,
-                    ..
-                } => {
-                    for name in names {
-                        state.layers.register(context.layer.as_deref(), &name);
-                    }
-                    if let Some((rule_node, selector_start)) = trailing_rule {
-                        rule_set_with_start(file, rule_node, selector_start, context, state);
-                    }
-                    i = next_index;
-                }
-                DottedLayer::Block {
-                    name,
-                    block,
-                    next_index,
-                    ..
-                } => {
-                    let (_, full) = state.layers.register(context.layer.as_deref(), &name);
-                    let mut nested = context.clone();
-                    nested.layer = Some(full);
-                    walk(file, block, &nested, state);
-                    i = next_index;
-                }
-            }
+            i = walk_dotted_layer(file, dotted, context, state);
             continue;
         }
         if stylesheet_root && !namespace_position_is_preserved(file, kids[i]) {
@@ -90,6 +64,43 @@ fn namespace_position_is_preserved<S: Stylesheet + ?Sized>(file: &S, node: Ast<'
     )
 }
 
+/// Walk the dotted `@layer` rule reassembled by the parser and return the index after it.
+fn walk_dotted_layer<S: Stylesheet + ?Sized>(
+    file: &S,
+    dotted: DottedLayer<'_>,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) -> usize {
+    match dotted {
+        DottedLayer::Statement {
+            names,
+            next_index,
+            trailing_rule,
+            ..
+        } => {
+            for name in names {
+                state.layers.register(context.layer.as_deref(), &name);
+            }
+            if let Some((rule_node, selector_start)) = trailing_rule {
+                rule_set_with_start(file, rule_node, selector_start, context, state);
+            }
+            next_index
+        }
+        DottedLayer::Block {
+            name,
+            block,
+            next_index,
+            ..
+        } => {
+            let (_, full) = state.layers.register(context.layer.as_deref(), &name);
+            let mut nested = context.clone();
+            nested.layer = Some(full);
+            walk(file, block, &nested, state);
+            next_index
+        }
+    }
+}
+
 pub(super) fn walk<S: Stylesheet + ?Sized>(
     file: &S,
     node: Ast<'_>,
@@ -97,12 +108,8 @@ pub(super) fn walk<S: Stylesheet + ?Sized>(
     state: &mut WalkState<'_>,
 ) {
     match node.kind() {
-        "stylesheet" => {
-            let kids = children(node);
-            walk_children(file, &kids, context, state, true);
-        }
+        "stylesheet" => walk_children(file, &children(node), context, state, true),
         "block" => {
-            let kids = children(node);
             if let Some(parent_selector) = &context.parent_selector {
                 emit_block_declarations(
                     file,
@@ -113,203 +120,195 @@ pub(super) fn walk<S: Stylesheet + ?Sized>(
                     state,
                 );
             }
-            walk_children(file, &kids, context, state, false);
+            walk_children(file, &children(node), context, state, false);
         }
-        "media_statement" => {
+        "media_statement" => media_rule(file, node, context, state),
+        "supports_statement" => supports_rule(file, node, context, state),
+        "scope_statement" => {
+            let mut nested = context.clone();
+            nested.limits.insert("@scope".into());
+            walk_children(file, &children(node), &nested, state, false);
+        }
+        "container_statement" => {
             let text = file.text(node);
-            let query = text
-                .trim_start()
-                .trim_start_matches("@media")
-                .split('{')
-                .next()
-                .unwrap_or("")
-                .trim();
-            let mut nested = context.clone();
-            nested.when.push(media_condition(query));
-            if let Some(block) = children(node)
-                .into_iter()
-                .find(|child| child.kind() == "block")
-            {
-                walk(file, block, &nested, state);
-            }
+            let prelude = text.trim_start().trim_start_matches("@container");
+            container_rule(file, node, prelude, context, state);
         }
-        "supports_statement" => {
-            let parts = children(node);
-            let state_fact = parts
-                .iter()
-                .find(|child| child.kind() != "block")
-                .map(|query| crate::supports::evaluate_supports(file.text(*query)))
-                .unwrap_or(crate::supports::SupportFact::Unknown);
-            // A proven-false query contributes no rules. A proven-true query imposes no
-            // extra uncertainty. Unknown support facts remain explicit blockers.
-            if state_fact == crate::supports::SupportFact::No {
-                return;
-            }
-            let mut nested = context.clone();
-            if state_fact == crate::supports::SupportFact::Unknown {
-                nested.limits.insert("@supports".into());
-            }
-            for child in parts {
-                if child.kind() == "block" {
-                    walk(file, child, &nested, state);
-                }
-            }
-        }
-        "scope_statement" | "container_statement" => {
-            let mut nested = context.clone();
-            if node.kind() == "container_statement" {
-                let text = file.text(node);
-                let prelude = text
-                    .trim_start()
-                    .trim_start_matches("@container")
-                    .split('{')
-                    .next()
-                    .unwrap_or("")
-                    .trim()
-                    .trim_end_matches(';')
-                    .trim();
-                if prelude.is_empty() {
-                    // A container query without a condition queries size unconditionally;
-                    // that grammar is invalid, so keep the explicit uncertainty.
-                    nested.limits.insert("@container".into());
-                } else {
-                    nested.containers.push(container_condition(prelude));
-                }
-            } else {
-                nested.limits.insert("@scope".into());
-            }
-            let kids = children(node);
-            walk_children(file, &kids, &nested, state, false);
-        }
-        "rule_set" => rule_set(file, node, context, state),
-        "at_rule" | "postcss_statement" => {
-            let text = file.text(node);
-            let keyword = text
-                .split(|c: char| c.is_ascii_whitespace() || c == '{' || c == ';')
-                .next()
-                .unwrap_or("");
-            if keyword.eq_ignore_ascii_case("@property") {
-                if let Some(registration) = property_registration(file, node) {
-                    state.out.model.registered_properties.push(registration);
-                }
-            } else if keyword.eq_ignore_ascii_case("@layer") {
-                let parts = children(node);
-                let block = parts.iter().copied().find(|child| child.kind() == "block");
-                let before_body = block
-                    .map(|b| &file.src()[node.start_byte()..b.start_byte()])
-                    .unwrap_or(text);
-                let stripped = strip_css_comments(before_body);
-                let header = stripped
-                    .trim_start()
-                    .get(keyword.len()..)
-                    .unwrap_or("")
-                    .trim()
-                    .trim_end_matches(';')
-                    .trim();
-                let mut nested = context.clone();
-                if let Some(block) = block {
-                    if header.is_empty() {
-                        let (_, full) = state.layers.register_anonymous(context.layer.as_deref());
-                        nested.layer = Some(full);
-                    } else if is_layer_name(header) {
-                        let (_, full) = state.layers.register(context.layer.as_deref(), header);
-                        nested.layer = Some(full);
-                    } else {
-                        nested.limits.insert("@layer".into());
-                    }
-                    walk(file, block, &nested, state);
-                } else {
-                    for name in header.split(',').map(str::trim).filter(|n| !n.is_empty()) {
-                        if is_layer_name(name) {
-                            state.layers.register(context.layer.as_deref(), name);
-                        }
-                    }
-                }
-            } else if keyword.eq_ignore_ascii_case("@namespace") {
-                namespace_statement(text, context, state);
-            } else if matches!(
-                keyword.to_ascii_lowercase().as_str(),
-                "@keyframes" | "@-webkit-keyframes"
-            ) {
-                // At-keywords are ASCII case-insensitive (CSS Syntax 3 §5.4.2), but the
-                // grammar reads only the lower-case spelling. The rule still defines the
-                // name, so record it with unknown contents instead of dropping it.
-                keyframes::unread(file, node, context, state);
-            } else if matches!(
-                keyword.to_ascii_lowercase().as_str(),
-                "@font-face" | "@property" | "@charset" | "@import"
-            ) {
-                // Resource or registration blocks do not participate in element style rules.
-            } else if keyword.eq_ignore_ascii_case("@container") {
-                // tree-sitter-css has no dedicated container node, so the rule arrives here.
-                let mut nested = context.clone();
-                let stripped = strip_css_comments(text);
-                let prelude = stripped
-                    .trim_start()
-                    .get(keyword.len()..)
-                    .unwrap_or("")
-                    .split('{')
-                    .next()
-                    .unwrap_or("")
-                    .trim()
-                    .trim_end_matches(';')
-                    .trim();
-                if prelude.is_empty() {
-                    // The condition is mandatory, so an empty one is invalid syntax whose
-                    // matching stays explicitly unproven rather than silently applying.
-                    nested.limits.insert("@container".into());
-                } else {
-                    nested.containers.push(container_condition(prelude));
-                }
-                let kids = children(node);
-                walk_children(file, &kids, &nested, state, false);
-            } else {
-                let mut nested = context.clone();
-                if !keyword.is_empty() {
-                    nested.limits.insert(keyword.into());
-                }
-                let kids = children(node);
-                walk_children(file, &kids, &nested, state, false);
-            }
-        }
+        "rule_set" => rule_set_with_start(file, node, node.start_byte(), context, state),
+        "at_rule" | "postcss_statement" => at_rule(file, node, context, state),
         "keyframes_statement" => keyframes::statement(file, node, context, state),
         "namespace_statement" => namespace_statement(file.text(node), context, state),
         "import_statement" | "charset_statement" | "declaration" | "comment" => {}
-        _ => {
-            let mut nested = context.clone();
-            nested.limits.insert(format!("css-syntax:{}", node.kind()));
-            if node.is_error() {
-                let raw = file.text(node);
-                let selector_text = raw.split('{').next().unwrap_or(raw).trim();
-                let selector_text = if selector_text.is_empty() {
-                    raw.trim()
-                } else {
-                    selector_text
-                };
-                if !selector_text.is_empty() {
-                    emit_block_declarations(
-                        file,
-                        selector_text,
-                        node,
-                        node.start_byte(),
-                        &nested,
-                        state,
-                    );
-                }
-            }
-            let kids = children(node);
-            walk_children(file, &kids, &nested, state, false);
-        }
+        _ => unknown_syntax(file, node, context, state),
     }
 }
 
-fn rule_set<S: Stylesheet + ?Sized>(
+fn media_rule<S: Stylesheet + ?Sized>(
     file: &S,
     node: Ast<'_>,
     context: &Context,
     state: &mut WalkState<'_>,
 ) {
-    rule_set_with_start(file, node, node.start_byte(), context, state);
+    let text = file.text(node);
+    let query = text.trim_start().trim_start_matches("@media");
+    let query = query.split('{').next().unwrap_or("").trim();
+    let mut nested = context.clone();
+    nested.when.push(media_condition(query));
+    if let Some(block) = children(node)
+        .into_iter()
+        .find(|child| child.kind() == "block")
+    {
+        walk(file, block, &nested, state);
+    }
+}
+
+fn supports_rule<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let parts = children(node);
+    let support = parts
+        .iter()
+        .find(|child| child.kind() != "block")
+        .map(|query| evaluate_supports(file.text(*query)))
+        .unwrap_or(SupportFact::Unknown);
+    // A proven-false query contributes no rules. A proven-true query imposes no
+    // extra uncertainty. Unknown support facts remain explicit blockers.
+    if support == SupportFact::No {
+        return;
+    }
+    let mut nested = context.clone();
+    if support == SupportFact::Unknown {
+        nested.limits.insert("@supports".into());
+    }
+    for child in parts {
+        if child.kind() == "block" {
+            walk(file, child, &nested, state);
+        }
+    }
+}
+
+/// `prelude` is the rule's text after `@container`, its block included.
+fn container_rule<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    prelude: &str,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let prelude = prelude.split('{').next().unwrap_or("");
+    let prelude = prelude.trim().trim_end_matches(';').trim();
+    let mut nested = context.clone();
+    if prelude.is_empty() {
+        // The condition is mandatory, so an empty one is invalid syntax whose
+        // matching stays explicitly unproven rather than silently applying.
+        nested.limits.insert("@container".into());
+    } else {
+        nested.containers.push(container_condition(prelude));
+    }
+    walk_children(file, &children(node), &nested, state, false);
+}
+
+/// An at-rule the syntax tree has no node kind for, told by its keyword.
+fn at_rule<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let text = file.text(node);
+    let keyword = text
+        .split(|c: char| c.is_ascii_whitespace() || c == '{' || c == ';')
+        .next()
+        .unwrap_or("");
+    match keyword.to_ascii_lowercase().as_str() {
+        "@property" => {
+            if let Some(registration) = property_registration(file, node) {
+                state.out.model.registered_properties.push(registration);
+            }
+        }
+        "@layer" => layer_rule(file, node, keyword, context, state),
+        "@namespace" => namespace_statement(text, context, state),
+        // At-keywords are ASCII case-insensitive (CSS Syntax 3 §5.4.2), but the
+        // grammar reads only the lower-case spelling. The rule still defines the
+        // name, so record it with unknown contents instead of dropping it.
+        "@keyframes" | "@-webkit-keyframes" => keyframes::unread(file, node, context, state),
+        // Resource blocks do not participate in element style rules.
+        "@font-face" | "@charset" | "@import" => {}
+        "@container" => {
+            let stripped = strip_css_comments(text);
+            let prelude = stripped.trim_start().get(keyword.len()..).unwrap_or("");
+            container_rule(file, node, prelude, context, state);
+        }
+        _ => {
+            let mut nested = context.clone();
+            if !keyword.is_empty() {
+                nested.limits.insert(keyword.into());
+            }
+            walk_children(file, &children(node), &nested, state, false);
+        }
+    }
+}
+
+fn layer_rule<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    keyword: &str,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let block = children(node)
+        .into_iter()
+        .find(|child| child.kind() == "block");
+    let end = block.map_or(node.end_byte(), |block| block.start_byte());
+    let stripped = strip_css_comments(&file.src()[node.start_byte()..end]);
+    let header = stripped.trim_start().get(keyword.len()..).unwrap_or("");
+    let header = header.trim().trim_end_matches(';').trim();
+    let parent = context.layer.as_deref();
+    let Some(block) = block else {
+        for name in header.split(',').map(str::trim) {
+            if is_layer_name(name) {
+                state.layers.register(parent, name);
+            }
+        }
+        return;
+    };
+    let mut nested = context.clone();
+    if header.is_empty() {
+        let (_, full) = state.layers.register_anonymous(parent);
+        nested.layer = Some(full);
+    } else if is_layer_name(header) {
+        let (_, full) = state.layers.register(parent, header);
+        nested.layer = Some(full);
+    } else {
+        nested.limits.insert("@layer".into());
+    }
+    walk(file, block, &nested, state);
+}
+
+fn unknown_syntax<S: Stylesheet + ?Sized>(
+    file: &S,
+    node: Ast<'_>,
+    context: &Context,
+    state: &mut WalkState<'_>,
+) {
+    let mut nested = context.clone();
+    nested.limits.insert(format!("css-syntax:{}", node.kind()));
+    if node.is_error() {
+        let raw = file.text(node);
+        let header = raw.split('{').next().unwrap_or(raw).trim();
+        let selector_text = if header.is_empty() {
+            raw.trim()
+        } else {
+            header
+        };
+        if !selector_text.is_empty() {
+            emit_block_declarations(file, selector_text, node, node.start_byte(), &nested, state);
+        }
+    }
+    walk_children(file, &children(node), &nested, state, false);
 }
 
 fn rule_set_with_start<S: Stylesheet + ?Sized>(
@@ -342,44 +341,7 @@ fn rule_set_with_start<S: Stylesheet + ?Sized>(
     let mut i = 0usize;
     while i < block_kids.len() {
         if let Some(dotted) = parse_dotted_layer_at(file.src(), &block_kids, i) {
-            match dotted {
-                DottedLayer::Statement {
-                    names,
-                    next_index,
-                    trailing_rule,
-                    ..
-                } => {
-                    for name in names {
-                        state
-                            .layers
-                            .register(nested_context.layer.as_deref(), &name);
-                    }
-                    if let Some((rule_node, trailing_start)) = trailing_rule {
-                        rule_set_with_start(
-                            file,
-                            rule_node,
-                            trailing_start,
-                            &nested_context,
-                            state,
-                        );
-                    }
-                    i = next_index;
-                }
-                DottedLayer::Block {
-                    name,
-                    block: inner_block,
-                    next_index,
-                    ..
-                } => {
-                    let (_, full) = state
-                        .layers
-                        .register(nested_context.layer.as_deref(), &name);
-                    let mut layer_nested = nested_context.clone();
-                    layer_nested.layer = Some(full);
-                    walk(file, inner_block, &layer_nested, state);
-                    i = next_index;
-                }
-            }
+            i = walk_dotted_layer(file, dotted, &nested_context, state);
             continue;
         }
         let child = block_kids[i];

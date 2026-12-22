@@ -129,6 +129,100 @@ pub fn grid_line_pair(raw: &str) -> Option<[&str; 2]> {
     }
 }
 
+const ESCAPED_LINE_NAME: &str = "Escaped named grid lines are not representable in the model";
+
+/// The integer and the name written in one grid line value, in either order.
+#[derive(Default)]
+struct GridLineWords<'a> {
+    integer: Option<i32>,
+    name: Option<&'a str>,
+    escaped_name: bool,
+}
+
+impl<'a> GridLineWords<'a> {
+    fn read(words: impl Iterator<Item = &'a str>) -> Option<Self> {
+        let mut out = Self::default();
+        for word in words {
+            let repeated = if let Ok(value) = word.parse::<i32>() {
+                out.integer.replace(value).is_some()
+            } else if word.contains('\\') && grid_ident(word) {
+                out.escaped_name = true;
+                false
+            } else if m::is_valid_grid_line_name(word) {
+                out.name.replace(word).is_some()
+            } else {
+                return None;
+            };
+            if repeated {
+                return None;
+            }
+        }
+        Some(out)
+    }
+}
+
+/// CSS Grid 1 §8.3: `[ span && [ <integer [1,∞]> || <custom-ident> ] ]`.
+/// `span` cannot sit between `<integer>` and `<custom-ident>`.
+fn grid_span(raw: &str, words: &[&str]) -> V {
+    let is_span = |word: &&str| word.eq_ignore_ascii_case("span");
+    let undetermined = || unresolved_grid_line(raw, "Cannot determine grid line span value");
+    let one_span = words.iter().filter(|word| is_span(word)).count() == 1;
+    let span_in_the_middle = words.len() == 3 && is_span(&words[1]);
+    if !one_span || words.len() > 3 || span_in_the_middle {
+        return undetermined();
+    }
+    let Some(line) = GridLineWords::read(words.iter().copied().filter(|word| !is_span(word)))
+    else {
+        return undetermined();
+    };
+    if line.escaped_name {
+        return unresolved_grid_line(raw, ESCAPED_LINE_NAME);
+    }
+    if line.integer.is_some_and(|span| span < 1) {
+        return unresolved_grid_line(
+            raw,
+            "Non-positive grid spans are not representable in the model",
+        );
+    }
+    match (line.integer, line.name) {
+        (None, None) => {
+            unresolved_grid_line(raw, "Grid line spans require an integer or named line")
+        }
+        (Some(span), None) => numeric_grid_span_value(raw, span),
+        (index, Some(name)) => V::GridLine {
+            name: name.into(),
+            index,
+            span: true,
+        },
+    }
+}
+
+fn numbered_grid_line(raw: &str, line: i32, allow_negative: bool) -> V {
+    if line == 0 {
+        return unresolved_grid_line(raw, "Grid line zero is invalid");
+    }
+    if !allow_negative && line < 0 {
+        return unresolved_grid_line(
+            raw,
+            "Negative grid line starts are not representable in the model",
+        );
+    }
+    V::Number {
+        value: f64::from(line),
+    }
+}
+
+fn named_grid_line(raw: &str, name: &str, index: Option<i32>) -> V {
+    if index == Some(0) {
+        return unresolved_grid_line(raw, "Grid line zero is invalid");
+    }
+    V::GridLine {
+        name: name.into(),
+        index,
+        span: false,
+    }
+}
+
 pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
     let raw = raw.trim();
     if matches!(
@@ -143,154 +237,19 @@ pub fn grid_line_value(raw: &str, allow_negative: bool) -> Option<V> {
         return None;
     }
     let words = css_components(raw)?;
-    let lower: Vec<String> = words.iter().map(|word| word.to_ascii_lowercase()).collect();
-    let span_count = lower.iter().filter(|word| word.as_str() == "span").count();
-    if span_count > 0 {
-        if span_count != 1 {
-            return Some(unresolved_grid_line(
-                raw,
-                "Cannot determine grid line span value",
-            ));
-        }
-        // CSS Grid 1 §8.3: `[ span && [ <integer [1,∞]> || <custom-ident> ] ]`.
-        // `span` cannot sit between `<integer>` and `<custom-ident>`.
-        if words.len() > 3
-            || (words.len() == 3 && lower[0] != "span" && lower[words.len() - 1] != "span")
-        {
-            return Some(unresolved_grid_line(
-                raw,
-                "Cannot determine grid line span value",
-            ));
-        }
-        let mut integer = None;
-        let mut name: Option<&str> = None;
-        let mut escaped_name = false;
-        let mut malformed = false;
-        for (word, lower) in words.iter().zip(lower.iter()) {
-            if lower == "span" {
-                continue;
-            }
-            if let Ok(value) = word.parse::<i32>() {
-                if integer.replace(value).is_some() {
-                    malformed = true;
-                }
-            } else if word.contains('\\') && grid_ident(word) {
-                escaped_name = true;
-            } else if m::is_valid_grid_line_name(word) {
-                if name.replace(word).is_some() {
-                    malformed = true;
-                }
-            } else {
-                malformed = true;
-            }
-        }
-        if malformed {
-            return Some(unresolved_grid_line(
-                raw,
-                "Cannot determine grid line span value",
-            ));
-        }
-        if escaped_name {
-            return Some(unresolved_grid_line(
-                raw,
-                "Escaped named grid lines are not representable in the model",
-            ));
-        }
-        if let Some(span) = integer
-            && span < 1
-        {
-            return Some(unresolved_grid_line(
-                raw,
-                "Non-positive grid spans are not representable in the model",
-            ));
-        }
-        return Some(match (integer, name) {
-            (None, None) => {
-                unresolved_grid_line(raw, "Grid line spans require an integer or named line")
-            }
-            (Some(span), None) => numeric_grid_span_value(raw, span),
-            (index, Some(name)) => V::GridLine {
-                name: name.into(),
-                index,
-                span: true,
-            },
-        });
+    if words.iter().any(|word| word.eq_ignore_ascii_case("span")) {
+        return Some(grid_span(raw, &words));
     }
-    if words.len() == 1 {
-        let word = words[0];
-        if let Ok(line) = word.parse::<i32>() {
-            if line == 0 {
-                return Some(unresolved_grid_line(raw, "Grid line zero is invalid"));
-            }
-            if !allow_negative && line < 0 {
-                return Some(unresolved_grid_line(
-                    raw,
-                    "Negative grid line starts are not representable in the model",
-                ));
-            }
-            return Some(V::Number {
-                value: f64::from(line),
-            });
-        }
-        if word.contains('\\') && grid_ident(word) {
-            return Some(unresolved_grid_line(
-                raw,
-                "Escaped named grid lines are not representable in the model",
-            ));
-        }
-        if m::is_valid_grid_line_name(word) {
-            return Some(V::GridLine {
-                name: word.into(),
-                index: None,
-                span: false,
-            });
-        }
-        return Some(unresolved_grid_line(
-            raw,
-            "Cannot determine grid line value",
-        ));
+    let line = (words.len() <= 2)
+        .then(|| GridLineWords::read(words.iter().copied()))
+        .flatten()
+        .unwrap_or_default();
+    if line.escaped_name {
+        return Some(unresolved_grid_line(raw, ESCAPED_LINE_NAME));
     }
-    if words.len() == 2 {
-        let mut integer = None;
-        let mut name: Option<&str> = None;
-        let mut escaped_name = false;
-        let mut malformed = false;
-        for word in &words {
-            if let Ok(value) = word.parse::<i32>() {
-                if integer.replace(value).is_some() {
-                    malformed = true;
-                }
-            } else if word.contains('\\') && grid_ident(word) {
-                escaped_name = true;
-            } else if m::is_valid_grid_line_name(word) {
-                if name.replace(word).is_some() {
-                    malformed = true;
-                }
-            } else {
-                malformed = true;
-            }
-        }
-        if !malformed {
-            if escaped_name {
-                return Some(unresolved_grid_line(
-                    raw,
-                    "Escaped named grid lines are not representable in the model",
-                ));
-            }
-            if let (Some(line), Some(name)) = (integer, name) {
-                if line == 0 {
-                    return Some(unresolved_grid_line(raw, "Grid line zero is invalid"));
-                }
-                return Some(V::GridLine {
-                    name: name.into(),
-                    index: Some(line),
-                    span: false,
-                });
-            }
-        }
-    }
-    Some(unresolved_grid_line(
-        raw,
-        "Cannot determine grid line value",
-    ))
+    Some(match (line.integer, line.name) {
+        (Some(number), None) => numbered_grid_line(raw, number, allow_negative),
+        (index, Some(name)) => named_grid_line(raw, name, index),
+        (None, None) => unresolved_grid_line(raw, "Cannot determine grid line value"),
+    })
 }

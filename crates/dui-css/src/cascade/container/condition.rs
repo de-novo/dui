@@ -2,7 +2,7 @@
 
 use super::names::container_name_token_end;
 use super::query::{ContainerQueryParser, collect_container_logic_unsupported};
-use super::size::merge_width_bound;
+use super::size::WidthRange;
 use crate::cascade::ident::container_name_ident;
 use dui_core::source_model as m;
 
@@ -26,9 +26,7 @@ fn plain_container_conjunction(
             }
         }
     }
-    let mut min_width = None;
-    let mut max_width = None;
-    let mut legacy_inline_size = false;
+    let mut range = WidthRange::default();
     for leaf in width_leaves {
         let m::BuiltCssContainerLogic::Width {
             min_width: leaf_min,
@@ -45,21 +43,21 @@ fn plain_container_conjunction(
         if *min_width_exclusive || *max_width_exclusive {
             return false;
         }
-        legacy_inline_size |= *inline_size;
+        range.inline_size |= *inline_size;
         if let Some(min) = leaf_min
-            && !merge_width_bound(&mut min_width, min.clone(), false, true)
+            && !range.at_least(min.clone(), false)
         {
             return false;
         }
         if let Some(max) = leaf_max
-            && !merge_width_bound(&mut max_width, max.clone(), false, false)
+            && !range.at_most(max.clone(), false)
         {
             return false;
         }
     }
-    out.inline_size = legacy_inline_size;
-    out.min_width = min_width.map(|(length, _)| length);
-    out.max_width = max_width.map(|(length, _)| length);
+    out.inline_size = range.inline_size;
+    out.min_width = range.min.map(|(length, _)| length);
+    out.max_width = range.max.map(|(length, _)| length);
     true
 }
 

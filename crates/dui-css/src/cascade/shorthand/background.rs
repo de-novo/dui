@@ -257,173 +257,179 @@ fn unresolved_background(text: &str, reason: impl Into<String>) -> m::StyleValue
     }
 }
 
+/// The value of each layer longhand after the declared longhands overrode the shorthand.
+#[derive(Default)]
+struct LayerText<'a> {
+    image: Option<Cow<'a, str>>,
+    size: Option<Cow<'a, str>>,
+    position: Option<Cow<'a, str>>,
+    repeat: Option<Cow<'a, str>>,
+    origin: Option<Cow<'a, str>>,
+    clip: Option<Cow<'a, str>>,
+}
+
+impl<'a> LayerText<'a> {
+    fn from_shorthand(raw: &str) -> Option<Self> {
+        let mut out = Self {
+            image: Some("none".into()),
+            size: Some("auto".into()),
+            position: Some("0% 0%".into()),
+            repeat: Some("repeat".into()),
+            origin: Some("padding-box".into()),
+            clip: Some("border-box".into()),
+        };
+        for (property, value) in parse_background(raw)? {
+            let value = Some(value.into());
+            match property {
+                "background-image" => out.image = value,
+                "background-size" => out.size = value,
+                "background-position" => out.position = value,
+                "background-repeat" => out.repeat = value,
+                "background-origin" => out.origin = value,
+                "background-clip" => out.clip = value,
+                _ => {}
+            }
+        }
+        Some(out)
+    }
+
+    fn overridden_by(self, input: &'a BackgroundInput<'_>) -> Self {
+        let longhand = |declared: &'a Option<Cow<'_, str>>, shorthand: Option<Cow<'a, str>>| {
+            declared.as_deref().map(Cow::Borrowed).or(shorthand)
+        };
+        Self {
+            image: longhand(&input.image, self.image),
+            size: longhand(&input.size, self.size),
+            position: longhand(&input.position, self.position),
+            repeat: longhand(&input.repeat, self.repeat),
+            origin: longhand(&input.origin, self.origin),
+            clip: longhand(&input.clip, self.clip),
+        }
+    }
+}
+
 pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty, m::StyleValue)> {
     use m::StyleProperty as P;
-    let mut image = None;
-    let mut size = None;
-    let mut position = None;
-    let mut repeat = None;
-    let mut origin = None;
-    let mut clip = None;
-    let mut shorthand_error = None;
-    if let Some(raw) = input.shorthand.as_deref() {
-        if let Some(parts) = parse_background(raw) {
-            image = Some("none".to_owned());
-            size = Some("auto".to_owned());
-            position = Some("0% 0%".to_owned());
-            repeat = Some("repeat".to_owned());
-            origin = Some("padding-box".to_owned());
-            clip = Some("border-box".to_owned());
-            for (property, value) in parts {
-                match property {
-                    "background-image" => image = Some(value),
-                    "background-size" => size = Some(value),
-                    "background-position" => position = Some(value),
-                    "background-repeat" => repeat = Some(value),
-                    "background-origin" => origin = Some(value),
-                    "background-clip" => clip = Some(value),
-                    _ => {}
-                }
-            }
-        } else {
-            shorthand_error = Some(unresolved_background(
-                raw,
-                "Cannot decompose CSS shorthand locally",
-            ));
-        }
-    }
-    if let Some(raw) = input.image.as_deref() {
-        image = Some(raw.to_owned());
-    }
-    if let Some(raw) = input.size.as_deref() {
-        size = Some(raw.to_owned());
-    }
-    if let Some(raw) = input.position.as_deref() {
-        position = Some(raw.to_owned());
-    }
-    if let Some(raw) = input.repeat.as_deref() {
-        repeat = Some(raw.to_owned());
-    }
-    if let Some(raw) = input.origin.as_deref() {
-        origin = Some(raw.to_owned());
-    }
-    if let Some(raw) = input.clip.as_deref() {
-        clip = Some(raw.to_owned());
-    }
-
-    let mut out = Vec::new();
-    if let Some(error) = shorthand_error {
-        out.push((P::FillLayers, error.clone()));
-        out.push((P::DotRadius, error.clone()));
-        out.push((P::DotColor, error.clone()));
-        out.push((P::TileWidth, error.clone()));
-        out.push((P::TileHeight, error));
-        return out;
-    }
-
-    let mut dot_layers = None;
-    if let Some(raw) = image.as_deref() {
-        match crate::fill::parse_layers(raw) {
-            Some(layers) => {
-                dot_layers = Some(layers);
-                let geometry = crate::fill::LayerGeometry {
-                    size: size.as_deref(),
-                    position: position.as_deref(),
-                    position_x: input.position_x.as_deref(),
-                    position_y: input.position_y.as_deref(),
-                    repeat: repeat.as_deref(),
-                    origin: origin.as_deref(),
-                    clip: clip.as_deref(),
-                    blend_mode: input.blend_mode.as_deref(),
-                };
-                match crate::fill::compose_layers(raw, geometry) {
-                    Ok(layers) => out.push((P::FillLayers, m::StyleValue::FillLayers { layers })),
-                    Err(error) => {
-                        let css_property = error.css_property();
-                        let raw_value = match error {
-                            crate::fill::FillCompositionError::Image => raw,
-                            crate::fill::FillCompositionError::Size => {
-                                size.as_deref().unwrap_or_default()
-                            }
-                            crate::fill::FillCompositionError::Position => {
-                                position.as_deref().unwrap_or_default()
-                            }
-                            crate::fill::FillCompositionError::Repeat => {
-                                repeat.as_deref().unwrap_or_default()
-                            }
-                            crate::fill::FillCompositionError::Origin => {
-                                origin.as_deref().unwrap_or_default()
-                            }
-                            crate::fill::FillCompositionError::Clip => {
-                                clip.as_deref().unwrap_or_default()
-                            }
-                            crate::fill::FillCompositionError::BlendMode => {
-                                input.blend_mode.as_deref().unwrap_or_default()
-                            }
-                        };
-                        let reason =
-                            format!("{css_property} requires unsupported layered-fill evaluation");
-                        out.push((
-                            P::FillLayers,
-                            unresolved_background(&format!("{css_property}: {raw_value}"), reason),
-                        ));
-                    }
-                }
-            }
+    let shorthand = match input.shorthand.as_deref() {
+        Some(raw) => match LayerText::from_shorthand(raw) {
+            Some(layers) => layers,
             None => {
-                let reason = "background-image requires unsupported layered-fill evaluation";
-                let error = unresolved_background(raw, reason);
-                out.push((P::FillLayers, error.clone()));
-                out.push((P::DotRadius, error.clone()));
-                out.push((P::DotColor, error));
+                let error = unresolved_background(raw, "Cannot decompose CSS shorthand locally");
+                return [
+                    P::FillLayers,
+                    P::DotRadius,
+                    P::DotColor,
+                    P::TileWidth,
+                    P::TileHeight,
+                ]
+                .map(|property| (property, error.clone()))
+                .into();
             }
-        }
-    }
-    if image.is_none() {
-        let text = input.geometry_text();
-        if !text.is_empty() {
-            out.push((
-                P::FillLayers,
-                unresolved_background(&text, BACKGROUND_INLINE_PENDING),
-            ));
-        }
-    }
-    if let Some(layers) = dot_layers.as_deref() {
-        for property in [P::DotRadius, P::DotColor] {
-            match crate::fill::scalar_from_layers(property, layers) {
-                Some(Some(value)) => out.push((property, value)),
-                Some(None) => {}
-                None => out.push((
-                    property,
-                    unresolved_background(
-                        image.as_deref().unwrap_or_default(),
-                        "background-image requires unsupported layered-fill evaluation",
-                    ),
-                )),
-            }
-        }
-    }
-    if let Some(raw) = size.as_deref() {
-        for property in [P::TileWidth, P::TileHeight] {
-            let scalar = if matches!(
-                raw.trim().to_ascii_lowercase().as_str(),
-                "initial" | "unset" | "revert" | "revert-layer"
-            ) {
-                Some(None)
+        },
+        None => LayerText::default(),
+    };
+    let layers = shorthand.overridden_by(input);
+    let mut out = match layers.image.as_deref() {
+        Some(image) => image_values(image, &layers, input),
+        None => {
+            let text = input.geometry_text();
+            if text.is_empty() {
+                Vec::new()
             } else {
-                crate::fill::size_scalar_text(property, raw)
-            };
-            match scalar {
-                Some(Some(value)) => out.push((property, value)),
-                Some(None) => {}
-                None => out.push((
-                    property,
-                    unresolved_background(
-                        &format!("background-size: {raw}"),
-                        "background-size requires unsupported layered-fill evaluation",
-                    ),
-                )),
+                vec![(
+                    P::FillLayers,
+                    unresolved_background(&text, BACKGROUND_INLINE_PENDING),
+                )]
             }
+        }
+    };
+    if let Some(size) = layers.size.as_deref() {
+        out.extend(tile_values(size));
+    }
+    out
+}
+
+fn image_values(
+    image: &str,
+    layers: &LayerText<'_>,
+    input: &BackgroundInput<'_>,
+) -> Vec<(m::StyleProperty, m::StyleValue)> {
+    use m::StyleProperty as P;
+    let unsupported = || {
+        unresolved_background(
+            image,
+            "background-image requires unsupported layered-fill evaluation",
+        )
+    };
+    let Some(parsed) = crate::fill::parse_layers(image) else {
+        return [P::FillLayers, P::DotRadius, P::DotColor]
+            .map(|property| (property, unsupported()))
+            .into();
+    };
+    let mut out = vec![(P::FillLayers, fill_layers(image, layers, input))];
+    for property in [P::DotRadius, P::DotColor] {
+        match crate::fill::scalar_from_layers(property, &parsed) {
+            Some(Some(value)) => out.push((property, value)),
+            Some(None) => {}
+            None => out.push((property, unsupported())),
+        }
+    }
+    out
+}
+
+fn fill_layers(image: &str, layers: &LayerText<'_>, input: &BackgroundInput<'_>) -> m::StyleValue {
+    use crate::fill::FillCompositionError as E;
+    let geometry = crate::fill::LayerGeometry {
+        size: layers.size.as_deref(),
+        position: layers.position.as_deref(),
+        position_x: input.position_x.as_deref(),
+        position_y: input.position_y.as_deref(),
+        repeat: layers.repeat.as_deref(),
+        origin: layers.origin.as_deref(),
+        clip: layers.clip.as_deref(),
+        blend_mode: input.blend_mode.as_deref(),
+    };
+    match crate::fill::compose_layers(image, geometry) {
+        Ok(layers) => m::StyleValue::FillLayers { layers },
+        Err(error) => {
+            let css_property = error.css_property();
+            let raw = match error {
+                E::Image => Some(image),
+                E::Size => layers.size.as_deref(),
+                E::Position => layers.position.as_deref(),
+                E::Repeat => layers.repeat.as_deref(),
+                E::Origin => layers.origin.as_deref(),
+                E::Clip => layers.clip.as_deref(),
+                E::BlendMode => input.blend_mode.as_deref(),
+            }
+            .unwrap_or_default();
+            unresolved_background(
+                &format!("{css_property}: {raw}"),
+                format!("{css_property} requires unsupported layered-fill evaluation"),
+            )
+        }
+    }
+}
+
+fn tile_values(size: &str) -> Vec<(m::StyleProperty, m::StyleValue)> {
+    if matches!(
+        size.trim().to_ascii_lowercase().as_str(),
+        "initial" | "unset" | "revert" | "revert-layer"
+    ) {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for property in [m::StyleProperty::TileWidth, m::StyleProperty::TileHeight] {
+        match crate::fill::size_scalar_text(property, size) {
+            Some(Some(value)) => out.push((property, value)),
+            Some(None) => {}
+            None => out.push((
+                property,
+                unresolved_background(
+                    &format!("background-size: {size}"),
+                    "background-size requires unsupported layered-fill evaluation",
+                ),
+            )),
         }
     }
     out

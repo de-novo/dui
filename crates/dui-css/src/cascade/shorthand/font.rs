@@ -25,6 +25,71 @@ fn font_size_word(word: &str) -> bool {
         )
 }
 
+/// The optional words before the size: style, caps, weight and width in any order.
+#[derive(Default)]
+struct FontPrefix<'a> {
+    style: Option<String>,
+    variant_caps: Option<&'a str>,
+    weight: Option<&'a str>,
+    width: Option<&'a str>,
+}
+
+impl<'a> FontPrefix<'a> {
+    /// The prefix and the index of the size word.
+    fn read(words: &[&'a str]) -> Option<(Self, usize)> {
+        let mut out = Self::default();
+        let mut index = 0usize;
+        while let Some(word) = words.get(index).copied() {
+            if font_size_word(word) {
+                return Some((out, index));
+            }
+            let lower = word.to_ascii_lowercase();
+            let repeated = match lower.as_str() {
+                "italic" => out.style.replace(lower).is_some(),
+                "oblique" => {
+                    let style = if let Some(angle) =
+                        words.get(index + 1).filter(|word| is_oblique_angle(word))
+                    {
+                        index += 1;
+                        format!("{lower} {angle}")
+                    } else {
+                        lower
+                    };
+                    out.style.replace(style).is_some()
+                }
+                "small-caps" => out.variant_caps.replace(word).is_some(),
+                "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
+                | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {
+                    out.width.replace(word).is_some()
+                }
+                // `normal` is legal for several optional prefix longhands. All of those
+                // initial values are `normal`, so the shorthand need not disambiguate it.
+                "normal" => false,
+                _ if is_font_weight(&lower) => out.weight.replace(word).is_some(),
+                _ => return None,
+            };
+            if repeated {
+                return None;
+            }
+            index += 1;
+        }
+        None
+    }
+}
+
+fn is_oblique_angle(word: &str) -> bool {
+    word.strip_suffix("deg")
+        .and_then(|number| number.parse::<f64>().ok())
+        .is_some_and(|degrees| (-90.0..=90.0).contains(&degrees))
+}
+
+fn is_font_weight(lower: &str) -> bool {
+    matches!(lower, "bold" | "bolder" | "lighter")
+        || lower
+            .parse::<f64>()
+            .is_ok_and(|number| (1.0..=1000.0).contains(&number))
+}
+
 pub(super) fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     let words = css_words(raw.trim());
     if words.len() < 2 {
@@ -36,113 +101,34 @@ pub(super) fn parse_font(raw: &str) -> Option<Vec<(&'static str, String)>> {
     ) {
         return None;
     }
-    let mut style: Option<String> = None;
-    let mut variant_caps: Option<&str> = None;
-    let mut weight: Option<&str> = None;
-    let mut width: Option<&str> = None;
-    let mut size_index = None;
-    let mut index = 0usize;
-    while index < words.len() {
-        let word = words[index];
-        let first = word.split('/').next().unwrap_or(word);
-        if font_size_word(first) {
-            size_index = Some(index);
-            break;
-        }
-        let lower = word.to_ascii_lowercase();
-        match lower.as_str() {
-            "italic" | "oblique" => {
-                if style.is_some() {
-                    return None;
-                }
-                let mut parsed_style = lower.clone();
-                if lower == "oblique"
-                    && let Some(angle) = words.get(index + 1)
-                    && let Some(degrees) = angle
-                        .strip_suffix("deg")
-                        .and_then(|number| number.parse::<f64>().ok())
-                    && degrees.is_finite()
-                    && (-90.0..=90.0).contains(&degrees)
-                {
-                    parsed_style.push(' ');
-                    parsed_style.push_str(angle);
-                    index += 1;
-                }
-                style = Some(parsed_style);
-            }
-            "small-caps" => {
-                if variant_caps.replace(word).is_some() {
-                    return None;
-                }
-            }
-            "ultra-condensed" | "extra-condensed" | "condensed" | "semi-condensed"
-            | "semi-expanded" | "expanded" | "extra-expanded" | "ultra-expanded" => {
-                if width.replace(word).is_some() {
-                    return None;
-                }
-            }
-            "normal" => {
-                // `normal` is legal for several optional prefix longhands. All of those
-                // initial values are `normal`, so the shorthand need not disambiguate it.
-            }
-            _ if matches!(lower.as_str(), "bold" | "bolder" | "lighter")
-                || word
-                    .parse::<f64>()
-                    .is_ok_and(|number| number.is_finite() && (1.0..=1000.0).contains(&number)) =>
-            {
-                if weight.replace(word).is_some() {
-                    return None;
-                }
-            }
-            _ => return None,
-        }
-        index += 1;
-    }
-    let size_index = size_index?;
-    if size_index + 1 >= words.len() {
-        return None;
-    }
-    let size_word = words[size_index];
-    let (size, mut line_height) = if let Some((size, line)) = size_word.split_once('/') {
-        if line.is_empty() || line.contains('/') {
-            return None;
-        }
-        (size, Some(line.to_owned()))
-    } else {
-        (size_word, None)
+    let (prefix, size_index) = FontPrefix::read(&words)?;
+    let (size, mut line_height) = match words[size_index].split_once('/') {
+        Some((_, line)) if line.is_empty() || line.contains('/') => return None,
+        Some((size, line)) => (size, Some(line)),
+        None => (words[size_index], None),
     };
-    if !font_size_word(size) {
-        return None;
-    }
     let mut family_start = size_index + 1;
     if line_height.is_none() && words.get(family_start) == Some(&"/") {
-        line_height = words.get(family_start + 1).map(|v| (*v).to_owned());
+        line_height = words.get(family_start + 1).copied();
         family_start += 2;
     }
-    if family_start >= words.len() || line_height.as_deref() == Some("") {
+    if family_start >= words.len() || line_height == Some("") {
         return None;
     }
     let family = words[family_start..].join(" ");
     if family.is_empty() || family.ends_with(',') {
         return None;
     }
-    let mut out = vec![
-        ("font-style", style.unwrap_or_else(|| "normal".to_owned())),
-        (
-            "font-variant-caps",
-            variant_caps.unwrap_or("normal").to_owned(),
-        ),
-        ("font-weight", weight.unwrap_or("normal").to_owned()),
-        ("font-width", width.unwrap_or("normal").to_owned()),
-        ("font-size", size.to_owned()),
-        (
-            "line-height",
-            line_height.unwrap_or_else(|| "normal".into()),
-        ),
+    let normal_or = |word: Option<&str>| word.unwrap_or("normal").to_owned();
+    Some(vec![
         ("font-family", family),
-    ];
-    out.sort_by_key(|(name, _)| *name);
-    Some(out)
+        ("font-size", size.to_owned()),
+        ("font-style", normal_or(prefix.style.as_deref())),
+        ("font-variant-caps", normal_or(prefix.variant_caps)),
+        ("font-weight", normal_or(prefix.weight)),
+        ("font-width", normal_or(prefix.width)),
+        ("line-height", normal_or(line_height)),
+    ])
 }
 
 fn font_variant_token_category(token: &str) -> Option<&'static str> {

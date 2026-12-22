@@ -4,126 +4,111 @@ use super::length::{css_components, length};
 use dui_core::source_model as m;
 use dui_core::source_model::StyleValue as V;
 
-pub fn transform_origin(raw: &str) -> Option<(V, V)> {
-    let percent50 = || V::Length {
-        value: 50.0,
-        unit: m::LengthUnit::Percent,
-    };
-    let css_wide = match raw.trim().to_ascii_lowercase().as_str() {
-        "initial" | "unset" => Some(Some(percent50())),
-        "inherit" => Some(None),
-        _ => None,
-    };
-    if let Some(initial) = css_wide {
-        let value = initial.unwrap_or(V::Keyword {
-            value: "inherit".into(),
-        });
-        return Some((value.clone(), value));
+/// One word of a `transform-origin` position.
+enum OriginPart {
+    Horizontal(V),
+    Vertical(V),
+    Center,
+    Length(V),
+}
+
+impl OriginPart {
+    fn parse(part: &str) -> Option<Self> {
+        match part.to_ascii_lowercase().as_str() {
+            "left" => Some(Self::Horizontal(percent(0.0))),
+            "right" => Some(Self::Horizontal(percent(100.0))),
+            "top" => Some(Self::Vertical(percent(0.0))),
+            "bottom" => Some(Self::Vertical(percent(100.0))),
+            "center" => Some(Self::Center),
+            _ => origin_length(part).map(Self::Length),
+        }
     }
 
-    enum Part {
-        Horizontal(V),
-        Vertical(V),
-        Center,
-        Length(V),
+    fn on_x(&self) -> Option<V> {
+        match self {
+            Self::Horizontal(value) | Self::Length(value) => Some(value.clone()),
+            Self::Center => Some(percent(50.0)),
+            Self::Vertical(_) => None,
+        }
     }
 
-    let percent = |value: f64| V::Length {
+    fn on_y(&self) -> Option<V> {
+        match self {
+            Self::Vertical(value) | Self::Length(value) => Some(value.clone()),
+            Self::Center => Some(percent(50.0)),
+            Self::Horizontal(_) => None,
+        }
+    }
+}
+
+fn percent(value: f64) -> V {
+    V::Length {
         value,
         unit: m::LengthUnit::Percent,
-    };
-    let center = || percent(50.0);
-    let length_component = |part: &str| {
-        length(part).or_else(|| {
-            crate::evaluation::calc_length(part, &std::collections::BTreeMap::new()).map(|length| {
-                V::Length {
-                    value: length.value,
-                    unit: length.unit,
-                }
-            })
-        })
-    };
-    let classify = |part: &str| -> Option<Part> {
-        match part.to_ascii_lowercase().as_str() {
-            "left" => Some(Part::Horizontal(percent(0.0))),
-            "right" => Some(Part::Horizontal(percent(100.0))),
-            "top" => Some(Part::Vertical(percent(0.0))),
-            "bottom" => Some(Part::Vertical(percent(100.0))),
-            "center" => Some(Part::Center),
-            _ => length_component(part).map(Part::Length),
-        }
-    };
-    let axis_value = |part: &Part, horizontal: bool| -> Option<V> {
-        match part {
-            Part::Horizontal(value) if horizontal => Some(value.clone()),
-            Part::Vertical(value) if !horizontal => Some(value.clone()),
-            Part::Center => Some(center()),
-            Part::Length(value) => Some(value.clone()),
-            _ => None,
-        }
-    };
-    let horizontal_only = |part: &Part| matches!(part, Part::Horizontal(_));
-    let vertical_only = |part: &Part| matches!(part, Part::Vertical(_));
-    let xy = |first: &str, second: &str| -> Option<(V, V)> {
-        let first = classify(first)?;
-        let second = classify(second)?;
-        if horizontal_only(&first) || horizontal_only(&second) {
-            if horizontal_only(&first) && horizontal_only(&second) {
-                return None;
-            }
-            let (horizontal, other, horizontal_first) = if horizontal_only(&first) {
-                (&first, &second, true)
-            } else {
-                (&second, &first, false)
-            };
-            if horizontal_only(other) || (!horizontal_first && matches!(other, Part::Length(_))) {
-                return None;
-            }
-            return Some((axis_value(horizontal, true)?, axis_value(other, false)?));
-        }
-        if vertical_only(&first) || vertical_only(&second) {
-            if vertical_only(&first) && vertical_only(&second) {
-                return None;
-            }
-            let (vertical, other, vertical_first) = if vertical_only(&first) {
-                (&first, &second, true)
-            } else {
-                (&second, &first, false)
-            };
-            if vertical_only(other) || (vertical_first && matches!(other, Part::Length(_))) {
-                return None;
-            }
-            return Some((axis_value(other, true)?, axis_value(vertical, false)?));
-        }
-        Some((axis_value(&first, true)?, axis_value(&second, false)?))
-    };
-    let z_length = |part: &str| {
-        let not_percent = |length: &m::Length| length.unit != m::LengthUnit::Percent;
-        match length_component(part)? {
-            V::Length { value, unit } => not_percent(&m::Length { value, unit }).then_some(()),
-            V::Clamp {
-                min,
-                preferred,
-                max,
-            } => (not_percent(&min) && not_percent(&preferred) && not_percent(&max)).then_some(()),
-            _ => None,
-        }
-    };
+    }
+}
 
+fn origin_length(part: &str) -> Option<V> {
+    length(part).or_else(|| {
+        crate::evaluation::calc_length(part, &std::collections::BTreeMap::new()).map(|length| {
+            V::Length {
+                value: length.value,
+                unit: length.unit,
+            }
+        })
+    })
+}
+
+/// Two words in either order; a length always takes its written axis.
+fn origin_pair(first: &str, second: &str) -> Option<(V, V)> {
+    let first = OriginPart::parse(first)?;
+    let second = OriginPart::parse(second)?;
+    let swapped = matches!(first, OriginPart::Vertical(_))
+        && !matches!(second, OriginPart::Length(_))
+        || matches!(second, OriginPart::Horizontal(_)) && !matches!(first, OriginPart::Length(_));
+    let (x, y) = if swapped {
+        (&second, &first)
+    } else {
+        (&first, &second)
+    };
+    Some((x.on_x()?, y.on_y()?))
+}
+
+/// The third value is a length without a percentage.
+fn is_origin_depth(part: &str) -> bool {
+    let not_percent = |unit: &m::LengthUnit| *unit != m::LengthUnit::Percent;
+    match origin_length(part) {
+        Some(V::Length { unit, .. }) => not_percent(&unit),
+        Some(V::Clamp {
+            min,
+            preferred,
+            max,
+        }) => [min, preferred, max]
+            .iter()
+            .all(|length| not_percent(&length.unit)),
+        _ => false,
+    }
+}
+
+pub fn transform_origin(raw: &str) -> Option<(V, V)> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "initial" | "unset" => return Some((percent(50.0), percent(50.0))),
+        "inherit" => {
+            let inherit = V::Keyword {
+                value: "inherit".into(),
+            };
+            return Some((inherit.clone(), inherit));
+        }
+        _ => {}
+    }
     let parts = css_components(raw.trim())?;
     match parts.as_slice() {
-        [one] => {
-            let one = classify(one)?;
-            match one {
-                Part::Vertical(value) => Some((center(), value)),
-                part => Some((axis_value(&part, true)?, center())),
-            }
-        }
-        [first, second] => xy(first, second),
-        [first, second, z] => {
-            z_length(z)?;
-            xy(first, second)
-        }
+        [one] => match OriginPart::parse(one)? {
+            OriginPart::Vertical(value) => Some((percent(50.0), value)),
+            part => Some((part.on_x()?, percent(50.0))),
+        },
+        [first, second] => origin_pair(first, second),
+        [first, second, depth] if is_origin_depth(depth) => origin_pair(first, second),
         _ => None,
     }
 }

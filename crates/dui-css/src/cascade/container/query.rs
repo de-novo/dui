@@ -1,6 +1,6 @@
 //! The boolean logic of a container query.
 
-use super::size::container_size_feature;
+use super::size::WidthRange;
 use dui_core::source_model as m;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -181,22 +181,20 @@ fn container_logic_leaf(inner: &str) -> m::BuiltCssContainerLogic {
             reason: format!("container-feature:style:({inner})"),
         };
     }
-    let mut min_width = None;
-    let mut max_width = None;
-    let mut inline_size = false;
-    if container_size_feature(inner, &mut min_width, &mut max_width, &mut inline_size) {
-        let (min_width, min_width_exclusive) = min_width
-            .map(|(length, exclusive)| (Some(length), exclusive))
-            .unwrap_or((None, false));
-        let (max_width, max_width_exclusive) = max_width
-            .map(|(length, exclusive)| (Some(length), exclusive))
-            .unwrap_or((None, false));
+    if let Some(range) = WidthRange::from_feature(inner) {
+        let split = |bound: Option<(m::Length, bool)>| {
+            bound.map_or((None, false), |(length, exclusive)| {
+                (Some(length), exclusive)
+            })
+        };
+        let (min_width, min_width_exclusive) = split(range.min);
+        let (max_width, max_width_exclusive) = split(range.max);
         m::BuiltCssContainerLogic::Width {
             min_width,
             min_width_exclusive,
             max_width,
             max_width_exclusive,
-            inline_size,
+            inline_size: range.inline_size,
         }
     } else {
         m::BuiltCssContainerLogic::Unsupported {
