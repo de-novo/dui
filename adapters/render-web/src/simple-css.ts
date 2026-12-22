@@ -131,6 +131,8 @@ export function simpleCss(
     // The model writes the vertical (or block) word first, which CSS reads the same way.
     placementArea: ["position-area", same],
     placementFallbackOrder: ["position-try-order", same],
+    scrollMarkers: ["scroll-target-group", same],
+    masonryTolerance: ["fit-tolerance", same],
     blendMode: ["mix-blend-mode", nativeBlend],
     imageSampling: ["image-rendering", same],
     imageOrientation: ["image-orientation", same],

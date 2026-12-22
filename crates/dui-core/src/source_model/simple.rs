@@ -285,6 +285,8 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::TopLayer
                 | P::ContainedIntrinsicWidth
                 | P::ContainedIntrinsicHeight
+                | P::MarginTrim
+                | P::PlacementVisibility
                 | P::TextMask
                 | P::HyphenationCharacter
                 | P::LineBreakStrictness
@@ -786,6 +788,52 @@ simple_styles! {
         SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
     OffsetPositionY, "offsetPositionY", false, true, SimpleInitial::Keyword("normal"),
         SimpleValue::Length { negative: true, percent: true, keywords: &["normal", "auto"] };
+    AnchorPlacement, "anchorPlacement", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "top", "bottom", "left", "right", "start", "end", "over"]);
+    EdgeConstraint, "edgeConstraint", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Text(&["none"]);
+    SafeAreaInsets, "safeAreaInsets", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto"], groups: &[&["all", "container", "keyboard"], &["top"], &["bottom"], &["start"], &["end"]] };
+    SlotPlacement, "slotPlacement", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "start", "center", "end", "bottom", "overflow", "keyboard", "status"]);
+    DepthAlignment, "depthAlignment", false, true, SimpleInitial::Keyword("center"),
+        SimpleValue::Keywords(&["front", "center", "back"]);
+    FittingAlternative, "fittingAlternative", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "horizontal", "vertical", "both"]);
+    MaxItemsPerLine, "maxItemsPerLine", false, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &["none"] };
+    ScrollMarkers, "scrollMarkers", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "auto"]);
+    ScrollbarPlacement, "scrollbarPlacement", false, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Groups { single: &["auto"], groups: &[&["left", "right", "start", "end"], &["top", "bottom"]] };
+    ScrollbarInsetTop, "scrollbarInsetTop", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ScrollbarInsetBottom, "scrollbarInsetBottom", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ScrollbarInsetStart, "scrollbarInsetStart", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    ScrollbarInsetEnd, "scrollbarInsetEnd", false, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetTop, "opticalInsetTop", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetBottom, "opticalInsetBottom", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetStart, "opticalInsetStart", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    OpticalInsetEnd, "opticalInsetEnd", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
+    PixelSnapping, "pixelSnapping", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "round", "none"]);
+    PopoverArrowEdge, "popoverArrowEdge", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "none", "top", "bottom", "left", "right", "start", "end"]);
+    WheelCurvature, "wheelCurvature", false, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &["none"] };
+    MasonryTolerance, "masonryTolerance", false, true, SimpleInitial::Keyword("normal"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["normal", "infinite"] };
+    RepeatedCopies, "repeatedCopies", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: 1.0, max: f64::MAX, integer: true, keywords: &[] };
+    LensMagnification, "lensMagnification", false, false, SimpleInitial::Number(1.0),
+        SimpleValue::Number { min: f64::MIN_POSITIVE, max: f64::MAX, integer: false, keywords: &[] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

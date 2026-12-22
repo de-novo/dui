@@ -328,6 +328,8 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     ),
     row("scroll-margin-left", P::ScrollMarginLeft, CssInput::Same),
     row("scroll-marker-group", P::ScrollMarkerGroup, CssInput::Same),
+    row("scroll-target-group", P::ScrollMarkers, CssInput::Same),
+    row("fit-tolerance", P::MasonryTolerance, CssInput::Same),
     row(
         "mix-blend-mode",
         P::BlendMode,
@@ -1303,6 +1305,23 @@ mod tests {
 
     fn value(css: &str, raw: &str) -> V {
         crate::cascade::typed_value(css, raw)
+    }
+
+    /// CSS Overflow 5 `scroll-target-group` and CSS Grid 3 `fit-tolerance`.
+    #[test]
+    fn scroll_target_groups_and_masonry_tolerances_are_read() {
+        assert_eq!(value("scroll-target-group", "auto"), keyword("auto"));
+        assert_eq!(value("fit-tolerance", "infinite"), keyword("infinite"));
+        assert!(matches!(
+            value("fit-tolerance", "12px"),
+            V::Length { value, .. } if value == 12.0
+        ));
+        for (css, raw) in [("scroll-target-group", "all"), ("fit-tolerance", "-1px")] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw}"
+            );
+        }
     }
 
     /// The values Chrome 159 accepts and rejects in `CSS.supports`.

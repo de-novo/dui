@@ -3522,6 +3522,85 @@ pub enum StyleProperty {
     OffsetPositionX,
     /// CSS Motion Path 1 offset-position: the vertical start of the path.
     OffsetPositionY,
+    /// The side of its anchor where a native popup, menu or tooltip prefers to sit; it flips to the
+    /// other side when that one has no room (Compose `MenuAnchorPosition`, Flutter
+    /// `Tooltip.preferBelow`, GTK `Popover` position, WinUI `FlyoutPlacementMode`). `over` covers
+    /// the anchor (Android `overlapAnchor`).
+    AnchorPlacement,
+    /// Edges, centers or baselines of the box tied to lines of other boxes with offsets (Android
+    /// `RelativeLayout` and `ConstraintLayout` rules, Auto Layout constraints, GTK
+    /// `ConstraintLayout`, Qt `anchors`), as a quoted list `<edge> <target> <target-edge> <offset>,
+    /// …`.
+    EdgeConstraint,
+    /// The safe-area regions the box extends into instead of keeping clear of them, and on which
+    /// edges (SwiftUI `ignoresSafeArea`, `edgesIgnoringSafeArea`). `auto` keeps clear of system
+    /// bars, cutouts and screen corners.
+    SafeAreaInsets,
+    /// The named slot of a bar where an item sits (SwiftUI `ToolbarItemPlacement`, Android
+    /// `showAsAction`): `start` and `end` of the top bar, its `center` (principal), the `bottom`
+    /// bar, the `overflow` menu, the bar above the `keyboard`, or the `status` area.
+    SlotPlacement,
+    /// The alignment of a box along the depth axis of its container: to the front, the middle or
+    /// the back (SwiftUI `DepthAlignment`, `Alignment3D`).
+    DepthAlignment,
+    /// The axes along which a container shows only the first of its children that fits its room, or
+    /// the last one when none fits (SwiftUI `ViewThatFits(in:)`).
+    FittingAlternative,
+    /// The most items in one line of a wrapping row or column; more items start a new line (Compose
+    /// `FlowRow` and `FlowColumn` `maxItemsInEachLine`).
+    MaxItemsPerLine,
+    /// CSS Overflow 5 `scroll-target-group`: whether the links in the box are the markers of the
+    /// scroll targets they point to, so the one for the current target is selected.
+    ScrollMarkers,
+    /// The side of the scroll area where the vertical scrollbar sits, then that of the horizontal
+    /// one (Android `verticalScrollbarPosition`, Flutter `ScrollbarOrientation`, GTK `window-
+    /// placement`).
+    ScrollbarPlacement,
+    /// The distance of the scrollbar from the edge of its scroll area at the top (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetTop,
+    /// The distance of the scrollbar from the edge of its scroll area at the bottom (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetBottom,
+    /// The distance of the scrollbar from the edge of its scroll area at the start (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetStart,
+    /// The distance of the scrollbar from the edge of its scroll area at the end (UIKit
+    /// `scrollIndicatorInsets`, AppKit `scrollerInsets`).
+    ScrollbarInsetEnd,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the top (Android
+    /// `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetTop,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the bottom
+    /// (Android `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetBottom,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the start
+    /// (Android `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetStart,
+    /// The outer part of the drawing, such as a shadow, that alignment ignores, at the end (Android
+    /// `opticalInset*`, UIKit `alignmentRectInsets`).
+    OpticalInsetEnd,
+    /// Whether layout rounds the edges of the box and its content to whole device pixels (WinUI
+    /// `UseLayoutRounding`, Qt `anchors.alignWhenCentered`). `auto` keeps the platform's rounding.
+    PixelSnapping,
+    /// The side of a popover where its arrow is drawn, pointing at the source (UIKit
+    /// `UIPopoverArrowDirection`, SwiftUI `popover(arrowEdge:)`).
+    PopoverArrowEdge,
+    /// How strongly the rows of a wheel picker bend away: the diameter of the wheel divided by the
+    /// size of the viewport along the scroll axis (Flutter `diameterRatio`, 2 by default there).
+    /// `none` is a flat list.
+    WheelCurvature,
+    /// CSS Grid 3 [`fit-tolerance`](https://drafts.csswg.org/css-grid-3/#propdef-fit-tolerance):
+    /// how much shorter another masonry lane may be before an item moves to it instead of the next
+    /// lane in order.
+    MasonryTolerance,
+    /// The number of copies of the content, the first in place and each next one moved and
+    /// recolored by a fixed step (Core Animation `CAReplicatorLayer.instanceCount`).
+    RepeatedCopies,
+    /// The enlargement of the content seen under a lens area (Flutter
+    /// `ListWheelScrollView.magnification`, `RawMagnifier.magnificationScale`). 1 shows it
+    /// unchanged.
+    LensMagnification,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.

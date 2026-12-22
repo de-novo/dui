@@ -684,6 +684,29 @@ pictures(
   );
 }
 
+{
+  // A row of links to the sections of a scroller. Without `:target-current` rules the group
+  // only decides which link is current; nothing is drawn differently.
+  const link = (target: string) =>
+    el("a", { display: "inline-block", width: "40px", height: "20px", background: "#8888cc" }, [], {
+      href: `#${target}`,
+    });
+  const section = (id: string, background: string) =>
+    div({ height: "60px", background }, [], { id });
+  pictures(
+    "scrollMarkers",
+    ["none", "auto"],
+    (style) => [
+      div({ width: "200px", ...style }, [link("one"), link("two")]),
+      div({ overflowY: "auto", width: "200px", height: "60px" }, [
+        section("one", "#ddddff"),
+        section("two", "#ffdddd"),
+      ]),
+    ],
+    false,
+  );
+}
+
 pictures(
   "balancedLineCount",
   [1, 2, 3],
