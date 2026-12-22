@@ -824,3 +824,68 @@ fn an_absolutely_positioned_container_of_definite_width_fragments_its_content() 
         &[[0.0, 30.0, 155.0, 50.0], [165.0, 0.0, 155.0, 80.0]],
     );
 }
+
+#[test]
+fn a_max_height_makes_more_columns_of_that_height() {
+    // Chrome 160: ten lines under `max-height: 60px` are columns of 3, 3, 3 and 1 lines at
+    // x 0, 165, 330 and 495, and nothing is below the box.
+    let mut container = own_lines(2.0, 10);
+    container.style.extend([
+        declaration(P::MaxHeight, px(60.0)),
+        declaration(P::MinimumLinesBeforeBreak, number(1.0)),
+        declaration(P::MinimumLinesAfterBreak, number(1.0)),
+    ]);
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    let node = box_by_id(&tree, "columns");
+    assert_rect(node, [0.0, 0.0, 320.0, 60.0]);
+    let corners = line_corners(node);
+    let columns: Vec<f64> = corners.iter().map(|corner| corner.0).collect();
+    assert_eq!(
+        columns,
+        [
+            0.0, 0.0, 0.0, 165.0, 165.0, 165.0, 330.0, 330.0, 330.0, 495.0
+        ],
+        "{corners:?}"
+    );
+    assert!(corners.iter().all(|corner| corner.1 < 60.0), "{corners:?}");
+}
+
+#[test]
+fn a_max_height_that_does_not_hold_the_box_changes_nothing() {
+    let mut container = own_lines(2.0, 4);
+    container.style.extend([
+        declaration(P::MaxHeight, px(300.0)),
+        declaration(P::MinimumLinesBeforeBreak, number(1.0)),
+        declaration(P::MinimumLinesAfterBreak, number(1.0)),
+    ]);
+    let tree = layout_test_tree(container);
+    resolved(&tree);
+    assert_rect(box_by_id(&tree, "columns"), [0.0, 0.0, 320.0, 40.0]);
+}
+
+#[test]
+fn the_rule_of_the_last_column_set_runs_to_the_content_bottom() {
+    // Chrome 160, a 4px rule with a definite or a minimum height of 100px: the rule of the
+    // set before the spanner is 20px, the one after it runs from 30 to 100.
+    for height in [P::Height, P::MinHeight] {
+        let mut spanner = sized("s", 10.0);
+        spanner
+            .style
+            .push(declaration(P::ColumnSpan, keyword("all")));
+        let mut container = columns(2.0, vec![lines_block("a", 2), spanner, lines_block("b", 4)]);
+        container.style.extend([
+            declaration(height, px(100.0)),
+            declaration(P::MinimumLinesBeforeBreak, number(1.0)),
+            declaration(P::MinimumLinesAfterBreak, number(1.0)),
+        ]);
+        let tree = layout_test_tree(container);
+        resolved(&tree);
+        let gaps: Vec<(f64, f64)> = box_by_id(&tree, "columns")
+            .gaps
+            .iter()
+            .map(|gap| (gap.y, gap.height))
+            .collect();
+        assert_eq!(gaps, [(0.0, 20.0), (30.0, 70.0)], "{height:?}");
+    }
+}

@@ -119,6 +119,8 @@ struct ContainerFacts {
     gap: f64,
     fill: Option<String>,
     definite_height: bool,
+    /// `maxHeight` is not `none`: the laid-out height may be less than the balanced one.
+    max_height: bool,
 }
 
 pub(super) type Facts = BTreeMap<String, NodeFacts>;
@@ -159,6 +161,10 @@ pub(super) fn node_facts(builder: &Builder<'_>) -> Facts {
                         gap: record.column_gap.unwrap_or(16.0).max(0.0),
                         fill: record.column_fill.clone(),
                         definite_height: record.height_auto == Some(false),
+                        max_height: builder
+                            .tree
+                            .style(record.taffy)
+                            .is_ok_and(|style| !style.max_size.height.is_auto()),
                     },
                 ),
             },
@@ -246,7 +252,12 @@ pub(super) fn layout_container(node: &BoxNode, facts: &Facts) -> Option<Result<P
     if count <= 1 || (node.children.is_empty() && node.text_lines.is_empty()) {
         return None;
     }
-    let height = container.definite_height.then_some(content_height);
+    // A `maxHeight` that holds the container below its balanced height is a definite column
+    // height: Chrome 160 makes more columns of that height instead of overflowing downwards.
+    // Without column balancing the columns would fill the unclamped height first, which is
+    // not measured, so that case stays unresolved.
+    let limited = container.max_height && !matches!(container.fill.as_deref(), Some("auto"));
+    let height = (container.definite_height || limited).then_some(content_height);
     Some(Spec::new(own, container, (count, width), height).and_then(|spec| plan(node, facts, spec)))
 }
 
@@ -818,6 +829,8 @@ pub(super) struct Plan {
     spanners: Vec<(String, f64, f64)>,
     /// The rows of columns: top, height and the columns in the row.
     rows: Vec<(f64, f64, Vec<usize>)>,
+    /// The last segment is a column set, not a spanner: its rules reach the content bottom.
+    ends_with_set: bool,
     pub(super) height: f64,
     spec: Spec,
 }
@@ -833,7 +846,10 @@ fn place_set(
     if range.0 >= range.1 {
         return Ok(0.0);
     }
-    let row_limit = spec.column_height.or(spec.height);
+    // A later column set has the height the sets and spanners before it left.
+    let row_limit = spec
+        .column_height
+        .or(spec.height.map(|height| (height - top).max(0.0)));
     let mut rows: Vec<(f64, Vec<Column>)> = Vec::new();
     if spec.wrap {
         let height = row_limit.unwrap_or(f64::INFINITY);
@@ -920,6 +936,7 @@ pub(super) fn plan(container: &BoxNode, facts: &Facts, spec: Spec) -> Result<Pla
         columns: Vec::new(),
         spanners: Vec::new(),
         rows: Vec::new(),
+        ends_with_set: matches!(flow.segments.last(), Some(Segment::Set { .. })),
         height: 0.0,
         spec: spec.clone(),
     };
@@ -993,10 +1010,23 @@ impl Plan {
             .position(|column| column.first <= atom && atom < column.end)
     }
 
-    /// The gaps between adjacent columns that both have content, for column rules.
-    fn gaps(&self, origin: (f64, f64)) -> Vec<GapSegment> {
+    /// The gaps between adjacent columns that both have content, for column rules. The
+    /// rules of the last row of a final column set run to `bottom`, the content height of the
+    /// laid-out container, as in Chrome 160 when a definite or minimum height leaves room
+    /// below the balanced columns; a set followed by a spanner keeps its own height.
+    fn gaps(&self, origin: (f64, f64), bottom: f64) -> Vec<GapSegment> {
         let mut out = Vec::new();
-        for (top, height, columns) in &self.rows {
+        let last = self
+            .rows
+            .len()
+            .checked_sub(1)
+            .filter(|_| self.ends_with_set);
+        for (index, (top, height, columns)) in self.rows.iter().enumerate() {
+            let height = if Some(index) == last {
+                height.max(bottom - top)
+            } else {
+                *height
+            };
             for pair in columns.windows(2) {
                 let left = &self.columns[pair[0]];
                 out.push(GapSegment {
@@ -1004,7 +1034,7 @@ impl Plan {
                     x: origin.0 + left.x + self.spec.width,
                     y: origin.1 + top,
                     width: self.spec.gap,
-                    height: *height,
+                    height,
                     cells: Vec::new(),
                 });
             }
@@ -1020,7 +1050,12 @@ pub(super) fn apply(container: &mut BoxNode, plan: &Plan) {
     let origin_x = container.x + container.border.left + container.padding.left;
     let origin_y = container.y + container.border.top + container.padding.top;
     let origin = (origin_x, origin_y);
-    container.gaps = plan.gaps(origin);
+    let bottom = container.height
+        - container.border.top
+        - container.border.bottom
+        - container.padding.top
+        - container.padding.bottom;
+    container.gaps = plan.gaps(origin, bottom);
     if !container.text_lines.is_empty() {
         move_lines(container, plan, origin, (0.0, 0.0));
         return;
