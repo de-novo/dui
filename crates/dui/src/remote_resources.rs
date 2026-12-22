@@ -242,6 +242,10 @@ fn sheet_references(sheet_url: &url::Url, css: &str) -> (Vec<url::Url>, Vec<Vec<
                         .format
                         .as_deref()
                         .is_none_or(dui_core::source_model::font_format_supported)
+                        && entry
+                            .tech
+                            .iter()
+                            .all(|tech| dui_core::source_model::font_tech_supported(tech))
                 })
                 .filter_map(|entry| entry.url)
                 .filter(|url| !url.starts_with("data:"))

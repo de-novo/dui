@@ -39,7 +39,8 @@ pub use drawing::{
     DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use font_containers::{
-    FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches, font_type_of,
+    FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches,
+    font_tech_supported, font_type_of,
 };
 pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
 pub use validate::{ModelError, validate, validate_and_find_node};

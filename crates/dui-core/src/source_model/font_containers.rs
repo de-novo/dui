@@ -13,12 +13,27 @@ pub fn font_extension(path: &str) -> Option<&'static str> {
 }
 
 /// Whether a browser loads a `src` entry with this `format()` hint (CSS Fonts 4 §4.3.1). The
-/// `ttf` and `otf` spellings are not keywords, but pages write them and existing extraction
-/// accepted them.
+/// list is what Chrome 161 loads: it skips `ttf`, `otf` and the `-variations` forms.
 pub fn font_format_supported(format: &str) -> bool {
     matches!(
         format.trim().to_ascii_lowercase().as_str(),
-        "woff2" | "woff" | "truetype" | "opentype" | "collection" | "ttf" | "otf"
+        "woff2" | "woff" | "truetype" | "opentype" | "collection"
+    )
+}
+
+/// Whether a browser loads a `src` entry with this `tech()` keyword (CSS Fonts 4 §4.3.2). The
+/// list is what Chrome 161 loads: it skips graphite, OpenType SVG and incremental fonts.
+pub fn font_tech_supported(tech: &str) -> bool {
+    matches!(
+        tech.trim().to_ascii_lowercase().as_str(),
+        "features-opentype"
+            | "features-aat"
+            | "color-colrv0"
+            | "color-colrv1"
+            | "color-sbix"
+            | "color-cbdt"
+            | "variations"
+            | "palettes"
     )
 }
 
@@ -62,5 +77,7 @@ mod tests {
         assert_eq!(font_type_of(b"true...."), Some("ttf"));
         assert_eq!(font_type_of(b"ttcf...."), Some("ttc"));
         assert_eq!(font_type_of(b"<html>.."), None);
+        assert!(font_format_supported("Collection") && !font_format_supported("ttf"));
+        assert!(font_tech_supported("color-COLRv1") && !font_tech_supported("color-svg"));
     }
 }
