@@ -1,6 +1,8 @@
+import { requireExecutedScreens } from "./lib/pagesExecutionEvidence.ts";
 import { viewportReads } from "./lib/pagesViewportReads.ts";
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
 import {
+  assertGraphScreens,
   bodyClip,
   hasBodyDetail,
   screenRecords,
@@ -147,6 +149,7 @@ function verifyRuns(runs: Entry[]): Summary[] {
       : (graph.cells ?? []);
     let modelScreens: number | undefined;
     if (!run.captureOnly) {
+      let source: Parameters<typeof requireExecutedScreens>[0] = [];
       let primary: Screen[] = [];
       const variants = new Map<number, ReturnType<typeof screenPlan>>();
       plans.set(run.key, variants);
@@ -182,7 +185,13 @@ function verifyRuns(runs: Entry[]): Summary[] {
               name + " " + product.path,
             );
         }
-        if (name !== "source-model.json") {
+        const archive = model as unknown as Parameters<typeof requireExecutedScreens>[1];
+        if (name === "source-model.json") {
+          source = archive.screens;
+          assertGraphScreens(graph, source, run.key);
+        } else {
+          const counts = requireExecutedScreens(source, archive, run.key + "/" + name);
+          console.log("[pages-execution]", run.key, name, counts);
           const records = screenRecords(model as Parameters<typeof screenRecords>[0]);
           if (name === "expanded-model.json") {
             primary = records;

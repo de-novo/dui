@@ -1,0 +1,12 @@
+{
+  "adapters/render-gpui/fixtures/workspace": {
+    "widths": [390, 1440],
+    "readySelector": "main h1",
+    "scenarios": [
+      { "path": "/overview" },
+      { "path": "/orders" },
+      { "path": "/orders/detail" },
+      { "path": "/settings" }
+    ]
+  }
+}
