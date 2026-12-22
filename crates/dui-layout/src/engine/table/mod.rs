@@ -296,16 +296,8 @@ pub(super) fn cell_content(
         keyword(&style.values, P::WhiteSpace),
         Some("pre" | "nowrap")
     );
-    if no_wrap || tokens.iter().any(|token| token.tab.is_some()) {
-        let width = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0;
-        return Some((width(true), width(false)));
-    }
-    let widest = tokens
-        .iter()
-        .filter(|token| !token.space)
-        .map(|token| token.width)
-        .fold(0.0, f64::max);
-    Some((widest, tokens.iter().map(|token| token.width).sum()))
+    let width = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0;
+    Some((width(true), width(false)))
 }
 
 /// What `col` and `colgroup` boxes ask for, one entry for each column.

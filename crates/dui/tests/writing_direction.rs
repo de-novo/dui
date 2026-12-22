@@ -403,11 +403,12 @@ fn block_level_static_position_follows_the_preceding_line_or_is_reported() {
             page.layout_unresolved(id)
         );
     }
-    // Chrome puts n1 at 272,60 by the bidi run around it; that stays reported.
+    // Chrome puts n1 at 272,60 after the bidi run "x" before it; the advance of
+    // "x" differs from Chrome's by less than one pixel.
+    let (x, y, _, _) = page.rect("n1");
+    assert!((x - 272.0).abs() < 1.0 && y == 60.0, "n1 at {x},{y}");
     assert!(
-        page.layout_unresolved("n1")
-            .iter()
-            .any(|reason| reason.starts_with("left: the static position")),
+        page.layout_unresolved("n1").is_empty(),
         "{:?}",
         page.layout_unresolved("n1")
     );

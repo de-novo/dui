@@ -108,18 +108,17 @@ fn container_units_in_font_properties_use_the_small_viewport_without_a_container
     let line = &box_by_id(&tree, "child").text_lines[0];
     assert_eq!(line.style.font.size, 30.0);
     assert_eq!(line.style.font.letter_spacing, 5.0);
+    // Inside a container it is 6% of the container, which is laid out in the same pass.
     let tree = nested(
-        vec![(P::ContainerType, keyword("inline-size"))],
+        vec![
+            (P::ContainerType, keyword("inline-size")),
+            (P::Width, px(200.0)),
+        ],
         vec![(P::FontSize, length(6.0, sm::LengthUnit::Cqw))],
     );
     let child = box_by_id(&tree, "child");
-    assert!(
-        child
-            .unresolved
-            .iter()
-            .any(|reason| reason.starts_with("fontSize: container-query units")),
-        "{child:?}"
-    );
+    assert_eq!(child.text_lines[0].style.font.size, 12.0);
+    assert!(child.unresolved.is_empty(), "{child:?}");
 }
 
 #[test]

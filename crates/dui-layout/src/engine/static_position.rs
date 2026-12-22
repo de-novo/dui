@@ -1,10 +1,11 @@
 //! The static position of an absolutely positioned box met after inline content (CSS 2.1
 //! §10.3.7, §10.6.4): where its hypothetical box would have been had it been static. An
 //! inline-level box would have sat on its line at that point; a block-level one would have
-//! started a block below that line at the start edge, or at the line's top when nothing
-//! comes before it on that line (measured in Chrome 159).
+//! started a block below that line at the start edge.
 
-use super::{BoxNode, ComputedStyle, LayoutEnvironment, keyword, translate_box_node};
+use super::{
+    BoxNode, ComputedStyle, InlineSegment, LayoutEnvironment, keyword, translate_box_node,
+};
 use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 
@@ -12,55 +13,91 @@ use std::collections::BTreeMap;
 /// invisible to white space collapsing, like an inline box edge.
 pub(super) const PLACEHOLDER: char = '\u{fdd0}';
 
+/// The reasons an axis keeps the position the block layout gave it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Reasons {
+    pub left: &'static str,
+    pub top: &'static str,
+}
+
+/// What the line holds before the box.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Line {
+    /// Nothing yet: only the place along the line comes from it. Block layout knows the top.
+    Empty,
+    AfterContent,
+}
+
+/// Which axes take the static position: neither of their insets is set.
+fn static_axes(style: &ComputedStyle, line: Line) -> (bool, bool) {
+    let auto = |property| {
+        style.values.get(&property).is_none_or(
+            |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
+        )
+    };
+    (
+        auto(sm::StyleProperty::Left) && auto(sm::StyleProperty::Right),
+        line == Line::AfterContent
+            && auto(sm::StyleProperty::Top)
+            && auto(sm::StyleProperty::Bottom),
+    )
+}
+
+/// The reasons to keep on the box until its place is found.
+pub(super) fn unknown(
+    style: &ComputedStyle,
+    line: Line,
+    reasons: Reasons,
+) -> [Option<&'static str>; 2] {
+    let (horizontal, vertical) = static_axes(style, line);
+    [
+        horizontal.then_some(reasons.left),
+        vertical.then_some(reasons.top),
+    ]
+}
+
+/// Whether the first line of a block with this style does not start at its left edge.
+pub(super) fn starts_away_from_the_edge(style: &ComputedStyle) -> bool {
+    let aligned = keyword(&style.values, sm::StyleProperty::TextAlign)
+        .is_some_and(|align| !matches!(align, "start" | "left" | "-webkit-left" | "justify"));
+    aligned || rtl(style) || style.values.contains_key(&sm::StyleProperty::TextIndent)
+}
+
+fn rtl(style: &ComputedStyle) -> bool {
+    keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
+}
+
 /// What the hypothetical box needs: which axes take the static position, whether the box
-/// was block-level before it was positioned, and, for an inline-level box, its margins.
+/// was block-level before it was positioned, and its margins.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Hypothetical {
     horizontal: bool,
     vertical: bool,
     block_level: bool,
+    /// The box starts at its right edge (CSS 2.1 §10.3.7: the direction of the box that
+    /// contains the static position decides).
+    rtl: bool,
     margin_left: f64,
+    margin_right: f64,
     margin_top: f64,
 }
 
+/// A horizontal inset: from the left edge or from the right edge.
+type Inset = (Option<f64>, Option<f64>);
+
 impl Hypothetical {
-    /// `None` when neither axis uses the static position, or when the position of an
-    /// inline-level box is unproven.
+    /// `None` when neither axis uses the static position, or when a margin leaves the
+    /// position unproven.
     pub fn of(
         style: &ComputedStyle,
         display: &str,
         container: &ComputedStyle,
         env: LayoutEnvironment,
         font_size: f64,
+        line: Line,
     ) -> Option<Self> {
-        let auto = |property| {
-            style.values.get(&property).is_none_or(
-                |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
-            )
-        };
-        let horizontal = auto(sm::StyleProperty::Left) && auto(sm::StyleProperty::Right);
-        let vertical = auto(sm::StyleProperty::Top) && auto(sm::StyleProperty::Bottom);
+        let (horizontal, vertical) = static_axes(style, line);
         if !(horizontal || vertical) {
-            return None;
-        }
-        if !super::inline_display(display) {
-            // The block layout already put the box at the start edge of the block that
-            // follows, with its own margins in either direction; only its top moves.
-            return Some(Self {
-                horizontal,
-                vertical,
-                block_level: true,
-                margin_left: 0.0,
-                margin_top: 0.0,
-            });
-        }
-        // Chrome places an inline-level box in a right-to-left line by the bidi run around
-        // its place (an edge of the box on the placeholder of a left-to-right run, without
-        // its margin), which the placeholder alone does not give.
-        let rtl = |style: &ComputedStyle| {
-            keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
-        };
-        if rtl(style) || rtl(container) {
             return None;
         }
         let margin = |property| match style.values.get(&property) {
@@ -69,26 +106,58 @@ impl Hypothetical {
             Some(value) => super::value_length_px(value, env, font_size, f64::NAN)
                 .filter(|margin| margin.is_finite()),
         };
+        let start = margin(sm::StyleProperty::MarginStart)?;
+        let end = margin(sm::StyleProperty::MarginEnd)?;
+        let (margin_left, margin_right) = if rtl(style) {
+            (end, start)
+        } else {
+            (start, end)
+        };
         Some(Self {
             horizontal,
             vertical,
-            block_level: false,
-            margin_left: margin(sm::StyleProperty::MarginStart)?,
+            block_level: !super::inline_display(display),
+            rtl: rtl(container),
+            margin_left,
+            margin_right,
             margin_top: margin(sm::StyleProperty::MarginTop)?,
         })
     }
+
+    /// The inset that keeps `node` where it is when it is wider than the room it has in its
+    /// containing block `holder`.
+    pub fn inset_that_fits(self, node: &BoxNode, holder: &BoxNode) -> Option<Inset> {
+        if !self.horizontal || self.block_level {
+            return None;
+        }
+        let holder_left = holder.x + holder.border.left;
+        let holder_right = holder.x + holder.width - holder.border.right - holder.scrollbar.right;
+        let left = node.x - self.margin_left - holder_left;
+        let right = holder_right - (node.x + node.width + self.margin_right);
+        if self.rtl {
+            (left < -0.01).then_some((None, Some(right)))
+        } else {
+            (right < -0.01).then_some((Some(left), None))
+        }
+    }
 }
 
-/// A placeholder found in a laid-out line: its page position (`x` is NaN when the line's
-/// alignment leaves it unproven), its line, the top of the block that holds the lines, and
-/// whether text or another box comes before it on its line.
+/// A placeholder found in a laid-out line: its page position, the line's height and the
+/// edges of the line box's block.
 #[derive(Clone, Copy, Debug)]
 struct Place {
     x: f64,
+    /// The box would run to the left from `x`: its embedding level is odd.
+    leftwards: bool,
     top: f64,
     height: f64,
-    block_top: f64,
-    after_content: bool,
+    line_start: f64,
+    line_end: f64,
+}
+
+/// Whether a segment only keeps the place of an out-of-flow box.
+pub(super) fn is_place(segment: &InlineSegment) -> bool {
+    segment.text.is_empty() && segment.width == 0.0 && segment.node_id.is_some()
 }
 
 /// Whether a text fragment is a placeholder rather than text.
@@ -97,25 +166,21 @@ pub(super) fn is_placeholder(fragment: &super::TextLineFragment) -> bool {
 }
 
 /// Take every placeholder out of the laid-out lines, then move each box that has one to its
-/// static position and drop `reason` from it.
-pub(super) fn apply(root: &mut BoxNode, boxes: &BTreeMap<String, Hypothetical>, reason: &str) {
+/// static position and drop the reason of each axis from it.
+pub(super) fn apply(root: &mut BoxNode, boxes: &BTreeMap<String, Hypothetical>, reasons: Reasons) {
     let mut places = BTreeMap::new();
     take_places(root, &mut places);
     if !places.is_empty() {
-        place(root, boxes, &places, reason);
+        place(root, boxes, &places, reasons);
     }
 }
 
 fn take_places(node: &mut BoxNode, places: &mut BTreeMap<String, Place>) {
+    let line_start = node.x + node.border.left + node.padding.left;
+    let line_end = node.x + node.width - node.border.right - node.padding.right;
     let (x, y) = (node.x, node.y);
-    let block_top = y + node.border.top + node.padding.top;
-    // Lines that already hold text, in the logical order the fragments are kept in.
-    let mut lines_with_content = std::collections::BTreeSet::new();
     node.text_lines.retain(|fragment| {
         if !is_placeholder(fragment) {
-            if !fragment.text.trim().is_empty() || fragment.width > 0.0 {
-                lines_with_content.insert(fragment.line);
-            }
             return true;
         }
         if let Some(id) = &fragment.node_id {
@@ -123,10 +188,11 @@ fn take_places(node: &mut BoxNode, places: &mut BTreeMap<String, Place>) {
                 id.clone(),
                 Place {
                     x: x + fragment.x,
+                    leftwards: fragment.right_to_left,
                     top: y + fragment.y,
                     height: fragment.height,
-                    block_top,
-                    after_content: lines_with_content.contains(&fragment.line),
+                    line_start,
+                    line_end,
                 },
             );
         }
@@ -141,42 +207,38 @@ fn place(
     node: &mut BoxNode,
     boxes: &BTreeMap<String, Hypothetical>,
     places: &BTreeMap<String, Place>,
-    reason: &str,
+    reasons: Reasons,
 ) {
     for child in &mut node.children {
         if let (Some(hypothetical), Some(at)) = (boxes.get(&child.id), places.get(&child.id)) {
-            if hypothetical.block_level {
-                // Below the line when something precedes the box on it, else at its top;
-                // the box was laid out at the top of the block of lines.
-                let target = if at.after_content {
-                    at.top + at.height
-                } else {
-                    at.top
-                };
-                let dy = if hypothetical.vertical {
-                    target - at.block_top
-                } else {
-                    0.0
-                };
-                *child = translate_box_node(child, 0.0, dy);
-                child.unresolved.retain(|entry| entry != reason);
-            } else if at.x.is_finite() {
-                let dx = if hypothetical.horizontal {
-                    at.x + hypothetical.margin_left - child.x
-                } else {
-                    0.0
-                };
-                let dy = if hypothetical.vertical {
-                    at.top + hypothetical.margin_top - child.y
-                } else {
-                    0.0
-                };
-                *child = translate_box_node(child, dx, dy);
-                if hypothetical.horizontal {
-                    child.unresolved.retain(|entry| entry != reason);
-                }
-            }
+            let block = hypothetical.block_level;
+            let (start, leftwards) = match (block, hypothetical.rtl) {
+                (false, _) => (at.x, at.leftwards),
+                (true, false) => (at.line_start, false),
+                (true, true) => (at.line_end, true),
+            };
+            let x = if leftwards {
+                start - hypothetical.margin_right - child.width
+            } else {
+                start + hypothetical.margin_left
+            };
+            let y = at.top + if block { at.height } else { 0.0 } + hypothetical.margin_top;
+            let dx = if hypothetical.horizontal {
+                x - child.x
+            } else {
+                0.0
+            };
+            let dy = if hypothetical.vertical {
+                y - child.y
+            } else {
+                0.0
+            };
+            *child = translate_box_node(child, dx, dy);
+            child.unresolved.retain(|entry| {
+                !(hypothetical.horizontal && entry == reasons.left
+                    || hypothetical.vertical && entry == reasons.top)
+            });
         }
-        place(child, boxes, places, reason);
+        place(child, boxes, places, reasons);
     }
 }

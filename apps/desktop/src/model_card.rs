@@ -1777,6 +1777,7 @@ impl Emitter<'_> {
                 text: "…".to_owned(),
                 node_id: None,
                 list_marker: false,
+                right_to_left: false,
                 marker_symbol: None,
                 x: anchor.x,
                 y: anchor.y,

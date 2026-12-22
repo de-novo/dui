@@ -737,7 +737,7 @@ pub(crate) fn sampler(
 }
 
 /// Straight-alpha BGRA samples of the whole tile at `columns` × `rows`.
-fn sample(
+pub(crate) fn sample(
     paint: &Value,
     (width, height): (f32, f32),
     (columns, rows): (u32, u32),

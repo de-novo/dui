@@ -2,6 +2,7 @@
 > 2026-12-23：英文版新增说明：行内声明在样式表层叠之前移到真实的边；同一边上的 `!important` 行内声明；样式对象数字转换为 `px`；`dir` 值不去除空白地比较；按 `input` 类型处理 `dir=auto`；挂载在文档中的组件继承的方向；HTML 用户代理规则给出的 `bidiMode`；以及静态位置规则的变化。本译文尚未同步。
 > 2026-12-22：英文版新增了 `-webkit-border-*-spacing`、`-webkit-transform-origin-x|y|z` 的层叠处理，以及 `contain-intrinsic-inline-size`、`contain-intrinsic-block-size` 的映射说明。本译文尚未同步。
 > 2026-12-22：英文版新增了 `writingMode` 属性，并改为先按元素计算 `direction` 和 `writing-mode`（包括 HTML `dir`、`dir=auto` 和 `<bdi>`），再按该方向把逻辑属性映射到物理边。本译文尚未同步。
+> 2026-12-23：英文版更新了换行规则（UAX #14）、`textLines` 的 `rightToLeft`、下划线的自动粗细与位置、字号关键字，以及以 macOS Chrome 为准的字体选择说明。本译文尚未同步。
 > 2026-12-22：英文版的 `display` 取值新增 `inline-table`、`table-column` 和 `table-column-group`，并说明表格布局适用于包含合并单元格在内的所有结构。本译文尚未同步。
 > 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
 > 2026-12-22：英文版样式表新增了 CSS Motion Path 属性（`offsetPath`、`offsetDistance`、`offsetRotateMode`、`offsetRotateAngle`、`offsetAnchorX/Y`、`offsetPositionX/Y`）、`path` 与 `ray` 裁剪形状，以及变换列表中的 `offset` 标记运算。本译文尚未同步。

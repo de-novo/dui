@@ -2,13 +2,15 @@
 //! soft hyphens, line-break strictness and leading distribution.
 
 use super::{
-    ComputedStyle, InlineLine, InlineLineEntry, InlineToken, LayoutEnvironment, keyword,
-    specified_font_size_of, value_length_px,
+    ComputedStyle, INLINE_EDGE_OPEN, InlineChar, InlineItem, InlineLine, InlineLineEntry,
+    InlineSegment, InlineToken, LayoutEnvironment, keyword, specified_font_size_of,
+    value_length_px, wrapping_space,
 };
 use crate::measure::{TextMeasurer, TextStyle};
 use dui_core::source_model as sm;
-use std::sync::Arc;
+use std::{collections::BTreeSet, sync::Arc};
 use unicode_linebreak::{BreakClass, break_property};
+use unicode_segmentation::UnicodeSegmentation;
 
 /// The inline text rules one run of characters follows.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -16,6 +18,10 @@ pub(super) struct TextRules {
     pub strictness: Strictness,
     /// The content language is Chinese or Japanese, which some line-break rules require.
     pub chinese_or_japanese: bool,
+    /// A line may end before a wave dash or a double hyphen. CSS Text 3 §5.2 asks for it in
+    /// Chinese and Japanese under `normal` and `loose`. Chrome also has it in Korean, and in
+    /// Chinese under `auto`.
+    pub wave_dash: bool,
     /// The share of extra line height placed above the glyphs. `None` splits it by the
     /// font's ascent and descent.
     pub leading_share: Option<f64>,
@@ -35,6 +41,7 @@ impl Default for TextRules {
         Self {
             strictness: Strictness::Auto,
             chinese_or_japanese: false,
+            wave_dash: false,
             leading_share: Some(0.5),
             keep_all: false,
             line_spacing: 0.0,
@@ -47,7 +54,7 @@ impl Default for TextRules {
 /// CSS Text 3 §5.2 `line-break`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) enum Strictness {
-    /// The default UAX #14 rules, which resolve class CJ as NS.
+    /// CSS leaves this to the user agent. Chrome resolves class CJ as ID, like `normal`.
     #[default]
     Auto,
     Loose,
@@ -74,13 +81,17 @@ impl TextRules {
             Some("anywhere") => Strictness::Anywhere,
             Some(_) | None => Strictness::Auto,
         };
-        let chinese_or_japanese = keyword(&style.values, sm::StyleProperty::ContentLanguage)
+        let language = keyword(&style.values, sm::StyleProperty::ContentLanguage)
             .and_then(|tag| tag.strip_prefix('"'))
             .map(|tag| tag.trim_end_matches('"').to_ascii_lowercase())
-            .is_some_and(|tag| {
-                let primary = tag.split(['-', '_']).next().unwrap_or("");
-                matches!(primary, "ja" | "zh")
-            });
+            .and_then(|tag| tag.split(['-', '_']).next().map(str::to_owned))
+            .unwrap_or_default();
+        let chinese_or_japanese = matches!(language.as_str(), "ja" | "zh");
+        let wave_dash = match strictness {
+            Strictness::Loose | Strictness::Normal => chinese_or_japanese || language == "ko",
+            Strictness::Auto => language == "zh",
+            Strictness::Strict | Strictness::Anywhere => false,
+        };
         let leading_share = match style.values.get(&sm::StyleProperty::LeadingDistribution) {
             Some(sm::StyleValue::Number { value }) if (0.0..=1.0).contains(value) => Some(*value),
             Some(sm::StyleValue::Keyword { value }) if value == "proportional" => None,
@@ -89,6 +100,7 @@ impl TextRules {
         Self {
             strictness,
             chinese_or_japanese,
+            wave_dash,
             leading_share,
             keep_all: keyword(&style.values, sm::StyleProperty::WordBreak) == Some("keep-all"),
             line_spacing: spacing(sm::StyleProperty::LineSpacing),
@@ -103,33 +115,96 @@ impl TextRules {
     }
 }
 
-/// The line room text with emphasis marks needs (CSS Text Decoration 3 §3.4): the marks
-/// are set at half the font size with their em box against the text's em box, and the
-/// line grows when its leading does not hold them. The em box splits 1em in the ratio of
-/// the font's ascent to its descent; Chrome rounds the room to whole pixels.
-/// Returns the new ascent and descent of the text's contribution.
-pub(super) fn emphasis_room(
-    under: bool,
-    size: f64,
-    font: (f64, f64),
-    contribution: (f64, f64),
-) -> (f64, f64) {
-    let content = font.0 + font.1;
-    if !(content > 0.0 && size > 0.0) {
-        return contribution;
+/// The room the emphasis marks of a piece of text need (CSS Text Decoration 3 §3.4): the
+/// marks are set at half the font size with their em box against the text's em box. The em
+/// box splits 1em in the ratio of the font's ascent to its descent; Chrome rounds the room
+/// to whole pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Marks {
+    /// The marks are under the text, not over it.
+    pub under: bool,
+    /// From the baseline to the far side of the marks.
+    pub room: f64,
+    /// The text's em box above and below the baseline. Marks of a neighbouring line may not
+    /// reach into it.
+    pub over: f64,
+    pub below: f64,
+}
+
+impl Marks {
+    /// The marks of text of this size in a font with this ascent and descent.
+    pub fn of(under: bool, size: f64, font: (f64, f64)) -> Option<Self> {
+        let content = font.0 + font.1;
+        if !(content > 0.0 && size > 0.0) {
+            return None;
+        }
+        let over = size * font.0 / content;
+        let below = size - over;
+        Some(Self {
+            under,
+            room: (if under { below } else { over } + size / 2.0).round(),
+            over,
+            below,
+        })
     }
-    let over_share = font.0 / content;
-    let (ascent, descent) = contribution;
-    if under {
-        (
-            ascent,
-            descent.max((size * (1.0 - over_share) + size / 2.0).round()),
-        )
-    } else {
-        (
-            ascent.max((size * over_share + size / 2.0).round()),
-            descent,
-        )
+}
+
+/// Move lines apart so that the emphasis marks of each line fit. Chrome lets marks use the
+/// leading and the free part of the neighbouring line, but not the text there; the first
+/// and the last line of the block hold all of their marks themselves.
+pub(super) fn make_room_for_marks(lines: &mut [InlineLine], tokens: &[InlineToken]) {
+    /// Distances from the baseline of one line.
+    #[derive(Clone, Copy)]
+    struct Room {
+        over: f64,
+        under: f64,
+        text_over: f64,
+        text_under: f64,
+    }
+    let room = |line: &InlineLine| {
+        line.entries
+            .iter()
+            .filter_map(|entry| entry.token)
+            .flat_map(|token| &tokens[token].segments)
+            .filter_map(|segment| segment.place.marks.map(|marks| (marks, segment.place.rise)))
+            .map(|(marks, rise)| Room {
+                over: if marks.under { 0.0 } else { marks.room + rise },
+                under: if marks.under { marks.room - rise } else { 0.0 },
+                text_over: marks.over + rise,
+                text_under: marks.below - rise,
+            })
+            .reduce(|a, b| Room {
+                over: a.over.max(b.over),
+                under: a.under.max(b.under),
+                text_over: a.text_over.max(b.text_over),
+                text_under: a.text_under.max(b.text_under),
+            })
+    };
+    let rooms: Vec<_> = lines.iter().map(room).collect();
+    let mut offset = 0.0;
+    for index in 0..lines.len() {
+        if index == 0 {
+            offset += rooms[0].map_or(0.0, |own| (own.over - lines[0].baseline).max(0.0));
+        } else if let Some(any) = rooms[index].or(rooms[index - 1]) {
+            // A line without marks is taken to have the same font as the one beside it.
+            let zero = Room {
+                over: 0.0,
+                under: 0.0,
+                ..any
+            };
+            let (above, own) = (
+                rooms[index - 1].unwrap_or(zero),
+                rooms[index].unwrap_or(zero),
+            );
+            let needed = (own.over + above.text_under).max(above.under + own.text_over);
+            let [previous, line] = [index - 1, index].map(|at| lines[at].y + lines[at].baseline);
+            // The line above has already moved by `offset`.
+            offset += (needed.round() - (line - (previous - offset))).max(0.0);
+        }
+        lines[index].y += offset;
+    }
+    if let (Some(line), Some(Some(own))) = (lines.last_mut(), rooms.last()) {
+        line.trim_end -= (own.under - (line.line_height - line.baseline)).max(0.0);
     }
 }
 
@@ -215,12 +290,11 @@ fn full_width(ch: char) -> bool {
     matches!(ch, '\u{ff01}'..='\u{ff60}' | '\u{ffe0}'..='\u{ffe6}' | '\u{3000}')
 }
 
-/// The character the UAX #14 table sees for `ch`: under `line-break: normal` and `loose`
-/// a conditional Japanese starter (class CJ) resolves to ID (CSS Text 3 §5.2), so an
+/// The character the UAX #14 table sees for `ch`: unless `line-break` is `strict`, a conditional Japanese starter (class CJ) resolves to ID (CSS Text 3 §5.2), so an
 /// ideograph of the same UTF-8 length stands in for it.
 pub(super) fn table_char(ch: char, rules: TextRules) -> char {
-    let relaxed = matches!(rules.strictness, Strictness::Normal | Strictness::Loose);
-    if !relaxed || class(ch) != BreakClass::ConditionalJapaneseStarter {
+    let strict = matches!(rules.strictness, Strictness::Strict | Strictness::Anywhere);
+    if strict || class(ch) != BreakClass::ConditionalJapaneseStarter {
         return ch;
     }
     match ch.len_utf8() {
@@ -233,11 +307,7 @@ pub(super) fn table_char(ch: char, rules: TextRules) -> char {
 /// UAX #14 rules forbid. `anywhere` is decided from the grapheme clusters of the whole
 /// text by the caller.
 pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> bool {
-    let (loose, normal) = match rules.strictness {
-        Strictness::Loose => (true, true),
-        Strictness::Normal => (false, true),
-        Strictness::Auto | Strictness::Strict | Strictness::Anywhere => (false, false),
-    };
+    let loose = rules.strictness == Strictness::Loose;
     let after_class = class(after);
     let before_class = class(before);
     // `line-break` never relaxes UAX #14 LB8a, LB9, LB11, LB12, LB13 and LB14: no break
@@ -260,9 +330,8 @@ pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> boo
     ) {
         return false;
     }
-    let cj = rules.chinese_or_japanese;
-    // Breaks before CJK hyphen-like characters, in Chinese and Japanese.
-    if normal && cj && matches!(after, '\u{301c}' | '\u{30a0}') {
+    // Breaks before CJK hyphen-like characters.
+    if rules.wave_dash && matches!(after, '\u{301c}' | '\u{30a0}') {
         return true;
     }
     if !loose {
@@ -280,7 +349,7 @@ pub(super) fn tailored_break(before: char, after: char, rules: TextRules) -> boo
     {
         return true;
     }
-    if !cj {
+    if !rules.chinese_or_japanese {
         return false;
     }
     // Breaks before centered punctuation, before suffixes and after prefixes.
@@ -319,52 +388,404 @@ fn after_prefix(after: BreakClass) -> bool {
 }
 
 /// End a soft-wrapped line. A line that ends at a soft hyphen shows the hyphen, which must
-/// fit too: while it does not, the line ends at the break before instead. Returns the
-/// tokens that move to the next line, in order.
+/// fit too: while it does not, the line ends at the break before instead. `space` is the
+/// collapsible space at the break and the word after it. Returns the tokens that move to
+/// the next line, in order.
 pub(super) fn end_line_at_hyphen(
     entries: &mut Vec<InlineLineEntry>,
     line_width: &mut f64,
-    line_height: &mut f64,
     tokens: &[InlineToken],
     limit: f64,
-    fallback_line_height: f64,
+    space: Option<[&InlineToken; 2]>,
 ) -> Vec<usize> {
     let mut carried = Vec::new();
-    while let Some(last) = entries.last() {
-        let Some(index) = last.token else { break };
+    // Chrome shows the hyphen before a space only when all of it is one run of text.
+    if let Some(around) = space {
+        let source = |token: &InlineToken, last: bool| {
+            let mut text = token.segments.iter().filter(|part| !part.text.is_empty());
+            let part = if last { text.next_back() } else { text.next() };
+            part.and_then(|part| part.node_id.clone())
+        };
+        let before = entries
+            .last()
+            .and_then(|entry| source(&tokens[entry.token?], true));
+        if before.is_none() || around.iter().any(|token| source(token, false) != before) {
+            return carried;
+        }
+    }
+    // Preserved spaces hang after the hyphen.
+    while let Some(at) = entries.iter().rposition(|entry| {
+        entry
+            .token
+            .is_none_or(|index| !tokens[index].pre_wrap_space())
+    }) {
+        let Some(index) = entries[at].token else {
+            break;
+        };
         let token = &tokens[index];
-        if token.space && !token.preserved_space {
-            // A collapsible space before a moved word does not end the line.
+        if token.collapsible_space() || token.stays() {
+            // A space before a moved word does not end the line.
             if carried.is_empty() {
                 break;
             }
-            *line_width -= last.width;
-            entries.pop();
+            *line_width -= entries[at].width;
+            entries.truncate(at);
             continue;
         }
         let Some((_, hyphen)) = &token.hyphen else {
             break;
         };
-        if *line_width + hyphen <= limit + 0.01 || entries.len() == 1 {
-            if let Some(last) = entries.last_mut() {
-                last.hyphen = *hyphen;
-                last.width += hyphen;
-            }
+        // No line ends inside a unit, so all of it moves.
+        let start = (0..=at)
+            .rev()
+            .find(|at| {
+                entries[*at]
+                    .token
+                    .is_none_or(|index| !tokens[index].joined && !tokens[index].stays())
+            })
+            .unwrap_or(0);
+        if *line_width + hyphen <= limit + 0.01 || start == 0 {
+            entries[at].hyphen = *hyphen;
+            entries[at].width += hyphen;
             *line_width += hyphen;
             break;
         }
-        carried.insert(0, index);
-        *line_width -= last.width;
-        entries.pop();
+        for entry in entries.drain(start..).rev() {
+            *line_width -= entry.width;
+            carried.extend(entry.token);
+        }
     }
-    if !carried.is_empty() {
-        *line_height = entries
-            .iter()
-            .filter_map(|entry| entry.token)
-            .map(|index| tokens[index].line_height)
-            .fold(fallback_line_height, f64::max);
-    }
+    carried.sort_unstable();
     carried
+}
+
+/// Kern the spaces with the letters beside them. Words are measured alone, but text of one
+/// style is shaped as one run, also across inline boxes without edges, and fonts kern some
+/// letters with a space, such as "A " in Arial. As in shaping, the first character of a pair
+/// takes the change.
+pub(super) fn kern_spaces(tokens: &mut [InlineToken], measurer: &mut dyn TextMeasurer) {
+    let kerned = |ch: &char| ch.is_alphanumeric() || ch.is_ascii_punctuation();
+    let mut known: Vec<(char, bool, TextStyle, f64)> = Vec::new();
+    let mut kerning = |ch: char, first: bool, space: &InlineSegment| {
+        let style = &space.style;
+        let old = known
+            .iter()
+            .find(|known| (known.0, known.1) == (ch, first) && known.2 == *style);
+        if let Some(old) = old {
+            return old.3;
+        }
+        let shaped = TextStyle {
+            white_space: "pre".to_owned(),
+            ..style.clone()
+        };
+        let mut width = |text: &str| measurer.measure(text, &shaped, None).width;
+        let pair = if first {
+            format!("{ch} ")
+        } else {
+            format!(" {ch}")
+        };
+        let change = width(&pair) - width(ch.encode_utf8(&mut [0; 4])) - space.width;
+        // Smaller ones are rounding.
+        let change = if change.abs() > 0.01 { change } else { 0.0 };
+        known.push((ch, first, style.clone(), change));
+        change
+    };
+    for index in 0..tokens.len() {
+        let [space] = tokens[index].segments.as_slice() else {
+            continue;
+        };
+        if !tokens[index].space || tokens[index].tab.is_some() || space.text != " " {
+            continue;
+        }
+        let same = |segment: &&InlineSegment| segment.style == space.style;
+        let before = index
+            .checked_sub(1)
+            .and_then(|index| tokens[index].segments.last())
+            .filter(same)
+            .and_then(|segment| segment.text.chars().next_back())
+            .filter(kerned)
+            .map_or(0.0, |ch| kerning(ch, true, space));
+        let after = tokens
+            .get(index + 1)
+            .and_then(|token| token.segments.first())
+            .filter(same)
+            .and_then(|segment| segment.text.chars().next())
+            .filter(kerned)
+            .map_or(0.0, |ch| kerning(ch, false, space));
+        for (token, change) in [(index.wrapping_sub(1), before), (index, after)] {
+            if change != 0.0
+                && let Some(token) = tokens.get_mut(token)
+                && let Some(segment) = token.segments.last_mut()
+            {
+                segment.width += change;
+                token.width += change;
+            }
+        }
+    }
+}
+
+/// Stands in the character stream for a `<wbr>`: a place where a line may always end.
+pub(super) const BREAK_HERE: char = '\u{fdd1}';
+
+/// Why words of some scripts are not broken.
+pub(super) const DICTIONARY_WORDS: &str = "wordBreak: words of a script without spaces between words, such as Thai, are found with a dictionary, which is not available";
+
+/// Whether a word break inside this text needs a dictionary (UAX #14 class SA).
+pub(super) fn needs_dictionary(text: &str) -> bool {
+    !text.is_ascii()
+        && text
+            .chars()
+            .any(|ch| class(ch) == BreakClass::ComplexContext)
+}
+
+/// Whether Chrome ends a line between two ASCII characters. It follows UAX #14, but keeps
+/// addresses and numbers whole: there is no break after a slash or a bar.
+fn ascii_break(two_before: Option<char>, before: char, after: char) -> bool {
+    match before {
+        '-' => {
+            if after.is_ascii_digit() {
+                // A minus sign belongs to its number.
+                two_before.is_some_and(|ch| ch.is_ascii_alphanumeric())
+            } else {
+                !matches!(
+                    after,
+                    '!' | '$' | ')' | ',' | '.' | '/' | ':' | ';' | '?' | ']' | '}'
+                )
+            }
+        }
+        '?' if !matches!(
+            after,
+            '!' | '"' | '\'' | ')' | ',' | '.' | '/' | ':' | ';' | '?' | ']' | '}'
+        ) =>
+        {
+            true
+        }
+        _ => {
+            matches!(after, '(' | '<' | '[' | '{')
+                && matches!(
+                    before,
+                    '!' | '"'
+                        | '#'
+                        | '%'
+                        | '&'
+                        | ')'
+                        | '*'
+                        | '+'
+                        | ','
+                        | '-'
+                        | '.'
+                        | ':'
+                        | ';'
+                        | '='
+                        | '>'
+                        | '?'
+                        | '\\'
+                        | ']'
+                        | '|'
+                        | '}'
+                        | '~'
+                )
+        }
+    }
+}
+
+/// Where the lines of one inline formatting context may end (CSS Text 3 §5).
+pub(super) struct Breaks {
+    /// Whether a line may end before each character, apart from the breaks at spaces.
+    before: Vec<bool>,
+    block_wraps: bool,
+}
+
+fn wraps(white_space: &str) -> bool {
+    !matches!(white_space, "nowrap" | "pre")
+}
+
+/// The outermost atomic box around `item`, which is one object on its line.
+fn atomic_root(items: &[InlineItem], item: Option<usize>) -> Option<usize> {
+    let mut root = None;
+    let mut cursor = item;
+    while let Some(index) = cursor {
+        if items[index].atomic {
+            root = Some(index);
+        }
+        cursor = items[index].parent;
+    }
+    root
+}
+
+impl Breaks {
+    pub fn of(chars: &[InlineChar], items: &[InlineItem], block_wraps: bool) -> Self {
+        struct Unit {
+            index: usize,
+            offset: usize,
+            atomic: Option<usize>,
+            /// A `<wbr>` is between this and the character before.
+            forced: bool,
+        }
+        let mut breaks = Self {
+            before: vec![false; chars.len()],
+            block_wraps,
+        };
+        // The text the UAX #14 table sees: an atomic inline is one object in it, and box
+        // edges are not there. `text` has the same offsets with the characters themselves.
+        let mut units: Vec<Unit> = Vec::new();
+        let (mut table, mut text) = (String::new(), String::new());
+        let mut forced = false;
+        for (index, part) in chars.iter().enumerate() {
+            let atomic = atomic_root(items, part.item);
+            if atomic.is_some() && units.last().is_some_and(|last| last.atomic == atomic) {
+                continue;
+            }
+            if atomic.is_none() && part.edge.is_some() {
+                forced |= part.ch == BREAK_HERE;
+                continue;
+            }
+            units.push(Unit {
+                index,
+                offset: table.len(),
+                atomic,
+                forced: std::mem::take(&mut forced),
+            });
+            if atomic.is_some() {
+                table.push('\u{fffc}');
+                text.push('\u{fffc}');
+            } else {
+                table.push(table_char(part.ch, part.rules));
+                text.push(part.ch);
+            }
+        }
+        if units.len() < 2 {
+            return breaks;
+        }
+        let offsets = |all: &mut dyn Iterator<Item = usize>| -> BTreeSet<usize> { all.collect() };
+        let table_breaks = if text.is_ascii() {
+            BTreeSet::new()
+        } else {
+            offsets(&mut unicode_linebreak::linebreaks(&table).map(|(offset, _)| offset))
+        };
+        // Typographic character units, for `line-break: anywhere`.
+        let anywhere = |part: &InlineChar| part.rules.strictness == Strictness::Anywhere;
+        let graphemes = if chars.iter().any(anywhere) {
+            offsets(&mut text.grapheme_indices(true).map(|(offset, _)| offset))
+        } else {
+            BTreeSet::new()
+        };
+        for (at, pair) in units.windows(2).enumerate() {
+            let [left, right] = pair else { continue };
+            let (before, after) = (&chars[left.index], &chars[right.index]);
+            let separator =
+                |unit: &Unit, part: &InlineChar| unit.atomic.is_none() && wrapping_space(part.ch);
+            let allowed = if right.forced {
+                true
+            } else if separator(left, before)
+                || separator(right, after)
+                || !breaks.wraps_between(items, before.item, after.item)
+            {
+                false
+            } else if left.atomic.is_some() || right.atomic.is_some() {
+                // Chrome breaks around every atomic inline, whatever is beside it.
+                true
+            } else {
+                let word_break = before.break_all
+                    && after.break_all
+                    && before.ch.is_ascii_alphanumeric()
+                    && after.ch.is_ascii_alphanumeric();
+                let two_before = at
+                    .checked_sub(1)
+                    .map(|at| &units[at])
+                    .filter(|unit| unit.atomic.is_none())
+                    .map(|unit| chars[unit.index].ch);
+                let usual = if before.ch.is_ascii() && after.ch.is_ascii() {
+                    ascii_break(two_before, before.ch, after.ch)
+                } else {
+                    table_breaks.contains(&right.offset)
+                };
+                if anywhere(after) {
+                    usual || graphemes.contains(&right.offset)
+                } else {
+                    // `word-break: keep-all` keeps letters together.
+                    let base = cluster_base(
+                        units[..=at]
+                            .iter()
+                            .rev()
+                            .take_while(|unit| unit.atomic.is_none())
+                            .map(|unit| chars[unit.index].ch),
+                    );
+                    word_break
+                        || (usual || tailored_break(before.ch, after.ch, after.rules))
+                            && !base.is_some_and(|base| kept_together(base, after.ch, after.rules))
+                }
+            };
+            // A soft hyphen before the next character is a break too. Text that does not
+            // wrap has none.
+            let allowed = allowed || before.hyphen_after.is_some() && left.atomic.is_none();
+            if allowed {
+                // The start edges of boxes stay with the content that follows them.
+                let mut index = right.index;
+                while index > left.index + 1
+                    && chars[index - 1].edge.is_some()
+                    && chars[index - 1].ch == INLINE_EDGE_OPEN
+                {
+                    index -= 1;
+                }
+                breaks.before[index] = true;
+            }
+        }
+        breaks
+    }
+
+    /// Whether a word ends before this character.
+    pub fn before(&self, index: usize) -> bool {
+        self.before[index]
+    }
+
+    /// CSS Text 3 §5.1: the nearest box around both sides of a break decides whether text
+    /// wraps there.
+    fn wraps_between(
+        &self,
+        items: &[InlineItem],
+        left: Option<usize>,
+        right: Option<usize>,
+    ) -> bool {
+        let outside = |item: Option<usize>| match atomic_root(items, item) {
+            Some(root) => items[root].parent,
+            None => item,
+        };
+        let (left, right) = (outside(left), outside(right));
+        let ancestors =
+            |item: Option<usize>| std::iter::successors(item, |index| items[*index].parent);
+        ancestors(left)
+            .find(|item| left == right || ancestors(right).any(|other| other == *item))
+            .map_or(self.block_wraps, |item| {
+                wraps(&items[item].style.white_space)
+            })
+    }
+
+    /// Mark every token no line may end before. `spans` are the characters of each token.
+    pub fn join(&self, tokens: &mut [InlineToken], spans: &[(usize, usize)], chars: &[InlineChar]) {
+        // The last character before the token that is no box edge or place.
+        let mut last: Option<&InlineChar> = None;
+        for (token, (start, end)) in tokens.iter_mut().zip(spans) {
+            let content = &chars[*start..*end];
+            token.joined = !token.stays()
+                && last.is_some_and(|last| {
+                    if self.before[*start] || matches!(last.ch, '\n' | '\r') {
+                        false
+                    } else if token.space {
+                        !wraps(&content[0].style.white_space)
+                    } else if wrapping_space(last.ch) {
+                        !wraps(&last.style.white_space)
+                    } else {
+                        true
+                    }
+                });
+            last = content
+                .iter()
+                .rev()
+                .find(|part| part.edge.is_none())
+                .or(last);
+        }
+    }
 }
 
 /// CSS Inline 3 §3 `text-box-trim` of a block container: how far above and below the
@@ -381,6 +802,8 @@ pub(super) struct BoxTrim {
     /// A distance from the last baseline to the bottom edge that replaces the bottom
     /// padding, with that padding.
     pub last_baseline: Option<(f64, f64)>,
+    /// The lines shown under a line clamp. The last of them is the one trimmed.
+    pub limit: Option<usize>,
 }
 
 /// Why a baseline-to-edge distance is not laid out.
@@ -474,13 +897,22 @@ impl BoxTrim {
     /// Remove the space above the first line's over edge and below the last line's under
     /// edge.
     pub fn apply(self, lines: &mut [InlineLine]) {
+        // Nothing trims a line that only keeps places.
+        let end = lines
+            .iter()
+            .rposition(|line| !line.phantom)
+            .map_or(0, |last| last + 1);
+        let end = self.limit.map_or(end, |limit| end.min(limit));
+        if end == 0 {
+            return;
+        }
         if let (Some(over), Some(first)) = (self.start, lines.first()) {
             let trimmed = first.y + first.baseline - over;
             for line in lines.iter_mut() {
                 line.y -= trimmed;
             }
         }
-        if let (Some(under), Some(last)) = (self.end, lines.last_mut()) {
+        if let (Some(under), Some(last)) = (self.end, lines[..end].last_mut()) {
             last.trim_end = last.line_height - (last.baseline + under).max(0.0);
         }
         if let (Some((offset, padding)), Some(first)) = (self.first_baseline, lines.first()) {
@@ -489,7 +921,8 @@ impl BoxTrim {
                 line.y += shift;
             }
         }
-        if let (Some((offset, padding)), Some(last)) = (self.last_baseline, lines.last_mut()) {
+        if let (Some((offset, padding)), Some(last)) = (self.last_baseline, lines[..end].last_mut())
+        {
             let below = last.line_height - last.trim_end - last.baseline;
             last.trim_end -= (offset - below).max(0.0) - padding;
         }
@@ -513,6 +946,10 @@ pub(super) fn space_lines(lines: &mut [InlineLine], line: f64, paragraph: f64) {
     }
     let mut offset = 0.0;
     for index in 1..lines.len() {
+        if lines[index].phantom {
+            lines[index].y += offset;
+            continue;
+        }
         offset += line;
         if lines[index - 1].last {
             offset += paragraph;
@@ -539,11 +976,11 @@ pub(super) fn kept_together(before: char, after: char, rules: TextRules) -> bool
     rules.keep_all && letter(before) && letter(after)
 }
 
-/// The base character of the last cluster of `chars`: combining marks, variation
+/// The base character of the last cluster of a text, whose characters come last first: combining marks, variation
 /// selectors and joiners belong to the character before them (UAX #14 LB9).
-pub(super) fn cluster_base(chars: impl DoubleEndedIterator<Item = char>) -> Option<char> {
+pub(super) fn cluster_base(chars: impl Iterator<Item = char>) -> Option<char> {
     let mut last = None;
-    for ch in chars.rev() {
+    for ch in chars {
         last = Some(ch);
         if !matches!(
             class(ch),
@@ -648,6 +1085,7 @@ mod tests {
         TextRules {
             strictness,
             chinese_or_japanese: cj,
+            wave_dash: cj,
             ..TextRules::default()
         }
     }
@@ -666,10 +1104,10 @@ mod tests {
 
     #[test]
     fn strictness_opens_breaks_by_level() {
-        // Small kana and the prolonged sound mark are ideographs for the table under
-        // normal and loose.
+        // Small kana and the prolonged sound mark are ideographs for the table, except under
+        // strict.
         for (strictness, relaxed) in [
-            (Strictness::Auto, false),
+            (Strictness::Auto, true),
             (Strictness::Strict, false),
             (Strictness::Normal, true),
             (Strictness::Loose, true),
@@ -734,10 +1172,10 @@ mod tests {
 
     #[test]
     fn the_cluster_base_skips_combining_marks_and_joiners() {
-        assert_eq!(cluster_base("か\u{3099}".chars()), Some('か'));
-        assert_eq!(cluster_base("葛\u{e0100}".chars()), Some('葛'));
-        assert_eq!(cluster_base("a".chars()), Some('a'));
-        assert_eq!(cluster_base("".chars()), None);
+        assert_eq!(cluster_base("か\u{3099}".chars().rev()), Some('か'));
+        assert_eq!(cluster_base("葛\u{e0100}".chars().rev()), Some('葛'));
+        assert_eq!(cluster_base("a".chars().rev()), Some('a'));
+        assert_eq!(cluster_base("".chars().rev()), None);
         // An iteration mark is a letter.
         assert!(kept_together(
             '々',

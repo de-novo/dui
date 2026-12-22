@@ -92,15 +92,7 @@ pub(super) fn finish(
     previous.entries.truncate(previous.entries.len() - 2);
     previous.width = prior_width;
     last.width = next_width;
-    let metrics = inline_entries_line_metrics(&previous.entries, tokens, floor, strut);
-    previous.line_height = metrics.height;
-    previous.baseline =
-        (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
-    previous.strut_line = metrics.strut_line;
-    let metrics = inline_entries_line_metrics(&last.entries, tokens, floor, strut);
-    last.line_height = metrics.height;
-    last.baseline =
-        (metrics.height - metrics.ascent - metrics.descent).max(0.0) / 2.0 + metrics.ascent;
-    last.strut_line = metrics.strut_line;
+    previous.measure(tokens, floor, strut);
+    last.measure(tokens, floor, strut);
     last.y = previous.y + previous.line_height;
 }

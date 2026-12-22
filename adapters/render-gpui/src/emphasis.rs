@@ -2,9 +2,8 @@
 //!
 //! The marks use the text's own font at half its size (§3.5), are centered over each
 //! typographic character unit, and sit outside the text's ascent (`over`) or descent
-//! (`under`). Separators, control and format characters and punctuation get no mark (§3.1).
-//! The extra line room that marks may need is a layout matter: dui-layout does not reserve
-//! it yet, so a mark can overlap the line above.
+//! (`under`). Separators, control and format characters and most punctuation get no mark
+//! (§3.1). The extra line room that marks may need is a layout matter.
 
 use crate::RValue;
 use std::collections::BTreeMap;
@@ -90,26 +89,77 @@ pub fn paints(values: &Values, property: &str) -> bool {
     }
 }
 
+/// The characters of the Unicode punctuation categories that still get a mark (§3.1), as
+/// Chrome draws them.
+const MARKED_PUNCTUATION: &str = "#%&@\u{a7}\u{b6}\u{609}\u{60a}\u{66a}\u{2030}\u{2031}\
+    \u{204a}\u{204b}\u{2053}\u{303d}\u{fe5f}\u{fe60}\u{fe6a}\u{fe6b}\u{ff03}\u{ff05}\u{ff06}\u{ff20}";
+
 /// Whether a typographic character unit gets a mark (§3.1).
 pub fn marked(cluster: &str) -> bool {
     cluster.chars().next().is_some_and(|ch| {
-        !matches!(
-            ch.general_category_group(),
-            GeneralCategoryGroup::Separator | GeneralCategoryGroup::Punctuation
-        ) && !ch.is_control()
-            && !matches!(
-                ch.general_category(),
-                unicode_properties::GeneralCategory::Format
-            )
+        MARKED_PUNCTUATION.contains(ch)
+            || !matches!(
+                ch.general_category_group(),
+                GeneralCategoryGroup::Separator | GeneralCategoryGroup::Punctuation
+            ) && !ch.is_control()
+                && !matches!(
+                    ch.general_category(),
+                    unicode_properties::GeneralCategory::Format
+                )
     })
 }
 
-/// The byte ranges of the marked character units of `text`.
-pub fn units(text: &str) -> Vec<(usize, usize)> {
-    text.grapheme_indices(true)
-        .filter(|(_, cluster)| marked(cluster))
-        .map(|(start, cluster)| (start, start + cluster.len()))
-        .collect()
+/// The middle of each marked character unit, from the start of the line. `plain` is the
+/// line without letter and word spacing and `shown` the same line with it: spacing goes
+/// after a character and does not move its mark.
+pub fn centers(
+    plain: &gpui::LineLayout,
+    shown: &gpui::LineLayout,
+    text: &str,
+    right_to_left: bool,
+) -> Vec<f32> {
+    let units: Vec<_> = text.grapheme_indices(true).collect();
+    // The left edge of each unit that has a glyph: without and with spacing.
+    let mut edges: Vec<(usize, f32, f32)> = Vec::new();
+    let glyphs = plain.runs.iter().flat_map(|run| &run.glyphs);
+    let moved = shown.runs.iter().flat_map(|run| &run.glyphs);
+    for (glyph, moved) in glyphs.zip(moved) {
+        let Some(unit) = units
+            .partition_point(|&(start, _)| start <= glyph.index)
+            .checked_sub(1)
+        else {
+            continue;
+        };
+        let (x, shown) = (f32::from(glyph.position.x), f32::from(moved.position.x));
+        match edges.iter_mut().find(|edge| edge.0 == unit) {
+            Some(edge) => (edge.1, edge.2) = (edge.1.min(x), edge.2.min(shown)),
+            None => edges.push((unit, x, shown)),
+        }
+    }
+    edges.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let mut centers = Vec::new();
+    for (at, &(unit, x, shown)) in edges.iter().enumerate() {
+        let end = edges
+            .get(at + 1)
+            .map_or(f32::from(plain.width), |next| next.1);
+        // The units after this one without a glyph of their own are in its ligature.
+        let joined = 1
+            + (unit + 1..units.len())
+                .take_while(|next| edges.iter().all(|edge| edge.0 != *next))
+                .count();
+        let part = (end - x).max(0.0) / joined as f32;
+        for index in 0..joined {
+            let place = if right_to_left {
+                joined - 1 - index
+            } else {
+                index
+            };
+            if marked(units[unit + index].1) {
+                centers.push(shown + part * (place as f32 + 0.5));
+            }
+        }
+    }
+    centers
 }
 
 /// The baseline of the marks of text with this baseline, font ascent, descent and size.
@@ -192,10 +242,56 @@ mod tests {
         );
     }
 
+    fn line(width: f32, glyphs: &[(usize, f32)]) -> gpui::LineLayout {
+        gpui::LineLayout {
+            width: gpui::px(width),
+            runs: vec![gpui::ShapedRun {
+                font_id: gpui::FontId(0),
+                glyphs: glyphs
+                    .iter()
+                    .map(|&(index, x)| gpui::ShapedGlyph {
+                        id: gpui::GlyphId(1),
+                        index,
+                        position: gpui::point(gpui::px(x), gpui::px(0.0)),
+                        is_emoji: false,
+                    })
+                    .collect(),
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn marks_are_over_the_middle_of_their_character() {
+        // Arial 40px `שלום`: Chrome's dots are at 12, 28.5, 43 and 66.5.
+        let hebrew = line(80.8, &[(6, 0.0), (4, 23.9), (2, 33.8), (0, 52.3)]);
+        let at = centers(&hebrew, &hebrew, "שלום", true);
+        for (center, chrome) in at.iter().zip([12.0, 28.5, 43.0, 66.5]) {
+            assert!((center - chrome).abs() <= 0.6, "{at:?}");
+        }
+        assert_eq!(at.len(), 4);
+        // Letter spacing of 20px: Chrome's marks over `ab` are at 11 and 53.5.
+        let plain = line(44.5, &[(0, 0.0), (1, 22.25)]);
+        let spaced = line(84.5, &[(0, 0.0), (1, 42.25)]);
+        let at = centers(&plain, &spaced, "ab", false);
+        assert!((at[0] - 11.0).abs() < 0.6 && (at[1] - 53.5).abs() < 0.6);
+        // The two characters of a ligature share its advance.
+        let ligature = line(20.0, &[(0, 0.0)]);
+        assert_eq!(centers(&ligature, &ligature, "fi", false), [5.0, 15.0]);
+    }
+
     #[test]
     fn separators_and_punctuation_get_no_mark() {
-        assert_eq!(units("a b, c\u{3002}"), vec![(0, 1), (2, 3), (5, 6)]);
-        assert_eq!(units("漢字"), vec![(0, 3), (3, 6)]);
+        assert!(marked("a") && marked("漢"));
+        for unmarked in [" ", ",", "\u{3002}", "*", "(", "\u{2020}"] {
+            assert!(!marked(unmarked), "{unmarked}");
+        }
+        // Chrome marks these although they are punctuation characters.
+        for symbol in [
+            "#", "%", "@", "&", "\u{a7}", "\u{b6}", "\u{2030}", "\u{ff05}",
+        ] {
+            assert!(marked(symbol), "{symbol}");
+        }
         assert!(!marked("\u{3000}"));
         assert!(!marked("\u{200d}"));
         assert!(marked("1"));

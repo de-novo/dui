@@ -470,3 +470,23 @@ fn table_parts_are_blocks_as_items_floats_and_outside_the_flow() {
     assert_eq!(area(&tree, "table"), [0.0, 0.0, 10.0, 20.0]);
     assert_eq!(area(&tree, "a"), [0.0, 0.0, 10.0, 20.0]);
 }
+
+#[test]
+fn a_forced_break_ends_a_line_of_a_cell() {
+    // Chrome: a cell with `b<br>c` is as wide as its widest line.
+    let cell = |children: Vec<sm::Node>| {
+        layout(table(
+            vec![tr("row", vec![element("cell", "td", children)])],
+            Vec::new(),
+        ))
+    };
+    let line = |id: &str, content: &str| text(id, content);
+    let one = cell(vec![line("a", "bb")]);
+    let two = cell(vec![
+        line("a", "bb"),
+        sm::Node::Element(element("break", "br", Vec::new())),
+        line("b", "c"),
+    ]);
+    assert_eq!(area(&one, "cell")[2], area(&two, "cell")[2]);
+    assert!(area(&two, "cell")[3] > area(&one, "cell")[3]);
+}

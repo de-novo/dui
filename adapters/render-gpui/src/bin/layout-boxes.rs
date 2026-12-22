@@ -4,7 +4,7 @@
 
 use dui_render_gpui::{
     RenderEnv, flatten_layout_evidence, layout_shared, render_env_for_model,
-    resolve_document_color_scheme, shared_component_paint_context,
+    resolve_document_color_scheme,
 };
 use gpui::prelude::*;
 use gpui::{WindowOptions, div};
@@ -43,7 +43,7 @@ fn boxes(
         },
     );
     let layout = layout_shared(&model, &env, None, text).map_err(|error| error.to_string())?;
-    let context = shared_component_paint_context(&model, &env, Some(&layout.tree.component));
+    let context = layout.paint_context(&model, &env);
     serde_json::to_value(flatten_layout_evidence(&layout.tree, context.as_ref()))
         .map_err(|error| error.to_string())
 }
