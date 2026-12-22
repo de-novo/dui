@@ -147,6 +147,15 @@ fn shaped(radii: EllipticalRadii) -> bool {
         .any(|r| !super::corner_shape::round(r))
 }
 
+/// Whether a corner is rounded. GPUI's blurred rounded shadow is an approximation that
+/// is lighter than a Gaussian blur of the shape near its corners, and a sharp rounded
+/// hole cut by device rows has no antialiased edge, so those are drawn from a CPU mask.
+fn rounded(radii: EllipticalRadii) -> bool {
+    corners(radii)
+        .into_iter()
+        .any(|r| r.horizontal > 0.0 && r.vertical > 0.0)
+}
+
 /// The radii of quarter circles, or `None` when a corner is anything else.
 fn circular(radii: EllipticalRadii) -> Option<Corners<Pixels>> {
     let all = corners(radii);
@@ -177,31 +186,71 @@ fn circular_hole(
     circular(hole).and(circular(radii)).filter(|_| same)
 }
 
+/// Which device pixels along a rounded box's outline count as inside it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Cut {
+    /// A pixel whose centre is inside: an inset shadow is painted in those.
+    Centre,
+    /// Only a pixel the box covers fully. Chrome keeps an outer shadow whole under the
+    /// box's antialiased edge pixels: under a 16px corner at 47% coverage it measures
+    /// red 114 for `#ffffee` over `#0000ff`, where a cut shadow would give 183.
+    Covered,
+    /// Every pixel the box covers at all: Chrome paints an inset shadow under the
+    /// antialiased inner edge of the border too.
+    Touched,
+}
+
 /// The horizontal extent of a rounded box on each device row, as `(top, bottom, left,
 /// right)` bands of equal extent, in logical pixels.
-fn row_bands(area: Rect, radii: EllipticalRadii, scale: f32) -> Vec<(f32, f32, f32, f32)> {
-    let snap = |p: f32| (p * scale).round() as i32;
-    let (top, bottom) = (snap(area.top().into()), snap(area.bottom().into()));
-    let mut bands: Vec<(f32, f32, f32, f32)> = Vec::new();
+fn row_bands(area: Rect, radii: EllipticalRadii, (scale, cut): (f32, Cut)) -> Vec<Band> {
+    let (top, bottom) = device_rows(area, (scale, cut));
+    let mut bands: Vec<Band> = Vec::new();
     for row in top..bottom {
-        let y = (row as f32 + 0.5) / scale;
-        let from_top = y - f32::from(area.top());
-        let from_bottom = f32::from(area.bottom()) - y;
+        let (y0, y1) = (row as f32 / scale, (row + 1) as f32 / scale);
+        // The inset across the whole row is the one nearest the box's edge.
+        let (upper, lower) = match cut {
+            Cut::Centre => ((y0 + y1) / 2.0, (y0 + y1) / 2.0),
+            Cut::Covered => (y0, y1),
+            Cut::Touched => (y1, y0),
+        };
+        let from_top = upper - f32::from(area.top());
+        let from_bottom = f32::from(area.bottom()) - lower;
         let left = corner_inset(radii.top_left, from_top)
             .max(corner_inset(radii.bottom_left, from_bottom));
         let right = corner_inset(radii.top_right, from_top)
             .max(corner_inset(radii.bottom_right, from_bottom));
-        let span = (
-            snap(f32::from(area.left()) + left) as f32 / scale,
-            snap(f32::from(area.right()) - right) as f32 / scale,
+        let (left, right) = (
+            f32::from(area.left()) + left,
+            f32::from(area.right()) - right,
         );
-        let (y0, y1) = (row as f32 / scale, (row + 1) as f32 / scale);
+        let span = match cut {
+            Cut::Centre => ((left * scale).round(), (right * scale).round()),
+            Cut::Covered => ((left * scale).ceil(), (right * scale).floor()),
+            Cut::Touched => ((left * scale).floor(), (right * scale).ceil()),
+        };
+        let span = (span.0 / scale, span.1 / scale);
         match bands.last_mut() {
             Some(last) if (last.2, last.3) == span => last.1 = y1,
             _ => bands.push((y0, y1, span.0, span.1)),
         }
     }
     bands
+}
+
+/// `(top, bottom, left, right)` of a band of rows, in logical pixels.
+type Band = (f32, f32, f32, f32);
+
+/// The first and the end device row inside `area`.
+fn device_rows(area: Rect, (scale, cut): (f32, Cut)) -> (i32, i32) {
+    let (top, bottom) = (
+        f32::from(area.top()) * scale,
+        f32::from(area.bottom()) * scale,
+    );
+    match cut {
+        Cut::Centre => (top.round() as i32, bottom.round() as i32),
+        Cut::Covered => (top.ceil() as i32, bottom.floor() as i32),
+        Cut::Touched => (top.floor() as i32, bottom.ceil() as i32),
+    }
 }
 
 /// GPUI takes a shadow's blur as the Gaussian standard deviation, which CSS defines as half
@@ -215,9 +264,9 @@ fn gaussian(shadow: &gpui::BoxShadow) -> gpui::BoxShadow {
 
 /// The top and bottom of `area` on whole device rows, as `row_bands` cuts them, so the
 /// regions around a box never share a row.
-fn snapped_rows(area: Rect, scale: f32) -> (f32, f32) {
-    let snap = |p: f32| (p * scale).round() / scale;
-    (snap(area.top().into()), snap(area.bottom().into()))
+fn snapped_rows(area: Rect, (scale, cut): (f32, Cut)) -> (f32, f32) {
+    let (top, bottom) = device_rows(area, (scale, cut));
+    (top as f32 / scale, bottom as f32 / scale)
 }
 
 fn rect(left: f32, top: f32, right: f32, bottom: f32) -> Option<Rect> {
@@ -225,22 +274,23 @@ fn rect(left: f32, top: f32, right: f32, bottom: f32) -> Option<Rect> {
         .then(|| Bounds::from_corners(point(px(left), px(top)), point(px(right), px(bottom))))
 }
 
-/// Paint `paint` everywhere inside the current mask except inside the rounded `area`.
+/// Paint `paint` everywhere inside the current mask except inside the rounded `area`, as
+/// `cut` counts its pixels.
 fn outside(
     window: &mut Window,
-    area: Rect,
-    radii: EllipticalRadii,
+    (area, radii, cut): (Rect, EllipticalRadii, Cut),
     mut paint: impl FnMut(&mut Window),
 ) {
     let mask = window.content_mask().bounds;
     let (left, right) = (f32::from(mask.left()), f32::from(mask.right()));
     let (top, bottom) = (f32::from(mask.top()), f32::from(mask.bottom()));
-    let (area_top, area_bottom) = snapped_rows(area, window.scale_factor());
+    let cut = (window.scale_factor(), cut);
+    let (area_top, area_bottom) = snapped_rows(area, cut);
     let mut regions = vec![
         rect(left, top, right, area_top),
         rect(left, area_bottom, right, bottom),
     ];
-    for (y0, y1, x0, x1) in row_bands(area, radii, window.scale_factor()) {
+    for (y0, y1, x0, x1) in row_bands(area, radii, cut) {
         regions.push(rect(left, y0, x0.max(left), y1));
         regions.push(rect(x1.min(right), y0, right, y1));
     }
@@ -251,14 +301,14 @@ fn outside(
     }
 }
 
-/// Paint `paint` only inside the rounded `area`.
+/// Paint `paint` only in the pixels the rounded `area` touches.
 fn inside(
     window: &mut Window,
     area: Rect,
     radii: EllipticalRadii,
     mut paint: impl FnMut(&mut Window),
 ) {
-    for (y0, y1, x0, x1) in row_bands(area, radii, window.scale_factor()) {
+    for (y0, y1, x0, x1) in row_bands(area, radii, (window.scale_factor(), Cut::Touched)) {
         if let Some(region) = rect(x0, y0, x1, y1)
             && region.intersects(&window.content_mask().bounds)
         {
@@ -537,14 +587,14 @@ pub(super) fn paint_outer(
         {
             continue;
         }
-        outside(window, border_box, radii, |window| {
+        outside(window, (border_box, radii, Cut::Covered), |window| {
             if !normal {
                 masked().paint(window);
             } else if shadow.blur_radius <= px(0.0) {
                 if let Some(path) = rounded_rectangle_path(shape, shape_radii) {
                     window.paint_path(path, shadow.color);
                 }
-            } else if let Some(circular) = circular(shape_radii) {
+            } else if let Some(circular) = circular(shape_radii).filter(|_| !rounded(shape_radii)) {
                 window.paint_drop_shadows(
                     border_box,
                     circular,
@@ -602,18 +652,19 @@ pub(super) fn paint_inset(
         ) {
             continue;
         }
+        let sharp = shadow.blur_radius <= px(0.0);
         inside(window, padding_box, radii, |window| {
-            if shadow.blur_radius <= px(0.0) {
+            if sharp && !rounded(hole_radii) {
                 // Everything inside the padding box but outside the hole.
                 if hole.is_empty() {
                     window.paint_quad(gpui::fill(padding_box, shadow.color));
                 } else {
-                    outside(window, hole, hole_radii, |window| {
+                    outside(window, (hole, hole_radii, Cut::Centre), |window| {
                         window.paint_quad(gpui::fill(padding_box, shadow.color));
                     });
                 }
-            } else if let Some(circular) =
-                circular_hole(radii, hole_radii, spread).filter(|_| !hole.is_empty())
+            } else if let Some(circular) = circular_hole(radii, hole_radii, spread)
+                .filter(|_| !sharp && !hole.is_empty() && !rounded(hole_radii))
             {
                 window.paint_inset_shadows(
                     padding_box,
@@ -658,8 +709,8 @@ mod tests {
     #[test]
     fn regions_around_a_fractional_box_never_share_a_device_row() {
         let area = Bounds::from_corners(point(px(10.), px(10.3)), point(px(50.), px(50.6)));
-        let (top, bottom) = snapped_rows(area, 1.0);
-        let bands = row_bands(area, EllipticalRadii::default(), 1.0);
+        let (top, bottom) = snapped_rows(area, (1.0, Cut::Centre));
+        let bands = row_bands(area, EllipticalRadii::default(), (1.0, Cut::Centre));
         let first = bands.first().copied().unwrap_or_default();
         let last = bands.last().copied().unwrap_or_default();
         // The top region ends where the first band starts, the bottom one where the last ends.
@@ -672,7 +723,7 @@ mod tests {
     fn rows_of_a_square_box_form_one_band() {
         let area = Bounds::from_corners(point(px(10.), px(20.)), point(px(50.), px(30.)));
         assert_eq!(
-            row_bands(area, EllipticalRadii::default(), 2.0),
+            row_bands(area, EllipticalRadii::default(), (2.0, Cut::Centre)),
             vec![(20.0, 30.0, 10.0, 50.0)]
         );
     }
@@ -691,11 +742,42 @@ mod tests {
             bottom_right: round,
             bottom_left: round,
         };
-        let bands = row_bands(area, radii, 1.0);
+        let bands = row_bands(area, radii, (1.0, Cut::Centre));
         let first = bands.first().copied().unwrap_or_default();
         let widest = bands.iter().map(|b| b.3 - b.2).fold(0.0, f32::max);
         assert!(first.3 - first.2 < 20.0, "{first:?}");
         assert_eq!(widest, 40.0);
+        // No row of a circle is covered from edge to edge.
+        let covered = row_bands(area, radii, (1.0, Cut::Covered));
+        let widest = covered.iter().map(|b| b.3 - b.2).fold(0.0, f32::max);
+        assert_eq!(widest, 38.0);
+    }
+
+    #[test]
+    fn an_outer_shadow_stays_under_the_partly_covered_edge_pixels() {
+        // Chrome, a 16px corner: pixel 7 of row 2 is 47% covered and keeps its shadow.
+        let area = Bounds::from_corners(point(px(0.), px(0.)), point(px(100.), px(80.)));
+        let corner = EllipticalRadius {
+            horizontal: 16.,
+            vertical: 16.,
+            ..Default::default()
+        };
+        let radii = EllipticalRadii {
+            top_left: corner,
+            top_right: corner,
+            bottom_right: corner,
+            bottom_left: corner,
+        };
+        let row = |cut| {
+            row_bands(area, radii, (1.0, cut))
+                .into_iter()
+                .find(|band| band.0 <= 2.0 && band.1 > 2.0)
+                .map(|band| band.2)
+        };
+        assert_eq!(row(Cut::Centre), Some(7.0));
+        assert_eq!(row(Cut::Covered), Some(9.0));
+        // An inset shadow reaches every pixel the padding box touches.
+        assert_eq!(row(Cut::Touched), Some(6.0));
     }
     fn round(radius: (f32, f32), curve: Option<f32>) -> EllipticalRadii {
         let corner = EllipticalRadius {
