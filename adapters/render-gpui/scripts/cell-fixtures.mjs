@@ -1567,6 +1567,24 @@ function cornerShapeCases() {
   ];
 }
 
+function gapDecorationCases() {
+  // A grid of two 70px columns with a 20px gap in the 160×80 box: a 6px column divider is
+  // centred in the gap, 77–83px into the box, and runs the whole row.
+  const tracks = { kind: "tracks", tracks: [{ value: 70, unit: "px" }, { value: 70, unit: "px" }] };
+  const cell = (id) => element(`node:${id}`, styles({ height: length(BOX.height, "px") }));
+  const midY = BOX.top + BOX.height / 2;
+  return [
+    detailCase("columnDividerStyle", keyword("solid"),
+      "a grid column divider is centred in each gap and runs the whole gap",
+      [decoratedBox({ display: keyword("grid"), gridTemplateColumns: tracks, columnGap: length(20, "px"),
+        columnDividerStyle: keyword("solid"), columnDividerWidth: length(6, "px"),
+        columnDividerColor: color(DECO_RED), columnDividerBreak: keyword("none"),
+        columnDividerVisibility: keyword("all") }, [cell("left"), cell("right")])],
+      [[BOX.left + 80, midY, DECO_RED], [BOX.left + 80, BOX.top + 2, DECO_RED],
+        [BOX.left + 74, midY, DECO_BLUE], [BOX.left + 86, midY, DECO_BLUE]]),
+  ];
+}
+
 function borderImageCases() {
   // A 160×80 border box with 20px solid magenta borders and no background. The source is
   // a gradient in hard bands: red, green and black thirds across 0–25%, 25–75%, 75–100%.
@@ -1649,5 +1667,6 @@ export function cellCases() {
     ...boxShadowCases(),
     ...cornerShapeCases(),
     ...borderImageCases(),
+    ...gapDecorationCases(),
   ];
 }

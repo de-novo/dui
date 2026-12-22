@@ -34,6 +34,7 @@ mod border_image;
 mod box_shadow;
 mod control_value;
 mod corner_shape;
+mod gap_rule;
 mod line_pattern;
 mod line_style;
 
@@ -1433,15 +1434,16 @@ struct Stroke<'a> {
     color: u32,
 }
 
-/// Why the shared painter cannot draw a property it otherwise draws, given the assets.
-pub(super) fn unsupported_reason(
+/// Whether the shared painter draws a property whose support depends on the assets or on
+/// other values, and why not. `None` for the properties `paints_property` decides.
+pub(super) fn support(
     values: &Values,
     property: &str,
     env: &RenderEnv,
-) -> Option<&'static str> {
+) -> Option<Result<(), &'static str>> {
     match property {
-        "borderImage" => border_image::support(values, Some(env)).err(),
-        _ => None,
+        "borderImage" => Some(border_image::support(values, Some(env))),
+        _ => gap_rule::support(values, property),
     }
 }
 
@@ -2047,6 +2049,10 @@ impl SharedPaintContext {
             }
             for ellipsis in &mut node.inline_ellipses {
                 ellipsis.x -= own;
+            }
+            // Gaps are absolute, like the box, and scroll with its content.
+            for gap in &mut node.gaps {
+                gap.x -= inherited + own;
             }
             for child in &mut node.children {
                 shift(context, child, offsets, inherited + own);
@@ -2762,6 +2768,12 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         edges.top *= scale;
         edges.bottom *= scale;
     }
+    for gap in &mut node.gaps {
+        gap.x = f32::from(origin.x) as f64 + gap.x * scale;
+        gap.y = f32::from(origin.y) as f64 + gap.y * scale;
+        gap.width *= scale;
+        gap.height *= scale;
+    }
     for fragment in &mut node.inline_fragments {
         fragment.x *= scale;
         fragment.y *= scale;
@@ -3447,6 +3459,8 @@ impl<'a> SharedPainter<'a> {
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         self.paint_border_lines(node, values, opacity, window);
+        // Gap decorations are painted just above the border (CSS Gaps 1).
+        gap_rule::paint(node, values, (opacity, self.scale), window);
     }
 
     fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {

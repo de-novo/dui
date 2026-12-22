@@ -132,6 +132,9 @@ pub struct BoxNode {
     /// so its background and borders are drawn, per line, before that text (CSS 2.1 §E.2).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inline_fragments: Vec<InlineBoxFragment>,
+    /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gaps: Vec<crate::GapSegment>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
 }
@@ -11388,6 +11391,10 @@ fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
     let mut out = node.clone();
     out.x += dx;
     out.y += dy;
+    for gap in &mut out.gaps {
+        gap.x += dx;
+        gap.y += dy;
+    }
     out.children = out
         .children
         .iter()
@@ -11588,6 +11595,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             inline_fragments: Vec::new(),
+            gaps: Vec::new(),
             children: Vec::new(),
         },
     );
@@ -11709,6 +11717,7 @@ fn absolute_box(
         block_ellipsis: None,
         inline_ellipses: Vec::new(),
         inline_fragments: Vec::new(),
+        gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
@@ -11871,6 +11880,7 @@ fn absolute_box(
                         block_ellipsis: None,
                         inline_ellipses: Vec::new(),
                         inline_fragments: Vec::new(),
+                        gaps: Vec::new(),
                         children: Vec::new(),
                     };
                     if let Some(subtree) = &item.subtree
@@ -27047,6 +27057,58 @@ mod tests {
                 MaxTrackSizingFunction::fr(2.0),
             )
         );
+    }
+
+    #[test]
+    fn a_grid_container_exports_its_gaps() {
+        use sm::StyleProperty as P;
+        let cells = (0..4)
+            .map(|index| {
+                let mut cell = element(&format!("cell-{index}"), "div", Vec::new());
+                cell.style.push(declaration(P::Height, px(20.0)));
+                sm::Node::Element(cell)
+            })
+            .collect();
+        let mut grid = displayed(element("grid", "div", cells), "grid");
+        grid.style.extend([
+            declaration(P::Width, px(200.0)),
+            declaration(P::GridTemplateColumns, fixed_grid_tracks(&[60.0, 60.0])),
+            declaration(P::ColumnGap, px(10.0)),
+            declaration(P::RowGap, px(6.0)),
+        ]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let tree = layout_model(
+            &test_model(grid),
+            &input,
+            &mut DeterministicTextMeasurer::default(),
+        )
+        .expect("grid layout");
+        let grid = box_by_id(&tree, "grid");
+        let column = crate::GapSegment {
+            axis: crate::GapAxis::Column,
+            x: grid.x + 60.0,
+            y: grid.y,
+            width: 10.0,
+            height: 46.0,
+        };
+        let row = crate::GapSegment {
+            axis: crate::GapAxis::Row,
+            x: grid.x,
+            y: grid.y + 20.0,
+            width: 130.0,
+            height: 6.0,
+        };
+        assert_eq!(grid.gaps, vec![column, row], "{grid:?}");
+        // A block box has no gaps.
+        assert!(box_by_id(&tree, "cell-0").gaps.is_empty());
     }
 
     fn fixed_grid_tracks(sizes: &[f64]) -> sm::StyleValue {

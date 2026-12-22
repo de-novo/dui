@@ -4507,15 +4507,19 @@ fn collect_report_node(
                 }
                 None => {}
             }
-            if let Some(reason) = shared
-                .then(|| shared::unsupported_reason(&computed.values, &item.property, env))
+            match shared
+                .then(|| shared::support(&computed.values, &item.property, env))
                 .flatten()
             {
-                report.push(RenderIssue {
-                    reason: reason.to_owned(),
-                    ..item
-                });
-                continue;
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
             }
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)
