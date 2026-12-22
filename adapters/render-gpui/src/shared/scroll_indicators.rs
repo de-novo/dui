@@ -8,7 +8,7 @@
 //! is #fafafa with #ededed outer lines; the thumb is #c1c1c1 with fully rounded ends. With
 //! `scrollbarColor` the track is one plain color and the thumb takes the thumb color.
 
-use super::{Values, with_opacity};
+use super::style_values::{Values, with_opacity};
 use crate::{hsla, parse_color};
 use dui_layout::{BoxNode, IndicatorRect, ScrollIndicator};
 use gpui::{Bounds, Corners, Window, point, px, size};
