@@ -186,19 +186,9 @@ pub(super) fn hold_strut(
     let changes =
         strut.0 > over || strut.1 > under || item.align != super::inline_align::Align::default();
     changes.then(|| InlineChar {
-        side: None,
-        bidi: Default::default(),
         edge: Some(0.0),
-        rules: Default::default(),
-        glyph: Default::default(),
-        hyphen_after: None,
-        tab: None,
-        break_all: false,
-        ch: PLACEHOLDER,
-        item: Some(index),
         node_id: Some(STRUT.to_owned()),
-        list_marker: false,
-        style: item.style.clone(),
+        ..InlineChar::mark(PLACEHOLDER, Some(index), item.style.clone())
     })
 }
 

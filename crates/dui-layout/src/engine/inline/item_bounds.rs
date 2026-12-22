@@ -1,15 +1,15 @@
 //! The rectangles of inline boxes on the lines they reach.
 
+#[cfg(test)]
+use super::line_align::LineAlign;
 use super::{
-    items::{InlineItem, InlineToken},
-    line_align::LineAlign,
-    line_box::InlineStrut,
-    lines::layout_inline_tokens_with_indent,
-    tokens::prepare_inline_tokens,
+    block_layout::InlineBlockLayout,
+    items::{InlineItem, InlineSegment, InlineToken},
+    line_box::InlineLine,
 };
-use crate::engine::{
-    bidi, inline_align, leaf_context::FloatRect, output::InlineBoxFragment, ruby, text_fit,
-};
+#[cfg(test)]
+use crate::engine::leaf_context::FloatRect;
+use crate::engine::{bidi, inline_align, output::InlineBoxFragment, ruby};
 
 pub(in crate::engine) fn inline_item_inside_laid_out_subtree(
     items: &[InlineItem],
@@ -32,16 +32,6 @@ pub(in crate::engine) fn inline_item_inside_laid_out_subtree(
 }
 
 type InlineItemBounds = Vec<Option<(f64, f64, f64, f64)>>;
-
-pub(in crate::engine) struct InlineBlockLayout<'a> {
-    pub(in crate::engine) width: f64,
-    pub(in crate::engine) container_line_height: f64,
-    pub(in crate::engine) align: LineAlign,
-    pub(in crate::engine) no_wrap: bool,
-    pub(in crate::engine) floats: &'a [FloatRect],
-    pub(in crate::engine) first_line_indent: f64,
-    pub(in crate::engine) strut: Option<InlineStrut>,
-}
 
 #[cfg(test)]
 fn inline_item_bounds(
@@ -157,213 +147,220 @@ fn inline_item_bounds_impl(
     items: Option<&[InlineItem]>,
     item_count: usize,
     layout: InlineBlockLayout<'_>,
-    mut item_rects: Option<&mut Vec<Vec<InlineBoxFragment>>>,
+    rects: Option<&mut Vec<Vec<InlineBoxFragment>>>,
 ) -> InlineItemBounds {
-    let InlineBlockLayout {
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        first_line_indent,
-        strut,
-    } = layout;
-    let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
-    let tokens = tokens.as_ref();
-    let mut lines = layout_inline_tokens_with_indent(
-        tokens,
-        Some(width),
-        no_wrap,
-        container_line_height,
-        floats,
-        first_line_indent,
-        strut,
-    );
-    let tokens = text_fit::scaled(tokens, &lines);
-    let tokens = tokens.as_ref();
-    align.apply(&mut lines, tokens, width);
-    let mut bounds = vec![None::<(f64, f64, f64, f64)>; item_count];
-    for (line_index, line) in lines.iter().enumerate() {
-        let line_y = line.y;
+    let tokens = layout.prepare(tokens);
+    let (tokens, lines) = layout.aligned_lines(&tokens);
+    let mut collected = ItemRects {
+        items,
+        bounds: vec![None; item_count],
+        rects,
+    };
+    for (index, line) in lines.iter().enumerate() {
+        collected.add_line(index, line, &tokens);
+    }
+    collected.place_percentage_heights();
+    collected.bounds
+}
+
+/// The rectangles of the items on the lines so far.
+struct ItemRects<'a> {
+    items: Option<&'a [InlineItem]>,
+    bounds: InlineItemBounds,
+    /// The parts of each item, when the caller wants them.
+    rects: Option<&'a mut Vec<Vec<InlineBoxFragment>>>,
+}
+
+/// A segment on its line.
+struct PlacedSegment<'a> {
+    line_index: usize,
+    line: &'a InlineLine,
+    token: &'a InlineToken,
+    segment: &'a InlineSegment,
+    x: f64,
+    width: f64,
+    /// The top and height of the border box of an atomic box, which the boxes in it are
+    /// centred in while they have no layout of their own.
+    atomic_box: Option<(f64, f64)>,
+    /// The right margin edge of an atomic box, for the boxes around it.
+    margin_right: Option<f64>,
+}
+
+/// The top and height of the border box of the atomic box that `token` holds.
+fn atomic_border_box(line: &InlineLine, token: &InlineToken) -> Option<(f64, f64)> {
+    let index = token.atomic?;
+    let segment = token
+        .segments
+        .iter()
+        .find(|segment| segment.item == Some(index))?;
+    let baseline = inline_align::segment_baseline(line.baseline, &line.groups, segment);
+    Some((line.y + baseline - segment.place.top?, segment.height))
+}
+
+impl ItemRects<'_> {
+    fn add_line(&mut self, line_index: usize, line: &InlineLine, tokens: &[InlineToken]) {
         let mut cursor = line.x;
         let visual = bidi::visual_positions(line, tokens);
         for (entry_index, entry) in line.entries.iter().enumerate() {
-            if let Some(token_index) = entry.token {
-                let token = &tokens[token_index];
-                let mut segment_x = cursor;
-                // The border box of an atomic box, which the boxes in it are centred in while
-                // they have no layout of their own.
-                let atomic_box = token
-                    .atomic
-                    .and_then(|index| {
-                        token
-                            .segments
-                            .iter()
-                            .find(|segment| segment.item == Some(index))
-                    })
-                    .and_then(|segment| {
-                        let baseline =
-                            inline_align::segment_baseline(line.baseline, &line.groups, segment);
-                        Some((line_y + baseline - segment.place.top?, segment.height))
-                    });
+            if let Some(token) = entry.token.map(|index| &tokens[index]) {
+                let mut x = cursor;
+                let atomic_box = atomic_border_box(line, token);
                 for (segment_index, segment) in token.segments.iter().enumerate() {
                     if let Some(visual) = &visual {
-                        segment_x = visual[entry_index][segment_index];
+                        x = visual[entry_index][segment_index];
                     }
-                    // An inline box also covers the inline boxes nested in it.
-                    let outside = ruby::is_outside(token, segment, entry);
-                    let covers =
-                        |item: &usize| !outside || items.is_none_or(|items| !items[*item].ruby);
-                    let mut covering = segment.item.filter(covers);
-                    while let Some(item) = covering {
-                        covering = items.and_then(|items| {
-                            items[item].parent.filter(|parent| {
-                                // An annotation is not part of the ruby's own box.
-                                let inside = items[*parent].annotation.is_some();
-                                !items[*parent].atomic
-                                    && (inside || items[item].annotation.is_none())
-                                    && covers(parent)
-                            })
-                        });
-                        // CSS2 §10.6.1: a non-replaced inline box's border box is its
-                        // first-available-font content area — the independently rounded
-                        // ascent and descent — plus its vertical padding and border, around
-                        // its own baseline. Fallback glyph faces and the line height never
-                        // count toward it.
-                        let inline_content_area = items
-                            .map(|items| &items[item])
-                            .filter(|entry| !entry.atomic)
-                            .and_then(|entry| entry.content_area.map(|area| (entry, area)));
-                        let (segment_y, bottom) =
-                            if let Some((inline, (content_ascent, content_descent))) =
-                                inline_content_area
-                            {
-                                let fitted = line.fitted.as_ref();
-                                let scale = fitted.map_or(1.0, |fitted| fitted.scale);
-                                let (content_ascent, content_descent) =
-                                    (content_ascent * scale, content_descent * scale);
-                                let (group, rise) = fitted
-                                    .and_then(|fitted| fitted.places.get(item))
-                                    .map_or((inline.group, inline.rise), |place| {
-                                        (place.group, place.rise)
-                                    });
-                                let baseline =
-                                    inline_align::baseline_in(line.baseline, &line.groups, group)
-                                        - rise;
-                                let top =
-                                    line_y + baseline - content_ascent - inline.vertical_start;
-                                (
-                                    top,
-                                    top + content_ascent + content_descent + inline.vertical_extras,
-                                )
-                            } else {
-                                let (top, height) =
-                                    atomic_box.unwrap_or((line_y, line.line_height));
-                                let segment_y = top + (height - segment.height) / 2.0;
-                                let (above, below) = items
-                                    .map(|items| &items[item])
-                                    .filter(|item| !item.atomic && item.replaced.is_none())
-                                    .map_or((0.0, 0.0), |item| {
-                                        (item.vertical_start, item.vertical_end)
-                                    });
-                                (segment_y - above, segment_y + segment.height + below)
-                            };
-                        if let Some(fixed_width) = items.and_then(|items| {
-                            items[item].border_box_width.filter(|_| items[item].atomic)
-                        }) {
-                            bounds[item] = Some(match bounds[item] {
-                                Some((x, y, right, old_bottom)) => {
-                                    (x, y.min(segment_y), right, old_bottom.max(bottom))
-                                }
-                                None => (segment_x, segment_y, segment_x + fixed_width, bottom),
-                            });
-                            if let Some(rects) = item_rects.as_deref_mut() {
-                                rects[item].push(InlineBoxFragment {
-                                    line: line_index,
-                                    x: segment_x,
-                                    y: segment_y,
-                                    width: fixed_width,
-                                    height: bottom - segment_y,
-                                    cut_left: false,
-                                    cut_right: false,
-                                });
-                            }
-                        } else {
-                            // The box around an atomic box covers its margins too.
-                            let around_atomic = token.atomic.is_some_and(|atomic| atomic != item);
-                            let right = if around_atomic && visual.is_none() {
-                                cursor + entry.width
-                            } else {
-                                segment_x + token.segment_width(segment, entry)
-                            };
-                            if let Some(rects) = item_rects.as_deref_mut() {
-                                rects[item].push(InlineBoxFragment {
-                                    line: line_index,
-                                    x: segment_x,
-                                    y: segment_y,
-                                    width: right - segment_x,
-                                    height: bottom - segment_y,
-                                    cut_left: false,
-                                    cut_right: false,
-                                });
-                            }
-                            bounds[item] = Some(match bounds[item] {
-                                Some((x, y, old_right, old_bottom)) => (
-                                    x.min(segment_x),
-                                    y.min(segment_y),
-                                    old_right.max(right),
-                                    old_bottom.max(bottom),
-                                ),
-                                None => (segment_x, segment_y, right, bottom),
-                            });
-                        }
-                    }
-                    segment_x += token.segment_width(segment, entry);
+                    let width = token.segment_width(segment, entry);
+                    let placed = PlacedSegment {
+                        line_index,
+                        line,
+                        token,
+                        segment,
+                        x,
+                        width,
+                        atomic_box,
+                        margin_right: visual.is_none().then_some(cursor + entry.width),
+                    };
+                    self.cover_segment(&placed, ruby::is_outside(token, segment, entry));
+                    x += width;
                 }
             }
             cursor += entry.width;
         }
-        if visual.is_none()
-            && let Some(rects) = item_rects.as_deref_mut()
-        {
-            rects
-                .iter_mut()
-                .for_each(|rects| join_line_rects(rects, line_index, false));
-        }
-        if visual.is_some()
-            && let Some(rects) = item_rects.as_deref_mut()
-        {
-            rects
-                .iter_mut()
-                .for_each(|rects| join_line_rects(rects, line_index, true));
+        if let Some(rects) = self.rects.as_deref_mut() {
+            for rects in rects {
+                join_line_rects(rects, line_index, visual.is_some());
+            }
         }
     }
-    // A nested atomic box whose height was resolved from a percentage keeps that border-box
-    // height. In a cross-start flex line it starts at the container's content edge;
-    // otherwise it stays centred on its own line content, as other nested boxes are.
-    if let Some(items) = items {
-        for index in 0..items.len().min(bounds.len()) {
+
+    /// Adds the segment to its item and to the inline boxes that item is nested in.
+    /// `outside` is text that hangs out of its ruby.
+    fn cover_segment(&mut self, placed: &PlacedSegment<'_>, outside: bool) {
+        let items = self.items;
+        let covers = |item: &usize| !outside || items.is_none_or(|items| !items[*item].ruby);
+        let mut covering = placed.segment.item.filter(covers);
+        while let Some(item) = covering {
+            covering = items.and_then(|items| {
+                items[item].parent.filter(|parent| {
+                    // An annotation is not part of the ruby's own box.
+                    let inside = items[*parent].annotation.is_some();
+                    !items[*parent].atomic
+                        && (inside || items[item].annotation.is_none())
+                        && covers(parent)
+                })
+            });
+            self.cover(item, placed);
+        }
+    }
+
+    fn cover(&mut self, index: usize, placed: &PlacedSegment<'_>) {
+        let item = self.items.map(|items| &items[index]);
+        let (y, bottom) = placed.vertical_range(index, item);
+        let fixed_width = item
+            .filter(|item| item.atomic)
+            .and_then(|item| item.border_box_width);
+        let around_atomic = placed.token.atomic.is_some_and(|atomic| atomic != index);
+        // The box around an atomic box covers its margins too.
+        let right = placed
+            .margin_right
+            .filter(|_| around_atomic)
+            .unwrap_or(placed.x + placed.width);
+        if let Some(rects) = self.rects.as_deref_mut() {
+            rects[index].push(InlineBoxFragment {
+                line: placed.line_index,
+                x: placed.x,
+                y,
+                width: fixed_width.unwrap_or(right - placed.x),
+                height: bottom - y,
+                cut_left: false,
+                cut_right: false,
+            });
+        }
+        self.bounds[index] = Some(match (self.bounds[index], fixed_width) {
+            (Some((x, old_y, old_right, old_bottom)), Some(_)) => {
+                (x, old_y.min(y), old_right, old_bottom.max(bottom))
+            }
+            (None, Some(width)) => (placed.x, y, placed.x + width, bottom),
+            (Some((x, old_y, old_right, old_bottom)), None) => (
+                x.min(placed.x),
+                old_y.min(y),
+                old_right.max(right),
+                old_bottom.max(bottom),
+            ),
+            (None, None) => (placed.x, y, right, bottom),
+        });
+    }
+
+    /// A nested atomic box whose height was resolved from a percentage keeps that border-box
+    /// height. In a cross-start flex line it starts at the container's content edge;
+    /// otherwise it stays centred on its own line content, as other nested boxes are.
+    fn place_percentage_heights(&mut self) {
+        let Some(items) = self.items else { return };
+        for index in 0..items.len().min(self.bounds.len()) {
             let item = &items[index];
             let Some((height, cross_start)) = item.resolved_percent_height else {
                 continue;
             };
-            let Some((x, y, right, bottom)) = bounds[index] else {
+            let Some((x, y, right, bottom)) = self.bounds[index] else {
                 continue;
             };
             let container_top = item
                 .container
                 .filter(|_| cross_start)
                 .and_then(|container| {
-                    bounds[container].map(|(_, top, _, _)| top + items[container].vertical_start)
+                    self.bounds[container]
+                        .map(|(_, top, _, _)| top + items[container].vertical_start)
                 });
             let top = match container_top {
                 Some(top) => top + item.margin_top,
                 None => (y + bottom - height) / 2.0,
             };
-            bounds[index] = Some((x, top, right, top + height));
+            self.bounds[index] = Some((x, top, right, top + height));
         }
     }
-    bounds
+}
+
+impl PlacedSegment<'_> {
+    /// The top and bottom of the part of an item that the segment is in.
+    fn vertical_range(&self, index: usize, item: Option<&InlineItem>) -> (f64, f64) {
+        if let Some(inline) = item.filter(|item| !item.atomic)
+            && let Some(area) = inline.content_area
+        {
+            return self.content_area_range(index, inline, area);
+        }
+        let (top, height) = self
+            .atomic_box
+            .unwrap_or((self.line.y, self.line.line_height));
+        let y = top + (height - self.segment.height) / 2.0;
+        let (above, below) = item
+            .filter(|item| !item.atomic && item.replaced.is_none())
+            .map_or((0.0, 0.0), |item| (item.vertical_start, item.vertical_end));
+        (y - above, y + self.segment.height + below)
+    }
+
+    /// CSS2 §10.6.1: a non-replaced inline box's border box is its first-available-font
+    /// content area — the independently rounded ascent and descent — plus its vertical
+    /// padding and border, around its own baseline. Fallback glyph faces and the line height
+    /// never count toward it.
+    fn content_area_range(
+        &self,
+        index: usize,
+        inline: &InlineItem,
+        (ascent, descent): (f64, f64),
+    ) -> (f64, f64) {
+        let fitted = self.line.fitted.as_ref();
+        let scale = fitted.map_or(1.0, |fitted| fitted.scale);
+        let (ascent, descent) = (ascent * scale, descent * scale);
+        let (group, rise) = fitted
+            .and_then(|fitted| fitted.places.get(index))
+            .map_or((inline.group, inline.rise), |place| {
+                (place.group, place.rise)
+            });
+        let baseline =
+            inline_align::baseline_in(self.line.baseline, &self.line.groups, group) - rise;
+        let top = self.line.y + baseline - ascent - inline.vertical_start;
+        (top, top + ascent + descent + inline.vertical_extras)
+    }
 }
 
 #[cfg(test)]

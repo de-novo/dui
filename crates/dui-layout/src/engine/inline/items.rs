@@ -253,6 +253,27 @@ pub(in crate::engine) struct InlineChar {
     pub(in crate::engine) glyph: glyph_space::Glyph,
 }
 
+impl InlineChar {
+    /// A character without rules of its own.
+    pub(in crate::engine) fn mark(ch: char, item: Option<usize>, style: TextStyle) -> Self {
+        Self {
+            side: None,
+            bidi: Default::default(),
+            edge: None,
+            rules: Default::default(),
+            glyph: Default::default(),
+            hyphen_after: None,
+            tab: None,
+            break_all: false,
+            ch,
+            item,
+            node_id: None,
+            list_marker: false,
+            style,
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(in crate::engine) struct InlineSegment {
     pub(in crate::engine) item: Option<usize>,

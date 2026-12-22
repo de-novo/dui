@@ -64,25 +64,6 @@ pub(super) fn atomic_inline_display(display: &str) -> bool {
     )
 }
 
-/// A character that stands for something in the content other than its text.
-fn mark(ch: char, item: Option<usize>, style: TextStyle) -> InlineChar {
-    InlineChar {
-        side: None,
-        bidi: Default::default(),
-        edge: None,
-        rules: Default::default(),
-        glyph: Default::default(),
-        hyphen_after: None,
-        tab: None,
-        break_all: false,
-        ch,
-        item,
-        node_id: None,
-        list_marker: false,
-        style,
-    }
-}
-
 /// The outermost of the atomic boxes that hold an item, or the item itself.
 pub(super) fn atomic_root(items: &[InlineItem], mut item: usize) -> usize {
     while let Some(container) = items[item].container {
@@ -211,7 +192,7 @@ impl<'a> Collector<'a> {
             tab: if ch == '\t' { tab.clone() } else { None },
             break_all,
             node_id: Some(text.id.clone()),
-            ..mark(ch, around.item, style.clone())
+            ..InlineChar::mark(ch, around.item, style.clone())
         };
         for (at, ch) in content.char_indices() {
             if places.next_if_eq(&at).is_some()
@@ -304,7 +285,7 @@ impl<'a> Collector<'a> {
             && !around.item.is_some_and(|i| self.items[i].atomic)
         {
             let style = text_style(&boxed.style, element_env);
-            self.chars.push(mark('\n', around.item, style));
+            self.chars.push(InlineChar::mark('\n', around.item, style));
             return;
         }
         // CSS Text 3 §5.1: a line may end at a `<wbr>` even where text does not
@@ -313,7 +294,7 @@ impl<'a> Collector<'a> {
             let style = text_style(&boxed.style, element_env);
             self.chars.push(InlineChar {
                 edge: Some(0.0),
-                ..mark(text_rules::BREAK_HERE, around.item, style)
+                ..InlineChar::mark(text_rules::BREAK_HERE, around.item, style)
             });
         }
         self.collect_box(&boxed, around);
@@ -349,7 +330,7 @@ impl<'a> Collector<'a> {
             self.chars.push(InlineChar {
                 edge: Some(0.0),
                 node_id: Some(boxed.element.id.clone()),
-                ..mark(static_position::PLACEHOLDER, around.item, style)
+                ..InlineChar::mark(static_position::PLACEHOLDER, around.item, style)
             });
         }
         let Some(container) = around.item else {
@@ -511,7 +492,8 @@ impl<'a> Collector<'a> {
         });
         if !has_contents {
             let style = self.items[item].style.clone();
-            self.chars.push(mark('\u{fffc}', Some(item), style));
+            self.chars
+                .push(InlineChar::mark('\u{fffc}', Some(item), style));
         }
     }
 }

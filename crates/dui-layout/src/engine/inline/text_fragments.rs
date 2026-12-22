@@ -3,16 +3,15 @@
 #[cfg(test)]
 use super::line_align::LineAlign;
 use super::{
-    item_bounds::InlineBlockLayout,
-    items::{InlineItem, InlineToken},
-    lines::layout_inline_tokens_with_indent,
-    tokens::prepare_inline_tokens,
+    block_layout::InlineBlockLayout,
+    items::{InlineItem, InlineSegment, InlineToken},
+    line_box::InlineLine,
 };
 #[cfg(test)]
 use crate::engine::leaf_context::FloatRect;
 use crate::engine::{
     atomic_baseline, bidi, glyph_space, inline_align, model_text::collect_source_text_ids,
-    output::TextLineFragment, static_position, text_fit,
+    output::TextLineFragment, static_position,
 };
 use std::collections::BTreeSet;
 
@@ -42,136 +41,25 @@ pub(super) fn inline_text_fragments(
     .collect()
 }
 
+/// A fragment, and what decides whether the next one joins it.
+struct Run {
+    fragment: TextLineFragment,
+    /// Text after a widened separator keeps its own position.
+    ends_apart: bool,
+    bidi: bidi::Levels,
+}
+
 pub(in crate::engine) fn inline_text_fragments_with_indent(
     tokens: &[InlineToken],
     layout: InlineBlockLayout<'_>,
 ) -> Vec<TextLineFragment> {
-    let InlineBlockLayout {
-        width,
-        container_line_height,
-        align,
-        no_wrap,
-        floats,
-        first_line_indent,
-        strut,
-    } = layout;
-    let tokens = prepare_inline_tokens(tokens, Some(width), no_wrap, floats);
-    let tokens = tokens.as_ref();
-    let mut lines = layout_inline_tokens_with_indent(
-        tokens,
-        Some(width),
-        no_wrap,
-        container_line_height,
-        floats,
-        first_line_indent,
-        strut,
-    );
-    let tokens = text_fit::scaled(tokens, &lines);
-    let tokens = tokens.as_ref();
-    align.apply(&mut lines, tokens, width);
-    let mut fragments = Vec::new();
-    // Text after a widened separator keeps its own position.
-    let mut justified = Vec::new();
-    for (line_index, line) in lines.iter().enumerate() {
-        let line_y = line.y;
-        let mut cursor = line.x;
-        let visual = bidi::visual_positions(line, tokens);
-        for (entry_index, entry) in line.entries.iter().enumerate() {
-            if let Some(token_index) = entry.token {
-                let token = &tokens[token_index];
-                let mut segment_x = cursor;
-                let first_fragment = fragments.len();
-                for (segment_index, segment) in token.segments.iter().enumerate() {
-                    if let Some(visual) = &visual {
-                        segment_x = visual[entry_index][segment_index];
-                    }
-                    let baseline = line_y
-                        + inline_align::segment_baseline(line.baseline, &line.groups, segment)
-                        - segment.place.lift;
-                    // The place of an out-of-flow box.
-                    if static_position::holds_box(segment) {
-                        justified.push((false, segment.bidi));
-                        fragments.push(TextLineFragment {
-                            line: line_index,
-                            text: String::new(),
-                            node_id: segment.node_id.clone(),
-                            list_marker: false,
-                            right_to_left: segment.bidi.own % 2 == 1,
-                            marker_symbol: None,
-                            turn: None,
-                            squeeze: None,
-                            x: segment_x,
-                            y: line_y,
-                            width: 0.0,
-                            height: line.line_height,
-                            baseline,
-                            style: segment.style.clone(),
-                        });
-                    }
-                    if !segment.text.is_empty() {
-                        let apart = glyph_space::ends_apart(token, segment_index, entry);
-                        justified.push((apart, segment.bidi));
-                        fragments.push(TextLineFragment {
-                            line: line_index,
-                            text: segment.text.clone(),
-                            node_id: segment.node_id.clone(),
-                            list_marker: segment.list_marker,
-                            right_to_left: segment.bidi.own % 2 == 1,
-                            marker_symbol: None,
-                            turn: None,
-                            squeeze: None,
-                            x: segment_x,
-                            y: line_y,
-                            width: token.segment_width(segment, entry),
-                            height: line.line_height,
-                            baseline,
-                            style: glyph_space::segment_style(token, segment_index, entry),
-                        });
-                    }
-                    segment_x += token.segment_width(segment, entry);
-                }
-                // A line that ends at a soft hyphen shows the hyphenation character.
-                if entry.hyphen > 0.0
-                    && let Some((text, _)) = &token.hyphen
-                    && let Some(fragment) = fragments[first_fragment..].last_mut()
-                {
-                    fragment.text.push_str(text);
-                }
-            }
-            cursor += entry.width;
-        }
+    let tokens = layout.prepare(tokens);
+    let (tokens, lines) = layout.aligned_lines(&tokens);
+    let mut runs = Vec::new();
+    for (index, line) in lines.iter().enumerate() {
+        collect_line_runs(&mut runs, index, line, &tokens);
     }
-
-    let mut merged: Vec<TextLineFragment> = Vec::new();
-    let mut after_justified = false;
-    let mut last_bidi = None;
-    for (fragment, (justified, bidi)) in fragments.into_iter().zip(justified) {
-        // Text of two embedding levels never shares a fragment: the font system shapes each
-        // fragment as one run of one direction.
-        let split = std::mem::replace(&mut after_justified, justified)
-            || last_bidi.replace(bidi).is_some_and(|last| last != bidi);
-        if let Some(last) = merged.last_mut().filter(|_| !split) {
-            let adjacent = (last.x + last.width - fragment.x).abs() <= 0.01;
-            let same_baseline = (last.baseline - fragment.baseline).abs() <= 0.01;
-            // Text after a tab keeps its own position: the font system has other tab stops.
-            if last.line == fragment.line
-                && !last.text.ends_with('\t')
-                && last.node_id == fragment.node_id
-                && last.list_marker == fragment.list_marker
-                && last.style == fragment.style
-                && (last.y - fragment.y).abs() <= 0.01
-                && same_baseline
-                && adjacent
-            {
-                let end = (last.x + last.width).max(fragment.x + fragment.width);
-                last.text.push_str(&fragment.text);
-                last.width = end - last.x;
-                last.height = last.height.max(fragment.height);
-                continue;
-            }
-        }
-        merged.push(fragment);
-    }
+    let mut fragments = join_runs(runs);
     for (index, line) in lines.iter().enumerate().filter(|(_, line)| !line.phantom) {
         let style = line
             .entries
@@ -180,7 +68,7 @@ pub(in crate::engine) fn inline_text_fragments_with_indent(
             .find_map(|token| tokens[token].segments.first())
             .map(|segment| segment.style.clone())
             .unwrap_or_default();
-        merged.push(atomic_baseline::line_mark(
+        fragments.push(atomic_baseline::line_mark(
             index,
             line.y + line.baseline,
             line.y,
@@ -188,7 +76,125 @@ pub(in crate::engine) fn inline_text_fragments_with_indent(
             &style,
         ));
     }
-    merged
+    fragments
+}
+
+fn collect_line_runs(
+    runs: &mut Vec<Run>,
+    line_index: usize,
+    line: &InlineLine,
+    tokens: &[InlineToken],
+) {
+    let mut cursor = line.x;
+    let visual = bidi::visual_positions(line, tokens);
+    for (entry_index, entry) in line.entries.iter().enumerate() {
+        if let Some(token) = entry.token.map(|index| &tokens[index]) {
+            let mut x = cursor;
+            let first_run = runs.len();
+            for (segment_index, segment) in token.segments.iter().enumerate() {
+                if let Some(visual) = &visual {
+                    x = visual[entry_index][segment_index];
+                }
+                // The place of an out-of-flow box.
+                if static_position::holds_box(segment) {
+                    runs.push(Run {
+                        fragment: segment_fragment(line_index, line, segment, x),
+                        ends_apart: false,
+                        bidi: segment.bidi,
+                    });
+                }
+                if !segment.text.is_empty() {
+                    runs.push(Run {
+                        fragment: TextLineFragment {
+                            text: segment.text.clone(),
+                            list_marker: segment.list_marker,
+                            width: token.segment_width(segment, entry),
+                            style: glyph_space::segment_style(token, segment_index, entry),
+                            ..segment_fragment(line_index, line, segment, x)
+                        },
+                        ends_apart: glyph_space::ends_apart(token, segment_index, entry),
+                        bidi: segment.bidi,
+                    });
+                }
+                x += token.segment_width(segment, entry);
+            }
+            // A line that ends at a soft hyphen shows the hyphenation character.
+            if entry.hyphen > 0.0
+                && let Some((text, _)) = &token.hyphen
+                && let Some(run) = runs[first_run..].last_mut()
+            {
+                run.fragment.text.push_str(text);
+            }
+        }
+        cursor += entry.width;
+    }
+}
+
+/// An empty fragment at the place of `segment` on its line.
+fn segment_fragment(
+    line_index: usize,
+    line: &InlineLine,
+    segment: &InlineSegment,
+    x: f64,
+) -> TextLineFragment {
+    TextLineFragment {
+        line: line_index,
+        text: String::new(),
+        node_id: segment.node_id.clone(),
+        list_marker: false,
+        right_to_left: segment.bidi.own % 2 == 1,
+        marker_symbol: None,
+        turn: None,
+        squeeze: None,
+        x,
+        y: line.y,
+        width: 0.0,
+        height: line.line_height,
+        baseline: line.y + inline_align::segment_baseline(line.baseline, &line.groups, segment)
+            - segment.place.lift,
+        style: segment.style.clone(),
+    }
+}
+
+/// Joins runs that a painter can draw as one text.
+fn join_runs(runs: Vec<Run>) -> Vec<TextLineFragment> {
+    let mut joined: Vec<TextLineFragment> = Vec::new();
+    let mut after_apart = false;
+    let mut last_bidi = None;
+    for Run {
+        fragment,
+        ends_apart,
+        bidi,
+    } in runs
+    {
+        // Text of two embedding levels never shares a fragment: the font system shapes each
+        // fragment as one run of one direction.
+        let split = std::mem::replace(&mut after_apart, ends_apart)
+            || last_bidi.replace(bidi).is_some_and(|last| last != bidi);
+        let last = joined.last_mut().filter(|_| !split);
+        if let Some(last) = last.filter(|last| continues(last, &fragment)) {
+            let end = (last.x + last.width).max(fragment.x + fragment.width);
+            last.text.push_str(&fragment.text);
+            last.width = end - last.x;
+            last.height = last.height.max(fragment.height);
+        } else {
+            joined.push(fragment);
+        }
+    }
+    joined
+}
+
+/// Whether `next` is more text of the same run, right after `last`.
+fn continues(last: &TextLineFragment, next: &TextLineFragment) -> bool {
+    // Text after a tab keeps its own position: the font system has other tab stops.
+    last.line == next.line
+        && !last.text.ends_with('\t')
+        && last.node_id == next.node_id
+        && last.list_marker == next.list_marker
+        && last.style == next.style
+        && (last.y - next.y).abs() <= 0.01
+        && (last.baseline - next.baseline).abs() <= 0.01
+        && (last.x + last.width - next.x).abs() <= 0.01
 }
 
 pub(in crate::engine) fn laid_out_inline_text_ids(items: &[InlineItem]) -> BTreeSet<String> {

@@ -5,10 +5,7 @@
 
 use super::{
     element_style::default_display,
-    inline::{
-        line_box::InlineLine, lines::layout_inline_tokens_with_indent,
-        tokens::prepare_inline_tokens,
-    },
+    inline::{block_layout::InlineBlockLayout, line_box::InlineLine},
     output::LayoutError,
     style_values::{keyword, number},
     tightening,
@@ -83,36 +80,11 @@ fn line_count(builder: &Builder<'_>, record: &Record) -> Result<usize, LayoutErr
         .tree
         .layout(record.taffy)
         .map_err(|error| LayoutError(error.to_string()))?;
-    let width = (f64::from(layout.size.width)
-        - f64::from(layout.border.left)
-        - f64::from(layout.border.right)
-        - f64::from(layout.padding.left)
-        - f64::from(layout.padding.right))
-    .max(0.0);
     let context = builder.tree.get_node_context(record.taffy);
-    let floats = context.map_or(&[][..], |context| context.float_rects.as_slice());
-    let indent = context
-        .and_then(|context| context.text_indent.as_ref())
-        .and_then(|indent| indent.px(Some(width), false))
-        .unwrap_or(0.0);
-    let tokens = prepare_inline_tokens(
-        &record.inline_tokens,
-        Some(width),
-        record.inline_no_wrap,
-        floats,
-    );
-    Ok(layout_inline_tokens_with_indent(
-        tokens.as_ref(),
-        Some(width),
-        record.inline_no_wrap,
-        record.container_strut.line_height(),
-        floats,
-        indent,
-        Some(record.container_strut),
-    )
-    .iter()
-    .filter(|line| !line.phantom)
-    .count())
+    let layout = InlineBlockLayout::in_solved_box(record, context, layout);
+    let tokens = layout.prepare(&record.inline_tokens);
+    let lines = layout.lines(&tokens);
+    Ok(lines.iter().filter(|line| !line.phantom).count())
 }
 
 struct Last {

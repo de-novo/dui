@@ -11,6 +11,7 @@ use crate::engine::{
     balance, glyph_space, leaf_context::FloatRect, line_clamp::clamped_lines_height, pretty,
     text_fit, text_rules,
 };
+use std::ops::Range;
 
 fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) -> (f64, f64) {
     if floats.is_empty() || !content_width.is_finite() {
@@ -100,270 +101,364 @@ fn layout_inline_tokens(
     fallback_line_height: f64,
     floats: &[FloatRect],
 ) -> Vec<InlineLine> {
-    layout_inline_tokens_with_indent(
+    break_lines(
         tokens,
-        width_limit,
-        no_wrap,
-        fallback_line_height,
-        floats,
-        0.0,
-        None,
+        LineSpace {
+            width: width_limit,
+            no_wrap,
+            line_height: fallback_line_height,
+            floats,
+            first_line_indent: 0.0,
+            strut: None,
+        },
     )
 }
 
-pub(in crate::engine) fn layout_inline_tokens_with_indent(
+/// The space that lines are broken in.
+#[derive(Clone, Copy)]
+pub(in crate::engine) struct LineSpace<'a> {
+    pub(in crate::engine) width: Option<f64>,
+    pub(in crate::engine) no_wrap: bool,
+    /// The height of a line without a strut and without taller content.
+    pub(in crate::engine) line_height: f64,
+    pub(in crate::engine) floats: &'a [FloatRect],
+    pub(in crate::engine) first_line_indent: f64,
+    pub(in crate::engine) strut: Option<InlineStrut>,
+}
+
+impl LineSpace<'_> {
+    fn unlimited(self) -> bool {
+        self.no_wrap || self.width.is_none_or(|width| !width.is_finite())
+    }
+}
+
+/// Puts the tokens on lines and gives each line its height.
+pub(in crate::engine) fn break_lines(
     tokens: &[InlineToken],
-    width_limit: Option<f64>,
-    no_wrap: bool,
-    fallback_line_height: f64,
-    floats: &[FloatRect],
-    first_line_indent: f64,
-    strut: Option<InlineStrut>,
+    space: LineSpace<'_>,
 ) -> Vec<InlineLine> {
     if tokens.is_empty() {
         return Vec::new();
     }
-    let fitted = text_fit::in_box(tokens, width_limit, |tokens, scale| {
-        layout_inline_tokens_with_indent(
-            tokens,
-            width_limit,
-            no_wrap,
-            fallback_line_height,
-            floats,
-            first_line_indent,
-            strut.map(|strut| InlineStrut {
-                trim: strut.trim.by(scale, scale),
-                ..strut.at(scale)
-            }),
-        )
+    let fitted = text_fit::in_box(tokens, space.width, |tokens, scale| {
+        let strut = space.strut.map(|strut| InlineStrut {
+            trim: strut.trim.by(scale, scale),
+            ..strut.at(scale)
+        });
+        break_lines(tokens, LineSpace { strut, ..space })
     });
     if let Some(lines) = fitted {
         return lines;
     }
-    let unlimited = no_wrap || width_limit.is_none_or(|width| !width.is_finite());
-    let content_width = width_limit.unwrap_or(f64::INFINITY);
-    let mut lines: Vec<InlineLine> = Vec::new();
-    let mut entries: Vec<InlineLineEntry> = Vec::new();
-    let mut line_width = 0.0;
-    let mut line_y = 0.0;
-    let slot_at = |line_y: f64, first: bool| {
-        let (x, limit) = if unlimited {
-            (0.0, f64::INFINITY)
-        } else {
-            line_slot(floats, content_width, line_y, fallback_line_height)
-        };
-        indented_line_slot(x, limit, if first { first_line_indent } else { 0.0 })
-    };
-    let (mut line_x, mut limit) = slot_at(line_y, true);
-    // Collapsible spaces, places and end edges after the last content of the line. The spaces only
-    // count when more content follows on the same line.
-    let mut pending: Vec<usize> = Vec::new();
-
-    macro_rules! close_line {
-        ($soft:expr, $phantom:expr) => {{
-            // Places and end edges stay where the content before them ends.
-            for index in pending.drain(..).filter(|index| tokens[*index].stays()) {
-                entries.push(InlineLineEntry::new(Some(index), tokens[index].width));
-                line_width += tokens[index].width;
-            }
-            glyph_space::end_line(&mut entries, &mut line_width, tokens, limit);
-            // CSS Text 3 §4.1.3: a preserved pre-wrap sequence breaks after its last space
-            // or tab. Keep the fragments and exclude their hanging advances from alignment
-            // and the width of a soft-wrapped line.
-            let mut hang = 0.0;
-            if $soft || line_width > limit {
-                for entry in entries.iter().rev() {
-                    let Some(token) = entry.token.map(|index| &tokens[index]) else {
-                        continue;
-                    };
-                    if token.pre_wrap_space() {
-                        hang += entry.width;
-                    } else if !token.stays() {
-                        break;
-                    }
-                }
-            }
-            if !entries.is_empty() {
-                let mut line = InlineLine {
-                    last: !$soft,
-                    entries: std::mem::take(&mut entries),
-                    indent: if lines.is_empty() {
-                        first_line_indent
-                    } else {
-                        0.0
-                    },
-                    x: line_x,
-                    y: line_y,
-                    available_width: limit,
-                    width: (line_width - hang).max(0.0),
-                    line_height: 0.0,
-                    baseline: 0.0,
-                    groups: Vec::new(),
-                    phantom: $phantom,
-                    hang,
-                    trim_end: 0.0,
-                    fitted: None,
-                };
-                line.measure(tokens, fallback_line_height, strut);
-                lines.push(line);
-            }
-        }};
-    }
-    macro_rules! next_line {
-        () => {{
-            line_y = lines
-                .last()
-                .map_or(line_y, |last| last.y + last.line_height);
-            line_width = 0.0;
-            (line_x, limit) = slot_at(line_y, lines.is_empty());
-        }};
-    }
-    macro_rules! place {
-        ($index:expr) => {{
-            let width = tokens[$index].width_at(line_x + line_width);
-            let mut entry = InlineLineEntry::new(Some($index), width);
-            if !entries
-                .iter()
-                .any(|entry| entry.token.is_some_and(|index| tokens[index].has_text()))
-            {
-                let first = lines.last().is_none_or(|line| line.last);
-                entry.start_change = glyph_space::start_of_line(&tokens[$index], first);
-                entry.width += entry.start_change;
-            }
-            line_width += entry.width;
-            entries.push(entry);
-        }};
-    }
-
-    let mut segment_start = 0;
-    let pretty = !unlimited && floats.is_empty() && tokens[0].pretty;
-    let balance = !unlimited && floats.is_empty() && tokens[0].balance;
-    let finish_segment = |lines: &mut [InlineLine]| {
-        if pretty {
-            pretty::finish(lines, tokens, fallback_line_height, strut);
-        } else if balance {
-            balance::finish(lines, tokens, fallback_line_height, strut);
-        }
-    };
-    let mut index = 0;
-    while index < tokens.len() {
-        let token = &tokens[index];
-        if token.hard_break {
-            // Leading and consecutive breaks each terminate a line, even
-            // if it contains no text. A trailing break starts no extra line.
-            if entries.is_empty() || token.segments.iter().any(|part| part.item.is_some()) {
-                let mut end = InlineLineEntry::new(None, 0.0);
-                end.end = Some(index);
-                entries.push(end);
-            }
-            close_line!(false, false);
-            if pretty || balance {
-                finish_segment(&mut lines[segment_start..]);
-                segment_start = lines.len();
-            }
-            next_line!();
-            index += 1;
-            continue;
-        }
-        if token.stays() || token.collapsible_space() {
-            pending.push(index);
-            index += 1;
-            continue;
-        }
-        let unit = index..unit_end(tokens, index);
-        if entries.is_empty() {
-            pending.retain(|index| tokens[*index].stays());
-            if !unlimited {
-                let probe_height = tokens[unit.clone()]
-                    .iter()
-                    .map(|token| token.line_height)
-                    .fold(fallback_line_height, f64::max);
-                let (y, x, slot_limit) = shifted_line_slot(
-                    floats,
-                    content_width,
-                    line_y,
-                    probe_height,
-                    advance_from(&tokens[unit.clone()], line_x),
-                );
-                line_y = y;
-                let indent = if lines.is_empty() {
-                    first_line_indent
-                } else {
-                    0.0
-                };
-                (line_x, limit) = indented_line_slot(x, slot_limit, indent);
-            }
-        }
-        loop {
-            let end = line_x + line_width;
-            let spaces = pending.iter().fold(0.0, |width, index| {
-                width + tokens[*index].width_at(end + width)
-            });
-            let width = spaces + advance_from(&tokens[unit.clone()], end + spaces);
-            // Preserved spaces at the end of a line hang instead of moving to the next one.
-            let slack = glyph_space::end_slack(&tokens[unit.end - 1]);
-            let keeps: f64 = tokens[unit.clone()].iter().map(|part| part.keeps).sum();
-            if entries.is_empty()
-                || token.pre_wrap_space()
-                || line_width + width - slack + keeps <= limit + 0.01
-            {
-                break;
-            }
-            let space = pending
-                .iter()
-                .copied()
-                .find(|index| tokens[*index].collapsible_space());
-            let carried = text_rules::end_line_at_hyphen(
-                &mut entries,
-                &mut line_width,
-                tokens,
-                limit,
-                space.map(|space| [&tokens[space], token]),
-            );
-            close_line!(true, false);
-            next_line!();
-            if carried.is_empty() {
-                break;
-            }
-            // Words moved down from a soft hyphen may need another break.
-            for index in carried {
-                place!(index);
-            }
-            pending.extend(space);
-        }
-        for index in std::mem::take(&mut pending) {
-            place!(index);
-        }
-        for index in unit.clone() {
-            place!(index);
-        }
-        index = unit.end;
-    }
-    if !entries.is_empty() {
-        close_line!(false, false);
-    }
-    finish_segment(&mut lines[segment_start..]);
-    if pending.iter().any(|index| tokens[*index].is_place()) {
-        next_line!();
-        close_line!(false, true);
-    }
+    let mut lines = LineBreaker::new(tokens, space).break_all();
     let fitted = text_fit::fit(
         &mut lines,
         tokens,
-        width_limit,
-        floats,
-        fallback_line_height,
-        strut,
+        space.width,
+        space.floats,
+        space.line_height,
+        space.strut,
     );
     let tokens = fitted.as_deref().unwrap_or(tokens);
-    text_rules::make_room_for_marks(&mut lines, tokens, strut.map_or(0.0, |strut| strut.above));
-    if let Some(mut strut) = strut {
+    let above = space.strut.map_or(0.0, |strut| strut.above);
+    text_rules::make_room_for_marks(&mut lines, tokens, above);
+    if let Some(mut strut) = space.strut {
         strut.trim.scale(&lines);
         let (line_spacing, paragraph_spacing) = strut.spacing;
         text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
         strut.trim.apply(&mut lines);
     }
     lines
+}
+
+/// The finished lines and the line that is being filled.
+struct LineBreaker<'a> {
+    tokens: &'a [InlineToken],
+    space: LineSpace<'a>,
+    lines: Vec<InlineLine>,
+    /// The first line after the last forced break.
+    segment_start: usize,
+    entries: Vec<InlineLineEntry>,
+    /// Collapsible spaces, places and end edges after the last content of the line. The
+    /// spaces only count when more content follows on the same line.
+    pending: Vec<usize>,
+    /// The width of `entries`.
+    width: f64,
+    x: f64,
+    y: f64,
+    /// The width the line may have.
+    limit: f64,
+}
+
+impl<'a> LineBreaker<'a> {
+    fn new(tokens: &'a [InlineToken], space: LineSpace<'a>) -> Self {
+        let mut breaker = Self {
+            tokens,
+            space,
+            lines: Vec::new(),
+            segment_start: 0,
+            entries: Vec::new(),
+            pending: Vec::new(),
+            width: 0.0,
+            x: 0.0,
+            y: 0.0,
+            limit: 0.0,
+        };
+        breaker.start_line();
+        breaker
+    }
+
+    fn break_all(mut self) -> Vec<InlineLine> {
+        let mut index = 0;
+        while index < self.tokens.len() {
+            let token = &self.tokens[index];
+            if token.hard_break {
+                self.break_here(index);
+                index += 1;
+                continue;
+            }
+            if token.stays() || token.collapsible_space() {
+                self.pending.push(index);
+                index += 1;
+                continue;
+            }
+            let unit = index..unit_end(self.tokens, index);
+            index = unit.end;
+            self.add_unit(unit);
+        }
+        if !self.entries.is_empty() {
+            self.close(false, false);
+        }
+        self.finish_segment();
+        if self
+            .pending
+            .iter()
+            .any(|index| self.tokens[*index].is_place())
+        {
+            self.start_line();
+            self.close(false, true);
+        }
+        self.lines
+    }
+
+    fn indent(&self) -> f64 {
+        if self.lines.is_empty() {
+            self.space.first_line_indent
+        } else {
+            0.0
+        }
+    }
+
+    /// Starts a line below the last one, beside the floats there.
+    fn start_line(&mut self) {
+        self.y = self
+            .lines
+            .last()
+            .map_or(self.y, |last| last.y + last.line_height);
+        self.width = 0.0;
+        let (x, limit) = if self.space.unlimited() {
+            (0.0, f64::INFINITY)
+        } else {
+            line_slot(
+                self.space.floats,
+                self.space.width.unwrap_or(f64::INFINITY),
+                self.y,
+                self.space.line_height,
+            )
+        };
+        (self.x, self.limit) = indented_line_slot(x, limit, self.indent());
+    }
+
+    /// CSS Text 3 §4.1.3: a preserved pre-wrap sequence breaks after its last space
+    /// or tab. Keep the fragments and exclude their hanging advances from alignment
+    /// and the width of a soft-wrapped line.
+    fn hanging_width(&self) -> f64 {
+        let mut hang = 0.0;
+        for entry in self.entries.iter().rev() {
+            let Some(token) = entry.token.map(|index| &self.tokens[index]) else {
+                continue;
+            };
+            if token.pre_wrap_space() {
+                hang += entry.width;
+            } else if !token.stays() {
+                break;
+            }
+        }
+        hang
+    }
+
+    /// Ends the line, at a `soft` break or at the end of its content. See
+    /// [`InlineLine::phantom`].
+    fn close(&mut self, soft: bool, phantom: bool) {
+        // Places and end edges stay where the content before them ends.
+        for index in std::mem::take(&mut self.pending) {
+            if self.tokens[index].stays() {
+                let width = self.tokens[index].width;
+                self.entries.push(InlineLineEntry::new(Some(index), width));
+                self.width += width;
+            }
+        }
+        glyph_space::end_line(&mut self.entries, &mut self.width, self.tokens, self.limit);
+        let hang = if soft || self.width > self.limit {
+            self.hanging_width()
+        } else {
+            0.0
+        };
+        if self.entries.is_empty() {
+            return;
+        }
+        let mut line = InlineLine {
+            last: !soft,
+            entries: std::mem::take(&mut self.entries),
+            indent: self.indent(),
+            x: self.x,
+            y: self.y,
+            available_width: self.limit,
+            width: (self.width - hang).max(0.0),
+            line_height: 0.0,
+            baseline: 0.0,
+            groups: Vec::new(),
+            phantom,
+            hang,
+            trim_end: 0.0,
+            fitted: None,
+        };
+        line.measure(self.tokens, self.space.line_height, self.space.strut);
+        self.lines.push(line);
+    }
+
+    /// Puts a token at the end of the line.
+    fn place(&mut self, index: usize) {
+        let token = &self.tokens[index];
+        let mut entry = InlineLineEntry::new(Some(index), token.width_at(self.x + self.width));
+        let after_text = self.entries.iter().any(|entry| {
+            entry
+                .token
+                .is_some_and(|index| self.tokens[index].has_text())
+        });
+        if !after_text {
+            let first = self.lines.last().is_none_or(|line| line.last);
+            entry.start_change = glyph_space::start_of_line(token, first);
+            entry.width += entry.start_change;
+        }
+        self.width += entry.width;
+        self.entries.push(entry);
+    }
+
+    /// Ends the line at a forced break.
+    fn break_here(&mut self, index: usize) {
+        // Leading and consecutive breaks each terminate a line, even
+        // if it contains no text. A trailing break starts no extra line.
+        let in_item = |token: &InlineToken| token.segments.iter().any(|part| part.item.is_some());
+        if self.entries.is_empty() || in_item(&self.tokens[index]) {
+            let mut end = InlineLineEntry::new(None, 0.0);
+            end.end = Some(index);
+            self.entries.push(end);
+        }
+        self.close(false, false);
+        self.finish_segment();
+        self.start_line();
+    }
+
+    /// Evens out the lines since the last forced break, for `text-wrap: pretty` and
+    /// `balance`.
+    fn finish_segment(&mut self) {
+        let tokens = self.tokens;
+        let LineSpace {
+            line_height, strut, ..
+        } = self.space;
+        let lines = &mut self.lines[self.segment_start..];
+        if !self.space.unlimited() && self.space.floats.is_empty() {
+            if tokens[0].pretty {
+                pretty::finish(lines, tokens, line_height, strut);
+            } else if tokens[0].balance {
+                balance::finish(lines, tokens, line_height, strut);
+            }
+        }
+        self.segment_start = self.lines.len();
+    }
+
+    /// Adds tokens that stay together, on the next line when they do not fit on this one.
+    fn add_unit(&mut self, unit: Range<usize>) {
+        if self.entries.is_empty() {
+            let tokens = self.tokens;
+            self.pending.retain(|index| tokens[*index].stays());
+            if !self.space.unlimited() {
+                self.move_below_floats(&unit);
+            }
+        }
+        self.make_room(&unit);
+        for index in std::mem::take(&mut self.pending) {
+            self.place(index);
+        }
+        for index in unit {
+            self.place(index);
+        }
+    }
+
+    /// Moves an empty line down until the unit fits beside the floats.
+    fn move_below_floats(&mut self, unit: &Range<usize>) {
+        let unit = &self.tokens[unit.clone()];
+        let height = unit
+            .iter()
+            .map(|token| token.line_height)
+            .fold(self.space.line_height, f64::max);
+        let (y, x, limit) = shifted_line_slot(
+            self.space.floats,
+            self.space.width.unwrap_or(f64::INFINITY),
+            self.y,
+            height,
+            advance_from(unit, self.x),
+        );
+        self.y = y;
+        (self.x, self.limit) = indented_line_slot(x, limit, self.indent());
+    }
+
+    /// Whether the unit fits on the line after the pending spaces.
+    fn fits(&self, unit: &[InlineToken]) -> bool {
+        let end = self.x + self.width;
+        let spaces = self.pending.iter().fold(0.0, |width, index| {
+            width + self.tokens[*index].width_at(end + width)
+        });
+        let width = spaces + advance_from(unit, end + spaces);
+        // Preserved spaces at the end of a line hang instead of moving to the next one.
+        let slack = unit.last().map_or(0.0, glyph_space::end_slack);
+        let keeps: f64 = unit.iter().map(|part| part.keeps).sum();
+        self.width + width - slack + keeps <= self.limit + 0.01
+    }
+
+    /// Ends lines until the unit fits.
+    fn make_room(&mut self, unit: &Range<usize>) {
+        let tokens = self.tokens;
+        let first = &tokens[unit.start];
+        while !(self.entries.is_empty()
+            || first.pre_wrap_space()
+            || self.fits(&tokens[unit.clone()]))
+        {
+            let space = self
+                .pending
+                .iter()
+                .copied()
+                .find(|index| tokens[*index].collapsible_space());
+            let carried = text_rules::end_line_at_hyphen(
+                &mut self.entries,
+                &mut self.width,
+                tokens,
+                self.limit,
+                space.map(|space| [&tokens[space], first]),
+            );
+            self.close(true, false);
+            self.start_line();
+            if carried.is_empty() {
+                break;
+            }
+            // Words moved down from a soft hyphen may need another break.
+            for index in carried {
+                self.place(index);
+            }
+            self.pending.extend(space);
+        }
+    }
 }
 
 pub(in crate::engine) fn measure_inline_tokens(
@@ -460,14 +555,16 @@ pub(in crate::engine) fn measure_inline_tokens_with_indent(
         );
     }
     let tokens = prepare_inline_tokens(tokens, width_limit, no_wrap, floats);
-    let lines = layout_inline_tokens_with_indent(
+    let lines = break_lines(
         &tokens,
-        width_limit,
-        no_wrap,
-        fallback_line_height,
-        floats,
-        first_line_indent,
-        strut,
+        LineSpace {
+            width: width_limit,
+            no_wrap,
+            line_height: fallback_line_height,
+            floats,
+            first_line_indent,
+            strut,
+        },
     );
     let width = lines
         .iter()

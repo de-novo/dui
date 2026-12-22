@@ -56,18 +56,8 @@ impl InlineItemEdges {
                 left: (ch == INLINE_EDGE_OPEN) != self.rtl,
                 opens: ch == INLINE_EDGE_OPEN,
             }),
-            bidi: Default::default(),
-            rules: Default::default(),
-            glyph: Default::default(),
-            hyphen_after: None,
             edge: Some(advance),
-            tab: None,
-            break_all: false,
-            ch,
-            item,
-            node_id: None,
-            list_marker: false,
-            style: self.style.clone(),
+            ..InlineChar::mark(ch, item, self.style.clone())
         })
     }
 

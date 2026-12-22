@@ -1,9 +1,9 @@
 //! Puts the laid-out lines and inline boxes of a block into its box.
 
 use super::{
+    block_layout::InlineBlockLayout,
     item_bounds::{
-        InlineBlockLayout, cut_line_parts, inline_item_bounds_and_rects,
-        inline_item_inside_laid_out_subtree,
+        cut_line_parts, inline_item_bounds_and_rects, inline_item_inside_laid_out_subtree,
     },
     items::{InlineItem, InlineSubtree},
     text_fragments::{inline_text_fragments_with_indent, laid_out_inline_text_ids},
@@ -249,20 +249,9 @@ pub(in crate::engine) fn add_inline_content(
     context: Option<&LeafContext>,
 ) {
     let content = ContentArea::of(out, record);
-    let lines = || InlineBlockLayout {
-        width: content.width,
-        container_line_height: record.container_strut.line_height(),
-        align: record.line_align(),
-        no_wrap: record.inline_no_wrap,
-        floats: context.map_or(&[], |context| context.float_rects.as_slice()),
-        first_line_indent: context
-            .and_then(|context| context.text_indent.as_ref())
-            .and_then(|indent| indent.px(Some(content.width), false))
-            .unwrap_or(0.0),
-        strut: Some(record.container_strut),
-    };
-    add_lines(out, record, &content, lines());
+    let lines = InlineBlockLayout::of(record, context, content.width);
+    add_lines(out, record, &content, lines);
     if !record.inline_items.is_empty() {
-        add_item_boxes(out, record, &content, lines());
+        add_item_boxes(out, record, &content, lines);
     }
 }

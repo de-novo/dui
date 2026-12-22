@@ -233,19 +233,9 @@ fn mark(
     rules: text_rules::TextRules,
 ) -> InlineChar {
     InlineChar {
-        side: None,
-        bidi: Default::default(),
         edge: Some(0.0),
         rules,
-        glyph: Default::default(),
-        hyphen_after: None,
-        tab: None,
-        break_all: false,
-        ch,
-        item,
-        node_id: None,
-        list_marker: false,
-        style: style.clone(),
+        ..InlineChar::mark(ch, item, style.clone())
     }
 }
 

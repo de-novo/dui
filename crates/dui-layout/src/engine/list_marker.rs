@@ -397,19 +397,9 @@ pub(super) fn list_marker_token(
         .text
         .chars()
         .map(|ch| InlineChar {
-            side: None,
-            bidi: Default::default(),
-            edge: None,
-            rules: Default::default(),
-            glyph: Default::default(),
-            hyphen_after: None,
-            tab: None,
-            ch,
-            break_all: false,
-            item: None,
             node_id: Some(marker.owner_id.clone()),
             list_marker: true,
-            style: marker.style.clone(),
+            ..InlineChar::mark(ch, None, marker.style.clone())
         })
         .collect();
     if !marker.outside {

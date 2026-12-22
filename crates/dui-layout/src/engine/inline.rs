@@ -1,6 +1,7 @@
 //! Inline content: from model nodes over items and tokens to lines and fragments.
 
 mod atomic_token;
+pub(super) mod block_layout;
 mod collapse;
 mod collect;
 mod collected_item;

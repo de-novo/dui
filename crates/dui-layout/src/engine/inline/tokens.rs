@@ -269,207 +269,241 @@ pub(in crate::engine) fn prepare_inline_tokens<'a>(
     std::borrow::Cow::Owned(out)
 }
 
+/// How many of the characters at the start are drawn as one segment.
+fn segment_length(chars: &[InlineChar]) -> usize {
+    let first = &chars[0];
+    let alone = |part: &InlineChar| part.tab.is_some() || part.edge.is_some();
+    if alone(first) {
+        return 1;
+    }
+    let joined = chars.windows(2).take_while(|pair| {
+        let [last, next] = pair else { return false };
+        !alone(next)
+            && next.item == first.item
+            && next.node_id == first.node_id
+            && next.list_marker == first.list_marker
+            && next.style == first.style
+            && next.bidi == first.bidi
+            && last.glyph.joins(next.glyph)
+            && (first.list_marker || glyph_space::expand_alike(last.ch, next.ch))
+    });
+    1 + joined.count()
+}
+
+/// The widths of the start of the text up to each character, for text that may break inside a
+/// word. It is empty for text that may not.
+fn break_widths(text: &str, style: &TextStyle, measurer: &mut dyn TextMeasurer) -> Vec<f64> {
+    if !matches!(style.overflow_wrap.as_str(), "break-word" | "anywhere")
+        || style.font.letter_spacing != 0.0
+        || !text.is_ascii()
+    {
+        return Vec::new();
+    }
+    let mut widths = Vec::with_capacity(text.len() + 1);
+    widths.push(0.0);
+    if let Some(advance) = measurer.uniform_ascii_advance(text, style) {
+        // Accumulate in the same order as full-run measurement.
+        let mut sum = 0.0;
+        for _ in text.bytes() {
+            sum += advance;
+            widths.push(sum);
+        }
+    } else if style.overflow_wrap == "anywhere" && text.len() > 1024 {
+        // Nonuniform advances need repeated prefix shaping. Bound
+        // that quadratic work and leave the intrinsic width unknown.
+        widths.clear();
+    } else {
+        for end in 1..=text.len() {
+            widths.push(measurer.measure(&text[..end], style, None).width);
+        }
+    }
+    widths
+}
+
+/// The line builder already keeps an item ID on each split
+/// fragment. Only split a plain inline when no item edge, atomic
+/// sizing or nested container has to be redistributed.
+fn plain_item(item: &InlineItem, style: &TextStyle) -> bool {
+    !item.atomic
+        && item.container.is_none()
+        && item.display == "inline"
+        && item.unresolved.is_empty()
+        && item.horizontal_start == 0.0
+        && item.horizontal_end == 0.0
+        && item.margin_left == 0.0
+        && item.margin_right == 0.0
+        && item.vertical_extras == 0.0
+        && item.vertical_align.is_none()
+        && !matches!(style.white_space.as_str(), "nowrap" | "pre")
+}
+
+/// The space above and below the baseline that a run of text takes on its line.
+struct RunLeading {
+    ascent: f64,
+    descent: f64,
+    leading: inline_align::Leading,
+}
+
+/// `natural` is the height and ascent of the run without a line height of its own.
+fn run_leading(
+    run: &str,
+    first: &InlineChar,
+    (natural_height, natural_ascent): (f64, f64),
+    measurer: &mut dyn TextMeasurer,
+) -> RunLeading {
+    let style = &first.style;
+    let shaped_metrics = measurer
+        .shaped_font_metrics(run, style)
+        .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
+    let font_metrics = measurer.first_available_font_metrics(style);
+    // Blink uses integral font ascent/descent metrics when
+    // distributing half-leading. The rounding is observable with
+    // mixed proportional and monospace runs: fractional raw metrics
+    // would either erase or exaggerate the line-box expansion.
+    let rounded = |(ascent, descent): (f64, f64)| (ascent.round(), descent.round());
+    let (first_metrics, (ascent, descent)) = if let Some(line_height) = style.line_height {
+        let metrics = rounded(font_metrics.unwrap_or(shaped_metrics));
+        let share = first.rules.leading_share;
+        let leading = text_rules::leading(metrics.0, metrics.1, line_height, share);
+        (metrics, leading)
+    } else {
+        (font_metrics.map_or(shaped_metrics, rounded), shaped_metrics)
+    };
+    RunLeading {
+        ascent,
+        descent,
+        leading: inline_align::Leading::new(
+            first_metrics,
+            style.line_height,
+            first.rules.relative_line_height,
+            first.rules.leading_share,
+            (ascent, descent),
+        ),
+    }
+}
+
+/// Measures characters that are drawn as one segment. `x` is where the segment starts in its
+/// token.
+fn measured_segment(
+    items: &[InlineItem],
+    chars: &[InlineChar],
+    space: bool,
+    x: f64,
+    measurer: &mut dyn TextMeasurer,
+) -> InlineSegment {
+    let first = &chars[0];
+    let style = &first.style;
+    let item = first.item.map(|item| &items[item]);
+    let text: String = chars
+        .iter()
+        .filter(|part| part.edge.is_none())
+        .map(|part| part.ch)
+        .collect();
+    let whitespace_style;
+    let measure_style = if space {
+        whitespace_style = TextStyle {
+            white_space: "pre".to_owned(),
+            ..style.clone()
+        };
+        &whitespace_style
+    } else {
+        style
+    };
+    // A preserved tab has space metrics but no glyph of its own.
+    // Atomic inline content establishes its own local tab origin.
+    // A box edge and a preserved line break have the font's line metrics and no glyph.
+    let line_break = !text.is_empty() && text.chars().all(|ch| matches!(ch, '\n' | '\r'));
+    let run = if first.tab.is_some() || first.edge.is_some() || line_break {
+        " "
+    } else {
+        &text
+    };
+    let measured = measurer.measure(run, measure_style, None);
+    let object = text == "\u{fffc}" && item.is_some_and(|item| item.atomic);
+    let width = if let Some(edge) = first.edge {
+        edge
+    } else if line_break {
+        0.0
+    } else if let Some(tab) = &first.tab {
+        tab.advance(x)
+    } else if object {
+        0.0
+    } else {
+        measured.width
+    };
+    let glyph = chars[chars.len() - 1].glyph;
+    let natural = if style.line_height.is_some() {
+        let natural_style = TextStyle {
+            line_height: None,
+            ..style.clone()
+        };
+        let natural = measurer.measure(run, &natural_style, None);
+        (natural.height, natural.ascent)
+    } else {
+        (measured.height, measured.ascent)
+    };
+    let leading = run_leading(run, first, natural, measurer);
+    // Emphasis marks over or under the text may need more room than the leading.
+    let marks = first
+        .rules
+        .emphasis
+        .filter(|_| !space && !run.trim().is_empty())
+        .map(|under| {
+            let reach = ruby::em_box(style, measurer);
+            text_rules::Marks::of(under, style.font.size, reach)
+        });
+    let break_widths = if !space && item.is_none_or(|item| plain_item(item, style)) {
+        break_widths(&text, measure_style, measurer)
+    } else {
+        Vec::new()
+    };
+    InlineSegment {
+        bidi: first.bidi,
+        place: inline_align::Placement {
+            flat: first.edge.is_some(),
+            side: first.side,
+            marks,
+            leading: leading.leading,
+            ..Default::default()
+        },
+        item: first.item,
+        node_id: first.node_id.clone(),
+        list_marker: first.list_marker,
+        text,
+        width: width + glyph.after,
+        height: if style.line_height.is_none() {
+            measured.height
+        } else {
+            style.font.size * 1.2
+        },
+        ascent: measured.ascent,
+        layout_ascent: leading.ascent,
+        layout_descent: leading.descent,
+        style: style.clone(),
+        break_widths,
+        glyph,
+    }
+}
+
 pub(in crate::engine) fn measured_token(
     items: &[InlineItem],
     chars: &[InlineChar],
     measurer: &mut dyn TextMeasurer,
     space: bool,
 ) -> InlineToken {
-    let mut segments = Vec::new();
-    let mut measured_normal_line_height: f64 = 0.0;
-    let mut local_x = 0.0;
-    let mut start = 0usize;
-    while start < chars.len() {
-        let mut end = start + 1;
-        while end < chars.len()
-            && chars[start].tab.is_none()
-            && chars[end].tab.is_none()
-            && chars[start].edge.is_none()
-            && chars[end].edge.is_none()
-            && chars[end].item == chars[start].item
-            && chars[end].node_id == chars[start].node_id
-            && chars[end].list_marker == chars[start].list_marker
-            && chars[end].style == chars[start].style
-            && chars[end].bidi == chars[start].bidi
-            && chars[end - 1].glyph.joins(chars[end].glyph)
-            && (chars[start].list_marker
-                || glyph_space::expand_alike(chars[end - 1].ch, chars[end].ch))
-        {
-            end += 1;
+    let mut segments: Vec<InlineSegment> = Vec::new();
+    let mut normal_line_height: f64 = 0.0;
+    let mut x = 0.0;
+    let mut rest = chars;
+    while !rest.is_empty() {
+        let (run, after) = rest.split_at(segment_length(rest));
+        let segment = measured_segment(items, run, space, x, measurer);
+        x += segment.width;
+        if segment.style.line_height.is_none() {
+            normal_line_height = normal_line_height.max(segment.height);
         }
-        let text: String = chars[start..end]
-            .iter()
-            .filter(|part| part.edge.is_none())
-            .map(|part| part.ch)
-            .collect();
-        let style = &chars[start].style;
-        let whitespace_style;
-        let measure_style = if space {
-            whitespace_style = TextStyle {
-                white_space: "pre".to_owned(),
-                ..style.clone()
-            };
-            &whitespace_style
-        } else {
-            style
-        };
-        // A preserved tab has space metrics but no glyph of its own.
-        // Atomic inline content establishes its own local tab origin.
-        // A box edge and a preserved line break have the font's line metrics and no glyph.
-        let line_break = !text.is_empty() && text.chars().all(|ch| matches!(ch, '\n' | '\r'));
-        let run = if chars[start].tab.is_some() || chars[start].edge.is_some() || line_break {
-            " "
-        } else {
-            &text
-        };
-        let mut measured = measurer.measure(run, measure_style, None);
-        if text == "\u{fffc}" && chars[start].item.is_some_and(|item| items[item].atomic) {
-            measured.width = 0.0;
-        }
-        if let Some(tab) = &chars[start].tab {
-            measured.width = tab.advance(local_x);
-        }
-        if let Some(edge) = chars[start].edge {
-            measured.width = edge;
-        } else if line_break {
-            measured.width = 0.0;
-        }
-        let glyph = chars[end - 1].glyph;
-        measured.width += glyph.after;
-        local_x += measured.width;
-        if style.line_height.is_none() {
-            measured_normal_line_height = measured_normal_line_height.max(measured.height);
-        }
-        let (natural_height, natural_ascent) = if style.line_height.is_some() {
-            let natural_style = TextStyle {
-                line_height: None,
-                ..style.clone()
-            };
-            let natural = measurer.measure(run, &natural_style, None);
-            (natural.height, natural.ascent)
-        } else {
-            (measured.height, measured.ascent)
-        };
-        let shaped_metrics = measurer
-            .shaped_font_metrics(run, style)
-            .unwrap_or((natural_ascent, (natural_height - natural_ascent).max(0.0)));
-        let mut first_metrics = shaped_metrics;
-        let (layout_ascent, layout_descent) = if let Some(line_height) = style.line_height {
-            let (natural_ascent, natural_descent) = measurer
-                .first_available_font_metrics(style)
-                .unwrap_or(shaped_metrics);
-            // Blink uses integral font ascent/descent metrics when
-            // distributing half-leading. The rounding is observable with
-            // mixed proportional and monospace runs: fractional raw metrics
-            // would either erase or exaggerate the line-box expansion.
-            let natural_ascent = natural_ascent.round();
-            let natural_descent = natural_descent.round();
-            first_metrics = (natural_ascent, natural_descent);
-            text_rules::leading(
-                natural_ascent,
-                natural_descent,
-                line_height,
-                chars[start].rules.leading_share,
-            )
-        } else {
-            shaped_metrics
-        };
-        if style.line_height.is_none()
-            && let Some((ascent, descent)) = measurer.first_available_font_metrics(style)
-        {
-            first_metrics = (ascent.round(), descent.round());
-        }
-        let leading = inline_align::Leading::new(
-            first_metrics,
-            style.line_height,
-            chars[start].rules.relative_line_height,
-            chars[start].rules.leading_share,
-            (layout_ascent, layout_descent),
-        );
-        // Emphasis marks over or under the text may need more room than the leading.
-        let marks = chars[start]
-            .rules
-            .emphasis
-            .filter(|_| !space && !run.trim().is_empty())
-            .map(|under| {
-                let reach = ruby::em_box(style, measurer);
-                text_rules::Marks::of(under, style.font.size, reach)
-            });
-        // The line builder already keeps an item ID on each split
-        // fragment. Only split a plain inline when no item edge, atomic
-        // sizing or nested container has to be redistributed.
-        let plain_run = chars[start].item.is_none_or(|index| {
-            let item = &items[index];
-            !item.atomic
-                && item.container.is_none()
-                && item.display == "inline"
-                && item.unresolved.is_empty()
-                && item.horizontal_start == 0.0
-                && item.horizontal_end == 0.0
-                && item.margin_left == 0.0
-                && item.margin_right == 0.0
-                && item.vertical_extras == 0.0
-                && item.vertical_align.is_none()
-                && !matches!(style.white_space.as_str(), "nowrap" | "pre")
-        });
-        let break_widths = if !space
-            && plain_run
-            && matches!(
-                measure_style.overflow_wrap.as_str(),
-                "break-word" | "anywhere"
-            )
-            && measure_style.font.letter_spacing == 0.0
-            && text.is_ascii()
-        {
-            let mut widths = Vec::with_capacity(text.len() + 1);
-            widths.push(0.0);
-            if let Some(advance) = measurer.uniform_ascii_advance(&text, measure_style) {
-                // Accumulate in the same order as full-run measurement.
-                let mut sum = 0.0;
-                for _ in text.bytes() {
-                    sum += advance;
-                    widths.push(sum);
-                }
-            } else if measure_style.overflow_wrap == "anywhere" && text.len() > 1024 {
-                // Nonuniform advances need repeated prefix shaping. Bound
-                // that quadratic work and leave the intrinsic width unknown.
-                widths.clear();
-            } else {
-                for end in 1..=text.len() {
-                    widths.push(measurer.measure(&text[..end], measure_style, None).width);
-                }
-            }
-            widths
-        } else {
-            Vec::new()
-        };
-        segments.push(InlineSegment {
-            bidi: chars[start].bidi,
-            place: inline_align::Placement {
-                flat: chars[start].edge.is_some(),
-                side: chars[start].side,
-                marks,
-                leading,
-                ..Default::default()
-            },
-            item: chars[start].item,
-            node_id: chars[start].node_id.clone(),
-            list_marker: chars[start].list_marker,
-            text,
-            width: measured.width,
-            height: if style.line_height.is_none() {
-                measured.height
-            } else {
-                style.font.size * 1.2
-            },
-            ascent: measured.ascent,
-            layout_ascent,
-            layout_descent,
-            style: style.clone(),
-            break_widths,
-            glyph,
-        });
-        start = end;
+        segments.push(segment);
+        rest = after;
     }
     InlineToken {
         joined: false,
@@ -486,7 +520,7 @@ pub(in crate::engine) fn measured_token(
             .iter()
             .filter(|part| part.style.line_height.is_some())
             .map(|part| effective_line_height(&part.style))
-            .fold(measured_normal_line_height, f64::max),
+            .fold(normal_line_height, f64::max),
         hard_break: chars.iter().any(|part| part.ch == '\n' || part.ch == '\r'),
         pretty: false,
         balance: false,
