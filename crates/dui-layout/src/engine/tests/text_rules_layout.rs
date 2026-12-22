@@ -892,3 +892,82 @@ fn text_overridden_against_its_direction_is_reported() {
         "{node:#?}"
     );
 }
+
+fn out_of_flow_after_text(
+    abs_styles: &[(P, sm::StyleValue)],
+    root_styles: &[(P, sm::StyleValue)],
+) -> (BoxNode, BoxNode) {
+    let mut abs = element("abs", "span", vec![text("at", "Z")]);
+    abs.style
+        .push(declaration(P::Position, keyword("absolute")));
+    abs.style.extend(
+        abs_styles
+            .iter()
+            .map(|(property, value)| declaration(*property, value.clone())),
+    );
+    let mut root = element(
+        "root",
+        "div",
+        vec![
+            text("a", "hello aaaa bbbb cccc dddd "),
+            sm::Node::Element(abs),
+            text("b", " world"),
+        ],
+    );
+    root.style.extend([
+        declaration(P::Width, px(100.0)),
+        declaration(P::FontSize, px(10.0)),
+        declaration(P::LineHeight, px(10.0)),
+    ]);
+    root.style.extend(
+        root_styles
+            .iter()
+            .map(|(property, value)| declaration(*property, value.clone())),
+    );
+    let tree = layout_test_tree(root);
+    (
+        box_by_id(&tree, "root").clone(),
+        box_by_id(&tree, "abs").clone(),
+    )
+}
+
+#[test]
+fn an_inline_out_of_flow_box_takes_its_place_in_the_laid_out_line() {
+    let (root, abs) = out_of_flow_after_text(&[], &[]);
+    // "dddd " ends the second line at 23.6px; the box starts there, at the line's top.
+    let before = root
+        .text_lines
+        .iter()
+        .find(|part| part.text == "dddd ")
+        .expect("second line");
+    assert_eq!((abs.x, abs.y), (before.x + before.width, 10.0), "{root:#?}");
+    assert!(abs.unresolved.is_empty(), "{:?}", abs.unresolved);
+    assert!(root.text_lines.iter().all(|part| !part.text.is_empty()));
+    let (_, abs) =
+        out_of_flow_after_text(&[(P::MarginStart, px(7.0)), (P::MarginTop, px(3.0))], &[]);
+    assert_eq!((abs.x, abs.y), (23.6 + 7.0, 13.0));
+}
+
+#[test]
+fn a_block_level_out_of_flow_box_starts_below_its_line() {
+    let (_, abs) = out_of_flow_after_text(&[(P::Display, keyword("block"))], &[]);
+    assert_eq!((abs.x, abs.y), (0.0, 20.0));
+    assert!(abs.unresolved.is_empty(), "{:?}", abs.unresolved);
+}
+
+#[test]
+fn an_inset_axis_keeps_its_inset_and_the_other_takes_the_line() {
+    let (_, abs) = out_of_flow_after_text(&[(P::Left, px(5.0))], &[]);
+    assert_eq!((abs.x, abs.y), (5.0, 10.0));
+}
+
+#[test]
+fn an_out_of_flow_box_on_an_aligned_line_stays_reported() {
+    let (_, abs) = out_of_flow_after_text(&[], &[(P::TextAlign, keyword("center"))]);
+    assert!(
+        abs.unresolved
+            .iter()
+            .any(|reason| reason.starts_with("left:")),
+        "{abs:#?}"
+    );
+}

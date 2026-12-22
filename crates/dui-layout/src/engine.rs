@@ -4,6 +4,7 @@ mod bidi;
 mod containment;
 mod fixed_table;
 mod pretty;
+mod static_position;
 mod text_rules;
 mod truncation;
 pub use text_rules::mask_text;
@@ -1057,6 +1058,9 @@ struct Builder<'a> {
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
+    /// Absolutely positioned boxes met after inline content, by model id: what their static
+    /// position needs once the lines are laid out.
+    inline_static: BTreeMap<String, static_position::Hypothetical>,
 }
 
 fn keyword(
@@ -3768,6 +3772,11 @@ impl LineAlign {
             },
             start: physical(None),
         }
+    }
+
+    /// Whether `line` stays where its start edge puts it on the left.
+    fn starts_at_the_left(self, line: &InlineLine) -> bool {
+        (if line.last { self.last } else { self.all }).is_none()
     }
 
     #[cfg(test)]
@@ -7119,6 +7128,38 @@ fn inline_content_for_parts(
                         continue;
                     }
                     let position = keyword(&style.values, sm::StyleProperty::Position);
+                    if matches!(position, Some("absolute" | "fixed")) {
+                        // A box laid out outside this line keeps its place in it. One held
+                        // by an atomic or positioned inline box is laid out there instead.
+                        let mut escaping = true;
+                        let mut ancestor = containing_item;
+                        while let Some(index) = ancestor {
+                            escaping &= !items[index].atomic
+                                && items[index]
+                                    .position
+                                    .as_deref()
+                                    .is_none_or(|position| position == "static");
+                            ancestor = items[index].parent;
+                        }
+                        if escaping {
+                            chars.push(InlineChar {
+                                bidi: Default::default(),
+                                edge: Some(0.0),
+                                rules: Default::default(),
+                                hyphen_after: None,
+                                tab: None,
+                                break_all: false,
+                                ch: static_position::PLACEHOLDER,
+                                item: containing_item,
+                                node_id: Some(element.id.clone()),
+                                list_marker: false,
+                                style: text_style(inherited, env),
+                            });
+                        }
+                        if containing_item.is_none() {
+                            continue;
+                        }
+                    }
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
                         if position == Some("absolute")
                             && direct_child_of_item
@@ -9537,8 +9578,8 @@ impl<'a> Builder<'a> {
         self.build_flow_children(&refs, inherited, marker)
     }
 
-    /// Build an out-of-flow box met in inline content. Its static position is the top of the
-    /// line that follows; how far along the line it would have been is not known here.
+    /// Build an out-of-flow box met in inline content. Its static position comes from the
+    /// placeholder its line keeps (see `static_position`) once the lines are laid out.
     fn build_out_of_flow(
         &mut self,
         part: &FlowInlineNode<'_>,
@@ -9546,7 +9587,17 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         let nodes = self.build_node(part.node, &part.inherited, None);
         if after_inline_content && let sm::Node::Element(element) = part.node {
-            let (style, _) = element_inline_display(element, &part.inherited, self.env);
+            let (style, display) = element_inline_display(element, &part.inherited, self.env);
+            let font_size = specified_font_size_of(&style, self.env, self.env.root_font_size);
+            if let Some(hypothetical) = static_position::Hypothetical::of(
+                &style,
+                &display,
+                &part.inherited,
+                self.env,
+                font_size,
+            ) {
+                self.inline_static.insert(element.id.clone(), hypothetical);
+            }
             let inset = |property| {
                 style.values.get(&property).is_some_and(
                     |value| !matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
@@ -9628,6 +9679,10 @@ impl<'a> Builder<'a> {
                     FlowChild::OutOfFlow(part) => {
                         let after_content = inline_run_has_content(&inline_run, self.env);
                         children.extend(self.build_out_of_flow(&part, after_content));
+                        // The line keeps a placeholder where the box would have been.
+                        if after_content {
+                            inline_run.push(part);
+                        }
                     }
                     FlowChild::Hidden(part) => {
                         children.extend(self.build_node(part.node, &part.inherited, None));
@@ -11493,6 +11548,28 @@ fn inline_text_fragments_with_indent(
                 for (segment_index, segment) in token.segments.iter().enumerate() {
                     if let Some(visual) = &visual {
                         segment_x = visual[entry_index][segment_index];
+                    }
+                    // The place of an out-of-flow box, on a line whose start is the line's
+                    // left edge: aligned lines move it in ways this does not prove.
+                    if segment.text.is_empty()
+                        && segment.width == 0.0
+                        && segment.node_id.is_some()
+                        && align.starts_at_the_left(line)
+                    {
+                        justified.push((false, segment.bidi.own));
+                        fragments.push(TextLineFragment {
+                            line: line_index,
+                            text: String::new(),
+                            node_id: segment.node_id.clone(),
+                            list_marker: false,
+                            marker_symbol: None,
+                            x: segment_x,
+                            y: line_y,
+                            width: 0.0,
+                            height: line.line_height,
+                            baseline: line_y + line.baseline,
+                            style: segment.style.clone(),
+                        });
                     }
                     if !segment.text.is_empty() {
                         justified.push((entry.expansion > 0.0, segment.bidi.own));
@@ -15512,13 +15589,19 @@ fn absolute_root_box(builder: &Builder<'_>, root: NodeId) -> Result<BoxNode, Lay
     let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
         return Err(LayoutError("root layout record missing".to_owned()));
     };
-    Ok(absolute_box(
+    let mut root = absolute_box(
         &by_id,
         &builder.tree,
         root_record,
         Origins::default(),
         &children,
-    ))
+    );
+    static_position::apply(
+        &mut root,
+        &builder.inline_static,
+        INLINE_STATIC_POSITION_UNKNOWN,
+    );
+    Ok(root)
 }
 
 #[derive(Clone, Copy)]
@@ -16541,10 +16624,11 @@ fn prepare_inline_truncations(builder: &mut Builder<'_>) -> Result<(), LayoutErr
         )
         .into_iter()
         .filter(|fragment| {
-            fragment
-                .node_id
-                .as_ref()
-                .is_none_or(|id| !laid_out_text_ids.contains(id))
+            !static_position::is_placeholder(fragment)
+                && fragment
+                    .node_id
+                    .as_ref()
+                    .is_none_or(|id| !laid_out_text_ids.contains(id))
         })
         .collect();
         let (bounds, item_lines) = inline_item_bounds_and_lines_with_items_and_indent(
@@ -17488,6 +17572,7 @@ fn layout_impl(
             .environment
             .as_ref()
             .and_then(|environment| environment.scrollbar),
+        inline_static: BTreeMap::new(),
     };
     builder.tree.disable_rounding();
     let layout_width = width_basis.unwrap_or(input.width);
