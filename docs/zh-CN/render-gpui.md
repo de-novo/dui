@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22：英文版中 `boxDecorationBreak: clone` 不再是 unsupported，复制的行内盒在每一行都绘制为完整的盒。本译文尚未同步。
 > 2026-12-22：英文版新增了多列容器列分隔线的绘制，以及分到多列的块盒按片段切开（slice）或复制（clone）绘制的规则。本译文尚未同步。
 > 2026-12-22：英文版新增了图像方向（含 Exif）、着色与镜像、隐藏空表格单元格，以及 elevation、resizeHandle、boxDecorationBreak: clone 仍为 unsupported 的原因。本译文尚未同步。
 > 2026-12-22：英文版新增了间隙装饰仅在网格容器中绘制各草案一致部分的规则。本译文尚未同步。

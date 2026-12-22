@@ -1,4 +1,5 @@
 mod balance;
+mod clone_edges;
 mod containment;
 mod intrinsic_limits;
 mod multicol;
@@ -510,6 +511,8 @@ struct InlineItem {
     parent: Option<usize>,
     /// Used border and padding of a non-atomic inline box.
     edges: InlineEdges,
+    /// `boxDecorationBreak: clone` on a non-atomic inline box ([`clone_edges`]).
+    clone_edges: bool,
     /// Out-of-flow children whose containing block is this non-atomic inline box.
     positioned: Option<Box<InlinePositioned>>,
     display: String,
@@ -6394,6 +6397,7 @@ fn append_replaced(
         container: containing_item.filter(|item| items[*item].atomic),
         parent: containing_item,
         edges: InlineEdges::default(),
+        clone_edges: false,
         positioned: None,
         display: display.to_owned(),
         position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
@@ -7378,6 +7382,9 @@ fn inline_content_for_parts(
                             } else {
                                 inline_edges(&style, element_env, font_size)
                             },
+                            clone_edges: !atomic
+                                && keyword(&style.values, sm::StyleProperty::BoxDecorationBreak)
+                                    == Some("clone"),
                             positioned: (!atomic
                                 && matches!(
                                     keyword(&style.values, sm::StyleProperty::Position),
@@ -11467,6 +11474,16 @@ fn absolute_box(
                     out.children.push(item_box);
                 }
             }
+            let align = record.line_align();
+            clone_edges::apply(
+                &mut out,
+                &record.inline_items,
+                fragment_x,
+                content_width,
+                align.all.is_none() && align.last.is_none() && !record.inline_rtl,
+                tree.get_node_context(record.taffy)
+                    .is_some_and(|context| !context.float_rects.is_empty()),
+            );
         }
     }
     if let Some(marker) = &record.list_marker {
@@ -17028,6 +17045,7 @@ mod tests {
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     mod box_sizes_layout;
+    mod clone_edges_layout;
     mod multicol_layout;
     mod table_layout;
     mod text_rules_layout;

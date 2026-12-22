@@ -3692,7 +3692,7 @@ impl<'a> SharedPainter<'a> {
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
     /// is sliced where it wraps: its side borders and rounded corners are only at its real
-    /// ends (CSS Fragmentation 3 §box-decoration-break `slice`).
+    /// ends (CSS Fragmentation 3 §box-decoration-break `slice`), unless it is cloned.
     fn paint_inline_box(&self, node: &'a BoxNode, parent_opacity: f32, window: &mut Window) {
         let Some(last) = node.inline_fragments.len().checked_sub(1) else {
             return;
@@ -3702,14 +3702,32 @@ impl<'a> SharedPainter<'a> {
         if opacity <= 0. || hidden(&values) {
             return;
         }
+        // A cloned box is a whole box on every line (layout gave each fragment its edges).
+        let clone = keyword(&values, "boxDecorationBreak") == Some("clone");
         for index in 0..=last {
-            let (part, visible) = inline_box_part(node, index);
+            let (part, visible) = if clone {
+                let mut part = BoxNode {
+                    children: Vec::new(),
+                    text_lines: Vec::new(),
+                    ..node.clone()
+                };
+                if let Some(fragment) = node.inline_fragments.get(index) {
+                    part.x = node.x + fragment.x;
+                    part.y = node.y + fragment.y;
+                    part.width = fragment.width;
+                    part.height = fragment.height;
+                }
+                let visible = frame(&part);
+                (part, visible)
+            } else {
+                inline_box_part(node, index)
+            };
             let mut clip = crate::transform::local_mask(window);
-            if index > 0 {
+            if !clone && index > 0 {
                 clip.size.width = clip.right() - visible.left();
                 clip.origin.x = visible.left();
             }
-            if index < last {
+            if !clone && index < last {
                 clip.size.width = visible.right() - clip.left();
             }
             let rect = frame(&part);

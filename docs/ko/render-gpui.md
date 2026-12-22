@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22: 영어판에서 `boxDecorationBreak: clone`이 더 이상 unsupported가 아니다. 복제된 줄 안 상자는 줄마다 온전한 상자로 그려진다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 다단 컨테이너의 단 구분선 그리기와, 여러 단으로 나뉜 블록 상자를 조각마다 잘라(slice) 또는 복제(clone)해 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 이미지 방향(Exif 포함)·틴트·미러링, 빈 표 칸 숨기기, elevation·resizeHandle·boxDecorationBreak: clone이 unsupported인 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 간격 장식을 그리드 컨테이너에서 모든 초안이 합의하는 부분만 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
