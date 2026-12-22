@@ -1,12 +1,14 @@
 //! Additive built-CSS cascade data emission. This module only records evidence; it never
 //! decides the per-instance cascade.
 use crate::declaration::declaration;
+use crate::legacy::LegacyValue;
 use crate::source::{Stylesheet, children};
 use crate::syntax::{
     DottedLayer, LayerTree, is_css_ident_with_escapes, is_layer_name, parse_dotted_layer_at,
     strip_css_comments, unescape_css, unrecoverable_errors,
 };
 use dui_core::source_model as m;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
@@ -651,10 +653,19 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
         let Some(parsed_name) = crate::supports::declaration_property_name(raw_name) else {
             continue;
         };
-        let name = if parsed_name.starts_with("--") {
-            parsed_name
-        } else {
-            crate::properties::canonical_property_name(&parsed_name).to_owned()
+        let (name, legacy) = crate::legacy::standard_declaration(&parsed_name, value);
+        let name = name.to_owned();
+        let (value, unsupported) = match &legacy {
+            LegacyValue::Standard(value) => (value.as_ref(), None),
+            LegacyValue::Unsupported(reason) => (value, Some(*reason)),
+            LegacyValue::Invalid if decl_error || value.is_empty() => (value, None),
+            LegacyValue::Invalid => {
+                state
+                    .out
+                    .drops
+                    .push(parse_drop_diagnostic(file, child, &name, value));
+                continue;
+            }
         };
         if !decl_error && invalid_literal_overflow(&name, raw.trim_end_matches(';')) {
             state
@@ -670,6 +681,7 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
         if !decl_error
             && !name.starts_with("--")
             && !value.is_empty()
+            && unsupported.is_none()
             && crate::grammar::invalid_at_parse_time(&name, value)
         {
             state
@@ -707,7 +719,12 @@ fn collect_declarations<S: Stylesheet + ?Sized>(
             } else {
                 value
             };
-            expand_declaration(&name, value, important, from.clone())
+            match unsupported {
+                Some(reason) => {
+                    unresolved_declaration(&name, value, reason, important, from.clone())
+                }
+                None => expand_declaration(&name, value, important, from.clone()),
+            }
         };
         declarations.push(((from.location.start, from.location.end), expanded));
     }
@@ -3043,7 +3060,7 @@ fn longhand(css_property: &str, raw: &str) -> m::BuiltCssLonghand {
     }
 }
 
-fn css_words(raw: &str) -> Vec<&str> {
+pub(crate) fn css_words(raw: &str) -> Vec<&str> {
     let mut out = Vec::new();
     let mut start = None;
     let mut depth = 0usize;
@@ -3159,7 +3176,7 @@ fn fixed_shape_var_shorthand(name: &str, value: &str) -> bool {
     })
 }
 
-fn css_wide_keyword(raw: &str) -> Option<&'static str> {
+pub(crate) fn css_wide_keyword(raw: &str) -> Option<&'static str> {
     match raw.trim().to_ascii_lowercase().as_str() {
         "initial" => Some("initial"),
         "inherit" => Some("inherit"),
@@ -4229,18 +4246,24 @@ fn parse_background(raw: &str) -> Option<Vec<(&'static str, String)>> {
 
 #[derive(Default)]
 pub struct BackgroundInput<'a> {
-    shorthand: Option<&'a str>,
-    image: Option<&'a str>,
-    size: Option<&'a str>,
-    position: Option<&'a str>,
-    repeat: Option<&'a str>,
-    origin: Option<&'a str>,
-    clip: Option<&'a str>,
+    shorthand: Option<Cow<'a, str>>,
+    image: Option<Cow<'a, str>>,
+    size: Option<Cow<'a, str>>,
+    position: Option<Cow<'a, str>>,
+    repeat: Option<Cow<'a, str>>,
+    origin: Option<Cow<'a, str>>,
+    clip: Option<Cow<'a, str>>,
 }
 
 impl<'a> BackgroundInput<'a> {
     pub fn push(&mut self, css_property: &str, raw: &'a str) -> bool {
-        match crate::properties::canonical_property_name(css_property) {
+        let (name, legacy) = crate::legacy::standard_declaration(css_property, raw);
+        let raw = match legacy {
+            LegacyValue::Standard(value) => value,
+            // Neither text is a value of the standard grammar, so the layers stay unresolved.
+            LegacyValue::Unsupported(_) | LegacyValue::Invalid => Cow::Borrowed(raw),
+        };
+        match name {
             "background" => {
                 self.shorthand = Some(raw);
                 self.image = None;
@@ -4313,7 +4336,7 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
     let mut origin = None;
     let mut clip = None;
     let mut shorthand_error = None;
-    if let Some(raw) = input.shorthand {
+    if let Some(raw) = input.shorthand.as_deref() {
         if let Some(parts) = parse_background(raw) {
             image = Some("none".to_owned());
             size = Some("auto".to_owned());
@@ -4339,22 +4362,22 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
             ));
         }
     }
-    if let Some(raw) = input.image {
+    if let Some(raw) = input.image.as_deref() {
         image = Some(raw.to_owned());
     }
-    if let Some(raw) = input.size {
+    if let Some(raw) = input.size.as_deref() {
         size = Some(raw.to_owned());
     }
-    if let Some(raw) = input.position {
+    if let Some(raw) = input.position.as_deref() {
         position = Some(raw.to_owned());
     }
-    if let Some(raw) = input.repeat {
+    if let Some(raw) = input.repeat.as_deref() {
         repeat = Some(raw.to_owned());
     }
-    if let Some(raw) = input.origin {
+    if let Some(raw) = input.origin.as_deref() {
         origin = Some(raw.to_owned());
     }
-    if let Some(raw) = input.clip {
+    if let Some(raw) = input.clip.as_deref() {
         clip = Some(raw.to_owned());
     }
 
@@ -4461,13 +4484,52 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
     out
 }
 
+/// Every property the declaration writes, with no value proven for any of them.
+fn unresolved_declaration(
+    name: &str,
+    text: &str,
+    reason: &str,
+    important: bool,
+    from: m::StyleSource,
+) -> m::BuiltCssDeclaration {
+    let targets = shorthand_targets(name).unwrap_or_else(|| vec![name]);
+    m::BuiltCssDeclaration {
+        css_property: name.into(),
+        important,
+        longhands: targets
+            .into_iter()
+            .map(|css_property| m::BuiltCssLonghand {
+                css_property: css_property.into(),
+                value: raw_unresolved(text, reason),
+            })
+            .collect(),
+        omitted_longhand_resets: Vec::new(),
+        from,
+    }
+}
+
 pub fn expand_declaration(
     name: &str,
     value: &str,
     important: bool,
     from: m::StyleSource,
 ) -> m::BuiltCssDeclaration {
-    let name = crate::properties::canonical_property_name(name);
+    let (name, legacy) = crate::legacy::standard_declaration(name, value);
+    let value = match &legacy {
+        LegacyValue::Standard(value) => value.as_ref(),
+        LegacyValue::Unsupported(reason) => {
+            return unresolved_declaration(name, value, reason, important, from);
+        }
+        LegacyValue::Invalid => {
+            return unresolved_declaration(
+                name,
+                value,
+                "Invalid value for a legacy CSS property",
+                important,
+                from,
+            );
+        }
+    };
     // An empty value never matches a standard property's grammar, so the declaration is
     // invalid at parse time (CSS Syntax 3 §5.4.6, CSS Cascade 4 §3). Keep the evidence
     // as unresolved with the declaration text, never as an empty value.
@@ -4477,22 +4539,13 @@ pub fn expand_declaration(
         } else {
             from.text.clone()
         };
-        let targets: Vec<String> = shorthand_targets(name)
-            .map(|props| props.iter().map(|p| (*p).to_owned()).collect())
-            .unwrap_or_else(|| vec![name.to_owned()]);
-        return m::BuiltCssDeclaration {
-            css_property: name.into(),
+        return unresolved_declaration(
+            name,
+            &text,
+            "Empty CSS declaration value is invalid",
             important,
-            longhands: targets
-                .into_iter()
-                .map(|css_property| m::BuiltCssLonghand {
-                    css_property,
-                    value: raw_unresolved(&text, "Empty CSS declaration value is invalid"),
-                })
-                .collect(),
-            omitted_longhand_resets: Vec::new(),
             from,
-        };
+        );
     }
     let mut longhands = Vec::new();
     let mut resets = Vec::new();
@@ -8331,12 +8384,7 @@ mod tests {
             .collect();
         assert_eq!(
             names,
-            vec![
-                "width",
-                "-webkit-user-select",
-                "--fixture-custom",
-                "accent-color"
-            ],
+            vec!["width", "user-select", "--fixture-custom", "accent-color"],
             "{rule:#?}"
         );
     }

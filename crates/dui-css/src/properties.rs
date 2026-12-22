@@ -300,22 +300,7 @@ pub fn four_sides(raw: &str) -> Option<[&str; 4]> {
         _ => None,
     }
 }
-/// Legacy name aliases that a CSS specification requires user agents to treat as the
-/// same property as the standard name (CSS Basic User Interface 4 §appearance:
-/// `-webkit-appearance`). A declaration using the alias takes part in the cascade as the
-/// standard property, in the same declaration order, exactly as an engine does.
-pub const LEGACY_NAME_ALIASES: &[(&str, &str)] = &[
-    ("-webkit-appearance", "appearance"),
-    ("font-stretch", "font-width"),
-];
-
-/// Returns the standard property name for a spec-defined legacy name alias, or `name`.
-pub fn canonical_property_name(name: &str) -> &str {
-    LEGACY_NAME_ALIASES
-        .iter()
-        .find(|(alias, _)| *alias == name)
-        .map_or(name, |(_, standard)| standard)
-}
+pub use crate::legacy::{LEGACY_NAME_ALIASES, canonical_property_name};
 
 /// Both model properties describe the same CSS declaration. Only a
 /// concrete track list or a supported auto-fit minimum selects one of them.

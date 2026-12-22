@@ -429,6 +429,18 @@ fn slug(raw: &str) -> String {
     out.trim_matches('-').chars().take(48).collect()
 }
 
+/// CSS Syntax 3 §5.3. A legacy spelling is checked against its own value space.
+fn invalid_declaration(name: &str, value: &str) -> bool {
+    use dui_css::legacy::LegacyValue;
+    match dui_css::legacy::standard_declaration(name, value) {
+        (name, LegacyValue::Standard(value)) => {
+            dui_css::grammar::invalid_at_parse_time(name, &value)
+        }
+        (_, LegacyValue::Unsupported(_)) => false,
+        (_, LegacyValue::Invalid) => true,
+    }
+}
+
 fn inline_style_declarations(
     inline: &str,
     location: &m::Location,
@@ -458,7 +470,7 @@ fn inline_style_declarations(
         } else {
             raw_value
         };
-        if dui_css::grammar::invalid_at_parse_time(&name, value) {
+        if invalid_declaration(&name, value) {
             continue;
         }
         background_input.push(&name, value);
@@ -494,7 +506,7 @@ fn inline_style_declarations(
         } else {
             raw_value.to_owned()
         };
-        if dui_css::grammar::invalid_at_parse_time(&name, &value) {
+        if invalid_declaration(&name, &value) {
             // The drop is correct per CSS Syntax 3 §5.3, but it is never silent.
             drops.push(dui_css::invalid_css_declaration_diagnostic(
                 &name,

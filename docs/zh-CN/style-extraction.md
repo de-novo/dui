@@ -47,6 +47,8 @@ flowchart LR
 
 对于编译后的 CSS，级联从元素自身沿已证实的祖先链查找最近的显式 HTML `lang` 声明，判断 [`:lang()`](https://www.w3.org/TR/selectors-4/#the-lang-pseudo)。请求的界面语言和路由不能证明内容语言。未转义的 ASCII 范围、列表和引号内的通配符按不区分大小写的子标签匹配，并遵守[扩展边界](https://www.rfc-editor.org/rfc/rfc4647#section-3.3.2)。显式空值会终止继承。语言证据缺失、属性未确定、XML 或 SVG 存在歧义以及不支持的标记均保持未确定。此范围不包括注册表别名转换。
 
+旧属性名以标准属性的身份参与 cascade。`crates/dui-css/src/legacy.rs` 中的表只包含 Chromium 161 会解析或计算为该标准属性的名称。旧语法含义不同的值会改写为标准值：`-webkit-border-radius: 1px 2px` 设置水平和垂直半径，因此变为 `1px / 2px`。没有标准对应值或依赖 `var()` 的旧值保持未解析。源文本保留作者的写法。
+
 ## 开发流程
 
 1. 使用应用自己的 toolchain build 或 compile 应用。

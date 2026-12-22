@@ -7725,8 +7725,8 @@ if (clip.offsetWidth < clip.scrollWidth) status.setAttribute('data-overflow', 'y
         .filter_map(|entry| entry["cssProperty"].as_str())
         .collect();
     assert!(
-        unmodeled.contains(&"-webkit-user-select"),
-        "accepted prefixed names remain cascade evidence: {clip}"
+        unmodeled.contains(&"user-select"),
+        "accepted prefixed names remain cascade evidence under their standard name: {clip}"
     );
     assert!(
         unmodeled.contains(&"cursor"),
@@ -21958,14 +21958,7 @@ root.dataset.measured = [pane.clientHeight,pane.scrollHeight,pane.getBoundingCli
         report_json(&report)["measurementReads"]
     );
     let pane = find_element_by_class(&root, "pane").expect("pane");
-    for property in [
-        "mask-image",
-        "mask-repeat",
-        "mask-composite",
-        "-webkit-mask-image",
-        "-webkit-mask-composite",
-        "-webkit-mask-repeat",
-    ] {
+    for property in ["mask-image", "mask-repeat", "mask-composite"] {
         assert!(
             pane["unmodeledStyle"]
                 .as_array()

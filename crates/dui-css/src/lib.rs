@@ -13,6 +13,7 @@ pub mod evaluation;
 pub mod fill;
 pub mod fonts;
 pub mod grammar;
+pub mod legacy;
 pub mod math;
 pub mod paint;
 pub mod properties;
