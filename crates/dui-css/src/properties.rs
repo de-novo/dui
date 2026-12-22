@@ -5,7 +5,7 @@ use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 use std::collections::BTreeMap;
 
 // Each supported property uses the same value parser as a source stylesheet.
-pub const DIRECT: &[(&str, P)] = &[
+const DIRECT: &[(&str, P)] = &[
     ("appearance", P::Appearance),
     ("container-type", P::ContainerType),
     ("-webkit-appearance", P::Appearance),
@@ -167,6 +167,15 @@ pub const DIRECT: &[(&str, P)] = &[
     ("margin-inline-start", P::MarginStart),
     ("margin-inline-end", P::MarginEnd),
 ];
+
+/// Every CSS longhand that sets one model property by itself.
+pub fn direct() -> impl Iterator<Item = (&'static str, P)> {
+    DIRECT.iter().copied().chain(
+        crate::simple::SIMPLE_CSS
+            .iter()
+            .map(|row| (row.css_property, row.property)),
+    )
+}
 
 pub fn flex_basis(raw: &str) -> Option<V> {
     if matches!(
@@ -403,8 +412,8 @@ pub fn affected(name: &str) -> Vec<P> {
     if name == "grid-template-columns" {
         return vec![P::GridTemplateColumns, P::GridColumnMinimum];
     }
-    if let Some((_, prop)) = DIRECT.iter().find(|(css, _)| *css == name) {
-        return vec![*prop];
+    if let Some((_, prop)) = direct().find(|(css, _)| *css == name) {
+        return vec![prop];
     }
     match name {
         "overflow" => vec![P::OverflowX],
@@ -443,7 +452,7 @@ pub fn affected(name: &str) -> Vec<P> {
         "inline-size" | "block-size" => vec![P::Width, P::Height],
         "min-inline-size" | "min-block-size" => vec![P::MinWidth, P::MinHeight],
         "max-inline-size" | "max-block-size" => vec![P::MaxWidth, P::MaxHeight],
-        "all" => DIRECT.iter().map(|(_, p)| *p).collect(),
+        "all" => direct().map(|(_, p)| p).collect(),
         n if n.starts_with("border-") && n.ends_with("-width") => vec![P::BorderWidth],
         n if n.starts_with("border-") && n.ends_with("-color") => vec![P::BorderColor],
         n if n.starts_with("border-") && n.ends_with("-radius") => vec![P::BorderRadius],

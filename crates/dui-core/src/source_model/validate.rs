@@ -4252,69 +4252,71 @@ impl FeatureScan {
 
     fn property(&mut self, property: StyleProperty, pointer: &str) {
         use StyleProperty as P;
-        if matches!(
-            property,
-            P::OverflowY
-                | P::WritingDirection
-                | P::BoxSizing
-                | P::GridTemplateColumns
-                | P::GridTemplateRows
-                | P::GridTemplateAreas
-                | P::GridAutoFlow
-                | P::GridAutoColumns
-                | P::GridAutoRows
-                | P::GridColumnStart
-                | P::GridColumnEnd
-                | P::GridColumnSpan
-                | P::GridRowStart
-                | P::GridRowEnd
-                | P::GridRowSpan
-                | P::Transform
-                | P::TransformOriginX
-                | P::TransformOriginY
-                | P::Isolation
-                | P::FontOpticalSize
-                | P::LineSpacing
-                | P::ColorScheme
-                | P::JustifyItems
-                | P::JustifySelf
-                | P::AlignSelf
-                | P::BackgroundClip
-                | P::WordBreak
-                | P::AlignContent
-                | P::Float
-                | P::Clear
-                | P::ContainerType
-                | P::MaxLines
-                | P::BlockEllipsis
-                | P::TextIndent
-                | P::TextShadow
-                | P::LineBreakStrategy
-                | P::FieldSizing
-                | P::Zoom
-                | P::ClipShape
-                | P::ScrollbarWidth
-                | P::ScrollbarColor
-                | P::ScrollbarGutter
-                | P::FillPaint
-                | P::FillOpacity
-                | P::StrokePaint
-                | P::StrokeWidth
-                | P::StrokeLineCap
-                | P::StrokeLineJoin
-                | P::StrokeMiterlimit
-                | P::StrokeDashArray
-                | P::StrokeDashOffset
-                | P::StrokeOpacity
-                | P::TableLayout
-                | P::BorderSpacing
-                | P::ReplacedContentFit
-                | P::ReplacedContentPosition
-                | P::OutlineColor
-                | P::OutlineStyle
-                | P::OutlineWidth
-                | P::OutlineOffset
-        ) {
+        if property.simple().is_some()
+            || matches!(
+                property,
+                P::OverflowY
+                    | P::WritingDirection
+                    | P::BoxSizing
+                    | P::GridTemplateColumns
+                    | P::GridTemplateRows
+                    | P::GridTemplateAreas
+                    | P::GridAutoFlow
+                    | P::GridAutoColumns
+                    | P::GridAutoRows
+                    | P::GridColumnStart
+                    | P::GridColumnEnd
+                    | P::GridColumnSpan
+                    | P::GridRowStart
+                    | P::GridRowEnd
+                    | P::GridRowSpan
+                    | P::Transform
+                    | P::TransformOriginX
+                    | P::TransformOriginY
+                    | P::Isolation
+                    | P::FontOpticalSize
+                    | P::LineSpacing
+                    | P::ColorScheme
+                    | P::JustifyItems
+                    | P::JustifySelf
+                    | P::AlignSelf
+                    | P::BackgroundClip
+                    | P::WordBreak
+                    | P::AlignContent
+                    | P::Float
+                    | P::Clear
+                    | P::ContainerType
+                    | P::MaxLines
+                    | P::BlockEllipsis
+                    | P::TextIndent
+                    | P::TextShadow
+                    | P::LineBreakStrategy
+                    | P::FieldSizing
+                    | P::Zoom
+                    | P::ClipShape
+                    | P::ScrollbarWidth
+                    | P::ScrollbarColor
+                    | P::ScrollbarGutter
+                    | P::FillPaint
+                    | P::FillOpacity
+                    | P::StrokePaint
+                    | P::StrokeWidth
+                    | P::StrokeLineCap
+                    | P::StrokeLineJoin
+                    | P::StrokeMiterlimit
+                    | P::StrokeDashArray
+                    | P::StrokeDashOffset
+                    | P::StrokeOpacity
+                    | P::TableLayout
+                    | P::BorderSpacing
+                    | P::ReplacedContentFit
+                    | P::ReplacedContentPosition
+                    | P::OutlineColor
+                    | P::OutlineStyle
+                    | P::OutlineWidth
+                    | P::OutlineOffset
+            )
+        {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
         }
     }
@@ -5096,6 +5098,9 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
     const SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content"];
     // CSS Box Sizing: `none` is the initial value of the maximum sizes and means no limit.
     const MAX_SIZE: &[&str] = &["auto", "fill", "fit", "max-content", "min-content", "none"];
+    if let Some(style) = property.simple() {
+        return style.accepts(value);
+    }
     match property {
         P::GridTemplateColumns | P::GridTemplateRows | P::GridAutoColumns | P::GridAutoRows => {
             return matches!(
@@ -5745,7 +5750,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::TextShadow
         | P::ReplacedContentPosition
         | P::BackgroundClip
-        | P::StrokeDashArray => {
+        | P::StrokeDashArray
+        | simple_style_properties!() => {
             unreachable!(
                 "grid, transform, fill, clip, font-map, position and background-clip values return before the scalar table"
             )

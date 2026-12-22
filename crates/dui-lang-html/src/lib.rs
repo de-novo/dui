@@ -6,7 +6,7 @@
 
 use dui_core::served_content::{StylesheetResponseDecision, stylesheet_response_decision};
 use dui_core::{html_parser, source_model as m};
-use dui_css::properties::DIRECT;
+use dui_css::properties::direct;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -655,9 +655,8 @@ fn model_properties(css_property: &str, value: &m::StyleValue) -> Vec<m::StylePr
     if css_property == "grid-template-columns" {
         return dui_css::properties::projected(css_property, value);
     }
-    let mut out: Vec<P> = DIRECT
-        .iter()
-        .filter_map(|(name, property)| (*name == css_property).then_some(*property))
+    let mut out: Vec<P> = direct()
+        .filter_map(|(name, property)| (name == css_property).then_some(property))
         .collect();
     match css_property {
         "overflow" => out.extend([P::OverflowX, P::OverflowY]),

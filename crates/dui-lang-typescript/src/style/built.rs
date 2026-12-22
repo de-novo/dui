@@ -3056,7 +3056,7 @@ impl<'a> Sheet<'a> {
         let scoped = self.scoped_vars(file, open, el, classes);
         let scoped_ms = scoped_started.elapsed().as_secs_f64() * 1000.0;
         let properties_started = std::time::Instant::now();
-        for &(_, property) in DIRECT {
+        for (_, property) in direct() {
             self.apply_property(
                 cascade_model.as_deref_mut(),
                 property,

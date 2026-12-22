@@ -3763,28 +3763,61 @@ fn xml_escape(text: &str) -> String {
 
 fn svg_attr_name(name: &str) -> Option<String> {
     Some(match name {
-        "viewBox" => "viewBox".to_owned(),
-        "strokeWidth" => "stroke-width".to_owned(),
-        "strokeLinecap" => "stroke-linecap".to_owned(),
-        "strokeLinejoin" => "stroke-linejoin".to_owned(),
-        "strokeMiterlimit" => "stroke-miterlimit".to_owned(),
-        "fillRule" => "fill-rule".to_owned(),
-        "clipRule" => "clip-rule".to_owned(),
-        "clipPath" => "clip-path".into(),
-        "stopColor" => "stop-color".into(),
-        "stopOpacity" => "stop-opacity".into(),
-        "fillOpacity" => "fill-opacity".into(),
-        "strokeOpacity" => "stroke-opacity".into(),
-        "strokeDasharray" => "stroke-dasharray".into(),
-        "strokeDashoffset" => "stroke-dashoffset".into(),
-        "textAnchor" => "text-anchor".into(),
-        "fontSize" => "font-size".into(),
-        "fontFamily" => "font-family".into(),
         "xlinkHref" | "xlink:href" => "href".into(),
         "style" | "xmlns" | "xmlns:xlink" | "className" | "onClick" | "onPointerDown"
         | "onMouseDown" => return None,
-        _ => name.to_owned(),
+        _ => dui_layout::svg_attribute_name(name),
     })
+}
+
+/// The typed vector style of one declaration on an inline SVG element.
+fn svg_declaration(
+    tag: &str,
+    declaration: &Value,
+    font_size: f64,
+    env: &RenderEnv,
+) -> Option<dui_layout::SvgStyle> {
+    use serde::Deserialize;
+    let property =
+        dui_core::source_model::StyleProperty::deserialize(declaration.get("property")?).ok()?;
+    let mut value = declaration.get("value")?;
+    // A token carries the value it resolved to.
+    while value["kind"] == "token" {
+        value = value.get("resolved")?;
+    }
+    let value = dui_core::source_model::StyleValue::deserialize(value).ok()?;
+    dui_layout::svg_style(tag, property, &value, |length| {
+        dui_layout::paint_length_px(
+            length,
+            dui_layout::Size2 {
+                width: env.width.into(),
+                height: env.height.into(),
+            },
+            env.root_font_size.into(),
+            env.font_scale.into(),
+            Some(font_size),
+        )
+    })
+}
+
+/// Winning declarations of a vector element in this environment, with the font size its
+/// own `em` lengths use.
+fn svg_declarations<'a>(node: &'a Value, env: &RenderEnv) -> (Vec<&'a Value>, f64) {
+    let declarations: Vec<&Value> = node["style"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|declaration| condition_applies(declaration.get("when"), env))
+        .collect();
+    let font_size = declarations
+        .iter()
+        .rev()
+        .find(|declaration| {
+            declaration["property"] == "fontSize" && declaration["value"]["unit"] == "px"
+        })
+        .and_then(|declaration| declaration["value"]["value"].as_f64())
+        .unwrap_or(env.root_font_size.into());
+    (declarations, font_size)
 }
 
 fn svg_dom_id(node: &Value) -> Option<String> {
@@ -3846,33 +3879,7 @@ fn serialize_svg_node(
         return Err("inline SVG contains a non-element node".to_owned());
     }
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
-    if !matches!(
-        tag,
-        "svg"
-            | "text"
-            | "tspan"
-            | "title"
-            | "desc"
-            | "circle"
-            | "ellipse"
-            | "line"
-            | "path"
-            | "polygon"
-            | "polyline"
-            | "rect"
-            | "g"
-            | "defs"
-            | "filter"
-            | "feColorMatrix"
-            | "clipPath"
-            | "mask"
-            | "linearGradient"
-            | "radialGradient"
-            | "stop"
-            | "use"
-            | "image"
-            | "pattern"
-    ) {
+    if !dui_layout::is_svg_content_tag(tag) {
         return Err(format!(
             "inline SVG element {tag} is not supported by the exact serializer"
         ));
@@ -3886,6 +3893,10 @@ fn serialize_svg_node(
             .flatten()
             .any(|child| {
                 child["tag"] == "stop"
+                    && !svg_declarations(child, env).0.iter().any(|declaration| {
+                        declaration["property"] == "gradientStopColor"
+                            && declaration["value"]["kind"] == "color"
+                    })
                     && ["stop-color", "stopColor"].iter().any(|key| {
                         literal_prop(child, key).is_some_and(|v| {
                             v.as_str()
@@ -3938,7 +3949,16 @@ fn serialize_svg_node(
     // only literal, local SVG links. Never serialize an arbitrary style sheet
     // or use unresolved declaration text as paint. Typed winners apply below.
     if let Some(Value::Object(style)) = literal_prop(node, "style") {
-        for name in ["fill", "stroke", "clip-path", "mask", "filter"] {
+        for name in [
+            "fill",
+            "stroke",
+            "clip-path",
+            "mask",
+            "filter",
+            "marker-start",
+            "marker-mid",
+            "marker-end",
+        ] {
             let Some(value) = style.get(name).and_then(Value::as_str) else {
                 continue;
             };
@@ -3965,43 +3985,17 @@ fn serialize_svg_node(
             attrs.insert(name.into(), format!("url({id})"));
         }
     }
-    for declaration in node["style"].as_array().into_iter().flatten() {
-        if !condition_applies(declaration.get("when"), env) {
+    let (declarations, font_size) = svg_declarations(node, env);
+    for declaration in declarations {
+        // The box that holds the drawing already paints the root's opacity.
+        if depth == 0 && declaration["property"] == "opacity" {
+            attrs.remove("opacity");
             continue;
         }
-        let v = &declaration["value"];
-        let key = declaration["property"].as_str().unwrap_or_default();
-        let Some(raw) = v["value"].as_str() else {
-            if let Some(num) = v["value"].as_f64() {
-                let attr = match (key, v["kind"].as_str(), v["unit"].as_str()) {
-                    ("strokeWidth", Some("length"), Some("px")) => "stroke-width",
-                    ("fontSize", Some("length"), Some("px")) => "font-size",
-                    ("fontSize", Some("length"), Some("rem")) => {
-                        attrs.insert(
-                            "font-size".into(),
-                            (num * f64::from(env.root_font_size)).to_string(),
-                        );
-                        continue;
-                    }
-                    ("opacity", Some("number"), _) => "opacity",
-                    ("fillOpacity", Some("number"), _) => "fill-opacity",
-                    ("strokeOpacity", Some("number"), _) => "stroke-opacity",
-                    _ => continue,
-                };
-                attrs.insert(attr.into(), num.to_string());
-            }
-            continue;
-        };
-        let attr = match key {
-            "fillPaint" => "fill",
-            "strokePaint" => "stroke",
-            "color" => "color",
-            _ => continue,
-        };
-        if (v["kind"] == "color" && parse_color(raw).is_some())
-            || (attr != "color" && v["kind"] == "keyword" && raw == "none")
+        if let Some(dui_layout::SvgStyle::Attribute(name, text)) =
+            svg_declaration(tag, declaration, font_size, env)
         {
-            attrs.insert(attr.into(), raw.to_owned());
+            attrs.insert(name.into(), text);
         }
     }
     if depth == 0
@@ -4020,7 +4014,14 @@ fn serialize_svg_node(
     for (attr, text) in attrs {
         if matches!(
             attr.as_str(),
-            "fill" | "stroke" | "clip-path" | "mask" | "filter"
+            "fill"
+                | "stroke"
+                | "clip-path"
+                | "mask"
+                | "filter"
+                | "marker-start"
+                | "marker-mid"
+                | "marker-end"
         ) && text.to_ascii_lowercase().contains("url(")
             && !text
                 .trim()
@@ -4061,7 +4062,7 @@ fn serialize_svg_node(
             out,
             depth + 1,
             env,
-            matches!(tag, "text" | "tspan" | "title" | "desc"),
+            matches!(tag, "text" | "tspan" | "textPath" | "title" | "desc"),
             color,
         )?;
     }
@@ -4762,8 +4763,41 @@ fn report_list_marker(
     }
 }
 
+/// Whether the painter already accounts for `property` on this element without a box
+/// style: vector styles are drawn through the SVG rasterizer, and paint nothing on a box
+/// outside a drawing.
+fn vector_style_handled(node: &Value, property: &str, in_svg: bool, env: &RenderEnv) -> bool {
+    use serde::Deserialize;
+    let Ok(parsed) =
+        dui_core::source_model::StyleProperty::deserialize(serde::de::value::StrDeserializer::<
+            serde::de::value::Error,
+        >::new(property))
+    else {
+        return false;
+    };
+    if !in_svg {
+        return dui_layout::only_affects_vectors(parsed);
+    }
+    let tag = node["tag"].as_str().unwrap_or_default();
+    let (declarations, font_size) = svg_declarations(node, env);
+    let mut covered = false;
+    for declaration in declarations {
+        if declaration["property"] != property {
+            continue;
+        }
+        match svg_declaration(tag, declaration, font_size, env) {
+            Some(dui_layout::SvgStyle::Attribute(..) | dui_layout::SvgStyle::Inert) => {
+                covered = true;
+            }
+            Some(dui_layout::SvgStyle::Unsupported(_)) | None => return false,
+        }
+    }
+    covered
+}
+
 fn collect_report_node(
     shared: bool,
+    in_svg: bool,
     node: &Value,
     parent_values: &BTreeMap<String, RValue>,
     tokens: &BTreeMap<String, Value>,
@@ -4781,8 +4815,11 @@ fn collect_report_node(
         report_list_marker(node, &computed.values, tokens, env, report);
         // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
+        let in_svg = in_svg || node["tag"] == "svg";
         for item in unrenderable {
-            if !shared || !shared::paints_property(&computed.values, &item.property) {
+            if !(shared && shared::paints_property(&computed.values, &item.property)
+                || vector_style_handled(node, &item.property, in_svg, env))
+            {
                 report.push(item);
             }
         }
@@ -4792,7 +4829,7 @@ fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(shared, child, &computed.values, tokens, env, report);
+            collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
         }
     } else {
         for child in node
@@ -4801,7 +4838,7 @@ fn collect_report_node(
             .into_iter()
             .flatten()
         {
-            collect_report_node(shared, child, parent_values, tokens, env, report);
+            collect_report_node(shared, in_svg, child, parent_values, tokens, env, report);
         }
     }
 }
@@ -4917,6 +4954,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
         let document_values = document_inherited_values(model, &tokens, &effective_env);
         collect_report_node(
             shared,
+            false,
             root,
             &document_values,
             &tokens,
@@ -6195,6 +6233,260 @@ mod tests {
         node["children"][1]["props"]["style"]["value"]["filter"] =
             json!("url(https://example.org/other.svg#gray)");
         assert!(serialized_inline_svg(&node, None, &env()).is_err());
+    }
+
+    /// Rasterize `children` in a 32 x 16 drawing at one pixel per unit.
+    fn svg_pixels(children: Value) -> resvg::tiny_skia::Pixmap {
+        let node = json!({"kind":"element","tag":"svg",
+            "props":{"width":{"kind":"literal","value":32},"height":{"kind":"literal","value":16}},
+            "children":children});
+        let svg = serialized_inline_svg(&node, None, &env()).expect("serialize");
+        let tree = usvg::Tree::from_str(&svg, &svg_options(&svg)).expect("parse");
+        let mut pixels = resvg::tiny_skia::Pixmap::new(32, 16).expect("pixmap");
+        resvg::render(
+            &tree,
+            resvg::tiny_skia::Transform::identity(),
+            &mut pixels.as_mut(),
+        );
+        pixels
+    }
+
+    fn svg_el(tag: &str, attrs: Value, style: Value, children: Value) -> Value {
+        let props = attrs
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(name, value)| (name.clone(), json!({"kind":"literal","value":value})))
+            .collect::<serde_json::Map<_, _>>();
+        let style = style
+            .as_object()
+            .into_iter()
+            .flatten()
+            .map(|(property, value)| json!({"property":property,"value":value}))
+            .collect::<Vec<_>>();
+        json!({"kind":"element","tag":tag,"props":props,"style":style,"children":children})
+    }
+
+    #[test]
+    fn typed_vector_styles_change_the_drawn_svg() {
+        let alpha = |pixels: &resvg::tiny_skia::Pixmap, x: u32, y: u32| {
+            pixels.pixel(x, y).map_or(0, |pixel| pixel.alpha())
+        };
+        let keyword = |value: &str| json!({"kind":"keyword","value":value});
+        let px = |value: f64| json!({"kind":"length","value":value,"unit":"px"});
+
+        // fillRule: the inner square of a same-direction path is filled or a hole.
+        let ring = json!({"d":"M0 0H16V16H0Z M4 4H12V12H4Z"});
+        let filled = svg_pixels(json!([svg_el("path", ring.clone(), json!({}), json!([]))]));
+        let hole = svg_pixels(json!([svg_el(
+            "path",
+            ring,
+            json!({"fillRule":keyword("evenodd")}),
+            json!([])
+        )]));
+        assert_eq!((alpha(&filled, 8, 8), alpha(&hole, 8, 8)), (255, 0));
+
+        // Gradient stop color and opacity come from typed winners.
+        let gradient = svg_pixels(json!([
+            svg_el(
+                "linearGradient",
+                json!({"id":"g"}),
+                json!({}),
+                json!([svg_el(
+                    "stop",
+                    json!({"offset":"0"}),
+                    json!({
+                        "gradientStopColor":{"kind":"color","value":"#ff0000"},
+                        "gradientStopOpacity":{"kind":"number","value":0.5}
+                    }),
+                    json!([])
+                )])
+            ),
+            svg_el(
+                "rect",
+                json!({"width":"32","height":"16","fill":"url(#g)"}),
+                json!({}),
+                json!([])
+            )
+        ]));
+        let red = gradient.pixel(5, 5).expect("pixel");
+        assert!(red.red() > 100 && red.green() == 0 && red.alpha().abs_diff(128) <= 1);
+
+        // Stroke caps, dashes and geometry replace the authored attributes.
+        let line = |style: Value| {
+            svg_pixels(json!([svg_el(
+                "path",
+                json!({"d":"M8 8H24","stroke":"#000","strokeWidth":"8"}),
+                style,
+                json!([])
+            )]))
+        };
+        assert_eq!(alpha(&line(json!({})), 6, 8), 0);
+        assert_eq!(
+            alpha(&line(json!({"strokeLineCap":keyword("square")})), 6, 8),
+            255
+        );
+        let dashed = line(json!({"strokeDashArray":{"kind":"dashPattern","dashes":[
+            {"value":4,"unit":"px"},{"value":4,"unit":"px"}]}}));
+        assert_eq!((alpha(&dashed, 9, 8), alpha(&dashed, 14, 8)), (255, 0));
+        let circle = svg_pixels(json!([svg_el(
+            "circle",
+            json!({"r":"1"}),
+            json!({"shapeCenterX":px(16.0),"shapeCenterY":px(8.0),"shapeRadius":px(6.0)}),
+            json!([])
+        )]));
+        assert_eq!((alpha(&circle, 16, 4), alpha(&circle, 1, 1)), (255, 0));
+
+        // edgeRendering: a crisp diagonal has no partly covered pixels.
+        let diagonal = |style: Value| {
+            svg_pixels(json!([svg_el(
+                "path",
+                json!({"d":"M0 0L32 16V0Z"}),
+                style,
+                json!([])
+            )]))
+        };
+        let partial = |pixels: &resvg::tiny_skia::Pixmap| {
+            pixels
+                .pixels()
+                .iter()
+                .filter(|pixel| !matches!(pixel.alpha(), 0 | 255))
+                .count()
+        };
+        assert!(partial(&diagonal(json!({}))) > 0);
+        assert_eq!(
+            partial(&diagonal(json!({"edgeRendering":keyword("crisp")}))),
+            0
+        );
+
+        // paintOrder: with the stroke below, the fill covers its inner half.
+        let bordered = |style: Value| {
+            svg_pixels(json!([svg_el(
+                "rect",
+                json!({"x":"4","y":"4","width":"24","height":"8","fill":"#00f",
+                    "stroke":"#f00","strokeWidth":"4"}),
+                style,
+                json!([])
+            )]))
+        };
+        assert_eq!(bordered(json!({})).pixel(5, 8).expect("pixel").red(), 255);
+        assert_eq!(
+            bordered(json!({"paintOrder":keyword("stroke fill markers")}))
+                .pixel(5, 8)
+                .expect("pixel")
+                .blue(),
+            255
+        );
+
+        // maskChannel: an opaque black mask shows nothing by luminance, all by alpha.
+        let masked = |style: Value| {
+            svg_pixels(json!([
+                svg_el(
+                    "mask",
+                    json!({"id":"m","x":"0","y":"0","width":"32","height":"16",
+                    "maskUnits":"userSpaceOnUse"}),
+                    style,
+                    json!([svg_el(
+                        "rect",
+                        json!({"width":"32","height":"16"}),
+                        json!({}),
+                        json!([])
+                    )])
+                ),
+                svg_el(
+                    "rect",
+                    json!({"width":"32","height":"16","mask":"url(#m)"}),
+                    json!({}),
+                    json!([])
+                )
+            ]))
+        };
+        assert_eq!(alpha(&masked(json!({})), 8, 8), 0);
+        assert_eq!(
+            alpha(&masked(json!({"maskChannel":keyword("alpha")})), 8, 8),
+            255
+        );
+    }
+
+    #[test]
+    fn markers_and_flood_filters_no_longer_drop_the_drawing() {
+        let pixels = svg_pixels(json!([
+            svg_el(
+                "marker",
+                json!({"id":"dot","markerWidth":"4","markerHeight":"4","refX":"2",
+                "refY":"2","markerUnits":"userSpaceOnUse"}),
+                json!({}),
+                json!([svg_el(
+                    "rect",
+                    json!({"width":"4","height":"4","fill":"#0f0"}),
+                    json!({}),
+                    json!([])
+                )])
+            ),
+            svg_el(
+                "path",
+                json!({"d":"M8 8H24","stroke":"#000","markerStart":"url(#dot)"}),
+                json!({}),
+                json!([])
+            )
+        ]));
+        assert_eq!(pixels.pixel(7, 7).expect("pixel").green(), 255);
+        let flood = svg_pixels(json!([
+            svg_el(
+                "filter",
+                json!({"id":"f","x":"0","y":"0","width":"1","height":"1"}),
+                json!({"filterColorSpace":{"kind":"keyword","value":"srgb"}}),
+                json!([svg_el(
+                    "feFlood",
+                    json!({}),
+                    json!({
+                        "filterFloodColor":{"kind":"color","value":"#0000ff"},
+                        "filterFloodOpacity":{"kind":"number","value":0.5}
+                    }),
+                    json!([])
+                )])
+            ),
+            svg_el(
+                "rect",
+                json!({"width":"32","height":"16","filter":"url(#f)"}),
+                json!({}),
+                json!([])
+            )
+        ]));
+        let blue = flood.pixel(8, 8).expect("pixel");
+        assert!(blue.alpha().abs_diff(128) <= 1 && blue.blue() > 100 && blue.red() == 0);
+    }
+
+    #[test]
+    fn vector_styles_are_reported_only_where_the_rasterizer_cannot_draw_them() {
+        let report = |scaling: &str| {
+            let model = json!({"documentStyle":{"rootFontSize":{"value":16,"unit":"px"},"colorScheme":"light"},
+                "components":[{"id":"C","root":svg_el("div", json!({}), json!({
+                    "fillRule":{"kind":"keyword","value":"evenodd"}
+                }), json!([svg_el("svg", json!({}), json!({
+                    "fillPaint":{"kind":"keyword","value":"none"}
+                }), json!([svg_el("path", json!({"d":"M0 0H4"}), json!({
+                    "strokeLineCap":{"kind":"keyword","value":"round"},
+                    "strokeScaling":{"kind":"keyword","value":scaling}
+                }), json!([]))]))]))}]});
+            let mut report = RenderReport::default();
+            let root = &model["components"][0]["root"];
+            collect_report_node(
+                true,
+                false,
+                root,
+                &BTreeMap::new(),
+                &BTreeMap::new(),
+                &env(),
+                &mut report,
+            );
+            serde_json::to_string(&report).expect("report")
+        };
+        let clean = report("scaled");
+        for property in ["fillRule", "fillPaint", "strokeLineCap", "strokeScaling"] {
+            assert!(!clean.contains(property), "{clean}");
+        }
+        assert!(report("fixed").contains("strokeScaling"));
     }
 
     #[test]

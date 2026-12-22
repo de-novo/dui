@@ -14460,6 +14460,64 @@ fn svg_fill_inherits_from_the_group_to_the_path() {
 }
 
 #[test]
+fn simple_vector_styles_inherit_only_where_the_model_says_so() {
+    let mut path = element("path@0", "path", "icon-stroke", vec![], vec![]);
+    path["props"]["cx"] = json!({"kind":"literal","value":"3"});
+    let mut circle = element("circle@0", "circle", "dot", vec![], vec![]);
+    for (name, value) in [("cx", "12"), ("cy", "50%"), ("r", "4")] {
+        circle["props"][name] = json!({"kind":"literal","value":value});
+    }
+    let image = element("image@0", "svg", "icon", vec![path, circle], vec![]);
+    let root = element("root@0", "section", "shell", vec![image], vec![]);
+    let mut source = model(
+        root,
+        vec![
+            parsed_class_css_rule("r1", 1, "icon", "fill-rule", "evenodd"),
+            parsed_class_css_rule("r2", 2, "icon", "vector-effect", "non-scaling-stroke"),
+            parsed_class_css_rule("r3", 3, "icon", "shape-rendering", "crispEdges"),
+            parsed_class_css_rule("r4", 4, "dot", "r", "7px"),
+            parsed_class_css_rule("r5", 5, "icon", "color", "#112233"),
+            parsed_class_css_rule("r6", 6, "icon", "-webkit-text-fill-color", "currentcolor"),
+            parsed_class_css_rule("r7", 7, "dot", "fill-rule", "initial"),
+        ],
+        vec![],
+    );
+    close_static_document(&mut source);
+    let expanded = expand(&source, Some(800.0));
+    let image = nested_target(&expanded.model, &[0]);
+    let path = nested_target(&expanded.model, &[0, 0]);
+    let circle = nested_target(&expanded.model, &[0, 1]);
+    let keyword = |element: &sm::Element, property| match paint_style(element, property) {
+        Some(sm::StyleValue::Keyword { value }) => Some(value.clone()),
+        _ => None,
+    };
+    use sm::StyleProperty as P;
+    assert_eq!(keyword(&path, P::FillRule).as_deref(), Some("evenodd"));
+    assert_eq!(keyword(&path, P::EdgeRendering).as_deref(), Some("crisp"));
+    assert_eq!(keyword(&circle, P::FillRule).as_deref(), Some("nonzero"));
+    // vector-effect does not inherit.
+    assert_eq!(keyword(&image, P::StrokeScaling).as_deref(), Some("fixed"));
+    assert!(paint_style(&path, P::StrokeScaling).is_none());
+    // currentcolor is the element's own computed color.
+    assert!(matches!(
+        paint_style(&path, P::TextFillColor),
+        Some(sm::StyleValue::Color { value, .. }) if value == "#112233"
+    ));
+    // Geometry attributes are the lowest-priority input of the geometry style, and apply
+    // only to the elements that have that geometry.
+    assert_length_px(&circle, P::ShapeCenterX, 12.0);
+    assert_length_px(&circle, P::ShapeRadius, 7.0);
+    assert!(matches!(
+        paint_style(&circle, P::ShapeCenterY),
+        Some(sm::StyleValue::Length { value, unit: sm::LengthUnit::Percent }) if *value == 50.0
+    ));
+    assert!(paint_style(&path, P::ShapeCenterX).is_none());
+    for element in [&image, &path, &circle] {
+        assert!(element.unmodeled_style.is_empty(), "{element:#?}");
+    }
+}
+
+#[test]
 fn length_math_computes_to_absolute_px_across_length_properties() {
     // CSS Values and Units 4 §10.11: a calculation computes as far as possible at
     // computed-value time. At the 390px viewport with the proven 16px root font,

@@ -12257,8 +12257,36 @@ fn svg_path_bounds(data: &str) -> Option<(f64, f64, f64, f64)> {
 }
 
 fn svg_shape_local_bounds(element: &sm::Element) -> Option<(f64, f64, f64, f64)> {
+    // A typed geometry winner replaces the attribute of the same name (SVG 2 §8). The
+    // attribute itself is already the lowest-priority input of that winner.
+    fn winner(element: &sm::Element, name: &str) -> Option<f64> {
+        use sm::StyleProperty as P;
+        let property = match name {
+            "x" => P::ShapeX,
+            "y" => P::ShapeY,
+            "cx" => P::ShapeCenterX,
+            "cy" => P::ShapeCenterY,
+            "r" => P::ShapeRadius,
+            "rx" => P::ShapeRadiusX,
+            "ry" => P::ShapeRadiusY,
+            _ => return None,
+        };
+        element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == property && declaration.when.is_none())
+            .and_then(|declaration| match &declaration.value {
+                sm::StyleValue::Length {
+                    value,
+                    unit: sm::LengthUnit::Px,
+                } => Some(*value),
+                _ => None,
+            })
+    }
     fn prop(element: &sm::Element, name: &str, fallback: f64) -> f64 {
-        number_prop(element, name)
+        winner(element, name)
+            .or_else(|| number_prop(element, name))
             .or_else(|| number_prop(element, &name.replace('_', "-")))
             .unwrap_or(fallback)
     }
@@ -17327,6 +17355,21 @@ mod tests {
         let plain_gap = plain_item.x - plain_marker.x;
         let zoomed_gap = zoomed_item.x - zoomed_marker.x;
         assert!((zoomed_gap - plain_gap * 2.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn typed_vector_geometry_replaces_the_attribute_in_shape_bounds() {
+        let shape: sm::Element = serde_json::from_value(serde_json::json!({
+            "id": "dot", "tag": "circle",
+            "props": {"cx": {"kind":"literal","value":"10"}, "cy": {"kind":"literal","value":"10"},
+                "r": {"kind":"literal","value":"4"}},
+            "style": [{"property":"shapeRadius","value":{"kind":"length","value":6,"unit":"px"},
+                "from":{"syntax":"stylesheet","text":"r:6px","location":
+                    {"file":"a.css","line":1,"column":1,"start":0,"end":5}}}],
+            "location": {"file":"a.tsx","line":1,"column":1,"start":0,"end":5}
+        }))
+        .expect("element");
+        assert_eq!(svg_shape_local_bounds(&shape), Some((4.0, 4.0, 12.0, 12.0)));
     }
 
     #[test]

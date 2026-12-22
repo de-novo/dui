@@ -9601,7 +9601,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
-        _ => return None,
+        _ => return dui_css::simple::css_property(property),
     })
 }
 
@@ -9755,7 +9755,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "object-fit" => P::ReplacedContentFit,
         "object-position" => P::ReplacedContentPosition,
         "text-overflow" => P::InlineTruncation,
-        _ => return None,
+        _ => return dui_css::simple::property(css_property),
     })
 }
 
@@ -15417,7 +15417,7 @@ struct InheritedFontContext {
     font_minimums: Option<sm::FontSizeMinimums>,
 }
 
-const INHERITED_PROPERTIES: [sm::StyleProperty; 37] = [
+const TYPED_INHERITED_PROPERTIES: [sm::StyleProperty; 37] = [
     sm::StyleProperty::FontSize,
     sm::StyleProperty::Color,
     sm::StyleProperty::ScrollbarColor,
@@ -15456,6 +15456,24 @@ const INHERITED_PROPERTIES: [sm::StyleProperty; 37] = [
     sm::StyleProperty::StrokeDashOffset,
     sm::StyleProperty::StrokeOpacity,
 ];
+
+/// Every inherited model property. Font size comes first because other inherited lengths
+/// are computed against it.
+fn inherited_properties() -> impl Iterator<Item = sm::StyleProperty> {
+    TYPED_INHERITED_PROPERTIES.into_iter().chain(
+        sm::SIMPLE_STYLES
+            .iter()
+            .filter(|style| style.inherited)
+            .map(|style| style.property),
+    )
+}
+
+fn is_inherited_property(property: sm::StyleProperty) -> bool {
+    property.simple().map_or_else(
+        || TYPED_INHERITED_PROPERTIES.contains(&property),
+        |style| style.inherited,
+    )
+}
 
 /// Units whose computed value depends on the element's own font metrics. A declared value in
 /// one of these units must be computed to an absolute length before it is inherited, or each
@@ -16481,6 +16499,9 @@ fn compute_border_spacing_inherited(
 /// font-relative units (CSS Fonts 4, CSS Inline 3 `line-height`, CSS Text 3 `letter-spacing`
 /// and `tab-size`).
 fn inherits_font_relative_length(property: sm::StyleProperty) -> bool {
+    if let Some(style) = property.simple() {
+        return style.inherited && matches!(style.value, sm::SimpleValue::Length { .. });
+    }
     matches!(
         property,
         sm::StyleProperty::FontSize
@@ -17560,7 +17581,12 @@ fn inherited_property_css(property: sm::StyleProperty) -> Option<&'static str> {
         P::StrokeDashArray => "stroke-dasharray",
         P::StrokeDashOffset => "stroke-dashoffset",
         P::StrokeOpacity => "stroke-opacity",
-        _ => return None,
+        _ => {
+            return property
+                .simple()
+                .filter(|style| style.inherited)
+                .and_then(|style| dui_css::simple::css_property(style.property));
+        }
     })
 }
 
@@ -17609,7 +17635,7 @@ fn document_element_inherited_values(
     };
     for declaration in &style.style {
         let property = declaration.property;
-        if !INHERITED_PROPERTIES.contains(&property) {
+        if !is_inherited_property(property) {
             continue;
         }
         if style_condition_state(declaration.when.as_ref(), viewport, color_scheme) != Tri::Yes {
@@ -17666,12 +17692,15 @@ fn inherited_context(
     // An applicable unknown author sheet may declare any inherited property on any
     // ancestor, so the initial value seeded at the root is not proven while one applies.
     let unknown_sheets_apply = !applicable_unknown_sheets(table, viewport, color_scheme).is_empty();
-    for property in INHERITED_PROPERTIES {
+    for property in inherited_properties() {
         // Keep sparse inherited properties absent until a declaration supplies them.
         // The vector paint family is sparse for the same reason: the initial fill and
         // stroke behavior belongs to SVG content, and seeding it at the document root
         // would attach ten meaningless paint declarations to every HTML element.
-        if let Some(css_property) = inherited_property_css(property)
+        // Simple styles are sparse as a class: a table row says nothing about where the
+        // initial value would be visible.
+        if property.simple().is_none()
+            && let Some(css_property) = inherited_property_css(property)
             && !matches!(
                 css_property,
                 "visibility"
@@ -17800,7 +17829,7 @@ fn inherited_context(
         } else {
             font_context.parent_font_size
         };
-        for property in INHERITED_PROPERTIES {
+        for property in inherited_properties() {
             let Some(css_property) = inherited_property_css(property) else {
                 continue;
             };
@@ -19045,7 +19074,7 @@ impl WrapCascade<'_> {
     }
 }
 
-/// SVG 2 fill and stroke accept `currentcolor`, whose computed value is the keyword
+/// SVG 2 fill and stroke, and simple color styles, accept `currentcolor`, whose computed value is the keyword
 /// itself: inheritance passes it down unchanged, and its used value is the element's
 /// own computed color (CSS Color 4 §4.2). The cascade decision cannot know that color
 /// — it may be inherited or element-attached rather than a rule-table winner — so the
@@ -19053,10 +19082,14 @@ impl WrapCascade<'_> {
 /// An unproven color keeps the paint unresolved instead of painting a guessed black.
 fn resolve_vector_paint_current_color(element: &mut sm::Element, context: &InheritedContext) {
     let is_paint_keyword = |declaration: &sm::StyleDeclaration| {
-        matches!(
+        (matches!(
             declaration.property,
             sm::StyleProperty::FillPaint | sm::StyleProperty::StrokePaint
-        ) && declaration.when.is_none()
+        ) || declaration
+            .property
+            .simple()
+            .is_some_and(|style| matches!(style.value, sm::SimpleValue::Color(_))))
+            && declaration.when.is_none()
             && matches!(&declaration.value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("currentcolor"))
     };
     if !element.style.iter().any(is_paint_keyword) {
@@ -19100,7 +19133,7 @@ fn resolve_inherited_keywords_node(
                 false,
                 font_context.font_minimums,
             );
-            for property in INHERITED_PROPERTIES {
+            for property in inherited_properties() {
                 if user_agent_inherited_uncertainty(&tag_lower, property) {
                     context.remove(&property);
                 }
@@ -19118,7 +19151,7 @@ fn resolve_inherited_keywords_node(
             } else {
                 font_context.parent_font_size
             };
-            for property in INHERITED_PROPERTIES {
+            for property in inherited_properties() {
                 match inherited_specified_value(element, property, viewport, color_scheme) {
                     InheritedSpecified::Absent => {
                         // Inherited properties have the parent's computed value when no
@@ -19354,7 +19387,7 @@ fn resolve_inherited_keywords_node(
                 viewport,
             };
             for declaration in &mut element.style {
-                if INHERITED_PROPERTIES.contains(&declaration.property)
+                if is_inherited_property(declaration.property)
                     || style_condition_state(declaration.when.as_ref(), viewport, color_scheme)
                         == Tri::No
                 {

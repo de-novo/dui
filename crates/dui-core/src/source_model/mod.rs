@@ -11,7 +11,11 @@
 //! placeholders (`opaque` expressions, `unknown` types, `placeholder` nodes, unresolved
 //! styles); the model never invents them.
 
+#[macro_use]
+mod simple;
 mod validate;
+
+pub use simple::{SIMPLE_STYLES, SimpleStyle, SimpleValue};
 
 /// Returns whether a typed style value is representable for a model property.
 /// Expansion uses this before replacing an unresolved cascade declaration.
@@ -2995,6 +2999,77 @@ pub enum StyleProperty {
     /// CSS Basic User Interface 4 outline-offset: the signed distance from the border-box
     /// edge at which the outline ring is drawn.
     OutlineOffset,
+
+    // Simple styles. Their value space, inheritance and layout effect are the rows of
+    // `SIMPLE_STYLES`; keep both in the same order.
+    /// SVG 2 §13.4.2 fill-rule: which enclosed regions of a path are inside it. The same
+    /// concept as a native path fill type (winding or even-odd).
+    FillRule,
+    /// CSS Masking 1 clip-rule: the inside rule of a path used as a clip.
+    ClipFillRule,
+    /// SVG 2 §14.2.4 stop-color: the color of one gradient stop.
+    GradientStopColor,
+    /// SVG 2 §14.2.4 stop-opacity: the alpha multiplier of one gradient stop.
+    GradientStopOpacity,
+    /// SVG 2 §11.10.2 text-anchor: which point of a vector text run sits at its position.
+    TextAnchor,
+    /// SVG 2 §13.8 paint-order: the full back-to-front order of fill, stroke and markers.
+    /// Partial inputs are completed to the full order.
+    PaintOrder,
+    /// SVG 2 §13.9 shape-rendering: the edge quality of vector shapes. `crisp` paints
+    /// without antialiasing, as a native antialias flag turned off does.
+    EdgeRendering,
+    /// SVG 2 §8.12 vector-effect: whether a stroke scales with its shape or keeps the
+    /// width it has on screen.
+    StrokeScaling,
+    /// The color of glyph interiors when it differs from the element's `color` (CSS
+    /// Compatibility 1 -webkit-text-fill-color). Decorations keep the element color.
+    TextFillColor,
+    /// Antialiasing of glyph edges: the platform default, none, grayscale or subpixel.
+    GlyphSmoothing,
+    /// CSS Inline 3 dominant-baseline: the baseline an element's own text is placed on.
+    DominantBaseline,
+    /// CSS Inline 3 alignment-baseline: the baseline of an inline or vector text box that
+    /// meets its parent's baseline.
+    AlignmentBaseline,
+    /// CSS Masking 1 mask-type: whether a mask element supplies its luminance or alpha.
+    MaskChannel,
+    /// SVG 2 §13.7 color-interpolation: the color space of vector gradients and luminance
+    /// masks.
+    VectorColorInterpolation,
+    /// Filter Effects 1 color-interpolation-filters: the color space of one step of a
+    /// referenced filter graph.
+    FilterColorSpace,
+    /// Filter Effects 1 flood-color: the color of a flood or drop-shadow filter step.
+    FilterFloodColor,
+    /// Filter Effects 1 flood-opacity: the alpha multiplier of the flood color.
+    FilterFloodOpacity,
+    /// Filter Effects 1 lighting-color: the light color of a lighting filter step.
+    FilterLightingColor,
+    /// SVG 2 §8.8 x: the left edge of a vector rectangle, image or nested drawing.
+    ShapeX,
+    /// SVG 2 §8.8 y: the top edge of a vector rectangle, image or nested drawing.
+    ShapeY,
+    /// SVG 2 §8.6 cx: the horizontal center of a circle or ellipse.
+    ShapeCenterX,
+    /// SVG 2 §8.6 cy: the vertical center of a circle or ellipse.
+    ShapeCenterY,
+    /// SVG 2 §8.7 r: the radius of a circle.
+    ShapeRadius,
+    /// SVG 2 §8.7 rx: the horizontal radius of an ellipse or a rounded rectangle corner.
+    ShapeRadiusX,
+    /// SVG 2 §8.7 ry: the vertical radius of an ellipse or a rounded rectangle corner.
+    ShapeRadiusY,
+    /// CSS Transforms 1 transform-box: the box a transform's origin and percentages are
+    /// measured against.
+    TransformReferenceBox,
+    /// The fraction of a vector outline's length where drawing begins. Native progress
+    /// rings and path animations use it (Android trimPathStart, Core Animation strokeStart).
+    PathTrimStart,
+    /// The fraction of a vector outline's length where drawing ends.
+    PathTrimEnd,
+    /// A shift, in path lengths, applied to both trim fractions.
+    PathTrimOffset,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3980,6 +4055,11 @@ impl ReaderCapabilities {
             ReaderFeature::DocumentAncestry,
         ] {
             capabilities.features.insert(feature);
+        }
+        for style in SIMPLE_STYLES {
+            capabilities
+                .features
+                .insert(ReaderFeature::StyleProperty(style.property));
         }
         capabilities
     }

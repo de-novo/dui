@@ -230,6 +230,11 @@ fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
                     mapped
                 })
                 .collect();
+            // Engines clip a mask to glyphs under the old name only; `mask-clip` has no
+            // such keyword.
+            if boxes.contains(&"text") {
+                return Unsupported(NO_STANDARD);
+            }
             if changed {
                 Standard(Cow::Owned(boxes.join(", ")))
             } else {
@@ -295,6 +300,7 @@ fn legacy_value<'a>(name: &str, value: &'a str) -> LegacyValue<'a> {
             ("vertical-right", "mixed"),
             ("upright", "upright"),
             ("sideways", "sideways"),
+            ("sideways-right", "sideways"),
         ]),
         "-webkit-line-break" if lower == "after-white-space" => Unsupported(NO_STANDARD),
         _ => same,
@@ -326,6 +332,19 @@ mod tests {
             (name, LegacyValue::Standard(value)) => (name.into(), value.into_owned()),
             other => panic!("{name}: {value} gave {other:?}"),
         }
+    }
+
+    #[test]
+    fn engine_only_old_values_keep_their_measured_meaning() {
+        assert_eq!(
+            standard("-webkit-text-orientation", "sideways-right"),
+            ("text-orientation".into(), "sideways".into())
+        );
+        // Chromium paints this clip, but `mask-clip` has no such keyword.
+        assert!(matches!(
+            standard_declaration("-webkit-mask-clip", "text"),
+            ("mask-clip", LegacyValue::Unsupported(_))
+        ));
     }
 
     #[test]

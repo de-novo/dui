@@ -762,7 +762,7 @@ impl StyleIndex {
     /// Anything unproven is reported, never guessed.
     fn replaced(&mut self, element: &sm::Element, color: u32) -> Option<Replaced> {
         match element.tag.as_str() {
-            "svg" => match serialize_svg(element, color) {
+            "svg" => match serialize_svg(element, color, self.viewport_width) {
                 Ok(markup) => Some(Replaced::Svg(markup)),
                 Err(reason) => {
                     self.gap(format!("inline SVG not painted: {reason}"));
@@ -1311,48 +1311,18 @@ fn parse_box_shadow(text: &str) -> (Vec<Shadow>, Vec<String>) {
     (shadows, gaps)
 }
 
-/// SVG element names the serializer passes to the rasterizer unchanged.
-const SVG_TAGS: &[&str] = &[
-    "svg",
-    "circle",
-    "ellipse",
-    "line",
-    "path",
-    "polygon",
-    "polyline",
-    "rect",
-    "g",
-    "defs",
-    "clipPath",
-    "mask",
-    "linearGradient",
-    "radialGradient",
-    "stop",
-    "use",
-    "pattern",
-];
+/// SVG elements the serializer passes to the rasterizer unchanged. Text and images need
+/// fonts and archived bytes this rasterizer does not have.
+fn is_serialized_svg_tag(tag: &str) -> bool {
+    dui_layout::is_svg_content_tag(tag) && !matches!(tag, "text" | "tspan" | "textPath" | "image")
+}
 
 fn svg_attr_name(name: &str) -> Option<String> {
     Some(match name {
         "className" | "class" | "style" | "key" | "ref" => return None,
-        "viewBox" | "preserveAspectRatio" | "gradientUnits" | "gradientTransform" => {
-            name.to_owned()
-        }
         "xlinkHref" => "xlink:href".to_owned(),
         _ if name.starts_with("on") => return None,
-        // React camelCase presentation attributes map to their SVG hyphenated names.
-        _ => {
-            let mut out = String::with_capacity(name.len() + 4);
-            for character in name.chars() {
-                if character.is_ascii_uppercase() {
-                    out.push('-');
-                    out.push(character.to_ascii_lowercase());
-                } else {
-                    out.push(character);
-                }
-            }
-            out
-        }
+        _ => dui_layout::svg_attribute_name(name),
     })
 }
 
@@ -1373,13 +1343,18 @@ fn css_hex(rgba: u32) -> String {
 
 /// Serialize an inline `<svg>` model subtree from literal attributes only. The root's
 /// own `width` / `height` are left to the layout box the raster is painted into.
-fn serialize_svg(root: &sm::Element, color: u32) -> Result<String, String> {
-    fn node(node: &sm::Node, out: &mut String, depth: usize) -> Result<(), String> {
+fn serialize_svg(root: &sm::Element, color: u32, viewport_width: f64) -> Result<String, String> {
+    fn node(
+        node: &sm::Node,
+        out: &mut String,
+        depth: usize,
+        viewport_width: f64,
+    ) -> Result<(), String> {
         if depth > 32 {
             return Err("nesting deeper than the renderer bound".to_owned());
         }
         if let sm::Node::Element(element) = node {
-            return element_markup(element, out, depth);
+            return element_markup(element, out, depth, viewport_width);
         }
         let sm::Node::Text(text) = node else {
             return Err("dynamic SVG content".to_owned());
@@ -1394,9 +1369,14 @@ fn serialize_svg(root: &sm::Element, color: u32) -> Result<String, String> {
             Err("SVG text content is not serialized".to_owned())
         }
     }
-    fn element_markup(element: &sm::Element, out: &mut String, depth: usize) -> Result<(), String> {
+    fn element_markup(
+        element: &sm::Element,
+        out: &mut String,
+        depth: usize,
+        viewport_width: f64,
+    ) -> Result<(), String> {
         let tag = element.tag.as_str();
-        if !SVG_TAGS.contains(&tag) {
+        if !is_serialized_svg_tag(tag) {
             return Err(format!("element <{tag}> is not serialized"));
         }
         out.push('<');
@@ -1405,6 +1385,7 @@ fn serialize_svg(root: &sm::Element, color: u32) -> Result<String, String> {
             out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
             out.push_str(" xmlns:xlink=\"http://www.w3.org/1999/xlink\"");
         }
+        let mut attrs = BTreeMap::new();
         for (name, expr) in &element.props {
             if depth == 0 && matches!(name.as_str(), "width" | "height") {
                 continue;
@@ -1423,6 +1404,34 @@ fn serialize_svg(root: &sm::Element, color: u32) -> Result<String, String> {
                     return Err(format!("attribute {name} is not scalar"));
                 }
             };
+            attrs.insert(attr, text);
+        }
+        // Typed winners replace authored attributes. The box path already paints the
+        // root's opacity.
+        for declaration in &element.style {
+            if !condition_holds(declaration.when.as_ref(), viewport_width) {
+                continue;
+            }
+            let Some(value) = resolved_value(&declaration.value, 0) else {
+                continue;
+            };
+            if depth == 0 && declaration.property == sm::StyleProperty::Opacity {
+                attrs.remove("opacity");
+                continue;
+            }
+            if let Some(dui_layout::SvgStyle::Attribute(name, text)) =
+                dui_layout::svg_style(tag, declaration.property, &value, |length| {
+                    length_px(&sm::StyleValue::Length {
+                        value: length.value,
+                        unit: length.unit,
+                    })
+                    .map(f64::from)
+                })
+            {
+                attrs.insert(name.to_owned(), text);
+            }
+        }
+        for (attr, text) in attrs {
             out.push(' ');
             out.push_str(&attr);
             out.push_str("=\"");
@@ -1435,7 +1444,7 @@ fn serialize_svg(root: &sm::Element, color: u32) -> Result<String, String> {
         }
         out.push('>');
         for child in &element.children {
-            node(child, out, depth + 1)?;
+            node(child, out, depth + 1, viewport_width)?;
         }
         out.push_str("</");
         out.push_str(tag);
@@ -1443,7 +1452,7 @@ fn serialize_svg(root: &sm::Element, color: u32) -> Result<String, String> {
         Ok(())
     }
     let mut out = String::new();
-    element_markup(root, &mut out, 0)?;
+    element_markup(root, &mut out, 0, viewport_width)?;
     if out.contains("currentColor") {
         out = out.replace("currentColor", &css_hex(color));
     }
@@ -3179,6 +3188,55 @@ mod tests {
         // The stroke is actually drawn in the rasterized surface.
         let bytes = raster.image.as_bytes(0).expect("test fixture");
         assert!(bytes.as_chunks::<4>().0.iter().any(|px| px[3] > 0));
+    }
+
+    #[test]
+    fn typed_vector_styles_replace_svg_attributes() {
+        let svg = json!({
+            "kind": "element",
+            "id": "icon",
+            "tag": "svg",
+            "props": {"viewBox": {"kind": "literal", "value": "0 0 24 24"}},
+            "style": [decl("width", px_len(24.0)), decl("height", px_len(24.0))],
+            "children": [{
+                "kind": "element",
+                "id": "icon-circle",
+                "tag": "circle",
+                "props": {
+                    "r": {"kind": "literal", "value": 2},
+                    "strokeLinecap": {"kind": "literal", "value": "butt"}
+                },
+                "style": [
+                    decl("shapeRadius", px_len(8.0)),
+                    decl("strokeLineCap", json!({"kind": "keyword", "value": "round"})),
+                    decl("fillRule", json!({"kind": "keyword", "value": "evenodd"})),
+                    decl("edgeRendering", json!({"kind": "keyword", "value": "crisp"}))
+                ],
+                "location": loc()
+            }],
+            "location": loc()
+        });
+        let (paint, _) = paint_single(svg);
+        let markup = paint
+            .flat_ops()
+            .into_iter()
+            .find_map(|op| match op {
+                PaintOp::Image {
+                    kind: ImageKind::Svg { markup },
+                    ..
+                } => Some(markup.clone()),
+                _ => None,
+            })
+            .expect("svg surface");
+        for attribute in [
+            "r=\"8\"",
+            "stroke-linecap=\"round\"",
+            "fill-rule=\"evenodd\"",
+            "shape-rendering=\"crispEdges\"",
+        ] {
+            assert!(markup.contains(attribute), "{markup}");
+        }
+        assert!(!markup.contains("butt"), "{markup}");
     }
 
     #[test]

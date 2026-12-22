@@ -6,6 +6,7 @@
 mod engine;
 mod measure;
 mod style;
+mod svg_style;
 
 pub use engine::{
     BlockEllipsisAnchor, BoxNode, BoxTree, CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, EdgeSizes,
@@ -19,3 +20,6 @@ pub use measure::{
     measure_with_advances_and_normal_metrics, word_spacing_advance,
 };
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
+pub use svg_style::{
+    SvgStyle, is_svg_content_tag, only_affects_vectors, svg_attribute_name, svg_style,
+};

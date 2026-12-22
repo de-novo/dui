@@ -1473,6 +1473,9 @@ fn object_position_value(raw: &str) -> V {
 }
 
 pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
+    if let Some((property, value)) = crate::simple::declaration(name, raw) {
+        return Some((vec![property], value));
+    }
     if let Some(mapped) = crate::value::flex_keyword(name, Some(raw), raw) {
         return Some(mapped);
     }

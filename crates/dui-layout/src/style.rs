@@ -137,6 +137,9 @@ pub(crate) fn record_element_display(style: &mut ComputedStyle, default_display:
 }
 
 pub fn inherited(property: sm::StyleProperty) -> bool {
+    if let Some(style) = property.simple() {
+        return style.inherited;
+    }
     matches!(
         property,
         sm::StyleProperty::BorderCollapse
@@ -893,6 +896,9 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OutlineStyle => "outlineStyle",
             sm::StyleProperty::OutlineWidth => "outlineWidth",
             sm::StyleProperty::OutlineOffset => "outlineOffset",
+            dui_core::simple_style_properties!() => {
+                self.property.simple().map_or("unknown", |style| style.name)
+            }
         }
     }
 }
@@ -1086,6 +1092,9 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::ScrollbarWidth
         | sm::StyleProperty::ScrollbarGutter
         | sm::StyleProperty::Zoom => true,
+        dui_core::simple_style_properties!() => {
+            property.simple().is_none_or(|style| style.affects_geometry)
+        }
     }
 }
 

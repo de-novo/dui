@@ -2764,6 +2764,9 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     {
         return value;
     }
+    if let Some((_, value)) = crate::simple::declaration(css_property, raw) {
+        return value;
+    }
     if matches!(
         css_property,
         "grid-template-areas"
@@ -5527,6 +5530,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::LineSpacing
         | P::MaxLines
         | P::BlockEllipsis => return None,
+        dui_core::simple_style_properties!() => return crate::simple::css_property(property),
     })
 }
 
