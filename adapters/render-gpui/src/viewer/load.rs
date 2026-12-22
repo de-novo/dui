@@ -151,6 +151,11 @@ impl Archive {
                     archive.deferred.insert(size);
                     continue;
                 }
+                if requested.is_some()
+                    && let Some(states) = entry.get("stateModels")
+                {
+                    archive.register_states(states)?;
+                }
                 let variant = if path == requested.unwrap_or(primary) {
                     None
                 } else {
@@ -236,7 +241,7 @@ impl Archive {
     }
 }
 
-fn member(path: &str) -> Result<(), String> {
+pub(super) fn member(path: &str) -> Result<(), String> {
     validate_relative_path(path)?;
     if !path.ends_with(".json") {
         return Err("Expected JSON archive member".into());

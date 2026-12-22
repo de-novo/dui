@@ -239,6 +239,7 @@ async fn load_project_entry(
     manifest_url: &web_sys::Url,
     entry: &dui_render_gpui::viewer::ProjectEntry,
     viewport: (u32, u32),
+    state: Option<dui_render_gpui::viewer::StateRequest>,
 ) -> Result<Archive, String> {
     if entry.archive == "builtin:demo" {
         return Archive::read(&demo());
@@ -251,6 +252,14 @@ async fn load_project_entry(
             "{}/graph.json",
             archive_url.pathname().trim_end_matches('/')
         ));
+    }
+    if let Some(request) = state {
+        let url = resolve_member_url(&archive_url, &request.path)?;
+        let mut archive = request.read(&download(&url.href()).await?)?;
+        archive
+            .load_images(async |name, limit| archive_image(&archive_url, name, limit).await)
+            .await;
+        return Ok(archive);
     }
     let inputs_url = entry
         .source_inputs
@@ -374,6 +383,7 @@ async fn load_launch(options: &LaunchOptions) -> LaunchInput {
                     } else {
                         (1440, 920)
                     },
+                    None,
                 )
                 .await;
                 bundles.push(ProjectBundle {
@@ -482,11 +492,12 @@ pub async fn start() {
                                 Viewer::new_workspace(bundles, active, write_state, window, cx);
                             if let Some(base_url) = manifest_url {
                                 viewer.set_project_loader(
-                                    move |index, generation, viewport, entry, window, cx| {
+                                    move |index, generation, viewport, state, entry, window, cx| {
                                         let base = base_url.clone();
                                         cx.spawn_in(window, async move |this, cx| {
                                             let archive =
-                                                load_project_entry(&base, &entry, viewport).await;
+                                                load_project_entry(&base, &entry, viewport, state)
+                                                    .await;
                                             let _ = this.update_in(cx, |viewer, window, cx| {
                                                 viewer.finish_project_load(
                                                     index, generation, archive, window, cx,
