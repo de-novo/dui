@@ -5,6 +5,7 @@ use super::{
     BoxNode, Builder, InlineMeasureOptions, LayoutError, LeafContext, Origins, Record,
     measure_inline_tokens_with_indent, translate_tree,
 };
+use dui_core::source_model as sm;
 use std::collections::BTreeMap;
 use taffy::prelude::*;
 
@@ -116,7 +117,41 @@ pub(super) fn center_button_content(
     }
 }
 
-/// Moves the root of a component to its place in a left-to-right page of `width`. The solver
+/// The source text dui-expand gives the direction a mounted component inherits from its
+/// document.
+const MOUNTED_DOCUMENT_DIRECTION: &str =
+    "direction inherited from the document the component is mounted in";
+
+/// Whether the page around a component root is right to left. A direction the expansion
+/// wrote from the document the component is mounted in is the page's direction too;
+/// otherwise the page takes the `html` element's direction (CSS 2.1 §10.1).
+pub(super) fn page_rtl(
+    component_root: &sm::Node,
+    tree: &TaffyTree<LeafContext>,
+    root: NodeId,
+    document_direction: Option<&str>,
+) -> bool {
+    let sm::Node::Element(element) = component_root else {
+        return document_direction == Some("rtl");
+    };
+    let inherited_from_document = element
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == sm::StyleProperty::WritingDirection)
+        .is_some_and(|declaration| {
+            declaration.from.syntax == sm::StyleSyntax::UserAgent
+                && declaration.from.text == MOUNTED_DOCUMENT_DIRECTION
+        });
+    if inherited_from_document {
+        tree.style(root)
+            .is_ok_and(|style| style.direction == taffy::Direction::Rtl)
+    } else {
+        document_direction == Some("rtl")
+    }
+}
+
+/// Moves the root of a component to its place in a page of `width`. The solver
 /// starts a right-to-left root at the right edge, but the direction of the page places it
 /// (CSS 2.1 §10.3.3), and a right float ends at that edge (§9.5.1).
 pub(super) fn place_root(
@@ -145,6 +180,8 @@ pub(super) fn place_root(
         None if style.direction == taffy::Direction::Rtl && !page_rtl => {
             f64::from(layout.margin.left)
         }
+        // A left-to-right root in a right-to-left page ends at its right edge.
+        None if style.direction == taffy::Direction::Ltr && page_rtl => right,
         None => return,
     };
     let shift = x - out.x;

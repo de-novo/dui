@@ -177,6 +177,12 @@ pub struct FontState {
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
     pub containers_below: QueryContainers,
+    /// The nearest block container around this element is right-to-left: the direction
+    /// `float` and `clear` take their inline-start and inline-end from (CSS Logical 1 §3.1).
+    pub block_rtl: bool,
+    /// The same for this element's children: its own direction when it is a block
+    /// container, otherwise `block_rtl`.
+    pub block_rtl_below: bool,
     /// Computed border widths of this element in CSS pixels, in the order of
     /// [`BORDER_SIDES`]. A side without a line style uses no width but still has one that a
     /// child can inherit (CSS Backgrounds 3 §3.3).
@@ -260,6 +266,8 @@ impl FontState {
             declared: false,
             containers,
             containers_below: containers,
+            block_rtl: parent.font_state.block_rtl_below,
+            block_rtl_below: parent.font_state.block_rtl_below,
             border_widths: [None; 4],
         }
     }
@@ -704,6 +712,7 @@ pub fn value_length_px(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -833,6 +842,7 @@ fn resolve_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -947,9 +957,14 @@ pub fn compute_style(
     {
         unresolved.push(FIT_MINIMUM.to_owned());
     }
-    let font_state = font_state.with_own_container(
+    let mut font_state = font_state.with_own_container(
         &values,
         unresolved_values.contains_key(&sm::StyleProperty::ContainerType),
+    );
+    // A block container until the element's display says otherwise.
+    font_state.block_rtl_below = matches!(
+        values.get(&sm::StyleProperty::WritingDirection),
+        Some(sm::StyleValue::Keyword { value }) if value == "rtl"
     );
     ComputedStyle {
         values,
@@ -1100,6 +1115,11 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::MaskLayers => "maskLayers",
             sm::StyleProperty::Filter => "filter",
             sm::StyleProperty::OffsetPath => "offsetPath",
+            sm::StyleProperty::WrapShape => "wrapShape",
+            sm::StyleProperty::ImageCrop => "imageCrop",
+            sm::StyleProperty::ImageSlice => "imageSlice",
+            sm::StyleProperty::ForegroundLayers => "foregroundLayers",
+            sm::StyleProperty::BoxShape => "boxShape",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1207,6 +1227,11 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::OutlineOffset
         // CSS Backgrounds 3 §6.5: a border image outset extends only the ink overflow.
         | sm::StyleProperty::BorderImage
+        // The cut image fills the content box it already has.
+        | sm::StyleProperty::ImageSlice
+        | sm::StyleProperty::ForegroundLayers
+        // CSS Borders 4: the shape changes what is painted, not the box.
+        | sm::StyleProperty::BoxShape
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint
@@ -1326,6 +1351,10 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Filter
         // CSS Motion Path 1 §2.1: an offset path is a transform.
         | sm::StyleProperty::OffsetPath
+        // CSS Shapes 1 §3: a float shape moves the lines next to the float.
+        | sm::StyleProperty::WrapShape
+        // CSS Images 5 §object-view-box: the view box is the image's natural size.
+        | sm::StyleProperty::ImageCrop
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize

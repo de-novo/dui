@@ -1552,9 +1552,9 @@ async function nativeColumnsTest(cdp: ChromeCdp, scratch: string): Promise<void>
     children: [{ id: "block", tag: "div", style: [decl("height", length(30))] }],
   };
   const reads = { "native-columns": ["column-count", "column-fill"] };
-  const native = await computedStyles(cdp, scratch, scene, reads, { nativeColumns: true });
+  const native = await computedStyles(cdp, scratch, scene, reads);
   assert.deepEqual(native["native-columns"], ["3", "auto"]);
-  const placed = await computedStyles(cdp, scratch, scene, reads);
+  const placed = await computedStyles(cdp, scratch, scene, reads, { nativeColumns: false });
   assert.deepEqual(placed["native-columns"], ["auto", "balance"]);
 }
 
@@ -2338,6 +2338,7 @@ async function main(): Promise<void> {
     const multicolPage = await openModel(cdp, scratch, "multicol", multicolModel, {
       component: "root",
       unresolvedLabels: true,
+      nativeColumns: false,
     });
     const multicolGeometry = (await cdp.evaluate(
       multicolPage.page,

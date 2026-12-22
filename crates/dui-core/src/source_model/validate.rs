@@ -1544,33 +1544,12 @@ impl<'a> Check<'a> {
                     ("width", width, true, true),
                     ("outset", outset, false, false),
                 ] {
-                    for (side, amount) in
-                        ["top", "right", "bottom", "left"].iter().zip(edges.iter())
-                    {
-                        let at = format!("{pointer}/{name}/{side}");
-                        match amount {
-                            super::NineSliceAmount::Number(value) => {
-                                if !value.is_finite() || *value < 0.0 {
-                                    self.error(at, "must be a finite nonnegative number");
-                                }
-                            }
-                            super::NineSliceAmount::Length(length) => {
-                                self.clip_length(&at, length, true);
-                                let is_percent = length.unit == super::LengthUnit::Percent;
-                                if name == "slice" && !is_percent {
-                                    self.error(at, "a slice length must be a percentage");
-                                } else if is_percent && !percent {
-                                    self.error(at, "must not be a percentage");
-                                }
-                            }
-                            super::NineSliceAmount::Keyword(super::NineSliceKeyword::Auto) => {
-                                if !auto {
-                                    self.error(at, "only a width may be auto");
-                                }
-                            }
-                        }
-                    }
+                    let at = format!("{pointer}/{name}");
+                    self.nine_slice_edges(&at, edges, percent, auto, name == "slice");
                 }
+            }
+            StyleValue::ImageSlice { slice, .. } => {
+                self.nine_slice_edges(&format!("{pointer}/slice"), slice, true, false, true);
             }
             StyleValue::Position { x, y } => {
                 self.fill_position(
@@ -1648,7 +1627,7 @@ impl<'a> Check<'a> {
                     );
                 }
             }
-            super::ListMarkerContent::Image { image } => {
+            super::ListMarkerContent::Image { image, .. } => {
                 if !matches!(image.as_ref(), StyleValue::Image { .. }) {
                     self.error(
                         format!("{pointer}/content/image"),
@@ -2023,6 +2002,42 @@ impl<'a> Check<'a> {
         for (name, value) in values {
             if !value.is_finite() {
                 self.error(format!("{pointer}/{name}"), "must be a finite number");
+            }
+        }
+    }
+
+    /// The four amounts of a nine-slice cut, width or outset (CSS Backgrounds 3 §5.2-§5.4):
+    /// no amount is negative, a slice length is a percentage, and only a width may be `auto`.
+    fn nine_slice_edges(
+        &mut self,
+        pointer: &str,
+        edges: &super::NineSliceEdges,
+        percent: bool,
+        auto: bool,
+        slice: bool,
+    ) {
+        for (side, amount) in ["top", "right", "bottom", "left"].iter().zip(edges.iter()) {
+            let at = format!("{pointer}/{side}");
+            match amount {
+                super::NineSliceAmount::Number(value) => {
+                    if !value.is_finite() || *value < 0.0 {
+                        self.error(at, "must be a finite nonnegative number");
+                    }
+                }
+                super::NineSliceAmount::Length(length) => {
+                    self.clip_length(&at, length, true);
+                    let is_percent = length.unit == super::LengthUnit::Percent;
+                    if slice && !is_percent {
+                        self.error(at, "a slice length must be a percentage");
+                    } else if is_percent && !percent {
+                        self.error(at, "must not be a percentage");
+                    }
+                }
+                super::NineSliceAmount::Keyword(super::NineSliceKeyword::Auto) => {
+                    if !auto {
+                        self.error(at, "only a width may be auto");
+                    }
+                }
             }
         }
     }
@@ -3194,12 +3209,26 @@ impl<'a> Check<'a> {
                     }
                 }
                 if let Some(boxes) = &element.generated_boxes {
-                    if boxes.before.is_none() && boxes.after.is_none() {
+                    if boxes.before.is_none()
+                        && boxes.after.is_none()
+                        && boxes.first_letter.is_none()
+                        && boxes.first_line.is_none()
+                    {
                         self.error(format!("{pointer}/generatedBoxes"), "missing generated box");
                     }
                     for (side, tag, node) in [
                         ("before", super::GENERATED_BEFORE_TAG, &boxes.before),
                         ("after", super::GENERATED_AFTER_TAG, &boxes.after),
+                        (
+                            "firstLetter",
+                            super::GENERATED_FIRST_LETTER_TAG,
+                            &boxes.first_letter,
+                        ),
+                        (
+                            "firstLine",
+                            super::GENERATED_FIRST_LINE_TAG,
+                            &boxes.first_line,
+                        ),
                     ] {
                         let Some(node) = node else { continue };
                         let path = format!("{pointer}/generatedBoxes/{side}");
@@ -4066,6 +4095,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::ImageSlice { .. }
             | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
@@ -4217,6 +4247,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::ImageSlice { .. }
             | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
@@ -4340,6 +4371,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::ImageSlice { .. }
             | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
@@ -4664,6 +4696,11 @@ impl FeatureScan {
                     | P::MaskBorder
                     | P::Reflection
                     | P::OffsetPath
+                    | P::WrapShape
+                    | P::ImageCrop
+                    | P::ImageSlice
+                    | P::ForegroundLayers
+                    | P::BoxShape
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -4970,6 +5007,8 @@ impl FeatureScan {
                     }
                 }
             }
+            // A slice is a number or a percentage, which needs no reader feature.
+            StyleValue::ImageSlice { .. } => {}
             StyleValue::Position { x, y } => {
                 for (axis, value) in [("x", x), ("y", y)] {
                     if let Some(offset) = &value.offset {
@@ -5195,7 +5234,12 @@ impl FeatureScan {
                 if let Some(boxes) = &element.generated_boxes {
                     let path = format!("{pointer}/generatedBoxes");
                     self.mark(ReaderFeature::GeneratedBoxes, &path);
-                    for (side, node) in [("before", &boxes.before), ("after", &boxes.after)] {
+                    for (side, node) in [
+                        ("before", &boxes.before),
+                        ("after", &boxes.after),
+                        ("firstLetter", &boxes.first_letter),
+                        ("firstLine", &boxes.first_line),
+                    ] {
                         if let Some(node) = node {
                             self.node(&format!("{path}/{side}"), node);
                         }
@@ -5206,7 +5250,7 @@ impl FeatureScan {
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
-                    if let super::ListMarkerContent::Image { image } = &marker.content {
+                    if let super::ListMarkerContent::Image { image, .. } = &marker.content {
                         self.style_value(&format!("{pointer}/marker/content/image"), image);
                     }
                     if let super::ListMarkerFont::Resolved(font) = &marker.font {
@@ -5534,6 +5578,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -5553,6 +5598,40 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                         && layer.clip != Some(super::FillBox::NoClip)
                         && layer.origin != Some(super::FillBox::NoClip)
                 }),
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        // CSS Borders 4 §border-shape: one or two basic shapes, each with an optional box.
+        P::BoxShape => {
+            return match value {
+                StyleValue::ClipShape { clips } => {
+                    (1..=2).contains(&clips.len())
+                        && clips.iter().all(|clip| match clip.shape {
+                            super::ClipShape::Inset(_)
+                            | super::ClipShape::Xywh(_)
+                            | super::ClipShape::Rect(_)
+                            | super::ClipShape::Circle(_)
+                            | super::ClipShape::Ellipse(_)
+                            | super::ClipShape::Polygon(_)
+                            | super::ClipShape::Path(_) => true,
+                            super::ClipShape::Box(_) | super::ClipShape::Ray(_) => false,
+                        })
+                }
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::ForegroundLayers => {
+            return match value {
+                StyleValue::FillLayers { layers } => layers.iter().all(|layer| {
+                    layer.mode.is_none()
+                        && layer.composite.is_none()
+                        && layer.clip != Some(super::FillBox::NoClip)
+                        && layer.origin != Some(super::FillBox::NoClip)
+                }),
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
                 StyleValue::Unresolved { .. } => true,
                 _ => false,
             };
@@ -5596,6 +5675,66 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 _ => false,
             };
+        }
+        // CSS Shapes 1 §6.1: a float area is an area, so a ray, which is a path, is no
+        // float shape; nor are the SVG boxes, which a float does not have.
+        P::WrapShape => {
+            return match value {
+                StyleValue::ClipShape { clips } => {
+                    clips.len() == 1
+                        && clips.iter().all(|clip| {
+                            !matches!(clip.shape, super::ClipShape::Ray(_))
+                                && wrap_shape_box(clip.reference_box)
+                                && match &clip.shape {
+                                    super::ClipShape::Box(shaped) => {
+                                        wrap_shape_box(Some(shaped.shaped_box))
+                                    }
+                                    super::ClipShape::Inset(_)
+                                    | super::ClipShape::Xywh(_)
+                                    | super::ClipShape::Rect(_)
+                                    | super::ClipShape::Circle(_)
+                                    | super::ClipShape::Ellipse(_)
+                                    | super::ClipShape::Polygon(_)
+                                    | super::ClipShape::Path(_)
+                                    | super::ClipShape::Ray(_) => true,
+                                }
+                        })
+                }
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        // CSS Images 5 §object-view-box: a <basic-shape-rect> with no box.
+        P::ImageCrop => {
+            return match value {
+                StyleValue::ClipShape { clips } => {
+                    clips.len() == 1
+                        && clips.iter().all(|clip| {
+                            clip.reference_box.is_none()
+                                && match clip.shape {
+                                    super::ClipShape::Inset(_)
+                                    | super::ClipShape::Xywh(_)
+                                    | super::ClipShape::Rect(_) => true,
+                                    super::ClipShape::Box(_)
+                                    | super::ClipShape::Circle(_)
+                                    | super::ClipShape::Ellipse(_)
+                                    | super::ClipShape::Polygon(_)
+                                    | super::ClipShape::Path(_)
+                                    | super::ClipShape::Ray(_) => false,
+                                }
+                        })
+                }
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
+        P::ImageSlice => {
+            return matches!(
+                value,
+                StyleValue::ImageSlice { .. } | StyleValue::Unresolved { .. }
+            ) || matches!(value, StyleValue::Keyword { value } if value == "none" || value == "inherit");
         }
         P::ScrollbarColor => {
             return match value {
@@ -5731,6 +5870,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -5771,6 +5911,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -5802,6 +5943,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
@@ -6228,6 +6370,11 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::MaskLayers
         | P::Filter
         | P::OffsetPath
+        | P::WrapShape
+        | P::ImageCrop
+        | P::ImageSlice
+        | P::ForegroundLayers
+        | P::BoxShape
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures
@@ -6324,6 +6471,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FontVariationAxes { .. }
         | StyleValue::DashPattern { .. }
         | StyleValue::NineSlice { .. }
+        | StyleValue::ImageSlice { .. }
         | StyleValue::Reflection { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
@@ -6421,6 +6569,15 @@ fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
             .chain(rest.iter().map(String::as_str))
             .collect(),
         super::BindingPattern::Default { pattern, .. } => binding_names(pattern),
+    }
+}
+
+/// `<shape-box>` of CSS Shapes 1 §6.1: the four CSS boxes. Absent is the margin box.
+fn wrap_shape_box(reference: Option<super::ClipShapeReferenceBox>) -> bool {
+    use super::ClipShapeReferenceBox as B;
+    match reference {
+        None | Some(B::MarginBox | B::BorderBox | B::PaddingBox | B::ContentBox) => true,
+        Some(B::FillBox | B::StrokeBox | B::ViewBox) => false,
     }
 }
 

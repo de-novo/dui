@@ -254,6 +254,7 @@ impl Builder<'_> {
         }
         self.table_roles.insert(u64::from(node), role);
         self.records.push(Record {
+            image_view_box: None,
             model_id: format!("{name}/{}", u64::from(node)),
             kind: name.to_owned(),
             tag: None,
@@ -287,6 +288,8 @@ impl Builder<'_> {
             placement_anchor: None,
             display: None,
             break_inside: None,
+            fragmentation: super::multicol::FragmentStyle::default(),
+            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,

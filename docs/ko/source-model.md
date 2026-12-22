@@ -1,5 +1,26 @@
 # dui 소스 모델
 > 2026-12-23: 영어판의 `edgeConstraint` 값 문법(선형 규칙, 우선순위, 체인)이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 보이지 않는 문자 표시 속성 `invisibleCharacterMarks`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 문단의 명시적 탭 위치 속성 `tabStops`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 목록 표지 모양 속성 `listMarkerGap`, `listMarkerSize`가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `hangingPunctuation`, `lineGridSnap`, `avoidLineBreakInside` 스타일 속성이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 세로 쓰기 모드에서 `paddingStart`·`paddingEnd`(여백 쌍 포함)가 왼쪽·오른쪽 변을 뜻한다는 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 인라인 선언을 스타일시트 계단식 전에 실제 변으로 옮기는 순서, 같은 변의 `!important` 인라인 선언, 스타일 객체 숫자의 `px` 변환, 잘리지 않는 `dir` 값 비교, `input` 종류별 `dir=auto`, 문서에 마운트된 컴포넌트가 물려받는 방향, HTML 사용자 에이전트 규칙의 `bidiMode`, 정적 위치 규칙 변경이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `-webkit-border-*-spacing`, `-webkit-transform-origin-x|y|z`의 계단식 처리와 `contain-intrinsic-inline-size`·`contain-intrinsic-block-size` 대응 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판에 `writingMode` 속성이 추가되었고, 요소마다 `direction`과 `writing-mode`(HTML `dir`, `dir=auto`, `<bdi>` 포함)를 먼저 계산한 뒤 논리 속성을 그 방향에 따라 물리 변에 대응시킨다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 `boxShape`(border-shape) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `foregroundLayers` 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageSlice` 속성과 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageResolution` 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 `imageCrop`(`object-view-box`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에 실행된 페이지의 CSS 이미지(목록 마커 이미지, `content: url()` 상자의 `img`)를 `servedRoot`에서 읽어 자산으로 만드는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 문장부호만 있는 첫 글자 규칙(같은 줄에 인라인 텍스트가 이어질 때만)과, 값을 알 수 없는 내용에서 멈춘 첫 글자 탐색이 `unresolvedStyle`로 남는 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판의 다단 레이아웃 설명에 단을 기준으로 한 백분율·자동 여백, `overflow: hidden` 상자의 분할 금지, 고아·과부 줄 위반이 없어질 때까지 키우는 균형 높이, 강제 나눔 뒤 위쪽 여백과 마지막 아래쪽 여백 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `content: url()` 이미지가 생성 상자의 `img` 자식이 되는 규칙과 마커 이미지의 `fromContent` 필드가 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `generatedBoxes.firstLetter`·`generatedBoxes.firstLine`(`::first-letter`, `::first-line`)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판에 `wrapShape`(CSS `shape-outside`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 다단 레이아웃 설명이 새로 쓰였다. 줄과 블록의 단 나눔, `breakBefore`/`breakAfter: column`, 고아·과부 줄, Chrome식 균형 맞추기, `columnHeight`·`columnWrap`의 단 행, `column-span: all`, `boxDecorationBreak: clone`, 미해결로 남는 경우를 설명한다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 GPUI 인라인 SVG의 `fillBox`·`strokeBox` 기준 변환, `strokeScaling: fixed`, 선형 광 그라디언트, 페이지에서 오는 텍스트 방향, HTML 텍스트의 `paintOrder` 그리기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 요소의 `drawing`(캔버스 등 명령으로 그리는 그림을 순서 있는 그리기 명령 목록으로 표현하는 개념)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 끝난 애니메이션 아래의 일반 인라인 선언 처리, 대문자 `@KEYFRAMES` 기록, 키프레임 선언 검증, 스타일 선언의 `inherited` 출처(provenance), `use`가 쓰는 중첩 `svg`·`symbol`의 변환과 크기 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -14,7 +35,6 @@
 > 2026-12-23: 영어판에 스타일 속성 `shadowBlurStyle`, `grainTexture`, `materialUnion`, `surfaceLighting`, `shaderEffect`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 문서 루트 `html`의 필터 예외, `backdrop-filter`와 읽지 못한 필터의 포함 블록 규칙, 변환·필터 조상 안 fixed 상자의 미해결 기록, `-webkit-box-reflect` 무효 값 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 마스크 테두리 `maskBorder`(`-webkit-mask-box-image`)와 반사 `reflection`(`-webkit-box-reflect`) 속성 및 `reflection` 값이 추가되었다. 이 번역은 아직 동기화되지 않았다.
-> 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `webkitPrefixed` 키프레임 필드, 끝난 애니메이션 값의 새 규칙(접두사 없는 `@keyframes` 우선, 중간 블록 축약, important 규칙 우선, 논리 속성 짝은 미확정, 채워진 `transform: none`은 항등 변환, `currentcolor`와 인라인 값 처리)과 GPUI 인라인 SVG 변환 규칙(작성 순서의 행렬, 바깥 `svg`는 CSS 상자, 중첩 `svg`는 그룹, `display`·`overflow`, 다른 그림을 가리키는 참조 보고)이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 속성과, GPUI 인라인 SVG의 CSS 변환 원점 합성, 마커, 중첩 `svg` 기하, 점선으로 그리는 윤곽 자르기, 표현할 수 없는 요소를 빼고 보고하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `builtCssCascade.keyframes[].frames`(키프레임 블록의 오프셋과 선언) 필드와, 끝난 뒤 forwards로 채우는 애니메이션의 마지막 키프레임 값을 settled 확장이 쓰는 조건(방향, 반복 횟수, easing 끝점, important 우선, 적용 속성 목록)이 추가되었다. 이 번역은 아직 동기화되지 않았다.

@@ -2,17 +2,26 @@ mod anchor;
 mod atomic_baseline;
 mod balance;
 mod bidi;
+mod clone_edges;
 mod constraint_layout;
 mod containment;
 mod fitting_alternative;
 mod fixed;
+mod float_shape;
 mod font_size;
+mod generated_content;
+mod image_crop;
+mod image_resolution;
 mod inline_align;
 mod intrinsic_limits;
+mod list_marker_shape;
 mod margin_trim;
 mod marker_image;
 mod max_items_per_line;
+mod multicol;
+mod natural_ratio;
 mod optical_insets;
+mod orthogonal;
 mod placed_children;
 mod placement;
 mod pretty;
@@ -22,10 +31,13 @@ mod scrollbar_placement;
 mod slot_placement;
 mod split_inline;
 mod static_position;
+mod tab_stops;
 mod table;
 mod text_rules;
 mod truncation;
 mod units;
+mod vertical_reach;
+pub use orthogonal::GlyphTurn;
 pub use text_rules::mask_text;
 pub use units::{LengthUnits, LengthUnitsById};
 
@@ -101,6 +113,15 @@ pub struct TextLineFragment {
     pub right_to_left: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub marker_symbol: Option<ListMarkerSymbol>,
+    /// The quarter turn of text in a vertical line ([`GlyphTurn`]). The rectangle is the
+    /// turned one, and `baseline` is then the x of the baseline relative to the box, the
+    /// distance across the line from its edge the glyph tops face.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turn: Option<GlyphTurn>,
+    /// The horizontal scale the glyphs are drawn at about the left edge, for text squeezed
+    /// into a cell narrower than it (`combinedUprightText`). The rectangle is the squeezed one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub squeeze: Option<f64>,
     pub x: f64,
     pub y: f64,
     pub width: f64,
@@ -179,6 +200,10 @@ pub struct BoxNode {
     /// the whole box: a table without its captions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decoration_area: Option<BoxArea>,
+    /// The view box of a replaced image (`imageCrop`) as fractions of its natural size:
+    /// only this part of the image is drawn, scaled to where the box places the image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image_view_box: Option<BoxArea>,
     /// The positioned descendants this box is the containing block of. Paint order clips and
     /// stacks them by the same answer.
     #[serde(default, skip_serializing_if = "PositionedContainer::is_none")]
@@ -207,9 +232,15 @@ pub struct BoxNode {
     /// shows ([`scroll::ScrollIndicators`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_indicators: Option<ScrollIndicators>,
-    /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
+    /// The gaps of a grid container, and of a multi-column container between columns
+    /// that both have content, for gap decorations and column rules ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<crate::GapSegment>,
+    /// The part of a block box in each column it is split over, in flow order and relative
+    /// to the box, whose rectangle is their union (CSS Fragmentation 3 §2). Its background
+    /// and borders are drawn per fragment, sliced or cloned by `boxDecorationBreak`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub block_fragments: Vec<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
     /// The paint transform of a transformed box. Its layout position above stays the
@@ -335,13 +366,16 @@ impl std::error::Error for LayoutError {}
 pub trait LayoutMeasurer: TextMeasurer {}
 impl<T: TextMeasurer> LayoutMeasurer for T {}
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct FloatRect {
     top: f64,
     bottom: f64,
     left: f64,
     right: f64,
     left_float: bool,
+    /// The CSS Shapes 1 float area relative to the margin box (`left`, `top`), when the
+    /// float has a wrap shape; the margin box otherwise.
+    shape: Option<std::sync::Arc<float_shape::FloatShape>>,
 }
 
 #[derive(Clone, Debug)]
@@ -428,6 +462,7 @@ impl TextIndent {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::ImageSlice { .. }
             | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
@@ -469,6 +504,7 @@ impl TextIndent {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::ImageSlice { .. }
             | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
@@ -571,6 +607,8 @@ struct InlineItem {
     id: String,
     tag: Option<String>,
     unresolved: Vec<String>,
+    /// See [`BoxNode::image_view_box`].
+    image_view_box: Option<BoxArea>,
     atomic: bool,
     /// Atomic inline ancestor whose line box contains this item. Nested replaced elements are
     /// laid out inside that ancestor rather than becoming separately breakable parent-line objects.
@@ -580,6 +618,8 @@ struct InlineItem {
     parent: Option<usize>,
     /// Used border and padding of a non-atomic inline box.
     edges: InlineEdges,
+    /// `boxDecorationBreak: clone` on a non-atomic inline box ([`clone_edges`]).
+    clone_edges: bool,
     /// Out-of-flow children whose containing block is this non-atomic inline box.
     positioned: Option<Box<InlinePositioned>>,
     /// The positioned descendants this box holds (see [`crate::containing_block`]).
@@ -694,10 +734,13 @@ struct ReplacedInline {
 
 // CSS Text 3 §4.1.2. Keep the interval separate from the advance:
 // the latter depends on the line origin, even across styled spans.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 struct TabStop {
     interval: f64,
+    /// Half the advance of `0`. A stop closer than this is skipped.
     half_ch: f64,
+    /// Explicit stops before the interval takes over (`tabStops`).
+    explicit: Vec<f64>,
 }
 
 impl TabStop {
@@ -728,10 +771,17 @@ impl TabStop {
         let mut digit = style.clone();
         digit.font.letter_spacing = 0.0;
         let half_ch = measurer.measure("0", &digit, None).width * 0.5;
-        Some(Self { interval, half_ch })
+        Some(Self {
+            interval,
+            half_ch,
+            explicit: tab_stops::positions(computed),
+        })
     }
 
-    fn advance(self, x: f64) -> f64 {
+    fn advance(&self, x: f64) -> f64 {
+        if let Some(advance) = tab_stops::advance_to_next(&self.explicit, x) {
+            return advance;
+        }
         if self.interval == 0.0 {
             return 0.0;
         }
@@ -910,6 +960,8 @@ fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
 #[derive(Clone, Debug)]
 struct Record {
     model_id: String,
+    /// See [`BoxNode::image_view_box`].
+    image_view_box: Option<BoxArea>,
     kind: String,
     tag: Option<String>,
     taffy: NodeId,
@@ -948,6 +1000,8 @@ struct Record {
     placement_anchor: Option<String>,
     display: Option<String>,
     break_inside: Option<String>,
+    fragmentation: multicol::FragmentStyle,
+    wrap_shape: Option<float_shape::WrapInput>,
     column_span: Option<String>,
     column_count: Option<f64>,
     column_width: Option<f64>,
@@ -1172,6 +1226,10 @@ struct Builder<'a> {
     capped_column_items: BTreeSet<u64>,
     intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
+    /// The vertical subtrees laid out in their own logical frame.
+    orthogonal: orthogonal::Orthogonal,
+    /// Boxes outside a vertical writing mode whose size or position it changes.
+    writing_mode_reach: BTreeMap<String, &'static str>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
     /// Absolutely positioned boxes met after inline content, by model id: what their static
@@ -1962,6 +2020,8 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                     sm::NineSliceAmount::Number(_) | sm::NineSliceAmount::Keyword(_) => false,
                 })
         }
+        // A slice is a number or a percentage.
+        sm::StyleValue::ImageSlice { .. } => false,
         sm::StyleValue::Position { x, y } => [x, y].into_iter().any(|axis| {
             axis.offset
                 .as_ref()
@@ -2184,6 +2244,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -2355,6 +2416,7 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => false,
     }
@@ -2392,6 +2454,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => false,
     }
@@ -2499,6 +2562,8 @@ struct PreparedListMarker {
     width: f64,
     margin_start: f64,
     margin_end: f64,
+    /// An outside marker of a right-to-left item hangs off the line's right edge.
+    rtl: bool,
     line_height: f64,
     line_ascent: f64,
     line_descent: f64,
@@ -2709,11 +2774,14 @@ fn prepare_list_marker(
             text,
             counter_style,
         } => (text.clone(), counter_style.clone()),
-        sm::ListMarkerContent::Image { image } => {
+        sm::ListMarkerContent::Image {
+            image,
+            from_content,
+        } => {
             let text_style = list_marker_text_style(resolved_marker_font(&marker.font)?, env)?;
             return marker_image::prepare(
                 element,
-                image,
+                (image, *from_content),
                 (text_style, outside),
                 env,
                 leading_share,
@@ -2804,6 +2872,7 @@ fn prepare_list_marker(
         width,
         margin_start,
         margin_end,
+        rtl: false,
         line_height,
         line_ascent,
         line_descent,
@@ -2896,6 +2965,28 @@ fn compute_element_style(
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
+    let block_rtl = style.font_state.block_rtl;
+    for property in [sm::StyleProperty::Float, sm::StyleProperty::Clear] {
+        let physical = match keyword(&style.values, property) {
+            Some("inline-start") => Some(if block_rtl { "right" } else { "left" }),
+            Some("inline-end") => Some(if block_rtl { "left" } else { "right" }),
+            _ => None,
+        };
+        if let Some(physical) = physical {
+            style.values.insert(
+                property,
+                sm::StyleValue::Keyword {
+                    value: physical.to_owned(),
+                },
+            );
+        }
+    }
+    // An inline box or a box without its own box is no block container.
+    let display = keyword(&style.values, sm::StyleProperty::Display)
+        .unwrap_or_else(|| default_display(&element.tag));
+    if matches!(display, "inline" | "contents" | "none") || display.starts_with("ruby") {
+        style.font_state.block_rtl_below = block_rtl;
+    }
     style
 }
 
@@ -3023,11 +3114,16 @@ fn is_inline_tag(tag: &str) -> bool {
             | "wbr"
             | sm::GENERATED_BEFORE_TAG
             | sm::GENERATED_AFTER_TAG
+            | sm::GENERATED_FIRST_LETTER_TAG
     )
 }
 
 /// Default display used when no declaration supplies it.
 pub fn default_display(tag: &str) -> &'static str {
+    // The `::first-line` style element generates no box; readers apply it to the line.
+    if tag == sm::GENERATED_FIRST_LINE_TAG {
+        return "none";
+    }
     if is_inline_tag(tag) || matches!(tag, "circle" | "path" | "text") {
         "inline"
     } else if matches!(
@@ -3062,10 +3158,29 @@ fn number_prop(element: &sm::Element, name: &str) -> Option<f64> {
 /// The natural width and height of an image as `imageOrientation` shows it (CSS Images 3
 /// §image-orientation). The model has the size after the Exif orientation, which is what
 /// `from-image` shows. The other values start from the stored pixels.
-fn image_natural_sides(element: &sm::Element, style: &ComputedStyle) -> (Option<f64>, Option<f64>) {
+fn image_natural_sides(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> (Option<f64>, Option<f64>) {
+    let sides = oriented_natural_sides(element, style);
+    // CSS Images 5 §object-view-box: the view box is the natural size.
+    if let (Some(width), Some(height)) = sides
+        && let Some(Ok(area)) = image_crop::view_box(style, env, (width, height))
+    {
+        return (Some(area.width), Some(area.height));
+    }
+    sides
+}
+
+fn oriented_natural_sides(
+    element: &sm::Element,
+    style: &ComputedStyle,
+) -> (Option<f64>, Option<f64>) {
+    let resolution = image_resolution::of(style);
     let sides = (
-        number_prop(element, "intrinsicWidth"),
-        number_prop(element, "intrinsicHeight"),
+        number_prop(element, "intrinsicWidth").map(|width| width / resolution),
+        number_prop(element, "intrinsicHeight").map(|height| height / resolution),
     );
     let orientation =
         keyword(&style.values, sm::StyleProperty::ImageOrientation).unwrap_or("from-image");
@@ -3086,7 +3201,11 @@ fn image_natural_sides(element: &sm::Element, style: &ComputedStyle) -> (Option<
     }
 }
 
-fn replaced_intrinsic(element: &sm::Element, style: &ComputedStyle) -> Option<(f64, f64)> {
+fn replaced_intrinsic(
+    element: &sm::Element,
+    style: &ComputedStyle,
+    env: LayoutEnvironment,
+) -> Option<(f64, f64)> {
     match element.tag.as_str() {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
         "video" => Some((0.0, 0.0)),
@@ -3109,7 +3228,7 @@ fn replaced_intrinsic(element: &sm::Element, style: &ComputedStyle) -> Option<(f
             Some((dimension("width", 300.0)?, dimension("height", 150.0)?))
         }
         "img" => {
-            let (natural_width, natural_height) = image_natural_sides(element, style);
+            let (natural_width, natural_height) = image_natural_sides(element, style, env);
             let width = number_prop(element, "width").or(natural_width);
             let height = number_prop(element, "height").or(natural_height);
             match (width, height) {
@@ -3548,6 +3667,7 @@ fn grid_template_areas_style(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -3606,6 +3726,7 @@ fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlace
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -5651,10 +5772,10 @@ fn replaced_inline_size(
     let scale_natural = |(width, height): (f64, f64)| (width * zoom, height * zoom);
     let natural = match tag {
         "img" => {
-            let (width, height) = image_natural_sides(element, style);
+            let (width, height) = image_natural_sides(element, style, env);
             positive_pair(width, height).map(scale_natural)
         }
-        "canvas" => replaced_intrinsic(element, style).map(scale_natural),
+        "canvas" => replaced_intrinsic(element, style, env).map(scale_natural),
         "input" | "textarea" => content_natural,
         _ => None,
     };
@@ -6734,14 +6855,18 @@ fn append_replaced(
         ),
         ..replaced
     });
+    let image_view_box = image_crop::of_image(element, style, env, &mut unresolved);
+    image_resolution::check(element, style, &mut unresolved);
     items.push(InlineItem {
         id: element.id.clone(),
         tag: Some(element.tag.clone()),
         unresolved,
+        image_view_box,
         atomic: true,
         container: containing_item.filter(|item| items[*item].atomic),
         parent: containing_item,
         edges,
+        clone_edges: false,
         positioned: None,
         contains: crate::containing_block::positioned_container(
             &style.values,
@@ -7857,6 +7982,7 @@ fn inline_content_for_parts(
                             id: element.id.clone(),
                             tag: Some(element.tag.clone()),
                             unresolved,
+                            image_view_box: None,
                             atomic,
                             container: containing_item.filter(|item| items[*item].atomic),
                             parent: containing_item,
@@ -7865,6 +7991,9 @@ fn inline_content_for_parts(
                             } else {
                                 inline_edges(&style, element_env, font_size)
                             },
+                            clone_edges: !atomic
+                                && keyword(&style.values, sm::StyleProperty::BoxDecorationBreak)
+                                    == Some("clone"),
                             contains,
                             anchor_names: anchor::names(keyword(
                                 &style.values,
@@ -8841,12 +8970,8 @@ impl<'a> Builder<'a> {
                 },
             );
         }
-        if taffy_style.aspect_ratio.is_none()
-            && let Some((natural_width, natural_height)) = intrinsic.and_then(IntrinsicSize::pair)
-            && natural_width > 0.0
-            && natural_height > 0.0
-        {
-            taffy_style.aspect_ratio = Some((natural_width / natural_height) as f32);
+        if let Some(natural) = intrinsic.and_then(IntrinsicSize::pair) {
+            natural_ratio::apply(&mut taffy_style, natural);
         }
         self.child_item_context.resolve_row_basis(&mut taffy_style);
         let display = keyword(&style.values, sm::StyleProperty::Display)
@@ -8873,11 +8998,23 @@ impl<'a> Builder<'a> {
                 sm::StyleProperty::AlignItems
             };
             let reversed_row = direction == Some("row-reverse");
+            // The anonymous item's inline start: a row runs in the inline direction, which
+            // `row-reverse` turns around; a column's cross axis is the inline axis.
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let start_right = rtl ^ (flex_row && reversed_row);
+            let side = |right: bool| if right { "right" } else { "left" }.to_owned();
             match keyword(&style.values, property) {
+                Some("center" | "spaceAround" | "spaceEvenly") if flex_row => {
+                    Some("center".to_owned())
+                }
                 Some("center") => Some("center".to_owned()),
-                Some("end" | "flex-end") => (!reversed_row).then(|| "right".to_owned()),
-                Some("start" | "flex-start" | "stretch") | None if reversed_row => {
-                    Some("right".to_owned())
+                Some("end" | "flex-end") => Some(side(!start_right)),
+                // At the start the text's own alignment decides, unless the start is not
+                // the line's start edge.
+                Some("start" | "flex-start" | "stretch" | "normal" | "spaceBetween") | None
+                    if start_right != rtl =>
+                {
+                    Some(side(start_right))
                 }
                 _ => None,
             }
@@ -9072,6 +9209,7 @@ impl<'a> Builder<'a> {
         }
         let item = self.child_item_context != ItemContext::Flow;
         self.records.push(Record {
+            image_view_box: None,
             model_id: id,
             kind,
             tag,
@@ -9117,6 +9255,8 @@ impl<'a> Builder<'a> {
             placement_anchor: None,
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
+            fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
+            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -9613,6 +9753,7 @@ impl<'a> Builder<'a> {
             }
         }
         self.records.push(Record {
+            image_view_box: None,
             model_id: id,
             kind: "fragment".to_owned(),
             tag: None,
@@ -9648,6 +9789,8 @@ impl<'a> Builder<'a> {
             placement_anchor: None,
             display: Some("block".to_owned()),
             break_inside: None,
+            fragmentation: multicol::FragmentStyle::default(),
+            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,
@@ -9742,9 +9885,21 @@ impl<'a> Builder<'a> {
         inherited: &ComputedStyle,
         parent: Option<NodeId>,
     ) -> Vec<NodeId> {
+        if let Some(nodes) = orthogonal::build(self, element, inherited, parent) {
+            return nodes;
+        }
         let mut style = compute_element_style(element, inherited, self.env);
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
+        }
+        if let Some(reason) = self
+            .writing_mode_evidence
+            .get(&element.id)
+            .copied()
+            .and_then(vertical_writing_mode_reason)
+            .or_else(|| self.writing_mode_reach.get(&element.id).copied())
+        {
+            push_unresolved_once(&mut style.unresolved, reason);
         }
         let parent_env = self.env;
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
@@ -9802,17 +9957,34 @@ impl<'a> Builder<'a> {
                     None
                 }
             };
-        if list_marker.as_ref().is_some_and(|marker| marker.outside)
-            && (keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
-                || style
-                    .unresolved_values
-                    .contains_key(&sm::StyleProperty::WritingDirection))
+        if let Some(marker) = list_marker.as_mut()
+            && let Some(reason) = list_marker_shape::apply(marker, &style, self.env, font_size)
         {
             push_unresolved_once(
                 &mut style.unresolved,
-                &list_marker_geometry_entry(element, "outside rtl marker position is not modeled"),
+                &list_marker_geometry_entry(element, reason),
             );
-            list_marker = None;
+        }
+        if let Some(marker) = list_marker.as_mut().filter(|marker| marker.outside) {
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let unknown = style
+                .unresolved_values
+                .contains_key(&sm::StyleProperty::WritingDirection);
+            // CSS Lists 3 §3.1: an outside marker sits before the start edge of the first
+            // line, which in rtl is its right edge. A symbolic marker is one shape with
+            // symmetric padding; a text marker's own bidi order is not modeled.
+            if unknown || rtl && marker.symbol.is_none() {
+                push_unresolved_once(
+                    &mut style.unresolved,
+                    &list_marker_geometry_entry(
+                        element,
+                        "outside rtl marker position is not modeled",
+                    ),
+                );
+                list_marker = None;
+            } else {
+                marker.rtl = rtl;
+            }
         }
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
@@ -9973,7 +10145,7 @@ impl<'a> Builder<'a> {
             }
         } else {
             let zoom = positive_zoom(self.env.zoom);
-            replaced_intrinsic(element, &style)
+            replaced_intrinsic(element, &style, self.env)
                 .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
         if (all_text || no_children || inline_group) && !table::holds_parts(role) {
@@ -10102,6 +10274,7 @@ impl<'a> Builder<'a> {
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
                 context.no_content = true;
             }
+            self.record_image_view_box(element, &style, node);
             if let Some(part) = part {
                 self.table_parts.insert(u64::from(node), part);
             }
@@ -10194,6 +10367,8 @@ impl<'a> Builder<'a> {
             for child in element.visual_children() {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
+        } else if let Some(content) = self.build_generated_content(element, &style) {
+            children.extend(content);
         } else {
             children.extend(self.build_children_with_anonymous_tables(
                 element,
@@ -10353,6 +10528,7 @@ impl<'a> Builder<'a> {
             unresolved.push(containment::INLINE_SIZE_UNSUPPORTED.to_owned());
         }
         self.records.push(Record {
+            image_view_box: None,
             model_id: element.id.clone(),
             kind: "element".to_owned(),
             tag: Some(element.tag.clone()),
@@ -10402,6 +10578,8 @@ impl<'a> Builder<'a> {
                     .to_owned(),
             ),
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
+            fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
+            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -10619,10 +10797,19 @@ fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) ->
         if float.right <= 0.0 || float.left >= content_width {
             continue;
         }
+        // CSS Shapes 1 §3: a float with a wrap shape shortens the line by the shape's
+        // farthest edge within the line's own band.
+        let (low, high) = match &float.shape {
+            None => (float.left, float.right),
+            Some(shape) => match shape.extent(top - float.top, bottom - float.top) {
+                Some((low, high)) => (float.left + low, float.left + high),
+                None => continue,
+            },
+        };
         if float.left_float {
-            left_edge = left_edge.max(float.right);
+            left_edge = left_edge.max(high);
         } else {
-            right_edge = right_edge.min(float.left);
+            right_edge = right_edge.min(low);
         }
     }
     (left_edge, (right_edge - left_edge).max(0.0))
@@ -10641,7 +10828,7 @@ fn shifted_line_slot(
     if floats.is_empty() || !content_width.is_finite() {
         return (top, 0.0, content_width);
     }
-    for _ in 0..64 {
+    for _ in 0..4096 {
         let (left, width) = line_slot(floats, content_width, top, height);
         if width + 0.01 >= needed_width || needed_width > content_width + 0.01 {
             return (top, left, width);
@@ -10652,7 +10839,14 @@ fn shifted_line_slot(
             let vertically_active = float.top < bottom && float.bottom > top;
             let horizontally_relevant = float.right > 0.0 && float.left < content_width;
             if vertically_active && horizontally_relevant && float.bottom > top + 0.01 {
-                next_bottom = next_bottom.min(float.bottom);
+                // Chrome moves a line past a shaped float one pixel at a time, as the
+                // room beside a shape changes within the float.
+                let next = if float.shape.is_some() {
+                    float.bottom.min(top + 1.0)
+                } else {
+                    float.bottom
+                };
+                next_bottom = next_bottom.min(next);
             }
         }
         if !next_bottom.is_finite() || next_bottom <= top + 0.01 {
@@ -11437,6 +11631,8 @@ fn inline_text_fragments_with_indent(
                             list_marker: false,
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
+                            turn: None,
+                            squeeze: None,
                             x: segment_x,
                             y: line_y,
                             width: 0.0,
@@ -11454,6 +11650,8 @@ fn inline_text_fragments_with_indent(
                             list_marker: segment.list_marker,
                             right_to_left: segment.bidi.own % 2 == 1,
                             marker_symbol: None,
+                            turn: None,
+                            squeeze: None,
                             x: segment_x,
                             y: line_y,
                             width: token.segment_width(segment, entry),
@@ -11727,7 +11925,15 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
         );
         return;
     }
-    let box_x = min_x + marker.margin_start;
+    // The start margin is on the start side: the left in ltr, the right in rtl. An outside
+    // marker is no part of the line, so in rtl it hangs off the item's content edge, where
+    // the first line box starts, whatever the line's own content order.
+    let box_x = if marker.outside && marker.rtl {
+        let start = out.x + out.width - out.border.right - out.padding.right;
+        start - marker.margin_start - width
+    } else {
+        min_x + marker.margin_start
+    };
     let box_y = first_baseline - box_ascent;
     let mut text_lines = Vec::new();
     let mut symbol = marker.symbol.clone();
@@ -11773,6 +11979,8 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             inline_fragments: Vec::new(),
             collapsed_borders: None,
             decoration_area: None,
+            image_view_box: None,
+            block_fragments: Vec::new(),
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -11896,6 +12104,8 @@ fn absolute_box(
         inline_fragments: Vec::new(),
         collapsed_borders: None,
         decoration_area: None,
+        image_view_box: record.image_view_box,
+        block_fragments: Vec::new(),
         contains_positioned: record.contains,
         scroll_offset: None,
         scroll_shift: None,
@@ -11923,12 +12133,14 @@ fn absolute_box(
         let padding_top = f64::from(layout.padding.top);
         let content_x = x + border_left + padding_left;
         let content_y = y + border_top + padding_top;
-        let content_width = (out.width
-            - border_left
-            - f64::from(layout.border.right)
-            - padding_left
-            - f64::from(layout.padding.right))
-        .max(0.0);
+        let content_width = multicol::line_width(record).unwrap_or(
+            (out.width
+                - border_left
+                - f64::from(layout.border.right)
+                - padding_left
+                - f64::from(layout.padding.right))
+            .max(0.0),
+        );
         let container_line_height = record.container_strut.line_height();
         let content_height = (out.height
             - border_top
@@ -12071,6 +12283,8 @@ fn absolute_box(
                         inline_fragments: Vec::new(),
                         collapsed_borders: None,
                         decoration_area: None,
+                        image_view_box: item.image_view_box,
+                        block_fragments: Vec::new(),
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
@@ -12135,6 +12349,16 @@ fn absolute_box(
                     out.children.push(item_box);
                 }
             }
+            let align = record.line_align();
+            clone_edges::apply(
+                &mut out,
+                &record.inline_items,
+                fragment_x,
+                content_width,
+                align.ltr.all.is_none() && align.ltr.last.is_none() && !record.inline_rtl,
+                tree.get_node_context(record.taffy)
+                    .is_some_and(|context| !context.float_rects.is_empty()),
+            );
         }
     }
     if let Some(marker) = &record.list_marker {
@@ -13801,6 +14025,27 @@ fn collect_writing_mode_evidence(
                 _ => Some(WritingModeOrientation::Unknown),
             };
         }
+        // The modeled `writingMode` (CSS Writing Modes 4 §3.1); the last declaration is
+        // the winner, as the expansion orders them.
+        if let Some(declaration) = element
+            .style
+            .iter()
+            .rev()
+            .find(|declaration| declaration.property == sm::StyleProperty::WritingMode)
+        {
+            orientation = Some(match &declaration.value {
+                sm::StyleValue::Keyword { value }
+                    if value == "horizontal-tb" || value == "initial" =>
+                {
+                    WritingModeOrientation::Horizontal
+                }
+                sm::StyleValue::Keyword { value } if value == "inherit" => {
+                    inherited.unwrap_or(WritingModeOrientation::Horizontal)
+                }
+                sm::StyleValue::Keyword { .. } => WritingModeOrientation::Vertical,
+                _ => WritingModeOrientation::Unknown,
+            });
+        }
         if let Some(orientation) = orientation {
             effective = Some(orientation);
         }
@@ -13810,6 +14055,21 @@ fn collect_writing_mode_evidence(
     }
     for child in node.children() {
         collect_writing_mode_evidence(child, effective, out);
+    }
+}
+
+/// The layout engine lays out horizontal-tb only (CSS Writing Modes 4 §3.1). A box in a
+/// vertical or unproven writing mode is still placed, but never silently as if its
+/// block axis were vertical.
+fn vertical_writing_mode_reason(orientation: WritingModeOrientation) -> Option<&'static str> {
+    match orientation {
+        WritingModeOrientation::Horizontal => None,
+        WritingModeOrientation::Vertical => Some(
+            "writingMode: a vertical writing mode is laid out as horizontal-tb; this box's block and inline axes are not drawn",
+        ),
+        WritingModeOrientation::Unknown => {
+            Some("writingMode: the writing mode of this box is unproven")
+        }
     }
 }
 
@@ -14491,6 +14751,7 @@ fn resolve_container_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
@@ -14844,8 +15105,8 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 )
         })
         .collect();
-    for (index, unknown) in type_unknown.iter().copied().enumerate() {
-        let pending: Vec<_> = builder.records[index]
+    for (record, type_unknown) in builder.records.iter_mut().zip(type_unknown) {
+        let pending: Vec<_> = record
             .unresolved_values
             .iter()
             .filter(|(property, value)| {
@@ -14856,7 +15117,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
         if pending.is_empty() {
             continue;
         }
-        let suffix = if unknown {
+        let suffix = if type_unknown {
             "an ancestor container-type is unresolved"
         } else {
             "the query-container geometry is not proven"
@@ -14866,8 +15127,8 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 "{}: container query length is unresolved because {suffix}",
                 container_property_name(property)
             );
-            if !builder.records[index].unresolved.contains(&message) {
-                builder.records[index].unresolved.push(message);
+            if !record.unresolved.contains(&message) {
+                record.unresolved.push(message);
             }
         }
     }
@@ -14931,7 +15192,7 @@ fn motion_container(records: &[Record], index: usize, nested: bool) -> crate::mo
 /// The transform inputs of every box, also of those that nested layouts placed. Transforms
 /// need the ancestors of a box, so only the outermost layout applies them.
 fn transform_styles(builder: &Builder<'_>, nested: bool) -> TransformStyles {
-    let mut out = TransformStyles::new();
+    let mut out = builder.orthogonal.transforms.clone();
     for (index, record) in builder.records.iter().enumerate() {
         if let Some(mut style) = record.paint_transform.clone() {
             if style.has_motion() {
@@ -15085,6 +15346,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => None,
     }
@@ -15697,6 +15959,7 @@ fn collect_box_geometry<'a>(
 fn float_line_constraints(
     root_box: &BoxNode,
     facts: &LayoutFacts,
+    shapes: &BTreeMap<String, std::sync::Arc<float_shape::FloatShape>>,
 ) -> BTreeMap<String, Vec<FloatRect>> {
     let mut geometry = Vec::new();
     collect_box_geometry(
@@ -15743,6 +16006,7 @@ fn float_line_constraints(
                 left: float_node.x - margin.left - content_x,
                 right: float_node.x + float_node.width + margin.right - content_x,
                 left_float: *left_float,
+                shape: shapes.get(&float_node.id).cloned(),
             })
             .collect();
         if !rects.is_empty() {
@@ -16520,6 +16784,8 @@ fn truncate_inline_line(
             list_marker: false,
             right_to_left: false,
             marker_symbol: None,
+            turn: None,
+            squeeze: None,
         });
         anchor = Some(ellipsis_anchor);
     }
@@ -16985,136 +17251,7 @@ fn layout_content_height(layout: &taffy::Layout) -> f64 {
     .max(0.0)
 }
 
-#[derive(Clone, Copy)]
-struct MulticolChildMeasure {
-    height: f64,
-    margin_top: f64,
-    margin_bottom: f64,
-}
-
-impl MulticolChildMeasure {
-    fn from_layout(layout: &taffy::Layout) -> Self {
-        Self {
-            height: f64::from(layout.size.height),
-            margin_top: f64::from(layout.margin.top),
-            margin_bottom: f64::from(layout.margin.bottom),
-        }
-    }
-
-    fn from_box(child: &BoxNode, facts: &MulticolRecordFacts) -> Self {
-        Self {
-            height: child.height,
-            margin_top: facts.margin.top,
-            margin_bottom: facts.margin.bottom,
-        }
-    }
-}
-
-fn multicol_vertical_gap(previous_bottom: f64, next_top: f64) -> f64 {
-    // The supported margin subset is non-negative, so sibling margins collapse to the larger one.
-    previous_bottom.max(next_top)
-}
-
-fn multicol_single_column_height(measures: &[MulticolChildMeasure]) -> f64 {
-    let mut height = 0.0;
-    let mut previous_bottom = 0.0;
-    for (index, item) in measures.iter().enumerate() {
-        if index == 0 {
-            height += item.margin_top.max(0.0);
-        } else {
-            height += multicol_vertical_gap(previous_bottom, item.margin_top);
-        }
-        height += item.height;
-        previous_bottom = item.margin_bottom;
-    }
-    height
-}
-
-/// Distribute unbreakable boxes in flow order. Margins between boxes in one column count as
-/// ordinary adjoining sibling margins; margins adjoining a column break are truncated. The first
-/// box's top margin is inside the multicol container, but a top margin at the start of a later
-/// column is truncated (CSS Fragmentation 3 §4.1, measured against Chrome).
-fn distribute_whole_boxes(
-    measures: &[MulticolChildMeasure],
-    column_count: usize,
-    limit: f64,
-) -> (Vec<(usize, f64)>, f64, bool) {
-    let mut assignments = Vec::with_capacity(measures.len());
-    let mut column = 0usize;
-    let mut column_bottom = 0.0;
-    let mut maximum = 0.0f64;
-    let mut overflowed = false;
-    let mut has_item = false;
-    let mut previous_bottom = 0.0;
-    for (index, item) in measures.iter().enumerate() {
-        let mut item_y = if has_item {
-            column_bottom + multicol_vertical_gap(previous_bottom, item.margin_top)
-        } else if index == 0 {
-            item.margin_top.max(0.0)
-        } else {
-            0.0
-        };
-        let mut next_bottom = item_y + item.height;
-        if next_bottom > limit + 0.0001 {
-            if has_item && column + 1 < column_count {
-                column += 1;
-                item_y = 0.0;
-                next_bottom = item.height;
-            } else {
-                overflowed = true;
-            }
-        }
-        if next_bottom > limit + 0.0001 {
-            overflowed = true;
-        }
-        assignments.push((column, item_y));
-        column_bottom = next_bottom;
-        maximum = maximum.max(column_bottom);
-        previous_bottom = item.margin_bottom;
-        has_item = true;
-    }
-    (assignments, maximum, overflowed)
-}
-
-fn balanced_whole_box_limit(measures: &[MulticolChildMeasure], column_count: usize) -> f64 {
-    let mut low = measures
-        .iter()
-        .enumerate()
-        .map(|(index, item)| {
-            item.height
-                + if index == 0 {
-                    item.margin_top.max(0.0)
-                } else {
-                    0.0
-                }
-        })
-        .fold(0.0f64, f64::max);
-    let mut high = multicol_single_column_height(measures).max(low);
-    for _ in 0..48 {
-        let middle = (low + high) / 2.0;
-        let (_, _, overflowed) = distribute_whole_boxes(measures, column_count, middle);
-        if overflowed {
-            low = middle;
-        } else {
-            high = middle;
-        }
-    }
-    high
-}
-
 fn multicol_child_support_reason(child: &Record) -> Option<String> {
-    if child.kind.starts_with("anonymous") {
-        return Some(
-            "multicol unresolved: text or anonymous content would fragment across columns"
-                .to_owned(),
-        );
-    }
-    if child.column_span.as_deref() == Some("all") {
-        return Some(
-            "multicol unresolved: column-span all is not representable without fragmentation"
-                .to_owned(),
-        );
-    }
     if child.column_count.is_some() || child.column_width.is_some() {
         return Some("multicol unresolved: nested multi-column layout".to_owned());
     }
@@ -17123,27 +17260,10 @@ fn multicol_child_support_reason(child: &Record) -> Option<String> {
             "multicol unresolved: only static in-flow non-floating children are proven".to_owned(),
         );
     }
-    if !matches!(
-        child.display.as_deref(),
-        None | Some("block" | "flow-root" | "list-item")
-    ) {
-        return Some(
-            "multicol unresolved: only in-flow block-level children are proven".to_owned(),
-        );
-    }
     if child.width_auto.is_none() {
         return Some("multicol unresolved: child inline size is unknown".to_owned());
     }
-    let avoid = matches!(
-        child.break_inside.as_deref(),
-        Some("avoid" | "avoid-column")
-    );
-    let monolithic = child.tag.as_deref().is_some_and(replaced_element_tag);
-    if !(avoid || monolithic) {
-        return Some(
-            "multicol unresolved: breakable block content would fragment across columns".to_owned(),
-        );
-    }
+    // What is inside the child is checked on its laid-out boxes (`multicol::plan`).
     None
 }
 
@@ -17152,14 +17272,8 @@ fn multicol_support_reason(
     container: &Record,
     children: &[Record],
 ) -> Option<String> {
-    if children.is_empty() {
+    if children.is_empty() && container.inline_tokens.is_empty() {
         return None;
-    }
-    let auto_height = container.height_auto == Some(true);
-    if matches!(container.column_fill.as_deref(), Some("auto")) && auto_height {
-        return Some(
-            "multicol unresolved: column-fill auto without a definite column height".to_owned(),
-        );
     }
     if matches!(
         container.display.as_deref(),
@@ -17170,10 +17284,10 @@ fn multicol_support_reason(
     if container.width_auto.is_none() || container.height_auto.is_none() {
         return Some("multicol unresolved: container size is unknown".to_owned());
     }
-    if container.float.is_some() || container.positioned {
-        return Some(
-            "multicol unresolved: shrink-to-fit or positioned containers are not proven".to_owned(),
-        );
+    // A float or a positioned box of definite width is not shrink-to-fit: its columns are
+    // as wide as in flow.
+    if (container.float.is_some() || container.positioned) && container.width_auto != Some(false) {
+        return Some("multicol unresolved: shrink-to-fit containers are not proven".to_owned());
     }
     for child in children {
         if let Some(reason) = multicol_child_support_reason(child) {
@@ -17237,8 +17351,12 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
         else {
             continue;
         };
-        if column_count <= 1 || children.is_empty() {
+        if column_count <= 1 || (children.is_empty() && container.inline_tokens.is_empty()) {
             continue;
+        }
+        if !container.inline_tokens.is_empty() {
+            // The container's own lines are laid out in one column of the column width.
+            builder.records[container_index].fragmentation.line_width = Some(column_width);
         }
         if let Some(reason) = multicol_support_reason(builder, &container, &children) {
             record_unresolved(&mut builder.records[container_index], &reason);
@@ -17256,46 +17374,45 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
             continue;
         }
         for child in children {
-            match child.width_auto {
-                Some(true) => {}
-                Some(false) => continue,
-                None => {
-                    if let Some(index) = builder
-                        .records
-                        .iter()
-                        .position(|record| record.taffy == child.taffy)
-                    {
-                        record_unresolved(
-                            &mut builder.records[index],
-                            "multicol unresolved: child inline size is unknown",
-                        );
-                    }
-                    continue;
-                }
-            }
-            let Ok(layout) = builder.tree.layout(child.taffy) else {
+            if child.column_span.as_deref() == Some("all") {
+                // A spanner is as wide as the container.
                 continue;
-            };
-            let margin_width = f64::from(layout.margin.left) + f64::from(layout.margin.right);
-            let border_box_width = (column_width - margin_width).max(0.0);
-            let inside_width = if child.border_box {
-                border_box_width
-            } else {
-                (border_box_width
-                    - f64::from(layout.padding.left)
-                    - f64::from(layout.padding.right)
-                    - f64::from(layout.border.left)
-                    - f64::from(layout.border.right))
-                .max(0.0)
+            }
+            let Some(width_auto) = child.width_auto else {
+                if let Some(index) = builder
+                    .records
+                    .iter()
+                    .position(|record| record.taffy == child.taffy)
+                {
+                    record_unresolved(
+                        &mut builder.records[index],
+                        "multicol unresolved: child inline size is unknown",
+                    );
+                }
+                continue;
             };
             let mut style = builder
                 .tree
                 .style(child.taffy)
                 .cloned()
                 .map_err(|error| LayoutError(error.to_string()))?;
-            let next = Dimension::length(inside_width as f32);
-            if style.size.width != next {
-                style.size.width = next;
+            let before = style.clone();
+            if let Err(reason) = multicol::fit_child_to_column(
+                &mut style,
+                column_width as f32,
+                width_auto,
+                child.border_box,
+            ) {
+                if let Some(index) = builder
+                    .records
+                    .iter()
+                    .position(|record| record.taffy == child.taffy)
+                {
+                    record_unresolved(&mut builder.records[index], &reason);
+                }
+                continue;
+            }
+            if style != before {
                 builder
                     .tree
                     .set_style(child.taffy, style)
@@ -17307,13 +17424,21 @@ fn constrain_multicol_widths(builder: &mut Builder<'_>) -> Result<bool, LayoutEr
     Ok(changed)
 }
 
-fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutError> {
+fn constrain_multicol_heights(
+    builder: &mut Builder<'_>,
+    root: NodeId,
+) -> Result<bool, LayoutError> {
     let containers: Vec<NodeId> = builder
         .records
         .iter()
         .filter(|record| record.column_count.is_some() || record.column_width.is_some())
         .map(|record| record.taffy)
         .collect();
+    if containers.is_empty() {
+        return Ok(false);
+    }
+    let preliminary = absolute_root_box(builder, root)?;
+    let facts = multicol::node_facts(builder);
     let mut changed = false;
     for container_id in containers {
         let Some(container_index) = builder
@@ -17329,39 +17454,29 @@ fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutE
         else {
             continue;
         };
-        if column_count <= 1 || children.is_empty() {
+        if column_count <= 1 || (children.is_empty() && container.inline_tokens.is_empty()) {
             continue;
         }
         if multicol_support_reason(builder, &container, &children).is_some() {
             continue;
         }
-        let measures: Vec<MulticolChildMeasure> = children
-            .iter()
-            .filter_map(|child| builder.tree.layout(child.taffy).ok())
-            .map(MulticolChildMeasure::from_layout)
-            .collect();
-        if measures.len() != children.len() {
-            continue;
-        }
-        let fill_auto = matches!(container.column_fill.as_deref(), Some("auto"));
-        let Ok(container_layout) = builder.tree.layout(container.taffy) else {
+        let Some(node) = find_box(&preliminary, &container.model_id) else {
             continue;
         };
-        let height_limit = if fill_auto || container.height_auto == Some(false) {
-            layout_content_height(container_layout)
-        } else {
-            balanced_whole_box_limit(&measures, column_count)
+        let plan = match multicol::layout_container(node, &facts) {
+            None => continue,
+            Some(Ok(plan)) => plan,
+            Some(Err(reason)) => {
+                record_unresolved(&mut builder.records[container_index], &reason);
+                continue;
+            }
         };
-        let (_assignments, used_height, overflowed) =
-            distribute_whole_boxes(&measures, column_count, height_limit);
-        if overflowed {
-            let reason = "multicol unresolved: whole boxes do not fit the definite column height";
-            record_unresolved(&mut builder.records[container_index], reason);
-            continue;
-        }
         if container.height_auto != Some(true) {
             continue;
         }
+        let Ok(container_layout) = builder.tree.layout(container.taffy) else {
+            continue;
+        };
         let vertical_extras = if container.border_box {
             f64::from(container_layout.padding.top)
                 + f64::from(container_layout.padding.bottom)
@@ -17370,7 +17485,7 @@ fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutE
         } else {
             0.0
         };
-        let css_height = used_height + vertical_extras;
+        let css_height = plan.height + vertical_extras;
         let mut style = builder
             .tree
             .style(container.taffy)
@@ -17387,6 +17502,13 @@ fn constrain_multicol_heights(builder: &mut Builder<'_>) -> Result<bool, LayoutE
         }
     }
     Ok(changed)
+}
+
+fn find_box<'n>(node: &'n BoxNode, id: &str) -> Option<&'n BoxNode> {
+    if node.id == id {
+        return Some(node);
+    }
+    node.children.iter().find_map(|child| find_box(child, id))
 }
 
 pub fn layout_model(
@@ -17723,8 +17845,11 @@ fn layout_pass(
         .flatten();
     let whole_root = component_root;
     let component_root = broken.as_ref().unwrap_or(whole_root);
+    let orthogonal = orthogonal::Orthogonal::of(component_root);
     let mut writing_mode_evidence = BTreeMap::new();
     collect_writing_mode_evidence(component_root, None, &mut writing_mode_evidence);
+    writing_mode_evidence.retain(|id, _| !orthogonal.covers(id));
+    let writing_mode_reach = vertical_reach::reasons(component_root, &writing_mode_evidence);
     let scrollbar_gutter_risks = BTreeMap::new();
     let mut builder = Builder {
         env,
@@ -17761,6 +17886,8 @@ fn layout_pass(
         capped_column_items: BTreeSet::new(),
         intrinsic_limits: Vec::new(),
         writing_mode_evidence,
+        orthogonal,
+        writing_mode_reach,
         scrollbar_gutter_risks,
         scrollbar_environment: model
             .environment
@@ -17829,10 +17956,21 @@ fn layout_pass(
     )?;
     intrinsic_limits::resolve(&mut builder, root, available)?;
     let mut unconverged_float_lines = Vec::new();
+    let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
+        .records
+        .iter()
+        .filter(|record| record.float.is_some())
+        .filter_map(|record| Some((record.model_id.clone(), record.wrap_shape.clone()?)))
+        .collect();
+    let mut wrap_problems = BTreeMap::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(&builder, root)?;
         let preliminary_facts = layout_facts(&builder);
-        let constraints = float_line_constraints(&preliminary, &preliminary_facts);
+        let (shapes, problems) = float_shape::resolve_all(&preliminary, &wrap_inputs, &|id| {
+            preliminary_facts.get(id).map(|fact| fact.margin)
+        });
+        wrap_problems = problems;
+        let constraints = float_line_constraints(&preliminary, &preliminary_facts, &shapes);
         let updated = update_float_line_contexts(&mut builder, &constraints)?;
         if updated.is_empty() {
             unconverged_float_lines.clear();
@@ -17840,6 +17978,14 @@ fn layout_pass(
         }
         builder.compute_layout(root, available)?;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
+    }
+    for record in &mut builder.records {
+        if let Some(problem) = wrap_problems.get(&record.model_id) {
+            let reason = format!("{problem}; the lines wrap around the margin box");
+            if !record.unresolved.contains(&reason) {
+                record.unresolved.push(reason);
+            }
+        }
     }
     if !unconverged_float_lines.is_empty() {
         for record in &mut builder.records {
@@ -17857,7 +18003,7 @@ fn layout_pass(
     if constrain_multicol_widths(&mut builder)? {
         builder.compute_layout(root, available)?;
     }
-    if constrain_multicol_heights(&mut builder)? {
+    if constrain_multicol_heights(&mut builder, root)? {
         builder.compute_layout(root, available)?;
     }
     reflow_column_blocks(&mut builder, root, available)?;
@@ -17889,7 +18035,8 @@ fn layout_pass(
     prepare_inline_out_of_flow(&mut builder)?;
     prepare_inline_truncations(&mut builder)?;
     let mut root_box = absolute_root_box(&builder, root)?;
-    let multicol = multicol_facts(&builder);
+    orthogonal::graft(&mut root_box, &mut builder.orthogonal);
+    let multicol = multicol::node_facts(&builder);
     apply_multicol_postprocess(&mut root_box, &multicol);
     apply_svg_geometry(&mut root_box, component_root);
     let scrollbar_shifts = builder
@@ -17902,19 +18049,19 @@ fn layout_pass(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    let page_rtl = placement::page_rtl(
+        component_root,
+        &builder.tree,
+        root,
+        keyword(&document_values.values, sm::StyleProperty::WritingDirection),
+    );
     if !root_percentage_bases.atomic_probe {
         atomic_baseline::remove_line_marks(&mut root_box);
     }
     if outer.is_none()
         && let Some(record) = builder.records.iter().find(|record| record.taffy == root)
     {
-        placement::place_root(
-            &mut root_box,
-            record,
-            &builder.tree,
-            keyword(&document_values.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
-            input.width,
-        );
+        placement::place_root(&mut root_box, record, &builder.tree, page_rtl, input.width);
     }
     let mut facts = layout_facts(&builder);
     if broken.is_some() {
@@ -18018,44 +18165,6 @@ fn root_stretch_fit_width(style: &Style, containing: f64) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
-struct MulticolRecordFacts {
-    column_count: Option<f64>,
-    column_width: Option<f64>,
-    column_fill: Option<String>,
-    column_gap: Option<f64>,
-    height_auto: Option<bool>,
-    margin: EdgeSizes,
-}
-
-fn multicol_facts(builder: &Builder<'_>) -> BTreeMap<String, MulticolRecordFacts> {
-    let mut out = BTreeMap::new();
-    for record in &builder.records {
-        let margin = builder
-            .tree
-            .layout(record.taffy)
-            .map(|layout| EdgeSizes {
-                left: f64::from(layout.margin.left),
-                top: f64::from(layout.margin.top),
-                right: f64::from(layout.margin.right),
-                bottom: f64::from(layout.margin.bottom),
-            })
-            .unwrap_or_default();
-        out.insert(
-            record.model_id.clone(),
-            MulticolRecordFacts {
-                column_count: record.column_count,
-                column_width: record.column_width,
-                column_fill: record.column_fill.clone(),
-                column_gap: record.column_gap,
-                height_auto: record.height_auto,
-                margin,
-            },
-        );
-    }
-    out
-}
-
 /// Move only the contents of `node`. `stable both-edges` is represented to the solver
 /// as one doubled inline-end gutter because the solver exposes a single scrollbar
 /// thickness; shifting the content frame by the other edge's thickness converts that
@@ -18088,16 +18197,11 @@ fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, 
     }
 }
 
-/// Move whole, unfragmented in-flow block boxes into the multicol column boxes. This is
-/// deliberately narrower than CSS multicol: line fragmentation, spanners, nested multicol,
-/// floats and breakable blocks stay unresolved rather than approximated.
-fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, MulticolRecordFacts>) {
+/// Move the content of multi-column containers into their columns ([`multicol`]).
+fn apply_multicol_postprocess(node: &mut BoxNode, facts: &multicol::Facts) {
     for child in &mut node.children {
         apply_multicol_postprocess(child, facts);
     }
-    let Some(container_facts) = facts.get(&node.id) else {
-        return;
-    };
     if node
         .unresolved
         .iter()
@@ -18105,76 +18209,10 @@ fn apply_multicol_postprocess(node: &mut BoxNode, facts: &BTreeMap<String, Multi
     {
         return;
     }
-    let gap = container_facts.column_gap.unwrap_or(16.0).max(0.0);
-    let content_width = (node.width
-        - node.border.left
-        - node.border.right
-        - node.padding.left
-        - node.padding.right)
-        .max(0.0);
-    let Some((column_count, column_width)) = multicol_column_count_width(
-        content_width,
-        container_facts.column_count,
-        container_facts.column_width,
-        gap,
-    ) else {
-        return;
-    };
-    if column_count <= 1 || node.children.len() <= 1 {
-        return;
-    }
-    let default_measure = |child: &BoxNode| MulticolChildMeasure {
-        height: child.height,
-        margin_top: 0.0,
-        margin_bottom: 0.0,
-    };
-    let measures: Vec<MulticolChildMeasure> = node
-        .children
-        .iter()
-        .map(|child| {
-            facts.get(&child.id).map_or_else(
-                || default_measure(child),
-                |facts| MulticolChildMeasure::from_box(child, facts),
-            )
-        })
-        .collect();
-    let content_height = (node.height
-        - node.border.top
-        - node.border.bottom
-        - node.padding.top
-        - node.padding.bottom)
-        .max(0.0);
-    let fill_auto = matches!(container_facts.column_fill.as_deref(), Some("auto"));
-    let limit = if fill_auto || container_facts.height_auto == Some(false) {
-        content_height
-    } else {
-        balanced_whole_box_limit(&measures, column_count)
-    };
-    let (assignments, _used_height, overflowed) =
-        distribute_whole_boxes(&measures, column_count, limit);
-    if overflowed {
-        push_unresolved_once(
-            &mut node.unresolved,
-            "multicol unresolved: whole boxes do not fit the definite column height",
-        );
-        return;
-    }
-    let content_x = node.x + node.border.left + node.padding.left;
-    let content_y = node.y + node.border.top + node.padding.top;
-    let default_facts = MulticolRecordFacts {
-        column_count: None,
-        column_width: None,
-        column_fill: None,
-        column_gap: None,
-        height_auto: None,
-        margin: EdgeSizes::default(),
-    };
-    for (index, child) in node.children.iter_mut().enumerate() {
-        let child_facts = facts.get(&child.id).unwrap_or(&default_facts);
-        let (column, column_y) = assignments[index];
-        let target_x = content_x + column as f64 * (column_width + gap) + child_facts.margin.left;
-        let target_y = content_y + column_y;
-        translate_tree(child, target_x - child.x, target_y - child.y);
+    match multicol::layout_container(node, facts) {
+        None => {}
+        Some(Ok(plan)) => multicol::apply(node, &plan),
+        Some(Err(reason)) => push_unresolved_once(&mut node.unresolved, &reason),
     }
 }
 
@@ -18351,20 +18389,40 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    fn test_env() -> LayoutEnvironment {
+        LayoutEnvironment {
+            width: 500.0,
+            height: 500.0,
+            root_font_size: 16.0,
+            font_scale: 1.0,
+            zoom: 1.0,
+            dark: false,
+            font: FontUnitMetrics::default(),
+        }
+    }
+
     mod anchor_placement_layout;
     mod box_sizes_layout;
+    mod clone_edges_layout;
     mod containment_layout;
     mod edge_constraint_layout;
+    mod first_letter_layout;
     mod fitting_alternative_layout;
+    mod float_shape_layout;
     mod font_size_layout;
+    mod generated_image_layout;
+    mod image_crop_layout;
+    mod image_resolution_layout;
     mod margin_trim_layout;
     mod max_items_layout;
+    mod multicol_layout;
     mod optical_insets_layout;
     mod pixel_snapping_layout;
     mod placement_layout;
     mod safe_area_layout;
     mod scroll_indicators_layout;
     mod slot_placement_layout;
+    mod tab_stops_layout;
     mod table_layout;
     mod text_rules_layout;
     mod transform_layout;
@@ -18954,6 +19012,7 @@ mod tests {
                 intrinsic_height: size.map(|size| size.1),
                 intrinsic_ratio: None,
             }),
+            from_content: false,
         };
         let mut li = element(id, "li", vec![text(&format!("{id}-text"), "alpha")]);
         li.marker = Some(Box::new(marker));
@@ -19026,6 +19085,48 @@ mod tests {
         let content_baseline = first_line_baseline(item);
         let marker_baseline = marker.y + marker.text_lines[0].baseline;
         assert!((marker_baseline - content_baseline).abs() < 0.001);
+    }
+
+    #[test]
+    fn a_symbol_marker_takes_the_size_and_gap_its_item_sets() {
+        let mut li = symbolic_marked_li(
+            "item",
+            vec![text("item-text", "alpha")],
+            false,
+            "disc",
+            25.0,
+        );
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerSize, px(12.0)));
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerGap, px(5.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        let marker = box_by_id(&tree, "item::marker");
+        // The shape is 12px with its 1px padding on each side, on the centre of the 8px
+        // shape at y 12, and its box ends 5px before the content.
+        assert!((marker.width - 14.0).abs() < 0.001, "{}", marker.width);
+        assert!((item.x - (marker.x + marker.width) - 5.0).abs() < 0.001);
+        let symbol = marker.text_lines[0]
+            .marker_symbol
+            .as_ref()
+            .expect("symbolic marker shape");
+        assert_eq!((symbol.width, symbol.height), (12.0, 12.0));
+        assert!((symbol.y - 10.0).abs() < 0.001, "{}", symbol.y);
+        assert!(item.unresolved.is_empty(), "{:?}", item.unresolved);
+        // On a text marker they are reported.
+        let mut li = marked_li("item", vec![text("item-text", "alpha")], false, "1. ");
+        li.style
+            .push(declaration(sm::StyleProperty::ListMarkerGap, px(5.0)));
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(li)]));
+        let item = box_by_id(&tree, "item");
+        assert!(
+            item.unresolved
+                .iter()
+                .any(|reason| reason.contains(list_marker_shape::NOT_A_SYMBOL)),
+            "{:?}",
+            item.unresolved
+        );
     }
 
     #[test]
@@ -23800,6 +23901,7 @@ mod tests {
             host.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
                 before: Some(generated(sm::GENERATED_BEFORE_TAG, before)),
                 after: Some(generated(sm::GENERATED_AFTER_TAG, vec![])),
+                ..Default::default()
             }));
             layout_test_tree(host)
         };
@@ -25010,7 +25112,10 @@ mod tests {
     #[test]
     fn button_content_is_not_treated_as_intrinsically_replaced() {
         let button = element("button", "button", vec![text("text", "Open")]);
-        assert_eq!(replaced_intrinsic(&button, &ComputedStyle::default()), None);
+        assert_eq!(
+            replaced_intrinsic(&button, &ComputedStyle::default(), test_env()),
+            None
+        );
     }
 
     struct NormalMetricsMeasurer;
@@ -27806,9 +27911,29 @@ mod tests {
             sm::StyleProperty::WritingDirection,
             keyword("rtl"),
         ));
-        let rtl_root = element("root", "div", vec![sm::Node::Element(rtl_float)]);
+        // CSS Logical 1 §3.1, measured in Chrome: the containing block's direction decides,
+        // so an rtl float in an ltr block starts at the left.
+        let ltr_block = element("root", "div", vec![sm::Node::Element(rtl_float)]);
         assert_eq!(
-            box_by_id(&layout_test_tree(rtl_root), "inline-start-rtl").x,
+            box_by_id(&layout_test_tree(ltr_block), "inline-start-rtl").x,
+            0.0
+        );
+        let mut rtl_root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(sized_float(
+                "inline-start-in-rtl",
+                "inline-start",
+                90.0,
+                50.0,
+            ))],
+        );
+        rtl_root.style.push(declaration(
+            sm::StyleProperty::WritingDirection,
+            keyword("rtl"),
+        ));
+        assert_eq!(
+            box_by_id(&layout_test_tree(rtl_root), "inline-start-in-rtl").x,
             410.0
         );
     }
@@ -28315,6 +28440,7 @@ mod tests {
             y: grid.y,
             width: 10.0,
             height: 46.0,
+            cells: grid.gaps[0].cells.clone(),
         };
         let row = crate::GapSegment {
             axis: crate::GapAxis::Row,
@@ -28322,8 +28448,25 @@ mod tests {
             y: grid.y + 20.0,
             width: 130.0,
             height: 6.0,
+            cells: grid.gaps[1].cells.clone(),
         };
         assert_eq!(grid.gaps, vec![column, row], "{grid:?}");
+        // The column gap crosses both rows and the row gap both columns.
+        let along = |gap: &crate::GapSegment| -> Vec<(f64, f64)> {
+            gap.cells
+                .iter()
+                .map(|cell| (cell.start, cell.end))
+                .collect()
+        };
+        assert_eq!(along(&grid.gaps[0]), [(0.0, 20.0), (26.0, 46.0)]);
+        assert_eq!(along(&grid.gaps[1]), [(0.0, 60.0), (70.0, 130.0)]);
+        // Every cell has an item on both sides and none spans a gap.
+        assert!(
+            grid.gaps
+                .iter()
+                .flat_map(|gap| &gap.cells)
+                .all(|cell| cell.before && cell.after && !cell.spanned)
+        );
         // A block box has no gaps.
         assert!(box_by_id(&tree, "cell-0").gaps.is_empty());
     }
@@ -31359,7 +31502,9 @@ mod tests {
             canvas
         }
 
-        let natural = |canvas: &sm::Element| replaced_intrinsic(canvas, &ComputedStyle::default());
+        let natural = |canvas: &sm::Element| {
+            replaced_intrinsic(canvas, &ComputedStyle::default(), test_env())
+        };
         assert_eq!(natural(&canvas("42junk")), Some((42.0, 20.0)));
         assert_eq!(natural(&canvas(" +42")), Some((42.0, 20.0)));
         assert_eq!(natural(&canvas("0.5")), Some((0.0, 20.0)));
@@ -31382,7 +31527,7 @@ mod tests {
             .props
             .insert("width".to_owned(), sm::Expr::ViewportWidth);
         assert_eq!(
-            replaced_intrinsic(&unknown, &ComputedStyle::default()),
+            replaced_intrinsic(&unknown, &ComputedStyle::default(), test_env()),
             None
         );
     }
@@ -32645,7 +32790,9 @@ mod tests {
     }
 
     #[test]
-    fn multicol_single_breakable_child_stays_explicitly_unresolved() {
+    fn multicol_single_breakable_child_splits_after_its_line() {
+        // Chrome 159: a 50px block with one line in two columns of a 500px container is cut
+        // in the empty space after the line, 25px in each column.
         let mut container = element(
             "single-breakable-columns",
             "div",
@@ -32656,33 +32803,34 @@ mod tests {
             sm::StyleValue::Number { value: 2.0 },
         ));
         let tree = layout_test_tree(container);
-        for id in ["single-breakable-columns", "single-breakable"] {
-            let node = box_by_id(&tree, id);
-            assert!(
-                node.unresolved
-                    .iter()
-                    .any(|entry| entry.contains("breakable block content would fragment")),
-                "{id}: {node:?}"
-            );
-        }
+        let columns = box_by_id(&tree, "single-breakable-columns");
+        assert!(columns.unresolved.is_empty(), "{columns:?}");
+        assert!((columns.height - 25.0).abs() < 0.01, "{columns:?}");
+        let card = box_by_id(&tree, "single-breakable");
+        let fragments: Vec<_> = card
+            .block_fragments
+            .iter()
+            .map(|f| (card.x + f.x, card.y + f.y, f.width, f.height))
+            .collect();
+        assert_eq!(
+            fragments,
+            vec![(0.0, 0.0, 242.0, 25.0), (258.0, 0.0, 242.0, 25.0)],
+            "{card:?}"
+        );
     }
 
     #[test]
-    fn multicol_breakable_and_spanning_children_stay_explicitly_unresolved() {
-        let mut spanning = element("spanner", "div", Vec::new());
-        spanning
+    fn multicol_floating_children_stay_explicitly_unresolved() {
+        let mut floating = element("floating", "div", Vec::new());
+        floating
             .style
-            .push(declaration(sm::StyleProperty::ColumnSpan, keyword("all")));
-        spanning.style.push(declaration(
-            sm::StyleProperty::BreakInside,
-            keyword("avoid"),
-        ));
+            .push(declaration(sm::StyleProperty::Float, keyword("left")));
         let mut container = element(
             "unresolved-columns",
             "div",
             vec![
                 multicol_card("breakable", 50.0, false),
-                sm::Node::Element(spanning),
+                sm::Node::Element(floating),
             ],
         );
         container.style.push(declaration(
@@ -32698,21 +32846,13 @@ mod tests {
                 .any(|entry| entry.contains("multicol unresolved")),
             "{container_box:?}"
         );
-        let breakable = box_by_id(&tree, "breakable");
+        let floating = box_by_id(&tree, "floating");
         assert!(
-            breakable
+            floating
                 .unresolved
                 .iter()
-                .any(|entry| entry.contains("fragment across columns")),
-            "{breakable:?}"
-        );
-        let spanner = box_by_id(&tree, "spanner");
-        assert!(
-            spanner
-                .unresolved
-                .iter()
-                .any(|entry| entry.contains("column-span all")),
-            "{spanner:?}"
+                .any(|entry| entry.contains("non-floating")),
+            "{floating:?}"
         );
     }
 

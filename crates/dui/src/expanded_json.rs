@@ -66,7 +66,23 @@ impl Tree {
             .map(Self::new)
             .collect::<serde_json::Result<_>>()?;
         let needs_assets = match &node {
-            Node::Element(e) => e.tag == "img" || e.props.contains_key("assetSrc"),
+            // Marker images, `list-style-image` and the image boxes of generated content
+            // are published too.
+            Node::Element(e) => {
+                e.tag == "img"
+                    || e.props.contains_key("assetSrc")
+                    || e.generated_boxes.is_some()
+                    || e.marker.as_deref().is_some_and(|marker| {
+                        matches!(
+                            marker.content,
+                            dui_core::source_model::ListMarkerContent::Image { .. }
+                        )
+                    })
+                    || e.style.iter().any(|declaration| {
+                        declaration.property
+                            == dui_core::source_model::StyleProperty::ListStyleImage
+                    })
+            }
             Node::Fragment(_) | Node::Text(_) => false,
             // Other variants keep their original child representation. Use
             // the same direct children traversal as a cached JSON result.

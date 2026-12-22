@@ -134,14 +134,14 @@ fn absolute_length(length: &Value, percent_base: f32, env: &RenderEnv) -> Option
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Tiling {
+pub(super) enum Tiling {
     Stretch,
     Repeat,
     Round,
     Space,
 }
 
-fn repeat(value: &Value, axis: &str) -> Tiling {
+pub(super) fn repeat(value: &Value, axis: &str) -> Tiling {
     match value
         .get("repeat")
         .and_then(|repeat| repeat.get(axis))
@@ -195,7 +195,7 @@ fn sides(
 }
 
 /// The axis length an edge's percentage refers to: height for top and bottom.
-fn across(side: usize, (width, height): (f32, f32)) -> f32 {
+pub(super) fn across(side: usize, (width, height): (f32, f32)) -> f32 {
     if side.is_multiple_of(2) {
         height
     } else {
@@ -204,7 +204,7 @@ fn across(side: usize, (width, height): (f32, f32)) -> f32 {
 }
 
 /// Scales every width by the same factor when opposite widths overlap (§6.4).
-fn fit_widths(widths: Sides, (width, height): (f32, f32)) -> Sides {
+pub(super) fn fit_widths(widths: Sides, (width, height): (f32, f32)) -> Sides {
     let horizontal = widths[1] + widths[3];
     let vertical = widths[0] + widths[2];
     let mut factor: f32 = 1.0;
@@ -649,6 +649,35 @@ pub(super) fn paint(
     }) else {
         return false;
     };
+    let layout = Nine {
+        area,
+        image,
+        slice,
+        widths: fit_widths(widths, (area_width, area_height)),
+        fill: value.get("fill").and_then(Value::as_bool).unwrap_or(false),
+        repeat: (repeat(value, "x"), repeat(value, "y")),
+        unit,
+    };
+    draw(window, &sprite, &layout, opacity);
+    true
+}
+
+/// A nine-slice drawing: the area, the source's size in its own units, the slices in those
+/// units, the widths of the regions at the painted scale, and the painted pixels per unit
+/// for a middle with no edge to take its scale from.
+pub(super) struct Nine {
+    pub(super) area: Area,
+    pub(super) image: (f32, f32),
+    pub(super) slice: Sides,
+    pub(super) widths: Sides,
+    pub(super) fill: bool,
+    pub(super) repeat: (Tiling, Tiling),
+    pub(super) unit: f32,
+}
+
+/// Draws the visible tiles of a nine-slice drawing of `sprite`, whose pixels may be denser
+/// than the units of `nine.image`.
+pub(super) fn draw(window: &mut Window, sprite: &Arc<RenderImage>, nine: &Nine, opacity: f32) {
     let mask = crate::transform::local_mask(window);
     let visible = [
         pixels_f32(mask.origin.x),
@@ -657,15 +686,17 @@ pub(super) fn paint(
         pixels_f32(mask.size.height),
     ];
     let layout = Layout {
-        unit,
+        unit: nine.unit,
         visible,
-        area,
-        image,
-        slice,
-        widths: fit_widths(widths, (area_width, area_height)),
-        fill: value.get("fill").and_then(Value::as_bool).unwrap_or(false),
-        repeat: (repeat(value, "x"), repeat(value, "y")),
+        area: nine.area,
+        image: nine.image,
+        slice: nine.slice,
+        widths: nine.widths,
+        fill: nine.fill,
+        repeat: nine.repeat,
     };
+    let image = nine.image;
+    let area = nine.area;
     // A gradient has its own resolution; its parts are measured in its pixels.
     let pixels = sprite.size(0);
     let (dense_x, dense_y) = (
@@ -681,7 +712,7 @@ pub(super) fn paint(
         };
         let [x, y, source_width, source_height] = piece.source;
         let Some(slice) = slice_image(
-            &sprite,
+            sprite,
             [
                 x * dense_x,
                 y * dense_y,
@@ -704,7 +735,6 @@ pub(super) fn paint(
             }
         });
     }
-    true
 }
 
 #[cfg(test)]

@@ -90,6 +90,7 @@ impl LengthUnits {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::ImageSlice { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Reflection { .. }
@@ -212,8 +213,17 @@ impl Walk<'_> {
             },
         );
         let generated = element.generated_boxes.iter().flat_map(|boxes| {
-            let sm::GeneratedBoxes { before, after } = boxes.as_ref();
-            before.iter().chain(after)
+            let sm::GeneratedBoxes {
+                before,
+                after,
+                first_letter,
+                first_line,
+            } = boxes.as_ref();
+            before
+                .iter()
+                .chain(after)
+                .chain(first_letter)
+                .chain(first_line)
         });
         for child in element.children.iter().chain(generated) {
             self.node(child, &style, env);
