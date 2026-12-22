@@ -867,3 +867,17 @@ fn inline_logical_insets_and_border_widths_set_their_real_side() {
     assert_eq!(page.rect("b").0, 698.0);
     assert_eq!(page.rect("b").2, 102.0);
 }
+
+#[test]
+fn an_rtl_component_root_sits_at_the_start_of_its_ltr_document() {
+    // Chrome, the component mounted in an ltr body: the 160px rtl root is at x 0, and its
+    // child at its right edge (x 60).
+    let page = tsx(r#"export default function App() {
+  return <div id="root" dir="rtl" style={{ width: 160, height: 20 }}>
+    <div id="c" style={{ width: 100, height: 10 }} />
+  </div>;
+}
+"#);
+    assert_eq!(page.rect("root").0, 0.0);
+    assert_eq!(page.rect("c").0, 60.0);
+}

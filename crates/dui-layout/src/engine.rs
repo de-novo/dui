@@ -17129,6 +17129,11 @@ pub fn layout_model_with_inline_containment(
     }
 }
 
+/// The source text dui-expand gives the direction a mounted component inherits from its
+/// document.
+const MOUNTED_DOCUMENT_DIRECTION: &str =
+    "direction inherited from the document the component is mounted in";
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RootWidthSpace {
     Definite,
@@ -17443,6 +17448,42 @@ fn layout_impl(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    // The solver places its root from the root's own direction, which is right for the
+    // document's root element: the initial containing block takes its direction (CSS 2.1
+    // §10.1). Any other component root sits in the document's block, so that direction
+    // places it.
+    let root_is_document_root = matches!(component_root, sm::Node::Element(element) if element.tag.eq_ignore_ascii_case("html"));
+    let root_rtl = builder
+        .tree
+        .style(root)
+        .is_ok_and(|style| style.direction == Direction::Rtl);
+    // A direction the expansion wrote from the document the component is mounted in is the
+    // container's direction too.
+    let inherited_from_document = matches!(component_root, sm::Node::Element(element) if element
+        .style
+        .iter()
+        .rev()
+        .find(|declaration| declaration.property == sm::StyleProperty::WritingDirection)
+        .is_some_and(|declaration| declaration.from.syntax == sm::StyleSyntax::UserAgent
+            && declaration.from.text == MOUNTED_DOCUMENT_DIRECTION));
+    let container_rtl = if inherited_from_document {
+        root_rtl
+    } else {
+        keyword(&document_values.values, sm::StyleProperty::WritingDirection) == Some("rtl")
+    };
+    if !root_is_document_root
+        && root_rtl != container_rtl
+        && root_width_space == RootWidthSpace::Definite
+        && let Ok(layout) = builder.tree.layout(root)
+    {
+        let margin = layout.margin;
+        let mirrored = layout_width - root_box.x - root_box.width + f64::from(margin.left)
+            - f64::from(margin.right);
+        let dx = mirrored - root_box.x;
+        if dx.is_finite() && dx.abs() > f64::EPSILON {
+            root_box = translate_box_node(&root_box, dx, 0.0);
+        }
+    }
     Ok(Layout {
         tree: BoxTree {
             component: input.component.clone(),

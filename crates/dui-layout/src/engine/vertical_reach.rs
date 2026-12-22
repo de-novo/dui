@@ -85,7 +85,7 @@ fn mark_position(node: &sm::Node, out: &mut BTreeMap<String, &'static str>) {
     }
 }
 
-fn last<'a>(element: &'a sm::Element, property: sm::StyleProperty) -> Option<&'a sm::StyleValue> {
+fn last(element: &sm::Element, property: sm::StyleProperty) -> Option<&sm::StyleValue> {
     element
         .style
         .iter()
