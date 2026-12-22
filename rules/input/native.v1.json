@@ -343,15 +343,6 @@
       "kind": "dimension"
     },
     {
-      "input": "Android/R.attr.orientation",
-      "property": "direction",
-      "kind": "keyword",
-      "values": {
-        "horizontal": "row",
-        "vertical": "column"
-      }
-    },
-    {
       "input": "Android/R.attr.outlineAmbientShadowColor",
       "property": "elevationAmbientColor",
       "kind": "rgba"
@@ -1350,9 +1341,13 @@
         "text",
         "modifier",
         "onTextLayout",
-        "softWrap",
         "inlineContent"
-      ]
+      ],
+      "accepts": {
+        "softWrap": [
+          true
+        ]
+      }
     },
     {
       "input": "Compose/androidx.compose.ui.ZIndexModifierKt.zIndex",
@@ -6161,6 +6156,10 @@
     {
       "input": "Android/R.attr.longClickable",
       "reason": "not-visual"
+    },
+    {
+      "input": "Android/R.attr.orientation",
+      "reason": "context"
     },
     {
       "input": "Android/R.attr.outlineProvider",

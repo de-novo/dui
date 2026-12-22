@@ -428,7 +428,7 @@ test("platform fixtures: converted values, values that stay unresolved and compo
 
 test("Android XML ranks shorthand attributes by documented precedence, not source order", () => {
   const xml = `<LinearLayout xmlns:a="http://schemas.android.com/apk/res/android"
-  a:paddingTop="2dp" a:padding="8dp" a:paddingStart="4dp" a:orientation="vertical">
+  a:paddingTop="2dp" a:padding="8dp" a:paddingStart="4dp">
   <TextView a:layout_marginStart="1dp" a:layout_marginHorizontal="2dp" a:textStyle="bold"
     a:fontFamily="sans-serif-medium" a:rotation="15" a:scaleX="2" a:scaleY="2" a:translationX="4dp"/>
   <TextView a:padding="@dimen/gutter" a:paddingTop="3dp" a:rotation="15" a:scaleX="2"/>
@@ -440,7 +440,6 @@ test("Android XML ranks shorthand attributes by documented precedence, not sourc
   assert.deepEqual(winner(root, "paddingTop"), { kind: "length", value: 8, unit: "dp" });
   assert.deepEqual(winner(root, "paddingStart"), { kind: "length", value: 4, unit: "dp" });
   assert.deepEqual(winner(root, "paddingEnd"), { kind: "length", value: 8, unit: "dp" });
-  assert.deepEqual(winner(root, "direction"), { kind: "keyword", value: "column" });
   // marginStart and marginHorizontal have no documented order, so both stay unresolved.
   assert.equal(winner(text, "marginStart"), undefined);
   assert.deepEqual(winner(text, "marginEnd"), { kind: "length", value: 2, unit: "dp" });

@@ -694,20 +694,6 @@
   "unresolved": 0
  },
  {
-  "input": "Android/R.attr.orientation",
-  "value": "horizontal",
-  "style": [
-   [
-    "direction",
-    {
-     "kind": "keyword",
-     "value": "row"
-    }
-   ]
-  ],
-  "unresolved": 0
- },
- {
   "input": "Android/R.attr.outlineAmbientShadowColor",
   "value": [
    0,
