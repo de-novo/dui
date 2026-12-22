@@ -21,6 +21,8 @@ mod element_bbox;
 mod geometry;
 mod lengths;
 mod path_bbox;
+mod path_extrema;
+mod path_tokens;
 mod rendering;
 mod shapes;
 #[cfg(test)]

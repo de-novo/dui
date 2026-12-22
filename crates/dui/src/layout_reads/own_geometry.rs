@@ -366,6 +366,16 @@ pub(super) fn undecided_value_affects_geometry(
             ))
 }
 
+/// Which declarations of an element cannot change its layout.
+pub(super) struct WithoutEffect {
+    /// The unmodeled CSS properties proven to have no effect.
+    pub(super) unmodeled: std::collections::BTreeSet<String>,
+    /// `float` does not apply.
+    pub(super) float: bool,
+    /// A `vertical-align` length may have an effect that is not proven.
+    pub(super) vertical_align_unproven: bool,
+}
+
 /// An element `dui-layout` did not lay out as a box of its own although its parent is
 /// laid out: it is part of an ancestor's inline content (text with nested inline
 /// elements, or a form control's options), which the ancestor's box measures as a whole.
@@ -374,23 +384,21 @@ pub(super) fn undecided_value_affects_geometry(
 /// `dui-layout` drops them although their widths can size the table.
 pub(super) fn folded(
     element: &sm::Element,
-    proof: Proof,
-    ignored_unmodeled: &std::collections::BTreeSet<String>,
-    float_inapplicable: bool,
-    vertical_align_unproven: bool,
+    reason: &str,
+    without_effect: &WithoutEffect,
     scroll_container: bool,
 ) -> LocalProof {
     let column = ["col", "colgroup"]
         .iter()
         .any(|tag| element.tag.eq_ignore_ascii_case(tag));
-    let unknown = vertical_align_unproven
+    let unknown = without_effect.vertical_align_unproven
         || column
         || !own_geometry_unknowns(
             element,
             None,
             scroll_container,
-            ignored_unmodeled,
-            float_inapplicable,
+            &without_effect.unmodeled,
+            without_effect.float,
         )
         .is_empty()
         || element.style.iter().any(|declaration| {
@@ -398,7 +406,7 @@ pub(super) fn folded(
                 && undecided_value_affects_geometry(declaration.property, scroll_container)
         });
     LocalProof {
-        proof,
+        proof: Proof::Unproven(reason.to_owned()),
         taints: if unknown {
             Taint::LayoutScope
         } else {

@@ -21,6 +21,28 @@ pub(super) struct LocalProof {
     pub(super) taints: Taint,
 }
 
+impl LocalProof {
+    /// An unknown of the box itself, which can change every box of its layout scope.
+    pub(super) fn unproven_box(reason: impl Into<String>) -> Self {
+        Self {
+            proof: Proof::Unproven(reason.into()),
+            taints: Taint::LayoutScope,
+        }
+    }
+
+    /// A proof that says nothing about other boxes.
+    pub(super) fn untainted(proof: Proof) -> Self {
+        Self {
+            proof,
+            taints: Taint::None,
+        }
+    }
+
+    pub(super) fn untainted_unknown(reason: impl Into<String>) -> Self {
+        Self::untainted(Proof::Unproven(reason.into()))
+    }
+}
+
 // Keep the original example and count even after the supplementary
 // identities run out. Bounds on dependency checks are independent.
 pub(super) struct BlockerGroup<'a> {
