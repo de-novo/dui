@@ -36,6 +36,10 @@ const unsupportedRegardlessOfProof = new Map([
 ]);
 
 const nominallyImplemented = new Set([
+  "style.textShadow=textShadows",
+  "style.textShadow=inherit",
+  "style.wordSpacing=inherit",
+  "style.wordSpacing=normal",
   "style.display=block",
   "style.display=flex",
   "style.display=inline-flex",
@@ -117,17 +121,16 @@ const lengthImplementedProperties = new Set([
   "borderRadius",
   "fontSize",
   "lineHeight",
+  "wordSpacing",
 ]);
 
-for (const cell of generateCellIds()) {
-  const match = /^style\.([^=]+)=length:([^=]+)$/.exec(cell);
-  if (match && lengthImplementedProperties.has(match[1]) && implementedLengthUnits.has(match[2])) {
-    nominallyImplemented.add(cell);
-  }
+const inventory = generateCellIds().sort();
+for (const cell of inventory) {
+  const match = /^style\.([^=]+)=(?:length:([^=]+)|clamp)$/.exec(cell);
   if (
-    /^style\.(width|height|gap|rowGap|columnGap|paddingTop|paddingBottom|paddingStart|paddingEnd|marginTop|marginBottom|marginStart|marginEnd|borderWidth|borderRadius|fontSize|lineHeight)=clamp$/.test(
-      cell,
-    )
+    match &&
+    lengthImplementedProperties.has(match[1]) &&
+    (!match[2] || implementedLengthUnits.has(match[2]))
   ) {
     nominallyImplemented.add(cell);
   }
@@ -145,16 +148,24 @@ const passed = new Set((proof.passed ?? []).map((entry) => entry.cell));
 const failed = new Set((proof.failed ?? []).map((entry) => entry.cell));
 const fixtureByCell = new Map(fixtureManifest.cells.map((entry) => [entry.cell, entry]));
 
-const cells = generateCellIds().map((cell) => {
-  if (passed.has(cell) && !unsupportedRegardlessOfProof.has(cell)) {
+// A filtered proof run has no new evidence about unrelated cells. Keep their
+// recorded results only when merging explicitly. A failed rerun always wins.
+const output = path.join(repoRoot, "rules/render/gpui.json");
+const previous = process.argv.includes("--merge")
+  ? new Map(JSON.parse(fs.readFileSync(output, "utf8")).cells.map((row) => [row.cell, row]))
+  : new Map();
+const cells = inventory.map((cell) => {
+  if (!passed.has(cell) && !failed.has(cell) && previous.has(cell)) {
+    return previous.get(cell);
+  }
+  if (passed.has(cell) && !failed.has(cell) && !unsupportedRegardlessOfProof.has(cell)) {
     const fixture = fixtureByCell.get(cell);
+    if (!fixture?.mapping || !fixture.fixture) throw new Error(`missing fixture for ${cell}`);
     return {
       cell,
       status: "supported",
-      mapping: fixture?.mapping ?? "adapter implementation proven by the official-renderer cell fixture",
-      fixture:
-        fixture?.fixture ??
-        `adapters/render-gpui/fixtures/cells/${cell.replaceAll("=", "__").replaceAll(":", "-")}.json`,
+      mapping: fixture.mapping,
+      fixture: fixture.fixture,
       check: `node adapters/render-gpui/scripts/check-cell.mjs --cell ${cell}`,
     };
   }
@@ -183,7 +194,6 @@ const column = {
   cells,
 };
 
-const output = path.join(repoRoot, "rules/render/gpui.json");
 fs.writeFileSync(output, `${JSON.stringify(column, null, 2)}\n`);
 const counts = cells.reduce((acc, cell) => {
   const key = cell.status === "supported" ? "supported" : cell.reason;

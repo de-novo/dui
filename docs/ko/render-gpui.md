@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(2285개 셀 중 377개에 공식 렌더러 증명이 있고 1908개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
+> 상태: 셀 증명 열 기준 dui 0.4 G3 실험 구현(2718개 셀 중 380개에 공식 렌더러 증명이 있고 2338개는 아직 unsupported)이며, 출시된 GPUI WebAssembly 뷰어(`dui.sh/demo/`, `dui open`)를 제공한다.
 >
 > 출시된 뷰어 역할(2026-12-18 결정; 2026-12-20 출시): 이 어댑터는 `dui.sh/demo/`와 `dui open`이 사용하는 단일 스레드 GPUI WebAssembly 뷰어를 빌드한다(또한 `apps/desktop`의 `dui desktop`과 `dui-layout` 다중 루트 모델 그리기를 공유한다). 릴리스 바이너리(`DUI_EMBED_GPUI_WASM=1`)는 GPUI WebAssembly 뷰어를 내장하며, 기존 `apps/canvas` 뷰어는 저장소에서 삭제되었다. 헤드리스 GPUI PNG 출력(스파이크 6단계)은 별도 후속 과제로 계속 추적한다([#1493](https://github.com/de-novo/dui/issues/1493), [#1494](https://github.com/de-novo/dui/issues/1494), [#1611](https://github.com/de-novo/dui/issues/1611)).
 >
@@ -133,13 +133,15 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 
 ## 현재 셀 결과
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json)의 현재 전체 인벤토리는 **2285개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 377개**, **unsupported 1908개**를 기록합니다.
+[`rules/render/gpui.json`](../../rules/render/gpui.json)의 현재 전체 인벤토리는 **2718개 셀**입니다. 셀 식별자는 Android 인벤토리 규칙과 같으며 grouped track keyword 대신 `tracks:fr`, `tracks:auto`, `tracks:min-content`, `tracks:max-content`를 사용합니다. [`rules/render/gpui.json`](../../rules/render/gpui.json)은 현재 **supported 380개**, **unsupported 2338개**를 기록합니다.
 
 | unsupported 이유 | 개수 |
 |---|---:|
-| `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1867 |
-| **unsupported 합계** | **1908** |
+| `no-official-renderer-proof` | 59 |
+| `not-implemented` | 2279 |
+| **unsupported 합계** | **2338** |
+
+`textShadow` 검사는 같은 캡처에서 글자 내부와 주변의 빈 공간을 이동한 그림자와 대조합니다. 흐림이 0일 때 양수·음수 이동 거리, 색, 겹치는 순서와 상속을 확인합니다. `wordSpacing` 검사는 두 줄을 비교해 공백 뒤의 글자만 24px 이동하는지 확인합니다.
 
 390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 `supported`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 같은 fixture 실행이 내보낸 shared `dui-layout` box tree에서 구체화되는 probe recipe이며, fixture는 node 식별자, 색상, text, non-layout paint input 같은 선언된 fact만 제공합니다. assertion된 모든 직선 edge는 기록된 backing scale factor 2에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다. 곡선 radius assertion은 elliptical border-edge equation을 풀고, antialiased transition 밖에 있는 normal-offset inside/outside sample을 exact color로 비교합니다.
 
@@ -162,7 +164,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 | [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | per-cell fixture와 assertion을 다시 생성합니다. |
 | [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | inventory와 proof report에서 `rules/render/gpui.json`을 다시 생성합니다. |
 | [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 `rules/render/schema.json`에 대해 검증하고 누락, 중복, extra cell을 검사합니다. |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 모든 fixture를 canonical `dui-core` source-model parsing 및 validation으로 검증합니다. |
+| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 `dui-core`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
 | [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | 하나의 cell proof를 두 필수 viewport 크기에서 다시 실행합니다. |
@@ -177,11 +179,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`.
 # Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Build the standalone fixture crate and validator.
+# Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+node adapters/render-gpui/scripts/check-fixtures.mjs
 
 # Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
@@ -191,6 +191,11 @@ node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+
+# For a filtered run, keep existing results for cells outside the filter.
+node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
+node adapters/render-gpui/scripts/generate-column.mjs --merge
 node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.

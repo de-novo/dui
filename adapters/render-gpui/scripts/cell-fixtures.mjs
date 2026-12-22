@@ -723,6 +723,100 @@ function textLayoutCase(cell, property, value, mapping) {
   };
 }
 
+function shadowCase(inherit) {
+  const px = (value) => ({ value, unit: "px" });
+  const layer = (x, y, color) => ({ x: px(x), y: px(y), blur: px(0), color });
+  const list = decl("textShadow", {
+    kind: "textShadows",
+    layers: [
+      layer(100, 12, "#008800"),
+      layer(200, -8, "#0000ff"),
+      layer(100, 12, "#ff0000"),
+    ],
+  });
+  return {
+    cell: inherit ? "style.textShadow=inherit" : "style.textShadow=textShadows",
+    mapping: inherit
+      ? "the child inherits its parent's typed glyph shadow layers"
+      : "solid glyph shadows paint in model order at signed offsets behind the foreground",
+    model: () =>
+      modelFor(
+        rootShell([
+          element(
+            "node:parent",
+            [
+              decl("marginStart", length(20, "px")),
+              decl("marginTop", length(24, "px")),
+              ...(inherit ? [list] : []),
+            ],
+            [
+              element("node:label", [
+                decl("fontSize", length(48, "px")),
+                decl("color", color("#000000")),
+                inherit ? decl("textShadow", keyword("inherit")) : list,
+              ], [text("node:text", "M")]),
+            ],
+          ),
+        ]),
+      ),
+    // Compare against the glyph drawn in this capture, independent of the font.
+    // The front red layer covers the green layer at the same offset.
+    assertions: Object.fromEntries(VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      {
+        ...assertion(viewport),
+        glyphTranslations: [{
+          x: 0,
+          y: 16 * SCALE,
+          width: 90 * SCALE,
+          height: 88 * SCALE,
+          copies: [
+            { dx: 100 * SCALE, dy: 12 * SCALE, rgb: "#ff0000" },
+            { dx: 200 * SCALE, dy: -8 * SCALE, rgb: "#0000ff" },
+          ],
+        }],
+      },
+    ])),
+  };
+}
+
+// Compare both glyphs to a control line in the same font. Only the ink
+// after the separator should advance by the specified word spacing.
+function wordSpacingCase() {
+  const label = (id, spacing) =>
+    element(
+      `node:${id}`,
+      [
+        decl("height", length(96, "px")),
+        decl("marginStart", length(20, "px")),
+        decl("fontSize", length(48, "px")),
+        decl("color", color("#000000")),
+        decl("wordSpacing", length(spacing, "px")),
+      ],
+      [text(`node:${id}-text`, "M M")],
+    );
+  const glyph = (x, width, dx) => ({
+    x: x * SCALE,
+    y: 24 * SCALE,
+    width: width * SCALE,
+    height: 88 * SCALE,
+    copies: [{ dx: dx * SCALE, dy: 96 * SCALE, rgb: "#000000" }],
+  });
+  return {
+    cell: "style.wordSpacing=length:px",
+    mapping: "the first glyph stays fixed and the glyph after a space moves by the additional advance",
+    model: () =>
+      modelFor(rootShell(
+        [label("control", 0), label("spaced", 24)],
+        [decl("paddingTop", length(24, "px"))],
+      )),
+    assertions: Object.fromEntries(VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      { ...assertion(viewport), glyphTranslations: [glyph(4, 62, 0), glyph(66, 80, 24)] },
+    ])),
+  };
+}
+
 function textCases() {
   const units = ["px", "rem", "em", "pt", "dp", "sp"];
   return [
@@ -786,5 +880,8 @@ export function cellCases() {
     ...borderRadiusCases(),
     ...textCases(),
     ...simpleColorCases(),
+    shadowCase(false),
+    shadowCase(true),
+    wordSpacingCase(),
   ];
 }

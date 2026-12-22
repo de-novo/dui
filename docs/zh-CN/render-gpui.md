@@ -2,7 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
-> 状态：单元证明列为 dui 0.4 G3 实验实现（2285 个单元中 377 个已有官方渲染器证明，1908 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
+> 状态：单元证明列为 dui 0.4 G3 实验实现（2718 个单元中 380 个已有官方渲染器证明，2338 个仍为 unsupported），同时提供已发布的 GPUI WebAssembly 查看器（`dui.sh/demo/`、`dui open`）。
 >
 > 已发布查看器角色（2026-12-18 决定；2026-12-20 发布）：此适配器构建 `dui.sh/demo/` 和 `dui open` 使用的单线程 GPUI WebAssembly 查看器（并与 `apps/desktop` 中的 `dui desktop` 共享 `dui-layout` 多根模型绘制）。发行二进制（`DUI_EMBED_GPUI_WASM=1`）嵌入 GPUI WebAssembly 查看器，旧版 `apps/canvas` 查看器已从仓库中删除。无头 GPUI PNG 输出（探索第 6 步）仍作为单独的后续事项跟踪（[#1493](https://github.com/de-novo/dui/issues/1493)、[#1494](https://github.com/de-novo/dui/issues/1494)、[#1611](https://github.com/de-novo/dui/issues/1611)）。
 >
@@ -133,13 +133,15 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 
 ## 当前单元结果
 
-[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **2285 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 377 个**、**unsupported 1908 个**。
+[`rules/render/gpui.json`](../../rules/render/gpui.json) 中当前完整清单包含 **2718 个单元**。单元标识符采用共享的 Android 清单约定，包括 `tracks:fr`、`tracks:auto`、`tracks:min-content` 和 `tracks:max-content`，而不是合并的 track keyword 单元。[`rules/render/gpui.json`](../../rules/render/gpui.json) 当前记录 **supported 380 个**、**unsupported 2338 个**。
 
 | unsupported 原因 | 数量 |
 |---|---:|
-| `no-official-renderer-proof` | 41 |
-| `not-implemented` | 1867 |
-| **unsupported 合计** | **1908** |
+| `no-official-renderer-proof` | 59 |
+| `not-implemented` | 2279 |
+| **unsupported 合计** | **2338** |
+
+`textShadow` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。`wordSpacing` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
 
 只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 `supported`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 是从同一次 fixture 运行导出的 shared `dui-layout` box tree 具体化的 probe recipe；fixture 只提供 node 标识符、颜色、文本和非布局 paint 输入等已声明事实。每个被断言的直线 edge 在记录的 backing scale factor 2 下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。曲线 radius assertion 会求 elliptical border-edge equation，并比较距离 antialiased transition 足够远的 normal-offset inside/outside sample 的精确颜色。
 
@@ -162,7 +164,7 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 | [`adapters/render-gpui/scripts/generate-cell-fixtures.mjs`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | 重新生成 per-cell fixture 和 assertion。 |
 | [`adapters/render-gpui/scripts/generate-column.mjs`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 inventory 和 proof report 重新生成 `rules/render/gpui.json`。 |
 | [`adapters/render-gpui/scripts/check-column.mjs`](../../adapters/render-gpui/scripts/check-column.mjs) | 根据 `rules/render/schema.json` 验证 column，并检查缺失、重复或额外 cell。 |
-| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 用 canonical `dui-core` source-model parsing 和 validation 验证每个 fixture。 |
+| [`adapters/render-gpui/scripts/check-fixtures.mjs`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 `dui-core` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
 | [`adapters/render-gpui/scripts/capture.mjs`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [`adapters/render-gpui/scripts/window-id.swift`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
 | [`adapters/render-gpui/scripts/check-cell.mjs`](../../adapters/render-gpui/scripts/check-cell.mjs) | 在两个必需 viewport 尺寸下重新运行一个 cell proof。 |
@@ -177,11 +179,9 @@ WASM SHA-256 `3a82b4702bfdab7991d6c03bfa9c2b8eeffe29176f74548c42cb31226e480a98`�
 # Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Build the standalone fixture crate and validator.
+# Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+node adapters/render-gpui/scripts/check-fixtures.mjs
 
 # Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
@@ -191,6 +191,11 @@ node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+
+# For a filtered run, keep existing results for cells outside the filter.
+node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
+node adapters/render-gpui/scripts/generate-column.mjs --merge
 node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.

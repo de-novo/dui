@@ -6,7 +6,7 @@
     "version": "gpui 0.3.0; zed source revision 531fd5df2f7fb9c6f8406f885c5254dfa5755ba9",
     "environment": "macOS 26.5.2 (25F84), Xcode 26.6 (17F113), Apple M1 Pro Metal 4, built-in Liquid Retina XDR 3456x2234 Retina, backing scale factor 2.0, rustc 1.100.1, cargo 1.100.1; font scale fixture input, default 1.0"
   },
-  "sourceModelCommit": "18f0285db3b6f24ba84b3a88bd024511adc71967",
+  "sourceModelCommit": "8a3b612eb0fa78f87bc03dd95476bf411576007c",
   "cells": [
     {
       "cell": "motion.easing.cubicBezier",
@@ -347,6 +347,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.backdropBlur=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.backdropBlur=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.backdropBlur=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.backdropBlur=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.backdropBlur=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.backdropBlur=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.backdropBlur=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -584,6 +614,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.borderBottomLeftRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomLeftRadius=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.borderBottomLeftRadius=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -715,6 +775,36 @@
     },
     {
       "cell": "style.borderBottomRightRadius=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomRightRadius=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -915,6 +1005,36 @@
     },
     {
       "cell": "style.borderBottomWidth=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderBottomWidth=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -1186,6 +1306,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.borderLeftWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderLeftWidth=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.borderLeftWidth=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -1319,6 +1469,36 @@
     },
     {
       "cell": "style.borderRadius=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRadius=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -1575,6 +1755,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.borderRightWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRightWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRightWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRightWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRightWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderRightWidth=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.borderRightWidth=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -1690,6 +1900,21 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.borderSpacing=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderSpacing=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderSpacing=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.borderStyle=dashed",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -1791,6 +2016,36 @@
     },
     {
       "cell": "style.borderTopLeftRadius=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopLeftRadius=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -1926,6 +2181,36 @@
     },
     {
       "cell": "style.borderTopRightRadius=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopRightRadius=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -2130,6 +2415,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.borderTopWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderTopWidth=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.borderTopWidth=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -2263,6 +2578,36 @@
     },
     {
       "cell": "style.borderWidth=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.borderWidth=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -2433,6 +2778,36 @@
     },
     {
       "cell": "style.bottom=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.bottom=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.bottom=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.bottom=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.bottom=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.bottom=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.bottom=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -2889,6 +3264,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.columnGap=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnGap=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnGap=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnGap=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnGap=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnGap=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.columnGap=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the gap length for columnGap; the renderer paints children with the resulting spacing",
@@ -3088,6 +3493,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.columnWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.columnWidth=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.columnWidth=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -3198,6 +3633,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.containerType=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.containerType=inline-size",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.containerType=normal",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.containerType=size",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.containerType=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.containerType=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.direction=column",
       "status": "supported",
       "mapping": "shared dui-layout applies direction:column and the renderer paints the resulting column geometry",
@@ -3259,6 +3724,11 @@
       "mapping": "shared dui-layout applies display:flex and the renderer paints the resulting flex geometry",
       "fixture": "adapters/render-gpui/fixtures/cells/style.display__flex.json",
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.display=flex"
+    },
+    {
+      "cell": "style.display=flow-root",
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.display=grid",
@@ -3388,6 +3858,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.dotRadius=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dotRadius=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dotRadius=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dotRadius=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dotRadius=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.dotRadius=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.dotRadius=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -3503,6 +4003,31 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.fieldSizing=content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fieldSizing=fixed",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fieldSizing=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fieldSizing=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fieldSizing=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.fillLayers=fillLayers",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -3604,6 +4129,36 @@
     },
     {
       "cell": "style.flexBasis=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.flexBasis=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -3793,6 +4348,21 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.fontFeatures=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontFeatures=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontFeatures=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.fontOpticalSize=auto",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -3814,6 +4384,36 @@
     },
     {
       "cell": "style.fontOpticalSize=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontOpticalSize=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -3959,6 +4559,36 @@
     },
     {
       "cell": "style.fontSize=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontSize=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontSize=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontSize=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontSize=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontSize=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontSize=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -4143,6 +4773,21 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.fontVariationAxes=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontVariationAxes=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.fontVariationAxes=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.fontWeight=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4181,6 +4826,36 @@
     },
     {
       "cell": "style.gap=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gap=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gap=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gap=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gap=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gap=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gap=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -4504,6 +5179,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.gridColumnMinimum=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridColumnMinimum=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.gridColumnMinimum=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4739,6 +5444,26 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.gridTemplateAreas=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridTemplateAreas=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridTemplateAreas=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.gridTemplateAreas=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.gridTemplateColumns=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -4898,6 +5623,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.height=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.height=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the dp length against the recorded viewport/font scale; the renderer paints the resulting height geometry",
@@ -5035,6 +5790,16 @@
       "mapping": "shared dui-layout resolves the vw length against the recorded viewport/font scale; the renderer paints the resulting height geometry",
       "fixture": "adapters/render-gpui/fixtures/cells/style.height__length-vw.json",
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.height=length:vw"
+    },
+    {
+      "cell": "style.height=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.height=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.height=token",
@@ -5287,6 +6052,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.left=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.left=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.left=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.left=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.left=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.left=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.left=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -5422,6 +6217,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.letterSpacing=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.letterSpacing=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.letterSpacing=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.letterSpacing=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.letterSpacing=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.letterSpacing=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.letterSpacing=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -5542,6 +6367,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.lineBreakStrategy=balance",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineBreakStrategy=greedy",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineBreakStrategy=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineBreakStrategy=pretty",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineBreakStrategy=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineBreakStrategy=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.lineHeight=clamp",
       "status": "supported",
       "mapping": "shared dui-layout resolves inherited lineHeight clamp; the renderer paints text fragments at the shared baselines",
@@ -5560,6 +6415,36 @@
     },
     {
       "cell": "style.lineHeight=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineHeight=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineHeight=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineHeight=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineHeight=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineHeight=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineHeight=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -5721,6 +6606,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.lineSpacing=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineSpacing=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineSpacing=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineSpacing=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineSpacing=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.lineSpacing=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.lineSpacing=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -5836,6 +6751,51 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.listStyleImage=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStyleImage=none",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStyleImage=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStyleImage=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=inside",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=outside",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.listStylePosition=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.listStyleType=inherit",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -5879,6 +6839,36 @@
     },
     {
       "cell": "style.marginBottom=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginBottom=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginBottom=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginBottom=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginBottom=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginBottom=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginBottom=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -6059,6 +7049,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.marginEnd=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginEnd=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginEnd=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginEnd=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginEnd=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginEnd=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.marginEnd=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the margin length for marginEnd; the renderer paints children at the resulting offset positions",
@@ -6235,6 +7255,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.marginStart=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginStart=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginStart=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginStart=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginStart=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginStart=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.marginStart=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the margin length for marginStart; the renderer paints children at the resulting offset positions",
@@ -6407,6 +7457,36 @@
     },
     {
       "cell": "style.marginTop=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTop=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTop=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTop=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTop=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTop=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.marginTop=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -6597,6 +7677,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.maxHeight=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.maxHeight=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the dp length as the maxHeight constraint; the renderer paints the resulting box geometry",
@@ -6736,6 +7846,16 @@
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.maxHeight=length:vw"
     },
     {
+      "cell": "style.maxHeight=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxHeight=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.maxHeight=none",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -6809,6 +7929,36 @@
     },
     {
       "cell": "style.maxWidth=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -6952,6 +8102,16 @@
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.maxWidth=length:vw"
     },
     {
+      "cell": "style.maxWidth=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.maxWidth=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.maxWidth=none",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -7000,6 +8160,36 @@
     },
     {
       "cell": "style.minHeight=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -7143,6 +8333,16 @@
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.minHeight=length:vw"
     },
     {
+      "cell": "style.minHeight=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minHeight=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.minHeight=token",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -7186,6 +8386,36 @@
     },
     {
       "cell": "style.minWidth=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -7327,6 +8557,16 @@
       "mapping": "shared dui-layout resolves the vw length as the minWidth constraint; the renderer paints the resulting box geometry",
       "fixture": "adapters/render-gpui/fixtures/cells/style.minWidth__length-vw.json",
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.minWidth=length:vw"
+    },
+    {
+      "cell": "style.minWidth=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.minWidth=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
     },
     {
       "cell": "style.minWidth=token",
@@ -7913,6 +9153,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.paddingBottom=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingBottom=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingBottom=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingBottom=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingBottom=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingBottom=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.paddingBottom=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the padding length for paddingBottom; the renderer paints children at the resulting inset positions",
@@ -8080,6 +9350,36 @@
     },
     {
       "cell": "style.paddingEnd=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingEnd=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingEnd=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingEnd=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingEnd=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingEnd=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingEnd=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -8255,6 +9555,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.paddingStart=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingStart=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingStart=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingStart=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingStart=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingStart=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.paddingStart=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the padding length for paddingStart; the renderer paints children at the resulting inset positions",
@@ -8422,6 +9752,36 @@
     },
     {
       "cell": "style.paddingTop=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingTop=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingTop=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingTop=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingTop=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingTop=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.paddingTop=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -8715,6 +10075,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.right=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.right=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.right=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.right=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.right=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.right=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.right=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -8848,6 +10238,36 @@
     },
     {
       "cell": "style.rowGap=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.rowGap=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.rowGap=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.rowGap=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.rowGap=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.rowGap=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.rowGap=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -9106,6 +10526,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.shadowBlur=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowBlur=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowBlur=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowBlur=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowBlur=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowBlur=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.shadowBlur=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -9261,6 +10711,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.shadowSpread=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowSpread=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowSpread=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowSpread=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowSpread=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowSpread=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.shadowSpread=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -9396,6 +10876,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.shadowX=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowX=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowX=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowX=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowX=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowX=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.shadowX=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -9527,6 +11037,36 @@
     },
     {
       "cell": "style.shadowY=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowY=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowY=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowY=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowY=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowY=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.shadowY=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -10173,6 +11713,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.tabSize=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tabSize=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tabSize=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tabSize=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tabSize=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tabSize=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.tabSize=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -10284,6 +11854,31 @@
     },
     {
       "cell": "style.tabSize=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tableLayout=auto",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tableLayout=fixed",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tableLayout=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tableLayout=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tableLayout=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -10638,6 +12233,195 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.textIndent=clamp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=inherit",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:dp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:dvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:dvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:em",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:lvh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:lvw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:percent",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:pt",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:px",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:rem",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:sp",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:svh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:svw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:vh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:vmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:vmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=length:vw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textIndent=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textShadow=inherit",
+      "status": "supported",
+      "mapping": "the child inherits its parent's typed glyph shadow layers",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textShadow__inherit.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textShadow=inherit"
+    },
+    {
+      "cell": "style.textShadow=textShadows",
+      "status": "supported",
+      "mapping": "solid glyph shadows paint in model order at signed offsets behind the foreground",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textShadow__textShadows.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.textShadow=textShadows"
+    },
+    {
+      "cell": "style.textShadow=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.textShadow=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.textTransform=capitalize",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -10903,6 +12687,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.tileHeight=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileHeight=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileHeight=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileHeight=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileHeight=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileHeight=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.tileHeight=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -11034,6 +12848,36 @@
     },
     {
       "cell": "style.tileWidth=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileWidth=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileWidth=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileWidth=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileWidth=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileWidth=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.tileWidth=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -11174,6 +13018,36 @@
     },
     {
       "cell": "style.top=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.top=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.top=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.top=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.top=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.top=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.top=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -11348,6 +13222,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.transformOriginX=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginX=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginX=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginX=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginX=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginX=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.transformOriginX=length:dp",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -11479,6 +13383,36 @@
     },
     {
       "cell": "style.transformOriginY=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginY=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginY=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginY=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginY=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginY=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.transformOriginY=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -11624,6 +13558,36 @@
     },
     {
       "cell": "style.verticalAlign=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.verticalAlign=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.verticalAlign=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.verticalAlign=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.verticalAlign=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.verticalAlign=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.verticalAlign=length:cqw",
       "status": "unsupported",
       "reason": "not-implemented"
     },
@@ -11885,6 +13849,36 @@
       "reason": "not-implemented"
     },
     {
+      "cell": "style.width=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.width=length:dp",
       "status": "supported",
       "mapping": "shared dui-layout resolves the dp length against the recorded viewport/font scale; the renderer paints the resulting width geometry",
@@ -12024,6 +14018,16 @@
       "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:vw"
     },
     {
+      "cell": "style.width=max-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.width=min-content",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
       "cell": "style.width=token",
       "status": "unsupported",
       "reason": "not-implemented"
@@ -12060,6 +14064,173 @@
     },
     {
       "cell": "style.wordBreak=unresolved",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=clamp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=inherit",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:cap",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:ch",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:cqb",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:cqh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:cqi",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:cqmax",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:cqmin",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:cqw",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:dp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:dvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:dvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:em",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:ex",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:ic",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:lh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:lvh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:lvw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:pt",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:px",
+      "status": "supported",
+      "mapping": "the first glyph stays fixed and the glyph after a space moves by the additional advance",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wordSpacing__length-px.json",
+      "check": "node adapters/render-gpui/scripts/check-cell.mjs --cell style.wordSpacing=length:px"
+    },
+    {
+      "cell": "style.wordSpacing=length:rem",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:rlh",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=length:sp",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:svh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:svw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:vh",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:vmax",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:vmin",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=length:vw",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=normal",
+      "status": "unsupported",
+      "reason": "no-official-renderer-proof"
+    },
+    {
+      "cell": "style.wordSpacing=token",
+      "status": "unsupported",
+      "reason": "not-implemented"
+    },
+    {
+      "cell": "style.wordSpacing=unresolved",
       "status": "unsupported",
       "reason": "not-implemented"
     },

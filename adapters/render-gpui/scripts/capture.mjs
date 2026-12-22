@@ -88,7 +88,7 @@ try {
   if (assertion) {
     const spec = JSON.parse(fs.readFileSync(assertion, "utf8"));
     const readiness = readinessPayload(stdout);
-    if (spec.probes?.length && readiness?.layoutMode !== "shared") {
+    if ((spec.probes?.length || spec.glyphTranslations?.length) && readiness?.layoutMode !== "shared") {
       throw new Error(
         `shared-layout proof requires layoutMode shared, got ${readiness?.layoutMode ?? "unreadable readiness"}`,
       );

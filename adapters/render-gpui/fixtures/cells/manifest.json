@@ -1,5 +1,5 @@
 {
-  "count": 377,
+  "count": 380,
   "cells": [
     {
       "cell": "style.width=length:px",
@@ -3393,6 +3393,33 @@
         "1440x920": "adapters/render-gpui/fixtures/cells/style.background__color.1440x920.assert.json"
       },
       "mapping": "the renderer paints the resolved sRGB background fill inside the shared-layout border box"
+    },
+    {
+      "cell": "style.textShadow=textShadows",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textShadow__textShadows.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textShadow__textShadows.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textShadow__textShadows.1440x920.assert.json"
+      },
+      "mapping": "solid glyph shadows paint in model order at signed offsets behind the foreground"
+    },
+    {
+      "cell": "style.textShadow=inherit",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.textShadow__inherit.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.textShadow__inherit.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.textShadow__inherit.1440x920.assert.json"
+      },
+      "mapping": "the child inherits its parent's typed glyph shadow layers"
+    },
+    {
+      "cell": "style.wordSpacing=length:px",
+      "fixture": "adapters/render-gpui/fixtures/cells/style.wordSpacing__length-px.json",
+      "checks": {
+        "390x844": "adapters/render-gpui/fixtures/cells/style.wordSpacing__length-px.390x844.assert.json",
+        "1440x920": "adapters/render-gpui/fixtures/cells/style.wordSpacing__length-px.1440x920.assert.json"
+      },
+      "mapping": "the first glyph stays fixed and the glyph after a space moves by the additional advance"
     }
   ]
 }

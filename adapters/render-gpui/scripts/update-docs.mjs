@@ -21,11 +21,9 @@ const reasonRows = [...reasonCounts.entries()]
 const commands = `# Regenerate the per-cell fixtures and assertions.
 node adapters/render-gpui/scripts/generate-cell-fixtures.mjs
 
-# Validate all fixtures with dui-core.
-node adapters/render-gpui/scripts/check-fixtures.mjs
-
-# Build the standalone fixture crate and validator.
+# Build the standalone fixture crate and validate the models and viewer metadata.
 cargo build --locked --manifest-path adapters/render-gpui/Cargo.toml
+node adapters/render-gpui/scripts/check-fixtures.mjs
 
 # Run every generated proof. Adjust concurrency down on a busy machine.
 GPUI_PROOF_CONCURRENCY=4 node adapters/render-gpui/scripts/run-cell-proof.mjs
@@ -35,6 +33,11 @@ node adapters/render-gpui/scripts/check-cell.mjs --cell style.width=length:px
 
 # Regenerate and validate the GPUI column.
 node adapters/render-gpui/scripts/generate-column.mjs
+node adapters/render-gpui/scripts/check-column.mjs
+
+# For a filtered run, keep existing results for cells outside the filter.
+node adapters/render-gpui/scripts/run-cell-proof.mjs --filter style.textShadow=
+node adapters/render-gpui/scripts/generate-column.mjs --merge
 node adapters/render-gpui/scripts/check-column.mjs
 
 # Capture the smoke fixture manually.
@@ -77,6 +80,8 @@ The complete generated inventory has **${total} cells**. The cell identifiers us
 ${reasonRows}
 | **Total unsupported** | **${unsupported}** |
 
+The \`textShadow\` checks compare solid glyph interiors and clear surroundings with each translated copy in the same capture. They verify signed offsets, colors, layer order and inheritance at zero blur. The \`wordSpacing\` check compares two lines and requires a 24 px shift only after the space.
+
 Only a cell whose fixture passes at both 390×844 and 1440×920 is marked \`supported\`. Passing proof means that the exact window capture has the expected backing dimensions and every assertion sample matches its expected sRGB color with maximum RGB channel difference at most 2. Geometry assertions are probe recipes materialized from the shared \`dui-layout\` box tree exported by the same fixture run; the fixture supplies declared facts such as node identifiers, colors, text, and non-layout paint inputs. Every asserted straight edge is bracketed exactly at the recorded backing scale factor 2: the last inside backing pixel and the first outside backing pixel are adjacent samples. Curved radius assertions solve the elliptical border-edge equation and compare normal-offset inside and outside samples far enough from the antialiased transition to remain exact.
 
 The current proof coverage is intentionally narrow. It covers exact length and clamp resolution for width, height, width/height min/max constraints, logical row/column padding and margins in the LTR fixture direction, flex gaps, simple flex container alignment/distribution/wrapping/growth, solid uniform borders, border radii including percentage radii, opacity, line-height-driven text layout, and one sRGB background-color fixture. Border-width and border-color fixtures declare \`borderStyle: solid\` because those cells test width or color, not absent-style behavior. It does not imply support for shorthand values, intrinsic sizing keywords, RTL writing, grid tracks, transforms, interactions, or motion.
@@ -94,7 +99,7 @@ The current proof coverage is intentionally narrow. It covers exact length and c
 | [\`adapters/render-gpui/scripts/generate-cell-fixtures.mjs\`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | Regenerates the per-cell fixtures and assertions. |
 | [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | Regenerates \`rules/render/gpui.json\` from the inventory and proof report. |
 | [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | Validates the column against \`rules/render/schema.json\` and checks for missing, duplicate, or extra cells. |
-| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates every fixture with canonical \`dui-core\` source-model parsing and validation. |
+| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | Validates source models with \`dui-core\` and archive metadata with the GPUI viewer parsers. |
 | [\`adapters/render-gpui/scripts/capture.mjs\`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. It requires a built fixture binary and Screen Recording permission. |
 | [\`adapters/render-gpui/scripts/window-id.swift\`](../../adapters/render-gpui/scripts/window-id.swift) | CoreGraphics window-list probe used to identify the process-owned on-screen GPUI window. |
 | [\`adapters/render-gpui/scripts/check-cell.mjs\`](../../adapters/render-gpui/scripts/check-cell.mjs) | Re-runs one cell proof at both required viewport sizes. |
@@ -162,6 +167,8 @@ GPUI 렌더러 어댑터는 [\`adapters/render-gpui/\`](../../adapters/render-gp
 ${reasonRows}
 | **unsupported 합계** | **${unsupported}** |
 
+\`textShadow\` 검사는 같은 캡처에서 글자 내부와 주변의 빈 공간을 이동한 그림자와 대조합니다. 흐림이 0일 때 양수·음수 이동 거리, 색, 겹치는 순서와 상속을 확인합니다. \`wordSpacing\` 검사는 두 줄을 비교해 공백 뒤의 글자만 24px 이동하는지 확인합니다.
+
 390×844와 1440×920 두 크기에서 fixture가 모두 통과한 셀만 \`supported\`로 표시합니다. 통과 증명은 exact window capture가 기대 backing 크기를 가지며 모든 assertion sample이 기대 sRGB 색과 RGB 채널 최대 차이 2 이하로 일치함을 뜻합니다. geometry assertion은 같은 fixture 실행이 내보낸 shared \`dui-layout\` box tree에서 구체화되는 probe recipe이며, fixture는 node 식별자, 색상, text, non-layout paint input 같은 선언된 fact만 제공합니다. assertion된 모든 직선 edge는 기록된 backing scale factor 2에서 정확히 bracketing됩니다. 마지막 inside backing pixel과 첫 outside backing pixel이 인접 sample입니다. 곡선 radius assertion은 elliptical border-edge equation을 풀고, antialiased transition 밖에 있는 normal-offset inside/outside sample을 exact color로 비교합니다.
 
 현재 증명 범위는 의도적으로 좁습니다. width, height, width/height min/max constraint, LTR fixture 방향의 logical row/column padding 및 margin, flex gap, 단순 flex container alignment/distribution/wrapping/growth, solid uniform border, percentage radius를 포함한 border radius, opacity, line-height 기반 text layout, sRGB background-color fixture 하나의 length와 clamp 해석을 다룹니다. border-width와 border-color fixture는 absent-style 동작이 아니라 width나 color를 검사하는 셀이므로 \`borderStyle: solid\`를 선언합니다. shorthand, intrinsic sizing keyword, RTL, grid track, transform, interaction, motion 지원을 의미하지 않습니다.
@@ -179,7 +186,7 @@ ${reasonRows}
 | [\`adapters/render-gpui/scripts/generate-cell-fixtures.mjs\`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | per-cell fixture와 assertion을 다시 생성합니다. |
 | [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | inventory와 proof report에서 \`rules/render/gpui.json\`을 다시 생성합니다. |
 | [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | column을 \`rules/render/schema.json\`에 대해 검증하고 누락, 중복, extra cell을 검사합니다. |
-| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 모든 fixture를 canonical \`dui-core\` source-model parsing 및 validation으로 검증합니다. |
+| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 소스 모델은 \`dui-core\`로, 아카이브 메타데이터는 GPUI 뷰어의 파서로 검사합니다. |
 | [\`adapters/render-gpui/scripts/capture.mjs\`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver. 빌드된 fixture binary와 Screen Recording 권한이 필요합니다. |
 | [\`adapters/render-gpui/scripts/window-id.swift\`](../../adapters/render-gpui/scripts/window-id.swift) | 프로세스가 소유한 화면상 GPUI 창을 식별하는 CoreGraphics window-list probe입니다. |
 | [\`adapters/render-gpui/scripts/check-cell.mjs\`](../../adapters/render-gpui/scripts/check-cell.mjs) | 하나의 cell proof를 두 필수 viewport 크기에서 다시 실행합니다. |
@@ -247,6 +254,8 @@ GPUI 渲染器适配器是 [\`adapters/render-gpui/\`](../../adapters/render-gpu
 ${reasonRows}
 | **unsupported 合计** | **${unsupported}** |
 
+\`textShadow\` 检查在同一张截图中比较字形实心区域、周围留白与各平移副本。模糊半径为零时，验证正负偏移、颜色、图层顺序和继承。\`wordSpacing\` 检查对比两行文字，确认只有空格后的字形移动了 24 px。
+
 只有 fixture 在 390×844 和 1440×920 两种尺寸下都通过的单元才标记为 \`supported\`。通过的证明表示 exact window capture 具有预期 backing 尺寸，并且每个 assertion sample 与预期 sRGB 颜色的 RGB 通道最大差值不超过 2。geometry assertion 是从同一次 fixture 运行导出的 shared \`dui-layout\` box tree 具体化的 probe recipe；fixture 只提供 node 标识符、颜色、文本和非布局 paint 输入等已声明事实。每个被断言的直线 edge 在记录的 backing scale factor 2 下精确夹紧：最后一个 inside backing pixel 与第一个 outside backing pixel 是相邻 sample。曲线 radius assertion 会求 elliptical border-edge equation，并比较距离 antialiased transition 足够远的 normal-offset inside/outside sample 的精确颜色。
 
 当前证明范围有意保持狭窄。它覆盖 width、height、width/height min/max constraint、LTR fixture 方向中的 logical row/column padding 和 margin、flex gap、简单 flex container alignment/distribution/wrapping/growth、solid uniform border、包括 percentage radius 在内的 border radius、opacity、line-height 驱动的文本布局，以及一个 sRGB background-color fixture 的 length 与 clamp 解析。border-width 和 border-color fixture 显式声明 \`borderStyle: solid\`，因为这些单元测试的是宽度或颜色，而不是缺失样式时的行为。它不表示支持 shorthand、intrinsic sizing keyword、RTL、grid track、transform、interaction 或 motion。
@@ -264,7 +273,7 @@ ${reasonRows}
 | [\`adapters/render-gpui/scripts/generate-cell-fixtures.mjs\`](../../adapters/render-gpui/scripts/generate-cell-fixtures.mjs) | 重新生成 per-cell fixture 和 assertion。 |
 | [\`adapters/render-gpui/scripts/generate-column.mjs\`](../../adapters/render-gpui/scripts/generate-column.mjs) | 从 inventory 和 proof report 重新生成 \`rules/render/gpui.json\`。 |
 | [\`adapters/render-gpui/scripts/check-column.mjs\`](../../adapters/render-gpui/scripts/check-column.mjs) | 根据 \`rules/render/schema.json\` 验证 column，并检查缺失、重复或额外 cell。 |
-| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 用 canonical \`dui-core\` source-model parsing 和 validation 验证每个 fixture。 |
+| [\`adapters/render-gpui/scripts/check-fixtures.mjs\`](../../adapters/render-gpui/scripts/check-fixtures.mjs) | 使用 \`dui-core\` 验证源模型，使用 GPUI 查看器的解析器验证归档元数据。 |
 | [\`adapters/render-gpui/scripts/capture.mjs\`](../../adapters/render-gpui/scripts/capture.mjs) | macOS exact-window capture driver。需要已构建的 fixture binary 和 Screen Recording 权限。 |
 | [\`adapters/render-gpui/scripts/window-id.swift\`](../../adapters/render-gpui/scripts/window-id.swift) | 用于识别该进程拥有的屏幕上 GPUI 窗口的 CoreGraphics window-list probe。 |
 | [\`adapters/render-gpui/scripts/check-cell.mjs\`](../../adapters/render-gpui/scripts/check-cell.mjs) | 在两个必需 viewport 尺寸下重新运行一个 cell proof。 |

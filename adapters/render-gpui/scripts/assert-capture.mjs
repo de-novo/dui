@@ -49,7 +49,44 @@ export function assertCapture(imagePath, assertionPath) {
     }
     if (checked === 0) failures.push(`region ${index} checked zero pixels`);
   }
+  if (Object.hasOwn(assertion, "glyphTranslations")) {
+    if (!assertion.glyphTranslations?.length) {
+      failures.push("missing glyph samples");
+    } else {
+      for (const sample of assertion.glyphTranslations) {
+        failures.push(...checkGlyphTranslation(png, sample));
+      }
+    }
+  }
   return failures;
+}
+
+// Compare solid interiors and clear surroundings. Ignore the antialiased
+// fringe, which can differ between glyph atlases and composited bitmaps.
+function checkGlyphTranslation(png, { x, y, width, height, copies }) {
+  if (!copies?.length) return ["no glyph offsets to verify"];
+  const targets = copies.map(({ dx, dy, rgb }) => ({ dx, dy, color: parseHex(rgb) }));
+  let ink = 0;
+  let clear = 0;
+  for (let row = y + 1; row < y + height - 1; row++) {
+    for (let col = x + 1; col < x + width - 1; col++) {
+      const neighbors = [];
+      for (let j = -1; j <= 1; j++) {
+        for (let i = -1; i <= 1; i++) neighbors.push(...pixelAt(png, col + i, row + j));
+      }
+      const solid = neighbors.every((value) => value <= 2);
+      if (solid) ink++;
+      else if (neighbors.every((value) => value >= 253)) clear++;
+      else continue;
+      for (const { dx, dy, color } of targets) {
+        const actual = pixelAt(png, col + dx, row + dy);
+        if (actual.some((value, i) => Math.abs(value - (solid ? color[i] : 255)) > 2)) {
+          return [`ink at ${col + dx},${row + dy} does not match glyph at ${col},${row}`];
+        }
+      }
+    }
+  }
+  return ink >= 100 && clear >= 100 ? [] : [`unusable glyph mask: ${ink} solid, ${clear} clear pixels`];
 }
 
 function parseHex(rgb) {

@@ -58,7 +58,7 @@ function keywordCandidates() {
   );
   return [
     ...new Set(
-      [...validateSource.matchAll(/"(-?[A-Za-z][A-Za-z0-9-]*)"/g)]
+      [...validateSource.matchAll(/"(-?[A-Za-z][A-Za-z0-9-]*(?: [A-Za-z][A-Za-z0-9-]*)*)"/g)]
         .map((match) => match[1])
         .filter((keyword) => keyword !== "inherit"),
     ),
@@ -84,6 +84,8 @@ function acceptance() {
       max: { value: 3, unit: "px" },
     });
     push(property, "number", { kind: "number", value: 2 });
+    // Unit-interval properties such as fill opacity reject the integer probe.
+    push(property, "number", { kind: "number", value: 0.5 });
     push(property, "color", { kind: "color", value: "#112233" });
     push(property, "tracks", { kind: "tracks", tracks: [{ fr: 1 }] });
     push(property, "transforms", {
@@ -93,6 +95,32 @@ function acceptance() {
     push(property, "fillLayers", {
       kind: "fillLayers",
       layers: [{ paint: { kind: "solid", color: "#112233" } }],
+    });
+    push(property, "textShadows", {
+      kind: "textShadows",
+      layers: [{
+        x: { value: 1, unit: "px" },
+        y: { value: -2, unit: "px" },
+        blur: { value: 3, unit: "px" },
+      }],
+    });
+    push(property, "clipShape", {
+      kind: "clipShape",
+      clips: [{ shape: { box: "borderBox" } }],
+    });
+    push(property, "position", {
+      kind: "position",
+      x: { alignment: 0.5 },
+      y: { alignment: 0.5 },
+    });
+    push(property, "scrollbarColor", {
+      kind: "scrollbarColor",
+      thumb: "#112233",
+      track: "#445566",
+    });
+    push(property, "dashPattern", {
+      kind: "dashPattern",
+      dashes: [{ value: 1, unit: "px" }, { value: 2, unit: "px" }],
     });
     push(property, "text", { kind: "keyword", value: "zz-open-keyword-probe" });
     for (const keyword of keywords) {
@@ -105,6 +133,7 @@ function acceptance() {
       property,
       {
         length: false,
+        lengthUnits: [],
         number: false,
         color: false,
         keywords: [],
@@ -112,14 +141,21 @@ function acceptance() {
         tracks: false,
         transforms: false,
         fillLayers: false,
+        textShadows: false,
+        clipShape: false,
+        position: false,
+        scrollbarColor: false,
+        dashPattern: false,
       },
     ]),
   );
   keys.forEach((key, index) => {
     if (!valid[index]) return;
     const spec = rules[key.property];
-    if (key.probe === "length") spec.length = true;
-    else if (key.probe === "keyword") spec.keywords.push(key.keyword);
+    if (key.probe === "length") {
+      spec.length = true;
+      spec.lengthUnits.push(key.unit);
+    } else if (key.probe === "keyword") spec.keywords.push(key.keyword);
     else spec[key.probe] = true;
   });
   for (const spec of Object.values(rules)) {
@@ -144,13 +180,8 @@ export function generateCellIds() {
   const add = (cell) => cells.push(cell);
   for (const property of schemaProperties) {
     const spec = specs[property];
-    if (spec.length) {
-      for (const unit of lengthUnits) {
-        if ((property === "columnWidth" || property === "tabSize") && unit === "percent") continue;
-        add(`style.${property}=length:${unit}`);
-      }
-      add(`style.${property}=clamp`);
-    }
+    for (const unit of spec.lengthUnits) add(`style.${property}=length:${unit}`);
+    if (spec.clamp) add(`style.${property}=clamp`);
     if (spec.number) add(`style.${property}=number`);
     if (spec.color) add(`style.${property}=color`);
     if (spec.text) add(`style.${property}=text`);
@@ -164,6 +195,19 @@ export function generateCellIds() {
       for (const op of ["translate", "scale", "rotate"]) add(`style.${property}=transforms:${op}`);
     }
     if (spec.fillLayers) add(`style.${property}=fillLayers`);
+    if (spec.textShadows) add(`style.${property}=textShadows`);
+    if (spec.clipShape) {
+      add(`style.${property}=clipShape`);
+      for (const shape of ["box", "circle", "ellipse", "inset", "polygon", "rect", "xywh"])
+        add(`style.${property}=clipShape:${shape}`);
+    }
+    if (spec.position) {
+      add(`style.${property}=position`);
+      for (const variant of ["edge-offset", "length", "percentage"])
+        add(`style.${property}=position:${variant}`);
+    }
+    if (spec.scrollbarColor) add(`style.${property}=scrollbarColor`);
+    if (spec.dashPattern) add(`style.${property}=dashPattern`);
     for (const keyword of spec.keywords) add(`style.${property}=${keyword}`);
     add(`style.${property}=inherit`);
     add(`style.${property}=token`);
