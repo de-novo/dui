@@ -3213,12 +3213,6 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
         // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
         "marker" => Some(vec!["marker-start", "marker-mid", "marker-end"]),
-        "border-radius" => Some(vec![
-            "border-top-left-radius",
-            "border-top-right-radius",
-            "border-bottom-right-radius",
-            "border-bottom-left-radius",
-        ]),
         "border-inline-width" => Some(vec!["border-inline-start-width", "border-inline-end-width"]),
         "border-block-width" => Some(vec!["border-block-start-width", "border-block-end-width"]),
         "border-inline-style" => Some(vec!["border-inline-start-style", "border-inline-end-style"]),
@@ -4829,26 +4823,6 @@ pub fn expand_declaration(
                 push_shorthand_failure(&mut longhands, &["overflow-x".into(), "overflow-y".into()]);
             }
         }
-        "border-radius" => {
-            if let Some(values) = four_sides(value.split('/').next().unwrap_or(value).trim()) {
-                for (index, corner) in ["top-left", "top-right", "bottom-right", "bottom-left"]
-                    .iter()
-                    .enumerate()
-                {
-                    longhands.push(longhand(&format!("border-{corner}-radius"), values[index]));
-                }
-            } else {
-                push_shorthand_failure(
-                    &mut longhands,
-                    &[
-                        "border-top-left-radius".into(),
-                        "border-top-right-radius".into(),
-                        "border-bottom-right-radius".into(),
-                        "border-bottom-left-radius".into(),
-                    ],
-                );
-            }
-        }
         "border-width" | "border-style" | "border-color" => {
             if let Some(values) = four_sides(value) {
                 let part = name.strip_prefix("border-").unwrap_or(name);
@@ -5503,10 +5477,10 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
         P::BorderRadius => "border-radius",
-        P::BorderTopLeftRadius => "border-top-left-radius",
-        P::BorderTopRightRadius => "border-top-right-radius",
-        P::BorderBottomRightRadius => "border-bottom-right-radius",
-        P::BorderBottomLeftRadius => "border-bottom-left-radius",
+        P::BorderTopLeftRadius | P::BorderTopLeftRadiusY => "border-top-left-radius",
+        P::BorderTopRightRadius | P::BorderTopRightRadiusY => "border-top-right-radius",
+        P::BorderBottomRightRadius | P::BorderBottomRightRadiusY => "border-bottom-right-radius",
+        P::BorderBottomLeftRadius | P::BorderBottomLeftRadiusY => "border-bottom-left-radius",
         P::Opacity => "opacity",
         P::FontFamily => "font-family",
         P::FontSize => "font-size",

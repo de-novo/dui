@@ -386,9 +386,13 @@ const LENGTH_PROPERTIES = new Set([
   "shadowBlur",
   "shadowSpread",
   "borderTopLeftRadius",
+  "borderTopLeftRadiusY",
   "borderTopRightRadius",
+  "borderTopRightRadiusY",
   "borderBottomRightRadius",
+  "borderBottomRightRadiusY",
   "borderBottomLeftRadius",
+  "borderBottomLeftRadiusY",
   "borderTopWidth",
   "borderRightWidth",
   "borderBottomWidth",
@@ -3457,10 +3461,19 @@ function applyResolvedStyle(
 
   const radius = scalarCss(values.borderRadius, input);
   if (radius) style.borderRadius = radius;
-  setLength("border-top-left-radius", "borderTopLeftRadius");
-  setLength("border-top-right-radius", "borderTopRightRadius");
-  setLength("border-bottom-right-radius", "borderBottomRightRadius");
-  setLength("border-bottom-left-radius", "borderBottomLeftRadius");
+  for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"]) {
+    const horizontal = values[`border${corner}Radius`];
+    const vertical = values[`border${corner}RadiusY`];
+    if (!horizontal && !vertical) continue;
+    // A corner without a radius of its own has that of the box in this direction.
+    const own = horizontal ?? values.borderRadius ?? { kind: "length", value: 0, unit: "px" };
+    const radii = [own, vertical]
+      .filter((value) => value && keywordCss(value) !== "auto")
+      .map((value) => scalarCss(value, input));
+    const name = corner.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    if (radii.every((radius) => radius !== undefined))
+      style.setProperty(`border${name}-radius`, radii.join(" "));
+  }
   const borderWidth = scalarCss(values.borderWidth, input);
   if (borderWidth) style.borderWidth = borderWidth;
   setLength("border-top-width", "borderTopWidth");

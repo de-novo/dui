@@ -1527,16 +1527,37 @@ pub(super) fn elliptical_radii(
     let width = f32::from(rect.size.width);
     let height = f32::from(rect.size.height);
     let uniform = radius_value(values, "borderRadius", width, height).unwrap_or_default();
-    let corner = |name: &str, shape: &str| EllipticalRadius {
-        curve: corner_shape::exponent(values, shape),
-        ..radius_value(values, name, width, height).unwrap_or(uniform)
+    let corner = |name: &str, vertical: &str, shape: &str| {
+        let round = radius_value(values, name, width, height).unwrap_or(uniform);
+        let vertical = radius_value(values, vertical, width, height).unwrap_or(round);
+        EllipticalRadius {
+            curve: corner_shape::exponent(values, shape),
+            vertical: vertical.vertical,
+            ..round
+        }
     };
     scale_radii(
         EllipticalRadii {
-            top_left: corner("borderTopLeftRadius", "cornerTopLeftShape"),
-            top_right: corner("borderTopRightRadius", "cornerTopRightShape"),
-            bottom_right: corner("borderBottomRightRadius", "cornerBottomRightShape"),
-            bottom_left: corner("borderBottomLeftRadius", "cornerBottomLeftShape"),
+            top_left: corner(
+                "borderTopLeftRadius",
+                "borderTopLeftRadiusY",
+                "cornerTopLeftShape",
+            ),
+            top_right: corner(
+                "borderTopRightRadius",
+                "borderTopRightRadiusY",
+                "cornerTopRightShape",
+            ),
+            bottom_right: corner(
+                "borderBottomRightRadius",
+                "borderBottomRightRadiusY",
+                "cornerBottomRightShape",
+            ),
+            bottom_left: corner(
+                "borderBottomLeftRadius",
+                "borderBottomLeftRadiusY",
+                "cornerBottomLeftShape",
+            ),
         },
         width,
         height,
@@ -2047,6 +2068,13 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "borderBottomRightRadius"
         | "borderBottomLeftRadius" => {
             matches!(values.get(property), Some(crate::RValue::Length(_)))
+        }
+        "borderTopLeftRadiusY"
+        | "borderTopRightRadiusY"
+        | "borderBottomRightRadiusY"
+        | "borderBottomLeftRadiusY" => {
+            keyword(values, property) == Some("auto")
+                || matches!(values.get(property), Some(crate::RValue::Length(_)))
         }
         "textShadow" => matches!(values.get(property), Some(crate::RValue::TextShadows(_))),
         "wordSpacing" => matches!(

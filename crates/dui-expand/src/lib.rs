@@ -6280,6 +6280,12 @@ impl<'a> Expander<'a> {
                                     reason: dui_css::syntax::STYLE_OBJECT_IMPORTANT_REASON.into(),
                                     refinement: None,
                                 }
+                            } else if let Some(radius) = dui_css::corner_radius::inline_value(
+                                &longhand.css_property,
+                                property,
+                                &longhand.value,
+                            ) {
+                                radius
                             } else if sm::accepts_style_value(property, &longhand.value)
                                 || cascade::border_width_keyword_value(property, &longhand.value)
                                 || cascade::outline_width_keyword_value(property, &longhand.value)
@@ -12566,6 +12572,33 @@ mod tests {
             .as_slice(),
             [sm::StyleValue::NineSlice { .. }]
         ));
+    }
+
+    #[test]
+    fn a_runtime_corner_writes_both_radii() {
+        let root = expand_inline_style_object(json!({
+            "borderRadius":{"kind":"literal","value":"30px / 10px"},
+            "borderTopLeftRadius":{"kind":"literal","value":5}
+        }));
+        let value = |property| {
+            let mut declarations = root.style.iter().rev();
+            declarations
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| declaration.value.clone())
+        };
+        let px = |value| {
+            Some(sm::StyleValue::Length {
+                value,
+                unit: sm::LengthUnit::Px,
+            })
+        };
+        let auto = Some(sm::StyleValue::Keyword {
+            value: "auto".into(),
+        });
+        assert_eq!(value(sm::StyleProperty::BorderTopRightRadius), px(30.0));
+        assert_eq!(value(sm::StyleProperty::BorderTopRightRadiusY), px(10.0));
+        assert_eq!(value(sm::StyleProperty::BorderTopLeftRadius), px(5.0));
+        assert_eq!(value(sm::StyleProperty::BorderTopLeftRadiusY), auto);
     }
 
     #[test]

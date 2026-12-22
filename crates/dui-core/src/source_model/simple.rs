@@ -1057,6 +1057,14 @@ simple_styles! {
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
     StrokeWaveLength, "strokeWaveLength", false, false, SimpleInitial::Px(0.0),
         SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    BorderTopLeftRadiusY, "borderTopLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderTopRightRadiusY, "borderTopRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderBottomRightRadiusY, "borderBottomRightRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
+    BorderBottomLeftRadiusY, "borderBottomLeftRadiusY", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: true, keywords: &["auto"] };
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

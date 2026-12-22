@@ -8,6 +8,7 @@
 //! Matrices are 4×4, row-major, and act on column vectors (`p' = M p`). The operations of a
 //! model transform list are in paint-time order, so the list `[a, b]` is the matrix `b · a`.
 
+use crate::corner_radii::{self, CornerRadii};
 use crate::engine::BoxNode;
 use crate::style::{LayoutEnvironment, value_length_px};
 use dui_core::source_model as sm;
@@ -439,13 +440,6 @@ pub(crate) struct TransformStyle {
     z: f64,
 }
 
-const RADII: [sm::StyleProperty; 4] = [
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
-];
-
 const CORNER_SHAPES: [sm::StyleProperty; 4] = [
     sm::StyleProperty::CornerTopLeftShape,
     sm::StyleProperty::CornerTopRightShape,
@@ -481,12 +475,8 @@ const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
     sm::StyleProperty::OffsetAnchorY,
     sm::StyleProperty::OffsetPositionX,
     sm::StyleProperty::OffsetPositionY,
-    // The corners of a containing block that a box-shaped offset path follows.
-    sm::StyleProperty::BorderRadius,
-    sm::StyleProperty::BorderTopLeftRadius,
-    sm::StyleProperty::BorderTopRightRadius,
-    sm::StyleProperty::BorderBottomRightRadius,
-    sm::StyleProperty::BorderBottomLeftRadius,
+    // The corners of a containing block that a box-shaped offset path follows, next to
+    // their radii.
     sm::StyleProperty::CornerTopLeftShape,
     sm::StyleProperty::CornerTopRightShape,
     sm::StyleProperty::CornerBottomRightShape,
@@ -511,9 +501,9 @@ impl TransformStyle {
             Some(sm::StyleValue::Number { value }) if positioned || item => *value,
             _ => 0.0,
         };
-        let kept: BTreeMap<_, _> = TRANSFORM_INPUTS
-            .iter()
-            .filter_map(|property| Some((*property, values.get(property)?.clone())))
+        let kept: BTreeMap<_, _> = (TRANSFORM_INPUTS.iter().copied())
+            .chain(corner_radii::properties())
+            .filter_map(|property| Some((property, values.get(&property)?.clone())))
             .collect();
         let relevant = [
             sm::StyleProperty::Transform,
@@ -524,13 +514,11 @@ impl TransformStyle {
         .iter()
         .any(|property| kept.contains_key(property))
             || crate::motion::has_path(&kept);
-        let rounded = std::iter::once(sm::StyleProperty::BorderRadius)
-            .chain(RADII)
-            .any(|property| {
-                kept.get(&property).is_some_and(
-                    |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
-                )
-            });
+        let rounded = corner_radii::properties().any(|property| {
+            kept.get(&property).is_some_and(
+                |value| !matches!(value, sm::StyleValue::Length { value, .. } if *value == 0.0),
+            )
+        });
         (relevant || rounded || z != 0.0).then_some(Self {
             values: kept,
             env,
@@ -559,7 +547,7 @@ impl TransformStyle {
 
     /// The corner radii a box-shaped offset path of a contained box follows, or an
     /// error when a corner is not round.
-    fn radii(&self) -> Result<[Option<sm::StyleValue>; 4], String> {
+    fn radii(&self) -> Result<CornerRadii, String> {
         for shape in CORNER_SHAPES {
             match self.values.get(&shape) {
                 None => {}
@@ -569,8 +557,7 @@ impl TransformStyle {
                 }
             }
         }
-        let uniform = self.values.get(&sm::StyleProperty::BorderRadius);
-        Ok(RADII.map(|corner| self.values.get(&corner).or(uniform).cloned()))
+        Ok(CornerRadii::of(&self.values))
     }
 
     fn keyword(&self, property: sm::StyleProperty) -> Option<&str> {

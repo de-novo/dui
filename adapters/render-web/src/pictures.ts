@@ -992,6 +992,54 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     false,
   );
 
+{
+  // A corner whose vertical radius is not its horizontal one (CSS Backgrounds 3 §4.1).
+  const corners = ["TopLeft", "TopRight", "BottomRight", "BottomLeft"];
+  const box = (style: Style, children?: Content) => [
+    div(
+      {
+        position: "absolute",
+        left: "50px",
+        top: "30px",
+        width: "120px",
+        height: "80px",
+        background: "#ddddff",
+        ...style,
+      },
+      children,
+    ),
+  ];
+  const border = { borderWidth: "4px", borderStyle: "solid", borderColor: "#aa0000" };
+  for (const corner of corners)
+    pictures(`border${corner}RadiusY`, ["10px", "50%", "0px", "auto"], (style) =>
+      box({ ...border, [`border${corner}Radius`]: "40px", ...style }),
+    );
+  const all = (horizontal: string, vertical: string): Style =>
+    Object.fromEntries(
+      corners.flatMap((corner) => [
+        [`border${corner}Radius`, horizontal],
+        [`border${corner}RadiusY`, vertical],
+      ]),
+    );
+  const flat = all("40px", "15px");
+  const scenes: [name: string, style: Style, children?: SceneNode[]][] = [
+    ["fill", flat],
+    ["overfull", all("90px", "30px")],
+    ["uneven-border", { ...flat, ...border, borderLeftWidth: "12px", borderBottomWidth: "0px" }],
+    ["dashed-border", { ...flat, ...border, borderStyle: "dashed" }],
+    ["outline", { ...flat, outlineWidth: "5px", outlineStyle: "solid", outlineColor: "#0000aa" }],
+    ["shadow", { ...flat, shadowX: "6px", shadowY: "6px", shadowColor: "#00000080" }],
+    ["inset-shadow", { ...flat, boxShadow: "inset 0 0 0 6px #00aa00" }],
+    [
+      "clip",
+      { ...flat, overflowX: "hidden", overflowY: "hidden" },
+      [div({ width: "120px", height: "80px", background: "#ff8800" })],
+    ],
+  ];
+  for (const [name, style, children] of scenes)
+    picture("borderTopLeftRadiusY", name, box(style, children));
+}
+
 // The outer edge of an outline around concave corners, and an outline wider than a corner.
 for (const [name, style] of [
   ["-1-outline", { borderRadius: "30px", outlineWidth: "8px" }],

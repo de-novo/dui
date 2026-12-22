@@ -581,6 +581,13 @@ fn inline_style_declarations(
                             .into_iter()
                             .find(|(part, _)| *part == property)
                             .map(|(_, value)| value)
+                    })
+                    .or_else(|| {
+                        dui_css::corner_radius::inline_value(
+                            &longhand.css_property,
+                            property,
+                            &longhand.value,
+                        )
                     });
                 let value = if let Some(part) = part {
                     part
@@ -783,6 +790,9 @@ fn model_properties(css_property: &str, value: &m::StyleValue) -> Vec<m::StylePr
     use m::StyleProperty as P;
     if css_property == "grid-template-columns" {
         return dui_css::properties::projected(css_property, value);
+    }
+    if let Some(radii) = dui_css::corner_radius::inline_properties(css_property) {
+        return radii.to_vec();
     }
     let mut out: Vec<P> = direct()
         .filter_map(|(name, property)| (name == css_property).then_some(property))
@@ -2885,6 +2895,50 @@ mod tests {
             )),
             "composition must not emit cross-projection placeholders: {declarations:?}"
         );
+    }
+
+    #[test]
+    fn an_inline_corner_has_both_of_its_radii() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        fs::write(
+            root.join("index.html"),
+            r#"<!doctype html><html><body><div class="two" style="border-radius:30px / 10px"></div><div class="one" style="border-top-left-radius:5px"></div></body></html>"#,
+        )
+        .expect("html");
+        let extraction = extract_with_assets(root, Path::new("index.html")).expect("extract");
+        let document = &extraction
+            .model
+            .components
+            .iter()
+            .find(|component| component.id.ends_with("#document"))
+            .expect("document")
+            .root;
+        let radii = |class: &str| {
+            let element = find_class(document, class).expect(class);
+            [
+                m::StyleProperty::BorderTopLeftRadius,
+                m::StyleProperty::BorderTopLeftRadiusY,
+            ]
+            .map(|property| {
+                let mut declarations = element.style.iter();
+                declarations
+                    .find(|declaration| declaration.property == property)
+                    .map(|declaration| declaration.value.clone())
+            })
+        };
+        let px = |value| {
+            Some(m::StyleValue::Length {
+                value,
+                unit: m::LengthUnit::Px,
+            })
+        };
+        assert_eq!(radii("two"), [px(30.0), px(10.0)]);
+        // One radius takes back the vertical one a style sheet may have given.
+        let auto = Some(m::StyleValue::Keyword {
+            value: "auto".into(),
+        });
+        assert_eq!(radii("one"), [px(5.0), auto]);
     }
 
     #[test]
