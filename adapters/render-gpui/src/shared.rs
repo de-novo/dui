@@ -56,6 +56,7 @@ mod line_style;
 mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
+mod projected_layer;
 mod text_font;
 
 pub(crate) mod vector_values;

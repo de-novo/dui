@@ -18,7 +18,7 @@ use super::{
     BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_extras, box_shadow,
     color_value, decorated_box, edges, elliptical_radii, fitted_rect, frame, hidden, inset,
     is_control_tag, keyword, line_glyphs, number, outline, overflow_clip, paints_own_style,
-    styled_runs, tracked_layout,
+    projected_layer, styled_runs, tracked_layout,
 };
 use crate::paint_order::{Chain, Painted, Step};
 use crate::raster::{self, Pixel, Raster};
@@ -137,7 +137,9 @@ pub(super) fn pending_effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Opt
 
 /// The effect a box is drawn as a CPU group for.
 pub(super) fn effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
-    own_effect(painter, node).or_else(|| pending_effect(painter, node))
+    own_effect(painter, node)
+        .or_else(|| pending_effect(painter, node))
+        .or_else(|| projected_layer::applies(node).then_some(projected_layer::PROPERTY))
 }
 
 /// Whether a nested group needs a raster of its own; a group without effects, such as a
@@ -1708,11 +1710,12 @@ impl SharedPainter<'_> {
             return true;
         }
         let device = window.scale_factor();
-        let Some(scale) = raster::fitting_scale(area, device) else {
+        let texels = device * projected_layer::raster_scale(node);
+        let Some(scale) = raster::fitting_scale(area, texels) else {
             raster::report(property, TOO_LARGE);
             return false;
         };
-        if scale < device {
+        if scale < texels {
             if matches!(property, "opacity" | "blendMode" | "backdropBlur") {
                 // A coarser group would blur crisp content; the GPU path keeps it sharp.
                 raster::report(property, TOO_LARGE);
@@ -1724,7 +1727,8 @@ impl SharedPainter<'_> {
         let mut description = String::new();
         describe(self, node, offset, None, &mut description);
         let key = self.group_key(&description, scale);
-        let painted = raster::paint_cached_with(key, offset, window, |window| {
+        let sampling = projected_layer::sampling(node);
+        let painted = raster::paint_cached_sampled(key, (offset, sampling), window, |window| {
             let mut out = Raster::new(local, scale)?;
             let drawer = Drawer {
                 painter: self,

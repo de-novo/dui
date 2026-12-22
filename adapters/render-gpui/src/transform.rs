@@ -21,7 +21,7 @@
 //! width under a warp, which is exact for rotations and equal scales, and clip only to the
 //! bounds of a rotated clip; the analysis reports the other cases.
 
-use crate::warp_raster::{self, Extent, Layer, Outline, Region};
+use crate::warp_raster::{self, Extent, Layer, Outline, Region, Sampling};
 use dui_layout::BoxNode;
 use dui_layout::transform::{self as t, BoxTransform, Homography, Matrix4};
 use gpui::{
@@ -782,6 +782,36 @@ pub(crate) fn image(
     corners: Corners<Pixels>,
     image: Arc<RenderImage>,
 ) {
+    sampled_image(
+        window,
+        (bounds, image_bounds, corners),
+        image,
+        Sampling::Supersampled,
+    );
+}
+
+/// Paints a raster, such as the raster of a box drawn as one layer, through the paint
+/// transform with `sampling`.
+pub(crate) fn raster_image(
+    window: &mut Window,
+    bounds: Bounds<Pixels>,
+    raster: Arc<RenderImage>,
+    sampling: Sampling,
+) {
+    sampled_image(
+        window,
+        (bounds, bounds, Corners::default()),
+        raster,
+        sampling,
+    );
+}
+
+fn sampled_image(
+    window: &mut Window,
+    (bounds, image_bounds, corners): (Bounds<Pixels>, Bounds<Pixels>, Corners<Pixels>),
+    image: Arc<RenderImage>,
+    sampling: Sampling,
+) {
     let Some(warp) = current() else {
         flat_image(window, bounds, image_bounds, corners, image, false);
         return;
@@ -797,7 +827,7 @@ pub(crate) fn image(
         Key(vec![Arc::as_ptr(&image) as usize as u64]),
         Some(image),
         &warp,
-        local_rect(image_bounds),
+        (local_rect(image_bounds), sampling),
         region,
         || {
             let size = source.size(0);
@@ -1094,7 +1124,7 @@ fn paint_warped<'a>(
     mut key: Key,
     source: Option<Arc<RenderImage>>,
     warp: &Warp,
-    rect: warp_raster::Rect,
+    (rect, sampling): (warp_raster::Rect, Sampling),
     mut region: Region,
     pixels: impl FnOnce() -> Option<(Cow<'a, [u8]>, u32, u32)>,
 ) {
@@ -1107,6 +1137,10 @@ fn paint_warped<'a>(
     };
     region.polygons.extend(warp.local_clips.iter().cloned());
     key.place(&warp.plane, rect, &region, extent, device);
+    key.0.push(match sampling {
+        Sampling::Supersampled => 0,
+        Sampling::Composited => 1,
+    });
     let (left, top) = (extent[0], extent[1]);
     let cached = CACHE.with(|cache| cache.borrow_mut().get(&key));
     let warped = cached.unwrap_or_else(|| {
@@ -1116,6 +1150,7 @@ fn paint_warped<'a>(
                 width,
                 height,
                 rect,
+                sampling,
             };
             warp_raster::tiles(extent)
                 .into_iter()
@@ -1305,44 +1340,55 @@ pub(crate) fn line(
                 (glyph.at[1] - bounds[1]) as u64,
             ]);
         }
-        paint_warped(window, key, None, &warp, rect, Region::default(), || {
-            let mut pixels = vec![0u8; (w * h * 4) as usize];
-            for glyph in &glyphs {
-                let Ok((dimensions, bytes)) = fonts.rasterize_glyph(&glyph.params, glyph.raster)
-                else {
-                    continue;
-                };
-                let (gw, gh) = (
-                    i64::from(dimensions.width.0),
-                    i64::from(dimensions.height.0),
-                );
-                let color_glyph = bytes.len() as i64 == gw * gh * 4;
-                for row in 0..gh {
-                    for column in 0..gw {
-                        let dx = glyph.at[0] - bounds[0] + column;
-                        let dy = glyph.at[1] - bounds[1] + row;
-                        if dx < 0 || dy < 0 || dx >= w || dy >= h {
-                            continue;
-                        }
-                        let out = ((dy * w + dx) * 4) as usize;
-                        if color_glyph {
-                            let source = ((row * gw + column) * 4) as usize;
-                            if let Some(texel) = bytes.get(source..source + 4)
-                                && texel[3] > pixels[out + 3]
-                            {
-                                pixels[out..out + 4].copy_from_slice(texel);
+        paint_warped(
+            window,
+            key,
+            None,
+            &warp,
+            (rect, Sampling::Supersampled),
+            Region::default(),
+            || {
+                let mut pixels = vec![0u8; (w * h * 4) as usize];
+                for glyph in &glyphs {
+                    let Ok((dimensions, bytes)) =
+                        fonts.rasterize_glyph(&glyph.params, glyph.raster)
+                    else {
+                        continue;
+                    };
+                    let (gw, gh) = (
+                        i64::from(dimensions.width.0),
+                        i64::from(dimensions.height.0),
+                    );
+                    let color_glyph = bytes.len() as i64 == gw * gh * 4;
+                    for row in 0..gh {
+                        for column in 0..gw {
+                            let dx = glyph.at[0] - bounds[0] + column;
+                            let dy = glyph.at[1] - bounds[1] + row;
+                            if dx < 0 || dy < 0 || dx >= w || dy >= h {
+                                continue;
                             }
-                        } else if let Some(&coverage) = bytes.get((row * gw + column) as usize) {
-                            let alpha = ((u16::from(coverage) * u16::from(a) + 127) / 255) as u8;
-                            if alpha > pixels[out + 3] {
-                                pixels[out..out + 4].copy_from_slice(&[b, g, r, alpha]);
+                            let out = ((dy * w + dx) * 4) as usize;
+                            if color_glyph {
+                                let source = ((row * gw + column) * 4) as usize;
+                                if let Some(texel) = bytes.get(source..source + 4)
+                                    && texel[3] > pixels[out + 3]
+                                {
+                                    pixels[out..out + 4].copy_from_slice(texel);
+                                }
+                            } else if let Some(&coverage) = bytes.get((row * gw + column) as usize)
+                            {
+                                let alpha =
+                                    ((u16::from(coverage) * u16::from(a) + 127) / 255) as u8;
+                                if alpha > pixels[out + 3] {
+                                    pixels[out..out + 4].copy_from_slice(&[b, g, r, alpha]);
+                                }
                             }
                         }
                     }
                 }
-            }
-            Some((Cow::Owned(pixels), w as u32, h as u32))
-        });
+                Some((Cow::Owned(pixels), w as u32, h as u32))
+            },
+        );
     }
 }
 
@@ -1455,9 +1501,15 @@ pub(crate) fn outlined_shadow(
             region.within = Some(shape);
         }
         let [r, g, b, a] = ink;
-        paint_warped(window, key, None, &warp, rect, region, || {
-            Some((Cow::Owned(vec![b, g, r, a]), 1, 1))
-        });
+        paint_warped(
+            window,
+            key,
+            None,
+            &warp,
+            (rect, Sampling::Supersampled),
+            region,
+            || Some((Cow::Owned(vec![b, g, r, a]), 1, 1)),
+        );
         return true;
     }
     let support = grown(if inset { cut.rect() } else { shape.rect() });
@@ -1473,20 +1525,28 @@ pub(crate) fn outlined_shadow(
     let (w, h) = ((rect.2 * k).ceil() as u32, (rect.3 * k).ceil() as u32);
     let layer_rect = (rect.0, rect.1, f64::from(w) / k, f64::from(h) / k);
     key.lengths(shape.numbers((rect.0, rect.1)));
-    paint_warped(window, key, None, &warp, layer_rect, region, || {
-        let mut mask = image::GrayImage::new(w, h);
-        for (column, row, value) in mask.enumerate_pixels_mut() {
-            let x = rect.0 + (f64::from(column) + 0.5) / k;
-            let y = rect.1 + (f64::from(row) + 0.5) / k;
-            value.0[0] = if shape.contains(x, y) != inset {
-                255
-            } else {
-                0
-            };
-        }
-        let mask = image::imageops::blur(&mask, (sigma * k) as f32);
-        Some((Cow::Owned(warp_raster::tint(mask.as_raw(), ink)), w, h))
-    });
+    paint_warped(
+        window,
+        key,
+        None,
+        &warp,
+        (layer_rect, Sampling::Supersampled),
+        region,
+        || {
+            let mut mask = image::GrayImage::new(w, h);
+            for (column, row, value) in mask.enumerate_pixels_mut() {
+                let x = rect.0 + (f64::from(column) + 0.5) / k;
+                let y = rect.1 + (f64::from(row) + 0.5) / k;
+                value.0[0] = if shape.contains(x, y) != inset {
+                    255
+                } else {
+                    0
+                };
+            }
+            let mask = image::imageops::blur(&mask, (sigma * k) as f32);
+            Some((Cow::Owned(warp_raster::tint(mask.as_raw(), ink)), w, h))
+        },
+    );
     true
 }
 
