@@ -19,7 +19,12 @@ import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { verifyApps } from "./lib/pagesApps.ts";
 import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
-import { viewportTimeoutMs, pruneSourceModelDoc, type SourceModelDoc } from "./lib/pagesModel.ts";
+import {
+  viewportTimeoutMs,
+  pruneSourceModelDoc,
+  type ModelScreen,
+  type SourceModelDoc,
+} from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
@@ -391,7 +396,11 @@ async function captureOssProject(
 
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
-type PagesModelOptions = { maxScreens?: number; startPath?: string };
+type PagesModelOptions = {
+  maxScreens?: number;
+  startPath?: string;
+  modelRoutes?: string[];
+};
 
 async function exportModel(
   key: string,
@@ -455,22 +464,24 @@ export async function exportMappedModel(
     fs.renameSync(path.join(dest, "graph.json"), path.join(dest, "capture.json"));
   }
   const sourceDoc = JSON.parse(fs.readFileSync(sourceModelPath, "utf8")) as SourceModelDoc;
-  const totalScreens = sourceDoc.screens?.length ?? 0;
+  const screens: ModelScreen[] = sourceDoc.screens ?? [];
+  const totalScreens = screens.length;
   if (totalScreens === 0 || (sourceDoc.components?.length ?? 0) === 0) {
     throw new Error(`Empty source-model.json for ${key}`);
   }
   let keptScreens = totalScreens;
-  if (options?.maxScreens && totalScreens > options.maxScreens) {
+  if (options?.maxScreens && (options.modelRoutes || totalScreens > options.maxScreens)) {
     const capturePath = path.join(dest, "capture.json");
     const capture = fs.existsSync(capturePath)
       ? JSON.parse(fs.readFileSync(capturePath, "utf8"))
       : {};
     const keepScreenIds = selectKeepScreenIds(
-      sourceDoc.screens ?? [],
+      screens,
       options.maxScreens,
       options.startPath,
       capture.cells,
       graph.screenDiscovery as { navigationTargets?: Record<string, unknown> } | undefined,
+      options.modelRoutes,
     );
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
     fs.writeFileSync(expansionInput, JSON.stringify(prunedSource));
@@ -681,6 +692,7 @@ async function main() {
           }
           await exportModel(spec.key, [repoDir], archiveDir, subHome, {
             maxScreens: spec.archive.maxRoutes ?? 10,
+            modelRoutes: spec.archive.modelRoutes,
             startPath: spec.archive.startPath || spec.route || "/",
           });
           console.log(

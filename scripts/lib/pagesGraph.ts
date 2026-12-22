@@ -73,7 +73,20 @@ export function selectKeepScreenIds(
   startPath?: string,
   cells: { path?: string }[] = [],
   discovery?: { navigationTargets?: Record<string, unknown> },
+  modelRoutes?: string[],
 ): Set<string> {
+  // A reviewed inventory must survive capture order changes and missing captures.
+  if (modelRoutes) {
+    const selected = new Set<string>();
+    for (const route of modelRoutes) {
+      const matches = screens.filter((screen) => screen.route === route);
+      if (matches.length !== 1) throw Error("Missing or ambiguous model route " + route);
+      selected.add(matches[0]!.id);
+    }
+    if (selected.size !== limit || modelRoutes.length !== limit)
+      throw Error("Model routes do not match the archive limit");
+    return selected;
+  }
   const captured = new Set(cells.map((cell) => normalizeRoutePath(cell.path)));
   const hints = new Set(Object.keys(discovery?.navigationTargets ?? {}).map(normalizeRoutePath));
   const start = normalizeRoutePath(startPath);

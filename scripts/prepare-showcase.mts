@@ -29,6 +29,7 @@ export interface ShowcaseProject {
   archive?: {
     kind: "static-build" | "vite-preview" | "next-dev";
     maxRoutes: number;
+    modelRoutes?: string[];
     startPath?: string;
   };
 }
@@ -96,6 +97,11 @@ export function validateProjects(entries: ShowcaseProject[]) {
         (!["static-build", "vite-preview", "next-dev"].includes(p.archive.kind) ||
           !Number.isInteger(p.archive.maxRoutes) ||
           p.archive.maxRoutes < 1 ||
+          (p.archive.modelRoutes !== undefined &&
+            (!Array.isArray(p.archive.modelRoutes) ||
+              p.archive.modelRoutes.length !== p.archive.maxRoutes ||
+              !p.archive.modelRoutes.every(validRoute) ||
+              new Set(p.archive.modelRoutes).size !== p.archive.maxRoutes)) ||
           (p.archive.startPath !== undefined && !validRoute(p.archive.startPath)))) ||
       !Array.isArray(p.build) ||
       !p.build.length ||
