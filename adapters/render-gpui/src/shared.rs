@@ -2228,14 +2228,8 @@ impl SharedPainter<'_> {
             width: line.width.into(),
             scale: self.scale,
             device: window.scale_factor(),
-            starts: !node.text_lines.iter().any(|other| {
-                other.node_id == fragment.node_id
-                    && (other.line, other.x) < (fragment.line, fragment.x)
-            }),
-            ends: !node.text_lines.iter().any(|other| {
-                other.node_id == fragment.node_id
-                    && (other.line, other.x) > (fragment.line, fragment.x)
-            }),
+            starts: true,
+            ends: true,
         };
         // Text without a node of its own, such as a field's value, uses its box's lines.
         let own = [Rc::new(owner.clone())];
@@ -2250,9 +2244,29 @@ impl SharedPainter<'_> {
         } else {
             &own
         };
+        // Insets apply where the decorating box starts and ends: at its first and last
+        // fragment among all the text it decorates, not at each text node's own edges.
         let mut lines = boxes
             .iter()
-            .filter_map(|values| crate::decoration::Lines::new(values, frame))
+            .filter_map(|values| {
+                let (starts, ends) = if Rc::ptr_eq(values, &own[0]) {
+                    (true, true)
+                } else {
+                    box_edges(&node.text_lines, fragment, |other| {
+                        other
+                            .node_id
+                            .as_ref()
+                            .and_then(|id| context.decorations.get(id))
+                            .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, values)))
+                    })
+                };
+                let frame = crate::decoration::TextFrame {
+                    starts,
+                    ends,
+                    ..frame
+                };
+                crate::decoration::Lines::new(values, frame)
+            })
             .collect::<Vec<_>>();
         if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
             for lines in &mut lines {
@@ -2407,6 +2421,23 @@ fn control_display_text(node: &Value) -> Option<(String, bool)> {
             .filter(|text| !text.is_empty())
             .map(|text| (text, true)),
     }
+}
+
+/// Whether `fragment` is the first and the last of the fragments a decorating box crosses,
+/// in line and inline order.
+fn box_edges(
+    fragments: &[dui_layout::TextLineFragment],
+    fragment: &dui_layout::TextLineFragment,
+    decorated: impl Fn(&dui_layout::TextLineFragment) -> bool,
+) -> (bool, bool) {
+    let at = (fragment.line, fragment.x);
+    let before = fragments
+        .iter()
+        .any(|other| decorated(other) && (other.line, other.x) < at);
+    let after = fragments
+        .iter()
+        .any(|other| decorated(other) && (other.line, other.x) > at);
+    (!before, !after)
 }
 
 /// The control text as painted: the control's own text masked by `textMask`, the
@@ -3252,6 +3283,33 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn insets_apply_at_the_edges_of_the_decorating_box_not_of_each_text_node() {
+        // `<u>foo <b>bar</b> baz</u>`: three text nodes, one decorating box.
+        let part = |id: &str, line: usize, x: f64| -> dui_layout::TextLineFragment {
+            serde_json::from_value(serde_json::json!({
+                "line": line, "text": id, "nodeId": id, "x": x, "y": 0.0, "width": 10.0,
+                "height": 10.0, "baseline": 8.0,
+                "style": {"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0,
+                    "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal",
+                    "overflowWrap": "normal"}
+            }))
+            .unwrap()
+        };
+        let parts = [
+            part("foo", 0, 0.0),
+            part("bar", 0, 20.0),
+            part("baz", 1, 0.0),
+        ];
+        let all = |_: &dui_layout::TextLineFragment| true;
+        assert_eq!(box_edges(&parts, &parts[0], all), (true, false));
+        assert_eq!(box_edges(&parts, &parts[1], all), (false, false));
+        assert_eq!(box_edges(&parts, &parts[2], all), (false, true));
+        // The bold box alone decorates only its own text.
+        let bold = |other: &dui_layout::TextLineFragment| other.text == "bar";
+        assert_eq!(box_edges(&parts, &parts[1], bold), (true, true));
+    }
 
     #[test]
     fn a_masked_control_value_is_painted_as_marks_and_its_placeholder_as_written() {
