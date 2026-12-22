@@ -678,11 +678,7 @@ fn held_family(fonts: &usvg::fontdb::Database, generic: &str) -> String {
     let held = fonts
         .faces()
         .any(|face| face.families.iter().any(|(family, _)| *family == wanted));
-    if held {
-        wanted
-    } else {
-        "Roboto".to_owned()
-    }
+    if held { wanted } else { "Roboto".to_owned() }
 }
 
 pub(crate) fn svg_options(svg: &str) -> usvg::Options<'static> {

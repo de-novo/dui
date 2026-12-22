@@ -295,17 +295,21 @@ pub(super) fn area_in(
                 .collect(),
             even_odd: shape.path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
         },
-        // `length` already gives painter units, so the resolved path is not scaled again.
+        // `within.length` already gives painter units, so the resolved path is not scaled again.
         ClipShape::BoxPath(shape) => Area::Shape {
-            contours: flatten(&shape.box_path.resolve(w, h, length)?)
-                .into_iter()
-                .map(|contour| {
-                    contour
-                        .into_iter()
-                        .map(|(x, y)| (left + x, top + y))
-                        .collect()
-                })
-                .collect(),
+            contours: flatten(
+                &shape
+                    .box_path
+                    .resolve(w, h, |given, basis| within.length(given, basis))?,
+            )
+            .into_iter()
+            .map(|contour| {
+                contour
+                    .into_iter()
+                    .map(|(x, y)| (within.left + x, within.top + y))
+                    .collect()
+            })
+            .collect(),
             even_odd: shape.box_path.fill_rule == Some(sm::ClipShapeFillRule::Evenodd),
         },
         // A bare box has no shape of its own; `area` takes it from the box.
