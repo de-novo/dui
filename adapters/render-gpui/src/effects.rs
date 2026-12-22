@@ -587,16 +587,63 @@ pub(crate) fn mask(
     total
 }
 
+/// What the CPU draws of a box's background: the filter steps of its group, whether its
+/// mask applies, and the property a failure is reported under.
+struct BoxEffect {
+    group: Vec<Step>,
+    masked: bool,
+    effect: &'static str,
+}
+
+impl BoxEffect {
+    /// The CPU effect of a box's background, or `None` when the GPU background paint runs.
+    /// `content` says whether the box paints anything besides its background.
+    fn of(values: &Values, env: &RenderEnv, content: bool) -> Option<Self> {
+        let alone = background_only(values, content);
+        let masked = alone && !layers(values, "maskLayers").is_empty();
+        let group: Vec<Step> = if alone {
+            steps(values, env)
+                .filter(|steps| color_filter::exact(steps).is_none())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let blended = blend_modes(values).any(|mode| mode != "normal");
+        if !masked && group.is_empty() && !blended {
+            return None;
+        }
+        if masked
+            && let Some(reason) = layers(values, "maskLayers")
+                .iter()
+                .find_map(|layer| unreadable(layer, env))
+        {
+            // Drawn unmasked, as before; the report names the reason.
+            raster::report("maskLayers", reason);
+            return None;
+        }
+        let effect = if masked {
+            "maskLayers"
+        } else if group.is_empty() {
+            "fillLayers"
+        } else {
+            "filter"
+        };
+        Some(Self {
+            group,
+            masked,
+            effect,
+        })
+    }
+}
+
 /// Paints the box's background when it needs the CPU: background blend modes, a mask, or
 /// a filter that needs a group. Returns `false` when the GPU background paint should run.
 /// `content` says whether the box paints anything besides its background.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_background(
     node: &dui_layout::BoxNode,
     values: &Values,
     env: &RenderEnv,
-    opacity: f32,
-    scale: f32,
+    (opacity, scale): (f32, f32),
     content: bool,
     window: &mut Window,
 ) -> bool {
@@ -604,38 +651,11 @@ pub(crate) fn paint_background(
         // Painted through the glyphs instead; see `glyph_paint`.
         return true;
     }
-    let alone = background_only(values, content);
-    let masked = alone && !layers(values, "maskLayers").is_empty();
-    let group: Vec<Step> = if alone {
-        steps(values, env)
-            .filter(|steps| color_filter::exact(steps).is_none())
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let blended = blend_modes(values).any(|mode| mode != "normal");
-    if !masked && group.is_empty() && !blended {
+    let Some(plan) = BoxEffect::of(values, env, content) else {
         return false;
-    }
-    if masked
-        && let Some(reason) = layers(values, "maskLayers")
-            .iter()
-            .find_map(|layer| unreadable(layer, env))
-    {
-        // Drawn unmasked, as before; the report names the reason.
-        raster::report("maskLayers", reason);
-        return false;
-    }
-    // The property a failure is reported under.
-    let effect = if masked {
-        "maskLayers"
-    } else if group.is_empty() {
-        "fillLayers"
-    } else {
-        "filter"
     };
     let bounds = frame(node);
-    let [left, top, right, bottom] = crate::effect_group::extent(&group).map(|v| v * scale);
+    let [left, top, right, bottom] = crate::effect_group::extent(&plan.group).map(|v| v * scale);
     let area = Bounds {
         origin: point(bounds.left() - px(left), bounds.top() - px(top)),
         size: size(
@@ -644,7 +664,7 @@ pub(crate) fn paint_background(
         ),
     };
     let Some(raster_scale) = raster::fitting_scale(area, window.scale_factor()) else {
-        raster::report(effect, "a box effect is too large for the CPU raster");
+        raster::report(plan.effect, "a box effect is too large for the CPU raster");
         return false;
     };
     // The raster is built near the origin so moving the box reuses it.
@@ -653,8 +673,31 @@ pub(crate) fn paint_background(
         origin: bounds.origin - offset,
         size: bounds.size,
     };
+    let key = background_key(values, env, (bounds, raster_scale), (opacity, scale));
+    let painted = raster::paint_cached(key, offset, window, || {
+        let at = (area, bounds, raster_scale);
+        background_raster(values, env, at, (opacity, scale), &plan)
+    });
+    if painted.is_none() {
+        // The GPU path draws the background without the effect rather than nothing.
+        raster::report(
+            plan.effect,
+            "a box effect could not be drawn on the CPU raster",
+        );
+        return false;
+    }
+    true
+}
+
+/// The cache key of a box's CPU background: everything its raster is drawn from.
+fn background_key(
+    values: &Values,
+    env: &RenderEnv,
+    (bounds, raster_scale): (Bounds<Pixels>, f32),
+    (opacity, scale): (f32, f32),
+) -> String {
     let current = color(values, "color").unwrap_or(0x000000ff);
-    let key = format!(
+    format!(
         "box:{bounds:?}@{raster_scale}*{opacity}/{scale}/{}x{}/{}:{:?}|{:?}|{:?}|{:?}|{:?}|{current}|{}",
         env.width,
         env.height,
@@ -667,52 +710,59 @@ pub(crate) fn paint_background(
         values.get("filter"),
         shared::elliptical_radii(values, bounds),
         insets(values),
-    );
-    let painted = raster::paint_cached(key, offset, window, || {
-        let mut raster = Raster::new(area, raster_scale)?;
-        // Fill and mask layers hold model lengths, so they are evaluated in model pixels:
-        // the box divided by the painter scale, on a raster with that many more pixels
-        // per unit.
-        let model = Bounds {
-            origin: point(bounds.origin.x / scale, bounds.origin.y / scale),
-            size: size(bounds.size.width / scale, bounds.size.height / scale),
-        };
-        let unscaled: Values = values
-            .iter()
-            .map(|(name, value)| {
-                let value = match value {
-                    RValue::Length(crate::LengthValue::Px(length)) => {
-                        RValue::Length(crate::LengthValue::Px(length / scale))
-                    }
-                    other => other.clone(),
-                };
-                (name.clone(), value)
-            })
-            .collect();
-        let unscaled = &unscaled;
+    )
+}
+
+/// The values with their lengths in model pixels: the painted ones divided by `scale`.
+fn unscaled(values: &Values, scale: f32) -> Values {
+    values
+        .iter()
+        .map(|(name, value)| {
+            let value = match value {
+                RValue::Length(crate::LengthValue::Px(length)) => {
+                    RValue::Length(crate::LengthValue::Px(length / scale))
+                }
+                other => other.clone(),
+            };
+            (name.clone(), value)
+        })
+        .collect()
+}
+
+/// The raster of a box's CPU background: its fill layers, the group's filter steps, the
+/// mask and the opacity. `area` is the raster's extent and `bounds` the box, both local.
+fn background_raster(
+    values: &Values,
+    env: &RenderEnv,
+    (area, bounds, raster_scale): (Bounds<Pixels>, Bounds<Pixels>, f32),
+    (opacity, scale): (f32, f32),
+    plan: &BoxEffect,
+) -> Option<Raster> {
+    let mut raster = Raster::new(area, raster_scale)?;
+    // Fill and mask layers hold model lengths, so they are evaluated in model pixels: the
+    // box divided by the painter scale, on a raster with that many more pixels per unit.
+    let model = Bounds {
+        origin: point(bounds.origin.x / scale, bounds.origin.y / scale),
+        size: size(bounds.size.width / scale, bounds.size.height / scale),
+    };
+    let unscaled = &unscaled(values, scale);
+    let current = color(values, "color").unwrap_or(0x000000ff);
+    raster.scale = raster_scale * scale;
+    background(&mut raster, model, unscaled, env)?;
+    raster.scale = raster_scale;
+    crate::effect_group::apply(&mut raster, &plan.group, scale * raster_scale, current);
+    if plan.masked {
         raster.scale = raster_scale * scale;
-        background(&mut raster, model, unscaled, env)?;
+        let coverage = mask(&raster, model, unscaled, env);
         raster.scale = raster_scale;
-        crate::effect_group::apply(&mut raster, &group, scale * raster_scale, current);
-        if masked {
-            raster.scale = raster_scale * scale;
-            let coverage = mask(&raster, model, unscaled, env);
-            raster.scale = raster_scale;
-            for (pixel, coverage) in raster.pixels.iter_mut().zip(coverage?) {
-                *pixel = pixel.map(|value| value * coverage);
-            }
+        for (pixel, coverage) in raster.pixels.iter_mut().zip(coverage?) {
+            *pixel = pixel.map(|value| value * coverage);
         }
-        for pixel in &mut raster.pixels {
-            *pixel = pixel.map(|value| value * opacity);
-        }
-        Some(raster)
-    });
-    if painted.is_none() {
-        // The GPU path draws the background without the effect rather than nothing.
-        raster::report(effect, "a box effect could not be drawn on the CPU raster");
-        return false;
     }
-    true
+    for pixel in &mut raster.pixels {
+        *pixel = pixel.map(|value| value * opacity);
+    }
+    Some(raster)
 }
 
 #[cfg(test)]

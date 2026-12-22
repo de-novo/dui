@@ -4270,7 +4270,12 @@ impl<'a> SharedPainter<'a> {
             || bar.is_some()
             || self.is_image(node);
         if !crate::effects::paint_background(
-            node, values, self.env, opacity, self.scale, content, window,
+            node,
+            values,
+            self.env,
+            (opacity, self.scale),
+            content,
+            window,
         ) {
             paint_fill(node, values, self.env, opacity, window);
         }
