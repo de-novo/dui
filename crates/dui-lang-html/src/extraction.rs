@@ -2,7 +2,8 @@
 
 use super::{
     cascade::{OrderedCssInput, build_shared_cascade, ordered_css_inputs},
-    declared, directory,
+    declared,
+    directory::{self, DirectoryScope},
     document::extract_document,
     dom::{Dom, parse_html_in_site},
     fonts,
