@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from catalog import ROOT, build, extract, web_inputs, write_crosswalk
+from catalog import (INPUT_FILES, ROOT, build, canonical, extract, generic_inputs, native_inputs, native_values, properties,
+                     shared_types, through_families, web_inputs, write_crosswalk)
 
 
 class Inventory(unittest.TestCase):
@@ -70,6 +71,61 @@ class Inventory(unittest.TestCase):
         for name, data, path in fixtures:
             with self.subTest(name=name):
                 self.assertEqual([row[2] for row in extract(name, data)], [path])
+
+    def test_native_inputs_resolve_to_their_defining_entry(self):
+        entry = {"input": "Kit/A.width", "property": "width", "kind": "dp"}
+        by = {"input": "Kit/L.extent", "writes": [{"kind": "dp", "by": {"input": "Kit/L.axis", "cases": {
+            "x": {"property": "width"}, "y": {"property": "height"}, "z": None}}}]}
+        file = {"platforms": [{"platform": "Kit",
+                               "aliases": [{"as": "A.width", "on": "icon", "inputs": ["B.width"]}],
+                               "bundles": [{"of": "A", "inputs": ["B.style"]}],
+                               "unconverted": [{"reason": "context", "inputs": ["B.x"]}]}]}
+        bindings, assessed = native_inputs({"entries": [entry, by]}, [file])
+        self.assertIs(bindings["Kit/B.width"], entry)
+        self.assertEqual(properties(bindings["Kit/B.style"]), [])
+        self.assertEqual(properties(by), ["width", "height"])
+        self.assertEqual(assessed, {"Kit/B.x": "context"})
+        with self.assertRaisesRegex(ValueError, "Duplicate native input"):
+            native_inputs({"entries": [entry, by]}, [file, file])
+        file["platforms"][0]["aliases"][0]["as"] = "B.style"
+        with self.assertRaisesRegex(ValueError, "Unknown defining input"):
+            native_inputs({"entries": [entry, by]}, [file])
+
+    def test_declared_names_and_generic_inputs(self):
+        self.assertEqual(canonical("Compose", "a.SizeKt.width-3ABfNKs"), "a.SizeKt.width")
+        self.assertEqual(canonical("Compose", "a.ShadowKt.shadow-s4CzXII$default"), "a.ShadowKt.shadow")
+        self.assertEqual(canonical("Android", "R.attr.x-3ABfNKs"), "R.attr.x-3ABfNKs")
+        registry = {"entries": [{"input": "Kit/A.x", "generic": True}, {"input": "Kit/A.y"}]}
+        files = [{"platforms": [{"platform": "Kit", "aliases": [{"as": "A.x", "generic": True, "inputs": ["B.x"]}]}]}]
+        self.assertEqual(generic_inputs(registry, files), {"Kit/A.x", "Kit/B.x"})
+        self.assertEqual(native_values([{"platforms": [{"platform": "Kit", "values": [{"values": {"A.one": 1}}],
+                                                        "calls": {"A.make": {}}}]}]), {"Kit/A.one", "Kit/A.make"})
+
+    def test_shared_types_values_and_group_parts(self):
+        files = [{"families": [{"from": "A/Kit.Text", "types": ["A/Kit.Label", "B/Kit.Text"]}], "platforms": [
+            {"platform": "B", "aliases": [{"as": "Kit.Text.size", "from": "A", "inputs": ["Kit.Big.size"]}]}]}]
+        entry = {"input": "A/Kit.Text.size", "property": "width", "also": ["height"], "kind": "frame"}
+        bindings, _ = native_inputs({"entries": [entry]}, files)
+        self.assertIs(bindings["B/Kit.Big.size"], entry)
+        self.assertEqual(properties(entry), ["width", "height"])
+        families = shared_types(files)
+        # A type of another platform reaches the defining one through two steps.
+        self.assertEqual(through_families("A/Kit.Label.size", families, bindings.__contains__), "A/Kit.Text.size")
+        self.assertEqual(through_families("B/Kit.Text.size", families, bindings.__contains__), "A/Kit.Text.size")
+        self.assertEqual(through_families("B/Kit.Texture.size", families, bindings.__contains__), "B/Kit.Texture.size")
+        values = native_values([
+            {"platforms": [{"platforms": ["A", "B"], "cases": [{"type": "W", "names": ["bold"]}],
+                            "makers": [{"make": "rgb", "inputs": ["C.init()"], "each": {"C.red()": {}}}],
+                            "same": {"C.crimson": "C.red()"}}]},
+            {"platforms": {"A": {"colors": {"C.rows[0]": {}, "C.rows[1]": {}}, "numbers": {"F.size": 17, "F.auto": 3e38}}}}])
+        self.assertEqual(values, {p + n for p in ("A/", "B/") for n in ("W.bold", "C.init()", "C.red()", "C.crimson")}
+                         | {"A/C.rows", "A/F.size"})
+
+    def test_repository_inputs_are_unique(self):
+        registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
+        bindings, assessed = native_inputs(registry, [json.loads(f.read_text()) for f in INPUT_FILES])
+        self.assertFalse(bindings.keys() & assessed.keys())
+        self.assertGreater(len(bindings), len(registry["entries"]))
 
     def test_fail_on_markup_drift(self):
         with tempfile.TemporaryDirectory() as tmp:

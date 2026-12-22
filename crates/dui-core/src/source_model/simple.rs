@@ -59,6 +59,9 @@ pub enum SimpleValue {
         single: &'static [&'static str],
         entries: &'static [&'static [&'static [&'static str]]],
     },
+    /// Up to this many whole numbers above zero, each of which may be `auto`, separated by
+    /// single spaces.
+    Counts(usize),
     /// One shape of the listed kind in user units, as a clip shape list of one entry with
     /// no reference box, or one of the listed keywords.
     Shape {
@@ -148,8 +151,17 @@ impl SimpleValue {
             | SimpleValue::Sequence {
                 single: keywords, ..
             } => keywords,
+            SimpleValue::Counts(_) => &["auto"],
         }
     }
+}
+
+fn accepts_counts(value: &str, most: usize) -> bool {
+    let digits = |part: &str| part.len() < 5 && part.bytes().all(|byte| byte.is_ascii_digit());
+    let count = |part: &str| part == "auto" || digits(part) && !part.starts_with('0');
+    !value.is_empty()
+        && value.split(' ').count() <= most
+        && value.split(' ').all(|part| !part.is_empty() && count(part))
 }
 
 fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
@@ -231,6 +243,7 @@ impl SimpleStyle {
                         !entry.is_empty()
                             && entries.iter().any(|groups| accepts_groups(entry, groups))
                     }),
+                    SimpleValue::Counts(most) => accepts_counts(value, most),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -245,7 +258,8 @@ impl SimpleStyle {
             | SimpleValue::TabStops(_)
             | SimpleValue::Reference(_)
             | SimpleValue::Names { .. }
-            | SimpleValue::Sequence { .. } => false,
+            | SimpleValue::Sequence { .. }
+            | SimpleValue::Counts(_) => false,
             SimpleValue::Shape { kind, .. } => kind.holds(value),
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
@@ -378,6 +392,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
+                | P::TextSpacingTrim
                 | P::ImageOrientation
                 | P::ImageResolution
                 // Paint transforms of a motion path.
@@ -399,6 +414,20 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::InitialLetterSink
                 | P::ListMarkerGap
                 | P::ListMarkerSize
+                | P::SpacePriority
+                | P::HyphenationLimits
+                | P::ContentLanguage
+                | P::RubyAlign
+                | P::TextFit
+                | P::TextFitMinimumSize
+                | P::TextFitMaximumSize
+                | P::RubyOverhang
+                | P::TruncationTightening
+                | P::FixedGlyphAdvance
+                | P::FontSizeAdjust
+                | P::FontSizeAdjustMetric
+                // Drawn over the end corner. It takes no space.
+                | P::ResizeHandle
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -428,13 +457,19 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         return true;
     };
     match style.property {
-        P::TextJustify => !matches!(value.as_str(), "auto" | "none" | "inter-word"),
+        P::TextJustify => value.contains("no-compress"),
+        // Chrome has neither of these, so their size is not known.
+        P::TextAutospace => value
+            .split(' ')
+            .any(|part| matches!(part, "punctuation" | "replace")),
         P::Containment => value.split(' ').any(|kind| kind == "inline-size"),
         P::ContentVisibility => value == "auto",
-        // Soft hyphens are applied; automatic hyphenation needs a dictionary.
+        // The layout measurer may divide words in other places than the browser.
         P::Hyphenation => value == "auto",
-        // Ideographic edges need ideographic baselines.
-        P::TextBoxEdge => value.contains("ideographic"),
+        // The ink of the font's ideographs is not measured.
+        P::TextBoxEdge => value.contains("ideographic-ink"),
+        P::RubyPosition => value == "inter-character",
+        P::TallScriptGlyphVariant => value == "compact",
         // Rules Chrome does not implement; their initial values change nothing.
         P::HangingPunctuation | P::LineGridSnap => value != "none",
         P::AvoidLineBreakInside => value != "auto",
@@ -973,6 +1008,45 @@ simple_styles! {
     InvisibleCharacterMarks, "invisibleCharacterMarks", true, true, SimpleInitial::Keyword("none"),
         SimpleValue::Groups { single: &["none"],
         groups: &[&["spaces"], &["tabs"], &["line-breaks"], &["controls"]] };
+    SymbolVariant, "symbolVariant", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none"], groups: &[&["circle", "square", "rectangle"],
+        &["fill"], &["slash"]] };
+    SymbolSecondaryColor, "symbolSecondaryColor", true, false,
+        SimpleInitial::Keyword("currentcolor"), SimpleValue::Color(CURRENT_COLOR);
+    SymbolTertiaryColor, "symbolTertiaryColor", true, false,
+        SimpleInitial::Keyword("currentcolor"), SimpleValue::Color(CURRENT_COLOR);
+    TextLetterpress, "textLetterpress", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Keywords(&["none", "letterpress"]);
+    HyphenationLimits, "hyphenationLimits", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Counts(3);
+    FixedGlyphAdvance, "fixedGlyphAdvance", true, true, SimpleInitial::Keyword("none"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["none"] };
+    TallScriptGlyphVariant, "tallScriptGlyphVariant", true, true, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "tall", "compact"]);
+    TextDecorationSkipSpaces, "textDecorationSkipSpaces", true, false,
+        SimpleInitial::Keyword("none"),
+        SimpleValue::Groups { single: &["none", "all"], groups: &[&["start"], &["end"]] };
+    CaretColor, "caretColor", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Color(&["auto", "currentcolor"]);
+    CaretShape, "caretShape", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "bar", "block", "underscore"]);
+    CaretWidth, "caretWidth", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    CaretHeight, "caretHeight", true, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Length { negative: false, percent: false, keywords: &["auto"] };
+    CaretCornerRadius, "caretCornerRadius", true, false, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: false, percent: false, keywords: &[] };
+    SelectionHighlightHeight, "selectionHighlightHeight", true, false,
+        SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "glyphs", "tallest-glyph", "line", "line-from-top",
+        "line-to-bottom", "strut"]);
+    SelectionHighlightWidth, "selectionHighlightWidth", true, false,
+        SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "glyphs", "widest-line"]);
+    TickMarks, "tickMarks", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Number { min: 0.0, max: 1000.0, integer: true, keywords: &["auto"] };
+    TickMarkSide, "tickMarkSide", false, false, SimpleInitial::Keyword("auto"),
+        SimpleValue::Keywords(&["auto", "before", "after", "both"]);
     PathData, "pathData", false, false, SimpleInitial::Keyword("none"),
         SimpleValue::Shape { kind: ShapeKind::Path, keywords: &["none"] };
     VectorViewBox, "vectorViewBox", false, false, SimpleInitial::Keyword("none"),
@@ -1196,6 +1270,12 @@ mod tests {
         assert!(accepts(P::TextMask, "\"*\""));
         for value in ["*", "\"", "\"\"", "\"a\"b\"", "\"\n\""] {
             assert!(!accepts(P::TextMask, value), "{value:?}");
+        }
+        for value in ["auto", "8", "auto 3", "10 auto 4"] {
+            assert!(accepts(P::HyphenationLimits, value), "{value:?}");
+        }
+        for value in ["", "0", "-1", "1.5", "5 2 2 2", "5  2", "05"] {
+            assert!(!accepts(P::HyphenationLimits, value), "{value:?}");
         }
     }
 

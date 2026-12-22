@@ -5,7 +5,7 @@
 //! direction of the turn. It is painted as the horizontal text it was laid out as, under a
 //! quarter turn about the corner where the line starts on its over side, so glyphs,
 //! decorations and shadows all turn together. Scaled and leaning glyphs are painted in
-//! [`crate::glyph_transform`].
+//! [`crate::squeezed`].
 
 use dui_layout::transform::{self as t, BoxTransform, Matrix4};
 use dui_layout::{BoxNode, GlyphTurn, TextLineFragment};
@@ -32,7 +32,7 @@ pub(crate) fn transformed(
 ) -> Option<(TextLineFragment, BoxNode, BoxTransform)> {
     match fragment.turn {
         Some(turn) => Some(unturned(node, fragment, turn)),
-        None => crate::glyph_transform::flattened(node, fragment),
+        None => crate::squeezed::flattened(node, fragment),
     }
 }
 

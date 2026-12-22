@@ -6,6 +6,7 @@ import { edgeCutout } from "./edge-cutout.js";
 import { nativeBox } from "./native-box.js";
 import { nativeText } from "./native-text.js";
 import { simpleCss } from "./simple-css.js";
+import { installSymbolFonts, symbolNode } from "./symbols.js";
 import { settleStyleAnimations } from "./style-animations.js";
 import type { Json } from "./cells.js";
 import { readElementScroll, restoreElementScroll } from "./element-scroll.js";
@@ -14,6 +15,8 @@ import { pseudoRule } from "./pseudo-rules.js";
 export const elementScrollScript = `const gradientCss = ${gradientCss.toString()};
 const simpleCss = ${simpleCss.toString()};
 const elevationCss = ${elevationCss.toString()};
+const symbolNode = ${symbolNode.toString()};
+const installSymbolFonts = ${installSymbolFonts.toString()};
 const nativeText = ${nativeText.toString()};
 const nativeBox = ${nativeBox.toString()};
 const edgeCutout = ${edgeCutout.toString()};
@@ -26,15 +29,11 @@ window.__duiSettleStyleAnimations = () => (${settleStyleAnimations.toString()})(
 
 export type RenderColorScheme = "light" | "dark";
 
-export function explicitRenderColorScheme(
-  value: unknown,
-): RenderColorScheme | undefined {
+export function explicitRenderColorScheme(value: unknown): RenderColorScheme | undefined {
   return value === "light" || value === "dark" ? value : undefined;
 }
 
-export function provenRenderColorScheme(
-  model: Json,
-): RenderColorScheme | undefined {
+export function provenRenderColorScheme(model: Json): RenderColorScheme | undefined {
   return explicitRenderColorScheme(model.documentStyle?.colorScheme);
 }
 
@@ -42,15 +41,8 @@ export function provenRenderColorScheme(
  * The renderer input contract: an explicit caller choice wins, then the document scheme proven
  * by expansion, then the same visible light fallback the in-page renderer records as unproven.
  */
-export function resolvedRenderColorScheme(
-  model: Json,
-  input?: Json,
-): RenderColorScheme {
-  return (
-    explicitRenderColorScheme(input?.colorScheme) ??
-    provenRenderColorScheme(model) ??
-    "light"
-  );
+export function resolvedRenderColorScheme(model: Json, input?: Json): RenderColorScheme {
+  return explicitRenderColorScheme(input?.colorScheme) ?? provenRenderColorScheme(model) ?? "light";
 }
 
 function jsonScript(value: unknown): string {

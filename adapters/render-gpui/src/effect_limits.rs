@@ -15,15 +15,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "SwiftUI `backgroundExtensionEffect` documents mirrored copies under a blur, but no \
              blur radius and no extent of the copies"
         }
-        // https://developer.apple.com/documentation/swiftui/view/redacted(reason:)
-        "contentRedaction" => {
-            "SwiftUI `redacted(reason:)` documents no shape, color or corner radius of the \
-             placeholders"
-        }
-        "concentricCornerMinimum" => {
-            "the model has no corner value that follows its container, so no corner uses this \
-             minimum"
-        }
         _ => return None,
     })
 }
@@ -36,7 +27,7 @@ mod tests {
     fn drawn_platform_effects_name_their_cause() {
         assert!(reason("repeatedCopies").is_some_and(|text| text.contains("copy")));
         assert!(reason("wheelCurvature").is_some_and(|text| text.contains("wheel")));
-        assert!(reason("contentRedaction").is_some_and(|text| text.contains("placeholders")));
+        assert!(reason("backgroundExtension").is_some_and(|text| text.contains("blur")));
         assert_eq!(reason("opacity"), None);
     }
 }

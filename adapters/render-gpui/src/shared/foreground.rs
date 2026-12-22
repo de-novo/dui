@@ -59,7 +59,12 @@ impl<'a> SharedPainter<'a> {
             let clip = if clone {
                 mask
             } else {
-                fragment_parts::inline_clip((index, last), visible, mask, window.scale_factor())
+                fragment_parts::inline_clip(
+                    &node.inline_fragments[index],
+                    visible,
+                    mask,
+                    window.scale_factor(),
+                )
             };
             let rect = frame(&part);
             with_clip(window, clip, Default::default(), |window| {

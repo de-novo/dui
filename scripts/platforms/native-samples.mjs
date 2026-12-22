@@ -6,6 +6,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import registry from "../../rules/input/native.v1.json" with { type: "json" };
 import { convertElement } from "./convert.mjs";
+import { androidFacts, androidRole, androidSample } from "./android-samples.mjs";
+import { appleCompanions, appleSample, structureFor } from "./apple-samples.mjs";
 
 export const SAMPLES = new URL("../../fixtures/native-styles/samples.json", import.meta.url);
 const from = {
@@ -25,6 +27,8 @@ function constantFact(key) {
 }
 
 function scalar(write) {
+  const own = appleSample(write.kind) ?? androidSample(write);
+  if (own) return own;
   if (write.values) {
     const keys = Object.keys(write.values);
     if (write.kind === "keywordSet") return { value: [keys.find((k) => k !== "none") ?? keys[0]] };
@@ -77,6 +81,62 @@ function scalar(write) {
       return { value: "en" };
     case "constant":
       return { value: true };
+    case "fraction":
+      return { value: 0.25 };
+    case "alignmentPercent":
+      return { value: -0.5 };
+    case "gridIndex":
+      return { value: 1 };
+    case "maskGlyph":
+      return { value: "*" };
+    case "families":
+      return { value: ["Noto Sans", "serif"] };
+    case "fontFeatures":
+      return { value: { smcp: true, ss01: 2 } };
+    case "fontAxes":
+      return { value: { wght: 450 } };
+    case "fontAxis":
+      return { value: 75 };
+    case "equalTracks":
+      return { value: 2 };
+    case "tracks":
+      return { value: [{ value: 10, unit: "dp" }, { fr: 2 }, "auto"] };
+    case "track":
+      return dp(10);
+    case "matrix":
+      return { value: [2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 5, 6, 0, 1] };
+    case "transforms":
+      return { value: [{ rotate: { value: 90, unit: "deg" } }, { translate: { x: dp(1), y: dp(2) } }] };
+    case "flutterFilter":
+      return { value: { sigmaX: 2, sigmaY: 2, tileMode: "decal" } };
+    case "filters":
+      return { value: [{ blur: dp(2) }, { brightness: 0.5 }] };
+    case "scaledPx":
+      return { value: write.factor < 0.01 ? 1024 : 12 };
+    case "objectTransforms":
+      return write.sdk === "qt"
+        ? { value: [{ type: "Rotation", angle: 90, origin: { x: 4, y: 5 } }, { type: "Translate", x: 1, y: 2 }] }
+        : { value: { type: "CompositeTransform", Rotation: 90, CenterX: 4, CenterY: 5, TranslateX: 1 } };
+    case "lineOrSpan":
+      return { value: write.property.endsWith("End") ? { span: 2 } : 3 };
+    case "flexShare":
+      return { value: 1 };
+    case "clipRect":
+      return { value: { x: 1, y: 2, width: 30, height: 40 } };
+    case "castDepth":
+      return { value: "ThemeShadow" };
+    case "fill":
+      return { value: { angle: 90, stops: [{ color: rgba }, { color: [0, 0, 255, 255] }], space: "oklab" } };
+    case "lengthOrNumber":
+      return { value: 1.5 };
+    case "circle":
+      return { value: "circle" };
+    case "surfaceTint":
+      return { value: rgba };
+    case "fills":
+      return { value: [{ color: rgba }] };
+    case "boxShadows":
+      return { value: [{ x: 1, y: 2, blur: 3, ...(write.spread === false ? {} : { spread: 4 }), color: rgba }] };
     case "dashes":
       return { value: [2, 1], unit: "dp" };
     case "axisGradient":
@@ -98,35 +158,94 @@ function scalar(write) {
 }
 
 function role(kind, name) {
+  const own = androidRole(kind, name);
+  if (own) return own;
   if (kind === "scale") return { value: name === "x" ? 2 : 3 };
   if (kind === "alignmentPosition") return { value: name === "x" ? -1 : 1 };
   if (kind === "translate") return dp(name === "x" ? 0 : 2);
+  if (kind === "translateFraction") return { value: name === "x" ? -0.25 : 1 };
+  if (kind === "combination") return { value: name === "end" };
+  if (name === "align") return { value: -1 };
+  if (name === "color") return { value: rgba };
   return dp(4);
 }
 
 // The arguments one write needs, plus those its conditions name.
 function argumentsFor(entry, write) {
   const args = {};
-  if (write.fields)
+  const structure = structureFor(write);
+  if (structure) args[structure[0]] = structure[1];
+  else if (write.fields)
     for (const [name, field] of Object.entries(write.fields)) args[field] = role(write.kind, name);
   else {
     // A constant written from an argument takes that argument's sample from its other use.
     const other = entry.writes.find((w) => w.field === write.field && w.kind !== "constant");
     args[write.field] = scalar(write.kind === "constant" && other ? other : write);
   }
+  const give = (name, source) => {
+    const [whole, value] = structureFor(source) ?? [name, scalar(source)];
+    args[whole] ??= value;
+  };
   if (write.equal) args[write.equal] = args[write.field];
   if (write.when) args[write.when.field] = { value: write.when.any[0] };
   for (const [name, allowed] of Object.entries(write.needs ?? {})) {
     const source = entry.writes.find((w) => w.field === name);
-    args[name] = allowed === true ? scalar(source) : { value: allowed[0] };
+    if (allowed === true) give(name, source);
+    else args[name] = { value: allowed[0] };
+  }
+  const fixed = new Set(write.when ? [write.when.field] : []);
+  for (const names of entry.required ?? []) {
+    const [name] = [names].flat();
+    if (![names].flat().some((other) => Object.hasOwn(args, other))) {
+      const source = entry.writes.find((w) => w.field === name && w.kind !== "constant");
+      if (entry.accepts?.[name]) args[name] = { value: entry.accepts[name][0] };
+      else give(name, source);
+    }
   }
   for (const [name, allowed] of Object.entries(entry.accepts ?? {}))
-    if (Object.hasOwn(args, name)) args[name] = { ...args[name], value: allowed[0] };
+    if (Object.hasOwn(args, name) && !fixed.has(name)) args[name] = { ...args[name], value: allowed[0] };
+  // Arguments that another write reads together with one of these.
+  for (const other of entry.writes) {
+    if (other.when && !other.when.any.includes(args[other.when.field]?.value)) continue;
+    if (other.equal && args[other.field] && !args[other.equal]) args[other.equal] = args[other.field];
+    const roles = Object.entries(other.fields ?? {});
+    if (!roles.some(([, field]) => Object.hasOwn(args, field))) continue;
+    for (const [name, field] of roles) args[field] ??= role(other.kind, name);
+  }
   return args;
 }
 
-function factsFor(entry) {
+// Each form of an entry whose writes depend on another input, with the fact that selects it.
+export function formsOf(entry) {
+  const chosen = entry.writes?.find((write) => write.by)?.by;
+  if (!chosen) return [{ entry, others: [] }];
+  return Object.entries(chosen.cases)
+    .filter(([, members]) => members && !(members.values && Object.keys(members.values).length === 0))
+    .map(([key]) => ({
+      entry: {
+        ...entry,
+        writes: entry.writes
+          .filter((w) => !w.by || w.by.cases[key])
+          .map((w) => (w.by ? { ...w, ...w.by.cases[key], by: undefined } : w)),
+      },
+      ...(chosen.input === "@parent"
+        ? { others: [], parent: key }
+        : { others: [factOf(chosen.input, { value: constantFact(key) })] }),
+    }));
+}
+
+const factOf = (input, { value, unit }) => ({
+  platform: input.slice(0, input.indexOf("/")),
+  path: input.slice(input.indexOf("/") + 1),
+  value,
+  unit,
+  from,
+});
+
+export function factsFor(entry) {
   const [platform, path] = [entry.input.split("/")[0], entry.input.slice(entry.input.indexOf("/") + 1)];
+  const own = androidFacts(entry.input);
+  if (own) return own.map((fact) => ({ platform, path, from, ...fact }));
   if (!entry.writes) {
     if (entry.part) return [];
     const { value, unit } =
@@ -147,13 +266,16 @@ function factsFor(entry) {
       return [{ platform, path, value: (entry.noEffect ?? [])[0], from }];
     // Named arguments that draw nothing, with the other required arguments accepted.
     const args = {};
-    for (const name of entry.required ?? []) args[name] = { value: entry.accepts?.[name]?.[0] ?? null };
+    for (const name of (entry.required ?? []).flat()) args[name] = { value: entry.accepts?.[name]?.[0] ?? null };
     for (const [name, values] of Object.entries(entry.noEffect)) args[name] = { value: values[0] };
     return [{ platform, path, value: args, from }];
   }
+  // A call whose constants hold whatever its arguments are.
+  const named = entry.writes.filter((write) => !write.always);
+  if (!named.length) return [{ platform, path, value: {}, from }];
   const writes = whole
     ? entry.writes.filter((w) => w.kind !== "constant" && w.kind !== "owner")
-    : entry.writes;
+    : named;
   const facts = (writes.length ? writes : entry.writes).map((write) => {
     if (whole) return { platform, path, ...scalar(write), from };
     return { platform, path, value: argumentsFor(entry, write), from };
@@ -167,20 +289,40 @@ function factsFor(entry) {
 
 // Facts that an entry's context requires on the same element, such as the Flutter
 // `leadingDistribution` that a bare `height` needs.
-function companions(entry) {
+export function companions(entry) {
+  // Inputs a derived value is computed from.
+  const parts = [];
+  if (entry.first) parts.push(factOf(entry.first, { value: "Inter" }));
+  if (entry.surface) parts.push(factOf(entry.surface[0], { value: [255, 255, 255, 255] }), factOf(entry.height, dp(2)));
+  const circle = entry.writes?.find((write) => write.kind === "circle");
+  if (circle) parts.push(factOf(circle.width, dp(40)), factOf(circle.height, dp(40)));
+  for (const [input, value] of appleCompanions(entry)) parts.push(factOf(input, value));
   return (entry.context ?? [])
     .filter((c) => c.when === "missing")
     .flatMap((c) => [c.input].flat())
-    .map((input) => factsFor(registry.entries.find((e) => e.input === input))[0]);
+    .map((input) => factsFor(registry.entries.find((e) => e.input === input))[0])
+    .concat(parts);
 }
 
 export function samples() {
-  return registry.entries.flatMap((entry) =>
-    factsFor(entry).map(({ platform, path, value, unit }) => {
-      const fact = { platform, path, value, unit, from };
-      const { style, unresolvedStyle } = convertElement([...companions(entry), fact]);
+  const forms = registry.entries.flatMap(formsOf);
+  return forms.flatMap(({ entry, others, parent }) =>
+    factsFor(entry).map(({ platform, path, value, unit, with: more = [], owner, container, ...own }) => {
+      // A side the text direction mirrors needs that direction.
+      const direction = entry.writes?.some((w) => (w.mirrored && !w.equal) || w.mirroredValues) ? { direction: "ltr" } : {};
+      if (own.direction) direction.direction = own.direction;
+      const place = { ...(own.parent ?? parent ? { parent: own.parent ?? parent } : {}), ...(owner ? { owner } : {}), ...(container ? { container } : {}) };
+      const fact = { platform, path, value, unit, from, ...direction, ...place };
+      others = [...others, ...more.map((other) => ({ from, ...direction, ...(owner ? { owner } : {}), ...other }))];
+      const result = convertElement([...others, ...companions(entry).map((other) => ({ ...direction, ...other })), fact]);
+      const { style, unresolvedStyle } = entry.on
+        ? result.parts.find((part) => part.on === entry.on && !part.state)
+        : result;
       return {
         input: entry.input,
+        ...(entry.on ? { on: entry.on } : {}),
+        ...(others.length ? { with: others.map((o) => [o.platform + "/" + o.path, o.value]) } : {}),
+        ...place,
         value: value === undefined ? null : value,
         ...(unit === undefined ? {} : { unit }),
         style: style.map(({ property, value }) => [property, value]),

@@ -404,7 +404,7 @@ const additiveRejected: [string, (model: Json) => void][] = [
     (m) => {
       m.components[0].root.style[0] = declaration("transform", {
         kind: "transforms",
-        operations: [{ skew: { x: 1, y: 2 } }],
+        operations: [{ fold: { x: 1, y: 2 } }],
       });
     },
   ],

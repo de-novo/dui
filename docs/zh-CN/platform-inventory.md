@@ -1,9 +1,20 @@
 [English](../en/platform-inventory.md) | 简体中文 | [한국어](../ko/platform-inventory.md)
 
 # 平台清单
+> 2026-12-23：英文版的离线转换一节新增动效（事实的种类，曲线、弹簧与过渡的表，逐项判定脚本，以及各时刻取值的记录）。本译文尚未同步。
+> 2026-12-23：英文版的离线转换一节新增了 Android 与 Compose 的值（命名值、构造函数、状态列表、主题值的传入）、元素的所属类与容器、Compose 修饰符顺序的转换及其限制，以及四种新的未转换原因。本译文尚未同步。
+>
+> 2026-12-23：英文版的离线转换一节新增了 Apple 的值与调用（SDK 常量与构造函数、实测的系统颜色和字体数值及其重新记录方法、屏幕设置、声明的默认值），以及 UIKit 和 AppKit 隐藏、随内容形状的阴影和内侧边框的转换。本译文尚未同步。
+>
+> 2026-12-23：英文版新增图标与内容输入一节，说明图标名称表、控件参数进入模型的位置表，以及逐项判定的脚本。本译文尚未同步。
+>
+> 2026-12-23：英文版新增控件一节，说明把 SDK 类及其参数转换为控件的绑定表、控件树输入，以及因没有公开数值而尚未绘制的种类。本译文尚未同步。
+>
 > 2026-12-22：英文版的离线转换一节新增了写入多个属性的复合输入、Android 属性优先级、已评估但未转换的输入及其原因，以及记录样本的检查。本译文尚未同步。
 >
 > 2026-12-22：英文版的离线转换一节新增了声明顺序规则（赋值、修饰符、盒尺寸）、元素上下文条件、覆盖关系、平台默认值与按所属类的默认值，以及权重、可见性、对齐和省略号的转换限制。本译文尚未同步。
+>
+> 2026-12-23：英文版的离线转换一节新增了重复同一输入的名称（别名、组合、部件与状态）、取决于文字方向和父元素的转换，以及共同构成一个值的输入组。本译文尚未同步。
 
 [参考输入](../../scripts/platforms/sources.json)定义采集范围，不依赖演示项目的使用情况。可选的快照步骤需要 Python 3.10 以上版本、Xcode SDK 26.5 和 Cargo 缓存中的 GPUI 0.3.0。已有文件会跳过。更新时请使用新目录。SDK 数据保留在本地。
 
@@ -11,7 +22,7 @@
 python3 scripts/platforms/snapshot.py target/sdk-inputs
 python3 scripts/platforms/catalog.py target/sdk-inputs target/platforms
 python3 -B scripts/platforms/test_catalog.py
-node --test scripts/platforms/convert.test.mjs scripts/support-matrix.test.mts
+node --test scripts/platforms/convert.test.mjs scripts/platforms/controls.test.mjs scripts/support-matrix.test.mts
 ```
 
 离线步骤合并 Webref、Chromium 和 SDK 快照，输出来源哈希、候选清单和[映射](../../rules/input/native.v1.json)报告。候选项包括方法、重载和非视觉 API。覆盖范围有限。Apple 的两个平台各采集 4 个模块，iOS 使用公开符号图，macOS 扫描声明。Compose 覆盖 9 个模块。Qt 和 WinUI 包含类型索引及部分基类成员。名称缺失不能判定为不支持。标记、注解及 SDK 变更均可能影响提取。

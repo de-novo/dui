@@ -1,6 +1,12 @@
 //! Turn a selected build's route evidence into concrete model and planning inputs.
-use super::{NextAppRoute, app_root, discover_in_app, prerender};
-use dui_core::route_state::{RouteState, unique_routes};
+use super::{
+    discovery::{app_root, discover_in_app},
+    prerender,
+};
+use dui_core::{
+    nextjs::NextAppRoute,
+    route_state::{RouteState, unique_routes},
+};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 

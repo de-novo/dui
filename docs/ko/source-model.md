@@ -2,6 +2,7 @@
 > 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기 명령에 플랫폼이 배치하는 문단 `textBox`와 dui-layout의 줄 나눔 규칙, 캔버스 글자 기준선을 정수 픽셀에 두는 Chrome 161 측정 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판의 그리기(Drawings) 절에 SVG 2 경로 데이터(경로 문자열과 Compose `PathNode`), 벡터 이미지 `vectorImage`(Compose `ImageVector`, Android `VectorDrawable`), GPUI가 알파 마스크로 그리는 Porter-Duff 연산자 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -23,6 +24,11 @@
 > 2026-12-23: 영어판에 `imageCrop`(`object-view-box`) 속성이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 실행된 페이지의 CSS 이미지(목록 마커 이미지, `content: url()` 상자의 `img`)를 `servedRoot`에서 읽어 자산으로 만드는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 문장부호만 있는 첫 글자 규칙(같은 줄에 인라인 텍스트가 이어질 때만)과, 값을 알 수 없는 내용에서 멈춘 첫 글자 탐색이 `unresolvedStyle`로 남는 규칙이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §5에 `caretColor`, `caretShape`, `caretWidth`, `caretHeight`, `caretCornerRadius`, `selectionHighlightHeight`, `selectionHighlightWidth`, `tickMarks`, `tickMarkSide`와 `outlineStyle: auto`가 추가되었고, `role`을 같은 뜻의 HTML 요소로 읽는 규칙과 `when.expr`를 슬롯 초깃값으로 판정하는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §5에 아이콘(`symbol`)과 파티클(`particles`) 절이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 플랫폼 컨트롤 절이 추가되었다. 요소의 `control` 필드, 룩 표(`rules/controls/<look>.v1.json`)의 구성과 조건·값 표기, 컨트롤을 일반 상자로 펼치는 규칙을 설명한다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-23: 영어판 §9에 한 시각의 화면을 그리는 방법(`dui expand --at-time`, `--from-state`, `--start`, `--progress`), 상태 변화에서 노드를 짝짓는 규칙, `animations`의 `startMs`와 `keyframes`, 스크립트 효과(`Element.animate()`)가 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판에 움직임의 통합 모델(`animations`: 타임라인, 키프레임, 곡선, 상자 변화)과 시각별 값을 계산하는 샘플러 설명(§9), `builtCssCascade.keyframes[].frames`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에서 줄바꿈 규칙(UAX #14), `textLines`의 `rightToLeft`, 밑줄의 자동 두께와 위치, 글꼴 크기 키워드, macOS Chrome 기준 글꼴 선택 설명이 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판의 다단 레이아웃 설명에 단을 기준으로 한 백분율·자동 여백, `overflow: hidden` 상자의 분할 금지, 고아·과부 줄 위반이 없어질 때까지 키우는 균형 높이, 강제 나눔 뒤 위쪽 여백과 마지막 아래쪽 여백 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `content: url()` 이미지가 생성 상자의 `img` 자식이 되는 규칙과 마커 이미지의 `fromContent` 필드가 추가되었다. 이 번역은 아직 동기화되지 않았다.
@@ -62,7 +68,7 @@
 > 2026-12-22: 영어판에 `borderImage` 속성과 9분할 값 `nineSlice`, 테두리 이미지 플랫폼 매핑 절이 추가되었고, GPUI 외곽선 매핑이 모든 선 스타일을 그리도록 갱신되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 레이어드 채우기 절에 그라데이션의 모서리 방향, 명시적 반지름, 중간점 힌트, 보간 색 공간과 `background-*` 개별 속성의 합성 규칙, GPUI의 `space`/`round` 반복 지원이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 웹 모델에서 `dui expand --all-screens`는 기본적으로 오프라인 브라우저리스 실행을 시도한다. `--no-execute`는 정적 확장을 선택하며 단일 화면은 `--execute`로 실행한다. 정적 대체 사유는 원문 없이 고정된 범주로 표시한다.
-> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-22`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
+> 2026-12-22: 영어판의 Chromium 지원 데이터가 `chromium-support-v1.2026-12-23`로 갱신되었으며 `(color:lab(0% 0 0))` 측정 결과가 추가되었다.
 > 2026-12-21: 영어판에 모든 재정의 속성이 없거나 거짓임이 확인된 경우에만 적용하는 정적 CSS의 `defaultHost` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 선택한 항목의 텍스트와 빈 선택의 자리표시자를 구분하는 정적 모델의 `selectionDisplay` 규칙이 추가되었다.
 > 2026-12-21: 영어판에 자식을 조건 없이 유지하고 마운트 설정을 전달하는 투명한 `forceMountProvider` 역할이 추가되었다.

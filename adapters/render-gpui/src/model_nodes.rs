@@ -72,10 +72,9 @@ pub(crate) fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf
 /// no box. Both inherit from the element.
 pub(crate) fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
     // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
-    let fallback = matches!(
-        node.get("tag").and_then(Value::as_str),
-        Some("progress" | "meter")
-    );
+    let fallback = node.get("tag").and_then(Value::as_str).is_some_and(|tag| {
+        !matches!(tag, "select" | "textarea") && dui_core::source_model::shows_no_children(tag)
+    });
     let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
     generated("before")
         .into_iter()
@@ -152,6 +151,13 @@ pub(crate) fn selected_option_text(select: &Value) -> Option<Result<String, Stri
             Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
         })
     };
+    // An attribute without a value is the empty text.
+    let set = |option: &Value, name: &str| {
+        matches!(
+            literal_prop(option, name),
+            Some(Value::Bool(true) | Value::String(_))
+        )
+    };
     let selected = select_value
         .as_deref()
         .and_then(|wanted| {
@@ -160,14 +166,28 @@ pub(crate) fn selected_option_text(select: &Value) -> Option<Result<String, Stri
                     || descendant_text(option).ok().as_deref() == Some(wanted)
             })
         })
+        // The last selected option wins, and without one the first that is not disabled
+        // (HTML §4.10.7 "ask for a reset").
         .or_else(|| {
             options
                 .iter()
                 .copied()
-                .find(|option| matches!(literal_prop(option, "selected"), Some(Value::Bool(true))))
+                .rfind(|option| set(option, "selected"))
+        })
+        .or_else(|| {
+            options
+                .iter()
+                .copied()
+                .find(|option| !set(option, "disabled"))
         })
         .or_else(|| options.first().copied())?;
-    Some(descendant_text(selected))
+    if let Some(Value::String(label)) = literal_prop(selected, "label")
+        && !label.is_empty()
+    {
+        return Some(Ok(label));
+    }
+    let text = descendant_text(selected);
+    Some(text.map(|text| text.split_ascii_whitespace().collect::<Vec<_>>().join(" ")))
 }
 
 #[cfg(test)]

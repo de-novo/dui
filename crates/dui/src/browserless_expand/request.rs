@@ -22,6 +22,8 @@ pub enum ExecuteTimeSelection {
 
 #[derive(Clone, Debug, Default)]
 pub struct ExecuteOptions {
+    /// The caller expands the executed model itself, so a stored expansion does not do.
+    pub keep_model: bool,
     /// Preserve a default navigation as the result of its requested archive card.
     pub archive_navigation: bool,
     /// Media selections also apply to script when no static width was supplied.

@@ -1,7 +1,7 @@
 //! Document-level facts: the render environment, root font size, colour scheme and canvas
 //! background.
 
-use crate::{RValue, condition_applies, resolve_style_value};
+use crate::{RValue, condition_applies, dark_page, resolve_style_value};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -129,6 +129,22 @@ pub fn canvas_background(model: &Value, env: &RenderEnv) -> u32 {
         && color & 0xff != 0
     {
         return color;
+    }
+    if let Some(color) = model_root(model)
+        .filter(|root| root.get("tag").and_then(Value::as_str) == Some("html"))
+        .and_then(|root| root.get("children").and_then(Value::as_array))
+        .and_then(|children| {
+            children
+                .iter()
+                .find(|child| child.get("tag").and_then(Value::as_str) == Some("body"))
+        })
+        .and_then(|body| declaration_background(body.get("style").and_then(Value::as_array), env))
+        .filter(|color| color & 0xff != 0)
+    {
+        return color;
+    }
+    if dark_page::is_dark(model, env) {
+        return dark_page::CANVAS;
     }
     0xffffffff
 }

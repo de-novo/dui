@@ -1,15 +1,17 @@
 //! Owns the style of the document around every screen of one extraction.
 
 use super::source_sheets::SourceSheets;
-use crate::fingerprints::document_supplement_key;
-use crate::phase_log::{log_extract_phase, record_phase};
-use crate::root_classes::default_document_classes;
-use crate::style::{
-    built::Sheet,
-    document::{supplement, unresolved_for_build},
+use crate::{
+    fingerprints::document_supplement_key,
+    parse_cache::{CachedDocumentSupplement, ParseCache},
+    phase_log::{log_extract_phase, record_phase},
+    root_classes::default_document_classes,
+    style::{
+        built::Sheet,
+        document::{supplement, unresolved_for_build},
+    },
+    symbols::Files,
 };
-use crate::symbols::Files;
-use crate::syntax::{CachedDocumentSupplement, ParseCache};
 use dui_core::source_model as m;
 use std::time::Instant;
 

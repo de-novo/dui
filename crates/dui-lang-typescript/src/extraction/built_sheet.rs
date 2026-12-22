@@ -1,13 +1,15 @@
 //! Owns the cascade sheet of one extraction's built CSS.
 
 use super::{remote_stylesheets::RemoteStylesheets, request::ExtractionRequest};
-use crate::built_css::{self, BuiltCssFiles, BuiltCssInput};
-use crate::fingerprints::built_sheet_key;
-use crate::fonts::OrderedStylesheetLink;
-use crate::phase_log::log_extract_phase;
-use crate::style::built::{Sheet, ThemeClasses};
-use crate::symbols::Files;
-use crate::syntax::{CachedBuiltSheet, CachedSheet, CachedSheetTryBuilder, ParseCache};
+use crate::{
+    built_css::{self, BuiltCssFiles, BuiltCssInput},
+    fingerprints::built_sheet_key,
+    fonts::OrderedStylesheetLink,
+    parse_cache::{CachedBuiltSheet, CachedSheet, CachedSheetTryBuilder, ParseCache},
+    phase_log::log_extract_phase,
+    style::built::{Sheet, ThemeClasses},
+    symbols::Files,
+};
 use dui_core::source_model as m;
 use std::{sync::Arc, time::Instant};
 

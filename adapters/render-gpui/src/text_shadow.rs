@@ -340,8 +340,18 @@ impl ShadowPainter {
 /// The glyph coverage of a shaped line at `scale` device pixels per CSS pixel, and the
 /// device offset of its top-left corner from the line origin.
 pub(crate) fn coverage(line: &ShapedLine, scale: f32, cx: &App) -> Option<(GrayImage, i32, i32)> {
+    coverage_from(line, scale, 0.0, cx)
+}
+
+/// The coverage of a line that starts this far inside a device pixel.
+pub(crate) fn coverage_from(
+    line: &ShapedLine,
+    scale: f32,
+    start: f32,
+    cx: &App,
+) -> Option<(GrayImage, i32, i32)> {
     let painter = cx.try_global::<ShadowPainter>()?;
-    Key::new(line, scale, 0.0, Vec::new())?.mask(painter.fonts.as_ref())
+    Key::new(line, scale, start, Vec::new())?.mask(painter.fonts.as_ref())
 }
 
 /// [`coverage`] of the glyphs `range` of the line, counted across its runs.

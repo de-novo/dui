@@ -1,0 +1,144 @@
+//! Sizes that only native toolkits have, written with the flex rules this engine already
+//! applies.
+//!
+//! - `spacePriority` (SwiftUI `layoutPriority`): a stack gives its space to the children of
+//!   the highest priority first. The others give way until they are at their least size.
+//!
+//! `subtreeFit` is fitted after layout ([`crate::subtree_fit`]).
+
+use super::{Layout, LayoutError, LayoutInput, RootSizing, html_boxes, layout_impl};
+use crate::TextMeasurer;
+use dui_core::source_model as sm;
+use sm::StyleProperty as P;
+use std::collections::BTreeSet;
+
+/// How much more an item of the next lower priority shrinks, and one of the next higher
+/// priority grows. Flex layout freezes an item at its limit and goes on with the others, so
+/// a large ratio serves one priority after the other.
+const STEP: f64 = 10_000.0;
+
+fn own(element: &sm::Element, property: P) -> Option<&sm::StyleValue> {
+    let declared = |item: &&sm::StyleDeclaration| item.property == property && item.when.is_none();
+    element
+        .style
+        .iter()
+        .rfind(declared)
+        .map(|item| &item.value)
+        .filter(|value| !matches!(value, sm::StyleValue::Keyword { value } if value == "auto"))
+}
+
+fn priority(node: &sm::Node) -> Option<f64> {
+    let sm::Node::Element(element) = node else {
+        return None;
+    };
+    match own(element, P::SpacePriority)? {
+        sm::StyleValue::Number { value } => Some(*value),
+        _ => None,
+    }
+}
+
+fn any(node: &sm::Node, test: &dyn Fn(&sm::Node) -> bool) -> bool {
+    test(node) || node.children().into_iter().any(|child| any(child, test))
+}
+
+fn declare(element: &sm::Element, property: P, value: sm::StyleValue) -> sm::StyleDeclaration {
+    sm::StyleDeclaration {
+        property,
+        value,
+        important: None,
+        when: None,
+        provenance: None,
+        cascade: None,
+        font_size_evidence: None,
+        from: sm::StyleSource {
+            syntax: sm::StyleSyntax::UserAgent,
+            text: String::new(),
+            location: element.location.clone(),
+        },
+    }
+}
+
+fn append(node: &mut sm::Node, values: Vec<(P, sm::StyleValue)>) {
+    if let sm::Node::Element(element) = node {
+        for (property, value) in values {
+            let declaration = declare(element, property, value);
+            element.style.push(declaration);
+        }
+    }
+}
+
+/// Weighs the flex factors of the children by the rank of their priority.
+fn prioritize(element: &mut sm::Element) {
+    let priorities: Vec<f64> = element
+        .children
+        .iter()
+        .map(|child| priority(child).unwrap_or(0.0))
+        .collect();
+    let mut ranks = priorities.clone();
+    ranks.sort_by(f64::total_cmp);
+    ranks.dedup();
+    if ranks.len() < 2 {
+        return;
+    }
+    for (child, priority) in element.children.iter_mut().zip(priorities) {
+        let rank = ranks.iter().position(|rank| *rank == priority).unwrap_or(0);
+        let factor = |child: &sm::Node, property, initial| match child {
+            sm::Node::Element(child) => match own(child, property) {
+                Some(sm::StyleValue::Number { value }) => *value,
+                _ => initial,
+            },
+            _ => initial,
+        };
+        let shrink = factor(child, P::Shrink, 1.0) * STEP.powi((ranks.len() - 1 - rank) as i32);
+        let grow = factor(child, P::Grow, 0.0) * STEP.powi(rank as i32);
+        append(
+            child,
+            vec![
+                (P::Shrink, sm::StyleValue::Number { value: shrink }),
+                (P::Grow, sm::StyleValue::Number { value: grow }),
+            ],
+        );
+    }
+}
+
+fn prepare(node: &mut sm::Node) {
+    if let sm::Node::Element(element) = node
+        && element
+            .children
+            .iter()
+            .any(|child| priority(child).is_some())
+    {
+        prioritize(element);
+    }
+    for child in node.children_mut() {
+        prepare(child);
+    }
+}
+
+/// A layout with the sizes of this module. Without any it is the ordinary one.
+pub(super) fn layout(
+    model: &sm::SourceModel,
+    input: &LayoutInput,
+    measurer: &mut dyn TextMeasurer,
+    ids: &BTreeSet<String>,
+) -> Result<Layout, LayoutError> {
+    let settled = sm::settled(model);
+    let model = settled.as_ref().unwrap_or(model);
+    let shown = html_boxes::arranged_model(model, &input.component);
+    let model = shown.as_ref().unwrap_or(model);
+    let sizing = RootSizing::viewport(input);
+    let component = model
+        .components
+        .iter()
+        .position(|c| c.id == input.component);
+    let root = component.map(|index| &model.components[index].root);
+    let (Some(index), true) = (
+        component,
+        root.is_some_and(|root| any(root, &|node| priority(node).is_some())),
+    ) else {
+        return layout_impl(model, input, measurer, ids, true, sizing);
+    };
+    let mut prepared = model.clone();
+    prepare(&mut prepared.components[index].root);
+    layout_impl(&prepared, input, measurer, ids, true, sizing)
+}

@@ -6,6 +6,8 @@ export type SceneDecl = {
   value: Json;
   when?: Json;
   source?: string;
+  /** The declaration is one of the browser's own style sheet. */
+  userAgent?: true;
 };
 
 export type SceneNode = {
@@ -21,6 +23,7 @@ export type SceneNode = {
   generatedBoxes?: Record<string, SceneNode>;
   target?: boolean;
   cellTarget?: boolean;
+  symbol?: Json;
 };
 
 export type View = { width: number; height: number };
@@ -59,11 +62,7 @@ export const length = (value: number, unit = "px"): Json => ({
 export const number = (value: number): Json => ({ kind: "number", value });
 export const color = (value: string): Json => ({ kind: "color", value });
 export const keyword = (value: string): Json => ({ kind: "keyword", value });
-export const decl = (
-  property: string,
-  value: Json,
-  when?: Json,
-): SceneDecl => ({
+export const decl = (property: string, value: Json, when?: Json): SceneDecl => ({
   property,
   value,
   when,
@@ -127,10 +126,7 @@ export function lengthCss(value: Json, _view: View): string {
   }
 }
 
-export function lengthExpressionCss(
-  expression: Json | undefined,
-  view: View,
-): string | undefined {
+export function lengthExpressionCss(expression: Json | undefined, view: View): string | undefined {
   if (!expression) return undefined;
   switch (expression.kind) {
     case "dimension":
@@ -162,27 +158,20 @@ export function lengthExpressionCss(
       const values = (expression.values ?? [])
         .map((value: Json) => lengthExpressionCss(value, view))
         .filter(Boolean);
-      return values.length
-        ? `${expression.kind}(${values.join(", ")})`
-        : undefined;
+      return values.length ? `${expression.kind}(${values.join(", ")})` : undefined;
     }
     case "clamp": {
       const min = lengthExpressionCss(expression.min, view);
       const preferred = lengthExpressionCss(expression.preferred, view);
       const max = lengthExpressionCss(expression.max, view);
-      return min && preferred && max
-        ? `clamp(${min}, ${preferred}, ${max})`
-        : undefined;
+      return min && preferred && max ? `clamp(${min}, ${preferred}, ${max})` : undefined;
     }
     default:
       return undefined;
   }
 }
 
-export function borderSpacingCss(
-  value: Json | undefined,
-  view: View,
-): string | undefined {
+export function borderSpacingCss(value: Json | undefined, view: View): string | undefined {
   if (!value || value.kind !== "borderSpacing") return undefined;
   const horizontal = lengthExpressionCss(value.horizontal, view);
   const vertical = lengthExpressionCss(value.vertical, view);
@@ -190,14 +179,10 @@ export function borderSpacingCss(
   return horizontal === vertical ? horizontal : `${horizontal} ${vertical}`;
 }
 
-export function scalarCss(
-  value: Json | undefined,
-  view: View,
-): string | undefined {
+export function scalarCss(value: Json | undefined, view: View): string | undefined {
   if (!value) return undefined;
   if (value.kind === "length") return lengthCss(value, view);
-  if (value.kind === "lengthExpression")
-    return lengthExpressionCss(value.expression, view);
+  if (value.kind === "lengthExpression") return lengthExpressionCss(value.expression, view);
   if (value.kind === "clamp") {
     return `clamp(${lengthCss(value.min, view)}, ${lengthCss(value.preferred, view)}, ${lengthCss(value.max, view)})`;
   }
@@ -239,12 +224,7 @@ function sizeCss(value: Json | undefined, view: View): string | undefined {
 function gridAreasCss(value: Json | undefined): string | null {
   if (!value) return null;
   if (value.kind === "keyword" && value.value === "none") return "none";
-  if (
-    value.kind !== "gridAreas" ||
-    !Array.isArray(value.rows) ||
-    !value.rows.length
-  )
-    return null;
+  if (value.kind !== "gridAreas" || !Array.isArray(value.rows) || !value.rows.length) return null;
   return (value.rows as (string | null)[][])
     .map((row) => `"${row.map((cell) => cell ?? ".").join(" ")}"`)
     .join(" ");
@@ -255,17 +235,12 @@ function gridLineCss(value: Json | undefined): string | null {
   if (value.kind === "number") return String(value.value);
   if (value.kind !== "gridLine" || typeof value.name !== "string") return null;
   const index = typeof value.index === "number" ? value.index : undefined;
-  if (value.span)
-    return index !== undefined
-      ? `span ${index} ${value.name}`
-      : `span ${value.name}`;
+  if (value.span) return index !== undefined ? `span ${index} ${value.name}` : `span ${value.name}`;
   return index !== undefined ? `${index} ${value.name}` : value.name;
 }
 
 function isDefiniteGridLine(value: Json | undefined): boolean {
-  return (
-    value?.kind === "number" || (value?.kind === "gridLine" && !value.span)
-  );
+  return value?.kind === "number" || (value?.kind === "gridLine" && !value.span);
 }
 
 function trackCss(track: Json | string, view: View): string {
@@ -284,8 +259,7 @@ function transformCss(value: Json | undefined, view: View): string | undefined {
       if (operation.translate) {
         return `translate(${lengthCss(operation.translate.x, view)}, ${lengthCss(operation.translate.y, view)})`;
       }
-      if (operation.scale)
-        return `scale(${operation.scale.x}, ${operation.scale.y})`;
+      if (operation.scale) return `scale(${operation.scale.x}, ${operation.scale.y})`;
       if (operation.rotate) return `rotate(${operation.rotate.degrees}deg)`;
       return "";
     })
@@ -299,9 +273,7 @@ function clipBoxCss(box: string): string {
 
 function clipCornersCss(corners: Json, view: View): string {
   const names = ["topLeft", "topRight", "bottomRight", "bottomLeft"];
-  const horizontal = names.map((name) =>
-    lengthCss(corners[name]?.x ?? {}, view),
-  );
+  const horizontal = names.map((name) => lengthCss(corners[name]?.x ?? {}, view));
   const vertical = names.map((name) => lengthCss(corners[name]?.y ?? {}, view));
   return horizontal.join(" ") === vertical.join(" ")
     ? horizontal.join(" ")
@@ -333,12 +305,7 @@ function clipCenterCss(center: Json, view: View): string {
 // means, exactly what the adapter under test must reproduce through the model.
 function clipShapeShapeCss(shape: Json, view: View): string | undefined {
   if (shape.inset) {
-    const edges = [
-      shape.inset.top,
-      shape.inset.right,
-      shape.inset.bottom,
-      shape.inset.left,
-    ]
+    const edges = [shape.inset.top, shape.inset.right, shape.inset.bottom, shape.inset.left]
       .map((edge: Json) => lengthCss(edge, view))
       .join(" ");
     return `inset(${edges}${clipRoundCss(shape.inset.round, view)})`;
@@ -354,43 +321,31 @@ function clipShapeShapeCss(shape: Json, view: View): string | undefined {
     const rect = shape.rect;
     const edge = (value: Json | string) =>
       typeof value === "string" ? value : lengthCss(value as Json, view);
-    const parts = [rect.top, rect.right, rect.bottom, rect.left]
-      .map(edge)
-      .join(" ");
+    const parts = [rect.top, rect.right, rect.bottom, rect.left].map(edge).join(" ");
     return `rect(${parts}${clipRoundCss(rect.round, view)})`;
   }
   if (shape.circle) {
     const circle = shape.circle;
-    const radius =
-      circle.radius !== undefined ? clipRadiusCss(circle.radius, view) : "";
-    const center = circle.center
-      ? ` ${clipCenterCss(circle.center, view)}`
-      : "";
+    const radius = circle.radius !== undefined ? clipRadiusCss(circle.radius, view) : "";
+    const center = circle.center ? ` ${clipCenterCss(circle.center, view)}` : "";
     return `circle(${`${radius}${center}`.trim()})`;
   }
   if (shape.ellipse) {
     const ellipse = shape.ellipse;
-    let radiusX =
-      ellipse.radiusX !== undefined ? clipRadiusCss(ellipse.radiusX, view) : "";
-    let radiusY =
-      ellipse.radiusY !== undefined ? clipRadiusCss(ellipse.radiusY, view) : "";
+    let radiusX = ellipse.radiusX !== undefined ? clipRadiusCss(ellipse.radiusX, view) : "";
+    let radiusY = ellipse.radiusY !== undefined ? clipRadiusCss(ellipse.radiusY, view) : "";
     // One radial-size keyword sizes both axes in the source grammar; the CSS ellipse()
     // function accepts keywords only as a pair, so the single keyword serializes twice.
     if (radiusX && !radiusY && radiusX.includes("-side")) radiusY = radiusX;
     if (radiusY && !radiusX && radiusY.includes("-side")) radiusX = radiusY;
     const radii = [radiusX, radiusY].filter(Boolean).join(" ");
-    const center = ellipse.center
-      ? ` ${clipCenterCss(ellipse.center, view)}`
-      : "";
+    const center = ellipse.center ? ` ${clipCenterCss(ellipse.center, view)}` : "";
     return `ellipse(${`${radii}${center}`.trim()})`;
   }
   if (shape.polygon) {
     const polygon = shape.polygon;
     const points = (polygon.points ?? [])
-      .map(
-        (point: Json) =>
-          `${lengthCss(point.x, view)} ${lengthCss(point.y, view)}`,
-      )
+      .map((point: Json) => `${lengthCss(point.x, view)} ${lengthCss(point.y, view)}`)
       .join(", ");
     if (!points) return undefined;
     const prefix = [
@@ -407,19 +362,14 @@ function clipShapeShapeCss(shape: Json, view: View): string | undefined {
 
 // Fixture cells carry exactly one clip; the reference never exercises the multi-shape
 // intersection the adapter reports unsupported.
-export function clipShapeCss(
-  value: Json | undefined,
-  view: View,
-): string | undefined {
+export function clipShapeCss(value: Json | undefined, view: View): string | undefined {
   if (!value || value.kind !== "clipShape") return undefined;
   const clip = (value.clips ?? [])[0];
   if (!clip) return undefined;
   const css = clipShapeShapeCss(clip.shape ?? {}, view);
   if (css === undefined) return undefined;
   if (typeof clip.shape?.box === "string") return css;
-  const box = clip.referenceBox
-    ? clipBoxCss(String(clip.referenceBox))
-    : undefined;
+  const box = clip.referenceBox ? clipBoxCss(String(clip.referenceBox)) : undefined;
   return [css, box].filter(Boolean).join(" ");
 }
 
@@ -428,8 +378,7 @@ function fillAxisCss(axis: Json | undefined, view: View): string {
   const offset = axis?.offset ? lengthCss(axis.offset, view) : undefined;
   if (!offset) return `${alignment}%`;
   if (alignment === 0) return offset;
-  if (alignment === 100 && offset.startsWith("-"))
-    return `calc(100% - ${offset.slice(1)})`;
+  if (alignment === 100 && offset.startsWith("-")) return `calc(100% - ${offset.slice(1)})`;
   return `calc(${alignment}% + ${offset})`;
 }
 
@@ -451,8 +400,7 @@ function fillPaintCss(paint: Json, view: View): string | undefined {
       );
     case "image": {
       const reference = paint.reference;
-      if (reference?.kind === "external")
-        return `url(${JSON.stringify(reference.url)})`;
+      if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
       return undefined;
     }
     default:
@@ -484,10 +432,7 @@ function fillSizeCss(size: Json | undefined, view: View): string {
 }
 
 function fillBoxCss(box: Json | string | undefined, fallback: string): string {
-  return String(box ?? fallback).replace(
-    /[A-Z]/g,
-    (c) => `-${c.toLowerCase()}`,
-  );
+  return String(box ?? fallback).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 }
 
 function fillLayersCss(value: Json | undefined, view: View): string[] {
@@ -519,11 +464,7 @@ function fillLayersCss(value: Json | undefined, view: View): string[] {
   ];
 }
 
-function push(
-  css: string[],
-  property: string,
-  value: string | undefined,
-): void {
+function push(css: string[], property: string, value: string | undefined): void {
   if (value !== undefined && value !== "") css.push(`${property}: ${value}`);
 }
 
@@ -538,28 +479,15 @@ function pushLength(
   push(css, property, scalarCss(value, view));
 }
 
-function pushNumber(
-  css: string[],
-  property: string,
-  value: Json | undefined,
-): void {
+function pushNumber(css: string[], property: string, value: Json | undefined): void {
   if (value?.kind === "number") push(css, property, String(value.value));
 }
 
-function pushColor(
-  css: string[],
-  property: string,
-  value: Json | undefined,
-): void {
-  if (value?.kind === "color")
-    push(css, property, String(value.css ?? value.value));
+function pushColor(css: string[], property: string, value: Json | undefined): void {
+  if (value?.kind === "color") push(css, property, String(value.css ?? value.value));
 }
 
-function pushKeyword(
-  css: string[],
-  property: string,
-  value: Json | undefined,
-): void {
+function pushKeyword(css: string[], property: string, value: Json | undefined): void {
   const keywordValue = keywordOf(value);
   if (keywordValue !== undefined) push(css, property, keywordValue);
 }
@@ -681,9 +609,7 @@ export function referenceCssFor(
         .replace(/^end$/, flexEdges ? "flex-end" : "end")
         .replace(/([a-z])([A-Z])/g, "$1-$2")
         .toLowerCase();
-      const cssProperty = property
-        .replace(/([a-z])([A-Z])/g, "$1-$2")
-        .toLowerCase();
+      const cssProperty = property.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
       push(css, cssProperty, mapped);
       break;
     }
@@ -765,10 +691,7 @@ export function referenceCssFor(
     case "maxWidth":
     case "minHeight":
     case "maxHeight": {
-      const name = property.replace(
-        /[A-Z]/g,
-        (letter) => `-${letter.toLowerCase()}`,
-      );
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       push(css, name, sizeCss(value, view));
       break;
     }
@@ -818,12 +741,9 @@ export function referenceCssFor(
     case "lineSpacing": {
       const baseValue = allValues.lineHeight;
       const base =
-        baseValue?.kind === "number"
-          ? `${baseValue.value}em`
-          : scalarCss(baseValue, view);
+        baseValue?.kind === "number" ? `${baseValue.value}em` : scalarCss(baseValue, view);
       const spacing = scalarCss(value, view);
-      if (spacing)
-        push(css, "line-height", `calc(${base ?? "1em"} + ${spacing})`);
+      if (spacing) push(css, "line-height", `calc(${base ?? "1em"} + ${spacing})`);
       break;
     }
     case "letterSpacing":
@@ -866,7 +786,9 @@ export function referenceCssFor(
       push(css, "border-spacing", borderSpacingCss(value, view));
       break;
     case "verticalAlign":
-      pushKeyword(css, "vertical-align", value);
+      if (keywordOf(value) === "baseline-middle")
+        push(css, "vertical-align", "-webkit-baseline-middle");
+      else pushKeyword(css, "vertical-align", value);
       break;
     case "textTransform":
       pushKeyword(css, "text-transform", value);
@@ -881,8 +803,7 @@ export function referenceCssFor(
       pushKeyword(css, "word-break", value);
       break;
     case "fontFeatures": {
-      if (value.kind !== "fontFeatures" || !Array.isArray(value.settings))
-        break;
+      if (value.kind !== "fontFeatures" || !Array.isArray(value.settings)) break;
       const list = value.settings
         .filter(
           (setting: Json) =>
@@ -895,13 +816,10 @@ export function referenceCssFor(
       break;
     }
     case "fontVariationAxes": {
-      if (value.kind !== "fontVariationAxes" || !Array.isArray(value.axes))
-        break;
+      if (value.kind !== "fontVariationAxes" || !Array.isArray(value.axes)) break;
       const axes = value.axes.filter(
         (axis: Json) =>
-          typeof axis?.tag === "string" &&
-          axis.tag.length === 4 &&
-          typeof axis?.value === "number",
+          typeof axis?.tag === "string" && axis.tag.length === 4 && typeof axis?.value === "number",
       );
       if (axes.length) {
         css.push(
@@ -918,15 +836,9 @@ export function referenceCssFor(
     case "fontOpticalSize":
       if (keywordValue === "auto") push(css, "font-optical-sizing", "auto");
       else if (value.kind === "length" && value.unit === "px") {
-        css.push(
-          "font-optical-sizing: none",
-          `font-variation-settings: "opsz" ${value.value}`,
-        );
+        css.push("font-optical-sizing: none", `font-variation-settings: "opsz" ${value.value}`);
       } else if (scalar) {
-        css.push(
-          "font-optical-sizing: none",
-          `font-variation-settings: "opsz" ${scalar}`,
-        );
+        css.push("font-optical-sizing: none", `font-variation-settings: "opsz" ${scalar}`);
       }
       break;
     case "backdropBlur":
@@ -959,10 +871,7 @@ export function referenceCssFor(
     case "borderRightWidth":
     case "borderBottomWidth":
     case "borderLeftWidth": {
-      const name = property.replace(
-        /[A-Z]/g,
-        (letter) => `-${letter.toLowerCase()}`,
-      );
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       pushLength(css, name, property, value, view);
       break;
     }
@@ -971,10 +880,7 @@ export function referenceCssFor(
     case "borderRightStyle":
     case "borderBottomStyle":
     case "borderLeftStyle": {
-      const name = property.replace(
-        /[A-Z]/g,
-        (letter) => `-${letter.toLowerCase()}`,
-      );
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       pushKeyword(css, name, value);
       break;
     }
@@ -982,10 +888,7 @@ export function referenceCssFor(
     case "borderRightColor":
     case "borderBottomColor":
     case "borderLeftColor": {
-      const name = property.replace(
-        /[A-Z]/g,
-        (letter) => `-${letter.toLowerCase()}`,
-      );
+      const name = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
       pushColor(css, name, value);
       break;
     }
@@ -1006,11 +909,9 @@ export function referenceCssFor(
     case "tileWidth":
     case "tileHeight": {
       const radius = scalarCss(allValues.dotRadius ?? length(1), view) ?? "1px";
-      const dot =
-        scalarCss(allValues.dotColor ?? color("#000000"), view) ?? "#000000";
+      const dot = scalarCss(allValues.dotColor ?? color("#000000"), view) ?? "#000000";
       const width = scalarCss(allValues.tileWidth ?? length(8), view) ?? "8px";
-      const height =
-        scalarCss(allValues.tileHeight ?? length(8), view) ?? "8px";
+      const height = scalarCss(allValues.tileHeight ?? length(8), view) ?? "8px";
       css.push(
         `background-image: radial-gradient(circle at center, ${dot} 0, ${dot} ${radius}, transparent ${radius}, transparent 100%)`,
         `background-size: ${width} ${height}`,
@@ -1051,16 +952,11 @@ export function referenceCssFor(
     case "gridAutoColumns":
     case "gridAutoRows": {
       if (value.kind === "tracks" && value.tracks.length) {
-        const name = property.replace(
-          /[A-Z]/g,
-          (letter) => "-" + letter.toLowerCase(),
-        );
+        const name = property.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase());
         push(
           css,
           name,
-          value.tracks
-            .map((track: Json | string) => trackCss(track, view))
-            .join(" "),
+          value.tracks.map((track: Json | string) => trackCss(track, view)).join(" "),
         );
       }
       break;
@@ -1072,8 +968,7 @@ export function referenceCssFor(
     }
     case "gridColumnStart":
     case "gridRowStart": {
-      const name =
-        property === "gridColumnStart" ? "grid-column-start" : "grid-row-start";
+      const name = property === "gridColumnStart" ? "grid-column-start" : "grid-row-start";
       const line = gridLineCss(value);
       if (line) push(css, name, line);
       else pushKeyword(css, name, value);
@@ -1081,8 +976,7 @@ export function referenceCssFor(
     }
     case "gridColumnEnd":
     case "gridRowEnd": {
-      const name =
-        property === "gridColumnEnd" ? "grid-column-end" : "grid-row-end";
+      const name = property === "gridColumnEnd" ? "grid-column-end" : "grid-row-end";
       const line = gridLineCss(value);
       if (line) push(css, name, line);
       else pushKeyword(css, name, value);
@@ -1094,22 +988,10 @@ export function referenceCssFor(
       const start = column ? allValues.gridColumnStart : allValues.gridRowStart;
       const end = column ? allValues.gridColumnEnd : allValues.gridRowEnd;
       if (value.kind === "number") {
-        if (
-          isDefiniteGridLine(end) &&
-          !isDefiniteGridLine(start) &&
-          start === undefined
-        ) {
-          push(
-            css,
-            column ? "grid-column-start" : "grid-row-start",
-            `span ${value.value}`,
-          );
+        if (isDefiniteGridLine(end) && !isDefiniteGridLine(start) && start === undefined) {
+          push(css, column ? "grid-column-start" : "grid-row-start", `span ${value.value}`);
         } else if (!isDefiniteGridLine(end) && end === undefined) {
-          push(
-            css,
-            column ? "grid-column-end" : "grid-row-end",
-            `span ${value.value}`,
-          );
+          push(css, column ? "grid-column-end" : "grid-row-end", `span ${value.value}`);
         }
       }
       break;
@@ -1120,15 +1002,11 @@ export function referenceCssFor(
     case "transformOriginX":
     case "transformOriginY": {
       const x =
-        scalarCss(
-          property === "transformOriginX" ? value : allValues.transformOriginX,
-          view,
-        ) ?? "center";
+        scalarCss(property === "transformOriginX" ? value : allValues.transformOriginX, view) ??
+        "center";
       const y =
-        scalarCss(
-          property === "transformOriginY" ? value : allValues.transformOriginY,
-          view,
-        ) ?? "center";
+        scalarCss(property === "transformOriginY" ? value : allValues.transformOriginY, view) ??
+        "center";
       push(css, "transform-origin", `${x} ${y}`);
       break;
     }
@@ -1139,8 +1017,7 @@ export function referenceCssFor(
       pushKeyword(css, "object-fit", value);
       break;
     case "replacedContentPosition":
-      if (value.kind === "position")
-        push(css, "object-position", fillPositionCss(value, view));
+      if (value.kind === "position") push(css, "object-position", fillPositionCss(value, view));
       break;
     case "isolation":
       pushKeyword(css, "isolation", value);
@@ -1171,11 +1048,7 @@ export function referenceCssFor(
       // is the initial `auto`. It still emits so a non-winning declaration
       // earlier in the reference cascade cannot leak through.
       if (keywordValue)
-        push(
-          css,
-          "text-wrap-style",
-          keywordValue === "greedy" ? "auto" : keywordValue,
-        );
+        push(css, "text-wrap-style", keywordValue === "greedy" ? "auto" : keywordValue);
       break;
     case "fieldSizing":
       pushKeyword(css, "field-sizing", value);
@@ -1196,8 +1069,7 @@ export function referenceCssFor(
       // The legacy clamp always draws its ellipsis.
       break;
     case "aspectRatio":
-      if (value.kind === "number")
-        push(css, "aspect-ratio", String(value.value));
+      if (value.kind === "number") push(css, "aspect-ratio", String(value.value));
       else pushKeyword(css, "aspect-ratio", value);
       break;
     case "fillLayers":
@@ -1281,8 +1153,7 @@ function modelNode(node: SceneNode): Json {
   }
   for (const child of node.children ?? []) children.push(modelNode(child));
   const props: Record<string, Json> = {};
-  for (const [name, value] of Object.entries(node.props ?? {}))
-    props[name] = literalExpr(value);
+  for (const [name, value] of Object.entries(node.props ?? {})) props[name] = literalExpr(value);
   const out: Json = {
     kind: "element",
     id: node.id,
@@ -1290,6 +1161,7 @@ function modelNode(node: SceneNode): Json {
     location: LOCATION,
   };
   if (node.role) out.role = node.role;
+  if (node.symbol) out.symbol = node.symbol;
   if (Object.keys(props).length) out.props = props;
   if (node.drawing) out.drawing = node.drawing;
   if (node.style?.length) {
@@ -1297,7 +1169,10 @@ function modelNode(node: SceneNode): Json {
       property: entry.property,
       value: entry.value,
       ...(entry.when ? { when: entry.when } : {}),
-      from: styleSource(entry.source ?? `${entry.property}: fixture`),
+      from: {
+        ...styleSource(entry.source ?? `${entry.property}: fixture`),
+        ...(entry.userAgent ? { syntax: "userAgent" } : {}),
+      },
     }));
   }
   if (children.length) out.children = children;
@@ -1327,8 +1202,7 @@ export function baseModel(root: SceneNode, tokens: Json[] = []): Json {
       {
         path: "src/Fixture.tsx",
         language: "typescript",
-        sha256:
-          "0000000000000000000000000000000000000000000000000000000000000000",
+        sha256: "0000000000000000000000000000000000000000000000000000000000000000",
       },
     ],
     components: [
@@ -1341,11 +1215,7 @@ export function baseModel(root: SceneNode, tokens: Json[] = []): Json {
     ],
   };
   if (tokens.length) model.tokens = tokenDefinitions(tokens);
-  annotateSceneListMarkers(
-    model,
-    root,
-    new Map(tokens.map((token) => [token.id, token] as const)),
-  );
+  annotateSceneListMarkers(model, root, new Map(tokens.map((token) => [token.id, token] as const)));
   return model;
 }
 
@@ -1356,10 +1226,8 @@ function resolveSceneValue(
   tokens: Map<string, Json>,
 ): Json | undefined {
   if (value.kind === "unresolved") return undefined;
-  if (value.kind === "token")
-    return value.resolved ?? tokens.get(value.token)?.value;
-  if (value.kind === "keyword" && value.value === "inherit")
-    return parentValues[property];
+  if (value.kind === "token") return value.resolved ?? tokens.get(value.token)?.value;
+  if (value.kind === "keyword" && value.value === "inherit") return parentValues[property];
   return value;
 }
 
@@ -1380,8 +1248,7 @@ function nodeValues(
       tokens,
     );
     if (resolved) values[declaration.property] = resolved;
-    else if (INHERITED_PROPERTIES.has(declaration.property))
-      delete values[declaration.property];
+    else if (INHERITED_PROPERTIES.has(declaration.property)) delete values[declaration.property];
   }
   return values;
 }
@@ -1418,15 +1285,9 @@ function referenceAttributes(node: SceneNode): string {
     }
   }
   const tag = referenceTag(node);
-  if (
-    tag === "img" &&
-    !attributes.some((attribute) => attribute.startsWith("alt"))
-  )
+  if (tag === "img" && !attributes.some((attribute) => attribute.startsWith("alt")))
     attributes.push('alt=""');
-  if (
-    tag === "a" &&
-    !attributes.some((attribute) => attribute.startsWith("href"))
-  )
+  if (tag === "a" && !attributes.some((attribute) => attribute.startsWith("href")))
     attributes.push('href="#"');
   return attributes.length ? ` ${attributes.join(" ")}` : "";
 }
@@ -1456,9 +1317,7 @@ function referenceHtmlNode(
     if (resolved && !declared.has(property))
       css.push(...referenceCssFor(property, resolved, view, values));
   }
-  const overlay =
-    values.direction?.kind === "keyword" &&
-    values.direction.value === "overlay";
+  const overlay = values.direction?.kind === "keyword" && values.direction.value === "overlay";
   const children: string[] = [];
   if (node.text !== undefined) children.push(htmlEscape(node.text));
   for (const child of node.children ?? []) {
@@ -1468,16 +1327,11 @@ function referenceHtmlNode(
   }
   const tag = referenceTag(node);
   const style = css.length ? ` style="${attrEscape(css.join("; "))}"` : "";
-  if (["img", "input", "br"].includes(tag))
-    return `<${tag}${referenceAttributes(node)}${style}>`;
+  if (["img", "input", "br"].includes(tag)) return `<${tag}${referenceAttributes(node)}${style}>`;
   return `<${tag}${referenceAttributes(node)}${style}>${children.join("")}</${tag}>`;
 }
 
-export function sceneHtml(
-  scene: SceneNode,
-  tokens: Json[],
-  view: View,
-): string {
+export function sceneHtml(scene: SceneNode, tokens: Json[], view: View): string {
   return referenceHtmlNode(
     scene,
     {},
@@ -1487,17 +1341,14 @@ export function sceneHtml(
 }
 
 function collectModelElements(node: Json, out: Map<string, Json>): void {
-  if (node?.kind === "element" && typeof node.id === "string")
-    out.set(node.id, node);
+  if (node?.kind === "element" && typeof node.id === "string") out.set(node.id, node);
   for (const child of node?.children ?? []) collectModelElements(child, out);
   if (node?.kind === "element" && node.generatedBoxes)
     for (const child of [node.generatedBoxes.before, node.generatedBoxes.after])
       if (child) collectModelElements(child, out);
   if (node?.kind === "element" && node.generatedText) {
-    for (const child of node.generatedText.before?.children ?? [])
-      collectModelElements(child, out);
-    for (const child of node.generatedText.after?.children ?? [])
-      collectModelElements(child, out);
+    for (const child of node.generatedText.before?.children ?? []) collectModelElements(child, out);
+    for (const child of node.generatedText.after?.children ?? []) collectModelElements(child, out);
   }
 }
 
@@ -1513,10 +1364,7 @@ function alphabeticMarker(value: number): string | undefined {
   return out;
 }
 
-function predefinedMarkerText(
-  style: string,
-  ordinal: number,
-): string | undefined {
+function predefinedMarkerText(style: string, ordinal: number): string | undefined {
   if (style === "disc") return "\u2022 ";
   if (style === "circle") return "\u25e6 ";
   if (style === "square") return "\u25aa ";
@@ -1529,9 +1377,7 @@ function predefinedMarkerText(
 }
 
 function markerKeyword(value: Json | undefined): string | undefined {
-  return value?.kind === "keyword" && typeof value.value === "string"
-    ? value.value
-    : undefined;
+  return value?.kind === "keyword" && typeof value.value === "string" ? value.value : undefined;
 }
 
 function markerFont(values: Record<string, Json>): Json {
@@ -1584,8 +1430,7 @@ function markerInputState(
       ? markerInputState(resolved, property, inherited, tokens)
       : { unresolved: `${property} token is not proven` };
   }
-  if (value.kind === "keyword" && value.value === "inherit")
-    return { ...inherited };
+  if (value.kind === "keyword" && value.value === "inherit") return { ...inherited };
   return { value };
 }
 
@@ -1598,12 +1443,7 @@ function markerInputStates(
   for (const declaration of node.style ?? []) {
     const property = declaration.property as keyof MarkerInputStates;
     if (!(property in states)) continue;
-    states[property] = markerInputState(
-      declaration.value,
-      property,
-      parent[property],
-      tokens,
-    );
+    states[property] = markerInputState(declaration.value, property, parent[property], tokens);
   }
   return states;
 }
@@ -1644,14 +1484,9 @@ function markerContent(
       };
 }
 
-function annotateSceneListMarkers(
-  model: Json,
-  scene: SceneNode,
-  tokens: Map<string, Json>,
-): void {
+function annotateSceneListMarkers(model: Json, scene: SceneNode, tokens: Map<string, Json>): void {
   const elements = new Map<string, Json>();
-  for (const component of model.components ?? [])
-    collectModelElements(component.root, elements);
+  for (const component of model.components ?? []) collectModelElements(component.root, elements);
   const emptyInputs: MarkerInputStates = {
     listStyleType: {},
     listStylePosition: {},
@@ -1667,26 +1502,16 @@ function annotateSceneListMarkers(
     const inputs = markerInputStates(node, parentInputs, tokens);
     if (referenceTag(node) === "li") {
       const element = elements.get(node.id);
-      const positionInput = markerInputValue(
-        inputs.listStylePosition,
-        "outside",
-      );
+      const positionInput = markerInputValue(inputs.listStylePosition, "outside");
       const position: Json = positionInput.unresolved
         ? { kind: "unresolved", reason: positionInput.unresolved }
         : {
-            kind:
-              markerKeyword(positionInput.value) === "inside"
-                ? "inside"
-                : "outside",
+            kind: markerKeyword(positionInput.value) === "inside" ? "inside" : "outside",
           };
       if (element) {
         element.marker = {
           position,
-          content: markerContent(
-            inputs.listStyleType,
-            inputs.listStyleImage,
-            ordinal,
-          ),
+          content: markerContent(inputs.listStyleType, inputs.listStyleImage, ordinal),
           font: markerFont(values),
           location: LOCATION,
         };
@@ -1707,10 +1532,7 @@ export type PreparedScene = {
   input: Json;
 };
 
-function collectCellTargets(
-  node: SceneNode,
-  out: SceneNode[] = [],
-): SceneNode[] {
+function collectCellTargets(node: SceneNode, out: SceneNode[] = []): SceneNode[] {
   if (node.target || node.cellTarget) out.push(node);
   for (const child of node.children ?? []) collectCellTargets(child, out);
   return out;
@@ -1739,9 +1561,7 @@ export function sceneArtifacts(
   referenceHtml: string;
   baselineHtml: string;
 } {
-  const tokens = new Map(
-    prepared.tokens.map((token) => [token.id, token] as const),
-  );
+  const tokens = new Map(prepared.tokens.map((token) => [token.id, token] as const));
   const model = baseModel(prepared.scene, prepared.tokens);
   const referenceHtml = referenceHtmlNode(prepared.scene, {}, tokens, view);
   const baselineScene = clone(prepared.scene);
@@ -1896,12 +1716,7 @@ export function multicolScene(
   targetStyle: SceneDecl[] = [],
   breakableTarget = false,
 ): SceneNode {
-  const child = (
-    id: string,
-    height: number,
-    background: string,
-    target = false,
-  ): SceneNode => ({
+  const child = (id: string, height: number, background: string, target = false): SceneNode => ({
     id,
     tag: "div",
     target,
@@ -1926,11 +1741,7 @@ export function multicolScene(
   return {
     id: "root",
     tag: "div",
-    style: [
-      decl("width", length(176)),
-      decl("height", length(100)),
-      decl("fontSize", length(20)),
-    ],
+    style: [decl("width", length(176)), decl("height", length(100)), decl("fontSize", length(20))],
     children: [
       {
         id: "inheritance-parent",
@@ -1952,14 +1763,7 @@ export function multicolScene(
               child("a", 28, "#ff0000"),
               ...(breakableTarget && targetIsChild
                 ? [fragmentingTarget]
-                : [
-                    child(
-                      targetIsChild ? "target" : "b",
-                      22,
-                      "#0000ff",
-                      targetIsChild,
-                    ),
-                  ]),
+                : [child(targetIsChild ? "target" : "b", 22, "#0000ff", targetIsChild)]),
               child("c", 18, "#008000"),
               child("d", 14, "#ff00ff"),
               child("e", 10, "#000000"),
@@ -1975,11 +1779,7 @@ export function flexContainerScene(targetStyle: SceneDecl[] = []): SceneNode {
   return {
     id: "root",
     tag: "div",
-    style: [
-      decl("width", length(160)),
-      decl("height", length(100)),
-      decl("fontSize", length(20)),
-    ],
+    style: [decl("width", length(160)), decl("height", length(100)), decl("fontSize", length(20))],
     children: [
       {
         id: "target",
@@ -2072,10 +1872,7 @@ export function flexChildScene(targetStyle: SceneDecl[] = []): SceneNode {
   };
 }
 
-export function gridScene(
-  targetStyle: SceneDecl[] = [],
-  targetIsChild = false,
-): SceneNode {
+export function gridScene(targetStyle: SceneDecl[] = [], targetIsChild = false): SceneNode {
   const containerStyle = [
     decl("display", keyword("grid")),
     decl("width", length(150)),
@@ -2090,11 +1887,7 @@ export function gridScene(
   return {
     id: "root",
     tag: "div",
-    style: [
-      decl("width", length(160)),
-      decl("height", length(100)),
-      decl("fontSize", length(20)),
-    ],
+    style: [decl("width", length(160)), decl("height", length(100)), decl("fontSize", length(20))],
     children: [
       {
         id: "grid",
@@ -2241,10 +2034,7 @@ export function positionScene(targetStyle: SceneDecl[] = []): SceneNode {
   };
 }
 
-export function textScene(
-  targetStyle: SceneDecl[] = [],
-  text = "Ag jy\nMoon lines",
-): SceneNode {
+export function textScene(targetStyle: SceneDecl[] = [], text = "Ag jy\nMoon lines"): SceneNode {
   return {
     id: "root",
     tag: "div",
@@ -2271,10 +2061,7 @@ export function textScene(
   };
 }
 
-export function tableScene(
-  targetStyle: SceneDecl[] = [],
-  targetCell = false,
-): SceneNode {
+export function tableScene(targetStyle: SceneDecl[] = [], targetCell = false): SceneNode {
   const cellStyle = [
     decl("borderWidth", length(2)),
     decl("borderStyle", keyword("solid")),
@@ -2286,11 +2073,7 @@ export function tableScene(
   return {
     id: "root",
     tag: "div",
-    style: [
-      decl("width", length(160)),
-      decl("height", length(100)),
-      decl("fontSize", length(20)),
-    ],
+    style: [decl("width", length(160)), decl("height", length(100)), decl("fontSize", length(20))],
     children: [
       {
         id: "table",
