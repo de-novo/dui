@@ -23,13 +23,17 @@ use super::{
 use crate::paint_order::{Chain, Painted, Step};
 use crate::raster::{self, Pixel, Raster};
 use crate::{RValue, effects};
-use gpui::{App, Bounds, Pixels, Point, SharedString, Window, point, px};
+use gpui::{App, Pixels, Point, SharedString, Window, point, px};
 use serde_json::Value;
 use std::hash::{Hash, Hasher};
 
+mod filter_passes;
 mod isolation;
+mod masks;
 mod plan;
 mod refusals;
+use filter_passes::backdrop;
+use masks::reflection;
 use plan::effect;
 pub(super) use plan::{Memo, clip_areas, layer, own_effect, pending_effect};
 use plan::{
@@ -40,61 +44,6 @@ use refusals::{check, refusal};
 const TOO_LARGE: &str = "the effect group is too large for the CPU raster";
 const COARSE: &str = "the effect group is drawn below the device resolution to fit the CPU raster";
 const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
-
-/// The box's mask border, a nine-slice value.
-fn mask_border(values: &Values) -> Option<&Value> {
-    match values.get("maskBorder") {
-        Some(RValue::NineSlice(value)) => Some(value),
-        _ => None,
-    }
-}
-
-/// The box's reflection value.
-fn reflection(values: &Values) -> Option<&Value> {
-    match values.get("reflection") {
-        Some(RValue::FillLayers(value)) if value.get("direction").is_some() => Some(value),
-        _ => None,
-    }
-}
-
-/// The reflection of a border box `frame`: whether it flips vertically, and the sum of a
-/// point's coordinate and its mirror image along that axis. The reflection is the box
-/// flipped across its side and moved `offset` further out; a percentage offset is of the
-/// box's size along that axis. `scale` is screen pixels per model pixel.
-fn mirror(value: &Value, frame: Rect, env: &crate::RenderEnv, scale: f32) -> Option<(bool, f32)> {
-    let direction = value.get("direction")?.as_str()?;
-    let vertical = matches!(direction, "above" | "below");
-    let length = f32::from(if vertical {
-        frame.size.height
-    } else {
-        frame.size.width
-    });
-    let offset = crate::fill_length_px(value.get("offset"), length / scale, env) * scale;
-    let (top, bottom) = (f32::from(frame.top()), f32::from(frame.bottom()));
-    let (left, right) = (f32::from(frame.left()), f32::from(frame.right()));
-    Some(match direction {
-        "below" => (true, 2.0 * bottom + offset),
-        "above" => (true, 2.0 * top - offset),
-        "right" => (false, 2.0 * right + offset),
-        "left" => (false, 2.0 * left - offset),
-        _ => return None,
-    })
-}
-
-/// `rect` seen in the mirror.
-fn mirrored(rect: Rect, (vertical, sum): (bool, f32)) -> Rect {
-    if vertical {
-        Bounds {
-            origin: point(rect.origin.x, px(sum) - rect.bottom()),
-            size: rect.size,
-        }
-    } else {
-        Bounds {
-            origin: point(px(sum) - rect.right(), rect.origin.y),
-            size: rect.size,
-        }
-    }
-}
 
 /// A device coordinate quantised to 1/64 pixel, so float noise does not change a key.
 fn quantised(value: f64) -> i64 {
@@ -587,7 +536,6 @@ impl Drawer<'_, '_> {
             return Some(());
         }
         let painter = self.painter;
-        let env = painter.env;
         let empty = Values::new();
         let raw = own(painter, node).unwrap_or(&empty);
         let values = painter.values(node);
@@ -606,77 +554,15 @@ impl Drawer<'_, '_> {
             backdrop(&mut layer, out, border_box, &values, deviation);
         }
         self.steps(&mut layer, steps, base, glyphs)?;
-        let filter = effects::steps(raw, env)?;
-        let mut filtered = if filter.is_empty() {
-            layer
-        } else {
-            let wide = effects::filter_reach(layer.bounds(), raw, env, painter.scale);
-            let mut filtered = work(out, wide.intersect(&needed))?;
-            over_into(&mut filtered, &layer, 1.0);
-            // Filter lengths are model pixels; the raster has `scale` per layout pixel.
-            let scale = painter.scale * filtered.scale;
-            let current = color_value(&values, "color").unwrap_or(0x000000ff);
-            crate::effect_group::apply(&mut filtered, &filter, scale, current);
-            filtered
-        };
+        let mut filtered = self.filtered(out, layer, raw, &values, needed)?;
         let widths = border_widths(node, painter.scale);
         let before = filtered.bounds();
         // The reflection, with its own mask, is painted below the box; the box's mask and
         // opacity then apply to both together.
         if let Some(value) = reflection(raw) {
-            let axis = mirror(value, border_box, env, painter.scale)?;
-            let image = mirrored(before, axis);
-            let mut both = work(out, before.union(&image))?;
-            if let Some(mut reflected) = work(out, image) {
-                // The mask lies over the unflipped border box; the masked box is then
-                // mirrored, so the mask's far edge ends up next to the box.
-                let masked = match value.get("mask") {
-                    Some(mask) => {
-                        let mut masked = Raster {
-                            pixels: filtered.pixels.clone(),
-                            ..filtered
-                        };
-                        let coverage = self.in_model(&mut masked, border_box, |raster, rect| {
-                            super::border_image::cpu::coverage(raster, mask, rect, widths, env)
-                        })?;
-                        for (pixel, coverage) in masked.pixels.iter_mut().zip(coverage) {
-                            *pixel = pixel.map(|value| value * coverage);
-                        }
-                        Some(masked)
-                    }
-                    None => None,
-                };
-                reflect_into(&mut reflected, masked.as_ref().unwrap_or(&filtered), axis);
-                over_into(&mut both, &reflected, 1.0);
-            }
-            over_into(&mut both, &filtered, 1.0);
-            filtered = both;
+            filtered = self.reflected(out, filtered, value, border_box, widths)?;
         }
-        if !effects::layers(raw, "maskLayers").is_empty() {
-            let coverage = self.in_model(&mut filtered, border_box, |raster, rect| {
-                effects::mask(raster, rect, raw, env)
-            })?;
-            let (left, top, width) = (filtered.left, filtered.top, filtered.width);
-            let scale = filtered.scale;
-            for (index, (pixel, coverage)) in filtered.pixels.iter_mut().zip(coverage).enumerate() {
-                // An unclipped mask does not reach the reflection: it masks the box.
-                let (column, row) = (index as i32 % width, index as i32 / width);
-                let (x, y) = (
-                    (left + column) as f32 / scale + 0.5 / scale,
-                    (top + row) as f32 / scale + 0.5 / scale,
-                );
-                let inside = before.contains(&point(px(x), px(y)));
-                *pixel = pixel.map(|value| if inside { value * coverage } else { 0.0 });
-            }
-        }
-        if let Some(value) = mask_border(raw) {
-            let coverage = self.in_model(&mut filtered, border_box, |raster, rect| {
-                super::border_image::cpu::coverage(raster, value, rect, widths, env)
-            })?;
-            for (pixel, coverage) in filtered.pixels.iter_mut().zip(coverage) {
-                *pixel = pixel.map(|value| value * coverage);
-            }
-        }
+        self.masked(&mut filtered, raw, border_box, widths, before)?;
         let own_opacity = if root {
             1.0
         } else {
@@ -972,26 +858,6 @@ impl Drawer<'_, '_> {
     }
 }
 
-/// Fills `out` with `source` seen in the mirror `axis`.
-fn reflect_into(out: &mut Raster, source: &Raster, (vertical, sum): (bool, f32)) {
-    for row in 0..out.height {
-        for column in 0..out.width {
-            let (x, y) = out.centre(column, row);
-            let (x, y) = if vertical { (x, sum - y) } else { (sum - x, y) };
-            let from_column = (x * source.scale).floor() as i32 - source.left;
-            let from_row = (y * source.scale).floor() as i32 - source.top;
-            if from_column >= 0
-                && from_row >= 0
-                && from_column < source.width
-                && from_row < source.height
-            {
-                out.pixels[(row * out.width + column) as usize] =
-                    source.pixels[(from_row * source.width + from_column) as usize];
-            }
-        }
-    }
-}
-
 /// Copies the pixels of `source` inside `area` rounded by `radii` into `out`.
 fn clip_into(out: &mut Raster, source: &Raster, area: Rect, radii: EllipticalRadii) {
     let (left, top, width) = (source.left, source.top, source.width);
@@ -1030,58 +896,6 @@ fn blend_into(destination: &mut Raster, source: &Raster, alpha: f32, mode: Optio
             );
         }
     }
-}
-
-/// Fills `layer` with the backdrop in `out` behind `border_box`, blurred by `deviation`
-/// pixels and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
-/// inside the border box is read; its edges are mirrored outward for the blur, so no
-/// paint from beside the box bleeds in.
-fn backdrop(layer: &mut Raster, out: &Raster, border_box: Rect, values: &Values, deviation: f32) {
-    let Some(mut inside) = sub_raster(out, border_box) else {
-        return;
-    };
-    over_into(&mut inside, out, 1.0);
-    let pad = (3.0 * deviation * out.scale).ceil().max(0.0) as i32;
-    let (width, height) = (inside.width, inside.height);
-    let mirror = |index: i32, length: i32| -> i32 {
-        let index = if index < 0 { -index - 1 } else { index };
-        let index = if index >= length {
-            2 * length - index - 1
-        } else {
-            index
-        };
-        index.clamp(0, length - 1)
-    };
-    let mut padded = Raster {
-        left: inside.left - pad,
-        top: inside.top - pad,
-        width: width + 2 * pad,
-        height: height + 2 * pad,
-        scale: inside.scale,
-        pixels: Vec::new(),
-    };
-    padded.pixels = (0..padded.height)
-        .flat_map(|row| {
-            let from_row = mirror(row - pad, height);
-            let inside = &inside;
-            (0..padded.width).map(move |column| {
-                let from_column = mirror(column - pad, width);
-                inside.pixels[(from_row * width + from_column) as usize]
-            })
-        })
-        .collect();
-    crate::effect_group::apply(
-        &mut padded,
-        &[crate::color_filter::Step::Blur(deviation)],
-        out.scale,
-        0x000000ff,
-    );
-    clip_into(
-        layer,
-        &padded,
-        border_box,
-        elliptical_radii(values, border_box),
-    );
 }
 
 fn shadow_color(shadow: &gpui::BoxShadow) -> Pixel {
@@ -1302,7 +1116,7 @@ impl SharedPainter<'_> {
 pub(super) mod tests {
     use super::refusals::INLINE_DECORATION;
     use super::*;
-    use gpui::size;
+    use gpui::{Bounds, size};
     use serde_json::json;
 
     /// One box of a test scene: id, parent, x, y, width, height, border width and styles.

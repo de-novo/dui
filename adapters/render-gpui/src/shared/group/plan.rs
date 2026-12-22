@@ -6,7 +6,8 @@ use super::super::{
     clip_path, color_value, decorated_box, edges, frame, number, outline, overflow_clip,
     paints_own_style, projected_layer,
 };
-use super::{isolation, mask_border, mirror, mirrored, reflection};
+use super::isolation;
+use super::masks::{mask_border, mirror, mirrored, reflection};
 use crate::paint_order::{Chain, Painted, Step};
 use crate::{RValue, effects};
 use gpui::{Bounds, point, px, size};

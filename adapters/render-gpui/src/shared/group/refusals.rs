@@ -5,8 +5,9 @@ use super::super::{
     BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, decorated_box,
     edges, frame, hidden, is_control_tag, keyword, outline,
 };
+use super::isolation;
+use super::masks::{mask_border, reflection};
 use super::plan::{clipped, head, inline_decorated, layered, own, px_value, step_area};
-use super::{isolation, mask_border, reflection};
 use crate::paint_order::{Painted, Step};
 use crate::{RValue, effects};
 use gpui::px;
