@@ -19,13 +19,25 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   }
 }
 
-/// The bezel as one filled shape on the window, and the title as a mark on it.
+/// The bezel as one filled shape on the window, its fill and edge as colors, and the title
+/// as a mark on it. A glass bezel differs from the window by less than the shape's limit, so
+/// its fill and edge are read as colors: left of the title and on the top row.
 func buttonProbes(_ view: UIView) -> [String: Probe] {
   var probes: [String: Probe] = ["shape": .fill(view.bounds, background: around)]
+  probes.merge(surfaceProbes(view, clearX: 6)) { first, _ in first }
   if let label = (view as? UIButton)?.titleLabel, label.frame.width > 0 {
     probes["title"] = .markOnFill(label.frame.insetBy(dx: -1, dy: -1))
   }
   return probes
+}
+
+/// The fill at `clearX` on the middle row, and the edge's color in the middle of the top row.
+func surfaceProbes(_ view: UIView, clearX: CGFloat) -> [String: Probe] {
+  let size = view.bounds.size
+  return [
+    "fill": .color(CGPoint(x: clearX, y: size.height / 2)),
+    "edge": .color(CGPoint(x: size.width / 2, y: 0.25)),
+  ]
 }
 
 /// The track as a filled shape, and the knob: a flat color at the end the state gives.
@@ -96,8 +108,10 @@ func searchProbes(_ view: UIView) -> [String: Probe] {
   guard let field = view as? UITextField else { return [:] }
   let text = field.textRect(forBounds: field.bounds)
   let size = view.bounds.size
-  return [
+  var probes: [String: Probe] = [
     "shape": .fill(view.bounds, background: around),
     "magnifier": .markOnFill(CGRect(x: 2, y: 2, width: text.minX - 3, height: size.height - 4)),
   ]
+  probes.merge(surfaceProbes(view, clearX: size.width - size.height / 2)) { first, _ in first }
+  return probes
 }

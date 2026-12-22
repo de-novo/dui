@@ -5,8 +5,8 @@
 //   cargo build --example expand_controls -p dui-core
 //   cargo build --locked --manifest-path adapters/render-gpui/tools/draw-models/Cargo.toml \
 //     --target-dir adapters/render-gpui/target
-//   node scripts/platforms/appkit-controls.mjs
-//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--filter a,b]
+//   node scripts/platforms/appkit-controls.mjs (or uikit-controls.mjs)
+//   node adapters/render-gpui/scripts/compare-platform-pictures.mjs [--host appkit|uikit] [--filter a,b]
 //     [--color N] [--pixels N] [--near N] [--json FILE] [--out DIR]
 // The metric is the one of compare-chrome-pictures.mjs: a pixel differs when its color is more
 // than N (24) outside the range of the pixels next to it in the other picture. Pixels inside
@@ -24,6 +24,7 @@ import path from "node:path";
 import { adapterRoot, option, repoRoot, run } from "./chrome-models.mjs";
 import { marks } from "./picture-diff.mjs";
 import { readPng } from "./png.mjs";
+import { controlOf, lookTables } from "../../../scripts/platforms/look-tables.mjs";
 
 const HOSTS = {
   appkit: {
@@ -31,12 +32,23 @@ const HOSTS = {
     pictures: "target/appkit-host/pictures",
     margin: 8,
     windowColor: "windowBackgroundColor",
+    compared: () => true,
+  },
+  uikit: {
+    measured: "rules/controls/measured/uikit.v1.json",
+    pictures: "target/uikit-host/pictures",
+    margin: 8,
+    windowColor: "systemBackground",
+    // The hosted SwiftUI cases hold plain blocks and symbols, to measure where the parts go;
+    // a model holds no such content.
+    compared: (one) => !one.source.startsWith("SwiftUI."),
   },
 };
 const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
   title: { "group-box": "title", default: "label" },
+  segments: { default: "content" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
@@ -47,7 +59,8 @@ const host = HOSTS[look];
 const out = path.resolve(option("--out", path.join(adapterRoot, "target/platform-pictures", look)));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(repoRoot, file), "utf8"));
 const measured = read(host.measured);
-const drawn = new Set(Object.keys(read(`rules/controls/${look}.v1.json`).controls));
+const tables = lookTables();
+const drawn = (kind) => Boolean(controlOf(tables, look, kind));
 const sizeName = (size) => size?.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 const location = { file: "host", line: 1, column: 1, start: 0, end: 1 };
 const declare = (property, value) => ({ property, value, from: { syntax: "inline", text: "host", location } });
@@ -109,7 +122,7 @@ function model(id, one, scene, width, height) {
 
 /// The rect where the toolkit draws the title, one pixel wider on each side.
 function textRect(one) {
-  const title = one.cell?.titleRect;
+  const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect;
   if (!title || !one.texts) return;
   const inset = one.geometry?.alignmentRectInsets ?? {};
   const left = Math.floor(host.margin + title.x - (inset.left ?? 0)) - 1;
@@ -163,7 +176,7 @@ const jobs = [];
 fs.rmSync(out, { recursive: true, force: true });
 for (const dir of ["models", "expanded", "dui"]) fs.mkdirSync(path.join(out, dir), { recursive: true });
 for (const [id, one] of Object.entries(measured.cases)) {
-  if (!drawn.has(one.kind) || (filters && !filters.some((part) => id.includes(part)))) continue;
+  if (!drawn(one.kind) || !host.compared(one) || (filters && !filters.some((part) => id.includes(part)))) continue;
   for (const scene of SCENES) {
     const picture = path.join(repoRoot, host.pictures, `${id}-${scene}@1x.png`);
     if (!fs.existsSync(picture)) continue;
