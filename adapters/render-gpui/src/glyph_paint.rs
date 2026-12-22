@@ -11,9 +11,29 @@ use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 type Values = BTreeMap<String, RValue>;
 
 struct TextBackground {
-    bounds: Bounds<Pixels>,
+    /// The box's background area, or one per fragment of a box split over columns: the
+    /// fragment, and the whole box laid end to end that its background is drawn as there.
+    parts: Vec<(Bounds<Pixels>, Bounds<Pixels>)>,
     values: Rc<Values>,
     opacity: f32,
+}
+
+impl TextBackground {
+    /// The background area for a line at `origin`: that of the fragment nearest to it. A
+    /// line's origin may lie just outside its fragment, above it by the line's leading.
+    fn bounds_at(&self, origin: Point<Pixels>) -> Option<Bounds<Pixels>> {
+        let distance = |fragment: &Bounds<Pixels>| {
+            let outside = |at: Pixels, low: Pixels, high: Pixels| {
+                f32::from((low - at).max(at - high).max(Pixels::ZERO))
+            };
+            outside(origin.x, fragment.left(), fragment.right())
+                + outside(origin.y, fragment.top(), fragment.bottom())
+        };
+        self.parts
+            .iter()
+            .min_by(|a, b| distance(&a.0).total_cmp(&distance(&b.0)))
+            .map(|(_, area)| *area)
+    }
 }
 
 thread_local! {
@@ -33,13 +53,18 @@ impl Drop for Scope {
 }
 
 /// Opens the scope of a box whose background paints through the glyphs of its subtree.
-pub(crate) fn enter(bounds: Bounds<Pixels>, values: &Values, opacity: f32) -> Scope {
+/// `parts` are its fragments and the background area of each, or its frame twice.
+pub(crate) fn enter(
+    parts: Vec<(Bounds<Pixels>, Bounds<Pixels>)>,
+    values: &Values,
+    opacity: f32,
+) -> Scope {
     let clipped =
         matches!(values.get("backgroundClip"), Some(RValue::Keyword(clip)) if clip == "text");
     if clipped {
         BACKGROUNDS.with(|stack| {
             stack.borrow_mut().push(TextBackground {
-                bounds,
+                parts,
                 values: Rc::new(values.clone()),
                 opacity,
             });
@@ -109,7 +134,10 @@ pub(crate) fn paint_backgrounds(
         stack
             .borrow()
             .iter()
-            .map(|entry| (entry.bounds, entry.values.clone(), entry.opacity))
+            .filter_map(|entry| {
+                let bounds = entry.bounds_at(origin)?;
+                Some((bounds, entry.values.clone(), entry.opacity))
+            })
             .collect::<Vec<_>>()
     });
     if backgrounds.is_empty() {
@@ -319,16 +347,20 @@ mod tests {
     fn a_transformed_descendant_does_not_take_the_background_around_it() {
         // Chrome: in `h1{background-clip:text}` with `AAA <span>MMMM</span>` green shows from
         // x 40 to 380, and only to 195.5 when the span has a transform.
-        let bounds = |width: f32| Bounds {
-            origin: gpui::point(gpui::px(0.0), gpui::px(0.0)),
-            size: gpui::size(gpui::px(width), gpui::px(10.0)),
+        let bounds = |width: f32| {
+            let area = Bounds {
+                origin: gpui::point(gpui::px(0.0), gpui::px(0.0)),
+                size: gpui::size(gpui::px(width), gpui::px(10.0)),
+            };
+            vec![(area, area)]
         };
         let open = || {
             BACKGROUNDS.with(|stack| {
                 stack
                     .borrow()
                     .iter()
-                    .map(|entry| f32::from(entry.bounds.size.width))
+                    .filter_map(|entry| entry.bounds_at(gpui::point(gpui::px(0.5), gpui::px(0.5))))
+                    .map(|area| f32::from(area.size.width))
                     .collect::<Vec<_>>()
             })
         };

@@ -3898,7 +3898,8 @@ impl<'a> SharedPainter<'a> {
         self.within(&link.outer, window, &mut |window| {
             let node = link.of.node;
             let values = self.values(node);
-            let _glyphs = crate::glyph_paint::enter(frame(node), &values, link.of.opacity);
+            let parts = fragment_parts::background_areas(node, &values);
+            let _glyphs = crate::glyph_paint::enter(parts, &values, link.of.opacity);
             match overflow_clip(node, &values, crate::transform::local_mask(window)) {
                 Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
                 None => paint(window),
@@ -4059,13 +4060,19 @@ impl<'a> SharedPainter<'a> {
                 clip.size.height = visible.bottom() - clip.top();
             }
             let rect = frame(&part);
+            // The part has no children or lines of its own; the box's content counts.
+            let content = !node.children.is_empty() || !node.text_lines.is_empty();
             with_clip(window, clip, Default::default(), |window| {
                 let radii = elliptical_radii(values, rect);
                 let shadows = keyword(values, "boxShadow")
                     .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
                     .unwrap_or_default();
                 box_shadow::paint_outer(window, rect, radii, &shadows);
-                paint_fill(&part, values, self.env, opacity, window);
+                if !crate::effects::paint_background(
+                    &part, values, self.env, opacity, self.scale, content, window,
+                ) {
+                    paint_fill(&part, values, self.env, opacity, window);
+                }
                 let (padding, padding_radii) = inset(rect, radii, edges(part.border));
                 box_shadow::paint_inset(window, padding, padding_radii, &shadows);
                 self.paint_border_lines(&part, values, opacity, window);

@@ -2148,6 +2148,35 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       el("p", { marginTop: "0px", marginBottom: "0px" }, Array(16).fill("aaa").join(" ")),
     ]),
   );
+  // A background runs on from column to column, also seen through the text.
+  const lines = (count: number) => Array(count).fill("aaa").join(" ");
+  picture(
+    "fillLayers",
+    "gradient-columns",
+    columns({ columnCount: 3, fontSize: "16px" }, [
+      el(
+        "p",
+        { marginTop: "0px", fillLayers: fill(gradient(180, "#ff0000", "#0000ff")) },
+        lines(28),
+      ),
+    ]),
+  );
+  picture(
+    "backgroundClip",
+    "text-columns",
+    columns({ fontSize: "24px" }, [
+      el(
+        "p",
+        {
+          marginTop: "0px",
+          fillLayers: fill(gradient(180, "#ff0000", "#0000ff")),
+          backgroundClip: "text",
+          color: "#00000000",
+        },
+        lines(10),
+      ),
+    ]),
+  );
   picture("boxDecorationBreak", "clone-start-edges", [
     div({ width: "120px", fontSize: "16px" }, [
       span(

@@ -77,6 +77,21 @@ pub(super) fn block_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode,
     part(node, index, Axis::Block, clone)
 }
 
+/// Where the background of a block box is drawn: per column fragment, the fragment and the
+/// area of the part drawn in it; the box's frame when it is not split.
+pub(super) fn background_areas(node: &BoxNode, values: &super::Values) -> Vec<(Rect, Rect)> {
+    if node.block_fragments.is_empty() {
+        return vec![(frame(node), frame(node))];
+    }
+    let clone = super::keyword(values, "boxDecorationBreak") == Some("clone");
+    (0..node.block_fragments.len())
+        .map(|index| {
+            let (part, visible) = block_part(node, index, clone);
+            (visible, frame(&part))
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,5 +144,37 @@ mod tests {
         // Cloned: every part is a whole box.
         let (second, _) = block_part(&node, 1, true);
         assert_eq!((second.x, second.y, second.height), (110.0, 0.0, 47.0));
+    }
+
+    #[test]
+    fn text_clipped_backgrounds_take_the_area_of_the_column_their_line_is_in() {
+        let node = boxed(serde_json::json!({
+            "id": "p", "kind": "element", "x": 0.0, "y": 0.0, "width": 210.0, "height": 60.0,
+            "children": [],
+            "blockFragments": [
+                {"x": 0.0, "y": 0.0, "width": 100.0, "height": 60.0},
+                {"x": 110.0, "y": 0.0, "width": 100.0, "height": 40.0}
+            ]
+        }));
+        let areas = background_areas(&node, &super::super::Values::new());
+        let spans: Vec<_> = areas
+            .iter()
+            .map(|(fragment, area)| (fragment.left(), area.top(), area.size.height))
+            .collect();
+        // The gradient of a sliced box runs on into the second column, 60px down its 100px.
+        assert_eq!(
+            spans,
+            [
+                (px(0.0), px(0.0), px(100.0)),
+                (px(110.0), px(-60.0), px(100.0))
+            ]
+        );
+        let whole = boxed(serde_json::json!({
+            "id": "q", "kind": "element", "x": 5.0, "y": 6.0, "width": 7.0, "height": 8.0,
+            "children": []
+        }));
+        let areas = background_areas(&whole, &super::super::Values::new());
+        assert_eq!(areas.len(), 1);
+        assert_eq!(areas[0].0, areas[0].1);
     }
 }
