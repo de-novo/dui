@@ -500,8 +500,8 @@ struct LeafContext {
     max_lines: Option<usize>,
     /// The box keeps room for this many lines of its own text.
     min_lines: u32,
-    /// Size containment: the contents count as this content-box size.
-    contained_size: Option<Size<f64>>,
+    /// Size containment: the contents count as this content-box size on each contained axis.
+    contained_size: Option<Size<Option<f64>>>,
 }
 
 #[derive(Clone, Debug)]
@@ -4045,6 +4045,8 @@ struct BoxContainment {
     /// The size the contents count as when the box is sized without them. An axis without a
     /// given size counts as empty.
     size: Option<Size<Option<f64>>>,
+    /// Inline-size containment: the width the contents count as, empty without a given one.
+    inline: Option<f64>,
 }
 
 impl BoxContainment {
@@ -4073,6 +4075,9 @@ impl BoxContainment {
                 width: intrinsic(P::ContainedIntrinsicWidth),
                 height: intrinsic(P::ContainedIntrinsicHeight),
             }),
+            inline: kinds
+                .contains(&"inline-size")
+                .then(|| intrinsic(P::ContainedIntrinsicWidth).unwrap_or(0.0)),
         }
     }
 }
@@ -8819,9 +8824,7 @@ impl<'a> Builder<'a> {
             max_lines: leaf_max_lines,
             // The registry keeps this value a whole number of at least zero.
             min_lines: number(&style.values, sm::StyleProperty::MinLines).unwrap_or(0.0) as u32,
-            contained_size: containment
-                .size
-                .map(|size| size.map(|axis| axis.unwrap_or(0.0))),
+            contained_size: containment.leaf_size(),
         };
         let node = self
             .tree
@@ -10166,6 +10169,8 @@ impl<'a> Builder<'a> {
         }
         if let Some(size) = containment.size {
             self.size_contained.insert(u64::from(node), size);
+        } else if containment.inline.is_some() {
+            unresolved.push(containment::INLINE_SIZE_UNSUPPORTED.to_owned());
         }
         self.records.push(Record {
             model_id: element.id.clone(),
@@ -12974,15 +12979,14 @@ fn compute_tree_layout(
                     let Some(context) = context else {
                         return Size::zero();
                     };
-                    if let Some(size) = context.contained_size {
-                        return Size {
-                            width: known_dimensions
-                                .width
-                                .unwrap_or((size.width + context.measure_insets.width) as f32),
-                            height: known_dimensions
-                                .height
-                                .unwrap_or((size.height + context.measure_insets.height) as f32),
-                        };
+                    let known_dimensions = context.contained_known(known_dimensions);
+                    if context.contained_size.is_some()
+                        && let Size {
+                            width: Some(width),
+                            height: Some(height),
+                        } = known_dimensions
+                    {
+                        return Size { width, height };
                     }
                     if context.no_content {
                         return Size {
@@ -18106,6 +18110,7 @@ mod tests {
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
     mod box_sizes_layout;
+    mod containment_layout;
     mod font_size_layout;
     mod placement_layout;
     mod table_layout;

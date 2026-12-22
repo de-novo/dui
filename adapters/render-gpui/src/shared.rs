@@ -1867,8 +1867,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, property),
             Some("auto" | "none" | "inter-word")
         ),
-        "containment" => keyword(values, property)
-            .is_some_and(|kinds| !kinds.split(' ').any(|kind| kind == "inline-size")),
+        // dui-layout sizes contained boxes and reports the containment it cannot lay out.
+        "containment" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them

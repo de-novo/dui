@@ -1,4 +1,5 @@
 # 共享布局引擎
+> 2026-12-23：英文版 §5 新增了尺寸包含（`containment: size`、`inline-size`）的布局说明。本译文尚未同步。
 > 2026-12-23：英文版 §5 中 sticky 盒的说明（滚动容器的内边距、嵌套 sticky、表格部分）以及查看器水平滚动从初始位置开始的说明已更改。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了顶层（`topLayer`）的布局与绘制顺序说明。本译文尚未同步。
 > 2026-12-22：英文版 §5 新增了锚点定位（`anchor()`、`anchor-size()`、`placementArea`、`anchorCenter`、`placementFallbacks`）的说明。本译文尚未同步。
