@@ -56,6 +56,13 @@ const arc = (cx: number, cy: number, r: number, start: number, end: number, ccw 
   end,
   counterclockwise: ccw,
 });
+const layer = (opacity: number, commands: Json[]): Json[] => [
+  { op: "save" },
+  { op: "beginLayer", opacity, blend: "source-over" },
+  ...commands,
+  { op: "endLayer" },
+  { op: "restore" },
+];
 const star = {
   segments: [
     move(60, 10),
@@ -301,6 +308,207 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       fill(rect(0, 0, 200, 120), color("#008000ff", 1, "source-in")),
       { op: "endLayer" },
     ],
+  ],
+  // Shadows (HTML Standard, canvas shadows): the shape's alpha in the shadow color,
+  // blurred and moved in the drawing's own space, under the shape.
+  ...(
+    [
+      ["sharp-offset", 0, 8, 6],
+      ["blurred", 4, 6, 6],
+      ["blurred-without-offset", 6, 0, 0],
+    ] as const
+  ).map(([name, blur, x, y]): [string, Json[]] => [
+    `shadow-${name}`,
+    [
+      fill(rect(30, 25, 100, 50), {
+        ...color("#3070e0ff"),
+        shadow: { color: "#00000080", blur, offsetX: x, offsetY: y },
+      }),
+    ],
+  ]),
+  [
+    "shadow-of-a-stroke-at-half-alpha",
+    [
+      stroke(
+        star,
+        {
+          ...color("#a02020ff", 0.5),
+          shadow: { color: "#0000ffc0", blur: 2, offsetX: 5, offsetY: 5 },
+        },
+        line(6),
+      ),
+    ],
+  ],
+  [
+    "shadow-is-not-rotated",
+    [
+      { op: "transform", matrix: [0.7071, 0.7071, -0.7071, 0.7071, 100, 10] },
+      fill(rect(0, 0, 60, 40), {
+        ...color("#30a060ff"),
+        shadow: { color: "#000000a0", blur: 3, offsetX: 10, offsetY: 0 },
+      }),
+    ],
+  ],
+  [
+    "shadow-of-text",
+    [
+      text("Shadow", 30, 70, {
+        paint: {
+          ...color("#202060ff"),
+          shadow: { color: "#ff000080", blur: 2, offsetX: 3, offsetY: 3 },
+        },
+      }),
+    ],
+  ],
+  // Layer filters, in the drawing's own units over the drawing's bitmap.
+  ...(
+    [
+      ["blur", [{ kind: "blur", stdDeviationX: 3, stdDeviationY: 3 }]],
+      ["uneven-blur", [{ kind: "blur", stdDeviationX: 6, stdDeviationY: 1 }]],
+      ["offset", [{ kind: "offset", dx: 12, dy: -8 }]],
+      [
+        "color-matrix",
+        [
+          {
+            kind: "colorMatrix",
+            values: [
+              0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33, 0, 0, 0.33, 0.33, 0.33,
+              0, 0.2, 0, 0, 0, 0.8, 0,
+            ],
+          },
+        ],
+      ],
+      [
+        "blur-then-offset",
+        [
+          { kind: "blur", stdDeviationX: 2, stdDeviationY: 2 },
+          { kind: "offset", dx: 6, dy: 6 },
+        ],
+      ],
+    ] as [string, Json[]][]
+  ).map(([name, filters]): [string, Json[]] => [
+    `layer-filter-${name}`,
+    [
+      { op: "save" },
+      { op: "beginLayer", opacity: 1, blend: "source-over", filters },
+      fill(rect(30, 30, 80, 50), color("#3070e0ff")),
+      fill(
+        { segments: [arc(140, 60, 30, 0, Math.PI * 2)] },
+        color("#e04040ff"),
+      ),
+      { op: "endLayer" },
+      { op: "restore" },
+    ],
+  ]),
+  // A paint's blur mask filter as the native converter writes it
+  // (scripts/platforms/layer-filters.mjs): the shape blurred in a layer, and the sharp
+  // shape over it, removing it or keeping only it, by the blur style.
+  ...(
+    [
+      ["normal", []],
+      ["solid", ["source-over", "#3070e0ff"]],
+      ["outer", ["destination-out", "#000000ff"]],
+      ["inner", ["destination-in", "#000000ff"]],
+    ] as [string, string[]][]
+  ).map(([style, sharp]): [string, Json[]] => {
+    const shape = (blend: string, paint: string) => [
+      fill(rect(40, 40, 100, 60), color(paint, 1, blend)),
+      fill(
+        { segments: [arc(190, 70, 35, 0, Math.PI * 2)] },
+        color(paint, 1, blend),
+      ),
+    ];
+    return [
+      `mask-blur-${style}`,
+      [
+        { op: "beginLayer", opacity: 1, blend: "source-over" },
+        {
+          op: "beginLayer",
+          opacity: 1,
+          blend: "source-over",
+          filters: [{ kind: "blur", stdDeviationX: 6, stdDeviationY: 6 }],
+        },
+        ...shape("source-over", "#3070e0ff"),
+        { op: "endLayer" },
+        ...(sharp.length ? shape(sharp[0], sharp[1]) : []),
+        { op: "endLayer" },
+      ],
+    ];
+  }),
+  [
+    "layer-filter-is-not-rotated",
+    [
+      { op: "save" },
+      { op: "transform", matrix: [0.8, 0.6, -0.6, 0.8, 80, 10] },
+      {
+        op: "beginLayer",
+        opacity: 0.8,
+        blend: "source-over",
+        filters: [
+          { kind: "offset", dx: 10, dy: 0 },
+          { kind: "blur", stdDeviationX: 4, stdDeviationY: 0 },
+        ],
+      },
+      fill(rect(10, 10, 80, 40), color("#20a040ff")),
+      { op: "endLayer" },
+      { op: "restore" },
+    ],
+  ],
+  // Paths computed from paths, as the native converter paints them
+  // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
+  // layer with the operator that keeps or removes the overlap, and the lines of a path
+  // inside or outside an area as its stroke clipped to it or removed by it.
+  ...(
+    [
+      ["union-at-half-alpha", 0.5, ["source-over"]],
+      ["intersection", 1, ["destination-in"]],
+      ["difference", 1, ["destination-out"]],
+    ] as const
+  ).map(([name, opacity, [blend]]): [string, Json[]] => [
+    `path-${name}`,
+    layer(opacity, [
+      fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(70, 30, 100, 60), color("#3070e0ff", 1, blend)),
+    ]),
+  ]),
+  [
+    "path-xor",
+    layer(1, [
+      ...layer(1, [
+        fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+        fill(rect(70, 30, 100, 60), color("#3070e0ff", 1, "destination-out")),
+      ]),
+      ...layer(1, [
+        fill(rect(70, 30, 100, 60), color("#3070e0ff")),
+        fill(
+          { segments: [arc(80, 60, 45, 0, 6.2831853)] },
+          color("#3070e0ff", 1, "destination-out"),
+        ),
+      ]),
+    ]),
+  ],
+  [
+    "path-lines-inside-an-area",
+    [
+      { op: "save" },
+      {
+        op: "clip",
+        path: { segments: [arc(60, 55, 35, 0, 6.2831853)] },
+        fillRule: "nonzero",
+      },
+      stroke(star, color("#a02020ff"), line(4)),
+      { op: "restore" },
+    ],
+  ],
+  [
+    "path-lines-outside-an-area",
+    layer(0.75, [
+      stroke(star, color("#a02020ff"), line(4)),
+      fill(
+        { segments: [arc(60, 55, 35, 0, 6.2831853)] },
+        color("#000000ff", 1, "destination-out"),
+      ),
+    ]),
   ],
   // Text the platform lays out: lines broken inside a width, aligned and anchored.
   ...(

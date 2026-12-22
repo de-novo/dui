@@ -1,0 +1,92 @@
+// One standard control, how to make it, and which sizes and states it has.
+import AppKit
+
+struct Spec {
+  /// The model's control kind, and the variant within it.
+  let kind: String
+  let variant: String?
+  /// The public AppKit call that makes it, as the table cites it.
+  let source: String
+  /// Control sizes it is drawn in. Empty: the control has one size.
+  var sizes: [NSControl.ControlSize] = []
+  /// State combinations, by the model's state names. `[]` is the plain control.
+  var states: [[String]] = [[]]
+  /// Width for controls that take their width from the layout.
+  var width: CGFloat? = nil
+  /// What to read from the picture, for the laid-out view. Points are from the frame's
+  /// top left.
+  var probes: (NSView) -> [String: Probe] = { _ in [:] }
+  /// Why the offscreen picture is not what AppKit shows, by state set (`disabled`,
+  /// `checked+disabled`) or `*` for every one. Such pictures are kept but not compared.
+  var limits: [String: String] = [:]
+  let make: () -> NSView
+
+  var name: String { variant.map { "\(kind).\($0)" } ?? kind }
+
+  func limit(_ states: [String]) -> String? {
+    limits[states.joined(separator: "+")] ?? limits["*"]
+  }
+}
+
+/// What to measure from the picture where AppKit gives no number.
+enum Probe {
+  /// The color at a point.
+  case color(CGFloat, CGFloat)
+  /// The rect of the flat color around a point: how far its color reaches in each
+  /// direction before it changes.
+  case extent(CGFloat, CGFloat)
+  /// Along row `y`, rightwards from `x`, the first point whose color is that at `at`: where
+  /// a straight edge begins after a round corner.
+  case edgeStart(y: CGFloat, x: CGFloat, at: (CGFloat, CGFloat))
+  /// The radius of the top-left corner of the drawn shape whose flat fill lies at `fill`.
+  /// The left edge is found along the fill's row, the top edge along `column`, which lies
+  /// right of the corner.
+  case corner(fill: (CGFloat, CGFloat), column: CGFloat)
+  /// A mark drawn in one ink inside a rect, such as a check or a chevron, on the color at
+  /// `background`, or at the rect's top left without one.
+  case mark(NSRect, background: (CGFloat, CGFloat)?)
+  /// A filled shape inside a rect, on the color at `background`: its fill is the most
+  /// frequent color there that is not the background. Measured like a mark: its box and
+  /// covered area, from which a rounded rect's corner follows. A mark on it counts as
+  /// covered.
+  case fill(NSRect, background: (CGFloat, CGFloat))
+  /// A mark on a filled shape inside a rect, such as the arrow of a combo box's button: the
+  /// background is the rect's most frequent color.
+  case markOnFill(NSRect)
+}
+
+let allSizes: [NSControl.ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
+
+/// Sets a state the model names. Returns false when this control has no such state.
+func apply(_ state: String, to view: NSView) -> Bool {
+  switch (state, view) {
+  case ("disabled", let control as NSControl):
+    control.isEnabled = false
+  case ("pressed", let control as NSControl):
+    control.cell?.isHighlighted = true
+  case ("checked", let button as NSButton), ("expanded", let button as NSButton):
+    button.state = .on
+  case ("checked", let toggle as NSSwitch):
+    toggle.state = .on
+  case ("mixed", let button as NSButton):
+    button.allowsMixedState = true
+    button.state = .mixed
+  case ("selected", let row as NSTableRowView):
+    row.isSelected = true
+  case ("indeterminate", let progress as NSProgressIndicator):
+    progress.isIndeterminate = true
+  default:
+    return false
+  }
+  return true
+}
+
+/// Gives a control the size and, as Interface Builder and SwiftUI do, the matching font.
+func resize(_ view: NSView, to size: NSControl.ControlSize) {
+  if let progress = view as? NSProgressIndicator { progress.controlSize = size }
+  guard let control = view as? NSControl else { return }
+  control.controlSize = size
+  if control.font != nil {
+    control.font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: size))
+  }
+}

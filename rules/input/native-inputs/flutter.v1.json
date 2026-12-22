@@ -7478,7 +7478,6 @@
           "reason": "no-model-property",
           "needs": "edgeCutout",
           "inputs": [
-            "material.BottomAppBar.notchMargin",
             "material.BottomAppBar.shape",
             "material.BottomAppBarTheme.shape",
             "material.BottomAppBarThemeData.shape",

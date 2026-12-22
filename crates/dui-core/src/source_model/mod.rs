@@ -44,9 +44,9 @@ pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool 
 mod tests;
 
 pub use drawing::{
-    DrawBlend, DrawCommand, DrawFillRule, DrawFont, DrawImageSource, DrawLineCap, DrawLineJoin,
-    DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
-    DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+    DrawBlend, DrawCommand, DrawFillRule, DrawFilter, DrawFont, DrawImageSource, DrawLineCap,
+    DrawLineJoin, DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop,
+    DrawStroke, DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
 };
 pub use font_containers::{
     FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches,
@@ -3964,6 +3964,49 @@ pub enum StyleProperty {
     /// The length of one period of the wave a stroke is drawn as, along its outline (Compose
     /// `WavyProgressIndicatorDefaults` wavelengths).
     StrokeWaveLength,
+    /// The edge of a box that a circular cutout is cut into, or `none` (Material bottom app
+    /// bar cradle, Flutter `BottomAppBar` notch). The background, border and shadow follow
+    /// the cut outline.
+    EdgeCutoutEdge,
+    /// Where the center of the cutout lies along its edge, from the left end of a top or
+    /// bottom edge and from the top end of a left or right edge.
+    EdgeCutoutCenter,
+    /// The radius of the circle the cutout leaves room for (a docked floating button).
+    EdgeCutoutRadius,
+    /// The gap kept between that circle and the cut outline (Material `fabCradleMargin`,
+    /// Flutter `notchMargin`).
+    EdgeCutoutMargin,
+    /// The radius of the arcs that join the cut to the straight edge on both sides
+    /// (Material `fabCradleRoundedCornerRadius`). `0` meets the edge at a corner.
+    EdgeCutoutFilletRadius,
+    /// How far the center of the circle lies outside the edge; negative moves it into the
+    /// box (Material `fabCradleVerticalOffset`).
+    EdgeCutoutOffset,
+    /// The horizontal move from one copy of `repeatedCopies` to the next (the translation of
+    /// Core Animation `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyOffsetX,
+    /// The vertical move from one copy of `repeatedCopies` to the next (the translation of Core
+    /// Animation `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyOffsetY,
+    /// The scale from one copy of `repeatedCopies` to the next, around the center of the box
+    /// (the scale of Core Animation `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyScale,
+    /// The clockwise rotation in degrees from one copy of `repeatedCopies` to the next, around
+    /// the center of the box (the rotation of Core Animation
+    /// `CAReplicatorLayer.instanceTransform`).
+    RepeatedCopyTurn,
+    /// What each next copy of `repeatedCopies` adds to the factor its red is multiplied by,
+    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceRedOffset`).
+    RepeatedCopyRedStep,
+    /// What each next copy of `repeatedCopies` adds to the factor its green is multiplied by,
+    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceGreenOffset`).
+    RepeatedCopyGreenStep,
+    /// What each next copy of `repeatedCopies` adds to the factor its blue is multiplied by,
+    /// which is 1 for the first copy (Core Animation `CAReplicatorLayer.instanceBlueOffset`).
+    RepeatedCopyBlueStep,
+    /// What each next copy of `repeatedCopies` adds to its opacity, which is 1 for the first
+    /// copy (Core Animation `CAReplicatorLayer.instanceAlphaOffset`).
+    RepeatedCopyOpacityStep,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
