@@ -38,6 +38,12 @@ mod line_style;
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
 const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
+/// The generic `sans-serif` family. Chrome's default on macOS is Helvetica, while
+/// `system-ui` is the platform UI font.
+#[cfg(target_family = "wasm")]
+const GENERIC_SANS_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const GENERIC_SANS_FAMILY: &str = "Helvetica";
 #[cfg(target_family = "wasm")]
 const PLATFORM_MONO_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
@@ -56,8 +62,10 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
-            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
-            | "sans-serif" => PLATFORM_SANS_FAMILY.to_owned(),
+            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif" => {
+                PLATFORM_SANS_FAMILY.to_owned()
+            }
+            "sans-serif" => GENERIC_SANS_FAMILY.to_owned(),
             "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
                 PLATFORM_MONO_FAMILY.to_owned()
             }
@@ -69,7 +77,7 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
     }
     if families.is_empty() {
-        families.push(PLATFORM_SANS_FAMILY.to_owned());
+        families.push(GENERIC_SANS_FAMILY.to_owned());
     }
     families
 }
@@ -143,6 +151,13 @@ thread_local! {
 }
 
 fn family_is_available(text_system: &WindowTextSystem, family: &str) -> bool {
+    // The platform UI font has a virtual name that the font list does not contain.
+    // GPUI resolves a missing family to its fallback, so the UI font is available when it
+    // resolves to another font than a family that does not exist.
+    if family == PLATFORM_SANS_FAMILY && family.starts_with('.') {
+        let font = |name: &str| text_system.resolve_font(&exact_gpui_font(name, 400.0, false));
+        return font(family) != font("dui missing family probe");
+    }
     FONT_FAMILY_NAMES.with(|slot| {
         let names = {
             let mut slot = slot.borrow_mut();
@@ -3322,6 +3337,19 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn system_ui_is_the_platform_ui_font_and_sans_serif_is_helvetica() {
+        // Chrome on macOS draws `system-ui` in the platform UI font and the generic
+        // `sans-serif` in Helvetica.
+        assert_eq!(shared_family_names("system-ui"), [".SystemUIFont"]);
+        assert_eq!(
+            shared_family_names("-apple-system, sans-serif"),
+            [".SystemUIFont", "Helvetica"]
+        );
+        assert_eq!(shared_family_names(""), ["Helvetica"]);
+    }
 
     #[test]
     fn normal_line_height_rounds_ascent_descent_and_line_gap_apart() {
