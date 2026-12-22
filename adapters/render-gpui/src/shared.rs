@@ -2727,7 +2727,13 @@ fn paint_image_node(
         let Some(image) = image else {
             return;
         };
-        (image, draw)
+        let device = window.scale_factor() * crate::transform::raster_stretch(draw);
+        let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
+        let covered = (side(draw.size.width), side(draw.size.height));
+        (
+            crate::nearest::sampled(values, image, covered, window),
+            draw,
+        )
     };
     // GPUI rounds the visible intersection. For a letterboxed image, round
     // only the content box, never the interior edges of the image itself.

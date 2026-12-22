@@ -10,14 +10,17 @@
 //!   both premultiplied). `source-in` is the mode when none is given.
 //! - `contentMirroring: rtl` mirrors the pixels horizontally in a right-to-left element.
 //! - `imageSampling` `auto`, `smooth` and `high-quality` are drawn with GPUI's smooth
-//!   sampling. `pixelated` and `crisp-edges` need nearest-neighbour sampling, which GPUI
-//!   does not have, so they are reported.
+//!   sampling. `pixelated` and `crisp-edges` resample content images and background
+//!   images from their nearest pixels (see `nearest`). Border, mask and list marker
+//!   images are sampled smoothly on the CPU, so a box with one of those is reported.
 
 use super::{Values, color_value, keyword};
 use crate::RValue;
 
-pub(super) const NEAREST: &str =
-    "GPUI samples images smoothly; pixelated and crisp-edges need nearest-neighbour sampling";
+pub(super) const NEAREST: &str = "border, mask and list marker images are sampled smoothly; pixelated and crisp-edges need nearest-neighbour sampling";
+
+/// The image properties whose images are not resampled from their nearest pixels.
+const SMOOTH_IMAGES: [&str; 4] = ["borderImage", "maskLayers", "maskBorder", "listStyleImage"];
 pub(super) const TINT_VALUE: &str = "content tint is not a color, none or currentcolor";
 
 /// Whether an image content property is drawn, and why not. `None` for other properties.
@@ -25,7 +28,10 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     let ok = |drawn: bool, reason| if drawn { Ok(()) } else { Err(reason) };
     Some(match property {
         "imageSampling" => ok(
-            !matches!(keyword(values, property), Some("pixelated" | "crisp-edges")),
+            !crate::nearest::wanted(values)
+                || !SMOOTH_IMAGES
+                    .iter()
+                    .any(|name| values.get(*name).is_some_and(|value| !is_none(value))),
             NEAREST,
         ),
         "contentTintColor" => ok(
@@ -41,6 +47,10 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
         "imageOrientation" | "contentTintMode" | "contentMirroring" => Ok(()),
         _ => return None,
     })
+}
+
+fn is_none(value: &RValue) -> bool {
+    matches!(value, RValue::Keyword(keyword) if keyword == "none")
 }
 
 /// The quarter turns and mirroring of an orientation keyword, Exif aside.
@@ -351,10 +361,13 @@ mod tests {
     }
 
     #[test]
-    fn nearest_sampling_is_reported() {
+    fn nearest_sampling_is_reported_only_for_cpu_sampled_images() {
         let mut values = Values::new();
         values.insert("imageSampling".into(), RValue::Keyword("pixelated".into()));
+        assert_eq!(support(&values, "imageSampling"), Some(Ok(())));
+        values.insert("borderImage".into(), RValue::Keyword("url".into()));
         assert_eq!(support(&values, "imageSampling"), Some(Err(NEAREST)));
+        values.remove("borderImage");
         values.insert("imageSampling".into(), RValue::Keyword("smooth".into()));
         assert_eq!(support(&values, "imageSampling"), Some(Ok(())));
         assert_eq!(support(&values, "elevation"), None);

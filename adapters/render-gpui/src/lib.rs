@@ -34,6 +34,7 @@ mod fill_layers;
 mod glyph_paint;
 pub mod glyph_smoothing;
 mod gradient;
+mod nearest;
 mod paint_order;
 mod raster;
 mod shared;

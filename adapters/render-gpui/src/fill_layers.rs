@@ -379,6 +379,10 @@ pub(crate) fn paint(
             is_image
                 .then(|| crate::raster::tile_image(paint, (width, height), scale, env, window))
                 .flatten()
+                .map(|image| {
+                    let side = |length| crate::raster::svg_side(length, scale);
+                    crate::nearest::sampled(values, image, (side(width), side(height)), window)
+                })
                 .map(crate::color_filter::image)
                 .and_then(|image| translucent(image, opacity, window))
         };
