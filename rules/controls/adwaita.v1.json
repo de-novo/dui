@@ -1,0 +1,5092 @@
+{
+  "schemaVersion": 1,
+  "look": "adwaita",
+  "base": {"fontFamily": "\"Cantarell\", \"Adwaita Sans\""},
+  "sources": {
+    "gallery": "https://docs.gtk.org/gtk4/visual_index.html",
+    "variables": "https://gnome.pages.gitlab.gnome.org/libadwaita/doc/main/css-variables.html",
+    "button": "https://docs.gtk.org/gtk4/class.Button.html",
+    "toggle": "https://docs.gtk.org/gtk4/class.ToggleButton.html",
+    "link": "https://docs.gtk.org/gtk4/class.LinkButton.html",
+    "menuButton": "https://docs.gtk.org/gtk4/class.MenuButton.html",
+    "switch": "https://docs.gtk.org/gtk4/class.Switch.html",
+    "check": "https://docs.gtk.org/gtk4/class.CheckButton.html",
+    "entry": "https://docs.gtk.org/gtk4/class.Entry.html",
+    "password": "https://docs.gtk.org/gtk4/class.PasswordEntry.html",
+    "search": "https://docs.gtk.org/gtk4/class.SearchEntry.html",
+    "spin": "https://docs.gtk.org/gtk4/class.SpinButton.html",
+    "dropDown": "https://docs.gtk.org/gtk4/class.DropDown.html",
+    "scale": "https://docs.gtk.org/gtk4/class.Scale.html",
+    "progress": "https://docs.gtk.org/gtk4/class.ProgressBar.html",
+    "spinner": "https://docs.gtk.org/gtk4/class.Spinner.html",
+    "level": "https://docs.gtk.org/gtk4/class.LevelBar.html",
+    "notebook": "https://docs.gtk.org/gtk4/class.Notebook.html",
+    "switcher": "https://docs.gtk.org/gtk4/class.StackSwitcher.html",
+    "header": "https://docs.gtk.org/gtk4/class.HeaderBar.html",
+    "action": "https://docs.gtk.org/gtk4/class.ActionBar.html",
+    "calendar": "https://docs.gtk.org/gtk4/class.Calendar.html",
+    "expander": "https://docs.gtk.org/gtk4/class.Expander.html",
+    "popoverMenu": "https://docs.gtk.org/gtk4/class.PopoverMenu.html",
+    "popover": "https://docs.gtk.org/gtk4/class.Popover.html",
+    "info": "https://docs.gtk.org/gtk4/class.InfoBar.html",
+    "frame": "https://docs.gtk.org/gtk4/class.Frame.html",
+    "separator": "https://docs.gtk.org/gtk4/class.Separator.html",
+    "listBox": "https://docs.gtk.org/gtk4/class.ListBox.html",
+    "menuBar": "https://docs.gtk.org/gtk4/class.PopoverMenuBar.html",
+    "status": "https://docs.gtk.org/gtk4/class.Statusbar.html",
+    "sidebar": "https://docs.gtk.org/gtk4/class.StackSidebar.html",
+    "scrollbar": "https://docs.gtk.org/gtk4/class.Scrollbar.html",
+    "message": "https://docs.gtk.org/gtk4/class.AlertDialog.html",
+    "color": "https://docs.gtk.org/gtk4/class.ColorDialogButton.html",
+    "font": "https://docs.gtk.org/gtk4/class.FontDialogButton.html",
+    "volume": "https://docs.gtk.org/gtk4/class.VolumeButton.html",
+    "controls": "https://docs.gtk.org/gtk4/class.WindowControls.html",
+    "media": "https://docs.gtk.org/gtk4/class.MediaControls.html",
+    "label": "https://docs.gtk.org/gtk4/class.Label.html",
+    "image": "https://docs.gtk.org/gtk4/class.Image.html",
+    "window": "https://docs.gtk.org/gtk4/class.Window.html",
+    "textView": "https://docs.gtk.org/gtk4/class.TextView.html",
+    "shortcut": "https://docs.gtk.org/gtk4/class.ShortcutLabel.html",
+    "about": "https://docs.gtk.org/gtk4/class.AboutDialog.html",
+    "assistant": "https://docs.gtk.org/gtk4/class.Assistant.html",
+    "colors": "https://docs.gtk.org/gtk4/class.ColorDialog.html",
+    "emoji": "https://docs.gtk.org/gtk4/class.EmojiChooser.html",
+    "files": "https://docs.gtk.org/gtk4/class.FileDialog.html",
+    "fonts": "https://docs.gtk.org/gtk4/class.FontDialog.html",
+    "apps": "https://docs.gtk.org/gtk4/class.AppChooserDialog.html",
+    "grid": "https://docs.gtk.org/gtk4/class.GridView.html",
+    "cell": "https://docs.gtk.org/gtk4/class.FlowBoxChild.html",
+    "tree": "https://docs.gtk.org/gtk4/class.ColumnView.html",
+    "print": "https://docs.gtk.org/gtk4/class.PrintUnixDialog.html",
+    "page": "https://docs.gtk.org/gtk4/class.PageSetupUnixDialog.html",
+    "shortcuts": "https://docs.gtk.org/gtk4/class.ShortcutsWindow.html",
+    "video": "https://docs.gtk.org/gtk4/class.Video.html",
+    "palette": "https://developer.gnome.org/hig/reference/palette.html"
+  },
+  "colors": {
+    "window": {"light": "#f6f5f4", "dark": "#222226", "source": "gallery"},
+    "view": {"light": "#ffffff", "dark": "#1d1d20", "source": "gallery"},
+    "text": {"light": "#2e3436", "dark": "#ffffff", "source": "gallery"},
+    "viewText": {"light": "#000000", "dark": "#ffffff", "source": "gallery"},
+    "border": {"light": "#cdc7c2", "dark": "#ffffff26", "source": "gallery"},
+    "accent": {"light": "#3584e4", "dark": "#3584e4", "source": "variables", "author": "accentColor"},
+    "accentBorder": {"light": "#1b6acb", "dark": "#1b6acb", "source": "gallery"},
+    "onAccent": {"light": "#ffffff", "dark": "#ffffff", "source": "variables"},
+    "link": {"light": "#1b6acb", "dark": "#81d0ff", "source": "gallery"},
+    "buttonTop": {"light": "#fbfafa", "dark": "#38383c", "source": "button"},
+    "button": {"light": "#f6f5f4", "dark": "#38383c", "source": "button"},
+    "pressed": {"light": "#dad6d2", "dark": "#ffffff4d", "source": "toggle"},
+    "trough": {"light": "#e1dedb", "dark": "#ffffff26", "source": "scale"},
+    "level": {"light": "#ebe8e6", "dark": "#ffffff26", "source": "level"},
+    "headerTop": {"light": "#e1dedb", "dark": "#2e2e32", "source": "header"},
+    "header": {"light": "#dad6d2", "dark": "#2e2e32", "source": "header"},
+    "headerLine": {"light": "#bfb8b1", "dark": "#0000065c", "source": "header"},
+    "dim": {"light": "#2e343680", "dark": "#ffffff80", "source": "gallery"},
+    "viewDim": {"light": "#00000040", "dark": "#ffffff80", "source": "calendar"},
+    "info": {"light": "#f1e6d9", "dark": "#cd93094d", "source": "info"},
+    "separator": {"light": "#d8d4d0", "dark": "#ffffff26", "source": "separator"},
+    "checkBorder": {"light": "#bfb8b1", "dark": "#ffffff4d", "source": "check"},
+    "popover": {"light": "#ffffff", "dark": "#36363a", "source": "popover"},
+    "spinLine": {"light": "#f0efed", "dark": "#ffffff26", "source": "spin"},
+    "sidebar": {"light": "#fbfafa", "dark": "#2e2e32", "source": "sidebar"},
+    "sidebarSelected": {"light": "#e8e6e3", "dark": "#ffffff1a", "source": "sidebar"},
+    "scrollTrack": {"light": "#cecece", "dark": "#ffffff1a", "source": "scrollbar"},
+    "scrollThumb": {"light": "#7e8182", "dark": "#ffffff66", "source": "scrollbar"},
+    "keyEdge": {"light": "#f8f7f6", "dark": "#ffffff1a", "source": "shortcuts"},
+    "tableLine": {"light": "#d7d2ce", "dark": "#ffffff26", "source": "tree"},
+    "tableHead": {"light": "#979a9b", "dark": "#ffffff80", "source": "tree"}
+  },
+  "text": {
+    "body": {"style": {"fontSize": 14.6667, "fontWeight": 400}, "source": "gallery"},
+    "bold": {"style": {"fontSize": 14.6667, "fontWeight": 700}, "source": "header"},
+    "heading": {"style": {"fontSize": 20, "fontWeight": 800}, "source": "message"},
+    "key": {"style": {"fontSize": 12.2222, "fontWeight": 400}, "source": "shortcuts"}
+  },
+  "glyphs": {
+    "check": {"viewBox": "0 0 16 16", "d": "M3.6 8.2L6.6 11.2L12.4 4.8", "source": "image", "stroke": 2.2},
+    "dash": {"viewBox": "0 0 16 16", "d": "M4 8H12", "source": "image", "stroke": 2.2},
+    "down": {"viewBox": "0 0 16 16", "d": "M2.5 5.5H13.5L8 11.5Z", "source": "image"},
+    "right": {"viewBox": "0 0 16 16", "d": "M5 2.5V13.5L11 8Z", "source": "image"},
+    "downSmall": {"viewBox": "0 0 16 16", "d": "M3 5.5H13L8 11Z", "source": "image"},
+    "left": {"viewBox": "0 0 16 16", "d": "M11 2.5V13.5L5 8Z", "source": "image"},
+    "plus": {"viewBox": "0 0 16 16", "d": "M3 8H13M8 3V13", "source": "image", "stroke": 1.8},
+    "minus": {"viewBox": "0 0 16 16", "d": "M3 8H13", "source": "image", "stroke": 1.8},
+    "close": {
+      "viewBox": "0 0 16 16",
+      "d": "M4.5 4.5L11.5 11.5M11.5 4.5L4.5 11.5",
+      "source": "image",
+      "stroke": 2
+    },
+    "minimize": {"viewBox": "0 0 16 16", "d": "M4.5 11.5H11.5", "source": "image", "stroke": 2},
+    "maximize": {"viewBox": "0 0 16 16", "d": "M5 5H11V11H5Z", "source": "image", "stroke": 2},
+    "search": {
+      "viewBox": "0 0 16 16",
+      "d": "M6.5 1.8A4.7 4.7 0 1 1 6.5 11.2A4.7 4.7 0 1 1 6.5 1.8ZM10 10L14.2 14.2",
+      "source": "image",
+      "stroke": 2
+    },
+    "clear": {
+      "viewBox": "0 0 16 16",
+      "d": "M5 3H15V13H5L1 8ZM7.6 5.6L12.4 10.4M12.4 5.6L7.6 10.4",
+      "source": "image",
+      "stroke": 1.4
+    },
+    "eye": {
+      "viewBox": "0 0 16 16",
+      "d": "M1.2 8C2.9 5 5.2 3.6 8 3.6S13.1 5 14.8 8C13.1 11 10.8 12.4 8 12.4S2.9 11 1.2 8ZM8 6A2 2 0 1 1 8 10A2 2 0 1 1 8 6Z",
+      "source": "image",
+      "stroke": 1.6
+    },
+    "volume": {
+      "viewBox": "0 0 16 16",
+      "d": "M1 6H4L8 2.5V13.5L4 10H1ZM10 5.5C11.3 6.8 11.3 9.2 10 10.5M12.2 3.5C14.6 6 14.6 10 12.2 12.5",
+      "source": "image",
+      "stroke": 1.3
+    },
+    "play": {"viewBox": "0 0 16 16", "d": "M3 2V14L13.5 8Z", "source": "image"},
+    "menu": {"viewBox": "0 0 16 16", "d": "M2 4H14M2 8H14M2 12H14", "source": "image", "stroke": 1.8}
+  },
+  "controls": {
+    "about-dialog": {
+      "source": "about",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"if": ["!slot:icon"], "what": "The logo of the app"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "width": 420,
+          "height": 338
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {"name": "start", "style": {"grow": 1, "flexBasis": 0}},
+              {"name": "pages", "style": {"width": 266}, "use": {"kind": "about-pages"}},
+              {
+                "name": "end",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "justifyContent": "end"},
+                "parts": [
+                  {
+                    "name": "close",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 40,
+                      "height": 34,
+                      "color": "$text"
+                    },
+                    "parts": [{"name": "i", "style": {"square": 16}, "glyph": "close"}]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "style": {"direction": "column", "alignItems": "center", "paddingTop": 10},
+            "parts": [
+              {
+                "name": "logo",
+                "style": {"alignItems": "center", "justifyContent": "center", "square": 128},
+                "slot": "icon"
+              },
+              {"name": "name", "type": "bold", "style": {"marginTop": 11}, "slot": "title"},
+              {"name": "version", "type": "body", "style": {"marginTop": 10}, "slot": "version"},
+              {
+                "name": "text",
+                "type": "body",
+                "style": {"marginTop": 6, "textAlign": "center"},
+                "slot": "text"
+              },
+              {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+              {
+                "name": "legal",
+                "type": "body",
+                "style": {"marginTop": 7, "fontSize": 12.2222},
+                "slot": "legal"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "about-pages": {
+      "source": "about",
+      "root": {
+        "name": "group",
+        "type": "body",
+        "style": {
+          "height": 34,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "overflow": "hidden",
+          "color": "$text"
+        },
+        "parts": [
+          {
+            "name": "about",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "grow": 1,
+              "flexBasis": 0,
+              "background": "$pressed"
+            },
+            "text": "About"
+          },
+          {
+            "name": "credits",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "grow": 1,
+              "flexBasis": 0,
+              "background": "$button",
+              "borderLeftWidth": 1,
+              "borderLeftStyle": "solid",
+              "borderLeftColor": "$border"
+            },
+            "text": "Credits"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "alert-dialog": {
+      "source": "message",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "dialog",
+        "style": {
+          "direction": "column",
+          "minWidth": 280,
+          "borderRadius": 9,
+          "border": 1,
+          "borderColor": "#00000040",
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080"
+        },
+        "parts": [
+          {
+            "name": "texts",
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "padding": [20, 30, 11, 30],
+              "gap": 8,
+              "textAlign": "center"
+            },
+            "parts": [
+              {"name": "title", "type": "heading", "slot": "title"},
+              {"name": "text", "type": "body", "slot": "text"},
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column"},
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "actions",
+            "type": "body",
+            "only": ["slot:actions"],
+            "style": {"borderTop": 1, "borderTopColor": "$border", "height": 45},
+            "parts": [
+              {
+                "name": "action",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "direction": "column"
+                },
+                "when": [
+                  {
+                    "if": ["!first"],
+                    "style": {"borderLeftWidth": 1, "borderLeftStyle": "solid", "borderLeftColor": "$border"}
+                  }
+                ],
+                "repeat": "slot:actions",
+                "slot": "item"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "app-picker": {
+      "source": "apps",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"what": "The apps that are installed"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "width": 290,
+          "height": 300
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Select Application"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "find",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "height": 34,
+                      "paddingX": 0,
+                      "gap": 6,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                            }
+                          }
+                        ]
+                      },
+                      "color": "$text",
+                      "boxShadow": "0px 1px 2px 0px #00000012",
+                      "width": 36
+                    },
+                    "parts": [{"name": "search", "style": {"square": 16}, "glyph": "search"}]
+                  },
+                  {
+                    "name": "select",
+                    "use": {"kind": "button", "texts": {"label": "Select"}, "variant": "suggested"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "list",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "marginTop": 2,
+              "borderTop": 1,
+              "borderTopColor": "$border",
+              "borderBottom": 1,
+              "borderBottomColor": "$border",
+              "background": "$view",
+              "color": "$viewText"
+            },
+            "parts": [
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"alignItems": "center", "height": 31, "paddingX": 16},
+                "text": "Recommended Apps"
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column"},
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "all",
+            "style": {"direction": "column", "paddingTop": 6, "gap": 6},
+            "parts": [
+              {
+                "name": "view",
+                "style": {"direction": "column"},
+                "use": {"kind": "wide-button", "texts": {"label": "View All Apps"}}
+              },
+              {
+                "name": "more",
+                "style": {"direction": "column"},
+                "use": {"kind": "wide-button", "texts": {"label": "Find New Apps"}}
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "button": {
+      "source": "button",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 16,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          },
+          {
+            "if": ["variant:suggested", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "color": "$onAccent",
+              "borderColor": "$accentBorder"
+            }
+          },
+          {
+            "if": ["variant:destructive", "!disabled"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#e01b24",
+              "color": "#ffffff",
+              "borderColor": "#b2161d"
+            }
+          },
+          {
+            "if": ["variant:flat"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#00000000",
+              "borderColor": "#00000000",
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {"if": ["slot:icon", "!slot:label|content"], "style": {"paddingX": 0, "width": 34}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "calendar": {
+      "source": "calendar",
+      "defaults": {"firstWeekday": 0, "days": 30},
+      "open": [
+        {"if": ["!slot:month"], "what": "The month to show is not known"},
+        {"what": "The days of the months before and after; the year with its own arrows"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "type": "body",
+        "style": {
+          "direction": "column",
+          "width": 255,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$view",
+          "color": "$viewText"
+        },
+        "parts": [
+          {
+            "name": "head",
+            "style": {
+              "alignItems": "center",
+              "height": 33,
+              "borderBottom": 1,
+              "borderBottomColor": "$border",
+              "paddingX": 9
+            },
+            "parts": [
+              {"name": "previous", "style": {"square": 16}, "glyph": "left"},
+              {"name": "month", "style": {"grow": 1, "justifyContent": "center"}, "slot": "month"},
+              {"name": "next", "style": {"square": 16}, "glyph": "right"}
+            ]
+          },
+          {
+            "name": "weekdays",
+            "style": {"width": 253},
+            "parts": [
+              {
+                "name": "weekday",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "height": 27
+                },
+                "repeat": 7,
+                "texts": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+              }
+            ]
+          },
+          {
+            "name": "days",
+            "style": {"width": 253, "wrap": "wrap"},
+            "parts": [
+              {
+                "name": "day",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 36.14,
+                  "height": 27,
+                  "borderRadius": 3
+                },
+                "when": [
+                  {
+                    "if": ["first"],
+                    "style": {"marginStart": {"times": "firstWeekday", "by": 36.14}}
+                  },
+                  {"if": ["current"], "style": {"background": "$accent", "color": "$onAccent"}}
+                ],
+                "repeat": "days",
+                "text": "{n}"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "checkbox": {
+      "source": "check",
+      "root": {
+        "name": "root",
+        "type": "body",
+        "style": {"alignItems": "center", "minHeight": 26, "gap": 4, "color": "$text"},
+        "when": [{"if": ["disabled"], "style": {"opacity": 0.5}}],
+        "parts": [
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 16,
+              "borderRadius": 3,
+              "border": 1,
+              "borderColor": "$checkBorder",
+              "background": "$view",
+              "color": "$onAccent"
+            },
+            "when": [
+              {
+                "if": ["checked"],
+                "style": {"background": "$accent", "borderColor": "$accentBorder"}
+              },
+              {"if": ["mixed"], "style": {"background": "$accent", "borderColor": "$accentBorder"}}
+            ],
+            "parts": [
+              {
+                "name": "mark",
+                "only": ["checked", "!mixed"],
+                "style": {"position": "absolute", "left": -1, "top": -1, "square": 16},
+                "glyph": "check"
+              },
+              {
+                "name": "dash",
+                "only": ["mixed"],
+                "style": {"position": "absolute", "left": -1, "top": -1, "square": 16},
+                "glyph": "dash"
+              }
+            ]
+          },
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "color-button": {
+      "source": "color",
+      "open": [
+        {"what": "The chosen color unless the app gives one as its accent color"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 4,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012",
+          "width": 45
+        },
+        "parts": [
+          {
+            "name": "swatch",
+            "style": {
+              "width": 35,
+              "height": 24,
+              "border": 1,
+              "borderColor": "#00000040",
+              "background": {"author": "accentColor", "else": "#1e90ff"}
+            }
+          }
+        ]
+      }
+    },
+    "color-picker": {
+      "source": "colors",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"what": "The colors the user saved"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080"
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Pick a Color"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "select",
+                    "use": {"kind": "button", "texts": {"label": "Select"}, "variant": "suggested"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "style": {"direction": "column", "padding": 10},
+            "parts": [
+              {
+                "name": "palette",
+                "style": {"gap": 4},
+                "parts": [
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#99c1f1",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#62a0ea"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#3584e4"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#1c71d8"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#1a5fb4",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#8ff0a4",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#57e389"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#33d17a"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#2ec27e"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#26a269",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#f9f06b",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#f8e45c"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#f6d32d"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#f5c211"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#e5a50a",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#ffbe6f",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#ffa348"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#ff7800"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#e66100"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#c64600",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#f66151",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#ed333b"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#e01b24"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#c01c28"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#a51d2d",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#dc8add",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#c061cb"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#9141ac"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#813d9c"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#613583",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#cdab8f",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#b5835a"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#986a44"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#865e3c"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#63452c",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#ffffff",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#f6f5f4"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#deddda"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#c0bfbc"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#9a9996",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "column",
+                    "style": {"direction": "column", "gap": 2},
+                    "source": "palette",
+                    "parts": [
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#77767b",
+                          "borderTopLeftRadius": 5,
+                          "borderTopRightRadius": 5
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#5e5c64"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#3d3846"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#241f31"
+                        }
+                      },
+                      {
+                        "name": "color",
+                        "style": {
+                          "width": 48,
+                          "height": 32,
+                          "border": 1,
+                          "borderColor": "#0000004d",
+                          "background": "#000000",
+                          "borderBottomLeftRadius": 5,
+                          "borderBottomRightRadius": 5
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "custom",
+                "type": "body",
+                "style": {"marginTop": 11, "marginBottom": 11},
+                "text": "Custom"
+              },
+              {
+                "name": "own",
+                "style": {"gap": 4},
+                "parts": [
+                  {
+                    "name": "add",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 48,
+                      "height": 32,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "parts": [{"name": "plus", "style": {"square": 16}, "glyph": "plus"}]
+                  },
+                  {"name": "content", "style": {"gap": 4}, "slot": "content"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "dialog": {
+      "source": "message",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "dialog",
+        "style": {
+          "direction": "column",
+          "minWidth": 280,
+          "borderRadius": 9,
+          "border": 1,
+          "borderColor": "#00000040",
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080"
+        },
+        "parts": [
+          {
+            "name": "texts",
+            "style": {
+              "direction": "column",
+              "alignItems": "center",
+              "padding": [20, 30, 11, 30],
+              "gap": 8,
+              "textAlign": "center"
+            },
+            "parts": [
+              {"name": "title", "type": "heading", "slot": "title"},
+              {"name": "text", "type": "body", "slot": "text"},
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column"},
+                "slot": "content"
+              }
+            ]
+          },
+          {
+            "name": "actions",
+            "type": "body",
+            "only": ["slot:actions"],
+            "style": {"borderTop": 1, "borderTopColor": "$border", "height": 45},
+            "parts": [
+              {
+                "name": "action",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "direction": "column"
+                },
+                "when": [
+                  {
+                    "if": ["!first"],
+                    "style": {"borderLeftWidth": 1, "borderLeftStyle": "solid", "borderLeftColor": "$border"}
+                  }
+                ],
+                "repeat": "slot:actions",
+                "slot": "item"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "dialog-action": {
+      "source": "message",
+      "root": {
+        "name": "action",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 44,
+          "paddingX": 16,
+          "color": "$text"
+        },
+        "when": [
+          {"if": ["variant:suggested"], "style": {"color": "$link"}},
+          {"if": ["variant:destructive"], "style": {"color": "#c30000"}},
+          {"if": ["disabled"], "style": {"color": "$dim"}}
+        ],
+        "parts": [
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "divider": {
+      "source": "separator",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "background": "$separator"},
+        "when": [{"if": ["variant:vertical"], "style": {"width": 1, "height": "fill"}}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "drop-down-list": {
+      "source": "dropDown",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "spaceBetween",
+          "height": 34,
+          "paddingX": 9,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          }
+        ],
+        "parts": [
+          {"name": "text", "style": {"whiteSpace": "nowrap"}, "slot": "text"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "placeholder", "slot": "placeholder"},
+          {"name": "arrow", "style": {"square": 16}, "glyph": "down"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "emoji-picker": {
+      "source": "emoji",
+      "open": [
+        {"what": "The emoji and the section icons at the bottom"},
+        {"what": "The arrow that points at the widget"},
+        {"what": "The exact shadow of a popover"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "popover",
+        "style": {
+          "direction": "column",
+          "borderRadius": 9,
+          "border": 1,
+          "borderColor": "#00000024",
+          "background": "$popover",
+          "color": "$text",
+          "boxShadow": "0px 1px 5px 1px #00000017, 0px 2px 14px 3px #0000000d",
+          "width": 392,
+          "height": 389,
+          "overflow": "hidden"
+        },
+        "parts": [
+          {
+            "name": "search",
+            "style": {"padding": 5, "borderBottom": 1, "borderBottomColor": "$border", "width": "fill"},
+            "parts": [{"name": "field", "style": {"grow": 1}, "use": {"kind": "search-field"}}]
+          },
+          {
+            "name": "groups",
+            "type": "body",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "shrink": 1,
+              "minHeight": 0,
+              "overflow": "hidden",
+              "paddingX": 5
+            },
+            "parts": [
+              {"name": "content", "style": {"wrap": "wrap"}, "slot": "content"},
+              {
+                "name": "group",
+                "style": {"alignItems": "center", "height": 31},
+                "text": "Smileys & People"
+              },
+              {
+                "name": "group",
+                "style": {"alignItems": "center", "height": 31},
+                "text": "Body & Clothing"
+              },
+              {
+                "name": "group",
+                "style": {"alignItems": "center", "height": 31},
+                "text": "Animals & Nature"
+              },
+              {
+                "name": "group",
+                "style": {"alignItems": "center", "height": 31},
+                "text": "Food & Drink"
+              },
+              {
+                "name": "group",
+                "style": {"alignItems": "center", "height": 31},
+                "text": "Travel & Places"
+              },
+              {
+                "name": "group",
+                "style": {"alignItems": "center", "height": 31},
+                "text": "Activities"
+              },
+              {"name": "group", "style": {"alignItems": "center", "height": 31}, "text": "Objects"},
+              {"name": "group", "style": {"alignItems": "center", "height": 31}, "text": "Symbols"},
+              {"name": "group", "style": {"alignItems": "center", "height": 31}, "text": "Flags"}
+            ]
+          },
+          {"name": "sections", "style": {"height": 52, "borderTop": 1, "borderTopColor": "$border"}}
+        ]
+      }
+    },
+    "expander": {
+      "source": "expander",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "root",
+        "style": {"direction": "column", "width": "fill", "color": "$text"},
+        "parts": [
+          {
+            "name": "header",
+            "type": "body",
+            "style": {"alignItems": "center", "gap": 2, "minHeight": 22},
+            "parts": [
+              {"name": "closed", "only": ["!expanded"], "style": {"square": 16}, "glyph": "right"},
+              {"name": "open", "only": ["expanded"], "style": {"square": 16}, "glyph": "down"},
+              {"name": "title", "slot": "title"}
+            ]
+          },
+          {
+            "name": "body",
+            "type": "body",
+            "style": {"direction": "column"},
+            "when": [{"if": ["!expanded"], "style": {"display": "none"}}],
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "file-picker": {
+      "source": "files",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"what": "The files and folders of the person who runs the app"},
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "width": 866,
+          "height": 505
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Open File"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "find",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "height": 34,
+                      "paddingX": 0,
+                      "gap": 6,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                            }
+                          }
+                        ]
+                      },
+                      "color": "$text",
+                      "boxShadow": "0px 1px 2px 0px #00000012",
+                      "width": 36
+                    },
+                    "parts": [{"name": "search", "style": {"square": 16}, "glyph": "search"}]
+                  },
+                  {
+                    "name": "open",
+                    "use": {
+                      "kind": "button",
+                      "texts": {"label": "Open"},
+                      "variant": "suggested",
+                      "state": ["disabled"]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "style": {"grow": 1},
+            "parts": [
+              {
+                "name": "places",
+                "type": "body",
+                "style": {
+                  "direction": "column",
+                  "width": 226,
+                  "paddingTop": 4,
+                  "background": "$sidebar",
+                  "color": "$viewText",
+                  "borderRightWidth": 1,
+                  "borderRightStyle": "solid",
+                  "borderRightColor": "$border"
+                },
+                "parts": [
+                  {
+                    "name": "place",
+                    "style": {
+                      "alignItems": "center",
+                      "height": 36,
+                      "paddingStart": 38,
+                      "background": "#8d8d8d",
+                      "color": "#ffffff"
+                    },
+                    "text": "Recent"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Home"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Documents"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Downloads"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Music"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Pictures"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Videos"
+                  },
+                  {
+                    "name": "place",
+                    "style": {"alignItems": "center", "height": 38, "paddingStart": 38},
+                    "text": "Trash"
+                  }
+                ]
+              },
+              {
+                "name": "files",
+                "style": {"direction": "column", "grow": 1, "background": "$view", "color": "$viewText"},
+                "parts": [
+                  {
+                    "name": "heads",
+                    "style": {"height": 25, "borderBottom": 1, "borderBottomColor": "$tableLine"},
+                    "parts": [
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 1,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine",
+                          "width": 260
+                        },
+                        "text": "Name"
+                      },
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 1,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine",
+                          "grow": 1
+                        },
+                        "text": "Location"
+                      },
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 1,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine",
+                          "width": 57
+                        },
+                        "text": "Type"
+                      },
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 0,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine",
+                          "width": 83
+                        },
+                        "text": "Accessed"
+                      }
+                    ]
+                  },
+                  {"name": "content", "style": {"direction": "column"}, "slot": "content"}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "font-button": {
+      "source": "font",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 9,
+          "gap": 10,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          }
+        ],
+        "parts": [
+          {"name": "label", "slot": "label", "text": "None"},
+          {"name": "size", "style": {"fontWeight": 700}, "slot": "size", "text": "10"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "font-picker": {
+      "source": "fonts",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"what": "The fonts that are installed"},
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "width": 249,
+          "height": 300
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Pick a Font"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "select",
+                    "use": {"kind": "button", "texts": {"label": "Select"}, "variant": "suggested"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "style": {"direction": "column", "padding": 5, "gap": 6, "grow": 1},
+            "parts": [
+              {
+                "name": "search",
+                "type": "body",
+                "style": {"width": "fill"},
+                "parts": [
+                  {
+                    "name": "field",
+                    "style": {
+                      "alignItems": "center",
+                      "minHeight": 34,
+                      "width": "fit",
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$view",
+                      "color": "$viewText",
+                      "grow": 1,
+                      "paddingX": 8,
+                      "gap": 6,
+                      "borderTopRightRadius": 0,
+                      "borderBottomRightRadius": 0
+                    },
+                    "parts": [
+                      {"name": "icon", "style": {"square": 16, "color": "$text"}, "glyph": "search"},
+                      {
+                        "name": "hint",
+                        "style": {"color": "$dim", "grow": 1},
+                        "text": "Search font name"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "filter",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 36,
+                      "height": 34,
+                      "border": 1,
+                      "borderLeftWidth": 0,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "borderTopRightRadius": 5,
+                      "borderBottomRightRadius": 5
+                    },
+                    "parts": [{"name": "arrow", "style": {"square": 16}, "glyph": "down"}]
+                  }
+                ]
+              },
+              {
+                "name": "fonts",
+                "style": {
+                  "direction": "column",
+                  "height": 117,
+                  "border": 1,
+                  "borderColor": "$border",
+                  "background": "$view",
+                  "overflow": "hidden"
+                },
+                "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
+              },
+              {
+                "name": "preview",
+                "type": "body",
+                "style": {
+                  "alignItems": "center",
+                  "minHeight": 34,
+                  "width": "fill",
+                  "borderRadius": 5,
+                  "border": 1,
+                  "borderColor": "$border",
+                  "background": "$view",
+                  "color": "$viewText",
+                  "paddingX": 8,
+                  "overflow": "hidden"
+                },
+                "parts": [
+                  {
+                    "name": "sample",
+                    "style": {"whiteSpace": "nowrap"},
+                    "slot": "text",
+                    "text": "The quick brown fox jumps over the lazy dog."
+                  }
+                ]
+              },
+              {
+                "name": "size",
+                "type": "body",
+                "style": {"alignItems": "center", "gap": 12},
+                "parts": [
+                  {"name": "label", "text": "Size"},
+                  {
+                    "name": "slider",
+                    "style": {"grow": 1},
+                    "use": {"kind": "slider", "numbers": {"value": 0}}
+                  },
+                  {"name": "number", "use": {"kind": "number-field", "texts": {"text": "10"}}}
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "gauge": {
+      "source": "level",
+      "open": [
+        {"if": ["!has:value"], "what": "The level is not known"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "style": {"direction": "column", "width": "fill", "minWidth": 150, "gap": 4},
+        "parts": [
+          {"name": "text", "type": "body", "style": {"justifyContent": "center"}, "slot": "text"},
+          {
+            "name": "track",
+            "style": {"height": 11, "borderRadius": 4, "background": "$level", "overflow": "hidden"},
+            "parts": [
+              {
+                "name": "fill",
+                "only": ["has:value", "!indeterminate"],
+                "style": {
+                  "height": 11,
+                  "width": {"times": "value", "percent": 100},
+                  "background": "$accent",
+                  "borderTopLeftRadius": 4,
+                  "borderBottomLeftRadius": 4
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "grid-cell": {
+      "source": "cell",
+      "root": {
+        "name": "cell",
+        "type": "body",
+        "style": {"alignItems": "center", "padding": 3, "gap": 4, "color": "$text"},
+        "when": [
+          {"if": ["selected"], "style": {"background": "$accent", "color": "$onAccent"}},
+          {"if": ["disabled"], "style": {"opacity": 0.5}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 48}, "slot": "icon"},
+          {"name": "title", "slot": "title"},
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "grid-list": {
+      "source": "grid",
+      "root": {
+        "name": "list",
+        "style": {
+          "width": "fill",
+          "wrap": "wrap",
+          "alignItems": "start",
+          "background": "$view",
+          "color": "$viewText"
+        },
+        "parts": [{"name": "items", "style": {"wrap": "wrap"}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "group-box": {
+      "source": "frame",
+      "root": {
+        "name": "box",
+        "style": {"direction": "column", "gap": 4, "color": "$text"},
+        "parts": [
+          {"name": "label", "type": "body", "style": {"paddingX": 4}, "slot": "label"},
+          {
+            "name": "frame",
+            "style": {
+              "direction": "column",
+              "border": 1,
+              "borderColor": "$border",
+              "borderRadius": 8,
+              "minHeight": 20
+            },
+            "parts": [
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column"},
+                "slot": "content"
+              }
+            ]
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "icon": {
+      "source": "image",
+      "root": {
+        "name": "icon",
+        "style": {"square": 16, "color": "$text"},
+        "parts": [{"name": "content", "style": {"square": 16}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "icon-button": {
+      "source": "button",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 16,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          },
+          {
+            "if": ["variant:suggested", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "color": "$onAccent",
+              "borderColor": "$accentBorder"
+            }
+          },
+          {
+            "if": ["variant:destructive", "!disabled"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#e01b24",
+              "color": "#ffffff",
+              "borderColor": "#b2161d"
+            }
+          },
+          {
+            "if": ["variant:flat"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#00000000",
+              "borderColor": "#00000000",
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {"if": ["slot:icon", "!slot:label|content"], "style": {"paddingX": 0, "width": 34}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "keyboard-shortcut-label": {
+      "source": "shortcut",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {"alignItems": "center", "gap": 6, "color": "$text"},
+        "parts": [
+          {
+            "name": "key",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "minHeight": 24,
+              "paddingX": 8,
+              "borderRadius": 5,
+              "border": 1,
+              "borderColor": "$border",
+              "background": "$view",
+              "boxShadow": "inset 0px -2px 0px 0px #0000001a"
+            },
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "keyboard-shortcuts-group": {
+      "source": "shortcuts",
+      "root": {
+        "name": "group",
+        "style": {"direction": "column", "gap": 12, "color": "$text"},
+        "parts": [
+          {"name": "title", "type": "bold", "slot": "title"},
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"direction": "column", "gap": 12},
+            "slot": "content"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "keyboard-shortcuts-row": {
+      "source": "shortcuts",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {"alignItems": "center", "minHeight": 30, "color": "$text"},
+        "parts": [
+          {
+            "name": "keys",
+            "style": {"alignItems": "center", "gap": 8, "minWidth": 117},
+            "parts": [
+              {
+                "name": "pair",
+                "style": {"alignItems": "center", "gap": 8},
+                "repeat": "slot:keys",
+                "parts": [
+                  {"name": "plus", "only": ["!first"], "style": {"color": "$dim"}, "text": "+"},
+                  {
+                    "name": "key",
+                    "type": "key",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "height": 30,
+                      "minWidth": 34,
+                      "paddingX": 10,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$view",
+                      "color": "$viewText",
+                      "boxShadow": "inset 0px -3px 0px 0px $keyEdge"
+                    },
+                    "slot": "item"
+                  }
+                ]
+              }
+            ]
+          },
+          {"name": "title", "slot": "title"},
+          {"name": "subtitle", "style": {"opacity": 0.55, "paddingStart": 6}, "slot": "subtitle"},
+          {"name": "content", "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "keyboard-shortcuts-section": {
+      "source": "shortcuts",
+      "root": {
+        "name": "section",
+        "style": {"gap": 36, "wrap": "wrap"},
+        "parts": [
+          {
+            "name": "content",
+            "style": {"gap": 36, "wrap": "wrap", "alignItems": "start"},
+            "slot": "content"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "keyboard-shortcuts-window": {
+      "source": "shortcuts",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "minWidth": 702
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [
+                  {
+                    "name": "find",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "height": 34,
+                      "paddingX": 0,
+                      "gap": 6,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                            }
+                          }
+                        ]
+                      },
+                      "color": "$text",
+                      "boxShadow": "0px 1px 2px 0px #00000012",
+                      "width": 36
+                    },
+                    "parts": [{"name": "search", "style": {"square": 16}, "glyph": "search"}]
+                  }
+                ]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Shortcuts"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "close",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                      "width": 40,
+                      "height": 34,
+                      "color": "$text"
+                    },
+                    "parts": [{"name": "i", "style": {"square": 16}, "glyph": "close"}]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "type": "body",
+            "style": {"padding": 20, "gap": 36, "wrap": "wrap"},
+            "parts": [{"name": "content", "style": {"gap": 36, "wrap": "wrap"}, "slot": "content"}]
+          }
+        ]
+      }
+    },
+    "link": {
+      "source": "link",
+      "root": {
+        "name": "link",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "minHeight": 34,
+          "paddingX": 16,
+          "color": "$link"
+        },
+        "parts": [
+          {
+            "name": "label",
+            "style": {"whiteSpace": "nowrap", "textDecorationLine": "underline"},
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {"whiteSpace": "nowrap", "textDecorationLine": "underline"},
+            "slot": "content"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "list": {
+      "source": "listBox",
+      "root": {
+        "name": "list",
+        "style": {"direction": "column", "width": "fill", "background": "$view", "color": "$viewText"},
+        "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "list-row": {
+      "source": "listBox",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {"alignItems": "center", "width": "fill", "padding": 2, "gap": 6, "color": "$viewText"},
+        "when": [
+          {"if": ["selected"], "style": {"background": "$accent", "color": "$onAccent"}},
+          {"if": ["disabled"], "style": {"opacity": 0.5}}
+        ],
+        "parts": [
+          {"name": "leading", "slot": "leading"},
+          {
+            "name": "texts",
+            "style": {"direction": "column", "grow": 1, "shrink": 1},
+            "parts": [
+              {"name": "title", "slot": "title"},
+              {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+              {"name": "supporting-text", "style": {"opacity": 0.55}, "slot": "supporting-text"}
+            ]
+          },
+          {"name": "trailing", "slot": "trailing"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "media-controls": {
+      "source": "media",
+      "defaults": {"value": 0},
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {"alignItems": "center", "gap": 8, "color": "$text"},
+        "parts": [
+          {
+            "name": "play",
+            "style": {"alignItems": "center", "justifyContent": "center", "square": 34},
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "play"}]
+          },
+          {"name": "elapsed", "slot": "elapsed", "text": "0:00"},
+          {
+            "name": "bar",
+            "style": {"grow": 1, "minWidth": 40, "height": 4, "borderRadius": 2, "background": "$trough"},
+            "parts": [
+              {
+                "name": "fill",
+                "style": {
+                  "height": 4,
+                  "borderRadius": 2,
+                  "width": {"times": "value", "percent": 100},
+                  "background": "$accent"
+                }
+              }
+            ]
+          },
+          {
+            "name": "volume",
+            "style": {"alignItems": "center", "justifyContent": "center", "square": 34, "opacity": 0.5},
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "volume"}]
+          }
+        ]
+      }
+    },
+    "menu": {
+      "source": "popoverMenu",
+      "open": [
+        {"what": "The exact shadow of a popover"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "menu",
+        "style": {
+          "direction": "column",
+          "borderRadius": 9,
+          "border": 1,
+          "borderColor": "#00000024",
+          "background": "$popover",
+          "color": "$text",
+          "boxShadow": "0px 1px 5px 1px #00000017, 0px 2px 14px 3px #0000000d",
+          "padding": 7,
+          "minWidth": 140
+        },
+        "parts": [{"name": "items", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "menu-bar": {
+      "source": "menuBar",
+      "root": {
+        "name": "bar",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 26,
+          "borderBottom": 1,
+          "borderBottomColor": "$separator",
+          "color": "$text"
+        },
+        "parts": [{"name": "item", "style": {"paddingX": 0}, "repeat": "slot:content", "slot": "item"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "menu-bar-item": {
+      "source": "menuBar",
+      "root": {
+        "name": "item",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 25,
+          "paddingX": 8,
+          "color": "$text"
+        },
+        "when": [{"if": ["expanded"], "style": {"boxShadow": "inset 0px -3px 0px 0px $accent"}}],
+        "parts": [
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "menu-button": {
+      "source": "menuButton",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 16,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          },
+          {
+            "if": ["variant:suggested", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "color": "$onAccent",
+              "borderColor": "$accentBorder"
+            }
+          },
+          {
+            "if": ["variant:destructive", "!disabled"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#e01b24",
+              "color": "#ffffff",
+              "borderColor": "#b2161d"
+            }
+          },
+          {
+            "if": ["variant:flat"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#00000000",
+              "borderColor": "#00000000",
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {"if": ["slot:icon", "!slot:label|content"], "style": {"paddingX": 0, "width": 34}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {"name": "arrow", "only": ["!slot:icon"], "style": {"square": 16}, "glyph": "downSmall"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "menu-item": {
+      "source": "popoverMenu",
+      "open": [
+        {
+          "if": ["checked"],
+          "what": "The outline of the symbolic icon; an equivalent simple shape is drawn"
+        },
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 32,
+          "width": "fill",
+          "paddingX": 12,
+          "gap": 8,
+          "borderRadius": 5
+        },
+        "when": [
+          {"if": ["hovered"], "style": {"background": "$sidebarSelected"}},
+          {"if": ["disabled"], "style": {"color": "$dim"}}
+        ],
+        "parts": [
+          {"name": "mark", "only": ["checked"], "style": {"square": 16}, "glyph": "check"},
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap", "grow": 1}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap", "grow": 1}, "slot": "content"},
+          {"name": "shortcut", "style": {"opacity": 0.55, "paddingStart": 8}, "slot": "shortcut"}
+        ]
+      }
+    },
+    "menu-separator": {
+      "source": "separator",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "marginY": 6, "background": "$separator"}
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "message-bar": {
+      "source": "info",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["variant:success|error|warning"],
+          "what": "The colors of a message bar that is not a plain note"
+        },
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 43,
+          "width": "fill",
+          "paddingStart": 8,
+          "background": "$info",
+          "borderBottom": 1,
+          "borderBottomColor": "$separator",
+          "color": "$text"
+        },
+        "parts": [
+          {"name": "icon", "style": {"square": 16, "marginEnd": 6}, "slot": "icon"},
+          {
+            "name": "texts",
+            "style": {"alignItems": "center", "grow": 1, "shrink": 1, "gap": 6},
+            "parts": [
+              {"name": "title", "type": "bold", "slot": "title"},
+              {"name": "text", "slot": "text"},
+              {"name": "content", "slot": "content"}
+            ]
+          },
+          {"name": "actions", "style": {"alignItems": "center", "gap": 6}, "slot": "actions"},
+          {
+            "name": "close",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 40,
+              "height": 34,
+              "color": "$text"
+            },
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "close"}]
+          }
+        ]
+      }
+    },
+    "navigation-sidebar": {
+      "source": "sidebar",
+      "root": {
+        "name": "pane",
+        "style": {
+          "direction": "column",
+          "padding": 5,
+          "gap": 2,
+          "height": "fill",
+          "background": "$sidebar",
+          "borderRightWidth": 1,
+          "borderRightStyle": "solid",
+          "borderRightColor": "$border",
+          "color": "$viewText"
+        },
+        "parts": [{"name": "items", "style": {"direction": "column", "gap": 2}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "navigation-sidebar-item": {
+      "source": "sidebar",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "height": 36,
+          "width": "fill",
+          "paddingX": 14,
+          "gap": 8,
+          "borderRadius": 5
+        },
+        "when": [{"if": ["selected"], "style": {"background": "$sidebarSelected"}}],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "number-field": {
+      "source": "spin",
+      "root": {
+        "name": "box",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 34,
+          "width": "fit",
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$view",
+          "color": "$viewText",
+          "paddingStart": 6,
+          "gap": 6
+        },
+        "when": [
+          {
+            "if": ["focused"],
+            "style": {"borderColor": "$accent", "boxShadow": "0px 0px 0px 2px #3584e480"}
+          },
+          {"if": ["disabled"], "style": {"color": "$dim", "background": "$window"}},
+          {"if": ["error"], "style": {"borderColor": "#e01b24"}}
+        ],
+        "parts": [
+          {"name": "text", "style": {"grow": 1, "minWidth": 34}, "slot": "text"},
+          {"name": "content", "style": {"grow": 1, "minWidth": 34}, "slot": "content"},
+          {
+            "name": "zero",
+            "only": ["!slot:text|content"],
+            "style": {"grow": 1, "minWidth": 34},
+            "text": "0"
+          },
+          {
+            "name": "buttons",
+            "parts": [
+              {
+                "name": "less",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 34,
+                  "height": 32,
+                  "borderLeftWidth": 1,
+                  "borderLeftStyle": "solid",
+                  "borderLeftColor": "$spinLine",
+                  "color": "$text"
+                },
+                "parts": [{"name": "i", "style": {"square": 16}, "glyph": "minus"}]
+              },
+              {
+                "name": "more",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 34,
+                  "height": 32,
+                  "borderLeftWidth": 1,
+                  "borderLeftStyle": "solid",
+                  "borderLeftColor": "$spinLine",
+                  "color": "$text"
+                },
+                "parts": [{"name": "i", "style": {"square": 16}, "glyph": "plus"}]
+              }
+            ]
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "page-setup-dialog": {
+      "source": "page",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "width": 381,
+          "height": 246
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Page Setup"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "apply",
+                    "use": {"kind": "button", "texts": {"label": "Apply"}, "variant": "suggested"}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "type": "body",
+            "style": {"direction": "column", "padding": 10, "gap": 6},
+            "parts": [
+              {
+                "name": "row",
+                "style": {"alignItems": "center"},
+                "parts": [
+                  {"name": "label", "style": {"width": 91}, "text": "Format for:"},
+                  {
+                    "name": "printer",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "spaceBetween",
+                      "height": 48,
+                      "paddingX": 9,
+                      "gap": 6,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                            }
+                          }
+                        ]
+                      },
+                      "color": "$text",
+                      "boxShadow": "0px 1px 2px 0px #00000012",
+                      "grow": 1
+                    },
+                    "parts": [
+                      {
+                        "name": "texts",
+                        "style": {"direction": "column"},
+                        "parts": [
+                          {"name": "name", "type": "bold", "text": "Any Printer"},
+                          {"name": "text", "text": "For portable documents"}
+                        ]
+                      },
+                      {"name": "arrow", "style": {"square": 16}, "glyph": "down"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "row",
+                "style": {"alignItems": "center"},
+                "parts": [
+                  {"name": "label", "style": {"width": 91}, "text": "Paper size:"},
+                  {
+                    "name": "size",
+                    "style": {
+                      "alignItems": "center",
+                      "justifyContent": "spaceBetween",
+                      "height": 34,
+                      "paddingX": 9,
+                      "gap": 6,
+                      "borderRadius": 5,
+                      "border": 1,
+                      "borderColor": "$border",
+                      "background": "$button",
+                      "fillLayers": {
+                        "kind": "fillLayers",
+                        "layers": [
+                          {
+                            "paint": {
+                              "kind": "linearGradient",
+                              "angle": 180,
+                              "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                            }
+                          }
+                        ]
+                      },
+                      "color": "$text",
+                      "boxShadow": "0px 1px 2px 0px #00000012",
+                      "grow": 1
+                    },
+                    "parts": [
+                      {"name": "name", "slot": "text", "text": "US Letter"},
+                      {"name": "arrow", "style": {"square": 16}, "glyph": "down"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "orientation",
+                "style": {"marginTop": 22},
+                "parts": [
+                  {"name": "label", "style": {"width": 95, "paddingTop": 3}, "text": "Orientation:"},
+                  {
+                    "name": "first",
+                    "style": {"direction": "column", "width": 109, "gap": 7},
+                    "parts": [
+                      {
+                        "name": "choice",
+                        "use": {
+                          "kind": "radio-button",
+                          "texts": {"label": "Portrait"},
+                          "state": ["checked"]
+                        }
+                      },
+                      {
+                        "name": "choice",
+                        "use": {"kind": "radio-button", "texts": {"label": "Landscape"}, "state": []}
+                      }
+                    ]
+                  },
+                  {
+                    "name": "second",
+                    "style": {"direction": "column", "gap": 7},
+                    "parts": [
+                      {
+                        "name": "choice",
+                        "use": {
+                          "kind": "radio-button",
+                          "texts": {"label": "Reverse portrait"},
+                          "state": []
+                        }
+                      },
+                      {
+                        "name": "choice",
+                        "use": {
+                          "kind": "radio-button",
+                          "texts": {"label": "Reverse landscape"},
+                          "state": []
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {"name": "content", "slot": "content"}
+            ]
+          }
+        ]
+      }
+    },
+    "pane-divider": {
+      "source": "separator",
+      "root": {
+        "name": "line",
+        "style": {"height": 1, "width": "fill", "background": "$separator"},
+        "when": [{"if": ["variant:vertical"], "style": {"width": 1, "height": "fill"}}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "password-field": {
+      "source": "password",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 34,
+          "width": "fit",
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$view",
+          "color": "$viewText",
+          "paddingX": 8,
+          "gap": 6
+        },
+        "when": [
+          {
+            "if": ["focused"],
+            "style": {"borderColor": "$accent", "boxShadow": "0px 0px 0px 2px #3584e480"}
+          },
+          {"if": ["disabled"], "style": {"color": "$dim", "background": "$window"}},
+          {"if": ["error"], "style": {"borderColor": "#e01b24"}}
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
+            "slot": "content"
+          },
+          {
+            "name": "placeholder",
+            "only": ["!slot:text|content"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap", "color": "$dim"},
+            "slot": "placeholder"
+          },
+          {
+            "name": "space",
+            "only": ["!slot:text|content|placeholder"],
+            "style": {"grow": 1, "minHeight": 20}
+          },
+          {
+            "name": "peek",
+            "only": ["!has:plain"],
+            "style": {"square": 16, "color": "$text"},
+            "glyph": "eye"
+          }
+        ]
+      }
+    },
+    "popover": {
+      "source": "popover",
+      "open": [
+        {"what": "The arrow that points at the widget"},
+        {"what": "The exact shadow of a popover"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "popover",
+        "style": {
+          "direction": "column",
+          "borderRadius": 9,
+          "border": 1,
+          "borderColor": "#00000024",
+          "background": "$popover",
+          "color": "$text",
+          "boxShadow": "0px 1px 5px 1px #00000017, 0px 2px 14px 3px #0000000d",
+          "padding": 8
+        },
+        "parts": [{"name": "content", "type": "body", "style": {"direction": "column"}, "slot": "content"}]
+      }
+    },
+    "print-dialog": {
+      "source": "print",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {"what": "The printers of the person who runs the app and the pages they add"},
+        {"what": "The picture of the collated sheets"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "width": 639,
+          "height": 505
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {
+                "name": "title",
+                "type": "bold",
+                "style": {"whiteSpace": "nowrap"},
+                "slot": "title",
+                "text": "Print"
+              },
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [
+                  {
+                    "name": "print",
+                    "use": {
+                      "kind": "button",
+                      "texts": {"label": "Print"},
+                      "variant": "suggested",
+                      "state": ["disabled"]
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "tabs",
+            "style": {
+              "height": 37,
+              "paddingX": 8,
+              "gap": 8,
+              "background": "$trough",
+              "borderBottom": 1,
+              "borderBottomColor": "$border"
+            },
+            "parts": [
+              {
+                "name": "tab",
+                "use": {"kind": "tab", "texts": {"label": "General"}, "state": ["selected"]}
+              },
+              {"name": "tab", "use": {"kind": "tab", "texts": {"label": "Page Setup"}, "state": []}}
+            ]
+          },
+          {
+            "name": "page",
+            "type": "body",
+            "style": {
+              "direction": "column",
+              "grow": 1,
+              "padding": 12,
+              "background": "$view",
+              "color": "$viewText"
+            },
+            "parts": [
+              {
+                "name": "printers",
+                "style": {"direction": "column", "height": 248, "border": 1, "borderColor": "$border"},
+                "parts": [
+                  {
+                    "name": "heads",
+                    "style": {"height": 25, "borderBottom": 1, "borderBottomColor": "$tableLine"},
+                    "parts": [
+                      {
+                        "name": "head",
+                        "style": {
+                          "width": 29,
+                          "borderRightWidth": 1,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine"
+                        }
+                      },
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 1,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine"
+                        },
+                        "text": "Name"
+                      },
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 1,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine"
+                        },
+                        "text": "Location"
+                      },
+                      {
+                        "name": "head",
+                        "type": "bold",
+                        "style": {
+                          "alignItems": "center",
+                          "paddingX": 6,
+                          "color": "$tableHead",
+                          "borderRightWidth": 0,
+                          "borderRightStyle": "solid",
+                          "borderRightColor": "$tableLine"
+                        },
+                        "text": "Status"
+                      }
+                    ]
+                  },
+                  {"name": "content", "style": {"direction": "column"}, "slot": "content"}
+                ]
+              },
+              {
+                "name": "options",
+                "style": {"marginTop": 23},
+                "parts": [
+                  {
+                    "name": "range",
+                    "style": {"direction": "column", "width": 336},
+                    "parts": [
+                      {"name": "title", "type": "bold", "text": "Range"},
+                      {
+                        "name": "choices",
+                        "style": {"direction": "column", "paddingStart": 16, "gap": 7, "paddingTop": 4},
+                        "parts": [
+                          {
+                            "name": "choice",
+                            "use": {
+                              "kind": "radio-button",
+                              "texts": {"label": "All Pages"},
+                              "state": ["checked"]
+                            }
+                          },
+                          {
+                            "name": "choice",
+                            "use": {
+                              "kind": "radio-button",
+                              "texts": {"label": "Current Page"},
+                              "state": ["disabled"]
+                            }
+                          },
+                          {
+                            "name": "pages",
+                            "style": {"alignItems": "center", "gap": 10},
+                            "parts": [
+                              {
+                                "name": "choice",
+                                "use": {"kind": "radio-button", "texts": {"label": "Pages:"}, "state": []}
+                              },
+                              {
+                                "name": "field",
+                                "style": {
+                                  "alignItems": "center",
+                                  "minHeight": 34,
+                                  "width": 168,
+                                  "borderRadius": 5,
+                                  "border": 1,
+                                  "borderColor": "$border",
+                                  "background": "$view",
+                                  "color": "$viewText"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "name": "copies",
+                    "style": {"direction": "column", "grow": 1},
+                    "parts": [
+                      {"name": "title", "type": "bold", "text": "Copies"},
+                      {
+                        "name": "choices",
+                        "style": {"direction": "column", "paddingStart": 12, "gap": 7, "paddingTop": 4},
+                        "parts": [
+                          {
+                            "name": "number",
+                            "style": {"alignItems": "center", "gap": 44},
+                            "parts": [
+                              {"name": "label", "text": "Copies:"},
+                              {
+                                "name": "field",
+                                "use": {
+                                  "kind": "number-field",
+                                  "texts": {"text": "1"},
+                                  "state": ["disabled"]
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "name": "choice",
+                            "use": {
+                              "kind": "checkbox",
+                              "texts": {"label": "Collate"},
+                              "state": ["disabled"]
+                            }
+                          },
+                          {
+                            "name": "choice",
+                            "use": {
+                              "kind": "checkbox",
+                              "texts": {"label": "Reverse"},
+                              "state": ["disabled"]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "progress-bar": {
+      "source": "progress",
+      "defaults": {"maximum": 1},
+      "open": [
+        {"if": ["indeterminate"], "what": "The moving block of an unknown progress is motion"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "style": {"direction": "column", "width": "fill", "minWidth": 150, "gap": 4},
+        "parts": [
+          {"name": "text", "type": "body", "style": {"justifyContent": "center"}, "slot": "text"},
+          {
+            "name": "track",
+            "style": {"height": 4, "borderRadius": 2, "background": "$trough", "overflow": "hidden"},
+            "parts": [
+              {
+                "name": "fill",
+                "only": ["has:value", "!indeterminate"],
+                "style": {
+                  "height": 4,
+                  "width": {"times": "value", "percent": 100},
+                  "background": "$accent",
+                  "borderTopLeftRadius": 2,
+                  "borderBottomLeftRadius": 2
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "progress-ring": {
+      "source": "spinner",
+      "open": [
+        {
+          "what": "The turning of the spinner is motion; its tail that fades away is drawn as an even arc"
+        },
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "ring",
+        "style": {"square": 16, "color": "$text"},
+        "parts": [
+          {
+            "name": "arc",
+            "style": {"inset": 1},
+            "arc": {"size": 14, "stroke": 2.4, "from": 0.45, "to": 1.0}
+          }
+        ]
+      }
+    },
+    "radio-button": {
+      "source": "check",
+      "root": {
+        "name": "root",
+        "type": "body",
+        "style": {"alignItems": "center", "minHeight": 26, "gap": 4, "color": "$text"},
+        "when": [{"if": ["disabled"], "style": {"opacity": 0.5}}],
+        "parts": [
+          {
+            "name": "box",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 16,
+              "borderRadius": 8,
+              "border": 1,
+              "borderColor": "$checkBorder",
+              "background": "$view",
+              "color": "$onAccent"
+            },
+            "when": [
+              {
+                "if": ["checked"],
+                "style": {"background": "$accent", "borderColor": "$accentBorder"}
+              },
+              {"if": ["mixed"], "style": {"background": "$accent", "borderColor": "$accentBorder"}}
+            ],
+            "parts": [
+              {
+                "name": "dot",
+                "only": ["checked"],
+                "style": {"square": 6, "borderRadius": 3, "background": "$onAccent"}
+              }
+            ]
+          },
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "scrollbar": {
+      "source": "scrollbar",
+      "open": [
+        {
+          "what": "Where the thumb stands follows the scroll position; the thumb fades away when nothing scrolls"
+        },
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "style": {"width": "fill", "direction": "column"},
+        "parts": [
+          {"name": "content", "style": {"direction": "column"}, "slot": "content"},
+          {
+            "name": "thumb",
+            "only": ["has:extent"],
+            "style": {
+              "position": "absolute",
+              "right": 3,
+              "top": 3,
+              "width": 8,
+              "minHeight": 40,
+              "borderRadius": 4,
+              "height": {"times": "extent", "percent": 100, "dp": 0, "plus": -6},
+              "background": "$scrollThumb"
+            }
+          }
+        ]
+      }
+    },
+    "search-field": {
+      "source": "search",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "box",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 34,
+          "width": "fit",
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$view",
+          "color": "$viewText",
+          "paddingX": 8,
+          "gap": 6
+        },
+        "when": [
+          {
+            "if": ["focused"],
+            "style": {"borderColor": "$accent", "boxShadow": "0px 0px 0px 2px #3584e480"}
+          },
+          {"if": ["disabled"], "style": {"color": "$dim", "background": "$window"}},
+          {"if": ["error"], "style": {"borderColor": "#e01b24"}}
+        ],
+        "parts": [
+          {"name": "search", "style": {"square": 16, "color": "$text"}, "glyph": "search"},
+          {
+            "name": "text",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
+            "slot": "content"
+          },
+          {
+            "name": "placeholder",
+            "only": ["!slot:text|content"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap", "color": "$dim"},
+            "slot": "placeholder"
+          },
+          {
+            "name": "space",
+            "only": ["!slot:text|content|placeholder"],
+            "style": {"grow": 1, "minHeight": 20}
+          },
+          {
+            "name": "clear",
+            "only": ["slot:text|content"],
+            "style": {"square": 16, "color": "$text"},
+            "glyph": "clear"
+          }
+        ]
+      }
+    },
+    "segment": {
+      "source": "switcher",
+      "root": {
+        "name": "segment",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 32,
+          "paddingX": 16,
+          "gap": 6,
+          "background": "$button",
+          "color": "$text"
+        },
+        "when": [
+          {"if": ["selected"], "style": {"background": "$pressed"}},
+          {"if": ["disabled"], "style": {"color": "$dim"}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "segmented-control": {
+      "source": "switcher",
+      "root": {
+        "name": "group",
+        "type": "body",
+        "style": {
+          "height": 34,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "overflow": "hidden",
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "parts": [
+          {
+            "name": "item",
+            "style": {"grow": 1, "shrink": 1, "direction": "column"},
+            "when": [
+              {
+                "if": ["!first"],
+                "style": {"borderLeftWidth": 1, "borderLeftStyle": "solid", "borderLeftColor": "$border"}
+              }
+            ],
+            "repeat": "slot:content",
+            "slot": "item",
+            "stretch": true
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "slider": {
+      "source": "scale",
+      "defaults": {"value": 0},
+      "root": {
+        "name": "root",
+        "style": {"height": 34, "width": "fill", "minWidth": 100, "paddingX": 12},
+        "when": [{"if": ["disabled"], "style": {"opacity": 0.5}}],
+        "parts": [
+          {
+            "name": "area",
+            "style": {"grow": 1},
+            "parts": [
+              {
+                "name": "track",
+                "style": {
+                  "position": "absolute",
+                  "left": -10,
+                  "right": -10,
+                  "top": 14,
+                  "height": 4,
+                  "borderRadius": 2,
+                  "background": "$trough"
+                }
+              },
+              {
+                "name": "fill",
+                "style": {
+                  "position": "absolute",
+                  "left": -10,
+                  "top": 14,
+                  "height": 4,
+                  "borderRadius": 2,
+                  "width": {"times": "value", "percent": 100, "dp": 0, "plus": 10},
+                  "background": "$accent"
+                }
+              },
+              {
+                "name": "knob",
+                "style": {
+                  "position": "absolute",
+                  "top": 6,
+                  "left": {"times": "value", "percent": 100, "plus": -10},
+                  "square": 20,
+                  "borderRadius": 10,
+                  "border": 1,
+                  "borderColor": "$border",
+                  "background": "$button"
+                },
+                "when": [{"if": ["scheme:dark"], "style": {"background": "#d2d2d3"}}]
+              }
+            ]
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "status-bar": {
+      "source": "status",
+      "root": {
+        "name": "bar",
+        "type": "body",
+        "style": {"alignItems": "center", "minHeight": 31, "width": "fill", "paddingX": 10, "color": "$text"},
+        "parts": [{"name": "content", "slot": "content"}, {"name": "text", "slot": "text"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "switch": {
+      "source": "switch",
+      "root": {
+        "name": "track",
+        "style": {
+          "width": 50,
+          "height": 26,
+          "borderRadius": 13,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$trough"
+        },
+        "when": [
+          {"if": ["checked"], "style": {"background": "$accent", "borderColor": "$accentBorder"}},
+          {"if": ["disabled"], "style": {"opacity": 0.5}}
+        ],
+        "parts": [
+          {
+            "name": "knob",
+            "style": {
+              "position": "absolute",
+              "left": -1,
+              "top": -1,
+              "square": 26,
+              "borderRadius": 13,
+              "border": 1,
+              "borderColor": "$border",
+              "background": "$button"
+            },
+            "when": [
+              {"if": ["checked"], "style": {"left": 23, "borderColor": "$accentBorder"}},
+              {"if": ["scheme:dark"], "style": {"background": "#d2d2d3"}}
+            ]
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "tab": {
+      "source": "notebook",
+      "root": {
+        "name": "tab",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 37,
+          "paddingX": 14,
+          "gap": 6,
+          "color": "$dim"
+        },
+        "when": [{"if": ["selected"], "style": {"color": "$text"}}],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
+          {
+            "name": "line",
+            "only": ["selected"],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "right": 0,
+              "bottom": 0,
+              "height": 4,
+              "background": "$accent"
+            }
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "tab-strip": {
+      "source": "notebook",
+      "root": {
+        "name": "strip",
+        "style": {
+          "width": "fill",
+          "height": 38,
+          "paddingX": 8,
+          "gap": 2,
+          "background": "$trough",
+          "borderBottom": 1,
+          "borderBottomColor": "$border"
+        },
+        "parts": [{"name": "items", "style": {"gap": 8}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "table": {
+      "source": "tree",
+      "root": {
+        "name": "table",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "border": 1,
+          "borderColor": "$tableLine",
+          "background": "$view",
+          "color": "$viewText"
+        },
+        "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "table-row": {
+      "source": "tree",
+      "root": {
+        "name": "row",
+        "type": "body",
+        "style": {"width": "fill", "minHeight": 23, "borderBottom": 1, "borderBottomColor": "$tableLine"},
+        "when": [
+          {
+            "if": ["variant:header"],
+            "style": {"minHeight": 25, "color": "$tableHead", "fontWeight": 700}
+          },
+          {"if": ["selected"], "style": {"background": "$accent", "color": "$onAccent"}}
+        ],
+        "parts": [
+          {
+            "name": "cell",
+            "style": {"alignItems": "center", "paddingX": 6, "grow": 1, "flexBasis": 0},
+            "when": [
+              {
+                "if": ["!last"],
+                "style": {
+                  "borderRightWidth": 1,
+                  "borderRightStyle": "solid",
+                  "borderRightColor": "$tableLine"
+                }
+              }
+            ],
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "text-area": {
+      "source": "textView",
+      "root": {
+        "name": "box",
+        "type": "body",
+        "style": {"width": "fill", "background": "$view", "color": "$viewText"},
+        "parts": [
+          {"name": "text", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "text"},
+          {"name": "content", "style": {"grow": 1, "shrink": 1, "minWidth": 0}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "text-field": {
+      "source": "entry",
+      "root": {
+        "name": "box",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 34,
+          "width": "fit",
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$view",
+          "color": "$viewText",
+          "paddingX": 8,
+          "gap": 6
+        },
+        "when": [
+          {
+            "if": ["focused"],
+            "style": {"borderColor": "$accent", "boxShadow": "0px 0px 0px 2px #3584e480"}
+          },
+          {"if": ["disabled"], "style": {"color": "$dim", "background": "$window"}},
+          {"if": ["error"], "style": {"borderColor": "#e01b24"}}
+        ],
+        "parts": [
+          {
+            "name": "text",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
+            "slot": "text"
+          },
+          {
+            "name": "content",
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap"},
+            "slot": "content"
+          },
+          {
+            "name": "placeholder",
+            "only": ["!slot:text|content"],
+            "style": {"grow": 1, "shrink": 1, "minWidth": 0, "whiteSpace": "nowrap", "color": "$dim"},
+            "slot": "placeholder"
+          },
+          {
+            "name": "space",
+            "only": ["!slot:text|content|placeholder"],
+            "style": {"grow": 1, "minHeight": 20}
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "text-label": {
+      "source": "label",
+      "root": {
+        "name": "text",
+        "type": "body",
+        "style": {"color": "$text"},
+        "when": [{"if": ["disabled"], "style": {"opacity": 0.5}}],
+        "parts": [{"name": "content", "slot": "content"}, {"name": "text", "slot": "text"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "title-bar": {
+      "source": "header",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "height": 47,
+          "width": "fill",
+          "paddingX": 6,
+          "gap": 6,
+          "background": "$header",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                }
+              }
+            ]
+          },
+          "borderBottom": 1,
+          "borderBottomColor": "$headerLine",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "color": "$text"
+        },
+        "parts": [
+          {
+            "name": "start",
+            "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+            "parts": [{"name": "leading", "style": {"alignItems": "center", "gap": 6}, "slot": "leading"}]
+          },
+          {
+            "name": "titles",
+            "style": {"direction": "column", "alignItems": "center"},
+            "parts": [
+              {"name": "title", "type": "bold", "style": {"whiteSpace": "nowrap"}, "slot": "title"},
+              {"name": "subtitle", "type": "body", "style": {"opacity": 0.55}, "slot": "subtitle"},
+              {"name": "content", "slot": "content"}
+            ]
+          },
+          {
+            "name": "end",
+            "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6, "justifyContent": "end"},
+            "parts": [
+              {"name": "trailing", "style": {"alignItems": "center", "gap": 6}, "slot": "trailing"},
+              {"name": "actions", "style": {"alignItems": "center", "gap": 6}, "slot": "actions"},
+              {
+                "name": "close",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "width": 40,
+                  "height": 34,
+                  "color": "$text"
+                },
+                "parts": [{"name": "i", "style": {"square": 16}, "glyph": "close"}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "toggle-button": {
+      "source": "toggle",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 16,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          },
+          {
+            "if": ["variant:suggested", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "color": "$onAccent",
+              "borderColor": "$accentBorder"
+            }
+          },
+          {
+            "if": ["variant:destructive", "!disabled"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#e01b24",
+              "color": "#ffffff",
+              "borderColor": "#b2161d"
+            }
+          },
+          {
+            "if": ["variant:flat"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#00000000",
+              "borderColor": "#00000000",
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {"if": ["slot:icon", "!slot:label|content"], "style": {"paddingX": 0, "width": 34}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "toolbar": {
+      "source": "action",
+      "root": {
+        "name": "bar",
+        "style": {
+          "alignItems": "center",
+          "minHeight": 46,
+          "width": "fill",
+          "paddingX": 6,
+          "gap": 6,
+          "background": "$window",
+          "borderTop": 1,
+          "borderTopColor": "$border",
+          "color": "$text"
+        },
+        "parts": [
+          {
+            "name": "start",
+            "style": {"alignItems": "center", "gap": 6, "grow": 1},
+            "parts": [{"name": "items", "style": {"alignItems": "center", "gap": 6}, "slot": "content"}]
+          },
+          {"name": "trailing", "style": {"alignItems": "center", "gap": 6}, "slot": "trailing"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "tree": {
+      "source": "tree",
+      "root": {
+        "name": "table",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "border": 1,
+          "borderColor": "$tableLine",
+          "background": "$view",
+          "color": "$viewText"
+        },
+        "parts": [{"name": "content", "style": {"direction": "column"}, "slot": "content"}]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "tree-item": {
+      "source": "tree",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "item",
+        "style": {"direction": "column", "width": "fill"},
+        "parts": [
+          {
+            "name": "row",
+            "type": "body",
+            "style": {
+              "alignItems": "center",
+              "minHeight": 23,
+              "paddingX": 4,
+              "gap": 2,
+              "borderBottom": 1,
+              "borderBottomColor": "$tableLine"
+            },
+            "when": [{"if": ["selected"], "style": {"background": "$accent", "color": "$onAccent"}}],
+            "parts": [
+              {"name": "open", "only": ["expanded"], "style": {"square": 16}, "glyph": "down"},
+              {
+                "name": "closed",
+                "only": ["!expanded", "has:children"],
+                "style": {"square": 16},
+                "glyph": "right"
+              },
+              {"name": "leaf", "only": ["!expanded", "!has:children"], "style": {"width": 16}},
+              {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+              {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+              {"name": "title", "style": {"whiteSpace": "nowrap"}, "slot": "title"}
+            ]
+          },
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"direction": "column", "paddingStart": 16},
+            "when": [{"if": ["!expanded"], "style": {"display": "none"}}],
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "video-player": {
+      "source": "video",
+      "open": [
+        {"what": "The frame of the video"},
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "player",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "width": "fill",
+          "height": "fill",
+          "minWidth": 148,
+          "minHeight": 128,
+          "background": "#000000"
+        },
+        "parts": [
+          {
+            "name": "content",
+            "style": {"position": "absolute", "inset": 0, "direction": "column"},
+            "slot": "content"
+          },
+          {
+            "name": "button",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "square": 64,
+              "borderRadius": 32,
+              "background": "#252525",
+              "color": "#000000"
+            },
+            "parts": [
+              {
+                "name": "play",
+                "style": {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "square": 28,
+                  "borderRadius": 14,
+                  "background": "#eeeeec"
+                },
+                "parts": [{"name": "mark", "style": {"square": 16}, "glyph": "play"}]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "volume-button": {
+      "source": "volume",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "button",
+        "style": {"alignItems": "center", "justifyContent": "center", "square": 34, "color": "$text"},
+        "parts": [{"name": "i", "style": {"square": 16}, "glyph": "volume"}]
+      }
+    },
+    "wide-button": {
+      "source": "button",
+      "root": {
+        "name": "button",
+        "type": "body",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "height": 34,
+          "paddingX": 16,
+          "gap": 6,
+          "borderRadius": 5,
+          "border": 1,
+          "borderColor": "$border",
+          "background": "$button",
+          "fillLayers": {
+            "kind": "fillLayers",
+            "layers": [
+              {
+                "paint": {
+                  "kind": "linearGradient",
+                  "angle": 180,
+                  "stops": [{"color": "$buttonTop"}, {"color": "$button"}]
+                }
+              }
+            ]
+          },
+          "color": "$text",
+          "boxShadow": "0px 1px 2px 0px #00000012",
+          "width": "fill"
+        },
+        "when": [
+          {
+            "if": ["pressed"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["checked"],
+            "style": {
+              "background": "$pressed",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {
+            "if": ["disabled"],
+            "style": {"color": "$dim", "boxShadow": {"kind": "keyword", "value": "none"}}
+          },
+          {
+            "if": ["variant:suggested", "!disabled"],
+            "style": {
+              "background": "$accent",
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "color": "$onAccent",
+              "borderColor": "$accentBorder"
+            }
+          },
+          {
+            "if": ["variant:destructive", "!disabled"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#e01b24",
+              "color": "#ffffff",
+              "borderColor": "#b2161d"
+            }
+          },
+          {
+            "if": ["variant:flat"],
+            "style": {
+              "fillLayers": {"kind": "fillLayers", "layers": []},
+              "background": "#00000000",
+              "borderColor": "#00000000",
+              "boxShadow": {"kind": "keyword", "value": "none"}
+            }
+          },
+          {"if": ["slot:icon", "!slot:label|content"], "style": {"paddingX": 0, "width": 34}}
+        ],
+        "parts": [
+          {"name": "icon", "style": {"square": 16}, "slot": "icon"},
+          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
+          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "window": {
+      "source": "window",
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "width": "fill",
+          "height": "fill",
+          "background": "$window",
+          "color": "$text"
+        },
+        "parts": [
+          {"name": "title-bar", "style": {"direction": "column"}, "slot": "title-bar"},
+          {
+            "name": "content",
+            "type": "body",
+            "style": {"direction": "column", "grow": 1},
+            "slot": "content"
+          }
+        ]
+      },
+      "open": [
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ]
+    },
+    "window-controls": {
+      "source": "controls",
+      "open": [
+        {"what": "The outline of the symbolic icon; an equivalent simple shape is drawn"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "row",
+        "style": {"alignItems": "center"},
+        "parts": [
+          {
+            "name": "minimize",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 40,
+              "height": 34,
+              "color": "$text"
+            },
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "minimize"}]
+          },
+          {
+            "name": "maximize",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 40,
+              "height": 34,
+              "color": "$text"
+            },
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "maximize"}]
+          },
+          {
+            "name": "close",
+            "style": {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "width": 40,
+              "height": 34,
+              "color": "$text"
+            },
+            "parts": [{"name": "i", "style": {"square": 16}, "glyph": "close"}]
+          }
+        ]
+      }
+    },
+    "wizard-dialog": {
+      "source": "assistant",
+      "open": [
+        {"what": "The exact shadow of a window"},
+        {
+          "if": ["scheme:dark"],
+          "what": "The dark colors of the GTK default theme are not published; those of the libadwaita documentation are drawn"
+        }
+      ],
+      "root": {
+        "name": "window",
+        "style": {
+          "direction": "column",
+          "borderTopLeftRadius": 8,
+          "borderTopRightRadius": 8,
+          "background": "$window",
+          "color": "$text",
+          "overflow": "hidden",
+          "boxShadow": "0px 3px 9px 1px #00000080",
+          "minWidth": 300,
+          "minHeight": 140
+        },
+        "parts": [
+          {
+            "name": "header",
+            "style": {
+              "alignItems": "center",
+              "height": 47,
+              "width": "fill",
+              "paddingX": 6,
+              "gap": 6,
+              "background": "$header",
+              "fillLayers": {
+                "kind": "fillLayers",
+                "layers": [
+                  {
+                    "paint": {
+                      "kind": "linearGradient",
+                      "angle": 180,
+                      "stops": [{"color": "$headerTop"}, {"color": "$header"}]
+                    }
+                  }
+                ]
+              },
+              "borderBottom": 1,
+              "borderBottomColor": "$headerLine"
+            },
+            "parts": [
+              {
+                "name": "start",
+                "style": {"alignItems": "center", "grow": 1, "flexBasis": 0, "gap": 6},
+                "parts": [{"name": "cancel", "use": {"kind": "button", "texts": {"label": "Cancel"}}}]
+              },
+              {"name": "title", "type": "bold", "style": {"whiteSpace": "nowrap"}, "slot": "title"},
+              {
+                "name": "end",
+                "style": {
+                  "alignItems": "center",
+                  "grow": 1,
+                  "flexBasis": 0,
+                  "gap": 6,
+                  "justifyContent": "end"
+                },
+                "parts": [{"name": "next", "use": {"kind": "button", "texts": {"label": "Next"}}}]
+              }
+            ]
+          },
+          {
+            "name": "body",
+            "style": {"grow": 1},
+            "parts": [
+              {
+                "name": "pages",
+                "only": ["slot:pages"],
+                "style": {
+                  "direction": "column",
+                  "padding": 5,
+                  "gap": 2,
+                  "background": "$sidebar",
+                  "borderRightWidth": 1,
+                  "borderRightStyle": "solid",
+                  "borderRightColor": "$border",
+                  "color": "$viewText"
+                },
+                "parts": [
+                  {
+                    "name": "page",
+                    "type": "body",
+                    "style": {"alignItems": "center", "height": 31, "paddingX": 12, "borderRadius": 5},
+                    "when": [{"if": ["current"], "style": {"background": "$sidebarSelected"}}],
+                    "repeat": "slot:pages",
+                    "slot": "item"
+                  }
+                ]
+              },
+              {
+                "name": "content",
+                "type": "body",
+                "style": {"direction": "column", "grow": 1},
+                "slot": "content"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

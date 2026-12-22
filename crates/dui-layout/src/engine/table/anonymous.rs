@@ -266,7 +266,7 @@ impl Builder<'_> {
             list_marker: None,
             inline_align: None,
             inline_align_last: None,
-            inline_justify: false,
+            inline_justify: Default::default(),
             inline_vertical_align: None,
             inline_no_wrap: false,
             paint_transform: None,
@@ -310,6 +310,7 @@ impl Builder<'_> {
             overrides: StyleOverrideFacts::default(),
             max_lines: None,
             block_ellipsis: false,
+            clamp: Default::default(),
             inline_truncation: false,
             inline_truncation_overflow_x: None,
             inline_truncation_overflow_y: None,
@@ -317,7 +318,6 @@ impl Builder<'_> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
-            longest_line: false,
         });
         node
     }

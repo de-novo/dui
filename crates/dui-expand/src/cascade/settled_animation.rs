@@ -12,10 +12,11 @@ use super::{
     animation_candidate_rule_ids, animation_rule_ranked_values, canonical_animation_property,
     rule_index_by_id, rule_state_uncached, shorthand_or_logical_overlap, sm, substitute_vars,
 };
-use dui_css::animation::{
-    AnimationDirection, AnimationFillMode, AnimationIterationCount, AnimationPlayState,
-    AnimationTimings, SingleAnimationTiming, easing_endpoints,
-};
+use crate::motion::definitions::definition;
+use dui_core::motion::easing::{EasingInput, ease};
+use dui_core::motion::timing::progress;
+use dui_core::source_model::animation::{AnimationComposition, AnimationIterations, Easing};
+use dui_css::animation_list::{Declared, ListedAnimation, ListedTimeline, listed_animations};
 use std::collections::BTreeSet;
 
 /// Properties whose keyframe values replace the underlying value one to one in the model.
@@ -219,122 +220,159 @@ fn final_value(
     {
         return None;
     }
-    let items = element_animations(ctx)?;
     let mut result = Settled::Base;
-    for item in items {
-        let Some(name) = item.name.as_deref() else {
-            continue;
-        };
-        let mut definitions = ctx
-            .table
-            .keyframes
-            .iter()
-            .filter(|keyframes| keyframes.name == name)
-            .collect::<Vec<_>>();
-        // CSS Animations 1 §3: the last rule with the name is used. A browser uses an
-        // `@-webkit-keyframes` rule only when no unprefixed rule has the name.
-        definitions.sort_by_key(|keyframes| (!keyframes.webkit_prefixed, keyframes.source_order));
-        let Some(keyframes) = definitions.last() else {
+    for animation in element_animations(ctx)? {
+        let Some(found) = definition(ctx.table, ctx.viewport, &animation.name) else {
             // No keyframes rule: the animation does not run.
             continue;
         };
-        if keyframes.properties_unknown || definitions.iter().any(|k| k.frames.is_empty()) {
+        if !found.certain {
             return None;
         }
-        // A logical twin, a shorthand or another transform property also changes it.
-        if keyframes
-            .properties
-            .iter()
-            .any(|p| p != css_property && shorthand_or_logical_overlap(p, css_property))
-        {
-            return None;
-        }
-        if !keyframes.properties.iter().any(|p| p == css_property) {
+        if !animates(found.rule, css_property)? {
             continue;
         }
-        let AnimationIterationCount::Finite(count) = item.iteration_count else {
-            return None;
-        };
-        if !item.document_timeline
-            || item.play_state == AnimationPlayState::Paused
-            || item.delay_ms + item.duration_ms * count > quiet_ms + 1e-6
-        {
-            return None;
-        }
-        if matches!(
-            item.fill_mode,
-            AnimationFillMode::None | AnimationFillMode::Backwards
-        ) {
+        let Some(end) = end_of(&animation, quiet_ms)? else {
             // Finished without fill: the animation has no effect.
             continue;
-        }
-        let progress = final_progress(item.direction, count)?;
-        if !item.easing.keeps(progress) {
+        };
+        let Some((value, from)) = value_at_end(found.rule, css_property, &end, base)? else {
+            continue;
+        };
+        if from.text.to_ascii_lowercase().contains("var(") {
             return None;
         }
-        let mut found = None;
-        for frame in &keyframes.frames {
-            for declaration in &frame.declarations {
-                match canonical_animation_property(&declaration.css_property) {
-                    "animation-timing-function" => {
-                        if !easing_endpoints(declaration_value_text(declaration)?).keeps(progress) {
-                            return None;
-                        }
-                        continue;
-                    }
-                    "animation-composition" => return None,
-                    _ => {}
-                }
-                // CSS Animations 1 §3: keyframe declarations marked important are ignored.
-                if declaration.important || !frame.offsets.contains(&progress) {
-                    continue;
-                }
-                for longhand in declaration
-                    .longhands
-                    .iter()
-                    .chain(declaration.omitted_longhand_resets.iter())
-                {
-                    if longhand.css_property == css_property {
-                        found = Some((longhand.value.clone(), declaration.from.clone()));
-                    }
-                }
-            }
+        let value = if css_property == "transform" && is_none(&value) {
+            super::identity_transform_value()
+        } else {
+            value
+        };
+        if !value_is_final(property, &value) {
+            return None;
         }
-        // Without a keyframe at the end, the neutral keyframe holds the underlying value.
-        // A filling transform effect is a transform even when it is the identity: the box
-        // keeps a containing block and a stacking context (CSS Transforms 1 §2).
-        if found.is_none() && css_property == "transform" && matches!(base, Decision::Absent) {
-            found = Some((
-                sm::StyleValue::Keyword {
-                    value: "none".into(),
-                },
-                sm::StyleSource {
-                    syntax: sm::StyleSyntax::Stylesheet,
-                    text: format!("@keyframes {name}"),
-                    location: keyframes.location.clone(),
-                },
-            ));
-        }
-        if let Some((value, from)) = found {
-            if from.text.to_ascii_lowercase().contains("var(") {
-                return None;
-            }
-            let value = if css_property == "transform" && is_none(&value) {
-                super::identity_transform_value()
-            } else {
-                value
-            };
-            if !value_is_final(property, &value) {
-                return None;
-            }
-            result = Settled::Value(Box::new(KeyframeValue {
-                value,
-                from,
-                rule_id: format!("keyframes:{name}"),
-            }));
-        }
+        result = Settled::Value(Box::new(KeyframeValue {
+            value,
+            from,
+            rule_id: format!("keyframes:{}", animation.name),
+        }));
     }
     Some(result)
+}
+
+/// Whether the keyframes set `css_property`. `None` when that is not known, or when they set
+/// a logical twin, a shorthand or another transform property that also changes it.
+fn animates(keyframes: &sm::BuiltCssKeyframes, css_property: &str) -> Option<bool> {
+    let twin = |property: &String| {
+        property != css_property && shorthand_or_logical_overlap(property, css_property)
+    };
+    if keyframes.properties_unknown
+        || keyframes.frames.is_empty()
+        || keyframes.properties.iter().any(twin)
+    {
+        return None;
+    }
+    Some(keyframes.properties.iter().any(|p| p == css_property))
+}
+
+/// Where an animation that has ended stands: exactly on a keyframe.
+struct End {
+    /// 0 or 1.
+    offset: f64,
+    duration_ms: f64,
+}
+
+impl End {
+    /// Whether the curve ends where the segment ends, so that the keyframe's value applies
+    /// without interpolation.
+    fn is_kept_by(&self, curve: &Easing) -> bool {
+        let input = EasingInput {
+            progress: self.offset,
+            duration_ms: self.duration_ms,
+            before: false,
+        };
+        (ease(curve, input) - self.offset).abs() < 1e-9
+    }
+}
+
+/// Where the animation stands at the capture. The inner `None` is an animation without an
+/// effect by then, the outer one an animation whose end is not proven to lie on a keyframe.
+fn end_of(animation: &ListedAnimation, quiet_ms: f64) -> Option<Option<End>> {
+    let timing = &animation.timing;
+    let count = match timing.iterations {
+        None => 1.0,
+        Some(AnimationIterations::Count(count)) => count,
+        Some(AnimationIterations::Endless(_)) => return None,
+    };
+    let duration_ms = timing.duration_ms?;
+    let ends_ms = timing.delay_ms.unwrap_or_default() + duration_ms * count;
+    if animation.timeline != ListedTimeline::Clock
+        || animation.composition != AnimationComposition::Replace
+        || timing.paused
+        || ends_ms > quiet_ms + 1e-6
+    {
+        return None;
+    }
+    let Some(progress) = progress(timing, quiet_ms.max(ends_ms)).ok()? else {
+        return Some(None);
+    };
+    let end = End {
+        offset: progress.value,
+        duration_ms,
+    };
+    let on_keyframe = end.offset == 0.0 || end.offset == 1.0;
+    (on_keyframe && end.is_kept_by(&animation.easing)).then_some(Some(end))
+}
+
+/// The value the keyframes give `css_property` at the end, and where it is declared. The
+/// inner `None` is the underlying value.
+fn value_at_end(
+    keyframes: &sm::BuiltCssKeyframes,
+    css_property: &str,
+    end: &End,
+    base: &Decision,
+) -> Option<Option<(sm::StyleValue, sm::StyleSource)>> {
+    let mut found = None;
+    for frame in &keyframes.frames {
+        for declaration in &frame.declarations {
+            match canonical_animation_property(&declaration.css_property) {
+                "animation-timing-function" => {
+                    let curve = dui_css::easing::easing(declaration_value_text(declaration)?)?;
+                    if !end.is_kept_by(&curve) {
+                        return None;
+                    }
+                    continue;
+                }
+                "animation-composition" => return None,
+                _ => {}
+            }
+            // CSS Animations 1 §3: keyframe declarations marked important are ignored.
+            if declaration.important || !frame.offsets.contains(&end.offset) {
+                continue;
+            }
+            let longhands = declaration.longhands.iter();
+            for longhand in longhands.chain(&declaration.omitted_longhand_resets) {
+                if longhand.css_property == css_property {
+                    found = Some((longhand.value.clone(), declaration.from.clone()));
+                }
+            }
+        }
+    }
+    // Without a keyframe at the end, the neutral keyframe holds the underlying value. A
+    // filling transform effect is a transform even when it is the identity: the box keeps a
+    // containing block and a stacking context (CSS Transforms 1 §2).
+    if found.is_none() && css_property == "transform" && matches!(base, Decision::Absent) {
+        found = Some((
+            sm::StyleValue::Keyword {
+                value: "none".into(),
+            },
+            sm::StyleSource {
+                syntax: sm::StyleSyntax::Stylesheet,
+                text: format!("@keyframes {}", keyframes.name),
+                location: keyframes.location.clone(),
+            },
+        ));
+    }
+    Some(found)
 }
 
 /// Whether a rule that matches the element declares `css_property`, a shorthand or a
@@ -405,34 +443,6 @@ fn value_is_final(property: sm::StyleProperty, value: &sm::StyleValue) -> bool {
     }
 }
 
-/// The directed progress at the end of the active interval (Web Animations 1 §4.8):
-/// 1 at the end of a forward iteration, 0 at the end of a reversed one. A fractional
-/// iteration count ends inside an iteration and needs interpolation.
-fn final_progress(direction: AnimationDirection, count: f64) -> Option<f64> {
-    if count.fract() != 0.0 || count < 0.0 {
-        return None;
-    }
-    // With zero iterations the effect holds the start of iteration 0; otherwise it holds
-    // the end of iteration `count - 1`.
-    let (iteration, forward_progress) = if count == 0.0 {
-        (0.0, 0.0)
-    } else {
-        (count - 1.0, 1.0)
-    };
-    let even = iteration % 2.0 == 0.0;
-    let forward = match direction {
-        AnimationDirection::Normal => true,
-        AnimationDirection::Reverse => false,
-        AnimationDirection::Alternate => even,
-        AnimationDirection::AlternateReverse => !even,
-    };
-    Some(if forward {
-        forward_progress
-    } else {
-        1.0 - forward_progress
-    })
-}
-
 fn individual_transforms_declared(table: &sm::BuiltCssCascade) -> bool {
     table.rules.iter().any(|rule| {
         rule.declarations
@@ -450,7 +460,7 @@ fn individual_transforms_declared(table: &sm::BuiltCssCascade) -> bool {
 /// The element's computed animation list, when one `animation` shorthand provably wins
 /// every animation longhand. Any uncertain rule, element-attached animation input, longhand
 /// that outranks the shorthand, or property the shorthand does not reset leaves it unproven.
-fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<SingleAnimationTiming>> {
+fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<ListedAnimation>> {
     let record = ctx.tree.element(ctx.element);
     if record.inline_animation_possible || !record.inline_animation_declarations.is_empty() {
         return None;
@@ -503,10 +513,7 @@ fn element_animations(ctx: ElementCascadeCtx<'_>) -> Option<Vec<SingleAnimationT
     } else {
         raw.to_owned()
     };
-    match dui_css::animation::animation_shorthand_timings(&text) {
-        AnimationTimings::Items(items) => Some(items),
-        AnimationTimings::Unknown => None,
-    }
+    listed_animations(&Declared::from([("animation", text.as_str())])).ok()
 }
 
 #[cfg(test)]
@@ -919,12 +926,9 @@ mod tests {
             frames.iter().map(|f| f.offsets.clone()).collect::<Vec<_>>(),
             vec![vec![0.0, 0.5], vec![1.0]]
         );
-        assert!(
-            table("@media (min-width:1px){@keyframes a{to{opacity:1}}}")[0]
-                .frames
-                .is_empty()
-        );
-        // Blocks at neither end keep only their easing.
+        // A rule under a condition keeps its blocks; the reader decides the condition.
+        let conditional = &table("@media (min-width:1px){@keyframes a{to{opacity:1}}}")[0];
+        assert_eq!((conditional.frames.len(), conditional.when.len()), (1, 1));
         let frames =
             &table("@keyframes a{50%{opacity:0;animation-timing-function:ease-in}to{opacity:1}}")
                 [0]
@@ -935,7 +939,7 @@ mod tests {
                 .iter()
                 .map(|d| d.css_property.as_str())
                 .collect::<Vec<_>>(),
-            vec!["animation-timing-function"]
+            vec!["opacity", "animation-timing-function"]
         );
         assert_eq!(frames[1].declarations.len(), 1);
         assert!(table("@-moz-keyframes a{to{opacity:1}}").is_empty());

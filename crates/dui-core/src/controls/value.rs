@@ -1,0 +1,348 @@
+//! Turns the short value form of a look table into model values.
+
+use super::table::{Amount, Linear, Values};
+use crate::source_model::{
+    LengthExpressionNode as Node, LengthUnit, RotateDegrees, RotateOperation, StyleProperty as P,
+    StyleValue as V, TransformOperation, accepts_style_value,
+};
+use serde_json::Value;
+use std::collections::BTreeMap;
+
+pub(super) type Style = BTreeMap<P, V>;
+
+/// What a value may refer to.
+pub(super) trait Context {
+    fn color(&self, token: &str) -> Result<String, String>;
+    fn number(&self, name: &str) -> Result<f64, String>;
+    fn author(&self, property: P) -> Option<V>;
+    fn text_unit(&self) -> LengthUnit;
+}
+
+pub(super) fn property(name: &str) -> Result<P, String> {
+    serde_json::from_value(Value::String(name.to_owned()))
+        .map_err(|_| format!("{name} is not a style property"))
+}
+
+fn length(value: f64, unit: LengthUnit) -> V {
+    V::Length { value, unit }
+}
+
+/// Properties whose plain number is a count or a factor, not a length.
+fn is_factor(property: P) -> bool {
+    matches!(
+        property,
+        P::Opacity
+            | P::Grow
+            | P::Shrink
+            | P::Order
+            | P::ZIndex
+            | P::FontWeight
+            | P::AspectRatio
+            | P::MaxLines
+            | P::GridColumnStart
+            | P::GridColumnEnd
+            | P::GridColumnSpan
+            | P::GridRowStart
+            | P::GridRowEnd
+            | P::GridRowSpan
+            | P::FillOpacity
+            | P::StrokeOpacity
+    )
+}
+
+const BORDER_WIDTHS: [P; 4] = [
+    P::BorderTopWidth,
+    P::BorderRightWidth,
+    P::BorderBottomWidth,
+    P::BorderLeftWidth,
+];
+const BORDER_STYLES: [P; 4] = [
+    P::BorderTopStyle,
+    P::BorderRightStyle,
+    P::BorderBottomStyle,
+    P::BorderLeftStyle,
+];
+
+/// The properties one short name stands for, with their values.
+fn longhands(name: &str, value: &Value) -> Result<Vec<(P, Value)>, String> {
+    let same = |properties: &[P]| {
+        properties
+            .iter()
+            .map(|property| (*property, value.clone()))
+            .collect()
+    };
+    let sides = |properties: [P; 4]| match value {
+        Value::Array(values) if values.len() == 4 => Ok(properties
+            .into_iter()
+            .zip(values.iter().cloned())
+            .collect::<Vec<_>>()),
+        Value::Array(_) => Err(format!("{name} needs four values")),
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) | Value::Object(_) => {
+            Ok(properties
+                .into_iter()
+                .map(|property| (property, value.clone()))
+                .collect())
+        }
+    };
+    Ok(match name {
+        "padding" => sides([
+            P::PaddingTop,
+            P::PaddingEnd,
+            P::PaddingBottom,
+            P::PaddingStart,
+        ])?,
+        "margin" => sides([P::MarginTop, P::MarginEnd, P::MarginBottom, P::MarginStart])?,
+        "paddingX" => same(&[P::PaddingStart, P::PaddingEnd]),
+        "paddingY" => same(&[P::PaddingTop, P::PaddingBottom]),
+        "marginX" => same(&[P::MarginStart, P::MarginEnd]),
+        "marginY" => same(&[P::MarginTop, P::MarginBottom]),
+        "square" => same(&[P::Width, P::Height]),
+        "inset" => {
+            let mut all = sides([P::Top, P::Right, P::Bottom, P::Left])?;
+            all.push((P::Position, Value::String("absolute".to_owned())));
+            all
+        }
+        "overflow" => same(&[P::OverflowX, P::OverflowY]),
+        // Always the longhands, so that a condition can change one side.
+        "borderRadius" => sides([
+            P::BorderTopLeftRadius,
+            P::BorderTopRightRadius,
+            P::BorderBottomRightRadius,
+            P::BorderBottomLeftRadius,
+        ])?,
+        "border" => {
+            let mut all = sides(BORDER_WIDTHS)?;
+            all.extend(BORDER_STYLES.map(|side| (side, Value::String("solid".to_owned()))));
+            all
+        }
+        "borderColor" => sides([
+            P::BorderTopColor,
+            P::BorderRightColor,
+            P::BorderBottomColor,
+            P::BorderLeftColor,
+        ])?,
+        "borderBottom" => vec![
+            (P::BorderBottomWidth, value.clone()),
+            (P::BorderBottomStyle, Value::String("solid".to_owned())),
+        ],
+        "borderTop" => vec![
+            (P::BorderTopWidth, value.clone()),
+            (P::BorderTopStyle, Value::String("solid".to_owned())),
+        ],
+        _ => vec![(property(name)?, value.clone())],
+    })
+}
+
+pub(super) fn apply(
+    style: &mut Style,
+    values: &Values,
+    context: &dyn Context,
+) -> Result<(), String> {
+    for (name, value) in values {
+        for (property, value) in longhands(name, value)? {
+            let value = convert(property, &value, context)?;
+            if !accepts_style_value(property, &value) {
+                return Err(format!("{name} does not accept {value:?}"));
+            }
+            style.insert(property, value);
+        }
+    }
+    Ok(())
+}
+
+fn convert(property: P, value: &Value, context: &dyn Context) -> Result<V, String> {
+    match value {
+        Value::Number(number) => {
+            let number = number.as_f64().ok_or("a number is out of range")?;
+            Ok(if is_factor(property) {
+                V::Number { value: number }
+            } else if matches!(property, P::FontSize | P::LineHeight | P::LetterSpacing) {
+                length(number, context.text_unit())
+            } else {
+                length(number, LengthUnit::Dp)
+            })
+        }
+        Value::String(text) => text_value(property, text, context),
+        Value::Object(object) if object.contains_key("author") => {
+            let author = object
+                .get("author")
+                .and_then(Value::as_str)
+                .ok_or("author names a property")?;
+            match context.author(self::property(author)?) {
+                Some(value) if accepts_style_value(property, &value) => Ok(value),
+                Some(_) | None => convert(
+                    property,
+                    object.get("else").ok_or("author needs else")?,
+                    context,
+                ),
+            }
+        }
+        Value::Object(object) if property == P::Transform && object.contains_key("rotate") => {
+            let turn: Amount = object
+                .get("rotate")
+                .cloned()
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|error| error.to_string())?
+                .ok_or("rotate needs degrees")?;
+            let degrees = match turn {
+                Amount::Fixed(degrees) => degrees,
+                Amount::Linear(linear) => amount(context.number(&linear.times)?, &linear),
+            };
+            Ok(V::Transforms {
+                operations: vec![TransformOperation::Rotate(RotateOperation {
+                    rotate: RotateDegrees {
+                        degrees: rounded(degrees),
+                    },
+                })],
+            })
+        }
+        Value::Object(object) if object.contains_key("times") => {
+            let linear: Linear =
+                serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
+            linear_value(property, &linear, context)
+        }
+        Value::Object(_) => {
+            let mut value = value.clone();
+            substitute(&mut value, context)?;
+            serde_json::from_value(value).map_err(|error| format!("{property:?}: {error}"))
+        }
+        Value::Null | Value::Bool(_) | Value::Array(_) => {
+            Err(format!("{property:?} has no such value"))
+        }
+    }
+}
+
+fn text_value(property: P, text: &str, context: &dyn Context) -> Result<V, String> {
+    if property == P::BoxShadow {
+        let words: Result<Vec<_>, _> = text
+            .split(' ')
+            .map(|word| {
+                let (word, comma) = match word.strip_suffix(',') {
+                    Some(word) => (word, ","),
+                    None => (word, ""),
+                };
+                Ok::<_, String>(if word.starts_with('$') {
+                    format!("{}{comma}", color(word, context)?)
+                } else {
+                    format!("{word}{comma}")
+                })
+            })
+            .collect();
+        return Ok(V::Keyword {
+            value: words?.join(" "),
+        });
+    }
+    if text.starts_with(['$', '#']) {
+        return Ok(V::Color {
+            value: color(text, context)?,
+            css: None,
+        });
+    }
+    for (suffix, unit) in [
+        ("%", LengthUnit::Percent),
+        ("dp", LengthUnit::Dp),
+        ("em", LengthUnit::Em),
+    ] {
+        if let Some(number) = text.strip_suffix(suffix).and_then(|n| n.parse().ok()) {
+            return Ok(length(number, unit));
+        }
+    }
+    Ok(V::Keyword {
+        value: text.to_owned(),
+    })
+}
+
+fn linear_value(property: P, linear: &Linear, context: &dyn Context) -> Result<V, String> {
+    let times = context.number(&linear.times)?;
+    let fixed = times * linear.dp.or(linear.by).unwrap_or(0.0) + linear.plus;
+    if let Some(percent) = linear.percent {
+        let term = |value, unit| Node::Dimension {
+            value: rounded(value),
+            unit,
+        };
+        return Ok(if fixed == 0.0 {
+            length(rounded(times * percent), LengthUnit::Percent)
+        } else {
+            V::LengthExpression {
+                expression: Node::Sum {
+                    terms: vec![
+                        term(times * percent, LengthUnit::Percent),
+                        term(fixed, LengthUnit::Dp),
+                    ],
+                },
+            }
+        });
+    }
+    let value = rounded(amount(times, linear));
+    Ok(if is_factor(property) {
+        V::Number { value }
+    } else {
+        length(value, LengthUnit::Dp)
+    })
+}
+
+/// `times × by + plus`, where `by` is one unless written.
+pub(super) fn amount(times: f64, linear: &Linear) -> f64 {
+    times * linear.by.or(linear.dp).unwrap_or(1.0) + linear.plus
+}
+
+/// Four decimals keep recorded models stable between machines.
+pub(super) fn rounded(value: f64) -> f64 {
+    let value = (value * 10_000.0).round() / 10_000.0;
+    if value == 0.0 { 0.0 } else { value }
+}
+
+/// Colour tokens inside a complete model value, such as the stops of a gradient.
+fn substitute(value: &mut Value, context: &dyn Context) -> Result<(), String> {
+    match value {
+        Value::String(text) if text.starts_with('$') => *text = color(text, context)?,
+        Value::Array(items) => {
+            for item in items {
+                substitute(item, context)?;
+            }
+        }
+        Value::Object(fields) => {
+            for field in fields.values_mut() {
+                substitute(field, context)?;
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+    Ok(())
+}
+
+/// `#rrggbb`, `#rrggbbaa`, `$token`, each with an optional `/opacity`.
+pub(super) fn color(text: &str, context: &dyn Context) -> Result<String, String> {
+    let (base, opacity) = match text.split_once('/') {
+        Some((base, opacity)) => (
+            base,
+            Some(
+                opacity
+                    .parse::<f64>()
+                    .ok()
+                    .filter(|value| (0.0..=1.0).contains(value))
+                    .ok_or_else(|| format!("{text} has no opacity"))?,
+            ),
+        ),
+        None => (text, None),
+    };
+    let base = match base.strip_prefix('$') {
+        Some(token) => context.color(token)?,
+        None => base.to_ascii_lowercase(),
+    };
+    let digits = base.strip_prefix('#').unwrap_or_default();
+    if !matches!(digits.len(), 6 | 8) || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(format!("{text} is not a color"));
+    }
+    let Some(opacity) = opacity else {
+        return Ok(base);
+    };
+    let (rgb, alpha) = digits.split_at(6);
+    let alpha = if alpha.is_empty() {
+        255.0
+    } else {
+        f64::from(u8::from_str_radix(alpha, 16).map_err(|error| error.to_string())?)
+    };
+    Ok(format!("#{rgb}{:02x}", (alpha * opacity).round() as u8))
+}

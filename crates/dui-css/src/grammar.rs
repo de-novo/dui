@@ -1529,6 +1529,12 @@ fn unproven_alternative_matches(css_property: &str, tokens: &[Cv]) -> bool {
     {
         return true;
     }
+    // The SVG 2 draft gives `d` as `none | <string>`; engines take the path in the
+    // `path()` function of CSS Shapes instead.
+    // <https://w3c.github.io/svgwg/svg2-draft/paths.html#DProperty>
+    if css_property == "d" && strict_grammar_matches("path( <string> )", tokens) {
+        return true;
+    }
     // CSS Anchor Positioning 1 §6.4: "User agents may recognize anchors-valid
     // and anchors-visible as legacy value aliases of anchor-valid and
     // anchor-visible (but are not required to)." The plural spellings parse in
@@ -2041,6 +2047,12 @@ mod debug_tests {
     }
 
     // `CSS.supports` of Chromium 161.
+    #[test]
+    fn a_path_as_svg_geometry_is_not_dropped() {
+        assert!(!invalid_at_parse_time("d", "path('M0 0 L10 10')"));
+        assert!(invalid_at_parse_time("d", "path(4px)"));
+    }
+
     #[test]
     fn transform_and_motion_values_follow_the_browser() {
         for (property, value, valid) in [

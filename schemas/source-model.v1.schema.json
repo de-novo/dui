@@ -99,6 +99,12 @@
         "$ref": "#/$defs/motion"
       }
     },
+    "animations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/animation"
+      }
+    },
     "builtCssCascade": {
       "$ref": "#/$defs/builtCssCascade"
     },
@@ -1898,6 +1904,320 @@
         }
       }
     },
+    "controlName": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "control": {
+      "type": "object",
+      "description": "The platform control this element stands for. The expansion replaces the element's children with drawn parts and then writes open.",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "look"
+      ],
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/controlName"
+        },
+        "look": {
+          "$ref": "#/$defs/controlName"
+        },
+        "variant": {
+          "$ref": "#/$defs/controlName"
+        },
+        "size": {
+          "$ref": "#/$defs/controlName"
+        },
+        "scheme": {
+          "enum": [
+            "light",
+            "dark"
+          ]
+        },
+        "state": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "disabled",
+              "checked",
+              "mixed",
+              "selected",
+              "hovered",
+              "pressed",
+              "focused",
+              "expanded",
+              "error",
+              "indeterminate"
+            ]
+          }
+        },
+        "numbers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "slots": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        "open": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "particles": {
+      "type": "object",
+      "description": "A particle system over the background of this element. Renderers draw its settled frame.",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "shape",
+        "cells"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shape": {
+          "enum": [
+            "point",
+            "line",
+            "rectangle",
+            "ellipse"
+          ]
+        },
+        "outline": {
+          "type": "boolean"
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rate",
+              "lifetime",
+              "width",
+              "height",
+              "color"
+            ],
+            "properties": {
+              "rate": {
+                "type": "number",
+                "minimum": 0
+              },
+              "lifetime": {
+                "type": "number",
+                "minimum": 0
+              },
+              "lifetimeRange": {
+                "type": "number"
+              },
+              "speed": {
+                "type": "number"
+              },
+              "speedRange": {
+                "type": "number"
+              },
+              "direction": {
+                "type": "number"
+              },
+              "directionRange": {
+                "type": "number"
+              },
+              "accelerationX": {
+                "type": "number"
+              },
+              "accelerationY": {
+                "type": "number"
+              },
+              "width": {
+                "type": "number",
+                "minimum": 0
+              },
+              "height": {
+                "type": "number",
+                "minimum": 0
+              },
+              "round": {
+                "type": "boolean"
+              },
+              "scale": {
+                "type": "number"
+              },
+              "scaleRange": {
+                "type": "number"
+              },
+              "scaleSpeed": {
+                "type": "number"
+              },
+              "spin": {
+                "type": "number"
+              },
+              "spinRange": {
+                "type": "number"
+              },
+              "color": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "colorRange": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "colorSpeed": {
+                "type": "array",
+                "minItems": 4,
+                "maxItems": 4,
+                "items": {
+                  "type": "number"
+                }
+              },
+              "most": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            }
+          }
+        }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "description": "The picture from an icon set this element stands for. A set that only the operating system has carries neither glyph nor drawing.",
+      "additionalProperties": false,
+      "required": [
+        "set",
+        "name"
+      ],
+      "properties": {
+        "set": {
+          "enum": [
+            "material-icons",
+            "material-symbols",
+            "cupertino-icons",
+            "flutter-animated-icons",
+            "sf-symbols",
+            "segoe-fluent-icons",
+            "freedesktop",
+            "custom"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "glyph": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "character",
+            "families"
+          ],
+          "properties": {
+            "character": {
+              "type": "string",
+              "pattern": "^[\\s\\S]{1,2}$"
+            },
+            "families": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "asset": {
+              "type": "string",
+              "pattern": "^asset-[^/\\\\]+$"
+            }
+          }
+        },
+        "drawing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "width",
+            "height",
+            "paths"
+          ],
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "paths": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "evenOdd": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "node": {
       "type": "object",
       "required": [
@@ -2021,6 +2341,15 @@
               "items": {
                 "$ref": "#/$defs/unmodeledStyle"
               }
+            },
+            "control": {
+              "$ref": "#/$defs/control"
+            },
+            "symbol": {
+              "$ref": "#/$defs/symbol"
+            },
+            "particles": {
+              "$ref": "#/$defs/particles"
             },
             "omittedComponentAncestors": {
               "type": "array",
@@ -2807,6 +3136,23 @@
         "listMarkerSize",
         "tabStops",
         "invisibleCharacterMarks",
+        "symbolVariant",
+        "symbolSecondaryColor",
+        "symbolTertiaryColor",
+        "textLetterpress",
+        "hyphenationLimits",
+        "fixedGlyphAdvance",
+        "tallScriptGlyphVariant",
+        "textDecorationSkipSpaces",
+        "caretColor",
+        "caretShape",
+        "caretWidth",
+        "caretHeight",
+        "caretCornerRadius",
+        "selectionHighlightHeight",
+        "selectionHighlightWidth",
+        "tickMarks",
+        "tickMarkSide",
         "pathData",
         "vectorViewBox",
         "strokeAlignment",
@@ -5368,6 +5714,749 @@
         }
       ]
     },
+    "animation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target",
+        "timing",
+        "location"
+      ],
+      "description": "One effect on one node (source model §9).",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target": {
+          "$ref": "#/$defs/id"
+        },
+        "trigger": {
+          "$ref": "#/$defs/animationTrigger"
+        },
+        "startMs": {
+          "type": "number",
+          "description": "When an animation without a trigger starts, on the clock of the screen. Absent is 0."
+        },
+        "timeline": {
+          "$ref": "#/$defs/animationTimeline"
+        },
+        "timing": {
+          "$ref": "#/$defs/animationTiming"
+        },
+        "composition": {
+          "$ref": "#/$defs/animationComposition"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tracks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/animationTrack"
+          }
+        },
+        "keyframes": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The keyframes definition of builtCssCascade that gives the tracks. Expansion puts the tracks in its place."
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometryTransition"
+        },
+        "reducedMotion": {
+          "enum": [
+            "finish",
+            "omit"
+          ]
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        }
+      }
+    },
+    "animationTrigger": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "condition"
+          ],
+          "properties": {
+            "kind": {
+              "const": "state"
+            },
+            "condition": {
+              "$ref": "#/$defs/condition"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "phase"
+          ],
+          "properties": {
+            "kind": {
+              "const": "presence"
+            },
+            "phase": {
+              "enum": [
+                "enter",
+                "exit"
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "gesture"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "change"
+            }
+          }
+        }
+      ]
+    },
+    "animationTimeline": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": [
+            "axis"
+          ],
+          "properties": {
+            "kind": {
+              "const": "scroll"
+            },
+            "axis": {
+              "enum": [
+                "block",
+                "inline",
+                "x",
+                "y"
+              ]
+            },
+            "source": {
+              "$ref": "#/$defs/id"
+            },
+            "range": {
+              "$ref": "#/$defs/timelineRange"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "axis"
+          ],
+          "properties": {
+            "kind": {
+              "const": "view"
+            },
+            "axis": {
+              "enum": [
+                "block",
+                "inline",
+                "x",
+                "y"
+              ]
+            },
+            "subject": {
+              "$ref": "#/$defs/id"
+            },
+            "range": {
+              "$ref": "#/$defs/timelineRange"
+            }
+          }
+        }
+      ]
+    },
+    "timelineRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "number"
+        },
+        "end": {
+          "type": "number"
+        }
+      }
+    },
+    "animationTiming": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "delayMs": {
+          "type": "number"
+        },
+        "endDelayMs": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "iterations": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "const": "infinite"
+            }
+          ]
+        },
+        "iterationStart": {
+          "type": "number",
+          "minimum": 0
+        },
+        "direction": {
+          "enum": [
+            "normal",
+            "reverse",
+            "alternate",
+            "alternateReverse"
+          ]
+        },
+        "fill": {
+          "enum": [
+            "none",
+            "forwards",
+            "backwards",
+            "both"
+          ]
+        },
+        "easing": {
+          "$ref": "#/$defs/easing"
+        },
+        "reverseEasing": {
+          "$ref": "#/$defs/easing"
+        },
+        "playbackRate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "paused": {
+          "type": "boolean"
+        }
+      }
+    },
+    "animationComposition": {
+      "enum": [
+        "replace",
+        "add",
+        "accumulate"
+      ]
+    },
+    "animationTrack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "property"
+      ],
+      "properties": {
+        "property": {
+          "$ref": "#/$defs/styleProperty"
+        },
+        "part": {
+          "enum": [
+            "translate",
+            "rotate",
+            "scale",
+            "functions"
+          ]
+        },
+        "base": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/animationKeyframe"
+          }
+        },
+        "layoutSizes": {
+          "type": "boolean"
+        },
+        "images": {
+          "$ref": "#/$defs/imageBlend"
+        },
+        "interpolation": {
+          "$ref": "#/$defs/colorBlend"
+        },
+        "discrete": {
+          "type": "boolean"
+        }
+      }
+    },
+    "animationKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offset"
+      ],
+      "properties": {
+        "offset": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "value": {
+          "$ref": "#/$defs/styleValue"
+        },
+        "easing": {
+          "$ref": "#/$defs/easing"
+        },
+        "composition": {
+          "$ref": "#/$defs/animationComposition"
+        }
+      }
+    },
+    "imageBlend": {
+      "enum": ["pictures", "none"]
+    },
+    "colorBlend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space"
+      ],
+      "properties": {
+        "space": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "space"
+          ],
+          "properties": {
+            "space": {
+              "enum": [
+                "srgb",
+                "srgbLinear",
+                "displayP3",
+                "a98Rgb",
+                "prophotoRgb",
+                "rec2020",
+                "lab",
+                "oklab",
+                "lch",
+                "oklch",
+                "hsl",
+                "hwb"
+              ]
+            },
+            "hue": {
+              "enum": [
+                "shorter",
+                "longer",
+                "increasing",
+                "decreasing"
+              ]
+            }
+          }
+        },
+        "separateAlpha": {
+          "type": "boolean"
+        }
+      }
+    },
+    "easing": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "linear"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cubicBezier"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "count",
+            "position"
+          ],
+          "properties": {
+            "kind": {
+              "const": "steps"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "position": {
+              "enum": [
+                "jumpStart",
+                "jumpEnd",
+                "jumpNone",
+                "jumpBoth"
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "points"
+          ],
+          "properties": {
+            "kind": {
+              "const": "points"
+            },
+            "points": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "input",
+                  "output"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "mass",
+            "stiffness",
+            "damping"
+          ],
+          "properties": {
+            "kind": {
+              "const": "spring"
+            },
+            "mass": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "stiffness": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "damping": {
+              "type": "number",
+              "minimum": 0
+            },
+            "velocity": {
+              "type": "number"
+            },
+            "stepMs": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "halfCosine"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "circularArc"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "rate"
+          ],
+          "properties": {
+            "kind": {
+              "const": "decay"
+            },
+            "rate": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "exponent"
+          ],
+          "properties": {
+            "kind": {
+              "const": "power"
+            },
+            "exponent": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "kind": {
+              "const": "cycle"
+            },
+            "count": {
+              "type": "number"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "segments"
+          ],
+          "properties": {
+            "kind": {
+              "const": "bezierPath"
+            },
+            "segments": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "array",
+                "minItems": 6,
+                "maxItems": 6,
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "easing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "flipped"
+            },
+            "easing": {
+              "$ref": "#/$defs/easing"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end",
+            "easing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "interval"
+            },
+            "start": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "end": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "easing": {
+              "$ref": "#/$defs/easing"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "at",
+            "first",
+            "second"
+          ],
+          "properties": {
+            "kind": {
+              "const": "split"
+            },
+            "at": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "first": {
+              "$ref": "#/$defs/easing"
+            },
+            "second": {
+              "$ref": "#/$defs/easing"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": [
+            "count"
+          ],
+          "properties": {
+            "kind": {
+              "const": "sawtooth"
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      ]
+    },
+    "geometryTransition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changes"
+      ],
+      "properties": {
+        "changes": {
+          "enum": [
+            "position",
+            "size",
+            "both"
+          ]
+        },
+        "matched": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/geometryFraction"
+        },
+        "to": {
+          "$ref": "#/$defs/geometryFraction"
+        },
+        "anchor": {
+          "$ref": "#/$defs/geometryAnchor"
+        },
+        "clip": {
+          "type": "boolean"
+        }
+      }
+    },
+    "geometryAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "geometryFraction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height"
+      ],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 0
+        },
+        "height": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "builtCssKeyframe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offsets"
+      ],
+      "properties": {
+        "offsets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssDeclaration"
+          }
+        }
+      }
+    },
     "motionEasing": {
       "type": "object",
       "required": [
@@ -6196,6 +7285,20 @@
             "x": { "$ref": "#/$defs/keyframeStartLength" },
             "y": { "$ref": "#/$defs/keyframeStartLength" }
           }
+        },
+        "frames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/builtCssKeyframe"
+          }
+        },
+        "webkitPrefixed": {
+          "type": "boolean"
+        },
+        "layer": { "$ref": "#/$defs/text" },
+        "when": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/builtCssMediaCondition" }
         },
         "unconditionalEndTranslation": {
           "type": "object",

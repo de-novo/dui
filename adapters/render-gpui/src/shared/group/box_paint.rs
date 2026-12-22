@@ -26,7 +26,7 @@ impl Drawer<'_, '_> {
         let raw = own(self.painter, node).unwrap_or(&empty);
         let rect = self.at(frame(node));
         let radii = elliptical_radii(&values, rect);
-        let shadows = box_shadow::layers(&values, self.painter.scale, 1.0);
+        let shadows = box_shadow::layers(&values, self.painter.css_pixel(&node.id), 1.0);
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             self.outer_shadow(out, rect, radii, shadow, alpha);
         }

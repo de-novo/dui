@@ -3,6 +3,8 @@ type Json = Record<string, any>;
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
+declare const symbolNode: typeof import("./symbols.js").symbolNode;
+declare const installSymbolFonts: typeof import("./symbols.js").installSymbolFonts;
 declare const nativeText: typeof import("./native-text.js").nativeText;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
@@ -1022,6 +1024,14 @@ function computeStyleValues(
   const positioningUnknown = new Map<string, UnresolvedIssue>();
   for (const declaration of node.style ?? []) {
     if (MODELED_LIST_MARKER_PROPERTIES.has(String(declaration.property))) continue;
+    // The browser gives a control its border and background itself, and draws the native look
+    // only while no other style sheet does.
+    if (
+      declaration.from?.syntax === "userAgent" &&
+      ["INPUT", "BUTTON", "PROGRESS"].includes(element.tagName) &&
+      /^(border|background)/.test(String(declaration.property))
+    )
+      continue;
     if (!conditionActive(declaration.when, element, scope)) continue;
     const resolved = resolveStyleValue(
       declaration.value,
@@ -3358,6 +3368,8 @@ function applyResolvedStyle(
   const borderSpacing = borderSpacingCss(values.borderSpacing, input);
   if (borderSpacing) style.setProperty("border-spacing", borderSpacing);
   setKeyword("vertical-align", "verticalAlign");
+  if (keywordCss(values.verticalAlign) === "baseline-middle")
+    style.setProperty("vertical-align", "-webkit-baseline-middle");
   setKeyword("text-transform", "textTransform");
   setKeyword("overflow-wrap", "overflowWrap");
   setKeyword("text-overflow", "inlineTruncation");
@@ -3664,7 +3676,7 @@ function applyResolvedStyle(
   )
     style.position = "relative";
   applyVectorPaint(style, values, input, unresolved);
-  applyLineClamp(style, values, unresolved);
+  applyLineClamp(element, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
 }
 
@@ -3672,15 +3684,15 @@ function applyResolvedStyle(
  * Draw `maxLines` with the browser's legacy clamp (CSS Overflow 4 §webkit-line-clamp):
  * the reference engine has no standard `line-clamp`, and a vertical `-webkit-box` computes
  * to `flow-root` (`-webkit-inline-box` to `inline-block`), which is exactly the block
- * line-clamp container of the model. That clamp always draws an ellipsis and paints
- * content past the clamp point unless block-axis overflow clips it, so `no-ellipsis`
- * and displays this mapping cannot keep are reported unsupported instead of dropped.
+ * line-clamp container of the model. That clamp always draws an ellipsis, so without one the
+ * box gets the height of its lines instead. A display neither can keep is reported.
  */
 function applyLineClamp(
-  style: CSSStyleDeclaration,
+  element: HTMLElement,
   values: StyleValues,
   unresolved: UnresolvedIssue[],
 ): void {
+  const { style } = element;
   const value = values.maxLines;
   if (value?.kind !== "number") return;
   const lines = Number(value.value);
@@ -3697,15 +3709,25 @@ function applyLineClamp(
     unsupported("render-web draws maxLines only on a declared block or inline-block display");
     return;
   }
+  const overflowY = keywordCss(values.overflowY);
+  if (overflowY !== "hidden" && overflowY !== "clip") style.overflowY = "clip";
   if (keywordCss(values.blockEllipsis) !== "ellipsis") {
-    unsupported("render-web draws maxLines only with an ellipsis (blockEllipsis: ellipsis)");
+    const computed = getComputedStyle(element);
+    const edges = [
+      computed.paddingTop,
+      computed.paddingBottom,
+      computed.borderTopWidth,
+      computed.borderBottomWidth,
+    ];
+    const outside = computed.boxSizing === "border-box" ? edges.map((edge) => ` + ${edge}`) : [];
+    const height = `calc(${lines} * 1lh${outside.join("")})`;
+    const own = computed.maxHeight;
+    style.maxHeight = own === "none" ? height : `min(${own}, ${height})`;
     return;
   }
   style.display = display === "inline-block" ? "-webkit-inline-box" : "-webkit-box";
   style.setProperty("-webkit-box-orient", "vertical");
   style.setProperty("-webkit-line-clamp", String(lines));
-  const overflowY = keywordCss(values.overflowY);
-  if (overflowY !== "hidden" && overflowY !== "clip") style.overflowY = "clip";
 }
 
 function placeholder(reason: string, locationText: string, subject = "placeholder"): HTMLElement {
@@ -4582,9 +4604,11 @@ function bodyStyleForInheritance(model: Json): Json[] {
 function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
   ensureRendererCss();
   ensureBuiltCustomPropertyCss(model);
+  let focused: HTMLElement | undefined;
   const input = normalizeInput(rawInput);
   const unprovenFonts = unprovenScreenFontFamilies(model);
   const fontsSettled = installDocumentFontFaces(model, input);
+  const symbolFontsSettled = installSymbolFonts(model, input.assetBaseUrl);
   applyDocumentRootFontSize(model, input);
   applyDocumentColorScheme(model, input);
   const component = input.component
@@ -4869,6 +4893,17 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         fragment.append(renderNode(child, parentValues, textOnlyHost, parentNamespace));
       return fragment;
     }
+    if (node.symbol) {
+      const from = { syntax: "userAgent", text: "symbol", location: node.location };
+      const drawn = symbolNode(node, from);
+      return drawn
+        ? renderNode(drawn, parentValues, textOnlyHost, parentNamespace)
+        : placeholder(
+            "no picture of this symbol",
+            String(node.location?.file ?? ""),
+            String(node.symbol.name),
+          );
+    }
     const imageNode = node.tag === "img" || node.role === "image";
     const imageAsset = imageNode ? evaluateExpr(node.props?.assetSrc as Json, scope) : undefined;
     const missingImageBytes =
@@ -5054,6 +5089,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       if (typeof value === "string" || typeof value === "number") element.value = String(value);
     }
     applyObservedControlState(element, node, scope);
+    if (observedControlProp(node, scope, "focused") !== undefined) focused = element;
     updateUnresolvedLabel(label, unresolved, input.unresolvedLabels);
     labelLayer.append(label);
     return element;
@@ -5073,6 +5109,8 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
   documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
   mount.append(renderedRoot, labelLayer);
+  // The element that has the focus shows its text cursor, and its ring when it has one.
+  focused?.focus({ preventScroll: true });
   const unverifiedMarker = unverifiedScreenMarker(model);
   if (unverifiedMarker) mount.append(unverifiedMarker);
   rootElement = mount.firstElementChild;
@@ -5125,6 +5163,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
   (window as any).__duiRenderSettled = Promise.all([
     imagesSettled,
     fontsSettled,
+    symbolFontsSettled,
     ...resourceLoads,
   ]).then(() => {
     reapply();

@@ -1556,6 +1556,7 @@ mod tests {
             document_ancestry: Vec::new(),
             built_css_cascade: None,
             motion: vec![],
+            animations: vec![],
             item_schemas: vec![],
             session_reads: vec![],
             session_writes: vec![],

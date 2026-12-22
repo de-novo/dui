@@ -7,13 +7,7 @@ const move = (x: number, y: number): Segment => ({ kind: "move", x, y });
 const lineTo = (x: number, y: number): Segment => ({ kind: "line", x, y });
 const close: Segment = { kind: "close" };
 const rect = (x: number, y: number, w: number, h: number): Json => ({
-  segments: [
-    move(x, y),
-    lineTo(x + w, y),
-    lineTo(x + w, y + h),
-    lineTo(x, y + h),
-    close,
-  ],
+  segments: [move(x, y), lineTo(x + w, y), lineTo(x + w, y + h), lineTo(x, y + h), close],
 });
 const color = (value: string, opacity = 1, blend = "source-over"): Json => ({
   source: { kind: "color", color: value },
@@ -51,14 +45,7 @@ const text = (value: string, x: number, y: number, extra: Json = {}): Json => ({
   paint: color("#202060ff"),
   ...extra,
 });
-const arc = (
-  cx: number,
-  cy: number,
-  r: number,
-  start: number,
-  end: number,
-  ccw = false,
-) => ({
+const arc = (cx: number, cy: number, r: number, start: number, end: number, ccw = false) => ({
   kind: "arc",
   cx,
   cy,
@@ -135,15 +122,8 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
   [
     "arcs",
     [
-      fill(
-        { segments: [move(60, 60), arc(60, 60, 45, 0, 4)] },
-        color("#e08020ff"),
-      ),
-      stroke(
-        { segments: [arc(150, 60, 40, 0.5, 5.5, true)] },
-        color("#2050a0ff"),
-        line(6),
-      ),
+      fill({ segments: [move(60, 60), arc(60, 60, 45, 0, 4)] }, color("#e08020ff")),
+      stroke({ segments: [arc(150, 60, 40, 0.5, 5.5, true)] }, color("#2050a0ff"), line(6)),
       fill(
         {
           segments: [

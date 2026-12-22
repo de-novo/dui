@@ -115,12 +115,122 @@ def web_inputs():
 
 def properties(binding):
     """The model properties one registry entry can write, in registry order."""
-    if "writes" not in binding:
-        return [binding["property"]]
-    return list(dict.fromkeys(write["property"] for write in binding["writes"]))
+    names = []
+    for write in [*binding.get("writes", [binding]), *filter(None, [binding.get("list")])]:
+        # A write whose property another input chooses, such as an extent along the scroll axis.
+        chosen = [case for case in write.get("by", {}).get("cases", {}).values() if case]
+        for form in chosen or [write]:
+            name = form.get("property", write.get("property"))
+            if name:
+                names.append(name)
+        # Properties that a group of parts sets besides the first one.
+        names += write.get("also", [])
+    return list(dict.fromkeys(names))
 
 
-def build(directory, sources, bindings, assessed=None):
+INPUT_FILES = sorted((ROOT / "rules/input/native-inputs").glob("*.json"))
+
+
+VALUE_FILES = sorted((ROOT / "rules/input/native-values").glob("*.json"))
+
+
+def through_families(name, families, known):
+    """The first known name of the same member among the types that share their members."""
+    seen = [name]
+    for candidate in seen:
+        if known(candidate):
+            return candidate
+        seen += [home + "." + candidate[len(kind) + 1:] for kind, home in families
+                 if candidate.startswith(kind + ".") and home + "." + candidate[len(kind) + 1:] not in seen]
+    return name
+
+
+def shared_types(files):
+    """`(type, type that defines its members)`, the most specific type first."""
+    pairs = [(kind, family["from"]) for file in files for family in file.get("families", [])
+             for kind in family["types"]]
+    return sorted(pairs, key=lambda pair: -len(pair[0]))
+
+
+def native_values(files):
+    """The names of SDK values that the converter resolves inside a fact."""
+    names = set()
+    for file in files:
+        if isinstance(file["platforms"], dict):  # Values read from the running system.
+            for platform, table in file["platforms"].items():
+                names.update(platform + "/" + re.sub(r"\[\d+\]$", "", path)
+                             for path in [*table["colors"], *(name for name, number in table["numbers"].items()
+                                          # The other numbers stand for a platform choice.
+                                          if 1e-6 < number < 1e6)])
+            continue
+        for group in file["platforms"]:
+            if "platform" in group:  # Values listed under the input that takes them.
+                names.update(group["platform"] + "/" + path for item in group["values"] for path in item["values"])
+                names.update(group["platform"] + "/" + path for path in group.get("calls", {}))
+                continue
+            paths = [case["type"] + "." + name for case in group.get("cases", []) for name in case["names"]]
+            for item in [*group.get("constants", []), *group.get("makers", [])]:
+                paths += [*item.get("inputs", []), *item.get("values", {}), *item.get("each", {})]
+            paths += group.get("same", {})
+            names.update(platform + "/" + path for platform in group["platforms"] for path in paths)
+    return names
+
+
+def canonical(platform, path):
+    """The declared name of an input. The Kotlin compiler adds a hash to a function that takes
+    an inline class such as `Dp`, and `$default` to the one that fills in default arguments."""
+    return re.sub(r"(-[A-Za-z0-9_-]{7})?(\$default)?$", "", path) if platform == "Compose" else path
+
+
+def generic_inputs(registry, files):
+    """Inputs marked `generic`: names of the documentation that the SDK data does not list."""
+    names = {entry["input"] for entry in registry["entries"] if entry.get("generic")}
+    for file in files:
+        for group in file["platforms"]:
+            for item in [*group.get("aliases", []), *group.get("bundles", [])]:
+                if item.get("generic"):
+                    names.update(group["platform"] + "/" + path for path in item["inputs"])
+    return names
+
+
+def native_inputs(registry, files):
+    """Every native input with its defining entry, and every assessed gap with its reason.
+
+    An alias converts by the entry it names. A bundle is a value object whose members are
+    inputs of their own, so it writes no property itself.
+    """
+    bindings = {}
+    assessed = {}
+
+    def add(target, name, value):
+        if name in bindings or name in assessed:
+            raise ValueError("Duplicate native input " + name)
+        target[name] = value
+
+    for entry in registry["entries"]:
+        add(bindings, entry["input"], entry)
+    for entry in registry.get("unconverted", []):
+        add(assessed, entry["input"], entry["reason"])
+    for file in files:
+        for group in file["platforms"]:
+            platform = group["platform"] + "/"
+            for alias in group.get("aliases", []):
+                home = alias.get("from", group["platform"]) + "/" + alias["as"]
+                defining = bindings.get(home)
+                if defining is None or defining.get("input") != home:
+                    raise ValueError("Unknown defining input " + alias["as"])
+                for path in alias["inputs"]:
+                    add(bindings, platform + path, defining)
+            for bundle in group.get("bundles", []):
+                for path in bundle["inputs"]:
+                    add(bindings, platform + path, {"bundle": bundle["of"], "writes": []})
+            for gap in group.get("unconverted", []):
+                for path in gap["inputs"]:
+                    add(assessed, platform + path, gap["reason"])
+    return bindings, assessed
+
+
+def build(directory, sources, bindings, assessed=None, values=(), families=()):
     rows = set(web_inputs())
     hashes = {}
     for name in sources:
@@ -129,11 +239,15 @@ def build(directory, sources, bindings, assessed=None):
         found = False
         for platform, kind, path, identity in extract(name, data.decode()):
             found = True
-            binding = bindings.get(platform + "/" + path)
-            reason = (assessed or {}).get(platform + "/" + path)
+            full = platform + "/" + canonical(platform, path)
+            known = through_families(full, families, lambda n: n in bindings or n in (assessed or {}))
+            binding = bindings.get(known)
+            reason = (assessed or {}).get(known)
+            value = through_families(full, families, lambda n: n in values) in values
             # An entry may only accept constants that draw nothing, such as a rectangle shape.
             status = (("converter:" + ",".join(properties(binding)) if properties(binding)
-                       else "converter-inert") if binding
+                       else "converter-bundle" if "bundle" in binding else "converter-inert") if binding
+                      else "converter-value" if value
                       else "unconverted:" + reason if reason else "unchecked")
             rows.add((platform, kind, path, identity, name, status))
         if not found:
@@ -146,7 +260,7 @@ def candidate_id(row):
     return "api-" + hashlib.sha256(key).hexdigest()[:20]
 
 
-def write_crosswalk(output, rows, concepts, bindings):
+def write_crosswalk(output, rows, concepts, bindings, families=()):
     """Preserve many-to-many edges separately from the per-concept overview."""
     platforms = sorted({r[0] for r in rows})
     renderers = sorted({k for c in concepts.values() for k in c["renderers"]})
@@ -154,14 +268,14 @@ def write_crosswalk(output, rows, concepts, bindings):
     edges = []
     for row in rows:
         platform, kind, path, identity, source, mapping = row
-        if mapping in ("unchecked", "unmapped", "converter-inert") or mapping.startswith("unconverted:"):
+        if mapping in ("unchecked", "unmapped", "converter-inert", "converter-bundle", "converter-value") or mapping.startswith("unconverted:"):
             continue
         for name in mapping.removeprefix("converter:").split(","):
             if platform == "Web":
                 direct = path in concepts[name]["directChromeCssInputNames"]
                 relation, grammar = ("direct" if direct else "effective"), ""
             else:
-                binding = bindings[platform + "/" + path]
+                binding = bindings[through_families(platform + "/" + canonical(platform, path), families, bindings.__contains__)]
                 if name not in properties(binding):
                     raise ValueError("Stale binding for " + path)
                 relation, grammar = "offline-converter", binding.get("kind", "compound")
@@ -194,18 +308,19 @@ if __name__ == "__main__":
     args = parser.parse_args()
     sources = json.loads((HERE / "sources.json").read_text())
     registry = json.loads((ROOT / "rules/input/native.v1.json").read_text())
-    bindings = {entry["input"]: entry for entry in registry["entries"]}
-    assessed = {entry["input"]: entry["reason"] for entry in registry.get("unconverted", [])}
-    rows, hashes = build(args.snapshots, sources, bindings, assessed)
-    missing = (bindings.keys() | assessed.keys()) - {r[0] + "/" + r[2] for r in rows}
+    inputs = [json.loads(f.read_text()) for f in INPUT_FILES]
+    bindings, assessed = native_inputs(registry, inputs)
+    families = shared_types(inputs)
+    values = native_values([json.loads(f.read_text()) for f in VALUE_FILES])
+    rows, hashes = build(args.snapshots, sources, bindings, assessed, values, families)
+    missing = (bindings.keys() | assessed.keys()) - {r[0] + "/" + canonical(r[0], r[2]) for r in rows}
+    missing -= generic_inputs(registry, inputs)
     if missing:
         raise ValueError("Bindings missing from SDK snapshots: " + str(sorted(missing)))
     matrix = json.loads((ROOT / "rules/support-matrix.v1.json").read_text())
     concepts = {row["property"]: row for row in matrix["modelProperties"]}
-    if len(bindings) != len(registry["entries"]):
-        raise ValueError("Duplicate native bindings")
     args.output.mkdir(parents=True, exist_ok=True)
-    write_crosswalk(args.output, rows, concepts, bindings)
+    write_crosswalk(args.output, rows, concepts, bindings, families)
     with (args.output / "catalog.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.writer(file)
         writer.writerow(["platform", "kind", "path", "identity", "source", "inputMapping"])
@@ -224,7 +339,8 @@ if __name__ == "__main__":
                     cells.append(f"{cell['supported']}/{cell['total']}" if cell and cell["total"] else "")
                 writer.writerow([name, binding.get("kind", "compound"), prop, row["affectsGeometry"],
                                  *cells])
-    for file in ("rules/input/native.v1.json", "rules/support-matrix.v1.json",
+    for file in ("rules/input/native.v1.json",
+                 *(str(f.relative_to(ROOT)) for f in [*INPUT_FILES, *VALUE_FILES]), "rules/support-matrix.v1.json",
                  "rules/browser-chromium-support.v1.json", "crates/dui-css/rules/css-property-values.v1.json"):
         sources[file] = "repo:" + file
         hashes[file] = hashlib.sha256((ROOT / file).read_bytes()).hexdigest()

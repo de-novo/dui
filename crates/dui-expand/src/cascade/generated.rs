@@ -224,9 +224,24 @@ pub(super) fn insert_candidates(
 }
 
 fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
-    sm::Node::Element(sm::Element {
-        id: format!("{}::{}", host.id, NAMES[slot]),
-        tag: TAGS[slot].to_owned(),
+    sm::Node::Element(plain_element(
+        format!("{}::{}", host.id, NAMES[slot]),
+        TAGS[slot],
+        host.location.clone(),
+        Vec::new(),
+    ))
+}
+
+/// An element the document does not have, without attributes and styles.
+pub(crate) fn plain_element(
+    id: String,
+    tag: &str,
+    location: sm::Location,
+    children: Vec<sm::Node>,
+) -> sm::Element {
+    sm::Element {
+        id,
+        tag: tag.to_owned(),
         role: None,
         role_provenance: None,
         prop_sources: Vec::new(),
@@ -242,10 +257,13 @@ fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
         marker: None,
         omitted_component_ancestors: Vec::new(),
         drawing: None,
-        children: Vec::new(),
+        control: None,
+        symbol: None,
+        particles: None,
+        children,
         shadow_root: None,
-        location: host.location.clone(),
-    })
+        location,
+    }
 }
 
 enum BoxContent {
@@ -290,27 +308,11 @@ fn image_box(
         }
     }
     props.insert("alt".to_owned(), literal(""));
+    let id = format!("{}/image-{index}", generated.id);
+    let location = generated.location.clone();
     sm::Node::Element(sm::Element {
-        id: format!("{}/image-{index}", generated.id),
-        tag: "img".to_owned(),
-        role: None,
-        role_provenance: None,
-        prop_sources: Vec::new(),
-        module: None,
-        package: None,
         props,
-        class_evidence: None,
-        style: Vec::new(),
-        unresolved_style: Vec::new(),
-        unmodeled_style: Vec::new(),
-        generated_text: None,
-        generated_boxes: None,
-        marker: None,
-        omitted_component_ancestors: Vec::new(),
-        drawing: None,
-        children: Vec::new(),
-        shadow_root: None,
-        location: generated.location.clone(),
+        ..plain_element(id, "img", location, Vec::new())
     })
 }
 

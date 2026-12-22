@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "nod
 import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import { adapterRoot, repoRoot, type Json } from "./cells.js";
-import { baseModel, type SceneNode } from "./fixturelib.js";
+import { baseModel, type SceneDecl, type SceneNode } from "./fixturelib.js";
 import { drawingPictures } from "./drawing-pictures.js";
 
 type Style = Record<string, Json | string | number>;
@@ -41,19 +41,50 @@ const turn = (x: number, y: number, degrees: number): Json => ({
   rotate3d: { x, y, z: 0, degrees },
 });
 
+const sides = (name: string, [top, end, bottom, start]: number[]): Style => ({
+  [`${name}Top`]: `${top}px`,
+  [`${name}End`]: `${end}px`,
+  [`${name}Bottom`]: `${bottom}px`,
+  [`${name}Start`]: `${start}px`,
+});
+
+/** The box that Chrome's own style sheet gives a control, as extraction writes it. */
+function controlStyle(tag: string, type: string): Style {
+  const line = { borderWidth: "2px", borderStyle: "inset", borderColor: "#767676" };
+  if (tag === "button")
+    return {
+      ...line,
+      borderStyle: "outset",
+      ...sides("padding", [1, 6, 1, 6]),
+      boxSizing: "border-box",
+      textAlign: "center",
+    };
+  if (tag === "progress") return { boxSizing: "border-box", verticalAlign: "-0.2em" };
+  if (tag !== "input") return {};
+  if (type === "checkbox") return { ...sides("margin", [3, 3, 3, 4]), boxSizing: "border-box" };
+  if (type === "radio") return { ...sides("margin", [3, 3, 0, 5]), boxSizing: "border-box" };
+  if (type === "range") return sides("margin", [2, 2, 2, 2]);
+  return { ...line, ...sides("padding", [1, 2, 1, 2]), background: "#ffffff" };
+}
+
 function el(tag: string, style: Style = {}, content?: Content, props?: Json): SceneNode {
   for (const property of Object.keys(style))
     if (!known.has(property)) throw new Error(`the model has no property ${property}`);
   // Extraction writes the display of a control, which is not the initial one.
   if (["input", "button", "progress"].includes(tag)) style = { display: "inline-block", ...style };
+  const own = controlStyle(tag, String(props?.type ?? "text"));
   return {
     id: "",
     tag,
     ...(props ? { props } : {}),
-    style: Object.entries(style).map(([property, input]) => ({
-      property,
-      value: value(input),
-    })),
+    style: [
+      ...Object.entries(own).map(([property, input]): SceneDecl => ({
+        property,
+        value: value(input),
+        userAgent: true,
+      })),
+      ...Object.entries(style).map(([property, input]) => ({ property, value: value(input) })),
+    ],
     ...(typeof content === "string" ? { text: content } : { children: content ?? [] }),
   };
 }
@@ -123,8 +154,14 @@ function pictures(
     picture(property, "inherit", [div({ [property]: last[1] }, scene({ [property]: "inherit" }))]);
 }
 
-/** An opaque RGB picture as PNG bytes, stored without compression so that they never change. */
-function png(width: number, height: number, pixel: (x: number, y: number) => number[]): Buffer {
+/** An opaque RGB picture as PNG bytes, stored without compression so that they never change.
+ * `exif` is the `Orientation` tag (0x0112) of its Exif data. */
+function png(
+  width: number,
+  height: number,
+  pixel: (x: number, y: number) => number[],
+  exif?: number,
+): Buffer {
   const rows: number[] = [];
   for (let y = 0; y < height; y += 1) {
     rows.push(0);
@@ -153,6 +190,15 @@ function png(width: number, height: number, pixel: (x: number, y: number) => num
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", header),
+    // A big-endian TIFF header and one directory with one entry.
+    ...(exif
+      ? [
+          chunk(
+            "eXIf",
+            Buffer.from(`4d4d002a0000000800010112000300000001000${exif}000000000000`, "hex"),
+          ),
+        ]
+      : []),
     chunk("IDAT", deflateSync(Buffer.from(rows), { level: 0 })),
     chunk("IEND", Buffer.alloc(0)),
   ]);
@@ -337,6 +383,20 @@ pictures(
     ),
   ]);
   pictures("hyphenationCharacter", ["auto", '"="', '"~~"'], text);
+  // "incomprehensible" has 16 letters and "representation" 14.
+  pictures("hyphenationLimits", ["auto", "15 auto auto", "auto 6 auto", "auto auto 6"], (style) => [
+    div(
+      {
+        width: "104px",
+        background: "#eeeeee",
+        contentLanguage: '"en"',
+        hyphenation: "auto",
+        ...style,
+      },
+      "incomprehensible representation",
+      { lang: "en" },
+    ),
+  ]);
 }
 
 pictures("lineBreakStrictness", ["auto", "loose", "normal", "strict", "anywhere"], (style) => [
@@ -573,13 +633,20 @@ pictures(
   pictures("firstBaselineOffset", ["none", "10px", "40px"], (style) => lines(style), false);
   pictures("lastBaselineOffset", ["none", "10px", "40px"], (style) => lines(style), false);
   pictures("minLines", [0, 1, 4], (style) => lines(style), false);
-  pictures("minLineBoxHeight", ["none", "10px", "40px"], (style) => lines(style, { lineHeight: "24px" }));
-  pictures("maxLineBoxHeight", ["none", "16px", "40px"], (style) => lines(style, { lineHeight: "30px" }));
+  pictures("minLineBoxHeight", ["none", "10px", "40px"], (style) =>
+    lines(style, { lineHeight: "24px" }),
+  );
+  pictures("maxLineBoxHeight", ["none", "16px", "40px"], (style) =>
+    lines(style, { lineHeight: "30px" }),
+  );
   pictures("leadingDistribution", [0.5, 0, 1, "proportional"], (style) =>
     lines(style, { lineHeight: "48px" }),
   );
   pictures("paragraphSpacing", ["0px", "12px"], (style) => [
-    div({ width: "200px", background: "#ddddff", whiteSpace: "pre-line", ...style }, "First\nSecond para\nThird"),
+    div(
+      { width: "200px", background: "#ddddff", whiteSpace: "pre-line", ...style },
+      "First\nSecond para\nThird",
+    ),
   ]);
   const word = (style: Style) => [div({ background: "#ddddff", ...style }, "Glyph Ag")];
   pictures("glyphScaleX", [1, 1.5, 0.6], word);
@@ -596,7 +663,12 @@ pictures(
     ),
   ];
   pictures("lineThroughColor", ["auto", "#ff0000"], struck, false);
-  pictures("lineThroughStyle", ["auto", "solid", "double", "dotted", "dashed", "wavy"], struck, false);
+  pictures(
+    "lineThroughStyle",
+    ["auto", "solid", "double", "dotted", "dashed", "wavy"],
+    struck,
+    false,
+  );
   pictures("textWidthBasis", ["available", "longest-line"], (style) => [
     div({ background: "#ddddff", whiteSpace: "pre-line", ...style }, "Ab\nA longer line"),
   ]);
@@ -619,6 +691,37 @@ pictures(
   ]);
 }
 
+for (const [property, fit, limit] of [
+  ["textFitMaximumSize", "grow", "150%"],
+  ["textFitMinimumSize", "shrink", "80%"],
+] as const)
+  picture(property, limit, [
+    div({ width: "200px", background: "#eeeeee", textFit: fit, [property]: limit }, "short"),
+    div(
+      {
+        width: "80px",
+        background: "#ddddff",
+        whiteSpace: "nowrap",
+        textFit: fit,
+        [property]: limit,
+      },
+      "a longer line",
+    ),
+  ]);
+picture("textFit", "mixed content", [
+  div({ width: "200px", background: "#eeeeee", textFit: "grow", lineHeight: 1.2 }, [
+    run("ab "),
+    span(
+      { background: "#ffcc00", ...sides("padding", [3, 3, 3, 3]), verticalAlign: "super" },
+      "cd",
+    ),
+    span({ textDecorationLine: "underline", fontSize: "12px" }, " ef"),
+  ]),
+  div(
+    { width: "160px", background: "#ddddff", textFit: "shrink per-line-all", whiteSpace: "pre" },
+    "a first line that is long\nshort\nthe second long line",
+  ),
+]);
 pictures("textFit", ["none", "grow", "shrink", "grow per-line"], (style) => [
   div({ width: "200px", background: "#eeeeee", ...style }, "short"),
   div({ width: "100px", background: "#ddddff", whiteSpace: "nowrap", ...style }, "a longer line"),
@@ -1503,6 +1606,41 @@ pictures(
     }),
   ];
   pictures("imageSampling", ["auto", "crisp-edges", "pixelated"], image);
+
+  // Four colors stored lying down. Exif 6 asks for a turn by 90 degrees clockwise.
+  const turned = png(
+    40,
+    24,
+    (x, y) =>
+      [
+        [255, 0, 0],
+        [0, 160, 0],
+        [0, 0, 255],
+        [255, 200, 0],
+      ][(y < 12 ? 0 : 2) + (x < 20 ? 0 : 1)] as number[],
+    6,
+  );
+  const asset = `asset-${createHash("sha256").update(turned).digest("hex")}.png`;
+  files.set(asset, turned);
+  // Chrome has no turns and mirroring by hand.
+  pictures("imageOrientation", ["from-image", "none"], (style) => [
+    el("img", { display: "block", ...style }, [], {
+      src: asset,
+      assetSrc: asset,
+      alt: "",
+      intrinsicWidth: 24,
+      intrinsicHeight: 40,
+      intrinsicOrientation: 6,
+    }),
+    el("img", { display: "block", width: "60px", ...style }, [], {
+      src: asset,
+      assetSrc: asset,
+      alt: "",
+      intrinsicWidth: 24,
+      intrinsicHeight: 40,
+      intrinsicOrientation: 6,
+    }),
+  ]);
 }
 pictures("dynamicRangeLimit", ["no-limit", "constrained", "standard"], (style) => [
   div({ width: "80px", height: "40px", background: "#ff8000", ...style }, "Ag"),
@@ -1542,6 +1680,38 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       el("button", {}, "Go"),
     ]),
   ]);
+  // The text cursor of the field with the focus, and the ring around it.
+  const field = (props: Json) => (style: Style) => [
+    el("input", { width: "160px", fontSize: "30px", ...style }, [], {
+      type: "text",
+      "data-dui-control-focused": "true",
+      ...props,
+    }),
+  ];
+  pictures("caretColor", ["auto", "#ff0000", "currentcolor"], field({ value: "Ag" }));
+  pictures("caretShape", ["auto", "bar", "block", "underscore"], field({ value: "Ag" }));
+  picture("caretShape", "block-empty", field({})({ caretShape: "block", caretColor: "#00aa00" }));
+  picture("outlineStyle", "auto-field", field({ value: "Ag" })({ outlineStyle: "auto" }));
+  for (const [name, style] of Object.entries<Style>({
+    plain: {},
+    color: { outlineColor: "#ff0000", outlineWidth: "6px" },
+    offset: { outlineOffset: "6px" },
+    border: { borderWidth: "3px", borderStyle: "solid", borderColor: "#888888" },
+    round: { borderTopLeftRadius: "12px", borderBottomRightRadius: "30px" },
+  }))
+    picture("outlineStyle", `auto-${name}`, [
+      div(
+        {
+          marginTop: "12px",
+          marginStart: "12px",
+          width: "80px",
+          height: "40px",
+          outlineStyle: "auto",
+          ...style,
+        },
+        "Ag",
+      ),
+    ]);
   // CSS Color Adjust 1 §2.2: the scheme of the root element also colors the canvas.
   for (const name of ["light", "dark"]) {
     const page = div(
@@ -1870,9 +2040,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ],
   });
   const triangle = segments([20, 20], [180, 40], [60, 120]);
-  picture("pathData", "path", [
-    svg([el("path", { fillPaint: "#0080ff", pathData: triangle })]),
-  ]);
+  picture("pathData", "path", [svg([el("path", { fillPaint: "#0080ff", pathData: triangle })])]);
   picture("pathData", "over-the-attribute", [
     svg([
       el("path", { fillPaint: "#0080ff", pathData: triangle }, [], {
@@ -1889,9 +2057,7 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   ]);
   const viewBox = (x: number, y: number, width: number, height: number): Json => ({
     kind: "clipShape",
-    clips: [
-      { shape: { xywh: { x: px(x), y: px(y), width: px(width), height: px(height) } } },
-    ],
+    clips: [{ shape: { xywh: { x: px(x), y: px(y), width: px(width), height: px(height) } } }],
   });
   for (const [name, box] of [
     ["zoom", viewBox(0, 0, 100, 70)],
@@ -1899,10 +2065,15 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ["letterbox", viewBox(0, 0, 100, 100)],
   ] as const)
     picture("vectorViewBox", name, [
-      el("svg", { display: "block", vectorViewBox: box }, [
-        el("path", { fillPaint: "#0080ff", pathData: triangle }),
-        el("circle", { fillPaint: "#ff8000" }, [], { cx: "50", cy: "35", r: "20" }),
-      ], { width: "200", height: "140" }),
+      el(
+        "svg",
+        { display: "block", vectorViewBox: box },
+        [
+          el("path", { fillPaint: "#0080ff", pathData: triangle }),
+          el("circle", { fillPaint: "#ff8000" }, [], { cx: "50", cy: "35", r: "20" }),
+        ],
+        { width: "200", height: "140" },
+      ),
     ]);
   // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
   for (const anchor of ["start", "end"])
@@ -3272,6 +3443,84 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         { src: NINE, assetSrc: NINE, alt: "", intrinsicWidth: 12, intrinsicHeight: 12 },
       ),
     ]);
+}
+
+// ---- Icons -----------------------------------------------------------------------------
+
+{
+  const font = (name: string): string => {
+    const bytes = readFileSync(resolve(adapterRoot, "fixtures/icon-fonts", name));
+    const extension = name.split(".").at(-1);
+    const asset = `asset-${createHash("sha256").update(bytes).digest("hex")}.${extension}`;
+    files.set(asset, bytes);
+    return asset;
+  };
+  const plain = font("material-icons.ttf");
+  const variable = font("material-symbols.ttf");
+  const icon = (symbol: Json, style: Style): SceneNode => ({ ...el("Icon", style), symbol });
+  const glyph = (set: string, name: string, asset: string, code: number): Json => ({
+    set,
+    name,
+    glyph: { character: String.fromCodePoint(code), families: [], asset },
+  });
+  const home = glyph("material-icons", "home", plain, 0xe88a);
+  const symbol = glyph("material-symbols", "favorite", variable, 0xe87d);
+  // Half of it at the 0.3 of the two-tone icons, and a ring by the even-odd rule.
+  const drawing: Json = {
+    set: "custom",
+    name: "target",
+    drawing: {
+      width: 24,
+      height: 24,
+      paths: [
+        { data: "M2 2H22V22H2ZM6 6V18H18V6Z", evenOdd: true },
+        { data: "M12 6H18V18H12Z", opacity: 0.3 },
+      ],
+    },
+  };
+  const row = (...children: SceneNode[]) => [div({ display: "flex", color: "#0040c0" }, children)];
+  picture(
+    "symbol",
+    "glyph",
+    row(
+      icon(home, { fontSize: "24px" }),
+      icon(home, { fontSize: "48px" }),
+      icon(home, { fontSize: "40px", width: "80px", height: "64px", background: "#eeeeee" }),
+      icon(home, { fontSize: "24px", color: "#ff000080" }),
+    ),
+  );
+  const axes = (...values: [string, number][]): Json => ({
+    kind: "fontVariationAxes",
+    axes: values.map(([tag, amount]) => ({ tag, value: amount, origin: "explicit" })),
+  });
+  picture(
+    "symbol",
+    "axes",
+    row(
+      icon(symbol, { fontSize: "48px" }),
+      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["FILL", 1]) }),
+      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["wght", 700], ["opsz", 48]) }),
+      icon(symbol, { fontSize: "48px", fontVariationAxes: axes(["GRAD", 200]) }),
+      icon(symbol, { fontSize: "40px", fontWeight: 200 }),
+    ),
+  );
+  picture(
+    "symbol",
+    "drawing",
+    row(
+      icon(drawing, { fontSize: "24px" }),
+      icon(drawing, { fontSize: "48px", color: "#ff8000" }),
+      icon(drawing, { fontSize: "24px", width: "60px", height: "72px", background: "#eeeeee" }),
+      icon(drawing, { width: "60px", height: "72px", replacedContentFit: "contain" }),
+    ),
+  );
+  picture("symbol", "wide-drawing-in-text", [
+    div({ lineHeight: "40px" }, [
+      run("One "),
+      icon({ ...drawing, drawing: { ...drawing.drawing, width: 48 } }, { fontSize: "20px" }),
+      run(" six"),
+    ]),
+  ]);
 }
 
 const dir = resolve(adapterRoot, "fixtures/pictures");

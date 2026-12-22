@@ -1,12 +1,11 @@
 //! Owns what one extraction is asked to read and which cached work it may reuse.
 
-use crate::built_css::BuiltCssInput;
-use crate::fonts::{self, DocumentResources};
-use crate::phase_log::log_extract_phase;
-use std::{
-    path::{Path, PathBuf},
-    time::Instant,
+use crate::{
+    built_css::BuiltCssInput,
+    fonts::{self, DocumentResources},
+    phase_log::log_extract_phase,
 };
+use std::{path::Path, time::Instant};
 
 /// One entry of a project, read with its built CSS at an optional width and root attribute.
 #[derive(Clone, Copy)]
@@ -76,21 +75,4 @@ fn is_simple_identifier(text: &str) -> bool {
         && text
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-}
-
-/// What changed since the cache was filled.
-#[derive(Clone, Copy)]
-pub(crate) struct Refresh<'a> {
-    pub(crate) imports: bool,
-    pub(crate) changed_files: &'a [PathBuf],
-    pub(crate) invalidate_all: bool,
-}
-
-impl Refresh<'_> {
-    /// Imports are resolved again and unchanged files keep their parse trees.
-    pub(crate) const IMPORTS: Self = Self {
-        imports: true,
-        changed_files: &[],
-        invalidate_all: false,
-    };
 }

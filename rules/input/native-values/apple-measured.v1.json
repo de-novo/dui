@@ -1,0 +1,2049 @@
+{
+ "schemaVersion": 1,
+ "source": "Measured by scripts/platforms/apple-values.mjs with Xcode 26.6",
+ "platforms": {
+  "iOS": {
+   "system": "Version 26.5 (Build 23F77)",
+   "colors": {
+    "SwiftUICore.Color.accentColor": {
+     "dark": [ 0, 145, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ]
+    },
+    "SwiftUICore.Color.black": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "SwiftUICore.Color.blue": {
+     "dark": [ 0, 145, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ]
+    },
+    "SwiftUICore.Color.brown": {
+     "dark": [ 183, 138, 102, 255 ],
+     "light": [ 172, 127, 94, 255 ]
+    },
+    "SwiftUICore.Color.clear": {
+     "dark": [ 0, 0, 0, 0 ],
+     "light": [ 0, 0, 0, 0 ]
+    },
+    "SwiftUICore.Color.cyan": {
+     "dark": [ 60, 211, 254, 255 ],
+     "light": [ 0, 192, 232, 255 ]
+    },
+    "SwiftUICore.Color.gray": {
+     "dark": [ 142, 142, 147, 255 ],
+     "light": [ 142, 142, 147, 255 ]
+    },
+    "SwiftUICore.Color.green": {
+     "dark": [ 48, 209, 88, 255 ],
+     "light": [ 52, 199, 89, 255 ]
+    },
+    "SwiftUICore.Color.indigo": {
+     "dark": [ 109, 124, 255, 255 ],
+     "light": [ 97, 85, 245, 255 ]
+    },
+    "SwiftUICore.Color.mint": {
+     "dark": [ 0, 218, 195, 255 ],
+     "light": [ 0, 200, 179, 255 ]
+    },
+    "SwiftUICore.Color.orange": {
+     "dark": [ 255, 146, 48, 255 ],
+     "light": [ 255, 141, 40, 255 ]
+    },
+    "SwiftUICore.Color.pink": {
+     "dark": [ 255, 55, 95, 255 ],
+     "light": [ 255, 45, 85, 255 ]
+    },
+    "SwiftUICore.Color.primary": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "SwiftUICore.Color.purple": {
+     "dark": [ 219, 52, 242, 255 ],
+     "light": [ 203, 48, 224, 255 ]
+    },
+    "SwiftUICore.Color.red": {
+     "dark": [ 255, 66, 69, 255 ],
+     "light": [ 255, 56, 60, 255 ]
+    },
+    "SwiftUICore.Color.secondary": {
+     "dark": [ 235, 235, 245, 153 ],
+     "light": [ 60, 60, 67, 153 ]
+    },
+    "SwiftUICore.Color.teal": {
+     "dark": [ 0, 210, 224, 255 ],
+     "light": [ 0, 195, 208, 255 ]
+    },
+    "SwiftUICore.Color.white": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "SwiftUICore.Color.yellow": {
+     "dark": [ 255, 214, 0, 255 ],
+     "light": [ 255, 204, 0, 255 ]
+    },
+    "UIKit.UIColor.black": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "UIKit.UIColor.blue": {
+     "dark": [ 0, 0, 255, 255 ],
+     "light": [ 0, 0, 255, 255 ]
+    },
+    "UIKit.UIColor.brown": {
+     "dark": [ 153, 102, 51, 255 ],
+     "light": [ 153, 102, 51, 255 ]
+    },
+    "UIKit.UIColor.clear": {
+     "dark": [ 0, 0, 0, 0 ],
+     "light": [ 0, 0, 0, 0 ]
+    },
+    "UIKit.UIColor.cyan": {
+     "dark": [ 0, 255, 255, 255 ],
+     "light": [ 0, 255, 255, 255 ]
+    },
+    "UIKit.UIColor.darkGray": {
+     "dark": [ 85, 85, 85, 255 ],
+     "light": [ 85, 85, 85, 255 ]
+    },
+    "UIKit.UIColor.darkText": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "UIKit.UIColor.gray": {
+     "dark": [ 128, 128, 128, 255 ],
+     "light": [ 128, 128, 128, 255 ]
+    },
+    "UIKit.UIColor.green": {
+     "dark": [ 0, 255, 0, 255 ],
+     "light": [ 0, 255, 0, 255 ]
+    },
+    "UIKit.UIColor.groupTableViewBackground": {
+     "dark": [ 0, 0, 0, 255 ],
+     "dark/elevated": [ 28, 28, 30, 255 ],
+     "dark/high/elevated": [ 36, 36, 38, 255 ],
+     "light": [ 242, 242, 247, 255 ],
+     "light/high": [ 235, 235, 240, 255 ]
+    },
+    "UIKit.UIColor.label": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "UIKit.UIColor.lightGray": {
+     "dark": [ 170, 170, 170, 255 ],
+     "light": [ 170, 170, 170, 255 ]
+    },
+    "UIKit.UIColor.lightText": {
+     "dark": [ 255, 255, 255, 153 ],
+     "light": [ 255, 255, 255, 153 ]
+    },
+    "UIKit.UIColor.link": {
+     "dark": [ 9, 132, 255, 255 ],
+     "light": [ 0, 122, 255, 255 ]
+    },
+    "UIKit.UIColor.magenta": {
+     "dark": [ 255, 0, 255, 255 ],
+     "light": [ 255, 0, 255, 255 ]
+    },
+    "UIKit.UIColor.opaqueSeparator": {
+     "dark": [ 56, 56, 58, 255 ],
+     "light": [ 198, 198, 200, 255 ]
+    },
+    "UIKit.UIColor.orange": {
+     "dark": [ 255, 128, 0, 255 ],
+     "light": [ 255, 128, 0, 255 ]
+    },
+    "UIKit.UIColor.placeholderText": {
+     "dark": [ 235, 235, 245, 76 ],
+     "dark/high": [ 235, 235, 245, 140 ],
+     "light": [ 60, 60, 67, 76 ],
+     "light/high": [ 60, 60, 67, 178 ]
+    },
+    "UIKit.UIColor.purple": {
+     "dark": [ 128, 0, 128, 255 ],
+     "light": [ 128, 0, 128, 255 ]
+    },
+    "UIKit.UIColor.quaternaryLabel": {
+     "dark": [ 235, 235, 245, 40 ],
+     "dark/high": [ 235, 235, 245, 102 ],
+     "light": [ 60, 60, 67, 45 ],
+     "light/high": [ 60, 60, 67, 140 ]
+    },
+    "UIKit.UIColor.quaternarySystemFill": {
+     "dark": [ 118, 118, 128, 46 ],
+     "dark/high": [ 118, 118, 128, 66 ],
+     "light": [ 116, 116, 128, 20 ],
+     "light/high": [ 116, 116, 128, 41 ]
+    },
+    "UIKit.UIColor.red": {
+     "dark": [ 255, 0, 0, 255 ],
+     "light": [ 255, 0, 0, 255 ]
+    },
+    "UIKit.UIColor.secondaryLabel": {
+     "dark": [ 235, 235, 245, 153 ],
+     "dark/high": [ 235, 235, 245, 178 ],
+     "light": [ 60, 60, 67, 153 ],
+     "light/high": [ 60, 60, 67, 204 ]
+    },
+    "UIKit.UIColor.secondarySystemBackground": {
+     "dark": [ 28, 28, 30, 255 ],
+     "dark/elevated": [ 44, 44, 46, 255 ],
+     "dark/high": [ 36, 36, 38, 255 ],
+     "dark/high/elevated": [ 54, 54, 56, 255 ],
+     "light": [ 242, 242, 247, 255 ],
+     "light/high": [ 235, 235, 240, 255 ]
+    },
+    "UIKit.UIColor.secondarySystemFill": {
+     "dark": [ 120, 120, 128, 82 ],
+     "dark/high": [ 120, 120, 128, 102 ],
+     "light": [ 120, 120, 128, 41 ],
+     "light/high": [ 120, 120, 128, 61 ]
+    },
+    "UIKit.UIColor.secondarySystemGroupedBackground": {
+     "dark": [ 28, 28, 30, 255 ],
+     "dark/elevated": [ 44, 44, 46, 255 ],
+     "dark/high": [ 36, 36, 38, 255 ],
+     "dark/high/elevated": [ 54, 54, 56, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "UIKit.UIColor.separator": {
+     "dark": [ 84, 84, 88, 128 ],
+     "light": [ 60, 60, 67, 31 ]
+    },
+    "UIKit.UIColor.systemBackground": {
+     "dark": [ 0, 0, 0, 255 ],
+     "dark/elevated": [ 28, 28, 30, 255 ],
+     "dark/high/elevated": [ 36, 36, 38, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "UIKit.UIColor.systemBlue": {
+     "dark": [ 0, 145, 255, 255 ],
+     "dark/high": [ 92, 184, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ],
+     "light/high": [ 30, 110, 244, 255 ]
+    },
+    "UIKit.UIColor.systemBrown": {
+     "dark": [ 183, 138, 102, 255 ],
+     "dark/high": [ 219, 166, 121, 255 ],
+     "light": [ 172, 127, 94, 255 ],
+     "light/high": [ 149, 109, 81, 255 ]
+    },
+    "UIKit.UIColor.systemCyan": {
+     "dark": [ 60, 211, 254, 255 ],
+     "dark/high": [ 109, 217, 255, 255 ],
+     "light": [ 0, 192, 232, 255 ],
+     "light/high": [ 0, 126, 174, 255 ]
+    },
+    "UIKit.UIColor.systemFill": {
+     "dark": [ 120, 120, 128, 92 ],
+     "dark/high": [ 120, 120, 128, 112 ],
+     "light": [ 120, 120, 128, 51 ],
+     "light/high": [ 120, 120, 128, 71 ]
+    },
+    "UIKit.UIColor.systemGray": {
+     "dark": [ 142, 142, 147, 255 ],
+     "dark/high": [ 174, 174, 178, 255 ],
+     "light": [ 142, 142, 147, 255 ],
+     "light/high": [ 108, 108, 112, 255 ]
+    },
+    "UIKit.UIColor.systemGray2": {
+     "dark": [ 99, 99, 102, 255 ],
+     "dark/high": [ 124, 124, 128, 255 ],
+     "light": [ 174, 174, 178, 255 ],
+     "light/high": [ 142, 142, 147, 255 ]
+    },
+    "UIKit.UIColor.systemGray3": {
+     "dark": [ 72, 72, 74, 255 ],
+     "dark/high": [ 84, 84, 86, 255 ],
+     "light": [ 199, 199, 204, 255 ],
+     "light/high": [ 174, 174, 178, 255 ]
+    },
+    "UIKit.UIColor.systemGray4": {
+     "dark": [ 58, 58, 60, 255 ],
+     "dark/high": [ 68, 68, 70, 255 ],
+     "light": [ 209, 209, 214, 255 ],
+     "light/high": [ 188, 188, 192, 255 ]
+    },
+    "UIKit.UIColor.systemGray5": {
+     "dark": [ 44, 44, 46, 255 ],
+     "dark/high": [ 54, 54, 56, 255 ],
+     "light": [ 229, 229, 234, 255 ],
+     "light/high": [ 216, 216, 220, 255 ]
+    },
+    "UIKit.UIColor.systemGray6": {
+     "dark": [ 28, 28, 30, 255 ],
+     "dark/high": [ 36, 36, 38, 255 ],
+     "light": [ 242, 242, 247, 255 ],
+     "light/high": [ 235, 235, 240, 255 ]
+    },
+    "UIKit.UIColor.systemGreen": {
+     "dark": [ 48, 209, 88, 255 ],
+     "dark/high": [ 74, 217, 104, 255 ],
+     "light": [ 52, 199, 89, 255 ],
+     "light/high": [ 0, 137, 50, 255 ]
+    },
+    "UIKit.UIColor.systemGroupedBackground": {
+     "dark": [ 0, 0, 0, 255 ],
+     "dark/elevated": [ 28, 28, 30, 255 ],
+     "dark/high/elevated": [ 36, 36, 38, 255 ],
+     "light": [ 242, 242, 247, 255 ],
+     "light/high": [ 235, 235, 240, 255 ]
+    },
+    "UIKit.UIColor.systemIndigo": {
+     "dark": [ 109, 124, 255, 255 ],
+     "dark/high": [ 167, 170, 255, 255 ],
+     "light": [ 97, 85, 245, 255 ],
+     "light/high": [ 86, 74, 222, 255 ]
+    },
+    "UIKit.UIColor.systemMint": {
+     "dark": [ 0, 218, 195, 255 ],
+     "dark/high": [ 84, 223, 203, 255 ],
+     "light": [ 0, 200, 179, 255 ],
+     "light/high": [ 0, 133, 117, 255 ]
+    },
+    "UIKit.UIColor.systemOrange": {
+     "dark": [ 255, 146, 48, 255 ],
+     "dark/high": [ 255, 160, 86, 255 ],
+     "light": [ 255, 141, 40, 255 ],
+     "light/high": [ 197, 83, 0, 255 ]
+    },
+    "UIKit.UIColor.systemPink": {
+     "dark": [ 255, 55, 95, 255 ],
+     "dark/high": [ 255, 138, 196, 255 ],
+     "light": [ 255, 45, 85, 255 ],
+     "light/high": [ 231, 18, 77, 255 ]
+    },
+    "UIKit.UIColor.systemPurple": {
+     "dark": [ 219, 52, 242, 255 ],
+     "dark/high": [ 234, 141, 255, 255 ],
+     "light": [ 203, 48, 224, 255 ],
+     "light/high": [ 176, 47, 194, 255 ]
+    },
+    "UIKit.UIColor.systemRed": {
+     "dark": [ 255, 66, 69, 255 ],
+     "dark/high": [ 255, 97, 101, 255 ],
+     "light": [ 255, 56, 60, 255 ],
+     "light/high": [ 233, 21, 45, 255 ]
+    },
+    "UIKit.UIColor.systemTeal": {
+     "dark": [ 0, 210, 224, 255 ],
+     "dark/high": [ 59, 221, 236, 255 ],
+     "light": [ 0, 195, 208, 255 ],
+     "light/high": [ 0, 129, 152, 255 ]
+    },
+    "UIKit.UIColor.systemYellow": {
+     "dark": [ 255, 214, 0, 255 ],
+     "dark/high": [ 254, 223, 67, 255 ],
+     "light": [ 255, 204, 0, 255 ],
+     "light/high": [ 161, 106, 0, 255 ]
+    },
+    "UIKit.UIColor.tertiaryLabel": {
+     "dark": [ 235, 235, 245, 76 ],
+     "dark/high": [ 235, 235, 245, 140 ],
+     "light": [ 60, 60, 67, 76 ],
+     "light/high": [ 60, 60, 67, 178 ]
+    },
+    "UIKit.UIColor.tertiarySystemBackground": {
+     "dark": [ 44, 44, 46, 255 ],
+     "dark/elevated": [ 58, 58, 60, 255 ],
+     "dark/high": [ 54, 54, 56, 255 ],
+     "dark/high/elevated": [ 68, 68, 70, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "UIKit.UIColor.tertiarySystemFill": {
+     "dark": [ 118, 118, 128, 61 ],
+     "dark/high": [ 118, 118, 128, 82 ],
+     "light": [ 118, 118, 128, 31 ],
+     "light/high": [ 118, 118, 128, 51 ]
+    },
+    "UIKit.UIColor.tertiarySystemGroupedBackground": {
+     "dark": [ 44, 44, 46, 255 ],
+     "dark/elevated": [ 58, 58, 60, 255 ],
+     "dark/high": [ 54, 54, 56, 255 ],
+     "dark/high/elevated": [ 68, 68, 70, 255 ],
+     "light": [ 242, 242, 247, 255 ],
+     "light/high": [ 235, 235, 240, 255 ]
+    },
+    "UIKit.UIColor.tintColor": {
+     "dark": [ 0, 145, 255, 255 ],
+     "dark/high": [ 92, 184, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ],
+     "light/high": [ 30, 110, 244, 255 ]
+    },
+    "UIKit.UIColor.white": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "UIKit.UIColor.yellow": {
+     "dark": [ 255, 255, 0, 255 ],
+     "light": [ 255, 255, 0, 255 ]
+    }
+   },
+   "cssWeights": {},
+   "fontWeights": {
+    "black": {
+     "opsz": 17,
+     "value": 0.6200000047683716,
+     "wght": 1000
+    },
+    "bold": {
+     "opsz": 17,
+     "value": 0.4000000059604645,
+     "wght": 700
+    },
+    "heavy": {
+     "opsz": 17,
+     "value": 0.5600000023841858,
+     "wght": 860
+    },
+    "light": {
+     "opsz": 17,
+     "value": -0.4000000059604645,
+     "wght": 274.315
+    },
+    "medium": {
+     "opsz": 17,
+     "value": 0.23000000417232513,
+     "wght": 510
+    },
+    "regular": {
+     "opsz": 17,
+     "value": 0
+    },
+    "semibold": {
+     "opsz": 17,
+     "value": 0.30000001192092896,
+     "wght": 590
+    },
+    "thin": {
+     "opsz": 17,
+     "value": -0.6000000238418579,
+     "wght": 110.725
+    },
+    "ultraLight": {
+     "opsz": 17,
+     "value": -0.800000011920929,
+     "wght": 30.925
+    }
+   },
+   "fontWidths": {
+    "compressed": {
+     "opsz": 17,
+     "value": -0.30000001192092896,
+     "wdth": 47,
+     "wght": 410
+    },
+    "condensed": {
+     "opsz": 17,
+     "value": -0.20000000298023224,
+     "wdth": 60,
+     "wght": 410
+    },
+    "expanded": {
+     "opsz": 17,
+     "value": 0.20000000298023224,
+     "wdth": 132,
+     "wght": 410
+    },
+    "standard": {
+     "opsz": 17,
+     "value": 0
+    }
+   },
+   "numbers": {
+    "UIKit.UIFont.buttonFontSize": 18,
+    "UIKit.UIFont.labelFontSize": 17,
+    "UIKit.UIFont.smallSystemFontSize": 12,
+    "UIKit.UIFont.systemFontSize": 14,
+    "UIKit.UIStackView.spacingUseDefault": 3.4028234663852886e+38,
+    "UIKit.UIStackView.spacingUseSystem": 1.1754943508222875e-38
+   },
+   "swiftWeights": {
+    "body": [ 0, 0.30000001192092896 ],
+    "callout": [ 0, 0.30000001192092896 ],
+    "caption": [ 0, 0.30000001192092896 ],
+    "caption2": [ 0, 0.30000001192092896 ],
+    "custom": [ 0, 0.4 ],
+    "footnote": [ 0, 0.30000001192092896 ],
+    "headline": [ 0.30000001192092896, 0.30000001192092896 ],
+    "largeTitle": [ 0, 0.4000000059604645 ],
+    "subheadline": [ 0, 0.30000001192092896 ],
+    "system": [ 0, 0.30000001192092896 ],
+    "systemDesign": [ 0, 0.30000001192092896 ],
+    "title": [ 0, 0.4000000059604645 ],
+    "title2": [ 0, 0.4000000059604645 ],
+    "title3": [ 0, 0.4000000059604645 ]
+   },
+   "textStyles": {
+    "body": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -1.222167968750002,
+      "lineHeight": 63.248046875,
+      "size": 53,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.06494140625000266,
+      "lineHeight": 56.087890625,
+      "size": 47,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.2851562499999982,
+      "lineHeight": 47.734375,
+      "size": 40,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.6352539062500011,
+      "lineHeight": 39.380859375,
+      "size": 33,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 0.5996093749999973,
+      "lineHeight": 33.4140625,
+      "size": 28,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 1.563964843750001,
+      "lineHeight": 27.447265625,
+      "size": 23,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 0.9497070312500009,
+      "lineHeight": 25.060546875,
+      "size": 21,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 1.3354492187499987,
+      "lineHeight": 22.673828125,
+      "size": 19,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 2.299804687500001,
+      "lineHeight": 16.70703125,
+      "size": 14,
+      "weight": 0
+     },
+     "large": {
+      "leading": 1.721191406250001,
+      "lineHeight": 20.287109375,
+      "size": 17,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 1.9140625,
+      "lineHeight": 19.09375,
+      "size": 16,
+      "weight": 0
+     },
+     "small": {
+      "leading": 2.106933593749999,
+      "lineHeight": 17.900390625,
+      "size": 15,
+      "weight": 0
+     }
+    },
+    "callout": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -0.861328124999998,
+      "lineHeight": 60.861328125,
+      "size": 51,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.5078124999999973,
+      "lineHeight": 52.5078125,
+      "size": 44,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.6523437499999996,
+      "lineHeight": 45.34765625,
+      "size": 38,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.8125,
+      "lineHeight": 38.1875,
+      "size": 32,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 0.9726562500000018,
+      "lineHeight": 31.02734375,
+      "size": 26,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 1.7460937499999996,
+      "lineHeight": 26.25390625,
+      "size": 22,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 1.1328125,
+      "lineHeight": 23.8671875,
+      "size": 20,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 1.5195312499999982,
+      "lineHeight": 21.48046875,
+      "size": 18,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 2.4863281249999996,
+      "lineHeight": 15.513671875,
+      "size": 13,
+      "weight": 0
+     },
+     "large": {
+      "leading": 1.90625,
+      "lineHeight": 19.09375,
+      "size": 16,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 2.099609374999999,
+      "lineHeight": 17.900390625,
+      "size": 15,
+      "weight": 0
+     },
+     "small": {
+      "leading": 2.292968750000001,
+      "lineHeight": 16.70703125,
+      "size": 14,
+      "weight": 0
+     }
+    },
+    "caption1": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -0.31445312499999534,
+      "lineHeight": 51.314453125,
+      "size": 43,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.15429687499999756,
+      "lineHeight": 44.154296875,
+      "size": 37,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.8125,
+      "lineHeight": 38.1875,
+      "size": 32,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.9726562500000018,
+      "lineHeight": 31.02734375,
+      "size": 26,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 0.7460937500000004,
+      "lineHeight": 26.25390625,
+      "size": 22,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 1.5195312499999982,
+      "lineHeight": 21.48046875,
+      "size": 18,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 1.90625,
+      "lineHeight": 19.09375,
+      "size": 16,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 2.292968750000001,
+      "lineHeight": 16.70703125,
+      "size": 14,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     },
+     "large": {
+      "leading": 1.6796874999999991,
+      "lineHeight": 14.3203125,
+      "size": 12,
+      "weight": 0
+     },
+     "medium": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     },
+     "small": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     }
+    },
+    "caption2": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": 0.2656249999999982,
+      "lineHeight": 47.734375,
+      "size": 40,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": 0.4257812499999978,
+      "lineHeight": 40.57421875,
+      "size": 34,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.3925781249999991,
+      "lineHeight": 34.607421875,
+      "size": 29,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.3593749999999982,
+      "lineHeight": 28.640625,
+      "size": 24,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 1.1328125,
+      "lineHeight": 23.8671875,
+      "size": 20,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 1.712890625000001,
+      "lineHeight": 20.287109375,
+      "size": 17,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 2.099609374999999,
+      "lineHeight": 17.900390625,
+      "size": 15,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 2.4863281249999996,
+      "lineHeight": 15.513671875,
+      "size": 13,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     },
+     "large": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     },
+     "medium": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     },
+     "small": {
+      "leading": -0.12695312499999933,
+      "lineHeight": 13.126953125,
+      "size": 11,
+      "weight": 0
+     }
+    },
+    "extraLargeTitle": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -4.054687499999998,
+      "lineHeight": 62.0546875,
+      "size": 52,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -3.6679687499999947,
+      "lineHeight": 59.66796875,
+      "size": 50,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityExtraLarge": {
+      "leading": -3.28125,
+      "lineHeight": 57.28125,
+      "size": 48,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityLarge": {
+      "leading": -2.894531250000004,
+      "lineHeight": 54.89453125,
+      "size": 46,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityMedium": {
+      "leading": -2.5078124999999956,
+      "lineHeight": 52.5078125,
+      "size": 44,
+      "weight": 0.4000000059604645
+     },
+     "extraExtraExtraLarge": {
+      "leading": -2.1210937500000027,
+      "lineHeight": 50.12109375,
+      "size": 42,
+      "weight": 0.4000000059604645
+     },
+     "extraExtraLarge": {
+      "leading": -1.7343750000000036,
+      "lineHeight": 47.734375,
+      "size": 40,
+      "weight": 0.4000000059604645
+     },
+     "extraLarge": {
+      "leading": -1.3476562499999982,
+      "lineHeight": 45.34765625,
+      "size": 38,
+      "weight": 0.4000000059604645
+     },
+     "extraSmall": {
+      "leading": -0.380859374999998,
+      "lineHeight": 39.380859375,
+      "size": 33,
+      "weight": 0.4000000059604645
+     },
+     "large": {
+      "leading": -0.9609374999999973,
+      "lineHeight": 42.9609375,
+      "size": 36,
+      "weight": 0.4000000059604645
+     },
+     "medium": {
+      "leading": -0.767578124999998,
+      "lineHeight": 41.767578125,
+      "size": 35,
+      "weight": 0.4000000059604645
+     },
+     "small": {
+      "leading": -0.5742187499999987,
+      "lineHeight": 40.57421875,
+      "size": 34,
+      "weight": 0.4000000059604645
+     }
+    },
+    "extraLargeTitle2": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -2.5078124999999956,
+      "lineHeight": 52.5078125,
+      "size": 44,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -2.1210937500000027,
+      "lineHeight": 50.12109375,
+      "size": 42,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityExtraLarge": {
+      "leading": -1.7343750000000036,
+      "lineHeight": 47.734375,
+      "size": 40,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityLarge": {
+      "leading": -1.3476562499999982,
+      "lineHeight": 45.34765625,
+      "size": 38,
+      "weight": 0.4000000059604645
+     },
+     "accessibilityMedium": {
+      "leading": -0.9609374999999973,
+      "lineHeight": 42.9609375,
+      "size": 36,
+      "weight": 0.4000000059604645
+     },
+     "extraExtraExtraLarge": {
+      "leading": -0.5742187499999987,
+      "lineHeight": 40.57421875,
+      "size": 34,
+      "weight": 0.4000000059604645
+     },
+     "extraExtraLarge": {
+      "leading": -0.1875,
+      "lineHeight": 38.1875,
+      "size": 32,
+      "weight": 0.4000000059604645
+     },
+     "extraLarge": {
+      "leading": 0.19921874999999867,
+      "lineHeight": 35.80078125,
+      "size": 30,
+      "weight": 0.4000000059604645
+     },
+     "extraSmall": {
+      "leading": 1.1660156249999998,
+      "lineHeight": 29.833984375,
+      "size": 25,
+      "weight": 0.4000000059604645
+     },
+     "large": {
+      "leading": 0.5859374999999973,
+      "lineHeight": 33.4140625,
+      "size": 28,
+      "weight": 0.4000000059604645
+     },
+     "medium": {
+      "leading": 0.7792968750000027,
+      "lineHeight": 32.220703125,
+      "size": 27,
+      "weight": 0.4000000059604645
+     },
+     "small": {
+      "leading": 0.9726562500000018,
+      "lineHeight": 31.02734375,
+      "size": 26,
+      "weight": 0.4000000059604645
+     }
+    },
+    "footnote": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -0.5078124999999973,
+      "lineHeight": 52.5078125,
+      "size": 44,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": 0.6523437499999996,
+      "lineHeight": 45.34765625,
+      "size": 38,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.6191406250000011,
+      "lineHeight": 39.380859375,
+      "size": 33,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.7792968750000027,
+      "lineHeight": 32.220703125,
+      "size": 27,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 1.552734375000001,
+      "lineHeight": 27.447265625,
+      "size": 23,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 1.3261718749999987,
+      "lineHeight": 22.673828125,
+      "size": 19,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 1.712890625000001,
+      "lineHeight": 20.287109375,
+      "size": 17,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 2.099609374999999,
+      "lineHeight": 17.900390625,
+      "size": 15,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 1.6796874999999991,
+      "lineHeight": 14.3203125,
+      "size": 12,
+      "weight": 0
+     },
+     "large": {
+      "leading": 2.4863281249999996,
+      "lineHeight": 15.513671875,
+      "size": 13,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 1.6796874999999991,
+      "lineHeight": 14.3203125,
+      "size": 12,
+      "weight": 0
+     },
+     "small": {
+      "leading": 1.6796874999999991,
+      "lineHeight": 14.3203125,
+      "size": 12,
+      "weight": 0
+     }
+    },
+    "headline": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -1.248046875000002,
+      "lineHeight": 63.248046875,
+      "size": 53,
+      "weight": 0.30000001192092896
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -5.087890625000004,
+      "lineHeight": 56.087890625,
+      "size": 47,
+      "weight": 0.30000001192092896
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.2656249999999982,
+      "lineHeight": 47.734375,
+      "size": 40,
+      "weight": 0.30000001192092896
+     },
+     "accessibilityLarge": {
+      "leading": 0.6191406250000011,
+      "lineHeight": 39.380859375,
+      "size": 33,
+      "weight": 0.30000001192092896
+     },
+     "accessibilityMedium": {
+      "leading": 0.5859374999999973,
+      "lineHeight": 33.4140625,
+      "size": 28,
+      "weight": 0.30000001192092896
+     },
+     "extraExtraExtraLarge": {
+      "leading": 1.552734375000001,
+      "lineHeight": 27.447265625,
+      "size": 23,
+      "weight": 0.30000001192092896
+     },
+     "extraExtraLarge": {
+      "leading": 0.9394531250000009,
+      "lineHeight": 25.060546875,
+      "size": 21,
+      "weight": 0.30000001192092896
+     },
+     "extraLarge": {
+      "leading": 1.3261718749999987,
+      "lineHeight": 22.673828125,
+      "size": 19,
+      "weight": 0.30000001192092896
+     },
+     "extraSmall": {
+      "leading": 2.292968750000001,
+      "lineHeight": 16.70703125,
+      "size": 14,
+      "weight": 0.30000001192092896
+     },
+     "large": {
+      "leading": 1.712890625000001,
+      "lineHeight": 20.287109375,
+      "size": 17,
+      "weight": 0.30000001192092896
+     },
+     "medium": {
+      "leading": 1.90625,
+      "lineHeight": 19.09375,
+      "size": 16,
+      "weight": 0.30000001192092896
+     },
+     "small": {
+      "leading": 2.099609374999999,
+      "lineHeight": 17.900390625,
+      "size": 15,
+      "weight": 0.30000001192092896
+     }
+    },
+    "largeTitle": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -1.6015624999999956,
+      "lineHeight": 71.6015625,
+      "size": 60,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.8281249999999982,
+      "lineHeight": 66.828125,
+      "size": 56,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": -1.0546874999999973,
+      "lineHeight": 62.0546875,
+      "size": 52,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": -0.28125,
+      "lineHeight": 57.28125,
+      "size": 48,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": -0.5078124999999973,
+      "lineHeight": 52.5078125,
+      "size": 44,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 0.2656249999999982,
+      "lineHeight": 47.734375,
+      "size": 40,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 0.6523437499999996,
+      "lineHeight": 45.34765625,
+      "size": 38,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 0.03906249999999911,
+      "lineHeight": 42.9609375,
+      "size": 36,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 1.0058593750000007,
+      "lineHeight": 36.994140625,
+      "size": 31,
+      "weight": 0
+     },
+     "large": {
+      "leading": 0.4257812499999978,
+      "lineHeight": 40.57421875,
+      "size": 34,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 0.6191406250000011,
+      "lineHeight": 39.380859375,
+      "size": 33,
+      "weight": 0
+     },
+     "small": {
+      "leading": 0.8125,
+      "lineHeight": 38.1875,
+      "size": 32,
+      "weight": 0
+     }
+    },
+    "subheadline": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -0.4746093750000009,
+      "lineHeight": 58.474609375,
+      "size": 49,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.12109375000000044,
+      "lineHeight": 50.12109375,
+      "size": 42,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": 0.03906249999999911,
+      "lineHeight": 42.9609375,
+      "size": 36,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.19921874999999867,
+      "lineHeight": 35.80078125,
+      "size": 30,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 1.1660156249999998,
+      "lineHeight": 29.833984375,
+      "size": 25,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 0.9394531250000009,
+      "lineHeight": 25.060546875,
+      "size": 21,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 1.3261718749999987,
+      "lineHeight": 22.673828125,
+      "size": 19,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 1.712890625000001,
+      "lineHeight": 20.287109375,
+      "size": 17,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 1.6796874999999991,
+      "lineHeight": 14.3203125,
+      "size": 12,
+      "weight": 0
+     },
+     "large": {
+      "leading": 2.099609374999999,
+      "lineHeight": 17.900390625,
+      "size": 15,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 2.292968750000001,
+      "lineHeight": 16.70703125,
+      "size": 14,
+      "weight": 0
+     },
+     "small": {
+      "leading": 2.4863281249999996,
+      "lineHeight": 15.513671875,
+      "size": 13,
+      "weight": 0
+     }
+    },
+    "title1": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -1.2148437500000058,
+      "lineHeight": 69.21484375,
+      "size": 58,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -2.2480468750000018,
+      "lineHeight": 63.248046875,
+      "size": 53,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": -0.28125,
+      "lineHeight": 57.28125,
+      "size": 48,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": -0.31445312499999534,
+      "lineHeight": 51.314453125,
+      "size": 43,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 0.6523437499999996,
+      "lineHeight": 45.34765625,
+      "size": 38,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 0.4257812499999978,
+      "lineHeight": 40.57421875,
+      "size": 34,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": -0.1875,
+      "lineHeight": 38.1875,
+      "size": 32,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 0.19921874999999867,
+      "lineHeight": 35.80078125,
+      "size": 30,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 1.1660156249999998,
+      "lineHeight": 29.833984375,
+      "size": 25,
+      "weight": 0
+     },
+     "large": {
+      "leading": 0.5859374999999973,
+      "lineHeight": 33.4140625,
+      "size": 28,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 0.7792968750000027,
+      "lineHeight": 32.220703125,
+      "size": 27,
+      "weight": 0
+     },
+     "small": {
+      "leading": 0.9726562500000018,
+      "lineHeight": 31.02734375,
+      "size": 26,
+      "weight": 0
+     }
+    },
+    "title2": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -0.8281249999999982,
+      "lineHeight": 66.828125,
+      "size": 56,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.6679687500000031,
+      "lineHeight": 59.66796875,
+      "size": 50,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": -0.5078124999999973,
+      "lineHeight": 52.5078125,
+      "size": 44,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": 0.45898437499999756,
+      "lineHeight": 46.541015625,
+      "size": 39,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 0.4257812499999978,
+      "lineHeight": 40.57421875,
+      "size": 34,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 0.5859374999999973,
+      "lineHeight": 33.4140625,
+      "size": 28,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 0.9726562500000018,
+      "lineHeight": 31.02734375,
+      "size": 26,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 1.359375,
+      "lineHeight": 28.640625,
+      "size": 24,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 1.3261718749999987,
+      "lineHeight": 22.673828125,
+      "size": 19,
+      "weight": 0
+     },
+     "large": {
+      "leading": 1.7460937499999996,
+      "lineHeight": 26.25390625,
+      "size": 22,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 0.9394531250000009,
+      "lineHeight": 25.060546875,
+      "size": 21,
+      "weight": 0
+     },
+     "small": {
+      "leading": 1.1328125,
+      "lineHeight": 23.8671875,
+      "size": 20,
+      "weight": 0
+     }
+    },
+    "title3": {
+     "accessibilityExtraExtraExtraLarge": {
+      "leading": -0.6347656249999967,
+      "lineHeight": 65.634765625,
+      "size": 55,
+      "weight": 0
+     },
+     "accessibilityExtraExtraLarge": {
+      "leading": -0.4746093750000009,
+      "lineHeight": 58.474609375,
+      "size": 49,
+      "weight": 0
+     },
+     "accessibilityExtraLarge": {
+      "leading": -0.31445312499999534,
+      "lineHeight": 51.314453125,
+      "size": 43,
+      "weight": 0
+     },
+     "accessibilityLarge": {
+      "leading": -0.15429687499999756,
+      "lineHeight": 44.154296875,
+      "size": 37,
+      "weight": 0
+     },
+     "accessibilityMedium": {
+      "leading": 1.0058593750000007,
+      "lineHeight": 36.994140625,
+      "size": 31,
+      "weight": 0
+     },
+     "extraExtraExtraLarge": {
+      "leading": 0.9726562500000018,
+      "lineHeight": 31.02734375,
+      "size": 26,
+      "weight": 0
+     },
+     "extraExtraLarge": {
+      "leading": 1.359375,
+      "lineHeight": 28.640625,
+      "size": 24,
+      "weight": 0
+     },
+     "extraLarge": {
+      "leading": 1.7460937499999996,
+      "lineHeight": 26.25390625,
+      "size": 22,
+      "weight": 0
+     },
+     "extraSmall": {
+      "leading": 1.712890625000001,
+      "lineHeight": 20.287109375,
+      "size": 17,
+      "weight": 0
+     },
+     "large": {
+      "leading": 1.1328125,
+      "lineHeight": 23.8671875,
+      "size": 20,
+      "weight": 0
+     },
+     "medium": {
+      "leading": 1.3261718749999987,
+      "lineHeight": 22.673828125,
+      "size": 19,
+      "weight": 0
+     },
+     "small": {
+      "leading": 1.5195312499999982,
+      "lineHeight": 21.48046875,
+      "size": 18,
+      "weight": 0
+     }
+    }
+   }
+  },
+  "macOS": {
+   "system": "Version 26.5.2 (Build 25F84)",
+   "colors": {
+    "AppKit.NSColor.alternateSelectedControlColor": {
+     "dark": [ 0, 89, 209, 255 ],
+     "light": [ 0, 100, 225, 255 ]
+    },
+    "AppKit.NSColor.alternateSelectedControlTextColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.alternatingContentBackgroundColors[0]": {
+     "dark": [ 30, 30, 30, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.alternatingContentBackgroundColors[1]": {
+     "dark": [ 255, 255, 255, 12 ],
+     "light": [ 244, 245, 245, 255 ]
+    },
+    "AppKit.NSColor.blackColor": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.blueColor": {
+     "dark": [ 0, 0, 255, 255 ],
+     "light": [ 0, 0, 255, 255 ]
+    },
+    "AppKit.NSColor.brownColor": {
+     "dark": [ 153, 102, 51, 255 ],
+     "light": [ 153, 102, 51, 255 ]
+    },
+    "AppKit.NSColor.clearColor": {
+     "dark": [ 0, 0, 0, 0 ],
+     "light": [ 0, 0, 0, 0 ]
+    },
+    "AppKit.NSColor.controlAccentColor": {
+     "dark": [ 0, 122, 255, 255 ],
+     "light": [ 0, 122, 255, 255 ]
+    },
+    "AppKit.NSColor.controlAlternatingRowBackgroundColors[0]": {
+     "dark": [ 30, 30, 30, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.controlAlternatingRowBackgroundColors[1]": {
+     "dark": [ 255, 255, 255, 12 ],
+     "light": [ 244, 245, 245, 255 ]
+    },
+    "AppKit.NSColor.controlBackgroundColor": {
+     "dark": [ 30, 30, 30, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.controlColor": {
+     "dark": [ 255, 255, 255, 63 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.controlDarkShadowColor": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.controlHighlightColor": {
+     "dark": [ 255, 255, 255, 25 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.controlLightHighlightColor": {
+     "dark": [ 255, 255, 255, 25 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.controlShadowColor": {
+     "dark": [ 0, 0, 0, 68 ],
+     "light": [ 0, 0, 0, 68 ]
+    },
+    "AppKit.NSColor.controlTextColor": {
+     "dark": [ 255, 255, 255, 216 ],
+     "light": [ 0, 0, 0, 216 ]
+    },
+    "AppKit.NSColor.cyanColor": {
+     "dark": [ 0, 255, 255, 255 ],
+     "light": [ 0, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.darkGrayColor": {
+     "dark": [ 85, 85, 85, 255 ],
+     "light": [ 85, 85, 85, 255 ]
+    },
+    "AppKit.NSColor.disabledControlTextColor": {
+     "dark": [ 255, 255, 255, 63 ],
+     "light": [ 0, 0, 0, 63 ]
+    },
+    "AppKit.NSColor.findHighlightColor": {
+     "dark": [ 255, 255, 0, 255 ],
+     "light": [ 255, 255, 0, 255 ]
+    },
+    "AppKit.NSColor.grayColor": {
+     "dark": [ 128, 128, 128, 255 ],
+     "light": [ 128, 128, 128, 255 ]
+    },
+    "AppKit.NSColor.greenColor": {
+     "dark": [ 0, 255, 0, 255 ],
+     "light": [ 0, 255, 0, 255 ]
+    },
+    "AppKit.NSColor.gridColor": {
+     "dark": [ 26, 26, 26, 255 ],
+     "light": [ 230, 230, 230, 255 ]
+    },
+    "AppKit.NSColor.headerColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 170, 170, 170, 255 ]
+    },
+    "AppKit.NSColor.headerTextColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 0, 0, 0, 216 ]
+    },
+    "AppKit.NSColor.highlightColor": {
+     "dark": [ 180, 180, 180, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.keyboardFocusIndicatorColor": {
+     "dark": [ 26, 169, 255, 127 ],
+     "light": [ 0, 103, 244, 127 ]
+    },
+    "AppKit.NSColor.knobColor": {
+     "dark": [ 153, 153, 187, 255 ],
+     "light": [ 153, 153, 187, 255 ]
+    },
+    "AppKit.NSColor.labelColor": {
+     "dark": [ 255, 255, 255, 216 ],
+     "light": [ 0, 0, 0, 216 ]
+    },
+    "AppKit.NSColor.lightGrayColor": {
+     "dark": [ 170, 170, 170, 255 ],
+     "light": [ 170, 170, 170, 255 ]
+    },
+    "AppKit.NSColor.linkColor": {
+     "dark": [ 65, 156, 255, 255 ],
+     "light": [ 0, 104, 218, 255 ]
+    },
+    "AppKit.NSColor.magentaColor": {
+     "dark": [ 255, 0, 255, 255 ],
+     "light": [ 255, 0, 255, 255 ]
+    },
+    "AppKit.NSColor.orangeColor": {
+     "dark": [ 255, 128, 0, 255 ],
+     "light": [ 255, 128, 0, 255 ]
+    },
+    "AppKit.NSColor.placeholderTextColor": {
+     "dark": [ 255, 255, 255, 140 ],
+     "light": [ 0, 0, 0, 127 ]
+    },
+    "AppKit.NSColor.purpleColor": {
+     "dark": [ 128, 0, 128, 255 ],
+     "light": [ 128, 0, 128, 255 ]
+    },
+    "AppKit.NSColor.quaternaryLabelColor": {
+     "dark": [ 255, 255, 255, 25 ],
+     "light": [ 0, 0, 0, 25 ]
+    },
+    "AppKit.NSColor.quaternarySystemFillColor": {
+     "dark": [ 255, 255, 255, 7 ],
+     "light": [ 0, 0, 0, 7 ]
+    },
+    "AppKit.NSColor.quinaryLabelColor": {
+     "dark": [ 255, 255, 255, 12 ],
+     "light": [ 0, 0, 0, 12 ]
+    },
+    "AppKit.NSColor.quinarySystemFillColor": {
+     "dark": [ 255, 255, 255, 2 ],
+     "light": [ 0, 0, 0, 2 ]
+    },
+    "AppKit.NSColor.redColor": {
+     "dark": [ 255, 0, 0, 255 ],
+     "light": [ 255, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.scrollBarColor": {
+     "dark": [ 170, 170, 170, 255 ],
+     "light": [ 170, 170, 170, 255 ]
+    },
+    "AppKit.NSColor.secondaryLabelColor": {
+     "dark": [ 255, 255, 255, 140 ],
+     "light": [ 0, 0, 0, 127 ]
+    },
+    "AppKit.NSColor.secondarySelectedControlColor": {
+     "dark": [ 70, 70, 70, 255 ],
+     "light": [ 220, 220, 220, 255 ]
+    },
+    "AppKit.NSColor.secondarySystemFillColor": {
+     "dark": [ 255, 255, 255, 20 ],
+     "light": [ 0, 0, 0, 20 ]
+    },
+    "AppKit.NSColor.selectedContentBackgroundColor": {
+     "dark": [ 0, 89, 209, 255 ],
+     "light": [ 0, 100, 225, 255 ]
+    },
+    "AppKit.NSColor.selectedControlColor": {
+     "dark": [ 63, 99, 139, 255 ],
+     "light": [ 179, 215, 255, 255 ]
+    },
+    "AppKit.NSColor.selectedControlTextColor": {
+     "dark": [ 255, 255, 255, 216 ],
+     "light": [ 0, 0, 0, 216 ]
+    },
+    "AppKit.NSColor.selectedKnobColor": {
+     "dark": [ 102, 102, 153, 255 ],
+     "light": [ 102, 102, 153, 255 ]
+    },
+    "AppKit.NSColor.selectedMenuItemColor": {
+     "dark": [ 66, 119, 244, 255 ],
+     "light": [ 66, 119, 244, 255 ]
+    },
+    "AppKit.NSColor.selectedMenuItemTextColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.selectedTextBackgroundColor": {
+     "dark": [ 63, 99, 139, 255 ],
+     "light": [ 179, 215, 255, 255 ]
+    },
+    "AppKit.NSColor.selectedTextColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.separatorColor": {
+     "dark": [ 255, 255, 255, 25 ],
+     "light": [ 0, 0, 0, 25 ]
+    },
+    "AppKit.NSColor.shadowColor": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.systemBlueColor": {
+     "dark": [ 0, 145, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ]
+    },
+    "AppKit.NSColor.systemBrownColor": {
+     "dark": [ 183, 138, 102, 255 ],
+     "light": [ 172, 127, 94, 255 ]
+    },
+    "AppKit.NSColor.systemCyanColor": {
+     "dark": [ 60, 211, 254, 255 ],
+     "light": [ 0, 192, 232, 255 ]
+    },
+    "AppKit.NSColor.systemFillColor": {
+     "dark": [ 255, 255, 255, 25 ],
+     "light": [ 0, 0, 0, 25 ]
+    },
+    "AppKit.NSColor.systemGrayColor": {
+     "dark": [ 152, 152, 157, 255 ],
+     "light": [ 142, 142, 147, 255 ]
+    },
+    "AppKit.NSColor.systemGreenColor": {
+     "dark": [ 48, 209, 88, 255 ],
+     "light": [ 52, 199, 89, 255 ]
+    },
+    "AppKit.NSColor.systemIndigoColor": {
+     "dark": [ 109, 124, 255, 255 ],
+     "light": [ 97, 85, 245, 255 ]
+    },
+    "AppKit.NSColor.systemMintColor": {
+     "dark": [ 0, 218, 195, 255 ],
+     "light": [ 0, 200, 179, 255 ]
+    },
+    "AppKit.NSColor.systemOrangeColor": {
+     "dark": [ 255, 146, 48, 255 ],
+     "light": [ 255, 141, 40, 255 ]
+    },
+    "AppKit.NSColor.systemPinkColor": {
+     "dark": [ 255, 55, 95, 255 ],
+     "light": [ 255, 45, 85, 255 ]
+    },
+    "AppKit.NSColor.systemPurpleColor": {
+     "dark": [ 219, 52, 242, 255 ],
+     "light": [ 203, 48, 224, 255 ]
+    },
+    "AppKit.NSColor.systemRedColor": {
+     "dark": [ 255, 66, 69, 255 ],
+     "light": [ 255, 56, 60, 255 ]
+    },
+    "AppKit.NSColor.systemTealColor": {
+     "dark": [ 0, 210, 224, 255 ],
+     "light": [ 0, 195, 208, 255 ]
+    },
+    "AppKit.NSColor.systemYellowColor": {
+     "dark": [ 255, 214, 0, 255 ],
+     "light": [ 255, 204, 0, 255 ]
+    },
+    "AppKit.NSColor.tertiaryLabelColor": {
+     "dark": [ 255, 255, 255, 63 ],
+     "light": [ 0, 0, 0, 66 ]
+    },
+    "AppKit.NSColor.tertiarySystemFillColor": {
+     "dark": [ 255, 255, 255, 12 ],
+     "light": [ 0, 0, 0, 12 ]
+    },
+    "AppKit.NSColor.textBackgroundColor": {
+     "dark": [ 30, 30, 30, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.textColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.textInsertionPointColor": {
+     "dark": [ 0, 122, 255, 255 ],
+     "light": [ 0, 122, 255, 255 ]
+    },
+    "AppKit.NSColor.underPageBackgroundColor": {
+     "dark": [ 40, 40, 40, 255 ],
+     "light": [ 150, 150, 150, 229 ]
+    },
+    "AppKit.NSColor.unemphasizedSelectedContentBackgroundColor": {
+     "dark": [ 70, 70, 70, 255 ],
+     "light": [ 220, 220, 220, 255 ]
+    },
+    "AppKit.NSColor.unemphasizedSelectedTextBackgroundColor": {
+     "dark": [ 70, 70, 70, 255 ],
+     "light": [ 220, 220, 220, 255 ]
+    },
+    "AppKit.NSColor.unemphasizedSelectedTextColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "AppKit.NSColor.whiteColor": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.windowBackgroundColor": {
+     "dark": [ 30, 30, 30, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "AppKit.NSColor.windowFrameColor": {
+     "dark": [ 170, 170, 170, 255 ],
+     "light": [ 170, 170, 170, 255 ]
+    },
+    "AppKit.NSColor.windowFrameTextColor": {
+     "dark": [ 255, 255, 255, 216 ],
+     "light": [ 0, 0, 0, 216 ]
+    },
+    "AppKit.NSColor.yellowColor": {
+     "dark": [ 255, 255, 0, 255 ],
+     "light": [ 255, 255, 0, 255 ]
+    },
+    "SwiftUICore.Color.accentColor": {
+     "dark": [ 0, 145, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ]
+    },
+    "SwiftUICore.Color.black": {
+     "dark": [ 0, 0, 0, 255 ],
+     "light": [ 0, 0, 0, 255 ]
+    },
+    "SwiftUICore.Color.blue": {
+     "dark": [ 0, 145, 255, 255 ],
+     "light": [ 0, 136, 255, 255 ]
+    },
+    "SwiftUICore.Color.brown": {
+     "dark": [ 183, 138, 102, 255 ],
+     "light": [ 172, 127, 94, 255 ]
+    },
+    "SwiftUICore.Color.clear": {
+     "dark": [ 0, 0, 0, 0 ],
+     "light": [ 0, 0, 0, 0 ]
+    },
+    "SwiftUICore.Color.cyan": {
+     "dark": [ 60, 211, 254, 255 ],
+     "light": [ 0, 192, 232, 255 ]
+    },
+    "SwiftUICore.Color.gray": {
+     "dark": [ 152, 152, 157, 255 ],
+     "light": [ 142, 142, 147, 255 ]
+    },
+    "SwiftUICore.Color.green": {
+     "dark": [ 48, 209, 88, 255 ],
+     "light": [ 52, 199, 89, 255 ]
+    },
+    "SwiftUICore.Color.indigo": {
+     "dark": [ 109, 124, 255, 255 ],
+     "light": [ 97, 85, 245, 255 ]
+    },
+    "SwiftUICore.Color.mint": {
+     "dark": [ 0, 218, 195, 255 ],
+     "light": [ 0, 200, 179, 255 ]
+    },
+    "SwiftUICore.Color.orange": {
+     "dark": [ 255, 146, 48, 255 ],
+     "light": [ 255, 141, 40, 255 ]
+    },
+    "SwiftUICore.Color.pink": {
+     "dark": [ 255, 55, 95, 255 ],
+     "light": [ 255, 45, 85, 255 ]
+    },
+    "SwiftUICore.Color.primary": {
+     "dark": [ 255, 255, 255, 216 ],
+     "light": [ 0, 0, 0, 216 ]
+    },
+    "SwiftUICore.Color.purple": {
+     "dark": [ 219, 52, 242, 255 ],
+     "light": [ 203, 48, 224, 255 ]
+    },
+    "SwiftUICore.Color.red": {
+     "dark": [ 255, 66, 69, 255 ],
+     "light": [ 255, 56, 60, 255 ]
+    },
+    "SwiftUICore.Color.secondary": {
+     "dark": [ 255, 255, 255, 140 ],
+     "light": [ 0, 0, 0, 127 ]
+    },
+    "SwiftUICore.Color.teal": {
+     "dark": [ 0, 210, 224, 255 ],
+     "light": [ 0, 195, 208, 255 ]
+    },
+    "SwiftUICore.Color.white": {
+     "dark": [ 255, 255, 255, 255 ],
+     "light": [ 255, 255, 255, 255 ]
+    },
+    "SwiftUICore.Color.yellow": {
+     "dark": [ 255, 214, 0, 255 ],
+     "light": [ 255, 204, 0, 255 ]
+    }
+   },
+   "accentDependent": [
+    "AppKit.NSColor.alternateSelectedControlColor",
+    "AppKit.NSColor.controlAccentColor",
+    "AppKit.NSColor.keyboardFocusIndicatorColor",
+    "AppKit.NSColor.selectedContentBackgroundColor",
+    "AppKit.NSColor.selectedControlColor",
+    "AppKit.NSColor.selectedTextBackgroundColor",
+    "AppKit.NSColor.textInsertionPointColor"
+   ],
+   "cssWeights": {
+    "100": 30.925,
+    "200": 110.725,
+    "300": 274.315,
+    "400": 0,
+    "500": 510,
+    "600": 590,
+    "700": 700,
+    "800": 860,
+    "900": 1000
+   },
+   "fontWeights": {
+    "black": {
+     "opsz": 17,
+     "value": 0.6200000047683716,
+     "wght": 1000
+    },
+    "bold": {
+     "opsz": 17,
+     "value": 0.4000000059604645,
+     "wght": 700
+    },
+    "heavy": {
+     "opsz": 17,
+     "value": 0.5600000023841858,
+     "wght": 860
+    },
+    "light": {
+     "opsz": 17,
+     "value": -0.4000000059604645,
+     "wght": 274.315
+    },
+    "medium": {
+     "opsz": 17,
+     "value": 0.23000000417232513,
+     "wght": 510
+    },
+    "regular": {
+     "opsz": 17,
+     "value": 0
+    },
+    "semibold": {
+     "opsz": 17,
+     "value": 0.30000001192092896,
+     "wght": 590
+    },
+    "thin": {
+     "opsz": 17,
+     "value": -0.6000000238418579,
+     "wght": 110.725
+    },
+    "ultraLight": {
+     "opsz": 17,
+     "value": -0.800000011920929,
+     "wght": 30.925
+    }
+   },
+   "fontWidths": {
+    "compressed": {
+     "opsz": 17,
+     "value": -0.30000001192092896,
+     "wdth": 47,
+     "wght": 410
+    },
+    "condensed": {
+     "opsz": 17,
+     "value": -0.20000000298023224,
+     "wdth": 60,
+     "wght": 410
+    },
+    "expanded": {
+     "opsz": 17,
+     "value": 0.20000000298023224,
+     "wdth": 132,
+     "wght": 410
+    },
+    "standard": {
+     "opsz": 17,
+     "value": 0
+    }
+   },
+   "numbers": {
+    "AppKit.NSFont.labelFontSize": 10,
+    "AppKit.NSFont.smallSystemFontSize": 11,
+    "AppKit.NSFont.systemFontSize": 13
+   },
+   "swiftWeights": {
+    "body": [ 0, 0.30000001192092896 ],
+    "callout": [ 0, 0.30000001192092896 ],
+    "caption": [ 0, 0.30000001192092896 ],
+    "caption2": [ 0, 0.30000001192092896 ],
+    "custom": [ 0, 0.4 ],
+    "footnote": [ 0, 0.30000001192092896 ],
+    "headline": [ 0.4000000059604645, 0.4000000059604645 ],
+    "largeTitle": [ 0, 0.4000000059604645 ],
+    "subheadline": [ 0, 0.30000001192092896 ],
+    "system": [ 0, 0.4000000059604645 ],
+    "systemDesign": [ 0, 0.30000001192092896 ],
+    "title": [ 0, 0.4000000059604645 ],
+    "title2": [ 0, 0.4000000059604645 ],
+    "title3": [ 0, 0.4000000059604645 ]
+   },
+   "textStyles": {
+    "body": {
+     "large": {
+      "leading": 0.6958007812500009,
+      "size": 13,
+      "weight": 0
+     }
+    },
+    "callout": {
+     "large": {
+      "leading": 0.8671875,
+      "size": 12,
+      "weight": 0
+     }
+    },
+    "caption1": {
+     "large": {
+      "leading": 1.2226562500000004,
+      "size": 10,
+      "weight": 0
+     }
+    },
+    "caption2": {
+     "large": {
+      "leading": 1.2226562500000004,
+      "size": 10,
+      "weight": 0
+     }
+    },
+    "footnote": {
+     "large": {
+      "leading": 1.2226562500000004,
+      "size": 10,
+      "weight": 0
+     }
+    },
+    "headline": {
+     "large": {
+      "leading": 0.6894531250000009,
+      "size": 13,
+      "weight": 0.4000000059604645
+     }
+    },
+    "largeTitle": {
+     "large": {
+      "leading": 1.3789062500000018,
+      "size": 26,
+      "weight": 0
+     }
+    },
+    "subheadline": {
+     "large": {
+      "leading": 1.0449218749999998,
+      "size": 11,
+      "weight": 0
+     }
+    },
+    "title1": {
+     "large": {
+      "leading": 0.08984375000000133,
+      "size": 22,
+      "weight": 0
+     }
+    },
+    "title2": {
+     "large": {
+      "leading": 1.978515625000001,
+      "size": 17,
+      "weight": 0
+     }
+    },
+    "title3": {
+     "large": {
+      "leading": 2.333984374999999,
+      "size": 15,
+      "weight": 0
+     }
+    }
+   }
+  }
+ }
+}

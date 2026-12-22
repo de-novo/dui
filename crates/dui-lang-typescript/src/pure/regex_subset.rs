@@ -42,10 +42,7 @@ impl Pattern<'_> {
             self.index += 1;
             match byte {
                 b'\\' => self.escape()?,
-                b'[' => {
-                    self.class()?;
-                    continue;
-                }
+                b'[' => self.class()?,
                 b']' | b'{' | b'}' => return None,
                 b'(' => {
                     if self.take(b'?') && !self.take(b':') {

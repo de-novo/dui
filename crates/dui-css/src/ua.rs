@@ -311,9 +311,9 @@ mod tests {
             ("input", "text-indent", "0"),
             ("select", "text-indent", "0"),
             ("textarea", "text-indent", "0"),
-            (r#"input[type="button"]"#, "text-align", "center"),
-            (r#"input[type="submit"]"#, "text-align", "center"),
-            (r#"input[type="reset"]"#, "text-align", "center"),
+            (r#"input[type="button" i]"#, "text-align", "center"),
+            (r#"input[type="submit" i]"#, "text-align", "center"),
+            (r#"input[type="reset" i]"#, "text-align", "center"),
             ("marquee", "text-align", "start"),
         ] {
             assert!(

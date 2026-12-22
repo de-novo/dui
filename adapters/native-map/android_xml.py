@@ -12,6 +12,47 @@ ATTRIBUTE = re.compile(rb"""([^\s=/>]+)\s*=\s*(?:"[^"]*"|'[^']*')""")
 NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
 
 
+# A theme attribute: `?android:attr/colorAccent`, `?attr/colorPrimary` or `?colorPrimary`.
+THEME = re.compile(r"\?(?:android:|[\w.]+:)?(?:attr/)?(\w+)")
+# Kinds that read flag names, tags or feature strings as they are written.
+TEXT_KINDS = {"family", "viewGravity", "layoutGravity", "inputType", "anyFlag", "orientation",
+              "fontSettings", "composeLocale"}
+# Kinds for which `@null` means that nothing is drawn.
+EMPTY_KINDS = {"androidDrawable", "divider"}
+
+
+def named(raw, writes):
+    """A constant one of the writes lists. The order of flags such as `italic|bold` is free."""
+    flags = sorted(raw.split("|"))
+    for write in writes:
+        for name in write.get("values", {}):
+            if name == raw or (len(flags) > 1 and sorted(name.split("|")) == flags):
+                return name
+    return None
+
+
+def definitions():
+    """Attribute name to its registry entry, and the names whose raw text the caller keeps."""
+    rules = Path(__file__).resolve().parents[2] / "rules/input"
+    registry = json.loads((rules / "native.v1.json").read_text())
+    prefix = "Android/R.attr."
+    fields = {r["input"][len(prefix):]: r
+              for r in registry["entries"] + registry.get("unconverted", [])
+              if r["input"].startswith(prefix)}
+    kept = set()
+    data = json.loads((rules / "native-inputs/android.v1.json").read_text())
+    for group in data["platforms"]:
+        if group["platform"] != "Android":
+            continue
+        for item in group["aliases"] + group["bundles"] + group["unconverted"]:
+            for path in item["inputs"]:
+                name = path.removeprefix("R.attr.")
+                fields[name] = fields[item["as"].removeprefix("R.attr.")] if "as" in item else {}
+                if "as" not in item:
+                    kept.add(name)
+    return fields, kept
+
+
 def literal(raw):
     if re.fullmatch(r"#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", raw):
         digits = raw[1:]
@@ -27,6 +68,10 @@ def literal(raw):
         if match[2]:
             result["unit"] = "dp" if match[2] == "dip" else match[2]
         return result
+    if raw in ("true", "false"):
+        return {"value": raw == "true"}
+    if match := THEME.fullmatch(raw):
+        return {"value": {"api": "R.attr." + match[1]}}
     return {}
 
 
@@ -41,7 +86,8 @@ def parse(data, file):
     def begin(tag, attrs):
         index = parser.CurrentByteIndex
         cursor = re.compile(rb"<[^\s/>]+").match(data, index).end()
-        item = {"tag": tag, "parent": stack[-1] if stack else None, "facts": [], "attributes": {}}
+        item = {"tag": tag, "parent": stack[-1] if stack else None, "facts": [], "attributes": {},
+                "literals": {}}
         stack.append(len(elements))
         elements.append(item)
         # Expat expands namespaces and entities but reports only the tag offset.
@@ -56,8 +102,11 @@ def parse(data, file):
                 if attr[1] != b"xmlns" and not attr[1].startswith(b"xmlns:"):
                     break
             namespace, _, key = name.rpartition(" ")
-            if namespace != ANDROID or key not in fields:
+            if namespace == ANDROID:
+                item["literals"][key] = raw
+            if namespace != ANDROID or key not in fields or key in kept:
                 item["attributes"][name] = raw
+            if namespace != ANDROID or key not in fields:
                 continue
             prefix = data[index:attr.start()].decode().replace("\r\n", "\n").replace("\r", "\n")
             line = parser.CurrentLineNumber + prefix.count("\n")
@@ -70,12 +119,14 @@ def parse(data, file):
             # A registry entry, or each property it writes, lists its named constants.
             # An assessed gap has neither writes nor a kind; the converter reports its reason.
             writes = fields[key].get("writes", [fields[key]])
+            kinds = {write.get("kind") for write in writes}
             inert = fields[key].get("noEffect", [])
-            if any(raw in write.get("values", {}) for write in writes) or (
-                    isinstance(inert, list) and raw in inert):
-                value = {"value": raw == "true" if raw in ("true", "false") else raw}
-            elif not value and any(write.get("kind") == "family" for write in writes):
-                # A family name. The converter rejects resource and theme references.
+            constant = named(raw, writes) or (raw if isinstance(inert, list) and raw in inert else None)
+            if constant is not None:
+                value = {"value": raw == "true" if raw in ("true", "false") else constant}
+            elif raw == "@null" and kinds & EMPTY_KINDS:
+                value = {"value": None}
+            elif kinds & TEXT_KINDS and not raw.startswith(("@", "?")):
                 value = {"value": raw}
             if fields[key].get("part") in ("x", "y", "blur"):
                 # TextView.shadowDx/Dy/Radius use raw drawing coordinates.
@@ -88,11 +139,7 @@ def parse(data, file):
             item["facts"].append(dict(platform="Android", path="R.attr." + key, owner=tag,
                                       **value, **{"from": origin}))
 
-    registry = json.loads((Path(__file__).resolve().parents[2]
-                           / "rules/input/native.v1.json").read_text())
-    fields = {r["input"].split(".")[-1]: r
-              for r in registry["entries"] + registry.get("unconverted", [])
-              if r["input"].startswith("Android/R.attr.")}
+    fields, kept = definitions()
     parser.StartDoctypeDeclHandler = reject
     parser.StartElementHandler = begin
     parser.EndElementHandler = lambda _: stack.pop()

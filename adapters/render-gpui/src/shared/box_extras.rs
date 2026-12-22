@@ -107,16 +107,20 @@ pub(super) fn paint_resize_handle(
     };
     let pixel = |at: gpui::Pixels| (f32::from(at) * device).round() as i32;
     let (x0, y0) = (pixel(edge), pixel(padding.bottom()));
-    for (rows, light) in handle(device * scale) {
-        let color = if light { 0xffffff99 } else { 0x00000099 };
-        let ink = super::with_opacity(Hsla::from(rgba(color)), opacity);
-        for (x, y, width) in rows {
-            let x = if left { -x - width } else { x };
-            let at = |x: i32, y: i32| point(px(x as f32 / device), px(y as f32 / device));
-            let row = Bounds::from_corners(at(x0 + x, y0 + y), at(x0 + x + width, y0 + y + 1));
-            crate::transform::fill_rect(window, row, Corners::default(), ink);
+    // A small box shows the part of the handle that is inside its border.
+    let paint = |window: &mut Window| {
+        for (rows, light) in handle(device * scale) {
+            let color = if light { 0xffffff99 } else { 0x00000099 };
+            let ink = super::with_opacity(Hsla::from(rgba(color)), opacity);
+            for (x, y, width) in rows {
+                let x = if left { -x - width } else { x };
+                let at = |x: i32, y: i32| point(px(x as f32 / device), px(y as f32 / device));
+                let row = Bounds::from_corners(at(x0 + x, y0 + y), at(x0 + x + width, y0 + y + 1));
+                crate::transform::fill_rect(window, row, Corners::default(), ink);
+            }
         }
-    }
+    };
+    super::with_clip(window, padding, Default::default(), paint);
 }
 
 /// Whether a box is an empty table cell that draws nothing of its own.
@@ -135,6 +139,58 @@ pub(super) fn hidden_empty_cell(
         && node.text_lines.is_empty()
         && node.inline_ellipses.is_empty()
         && !holds_element(&node.id, context)
+}
+
+/// The cells of a table row or a group of rows with separate borders. Its background is seen
+/// in its cells and not between them (CSS 2.1 §17.5.1). False when a part is not a cell or, in
+/// a group, not a row.
+fn cells_of<'n>(
+    node: &'n BoxNode,
+    is: &impl Fn(&BoxNode, &str) -> bool,
+    out: &mut Vec<&'n BoxNode>,
+) -> bool {
+    // Text of its own is in a cell that has no box.
+    node.text_lines.is_empty()
+        && node.children.iter().all(|child| {
+            if is(child, "table-cell") {
+                out.push(child);
+                true
+            } else {
+                is(child, "table-row") && cells_of(child, is, out)
+            }
+        })
+}
+
+impl super::SharedPainter<'_> {
+    /// The places where the background of a row or a group of rows is seen. Nothing for any
+    /// other box, or when a part of the row is not a cell.
+    pub(super) fn cells_of_row(&self, node: &BoxNode, values: &Values) -> Option<Vec<super::Rect>> {
+        let holds_cells = matches!(
+            keyword(values, "display")?,
+            "table-row" | "table-row-group" | "table-header-group" | "table-footer-group"
+        );
+        if !holds_cells || keyword(values, "borderCollapse") == Some("collapse") {
+            return None;
+        }
+        let is = |child: &BoxNode, display: &str| {
+            keyword(&self.values(child), "display") == Some(display)
+        };
+        let mut cells = Vec::new();
+        cells_of(node, &is, &mut cells).then(|| {
+            cells
+                .into_iter()
+                .map(|cell| {
+                    // A cell with borders stands on whole pixels.
+                    let place = super::frame(cell);
+                    let (from, to) = (place.origin, place.bottom_right());
+                    Bounds::from_corners(
+                        point(from.x.round(), from.y.round()),
+                        point(to.x.round(), to.y.round()),
+                    )
+                })
+                .collect()
+        })
+    }
 }
 
 /// Whether an element of the model has a child element with a box in its flow. Floats
@@ -199,6 +255,29 @@ mod tests {
         assert_eq!(rows(2.0, -12, false), [(-12, 3), (-5, 1)]);
         assert_eq!(rows(2.0, -11, false), [(-13, 3), (-6, 3)]);
         assert_eq!(rows(2.0, -20, false), []);
+    }
+
+    #[test]
+    fn only_rows_of_cells_show_their_background_in_cells() {
+        // CSS 2.1 §17.5.1. A group with other content keeps its own background, as Chrome
+        // draws it for `display: table-row-group` on a box with text.
+        let node = |id: &str, children: serde_json::Value| {
+            serde_json::json!({"id": id, "kind": "element", "tag": "div",
+                "x": 0, "y": 0, "width": 10, "height": 10, "children": children})
+        };
+        let count = |children: serde_json::Value| {
+            let group: BoxNode = serde_json::from_value(node("group", children)).expect("box");
+            let is = |child: &BoxNode, display: &str| {
+                display.strip_prefix("table-") == Some(child.id.as_str())
+            };
+            let mut cells = Vec::new();
+            cells_of(&group, &is, &mut cells).then_some(cells.len())
+        };
+        let none = || serde_json::json!([]);
+        let cell = || node("cell", none());
+        let row = node("row", serde_json::json!([cell(), cell()]));
+        assert_eq!(count(serde_json::json!([row])), Some(2));
+        assert_eq!(count(serde_json::json!([node("other", none())])), None);
     }
 
     fn hidden(content: serde_json::Value, declarations: &[(&str, &str)]) -> bool {

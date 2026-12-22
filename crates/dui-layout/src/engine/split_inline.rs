@@ -5,7 +5,7 @@
 
 use super::{
     BoxNode, ComputedStyle, InlineBoxFragment, LayoutEnvironment, LayoutFacts,
-    compute_element_style, display_contents_flattens_tag, element_inline_display,
+    compute_element_style, cut_line_parts, display_contents_flattens_tag, element_inline_display,
     inline_replaced_element, inline_subtree_node_has_block, keyword, push_unresolved_once,
 };
 use dui_core::source_model as sm;
@@ -373,6 +373,10 @@ fn join_parts(node: &mut BoxNode, line: usize, item: usize, source: &str, model:
     }
     let mut out = parts[0].clone();
     out.id = source.to_owned();
+    // The first part only has the edge the box starts with.
+    let rtl = out.border.right + out.padding.right > 0.0
+        && out.border.left + out.padding.left == 0.0
+        && parts.len() > 1;
     if let Some(last) = parts.last() {
         // Which side the start is on follows from the edges the parts have left.
         for (own, other) in [
@@ -418,6 +422,7 @@ fn join_parts(node: &mut BoxNode, line: usize, item: usize, source: &str, model:
         fragment.x -= left;
         fragment.y -= top;
     }
+    cut_line_parts(&mut fragments, rtl);
     (out.x, out.y) = (left, top);
     (out.width, out.height) = (right - left, bottom - top);
     out.inline_fragments = fragments;

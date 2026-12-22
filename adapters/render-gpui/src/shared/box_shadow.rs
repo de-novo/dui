@@ -17,7 +17,7 @@
 use super::blur_style::BlurStyle;
 use super::{
     EllipticalRadii, EllipticalRadius, Rect, Values, color_value, corner_inset, keyword,
-    length_px_value, rounded_rectangle_path, scale_radii,
+    length_px_value, rounded_rectangle_path, scale_radii, shadow_edges,
 };
 use crate::RValue;
 use crate::raster::Raster;
@@ -31,7 +31,7 @@ pub(super) fn paints(values: &Values) -> bool {
 }
 
 /// The parts of a single outer shadow the model keeps as separate values.
-const PARTS: [&str; 5] = [
+pub(super) const PARTS: [&str; 5] = [
     "shadowX",
     "shadowY",
     "shadowBlur",
@@ -82,6 +82,17 @@ fn own_layers(values: &Values, scale: f32, opacity: f32) -> Vec<gpui::BoxShadow>
         spread_radius: length("shadowSpread"),
         inset: false,
     }]
+}
+
+/// What the painter draws otherwise than Chrome. Round corners take another way there.
+pub(crate) fn issue(values: &Values) -> Option<crate::RenderIssue> {
+    let any = Bounds::new(point(px(0.0), px(0.0)), gpui::size(px(1e3), px(1e3)));
+    if rounded(super::elliptical_radii(values, any)) {
+        return None;
+    }
+    own_layers(values, 1.0, 1.0)
+        .iter()
+        .find_map(shadow_edges::uneven)
 }
 
 /// The radius of a shadow corner after the shape moved its edges outward by `spread`.
@@ -551,6 +562,23 @@ impl Masked {
     }
 }
 
+/// Paint a blurred outer shadow with square corners. GPUI draws one on whole pixels.
+fn paint_square(window: &mut Window, mut shadow: Masked, source: &gpui::BoxShadow) {
+    let scale = window.scale_factor();
+    let edges = shadow_edges::blurred(shadow.shape.area, source.blur_radius.into(), scale);
+    if shadow_edges::on_pixels(edges, scale) {
+        let placed = gpui::BoxShadow {
+            offset: point(px(0.0), px(0.0)),
+            spread_radius: px(0.0),
+            ..gaussian(source)
+        };
+        window.paint_drop_shadows(edges, Corners::default(), std::slice::from_ref(&placed));
+    } else {
+        shadow.shape.area = edges;
+        shadow.paint(window);
+    }
+}
+
 /// Paint the outer shadows of a border box, below its background.
 pub(super) fn paint_outer(
     window: &mut Window,
@@ -603,14 +631,10 @@ pub(super) fn paint_outer(
                 if let Some(path) = rounded_rectangle_path(shape, shape_radii) {
                     window.paint_path(path, shadow.color);
                 }
-            } else if let Some(circular) = circular(shape_radii).filter(|_| !rounded(shape_radii)) {
-                window.paint_drop_shadows(
-                    border_box,
-                    circular,
-                    std::slice::from_ref(&gaussian(shadow)),
-                );
-            } else {
+            } else if rounded(shape_radii) || shaped(shape_radii) {
                 masked().paint(window);
+            } else {
+                paint_square(window, masked(), shadow);
             }
         });
     }

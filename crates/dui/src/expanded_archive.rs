@@ -231,6 +231,7 @@ pub(crate) fn build_for_viewport(
     let mut edges_by_id: BTreeMap<String, sm::Edge> = BTreeMap::new();
     let mut edge_ids: BTreeSet<String> = BTreeSet::new();
     let mut motions_by_id: BTreeMap<String, sm::Motion> = BTreeMap::new();
+    let mut animations_by_id: BTreeMap<String, sm::animation::Animation> = BTreeMap::new();
     let mut motion_ids: BTreeSet<String> = BTreeSet::new();
     let mut style_evidence: Vec<sm::ScreenStyleEvidence> = Vec::new();
     let mut color_schemes: Vec<Option<sm::ColorScheme>> = Vec::new();
@@ -287,6 +288,12 @@ pub(crate) fn build_for_viewport(
             motion.id = id.clone();
             motion_ids.insert(id.clone());
             motions_by_id.insert(id, motion);
+        }
+        for mut animation in expanded_model.animations {
+            let id = unique_id(&animation.id, &motion_ids);
+            animation.id = id.clone();
+            motion_ids.insert(id.clone());
+            animations_by_id.insert(id, animation);
         }
         if let Some(component) = expanded_model.components.into_iter().next() {
             let mut locations = BTreeMap::new();
@@ -399,6 +406,7 @@ pub(crate) fn build_for_viewport(
     edges.sort_by(|left, right| left.id.cmp(&right.id));
     let mut motion: Vec<sm::Motion> = motions_by_id.into_values().collect();
     motion.sort_by(|left, right| left.id.cmp(&right.id));
+    let animations = animations_by_id.into_values().collect();
 
     let mut combined = sm::SourceModel {
         schema_version: model.schema_version,
@@ -410,6 +418,7 @@ pub(crate) fn build_for_viewport(
         document_ancestry: Vec::new(),
         built_css_cascade: model.built_css_cascade.clone(),
         motion,
+        animations,
         item_schemas: model.item_schemas.clone(),
         session_reads: model.session_reads.clone(),
         session_writes: model.session_writes.clone(),

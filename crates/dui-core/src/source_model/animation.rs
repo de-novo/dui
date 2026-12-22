@@ -1,0 +1,532 @@
+//! Motion as data: what changes, along which timeline and by which curve (source model §9).
+//!
+//! [`Animation`] is the union of the platforms' animation inputs. The older [`Motion`] item is
+//! its two-endpoint form and converts into it. No renderer reads these types:
+//! `crate::motion` turns a model and a time into a model whose values are those at that time.
+
+use super::{
+    Condition, FillInterpolation, Location, Motion, MotionEasing, MotionTrigger, PresencePhase,
+    StyleProperty, StyleValue, is_false, number, optional_number,
+};
+use serde::{Deserialize, Serialize};
+
+/// One effect on one node.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Animation {
+    pub id: String,
+    /// The node whose values change.
+    pub target: String,
+    /// What starts the animation. Absent means it starts with the screen, at time zero.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub trigger: Option<AnimationTrigger>,
+    /// When an animation without a trigger starts, on the clock of the screen. Absent is 0.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub start_ms: Option<f64>,
+    /// What moves the animation forward. Absent means the clock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeline: Option<AnimationTimeline>,
+    pub timing: AnimationTiming,
+    /// How the values combine with what lies under them. Absent means `replace`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composition: Option<AnimationComposition>,
+    /// Animations of one node apply in ascending order; equal orders apply in list order.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub order: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tracks: Vec<AnimationTrack>,
+    /// The `keyframes` definition of `builtCssCascade` that gives the tracks. Its values
+    /// depend on the cascade, so expansion puts the tracks in its place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keyframes: Option<String>,
+    /// A change of the laid-out box instead of a style value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub geometry: Option<GeometryTransition>,
+    /// What the animation does for a person who asked for less motion. Absent means it runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reduced_motion: Option<AnimationReducedMotion>,
+    pub location: Location,
+}
+
+fn is_zero(value: &u32) -> bool {
+    *value == 0
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum AnimationTrigger {
+    /// The condition becomes true.
+    State {
+        condition: Condition,
+    },
+    /// The node appears or goes away.
+    Presence {
+        phase: PresencePhase,
+    },
+    Gesture,
+    /// The value of a track's property changes. Such an animation declares only how: its
+    /// tracks have no keyframes, and the two states of the change give the endpoints.
+    Change,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum AnimationTimeline {
+    /// The scroll position of a scroller as a fraction of its range.
+    Scroll {
+        axis: ScrollAxis,
+        /// The scrolling node. Absent means the nearest scrolling ancestor.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        source: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        range: Option<TimelineRange>,
+    },
+    /// How far a node has passed through its scroller: 0 when its first edge enters, 1 when
+    /// its last edge has left.
+    View {
+        axis: ScrollAxis,
+        /// The passing node. Absent means the target.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        subject: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        range: Option<TimelineRange>,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ScrollAxis {
+    Block,
+    Inline,
+    X,
+    Y,
+}
+
+/// The part of a progress timeline the animation spans, as fractions of the timeline.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TimelineRange {
+    #[serde(serialize_with = "number")]
+    pub start: f64,
+    #[serde(serialize_with = "number")]
+    pub end: f64,
+}
+
+/// When the animation is active and how its progress runs (Web Animations 1 §4).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AnimationTiming {
+    /// Time before the first iteration. A negative delay starts partway through. The items of
+    /// a staggered group each have their own delay.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub delay_ms: Option<f64>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub end_delay_ms: Option<f64>,
+    /// The length of one iteration. Absent takes the time in which the spring or decay of
+    /// `easing` settles, and zero without one.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub duration_ms: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub iterations: Option<AnimationIterations>,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub iteration_start: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<AnimationDirection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<AnimationFill>,
+    /// The curve of a whole iteration. Absent means linear.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub easing: Option<Easing>,
+    /// The curve of the iterations that run backwards, read from their end to their start.
+    /// Absent means `easing`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reverse_easing: Option<Easing>,
+    /// How fast the clock of the animation runs. Absent is 1.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "optional_number"
+    )]
+    pub playback_rate: Option<f64>,
+    /// The animation stands at its first moment instead of running.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub paused: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum AnimationIterations {
+    Count(#[serde(serialize_with = "number")] f64),
+    Endless(EndlessIterations),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum EndlessIterations {
+    Infinite,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnimationDirection {
+    #[default]
+    Normal,
+    Reverse,
+    Alternate,
+    AlternateReverse,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnimationFill {
+    #[default]
+    None,
+    Forwards,
+    Backwards,
+    Both,
+}
+
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnimationComposition {
+    #[default]
+    Replace,
+    /// The value is appended or added to the one below: a transform list grows.
+    Add,
+    /// The amounts of the value are added to those below: two translations become one.
+    Accumulate,
+}
+
+/// The values of one property over one iteration.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AnimationTrack {
+    pub property: StyleProperty,
+    /// The operations of a `transform` this track writes when other tracks write the rest.
+    /// The parts compose as in CSS: the functions apply first, then scale, rotate and
+    /// translate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<TransformPart>,
+    /// The value of a `part` before any animation. Every other property has its own
+    /// declaration for that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base: Option<StyleValue>,
+    /// In ascending order of offset. Without keyframes the track holds its base.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keyframes: Vec<AnimationKeyframe>,
+    /// A size that layout gives, such as `auto`, has values between it and a length.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub layout_sizes: bool,
+    /// Which images of fill layers have something between them. Absent means all: gradients
+    /// of one shape blend by their colors, and other images fade over.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<ImageBlend>,
+    /// How colors blend. Absent means gamma-encoded sRGB with premultiplied alpha.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interpolation: Option<ColorBlend>,
+    /// The value changes halfway between two keyframes, though values of its kind could
+    /// blend, as CSS says of a grid line.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub discrete: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TransformPart {
+    Translate,
+    Rotate,
+    Scale,
+    Functions,
+}
+
+/// The images that blend on a track; the others change halfway.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ImageBlend {
+    /// Two pictures fade over, as CSS backgrounds do.
+    Pictures,
+    /// None do, as in CSS masks.
+    None,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ColorBlend {
+    pub space: FillInterpolation,
+    /// Each channel blends without regard to the alpha channel.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub separate_alpha: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct AnimationKeyframe {
+    /// The fraction of the iteration, from 0 to 1.
+    #[serde(serialize_with = "number")]
+    pub offset: f64,
+    /// Absent means the value the node has without the animation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<StyleValue>,
+    /// The curve from this keyframe to the next one. Absent means linear.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub easing: Option<Easing>,
+    /// Absent means the composition of the animation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composition: Option<AnimationComposition>,
+}
+
+/// How progress follows time. The input runs from 0 to 1 over the segment, except for a
+/// spring, which follows the real time of the segment.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
+pub enum Easing {
+    Linear,
+    /// A cubic Bézier curve from (0, 0) to (1, 1) with two control points `x1, y1, x2, y2`.
+    CubicBezier {
+        points: [f64; 4],
+    },
+    Steps {
+        count: u32,
+        position: StepPosition,
+    },
+    /// Straight lines through the given points, in ascending order of input. Two points with
+    /// one input are a jump.
+    Points {
+        points: Vec<EasingPoint>,
+    },
+    /// A damped spring that pulls a mass from 0 to 1.
+    Spring {
+        #[serde(serialize_with = "number")]
+        mass: f64,
+        #[serde(serialize_with = "number")]
+        stiffness: f64,
+        #[serde(serialize_with = "number")]
+        damping: f64,
+        /// The speed at the start, in distances per second.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        velocity: Option<f64>,
+        /// The engine moves the spring in whole steps of this length, first its speed and then
+        /// its place. Absent means the exact solution.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        step_ms: Option<f64>,
+    },
+    /// Movement that loses speed in proportion to its speed. `rate` is per second.
+    Decay {
+        #[serde(serialize_with = "number")]
+        rate: f64,
+    },
+    /// The input raised to a power.
+    Power {
+        #[serde(serialize_with = "number")]
+        exponent: f64,
+    },
+    /// Half a cosine wave from 0 to 1.
+    HalfCosine,
+    /// A quarter of a circle from 0 to 1 that starts level.
+    CircularArc,
+    /// Full sine waves that begin and end at 0.
+    Cycle {
+        #[serde(serialize_with = "number")]
+        count: f64,
+    },
+    /// Cubic Bézier curves joined end to end from (0, 0) to (1, 1); each has two control
+    /// points and an end point.
+    BezierPath {
+        segments: Vec<[f64; 6]>,
+    },
+    /// The curve turned by half a turn: its end behaves like its start.
+    Flipped {
+        easing: Box<Easing>,
+    },
+    /// The curve runs only between two inputs and rests before and after.
+    Interval {
+        #[serde(serialize_with = "number")]
+        start: f64,
+        #[serde(serialize_with = "number")]
+        end: f64,
+        easing: Box<Easing>,
+    },
+    /// The first curve up to the input and output `at`, the second one after it.
+    Split {
+        #[serde(serialize_with = "number")]
+        at: f64,
+        first: Box<Easing>,
+        second: Box<Easing>,
+    },
+    /// The straight line repeated `count` times.
+    Sawtooth {
+        count: u32,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum StepPosition {
+    JumpStart,
+    JumpEnd,
+    JumpNone,
+    JumpBoth,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct EasingPoint {
+    #[serde(serialize_with = "number")]
+    pub input: f64,
+    #[serde(serialize_with = "number")]
+    pub output: f64,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum AnimationReducedMotion {
+    /// The end state shows at once.
+    Finish,
+    /// The animation has no effect at all.
+    Omit,
+}
+
+/// The laid-out box moves or resizes from one state to the other. The boxes are results of
+/// layout, so they are given with the time, not stored here.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeometryTransition {
+    pub changes: GeometryChange,
+    /// The node of the other state whose box this one comes from. Absent means the same node.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub matched: Option<String>,
+    /// The size at the start as fractions of the laid-out size, for a node that grows into
+    /// view. Absent means the box of the other state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<GeometryFraction>,
+    /// The size at the end, for a node that shrinks out of view. Absent means the laid-out box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<GeometryFraction>,
+    /// The content is laid out at its full size, and this point of it, in fractions of the
+    /// size, stays at the same point of the changing box. Absent means the content is laid
+    /// out in the changing box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchor: Option<GeometryAnchor>,
+    /// The content is cut at the changing box.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clip: bool,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum GeometryChange {
+    /// The node is drawn on its way; the nodes around it are at their final place.
+    Position,
+    /// The node takes the changing size in layout, so the nodes around it follow.
+    Size,
+    Both,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeometryAnchor {
+    #[serde(serialize_with = "number")]
+    pub x: f64,
+    #[serde(serialize_with = "number")]
+    pub y: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct GeometryFraction {
+    #[serde(serialize_with = "number")]
+    pub width: f64,
+    #[serde(serialize_with = "number")]
+    pub height: f64,
+}
+
+impl From<&MotionEasing> for Easing {
+    /// The keyword curves are the ones of CSS Easing 1 §2.2.
+    fn from(easing: &MotionEasing) -> Self {
+        let points = match easing {
+            MotionEasing::Linear => return Easing::Linear,
+            MotionEasing::Ease => [0.25, 0.1, 0.25, 1.0],
+            MotionEasing::EaseIn => [0.42, 0.0, 1.0, 1.0],
+            MotionEasing::EaseOut => [0.0, 0.0, 0.58, 1.0],
+            MotionEasing::EaseInOut => [0.42, 0.0, 0.58, 1.0],
+            MotionEasing::CubicBezier { points } => *points,
+        };
+        Easing::CubicBezier { points }
+    }
+}
+
+impl From<&Motion> for Animation {
+    /// A motion item holds its endpoints outside its active time, as a `both` fill does.
+    fn from(motion: &Motion) -> Self {
+        let keyframe = |offset, value: &StyleValue| AnimationKeyframe {
+            offset,
+            value: Some(value.clone()),
+            easing: None,
+            composition: None,
+        };
+        Animation {
+            id: motion.id.clone(),
+            target: motion.target.clone(),
+            trigger: match &motion.trigger {
+                MotionTrigger::State { condition } => Some(AnimationTrigger::State {
+                    condition: condition.clone(),
+                }),
+                MotionTrigger::Presence { phase } => {
+                    Some(AnimationTrigger::Presence { phase: *phase })
+                }
+                MotionTrigger::Gesture | MotionTrigger::Scroll => Some(AnimationTrigger::Gesture),
+            },
+            start_ms: None,
+            timeline: None,
+            timing: AnimationTiming {
+                delay_ms: motion.delay_ms,
+                duration_ms: Some(motion.duration_ms),
+                iterations: motion.iterations.map(AnimationIterations::Count),
+                fill: Some(AnimationFill::Both),
+                easing: Some(Easing::from(&motion.easing)),
+                ..AnimationTiming::default()
+            },
+            composition: None,
+            order: 0,
+            tracks: vec![AnimationTrack {
+                property: motion.property,
+                part: None,
+                base: None,
+                keyframes: vec![keyframe(0.0, &motion.from), keyframe(1.0, &motion.to)],
+                layout_sizes: false,
+                images: None,
+                interpolation: None,
+                discrete: false,
+            }],
+            keyframes: None,
+            geometry: None,
+            reduced_motion: None,
+            location: motion.location.clone(),
+        }
+    }
+}

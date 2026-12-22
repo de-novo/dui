@@ -162,20 +162,14 @@ pub fn centers(
     centers
 }
 
-/// The baseline of the marks of text with this baseline, font ascent, descent and size.
-/// The marks sit outside the em box of the text, each mark's own em box against it: over
-/// the text the mark's em-box bottom touches the text's em-box top, under the text the
-/// mark's em-box top touches its em-box bottom. The em box splits 1em in the ratio of the
-/// font's ascent to its descent (CSS Inline 3 §ascent and descent metrics), which is what
-/// Chrome draws. The mark is set at half the text size in the same font.
-pub fn mark_baseline(baseline: f32, ascent: f32, descent: f32, size: f32, under: bool) -> f32 {
-    let content = ascent + descent;
-    let over_share = if content > 0.0 { ascent / content } else { 0.8 };
-    let mark = size / 2.0;
+/// The baseline of the marks of text with this baseline and this extent over and under it.
+/// `mark` is the em box of the mark, in the font that draws it. Chrome keeps whole pixels
+/// for it.
+pub fn mark_baseline(baseline: f32, text: (f32, f32), mark: (f32, f32), under: bool) -> f32 {
     if under {
-        baseline + size * (1.0 - over_share) + mark * over_share
+        baseline + text.1 + mark.0.ceil()
     } else {
-        baseline - size * over_share - mark * (1.0 - over_share)
+        baseline - text.0 - mark.1.ceil()
     }
 }
 
@@ -185,13 +179,22 @@ mod tests {
 
     #[test]
     fn marks_sit_against_the_em_box_as_chrome_draws_them() {
-        // Arial at 48px: ascent 43.45, descent 10.18. Chrome draws an "x" mark with its
-        // baseline at 20px over and 293px under texts with baselines at 64px and 264px.
-        let (ascent, descent) = (43.453125, 10.1796875);
-        let over = mark_baseline(64.0, ascent, descent, 48.0, false);
-        let under = mark_baseline(264.0, ascent, descent, 48.0, true);
-        assert!((over - 20.0).abs() <= 1.0, "{over}");
-        assert!((under - 293.0).abs() <= 1.0, "{under}");
+        // How far Chrome draws the marks over and under the baseline of the text. Arial splits
+        // the em box in 1491 to 431, Hiragino Sans in 880 to 120. An open sesame of Arial
+        // text comes from Hiragino Sans.
+        let arial = |size: f32| (size * 0.775755, size * 0.224245);
+        let hiragino = |size: f32| (size * 0.88, size * 0.12);
+        for (text, mark, over, under) in [
+            ((38.0, 10.0), arial(24.0), 44.0, 29.0),
+            ((22.0, 6.0), arial(14.0), 26.0, 17.0),
+            ((22.0, 6.0), hiragino(14.0), 24.0, 19.0),
+            ((38.0, 10.0), hiragino(24.0), 41.0, 32.0),
+            ((42.0, 6.0), hiragino(24.0), 45.0, 28.0),
+            ((18.0, 2.0), hiragino(10.0), 20.0, 11.0),
+        ] {
+            assert_eq!(mark_baseline(100.0, text, mark, false), 100.0 - over);
+            assert_eq!(mark_baseline(100.0, text, mark, true), 100.0 + under);
+        }
     }
 
     fn values(styles: &[(&str, RValue)]) -> Values {

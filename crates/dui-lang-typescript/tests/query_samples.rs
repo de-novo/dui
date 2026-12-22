@@ -131,3 +131,49 @@ export default function App(){
         Some(Expr::Literal { .. })
     ));
 }
+
+#[test]
+fn destructured_hook_results_keep_their_defaults() {
+    let project = tempfile::tempdir().expect("fixture");
+    fs::write(
+        project.path().join("App.tsx"),
+        r#"
+import {useQuery} from "@tanstack/react-query";
+function useLabels() { return {title: "Inventory"}; }
+export default function App() {
+  const {data: rows = [], error = "none"} = useQuery({queryKey:["inventory"], queryFn:()=>fetch("/inventory")});
+  const {title = "Untitled", subtitle: caption = "Everything"} = useLabels();
+  return <main title={title} aria-label={caption} data-error={error}>{rows.map((row) => <p key={row.id}>{row.name}</p>)}</main>
+}"#,
+    )
+    .expect("entry");
+    let model = extract(project.path(), Path::new("App.tsx")).expect("extract");
+    let app = model
+        .components
+        .iter()
+        .find(|component| component.name == "App")
+        .expect("App");
+    for name in ["rows", "error", "title", "caption"] {
+        assert!(app.slots.iter().any(|slot| slot.name == name), "{name}");
+    }
+    let initial = |name: &str| {
+        app.slots
+            .iter()
+            .find(|slot| slot.name == name)
+            .and_then(|slot| slot.initial.clone())
+    };
+    assert_eq!(initial("rows"), None, "network rows stay unknown");
+    for (name, default) in [("title", "Untitled"), ("caption", "Everything")] {
+        let Some(Expr::Conditional { consequent, .. }) = initial(name) else {
+            panic!("{name} falls back to its default: {:?}", initial(name));
+        };
+        assert_eq!(
+            *consequent,
+            Expr::Literal {
+                value: default.into()
+            }
+        );
+    }
+    let root = serde_json::to_string(&app.root).expect("json");
+    assert!(!root.contains("\"kind\":\"opaque\""), "{root}");
+}

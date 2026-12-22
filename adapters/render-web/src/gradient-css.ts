@@ -26,7 +26,9 @@ export function gradientCss(
   const prefix = paint.repeating ? "repeating-" : "";
   switch (paint.kind) {
     case "linearGradient": {
-      const line = paint.corner ? `to ${kebab(paint.corner).replace("-", " ")}` : `${paint.angle}deg`;
+      const line = paint.corner
+        ? `to ${kebab(paint.corner).replace("-", " ")}`
+        : `${paint.angle}deg`;
       return `${prefix}linear-gradient(${line}${space}, ${stops})`;
     }
     case "radialGradient": {
