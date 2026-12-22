@@ -164,3 +164,28 @@ fn lh_in_line_height_is_the_parent_line_height() {
         Some(36.0)
     );
 }
+
+#[test]
+fn root_font_units_keep_the_root_metrics_in_descendants() {
+    // Chrome 159 with a 20px Arial root: a 10px child's 1rch is the root's 11.11px `0`
+    // advance, not its own 5.55px, and 1ric the root's 1em fallback, 20px.
+    let measured = |unit: sm::LengthUnit| {
+        let probe = styled(
+            element("probe", "div", Vec::new()),
+            vec![(P::Width, length(1.0, unit)), (P::Height, px(1.0))],
+        );
+        let child = styled(
+            element("child", "div", vec![sm::Node::Element(probe)]),
+            vec![(P::FontSize, px(10.0))],
+        );
+        let tree = layout_test_tree(styled(
+            element("root", "div", vec![sm::Node::Element(child)]),
+            vec![(P::FontSize, px(20.0))],
+        ));
+        box_by_id(&tree, "probe").width
+    };
+    let own = measured(sm::LengthUnit::Ch);
+    let root = measured(sm::LengthUnit::Rch);
+    assert!((root - 2.0 * own).abs() < 1e-9, "{own} {root}");
+    assert!((measured(sm::LengthUnit::Ric) - 2.0 * measured(sm::LengthUnit::Ic)).abs() < 1e-9);
+}

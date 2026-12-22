@@ -7330,6 +7330,10 @@ fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
         sm::LengthUnit::Ic => "ic",
         sm::LengthUnit::Lh => "lh",
         sm::LengthUnit::Rlh => "rlh",
+        sm::LengthUnit::Rex => "rex",
+        sm::LengthUnit::Rch => "rch",
+        sm::LengthUnit::Rcap => "rcap",
+        sm::LengthUnit::Ric => "ric",
         sm::LengthUnit::Percent => "%",
         sm::LengthUnit::Pt => "pt",
         sm::LengthUnit::Dp => "dp",
@@ -8454,6 +8458,10 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
         ("cqb", sm::LengthUnit::Cqb),
         ("rem", sm::LengthUnit::Rem),
         ("rlh", sm::LengthUnit::Rlh),
+        ("rex", sm::LengthUnit::Rex),
+        ("rch", sm::LengthUnit::Rch),
+        ("rcap", sm::LengthUnit::Rcap),
+        ("ric", sm::LengthUnit::Ric),
         ("em", sm::LengthUnit::Em),
         ("cap", sm::LengthUnit::Cap),
         ("ch", sm::LengthUnit::Ch),
@@ -8754,6 +8762,10 @@ impl CssCalcParser<'_> {
             "ic" => (sm::LengthUnit::Ic, 1.0),
             "lh" => (sm::LengthUnit::Lh, 1.0),
             "rlh" => (sm::LengthUnit::Rlh, 1.0),
+            "rex" => (sm::LengthUnit::Rex, 1.0),
+            "rch" => (sm::LengthUnit::Rch, 1.0),
+            "rcap" => (sm::LengthUnit::Rcap, 1.0),
+            "ric" => (sm::LengthUnit::Ric, 1.0),
             _ => return None,
         };
         Some(CalcNumber {
@@ -15830,7 +15842,11 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Rem => {
             Ok(root_font_size.map(|root| normalize(length.value * root.specified)))
         }
-        sm::LengthUnit::Rlh => Ok(None),
+        sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => Ok(None),
         sm::LengthUnit::Ch
         | sm::LengthUnit::Ex
         | sm::LengthUnit::Cap
@@ -16263,6 +16279,10 @@ fn eval_computed_math_dimension(
         | U::Ic
         | U::Lh
         | U::Rlh
+        | U::Rex
+        | U::Rch
+        | U::Rcap
+        | U::Ric
         | U::Sp
         | U::Cqw
         | U::Cqh
@@ -16887,6 +16907,10 @@ fn font_size_length_absolutely_sized(
         | sm::LengthUnit::Pt
         | sm::LengthUnit::Rem
         | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric
         | sm::LengthUnit::Vw
         | sm::LengthUnit::Svw
         | sm::LengthUnit::Lvw
@@ -17850,6 +17874,10 @@ fn initial_root_font_size(
             | sm::LengthUnit::Ic
             | sm::LengthUnit::Lh
             | sm::LengthUnit::Rlh
+            | sm::LengthUnit::Rex
+            | sm::LengthUnit::Rch
+            | sm::LengthUnit::Rcap
+            | sm::LengthUnit::Ric
             | sm::LengthUnit::Percent
             | sm::LengthUnit::Sp => {}
         }

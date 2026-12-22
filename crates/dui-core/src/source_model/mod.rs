@@ -4702,6 +4702,12 @@ pub enum LengthUnit {
     Ic,
     Lh,
     Rlh,
+    /// Root-relative font units (CSS Values 4 §6.1.2): the root element's x-height,
+    /// `0` advance, cap height and `水` advance.
+    Rex,
+    Rch,
+    Rcap,
+    Ric,
     Percent,
     Pt,
     Dp,

@@ -8412,7 +8412,11 @@ fn viewport_length_px(
         | sm::LengthUnit::Cap
         | sm::LengthUnit::Ic
         | sm::LengthUnit::Lh
-        | sm::LengthUnit::Rlh => None,
+        | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => None,
     }
 }
 

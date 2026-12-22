@@ -4619,6 +4619,10 @@ impl FeatureScan {
                 | super::LengthUnit::Ic
                 | super::LengthUnit::Lh
                 | super::LengthUnit::Rlh
+                | super::LengthUnit::Rex
+                | super::LengthUnit::Rch
+                | super::LengthUnit::Rcap
+                | super::LengthUnit::Ric
         ) {
             self.mark(ReaderFeature::FontRelativeLength, pointer);
         }

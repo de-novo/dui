@@ -36,6 +36,28 @@ pub struct FontUnitMetrics {
     pub ic: Option<f64>,
     pub lh: Option<f64>,
     pub rlh: Option<f64>,
+    /// The root element's `ex`, `ch`, `cap` and `ic` (CSS Values 4 §6.1.2).
+    pub root: RootFontUnits,
+}
+
+/// The font units of the root element, for the root-relative units.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct RootFontUnits {
+    pub ex: Option<f64>,
+    pub ch: Option<f64>,
+    pub cap: Option<f64>,
+    pub ic: Option<f64>,
+}
+
+impl RootFontUnits {
+    pub fn of(font: &FontUnitMetrics) -> Self {
+        Self {
+            ex: font.ex,
+            ch: font.ch,
+            cap: font.cap,
+            ic: font.ic,
+        }
+    }
 }
 
 impl FontUnitMetrics {
@@ -51,6 +73,7 @@ impl FontUnitMetrics {
             ic: metrics.water_advance,
             lh: line_height,
             rlh: root_line_height,
+            root: RootFontUnits::default(),
         }
     }
 }
@@ -64,6 +87,10 @@ pub fn font_relative_unit(unit: sm::LengthUnit) -> bool {
             | sm::LengthUnit::Ic
             | sm::LengthUnit::Lh
             | sm::LengthUnit::Rlh
+            | sm::LengthUnit::Rex
+            | sm::LengthUnit::Rch
+            | sm::LengthUnit::Rcap
+            | sm::LengthUnit::Ric
     )
 }
 
@@ -307,6 +334,10 @@ pub(crate) fn length_px(
         sm::LengthUnit::Ic => length.value * env.font.ic?,
         sm::LengthUnit::Lh => length.value * env.font.lh?,
         sm::LengthUnit::Rlh => length.value * env.font.rlh?,
+        sm::LengthUnit::Rex => length.value * env.font.root.ex?,
+        sm::LengthUnit::Rch => length.value * env.font.root.ch?,
+        sm::LengthUnit::Rcap => length.value * env.font.root.cap?,
+        sm::LengthUnit::Ric => length.value * env.font.root.ic?,
     };
     Some(
         unscaled

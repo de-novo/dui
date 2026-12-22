@@ -1103,7 +1103,7 @@ When a platform cannot express a value, the renderer must not substitute a visua
 
 | Value `kind` | Fields |
 | --- | --- |
-| `length` | `value` and `unit`: `px`, `rem`, `em`, `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax`, `cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax` |
+| `length` | `value` and `unit`: `px`, `rem`, `em`, `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`, `rex`, `rch`, `rcap`, `ric`, `percent`, `pt`, `dp`, `sp`, `vw`, `vh`, `svw`, `svh`, `lvw`, `lvh`, `dvw`, `dvh`, `vmin`, `vmax`, `cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax` |
 | `clamp` | literal length operands `min`, `preferred` and `max` |
 | `lengthExpression` | `expression`: a typed length-calculation tree. Leaves are `dimension` (`value` and `unit`, sharing the `length` unit list) and `number` (`value`); operator nodes are `sum` (`terms`), `negate` (`value`), `product` (`factors`), `invert` (`value`), `min` and `max` (`values`), and `clamp` (`min`, `preferred`, `max`) |
 | `borderSpacing` | `horizontal` and `vertical`: typed length-calculation trees using the same node shape as `lengthExpression.expression`; percentage dimensions are not valid for this property |
@@ -1130,7 +1130,7 @@ A border-width winner is computed in expansion after the winning border style is
 
 For tables, the model carries the typed inputs rather than table-specific text. `table-layout: fixed` applies to a table or inline-table with a width: the column boxes and the cells of the first row, with their spans, give the widths of the columns, and later rows share them without measuring contents. Without a width the automatic algorithm is used. In separated borders, typed `border-spacing` supplies the horizontal and vertical gaps. A missing winner means the initial zero. A winning but unproven or invalid value stays unresolved and is laid out as zero. [Layout](layout.md#5-layout-semantics) describes the whole table layout.
 
-`ch`, `ex`, `cap`, `ic`, `lh` and `rlh` are the CSS Values 4 font-relative lengths: respectively the advance of `0`, x-height, cap height, advance of `水`, the element's computed line height, and the root element's computed line height. Following CSS, font-relative units in `font-size` use the parent font metrics. Layout resolves them from the same font data supplied to its text measurer. When that measurer cannot prove a metric, the dependent value remains unknown; readers and renderers must not approximate it (in particular not as `0.5em`).
+`ch`, `ex`, `cap`, `ic`, `lh` and `rlh` are the CSS Values 4 font-relative lengths: respectively the advance of `0`, x-height, cap height, advance of `水`, the element's computed line height, and the root element's computed line height. Following CSS, font-relative units in `font-size` use the parent font metrics. Layout resolves them from the same font data supplied to its text measurer. When that measurer cannot prove a metric, the dependent value remains unknown; readers and renderers must not approximate it (in particular not as `0.5em`). `rex`, `rch`, `rcap` and `ric` are the root element's `ex`, `ch`, `cap` and `ic` ([CSS Values 4 §6.1.2](https://drafts.csswg.org/css-values-4/#font-relative-lengths)); the root is the same element `rlh` uses.
 
 Viewport lengths and bounded literal `clamp()` expressions are exported in the existing `unresolved` envelope with typed numeric `refinement`, so a v1 consumer that does not know the refinement retains its prior fallback. During expansion with `--width`/`--height`, a plain viewport length or a bounded literal `clamp()` over `vh`/`vw` (including the small, large and dynamic variants), `vmin`, `vmax`, `px` and `rem` is evaluated exactly to `px` when the required viewport dimension is present. Such replacement declarations carry additive `provenance: "viewport"`; without a viewport the declaration remains unresolved.
 
@@ -1333,7 +1333,7 @@ A renderer reads `SourceModel` from `dui-core`, which has no I/O and builds for 
 | `px`, `rem`, `percent` | `px`, `rems`, `relative` |
 | `pt`, `dp` | `px`. All three are logical pixels |
 | `em` | `px`, multiplied by the element's font size |
-| `ch`, `ex`, `cap`, `ic`, `lh`, `rlh` | `px`, multiplied by the corresponding measured font or line-height metric when proven; otherwise the dependent value stays unresolved |
+| `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`, `rex`, `rch`, `rcap`, `ric` | `px`, multiplied by the corresponding measured font or line-height metric when proven; otherwise the dependent value stays unresolved |
 | `color` | `rgba` |
 | Intrinsic SVG elements | Serialized into a bounded SVG document from proven scalar geometry/presentation props and painted through GPUI's SVG image pipeline. React camel-case props such as `strokeWidth` are converted to SVG spellings; child vector bounds are derived from the parsed SVG geometry. Unproven or non-scalar props make the SVG explicitly unrenderable rather than silently dropping facts |
 | `lineHeight` number | `line_height(relative(n))` |

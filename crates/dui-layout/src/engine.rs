@@ -8,8 +8,8 @@ mod text_rules;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
 use crate::style::{
-    ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, compute_style,
-    container_query_unit, font_relative_unit, length_expression_px, value_length_px,
+    ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, RootFontUnits,
+    compute_style, container_query_unit, font_relative_unit, length_expression_px, value_length_px,
 };
 use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
@@ -983,6 +983,7 @@ struct Builder<'a> {
     table_caption_bottom: BTreeSet<u64>,
     child_item_context: ItemContext,
     root_line_height: Option<f64>,
+    root_font_units: RootFontUnits,
     root_element_seen: bool,
     inline_facts: LayoutFacts,
     boundaries: Vec<containment::Boundary>,
@@ -1435,6 +1436,7 @@ pub fn resolved_text_style(
     };
     let mut parent = ComputedStyle::default();
     let mut root_line_height = None;
+    let mut root_units = RootFontUnits::default();
     for (index, element) in ancestors.iter().enumerate() {
         let mut style = compute_element_style(element, &parent, env);
         let element_env = apply_element_zoom(&mut style, env);
@@ -1443,11 +1445,12 @@ pub fn resolved_text_style(
             &parent,
             element_env,
             measurer,
-            root_line_height,
+            (root_line_height, root_units),
             index == 0,
         );
         if index == 0 {
             root_line_height = line_height;
+            root_units = next.font.root;
         }
         env = next;
         parent = style;
@@ -1460,7 +1463,7 @@ fn font_environment(
     inherited: &ComputedStyle,
     env: LayoutEnvironment,
     measurer: &mut dyn TextMeasurer,
-    root_line_height: Option<f64>,
+    (root_line_height, root_units): (Option<f64>, RootFontUnits),
     is_root: bool,
 ) -> (LayoutEnvironment, Option<f64>) {
     // Font-relative units in `font-size` are relative to the parent's unzoomed
@@ -1475,6 +1478,7 @@ fn font_environment(
     let mut parent_env = unit_env;
     parent_env.font =
         FontUnitMetrics::from_font_metrics(parent_metrics, parent_line_height, root_line_height);
+    parent_env.font.root = root_units;
 
     let parent_specified_size = specified_font_size_of(inherited, env, env.root_font_size);
     font_size::resolve_font_size(style, inherited, parent_env, parent_specified_size);
@@ -1485,12 +1489,12 @@ fn font_environment(
     metrics_style.line_height = None;
     let own_metrics = measurer.font_metrics(&metrics_style);
 
-    // Resolve line-height against the element's own font. `lh` itself is circular in
-    // the line-height property, so it stays unknown in this probe.
-    // CSS Values 4 §6.1.1: `lh` in `line-height` is the parent's line height.
+    // Resolve line-height against the element's own font, except `lh`, which in
+    // `line-height` is the parent's line height (CSS Values 4 §6.1.1).
     let mut line_env = unit_env;
     line_env.font =
         FontUnitMetrics::from_font_metrics(own_metrics, parent_line_height, root_line_height);
+    line_env.font.root = root_units;
     if let Some(value) = style.values.get(&sm::StyleProperty::LineHeight).cloned()
         && !matches!(value, sm::StyleValue::Number { .. })
         && !matches!(value, sm::StyleValue::Keyword { .. })
@@ -1535,6 +1539,11 @@ fn font_environment(
     let mut out = env;
     out.font =
         FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    out.font.root = if is_root {
+        RootFontUnits::of(&out.font)
+    } else {
+        root_units
+    };
     use_border_widths(style, out);
     (out, line_height)
 }
@@ -1605,6 +1614,10 @@ fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
         sm::LengthUnit::Ic => font.ic.is_none(),
         sm::LengthUnit::Lh => font.lh.is_none(),
         sm::LengthUnit::Rlh => font.rlh.is_none(),
+        sm::LengthUnit::Rex => font.root.ex.is_none(),
+        sm::LengthUnit::Rch => font.root.ch.is_none(),
+        sm::LengthUnit::Rcap => font.root.cap.is_none(),
+        sm::LengthUnit::Ric => font.root.ic.is_none(),
         sm::LengthUnit::Vw
         | sm::LengthUnit::Vh
         | sm::LengthUnit::Svw
@@ -1891,6 +1904,10 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
             sm::LengthUnit::Ic => "ic",
             sm::LengthUnit::Lh => "lh",
             sm::LengthUnit::Rlh => "rlh",
+            sm::LengthUnit::Rex => "rex",
+            sm::LengthUnit::Rch => "rch",
+            sm::LengthUnit::Rcap => "rcap",
+            sm::LengthUnit::Ric => "ric",
             sm::LengthUnit::Vw
             | sm::LengthUnit::Vh
             | sm::LengthUnit::Svw
@@ -9198,11 +9215,14 @@ impl<'a> Builder<'a> {
             inherited,
             zoomed_env,
             self.measurer,
-            self.root_line_height,
+            (self.root_line_height, self.root_font_units),
             is_root,
         );
         if is_root && element_line_height.is_some() {
             self.root_line_height = element_line_height;
+        }
+        if is_root {
+            self.root_font_units = element_env.font.root;
         }
         blockify_out_of_flow(element, &mut style);
         if table::internal(table_role(element, &style))
@@ -16663,6 +16683,7 @@ fn layout_impl(
         table_caption_bottom: BTreeSet::new(),
         child_item_context: ItemContext::Flow,
         root_line_height: None,
+        root_font_units: RootFontUnits::default(),
         root_element_seen: false,
         inline_facts: LayoutFacts::new(),
         boundaries: Vec::new(),
@@ -21116,6 +21137,7 @@ mod tests {
                 ic: Some(10.0),
                 lh: Some(12.0),
                 rlh: Some(15.0),
+                root: Default::default(),
             },
         };
         let dim = math_dimension;

@@ -19,8 +19,9 @@ const FONT_PROPERTIES: [&str; 5] = [
 ];
 
 /// Length units the shared layout resolves in these properties beyond the legacy reader's.
-const LAYOUT_UNITS: [&str; 12] = [
-    "ex", "ch", "cap", "ic", "lh", "rlh", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+const LAYOUT_UNITS: [&str; 16] = [
+    "ex", "ch", "cap", "ic", "lh", "rlh", "rex", "rch", "rcap", "ric", "cqw", "cqh", "cqi", "cqb",
+    "cqmin", "cqmax",
 ];
 
 const FONT_SIZE_KEYWORDS: [&str; 11] = [
