@@ -241,6 +241,12 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::OffsetAnchorY
                 | P::OffsetPositionX
                 | P::OffsetPositionY
+                | P::TextEmphasisMark
+                | P::TextEmphasisPosition
+                | P::TruncationPosition
+                | P::FirstBaselineOffset
+                | P::LastBaselineOffset
+                | P::BidiMode
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -811,6 +817,12 @@ mod tests {
             P::LeadingDistribution,
             P::ParagraphSpacing,
             P::TextBoxTrim,
+            P::TextEmphasisMark,
+            P::TextEmphasisPosition,
+            P::TruncationPosition,
+            P::FirstBaselineOffset,
+            P::LastBaselineOffset,
+            P::BidiMode,
         ] {
             assert!(!layout_pending(property), "{property:?}");
         }

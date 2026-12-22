@@ -1543,6 +1543,7 @@ dependencies = [
  "serde",
  "serde_json",
  "taffy 0.16.1",
+ "unicode-bidi",
  "unicode-linebreak",
  "unicode-segmentation",
 ]

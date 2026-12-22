@@ -112,9 +112,37 @@ pub fn units(text: &str) -> Vec<(usize, usize)> {
         .collect()
 }
 
+/// The baseline of the marks of text with this baseline, font ascent, descent and size.
+/// The marks sit outside the em box of the text, each mark's own em box against it: over
+/// the text the mark's em-box bottom touches the text's em-box top, under the text the
+/// mark's em-box top touches its em-box bottom. The em box splits 1em in the ratio of the
+/// font's ascent to its descent (CSS Inline 3 §ascent and descent metrics), which is what
+/// Chrome draws. The mark is set at half the text size in the same font.
+pub fn mark_baseline(baseline: f32, ascent: f32, descent: f32, size: f32, under: bool) -> f32 {
+    let content = ascent + descent;
+    let over_share = if content > 0.0 { ascent / content } else { 0.8 };
+    let mark = size / 2.0;
+    if under {
+        baseline + size * (1.0 - over_share) + mark * over_share
+    } else {
+        baseline - size * over_share - mark * (1.0 - over_share)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn marks_sit_against_the_em_box_as_chrome_draws_them() {
+        // Arial at 48px: ascent 43.45, descent 10.18. Chrome draws an "x" mark with its
+        // baseline at 20px over and 293px under texts with baselines at 64px and 264px.
+        let (ascent, descent) = (43.453125, 10.1796875);
+        let over = mark_baseline(64.0, ascent, descent, 48.0, false);
+        let under = mark_baseline(264.0, ascent, descent, 48.0, true);
+        assert!((over - 20.0).abs() <= 1.0, "{over}");
+        assert!((under - 293.0).abs() <= 1.0, "{under}");
+    }
 
     fn values(styles: &[(&str, RValue)]) -> Values {
         styles

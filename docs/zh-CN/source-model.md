@@ -3,6 +3,7 @@
 > 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
 > 2026-12-22：英文版样式表新增了 CSS Motion Path 属性（`offsetPath`、`offsetDistance`、`offsetRotateMode`、`offsetRotateAngle`、`offsetAnchorX/Y`、`offsetPositionX/Y`）、`path` 与 `ray` 裁剪形状，以及变换列表中的 `offset` 标记运算。本译文尚未同步。
 > 2026-12-22：英文版样式表新增了变换操作（skew、`matrix`、`rotate3d`、`perspective`、`matrix3d`、3D 平移和缩放）以及 `transformOriginZ`。本译文尚未同步。
+> 2026-12-22：英文版新增共享布局应用的行顺序与位置规则（UAX #9 双向顺序、行内块的基线与 `baselineSource`、`firstBaselineOffset` 与 `lastBaselineOffset`、`truncationPosition` 的 `start` 与 `middle`、着重号的行空间、行内文本之后绝对定位盒子的静态位置）的说明。本译文尚未同步。
 > 2026-12-22：英文版新增了保存 `::before` 和 `::after` 所生成盒子的 `generatedBoxes` 以及读取器特性 `GeneratedBoxes`。本译文尚未同步。
 > 2026-12-22：英文版新增蒙版图层（`maskLayers`）与滤镜列表（`filter`）一节，说明蒙版模式与合成运算符、`-webkit-mask-*` 别名、填充图层的 `blendMode` 以及 Filter Effects 1 函数的取值。本译文尚未同步。
 > 2026-12-22：英文版的 `cornerTopLeftShape` 条目新增说明：逻辑角形状属性只在已证明的书写模式下与对应的物理角竞争。本译文尚未同步。

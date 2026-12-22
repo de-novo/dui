@@ -44,6 +44,12 @@ mod line_style;
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
 const PLATFORM_SANS_FAMILY: &str = ".SystemUIFont";
+/// The generic `sans-serif` family. Chrome's default on macOS is Helvetica, while
+/// `system-ui` is the platform UI font.
+#[cfg(target_family = "wasm")]
+const GENERIC_SANS_FAMILY: &str = "Roboto";
+#[cfg(not(target_family = "wasm"))]
+const GENERIC_SANS_FAMILY: &str = "Helvetica";
 #[cfg(target_family = "wasm")]
 const PLATFORM_MONO_FAMILY: &str = "Roboto";
 #[cfg(not(target_family = "wasm"))]
@@ -62,8 +68,10 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
         let lower = name.to_ascii_lowercase();
         let mapped = match lower.as_str() {
-            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif"
-            | "sans-serif" => PLATFORM_SANS_FAMILY.to_owned(),
+            "system-ui" | "-apple-system" | "blinkmacsystemfont" | "ui-sans-serif" => {
+                PLATFORM_SANS_FAMILY.to_owned()
+            }
+            "sans-serif" => GENERIC_SANS_FAMILY.to_owned(),
             "ui-monospace" | "sf mono" | ".sf ns mono" | "monospace" => {
                 PLATFORM_MONO_FAMILY.to_owned()
             }
@@ -75,7 +83,7 @@ fn shared_family_names(stack: &str) -> Vec<String> {
         }
     }
     if families.is_empty() {
-        families.push(PLATFORM_SANS_FAMILY.to_owned());
+        families.push(GENERIC_SANS_FAMILY.to_owned());
     }
     families
 }
@@ -149,6 +157,13 @@ thread_local! {
 }
 
 fn family_is_available(text_system: &WindowTextSystem, family: &str) -> bool {
+    // The platform UI font has a virtual name that the font list does not contain.
+    // GPUI resolves a missing family to its fallback, so the UI font is available when it
+    // resolves to another font than a family that does not exist.
+    if family == PLATFORM_SANS_FAMILY && family.starts_with('.') {
+        let font = |name: &str| text_system.resolve_font(&exact_gpui_font(name, 400.0, false));
+        return font(family) != font("dui missing family probe");
+    }
     FONT_FAMILY_NAMES.with(|slot| {
         let names = {
             let mut slot = slot.borrow_mut();
@@ -467,6 +482,36 @@ fn normalized_text(text: &str, white_space: &str) -> String {
     output
 }
 
+impl GpuiTextMeasurer {
+    /// The first available font's line gap, rounded on its own. On macOS Chrome rounds the
+    /// ascent, descent and line gap separately and adds them for `line-height: normal`.
+    /// Without the platform's font tables the gap is unknown and stays zero.
+    fn line_gap(&self, style: &TextStyle) -> f64 {
+        let Some(fonts) = crate::text_shadow::installed_fonts() else {
+            return 0.0;
+        };
+        let Some(run) = styled_runs(&self.text_system, "x", style)
+            .into_iter()
+            .next()
+        else {
+            return 0.0;
+        };
+        let metrics = fonts.font_metrics(self.text_system.resolve_font(&run.font));
+        if metrics.units_per_em == 0 {
+            return 0.0;
+        }
+        let gap = f64::from(metrics.line_gap) / f64::from(metrics.units_per_em)
+            * style.font.size.max(0.0);
+        if gap.is_finite() { gap.max(0.0) } else { 0.0 }
+    }
+}
+
+/// `line-height: normal` from a font's ascent, descent and line gap, each rounded to a
+/// whole pixel before they are added, as Chrome does on macOS.
+fn normal_line_height(ascent: f64, descent: f64, gap: f64) -> f64 {
+    ascent.round() + descent.round() + gap.round()
+}
+
 impl TextMeasurer for GpuiTextMeasurer {
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let (_, ascent, descent) = self.shape(text, style);
@@ -504,7 +549,7 @@ impl TextMeasurer for GpuiTextMeasurer {
         dui_layout::FontMetrics {
             normal_line_height: self
                 .first_available_font_metrics(style)
-                .map(|(ascent, descent)| ascent.round() + descent.round()),
+                .map(|(ascent, descent)| normal_line_height(ascent, descent, self.line_gap(style))),
             cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
             x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
             zero_advance,
@@ -526,10 +571,15 @@ impl TextMeasurer for GpuiTextMeasurer {
             };
         }
         let size = style.font.size.max(0.0);
+        let gap = if style.line_height.is_none() {
+            self.line_gap(style)
+        } else {
+            0.0
+        };
         let line_height_of = |ascent: f64, descent: f64| -> f64 {
             match style.line_height {
                 None => {
-                    let normal = ascent.round() + descent.round();
+                    let normal = normal_line_height(ascent, descent, gap);
                     if normal > 0.0 {
                         normal
                     } else {
@@ -2640,14 +2690,8 @@ impl SharedPainter<'_> {
             width: line.width.into(),
             scale: self.scale,
             device: window.scale_factor(),
-            starts: !node.text_lines.iter().any(|other| {
-                other.node_id == fragment.node_id
-                    && (other.line, other.x) < (fragment.line, fragment.x)
-            }),
-            ends: !node.text_lines.iter().any(|other| {
-                other.node_id == fragment.node_id
-                    && (other.line, other.x) > (fragment.line, fragment.x)
-            }),
+            starts: true,
+            ends: true,
         };
         // Text without a node of its own, such as a field's value, uses its box's lines.
         let own = [Rc::new(owner.clone())];
@@ -2662,9 +2706,29 @@ impl SharedPainter<'_> {
         } else {
             &own
         };
+        // Insets apply where the decorating box starts and ends: at its first and last
+        // fragment among all the text it decorates, not at each text node's own edges.
         let mut lines = boxes
             .iter()
-            .filter_map(|values| crate::decoration::Lines::new(values, frame))
+            .filter_map(|values| {
+                let (starts, ends) = if Rc::ptr_eq(values, &own[0]) {
+                    (true, true)
+                } else {
+                    box_edges(&node.text_lines, fragment, |other| {
+                        other
+                            .node_id
+                            .as_ref()
+                            .and_then(|id| context.decorations.get(id))
+                            .is_some_and(|boxes| boxes.iter().any(|each| Rc::ptr_eq(each, values)))
+                    })
+                };
+                let frame = crate::decoration::TextFrame {
+                    starts,
+                    ends,
+                    ..frame
+                };
+                crate::decoration::Lines::new(values, frame)
+            })
             .collect::<Vec<_>>();
         if let Some(fonts) = crate::text_shadow::platform_fonts(cx) {
             for lines in &mut lines {
@@ -2762,11 +2826,15 @@ impl SharedPainter<'_> {
             None,
         );
         let height = mark.ascent + mark.descent;
-        let top = if marks.under {
-            origin.y + line.ascent + line.descent
-        } else {
-            origin.y - height
-        };
+        let baseline = f32::from(origin.y + line.ascent);
+        let mark_baseline = crate::emphasis::mark_baseline(
+            baseline,
+            line.ascent.into(),
+            line.descent.into(),
+            fragment.style.font.size.max(0.0) as f32,
+            marks.under,
+        );
+        let top = px(mark_baseline) - mark.ascent;
         for (start, end) in crate::emphasis::units(&fragment.text) {
             let middle = (line.x_for_index(start) + line.x_for_index(end)) / 2.0;
             let at = point(origin.x + middle - mark.width / 2.0, top);
@@ -2796,7 +2864,9 @@ impl SharedPainter<'_> {
     }
 }
 
-fn control_display_text(node: &Value) -> Option<String> {
+/// The text a form control shows, and whether it is the control's own text rather than its
+/// placeholder. Only the control's own text is secret under `textMask`.
+fn control_display_text(node: &Value) -> Option<(String, bool)> {
     // The content of a value bar is for browsers that do not know the element.
     if control_value::is_bar(node) {
         return None;
@@ -2809,9 +2879,9 @@ fn control_display_text(node: &Value) -> Option<String> {
                 Value::Number(number) => Some(number.to_string()),
                 Value::Null | Value::Bool(_) | Value::Array(_) | Value::Object(_) => None,
             });
-            value.or_else(|| {
+            value.map(|text| (text, true)).or_else(|| {
                 literal_prop(node, "placeholder").and_then(|value| match value {
-                    Value::String(text) => Some(text),
+                    Value::String(text) => Some((text, false)),
                     Value::Null
                     | Value::Bool(_)
                     | Value::Number(_)
@@ -2820,10 +2890,13 @@ fn control_display_text(node: &Value) -> Option<String> {
                 })
             })
         }
-        "select" => selected_option_text(node).and_then(Result::ok),
+        "select" => selected_option_text(node)
+            .and_then(Result::ok)
+            .map(|text| (text, true)),
         _ => crate::descendant_text(node)
             .ok()
-            .filter(|text| !text.is_empty()),
+            .filter(|text| !text.is_empty())
+            .map(|text| (text, true)),
     }
 }
 
@@ -2832,6 +2905,34 @@ pub(crate) fn animated_progress(node: &Value, values: &Values) -> bool {
     node.get("tag").and_then(Value::as_str) == Some("progress")
         && control_value::native(node, values)
         && node.pointer("/props/value").is_none()
+}
+
+/// Whether `fragment` is the first and the last of the fragments a decorating box crosses,
+/// in line and inline order.
+fn box_edges(
+    fragments: &[dui_layout::TextLineFragment],
+    fragment: &dui_layout::TextLineFragment,
+    decorated: impl Fn(&dui_layout::TextLineFragment) -> bool,
+) -> (bool, bool) {
+    let at = (fragment.line, fragment.x);
+    let before = fragments
+        .iter()
+        .any(|other| decorated(other) && (other.line, other.x) < at);
+    let after = fragments
+        .iter()
+        .any(|other| decorated(other) && (other.line, other.x) > at);
+    (!before, !after)
+}
+
+/// The control text as painted: the control's own text masked by `textMask`, the
+/// placeholder as written.
+fn shown_control_text(node: &Value, values: &BTreeMap<String, crate::RValue>) -> Option<String> {
+    let (text, own) = control_display_text(node)?;
+    let text = match keyword(values, "textMask") {
+        Some(mask) if own => dui_layout::mask_text(&text, mask),
+        Some(_) | None => text,
+    };
+    (!text.is_empty()).then_some(text)
 }
 
 fn select_is_closed(node: &Value) -> bool {
@@ -4014,8 +4115,7 @@ impl<'a> SharedPainter<'a> {
             && control
             && !hidden(&values)
             && let Some(entry) = self.context.nodes.get(&node.id)
-            && let Some(text) = control_display_text(entry)
-            && !text.is_empty()
+            && let Some(text) = shown_control_text(entry, &values)
         {
             self.paint_control_text(node, text, &values, opacity, window, cx);
         }
@@ -4093,6 +4193,84 @@ mod tests {
             leave_transform(enter_transform(&values, &mut report));
             assert!(report.unrenderable.is_empty());
         }
+    }
+
+    #[test]
+    #[cfg(not(target_family = "wasm"))]
+    fn system_ui_is_the_platform_ui_font_and_sans_serif_is_helvetica() {
+        // Chrome on macOS draws `system-ui` in the platform UI font and the generic
+        // `sans-serif` in Helvetica.
+        assert_eq!(shared_family_names("system-ui"), [".SystemUIFont"]);
+        assert_eq!(
+            shared_family_names("-apple-system, sans-serif"),
+            [".SystemUIFont", "Helvetica"]
+        );
+        assert_eq!(shared_family_names(""), ["Helvetica"]);
+    }
+
+    #[test]
+    fn normal_line_height_rounds_ascent_descent_and_line_gap_apart() {
+        // Arial's hhea metrics per pixel of font size, and Chrome's recorded normal line
+        // heights in crates/dui-layout/tests/fixtures/list-markers/chrome-reference.json.
+        let arial = |size: f64| {
+            let per = size / 16.0;
+            normal_line_height(14.484375 * per, 3.390625 * per, 0.5234375 * per)
+        };
+        assert_eq!(arial(16.0), 18.0);
+        assert_eq!(arial(32.0), 37.0);
+        assert_eq!(arial(13.0), 15.0);
+    }
+
+    #[test]
+    fn insets_apply_at_the_edges_of_the_decorating_box_not_of_each_text_node() {
+        // `<u>foo <b>bar</b> baz</u>`: three text nodes, one decorating box.
+        let part = |id: &str, line: usize, x: f64| -> dui_layout::TextLineFragment {
+            serde_json::from_value(serde_json::json!({
+                "line": line, "text": id, "nodeId": id, "x": x, "y": 0.0, "width": 10.0,
+                "height": 10.0, "baseline": 8.0,
+                "style": {"font": {"family": "sans-serif", "size": 10.0, "weight": 400.0,
+                    "italic": false, "letterSpacing": 0.0}, "whiteSpace": "normal",
+                    "overflowWrap": "normal"}
+            }))
+            .unwrap()
+        };
+        let parts = [
+            part("foo", 0, 0.0),
+            part("bar", 0, 20.0),
+            part("baz", 1, 0.0),
+        ];
+        let all = |_: &dui_layout::TextLineFragment| true;
+        assert_eq!(box_edges(&parts, &parts[0], all), (true, false));
+        assert_eq!(box_edges(&parts, &parts[1], all), (false, false));
+        assert_eq!(box_edges(&parts, &parts[2], all), (false, true));
+        // The bold box alone decorates only its own text.
+        let bold = |other: &dui_layout::TextLineFragment| other.text == "bar";
+        assert_eq!(box_edges(&parts, &parts[1], bold), (true, true));
+    }
+
+    #[test]
+    fn a_masked_control_value_is_painted_as_marks_and_its_placeholder_as_written() {
+        let control = |props: serde_json::Value| serde_json::json!({"kind": "element", "tag": "input", "props": props});
+        let literal = |value: &str| serde_json::json!({"kind": "literal", "value": value});
+        let masked: BTreeMap<String, crate::RValue> = [(
+            "textMask".to_owned(),
+            crate::RValue::Keyword("disc".to_owned()),
+        )]
+        .into();
+        let value = control(serde_json::json!({"value": literal("hunter2")}));
+        assert_eq!(
+            shown_control_text(&value, &masked).as_deref(),
+            Some("\u{2022}".repeat(7).as_str())
+        );
+        assert_eq!(
+            shown_control_text(&value, &BTreeMap::new()).as_deref(),
+            Some("hunter2")
+        );
+        let placeholder = control(serde_json::json!({"placeholder": literal("Password")}));
+        assert_eq!(
+            shown_control_text(&placeholder, &masked).as_deref(),
+            Some("Password")
+        );
     }
 
     #[test]
