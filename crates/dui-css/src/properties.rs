@@ -20,6 +20,7 @@ const DIRECT: &[(&str, P)] = &[
     ("zoom", P::Zoom),
     ("clip-path", P::ClipShape),
     ("clip", P::ClipShape),
+    ("shape-outside", P::WrapShape),
     ("fill", P::FillPaint),
     ("fill-opacity", P::FillOpacity),
     ("stroke", P::StrokePaint),

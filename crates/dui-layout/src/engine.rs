@@ -1,6 +1,7 @@
 mod balance;
 mod clone_edges;
 mod containment;
+mod float_shape;
 mod intrinsic_limits;
 mod multicol;
 mod pretty;
@@ -274,13 +275,16 @@ impl std::error::Error for LayoutError {}
 pub trait LayoutMeasurer: TextMeasurer {}
 impl<T: TextMeasurer> LayoutMeasurer for T {}
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 struct FloatRect {
     top: f64,
     bottom: f64,
     left: f64,
     right: f64,
     left_float: bool,
+    /// The CSS Shapes 1 float area relative to the margin box (`left`, `top`), when the
+    /// float has a wrap shape; the margin box otherwise.
+    shape: Option<std::sync::Arc<float_shape::FloatShape>>,
 }
 
 #[derive(Clone, Debug)]
@@ -808,6 +812,7 @@ struct Record {
     display: Option<String>,
     break_inside: Option<String>,
     fragmentation: multicol::FragmentStyle,
+    wrap_shape: Option<float_shape::WrapInput>,
     column_span: Option<String>,
     column_count: Option<f64>,
     column_width: Option<f64>,
@@ -8658,6 +8663,7 @@ impl<'a> Builder<'a> {
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
+            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -9140,6 +9146,7 @@ impl<'a> Builder<'a> {
             display: Some("block".to_owned()),
             break_inside: None,
             fragmentation: multicol::FragmentStyle::default(),
+            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,
@@ -9837,6 +9844,7 @@ impl<'a> Builder<'a> {
             ),
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             fragmentation: multicol::FragmentStyle::of(&style.values, self.env, font_size),
+            wrap_shape: float_shape::WrapInput::of(&style.values, self.env, font_size),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
             column_count: number(&style.values, sm::StyleProperty::ColumnCount),
             column_width: computed_lengths_px(
@@ -10024,10 +10032,19 @@ fn line_slot(floats: &[FloatRect], content_width: f64, top: f64, height: f64) ->
         if float.right <= 0.0 || float.left >= content_width {
             continue;
         }
+        // CSS Shapes 1 §3: a float with a wrap shape shortens the line by the shape's
+        // farthest edge within the line's own band.
+        let (low, high) = match &float.shape {
+            None => (float.left, float.right),
+            Some(shape) => match shape.extent(top - float.top, bottom - float.top) {
+                Some((low, high)) => (float.left + low, float.left + high),
+                None => continue,
+            },
+        };
         if float.left_float {
-            left_edge = left_edge.max(float.right);
+            left_edge = left_edge.max(high);
         } else {
-            right_edge = right_edge.min(float.left);
+            right_edge = right_edge.min(low);
         }
     }
     (left_edge, (right_edge - left_edge).max(0.0))
@@ -10046,7 +10063,7 @@ fn shifted_line_slot(
     if floats.is_empty() || !content_width.is_finite() {
         return (top, 0.0, content_width);
     }
-    for _ in 0..64 {
+    for _ in 0..4096 {
         let (left, width) = line_slot(floats, content_width, top, height);
         if width + 0.01 >= needed_width || needed_width > content_width + 0.01 {
             return (top, left, width);
@@ -10057,7 +10074,14 @@ fn shifted_line_slot(
             let vertically_active = float.top < bottom && float.bottom > top;
             let horizontally_relevant = float.right > 0.0 && float.left < content_width;
             if vertically_active && horizontally_relevant && float.bottom > top + 0.01 {
-                next_bottom = next_bottom.min(float.bottom);
+                // Chrome moves a line past a shaped float one pixel at a time, as the
+                // room beside a shape changes within the float.
+                let next = if float.shape.is_some() {
+                    float.bottom.min(top + 1.0)
+                } else {
+                    float.bottom
+                };
+                next_bottom = next_bottom.min(next);
             }
         }
         if !next_bottom.is_finite() || next_bottom <= top + 0.01 {
@@ -14892,6 +14916,7 @@ fn collect_box_geometry<'a>(
 fn float_line_constraints(
     root_box: &BoxNode,
     facts: &LayoutFacts,
+    shapes: &BTreeMap<String, std::sync::Arc<float_shape::FloatShape>>,
 ) -> BTreeMap<String, Vec<FloatRect>> {
     let mut geometry = Vec::new();
     collect_box_geometry(
@@ -14938,6 +14963,7 @@ fn float_line_constraints(
                 left: float_node.x - margin.left - content_x,
                 right: float_node.x + float_node.width + margin.right - content_x,
                 left_float: *left_float,
+                shape: shapes.get(&float_node.id).cloned(),
             })
             .collect();
         if !rects.is_empty() {
@@ -16650,10 +16676,21 @@ fn layout_impl(
     )?;
     intrinsic_limits::resolve(&mut builder, root, available)?;
     let mut unconverged_float_lines = Vec::new();
+    let wrap_inputs: BTreeMap<String, float_shape::WrapInput> = builder
+        .records
+        .iter()
+        .filter(|record| record.float.is_some())
+        .filter_map(|record| Some((record.model_id.clone(), record.wrap_shape.clone()?)))
+        .collect();
+    let mut wrap_problems = BTreeMap::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(&builder, root)?;
         let preliminary_facts = layout_facts(&builder);
-        let constraints = float_line_constraints(&preliminary, &preliminary_facts);
+        let (shapes, problems) = float_shape::resolve_all(&preliminary, &wrap_inputs, &|id| {
+            preliminary_facts.get(id).map(|fact| fact.margin)
+        });
+        wrap_problems = problems;
+        let constraints = float_line_constraints(&preliminary, &preliminary_facts, &shapes);
         let updated = update_float_line_contexts(&mut builder, &constraints)?;
         if updated.is_empty() {
             unconverged_float_lines.clear();
@@ -16661,6 +16698,14 @@ fn layout_impl(
         }
         builder.compute_layout(root, available)?;
         unconverged_float_lines = if pass == 7 { updated } else { Vec::new() };
+    }
+    for record in &mut builder.records {
+        if let Some(problem) = wrap_problems.get(&record.model_id) {
+            let reason = format!("{problem}; the lines wrap around the margin box");
+            if !record.unresolved.contains(&reason) {
+                record.unresolved.push(reason);
+            }
+        }
     }
     if !unconverged_float_lines.is_empty() {
         for record in &mut builder.records {
@@ -17046,6 +17091,7 @@ mod tests {
 
     mod box_sizes_layout;
     mod clone_edges_layout;
+    mod float_shape_layout;
     mod multicol_layout;
     mod table_layout;
     mod text_rules_layout;

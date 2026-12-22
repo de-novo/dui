@@ -9630,6 +9630,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
         P::OffsetPath => "offset-path",
+        P::WrapShape => "shape-outside",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -9866,6 +9867,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "list-style-position" => P::ListStylePosition,
         "transform" | "translate" | "rotate" | "scale" => P::Transform,
         "clip-path" | "clip" => P::ClipShape,
+        "shape-outside" => P::WrapShape,
         "outline-color" => P::OutlineColor,
         "outline-style" => P::OutlineStyle,
         "outline-width" => P::OutlineWidth,
@@ -24199,6 +24201,30 @@ mod cascade_determinism_tests {
                 "{keyword}: {fit:?}"
             );
         }
+    }
+
+    #[test]
+    fn shape_outside_winners_become_wrap_shapes_with_the_margin_box_default() {
+        let style = expanded_declaration_style(&[
+            ("shape-outside", "circle(50%)", false),
+            ("shape-margin", "10px", false),
+        ]);
+        let wrap = style
+            .iter()
+            .find(|declaration| declaration.property == sm::StyleProperty::WrapShape)
+            .map(|declaration| declaration.value.clone());
+        let Some(sm::StyleValue::ClipShape { clips }) = wrap else {
+            panic!("wrap shape: {style:?}");
+        };
+        assert_eq!(
+            clips[0].reference_box,
+            Some(sm::ClipShapeReferenceBox::MarginBox)
+        );
+        assert!(
+            style
+                .iter()
+                .any(|declaration| declaration.property == sm::StyleProperty::WrapShapeMargin)
+        );
     }
 
     #[test]

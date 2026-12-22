@@ -191,7 +191,7 @@ fn is_ray_word(word: &str) -> bool {
 }
 
 /// `path( <fill-rule>? , <string> )`.
-fn path_function(inner: &str) -> Option<m::ClipShape> {
+pub(crate) fn path_function(inner: &str) -> Option<m::ClipShape> {
     let (fill_rule, data) = match inner.split_once(',') {
         Some((rule, data)) if !rule.trim_start().starts_with(['"', '\'']) => {
             let rule = match rule.trim().to_ascii_lowercase().as_str() {

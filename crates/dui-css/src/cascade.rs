@@ -5559,6 +5559,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
         P::OffsetPath => "offset-path",
+        P::WrapShape => "shape-outside",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",

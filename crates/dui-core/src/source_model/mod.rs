@@ -3241,6 +3241,12 @@ pub enum StyleProperty {
     /// CSS Shapes 1 shape-image-threshold: the alpha above which an image pixel belongs to the
     /// float shape.
     WrapShapeImageThreshold,
+    /// CSS Shapes 1 shape-outside: the float area that the lines next to a float wrap
+    /// around. The value is `none` or a clip shape list of one entry: a basic shape, a
+    /// `path`, or a box outline, sized against its reference box. An absent reference box
+    /// means the margin box, the shape-outside default. Image and gradient alpha shapes
+    /// stay unresolved.
+    WrapShape,
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
@@ -4948,6 +4954,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
             ReaderFeature::StyleProperty(StyleProperty::BorderImage),
             ReaderFeature::StyleProperty(StyleProperty::OffsetPath),
+            ReaderFeature::StyleProperty(StyleProperty::WrapShape),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

@@ -4601,6 +4601,7 @@ impl FeatureScan {
                     | P::OutlineOffset
                     | P::BorderImage
                     | P::OffsetPath
+                    | P::WrapShape
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -5514,6 +5515,35 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
+        // CSS Shapes 1 §6.1: a float area is an area, so a ray, which is a path, is no
+        // float shape; nor are the SVG boxes, which a float does not have.
+        P::WrapShape => {
+            return match value {
+                StyleValue::ClipShape { clips } => {
+                    clips.len() == 1
+                        && clips.iter().all(|clip| {
+                            !matches!(clip.shape, super::ClipShape::Ray(_))
+                                && wrap_shape_box(clip.reference_box)
+                                && match &clip.shape {
+                                    super::ClipShape::Box(shaped) => {
+                                        wrap_shape_box(Some(shaped.shaped_box))
+                                    }
+                                    super::ClipShape::Inset(_)
+                                    | super::ClipShape::Xywh(_)
+                                    | super::ClipShape::Rect(_)
+                                    | super::ClipShape::Circle(_)
+                                    | super::ClipShape::Ellipse(_)
+                                    | super::ClipShape::Polygon(_)
+                                    | super::ClipShape::Path(_)
+                                    | super::ClipShape::Ray(_) => true,
+                                }
+                        })
+                }
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                StyleValue::Unresolved { .. } => true,
+                _ => false,
+            };
+        }
         P::ScrollbarColor => {
             return match value {
                 StyleValue::ScrollbarColor { .. } | StyleValue::Unresolved { .. } => true,
@@ -6127,6 +6157,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::MaskLayers
         | P::Filter
         | P::OffsetPath
+        | P::WrapShape
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures
@@ -6320,6 +6351,15 @@ fn binding_names(pattern: &super::BindingPattern) -> Vec<&str> {
     }
 }
 
+/// `<shape-box>` of CSS Shapes 1 §6.1: the four CSS boxes. Absent is the margin box.
+fn wrap_shape_box(reference: Option<super::ClipShapeReferenceBox>) -> bool {
+    use super::ClipShapeReferenceBox as B;
+    match reference {
+        None | Some(B::MarginBox | B::BorderBox | B::PaddingBox | B::ContentBox) => true,
+        Some(B::FillBox | B::StrokeBox | B::ViewBox) => false,
+    }
+}
+
 #[cfg(test)]
 mod acceptance_tests {
     use super::*;
@@ -6402,3 +6442,4 @@ mod acceptance_tests {
         ));
     }
 }
+

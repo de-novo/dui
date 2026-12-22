@@ -35,6 +35,7 @@ pub mod system_colors;
 mod transform;
 pub mod ua;
 pub mod value;
+pub mod wrap_shape;
 
 pub use candidate::{intern_candidate_set, temporary_candidate_set_id};
 pub use cascade::{

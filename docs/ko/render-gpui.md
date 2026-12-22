@@ -1,4 +1,5 @@
 # GPUI 렌더러
+> 2026-12-22: 영어판에 단 나눔 입력과 float 모양 입력(`wrapShape`, `wrapShapeMargin`)은 칠할 것이 없어 렌더러가 보고하지 않는다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 

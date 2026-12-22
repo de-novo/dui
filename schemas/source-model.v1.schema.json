@@ -2606,6 +2606,7 @@
         "marginTrim",
         "wrapShapeMargin",
         "wrapShapeImageThreshold",
+        "wrapShape",
         "placementVisibility",
         "blendMode",
         "imageSampling",

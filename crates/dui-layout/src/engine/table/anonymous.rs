@@ -283,6 +283,7 @@ impl Builder<'_> {
             display: None,
             break_inside: None,
             fragmentation: super::multicol::FragmentStyle::default(),
+            wrap_shape: None,
             column_span: None,
             column_count: None,
             column_width: None,

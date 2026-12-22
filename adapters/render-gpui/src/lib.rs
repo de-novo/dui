@@ -482,6 +482,9 @@ fn resolve_style_value(
         // A motion path is a paint-transform input that layout turns into the box
         // matrix; it is kept as JSON like a transform list.
         "clipShape" if property == "offsetPath" => Ok(RValue::Transforms(value.clone())),
+        // A float shape is a layout input: dui-layout places the lines beside it. It is kept
+        // as JSON like a motion path.
+        "clipShape" if property == "wrapShape" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),

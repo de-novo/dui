@@ -1666,7 +1666,20 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "leadingDistribution"
         | "lineSpacing"
         | "paragraphSpacing"
-        | "textBoxTrim" => true,
+        | "textBoxTrim"
+        // Fragmentation and float shapes: dui-layout splits the boxes and lines over the
+        // columns and shortens the lines beside a float shape. What it cannot place is
+        // reported as unresolved on the box.
+        | "breakBefore"
+        | "breakAfter"
+        | "breakInside"
+        | "columnSpan"
+        | "columnHeight"
+        | "columnWrap"
+        | "minimumLinesBeforeBreak"
+        | "minimumLinesAfterBreak"
+        | "wrapShape"
+        | "wrapShapeMargin" => true,
         "textBoxEdge" => {
             !keyword(values, property).is_some_and(|edge| edge.contains("ideographic"))
         }
