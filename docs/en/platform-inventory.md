@@ -269,14 +269,33 @@ The `appkit` look comes from AppKit itself. `scripts/platforms/appkit-host` is a
 
 Marks that AppKit draws from symbols (the check, pop-up and stepper chevrons, the search magnifier, the combo box and push-disclosure arrows) are drawn from plain geometry in [`scripts/platforms/shapes.mjs`](../../scripts/platforms/shapes.mjs), at the box, vertices and stroke the host measured. The look marks each one as its own drawing. `node adapters/render-gpui/scripts/compare-platform-pictures.mjs` draws every measured case with the GPUI renderer and compares it with the host's 1x picture. The control gets the frame that AppKit's layout gave it. The comparison reports each control as equal, near or different, and lists separately pixels inside the title rect, borders fainter than the color limit, and cases that the host cannot capture.
 
-`scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. The `cupertino` look takes the following values from them: the labeled value, icon label, menu picker and split view, the progress bar height (4) and the segmented control height (32). Values that no one measured were removed from the labeled value, icon label, menu picker, control group, swipe action and split view, and each of these kinds names what is still open. These measurements still disagree with the look, which keeps its Flutter values until the host probes their insides:
+`scripts/platforms/uikit-host` does the same for UIKit and SwiftUI on iOS 26. It is built for Mac Catalyst with the iPad idiom and runs as a background app without a simulator. `node scripts/platforms/uikit-controls.mjs --write` records [`rules/controls/measured/uikit.v1.json`](../../rules/controls/measured/uikit.v1.json). The measurements were taken on macOS 26.5 (25F71) with Xcode 26.6. Besides UIKit's own answers, the host reads each kind's insides from the 2x picture: the track, knob and thumb of the switch and slider, a button's fill, title and glass edge, a field's fill and border, and the search magnifier. `node scripts/platforms/uikit-look.mjs --write` turns them into the `uikit` look, [`rules/controls/uikit.v1.json`](../../rules/controls/uikit.v1.json), which the `ios` bindings give UIKit and SwiftUI. Its `system` is iOS 26; an older iOS would be another table. A color read from a picture becomes a system color token when that token, painted over the window, gives the measured color in both schemes. Otherwise it is a token of its own, marked `measured`.
 
-| Kind | UIKit on iOS 26 | `cupertino` look |
+The `uikit` table `extends` the `cupertino` look, which describes Flutter's Cupertino widgets from Flutter's documentation. Each kind, color, text style or glyph that the host has not measured comes from there. The expanded control names each such entry in `open` as not measured for `uikit`. A kind leaves `cupertino` once the host measures it and Flutter does not draw it: the labeled value, icon label, menu picker, control group and split view.
+
+Mac Catalyst draws some of these values differently from an iPhone. The look cites them as `catalyst`. Public documentation says:
+
+| What | Under Mac Catalyst | Documentation |
 |---|---|---|
-| `switch` | 63 × 28 frame | 51 × 31 track in a 59 × 39 box |
-| `slider` | 34 high | 44 high |
-| `search-field` | 28 intrinsic height, glass beyond its frame | 36 high |
-| `button` | 29, 34.5 and 50.5 high by control size, per configuration | 44 minimum, Flutter padding |
+| Size on screen | The iPad idiom shows views and text at 77% (17 pt text appears as 13 pt). The host measures in UIKit points before that scaling, so the look's sizes are iPad sizes. | [HIG: Mac Catalyst](https://developer.apple.com/design/human-interface-guidelines/mac-catalyst) |
+| Split view, sheets, menus | Split views and form sheets take a Mac-like appearance, and pop-up and pull-down menus look like macOS menus. The split view's column is Catalyst's. | [HIG: Mac Catalyst](https://developer.apple.com/design/human-interface-guidelines/mac-catalyst) |
+| `systemGray` in dark | Measured (152, 152, 157); the HIG gives (142, 142, 147) for iOS | [HIG: Color](https://developer.apple.com/design/human-interface-guidelines/color) |
+| Inactive window | Only a Mac window is inactive. Tints turn gray there, and every `Inactive` token is Catalyst's. | — |
+
+Apple publishes no values for the element colors (`label`, `systemBackground`, the fills, the separator), so the look cannot say which of their measured values an iPhone shares. The measured `label` is black at 85% and the dark `systemBackground` is `#1e1e1e`. The HIG values of `systemBlue` for iOS 26, `#0088ff` and `#0091ff`, match the measurement.
+
+`node adapters/render-gpui/scripts/compare-platform-pictures.mjs --host uikit` compares every case except the hosted SwiftUI ones, which hold plain blocks to measure gaps. Light, dark, active and inactive, on macOS 26.5:
+
+| Kind | Equal | Near | Different | Open |
+|---|---|---|---|---|
+| `switch` | 16 | 0 | 0 | the knob's shadow |
+| `slider` | 8 | 0 | 0 | the thumb's shadow |
+| `search-field` | 4 | 0 | 0 | glass blur and shadow, the clear button |
+| `button` | 372 | 3 | 9 | prominent glass in dark: the light along the glass edge varies, and one measured color is drawn |
+| `text-field` | 8 | 0 | 0 | focus ring and cursor |
+| `progress-bar` | 4 | 0 | 0 | a progress view without a value |
+| `segmented-control` | 0 | 0 | 8 | from `cupertino`, not yet measured for `uikit` |
+| `date-picker` | 0 | 0 | 4 | from `cupertino`, not yet measured for `uikit` |
 
 The `macos` bindings give AppKit and SwiftUI on macOS the `appkit` look. A SwiftUI toggle is a checkbox there unless its style says otherwise, and a key equivalent of Return makes the default button. A renamed `NSButton.BezelStyle` takes the variant of its new name, as the SDK's availability data says.
 
@@ -286,7 +305,7 @@ A look uses only values that the platform publishes. These bound kinds have no s
 
 | Look | Kinds | Why |
 | --- | --- | --- |
-| `cupertino` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `stepper`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, and the Flutter API documentation does not describe them |
+| `uikit` | `calendar`, `chip`, `color-button`, `color-picker`, `dictionary-panel`, `document-launch-screen`, `empty-state`, `file-picker`, `find-bar`, `font-picker`, `gauge`, `group-box`, `image-placeholder`, `page-indicator`, `photo-picker`, `print-dialog`, `share-sheet`, `stepper`, `table`, `text-format-panel`, `tooltip`, `video-editor` | Apple publishes no sizes or colors, the UIKit host has not measured them, and `cupertino` does not describe them |
 | `android-views` | `clock`, `zoom-controls` | Pictures of the platform without published sizes or colors |
 | `adwaita` | `tooltip` | The GTK documentation shows no picture |
 | `material3` | `brand-logo` | A trademark drawing |

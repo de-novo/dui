@@ -778,7 +778,7 @@ An app that writes `Switch(checked = true)` shows a complete control that the pl
 | Field | Meaning |
 | --- | --- |
 | `kind` | The control, such as `button`, `switch` or `tab-strip` |
-| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick` or `appkit` |
+| `look` | The table that draws it: `material3`, `android-views`, `winui`, `adwaita`, `cupertino`, `qt-quick`, `appkit` or `uikit` |
 | `variant`, `size` | The SDK's variant and size class, when the source names one |
 | `scheme` | `light` or `dark`. Absent means the scheme the caller of the expansion selects |
 | `state` | Conditions that hold: `disabled`, `checked`, `mixed`, `selected`, `hovered`, `pressed`, `focused`, `expanded`, `error`, `indeterminate`, `inactive` (the window that holds the control is not the active one; absent means the active window) |
@@ -792,7 +792,8 @@ One table per look, `rules/controls/<look>.v1.json`, holds the data:
 
 | Table field | Meaning |
 | --- | --- |
-| `extends` | A look that supplies every control, color, text style and glyph this one does not define |
+| `extends` | One look that supplies every control, color, text style and glyph this one does not define. That look extends none. The control's `open` names each entry taken from it as not measured for this look |
+| `system` | The system release whose controls the table describes, such as `iOS 26` |
 | `sources` | Short name to the official page. Every color, text style, glyph and control names one |
 | `colors` | Token to `light` and `dark`. `author` names the style property, such as `accentColor`, with which an app replaces the color on one control |
 | `text`, `glyphs` | Text styles, and shapes with a view box |

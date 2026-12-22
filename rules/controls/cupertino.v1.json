@@ -37,14 +37,8 @@
     "slider": "https://api.flutter.dev/flutter/cupertino/CupertinoSlider-class.html",
     "route": "https://api.flutter.dev/flutter/cupertino/CupertinoSheetRoute-class.html",
     "page": "https://api.flutter.dev/flutter/cupertino/CupertinoPageScaffold-class.html",
-    "labeled": "https://developer.apple.com/documentation/swiftui/labeledcontent",
-    "iconLabel": "https://developer.apple.com/documentation/swiftui/label",
-    "pickerView": "https://developer.apple.com/documentation/swiftui/picker",
-    "split": "https://developer.apple.com/documentation/uikit/uisplitviewcontroller",
     "swipe": "https://developer.apple.com/documentation/uikit/uicontextualaction/style-swift.enum",
-    "group": "https://developer.apple.com/documentation/swiftui/controlgroup",
-    "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol",
-    "uikitHost": "rules/controls/measured/uikit.v1.json: scripts/platforms/uikit-host under Mac Catalyst with the iPad idiom, macOS 26.5 (25F71), Xcode 26.6"
+    "paste": "https://developer.apple.com/documentation/uikit/uipastecontrol"
   },
   "colors": {
     "systemBlue": {"light": "#007aff", "dark": "#0a84ff", "source": "colors"},
@@ -441,18 +435,6 @@
         ]
       }
     },
-    "button-group": {
-      "source": "uikitHost",
-      "open": [
-        {"what": "The space between the buttons, which the UIKit host has not measured"},
-        {"what": "The surface behind the buttons, which the UIKit host has not measured"}
-      ],
-      "root": {
-        "name": "row",
-        "style": {"alignItems": "center"},
-        "parts": [{"name": "content", "style": {"alignItems": "center"}, "slot": "content"}]
-      }
-    },
     "checkbox": {
       "source": "checkbox",
       "root": {
@@ -651,45 +633,6 @@
         "when": [{"if": ["variant:vertical"], "style": {"width": 1, "height": "fill"}}]
       }
     },
-    "drop-down-list": {
-      "source": "uikitHost",
-      "open": [
-        {"what": "The outline of chevron.up.chevron.down; an equivalent simple shape is drawn in its measured ink box"},
-        {"what": "The height at other text sizes, which the UIKit host has not measured"}
-      ],
-      "root": {
-        "name": "button",
-        "type": "body",
-        "style": {
-          "alignItems": "center",
-          "height": 34.5,
-          "paddingStart": 12,
-          "paddingEnd": 11.5,
-          "gap": 1,
-          "color": "$tint"
-        },
-        "when": [{"if": ["disabled"], "style": {"color": "$tertiaryLabel"}}],
-        "parts": [
-          {"name": "text", "style": {"whiteSpace": "nowrap"}, "slot": "text"},
-          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
-          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
-          {
-            "name": "arrows",
-            "style": {
-              "direction": "column",
-              "alignItems": "center",
-              "justifyContent": "center",
-              "width": 15.5,
-              "height": 18
-            },
-            "parts": [
-              {"name": "up", "style": {"width": 11.5, "height": 8}, "glyph": "chevronUp"},
-              {"name": "down", "style": {"width": 11.5, "height": 8}, "glyph": "chevronDown"}
-            ]
-          }
-        ]
-      }
-    },
     "expander": {
       "source": "expansion",
       "open": [{"what": "The outline of the CupertinoIcons glyph; an equivalent simple shape is drawn"}],
@@ -776,37 +719,6 @@
           {"name": "icon", "style": {"square": 20}, "slot": "icon"},
           {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"},
           {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"}
-        ]
-      }
-    },
-    "icon-label": {
-      "source": "uikitHost",
-      "open": [{"what": "The box a system image gets as the icon, which the UIKit host has not measured"}],
-      "root": {
-        "name": "row",
-        "type": "body",
-        "style": {"alignItems": "center", "gap": 8, "color": "$label"},
-        "parts": [
-          {"name": "icon", "slot": "icon"},
-          {"name": "label", "style": {"whiteSpace": "nowrap"}, "slot": "label"},
-          {"name": "content", "style": {"whiteSpace": "nowrap"}, "slot": "content"}
-        ]
-      }
-    },
-    "labeled-value": {
-      "source": "uikitHost",
-      "open": [{"what": "How the parts spread in a row wider than they are, which the UIKit host has not measured"}],
-      "root": {
-        "name": "row",
-        "style": {"alignItems": "center", "gap": 8, "color": "$label"},
-        "parts": [
-          {"name": "label", "type": "body", "slot": "label"},
-          {
-            "name": "content",
-            "type": "body",
-            "style": {"color": "$secondaryLabel"},
-            "slot": "content"
-          }
         ]
       }
     },
@@ -1365,8 +1277,8 @@
         "name": "track",
         "style": {
           "width": "fill",
-          "height": 4,
-          "borderRadius": 2,
+          "height": 4.5,
+          "borderRadius": 2.25,
           "background": "$systemFill",
           "overflow": "hidden"
         },
@@ -1375,8 +1287,8 @@
             "name": "fill",
             "only": ["has:value"],
             "style": {
-              "height": 4,
-              "borderRadius": 2,
+              "height": 4.5,
+              "borderRadius": 2.25,
               "width": {"times": "value", "percent": 100},
               "background": "$tint"
             }
@@ -1862,7 +1774,7 @@
           "padding": [2, 3, 2, 3],
           "borderRadius": 9,
           "background": "$tertiarySystemFill",
-          "minHeight": 32,
+          "minHeight": 28,
           "color": "$label"
         },
         "when": [
@@ -1964,33 +1876,9 @@
         ]
       }
     },
-    "split-view": {
-      "source": "uikitHost",
-      "open": [
-        {"what": "The sidebar's glass, which floats 10.5 inside its column"},
-        {"what": "The sidebar's width in windows narrower than 1024, which the UIKit host has not measured"}
-      ],
-      "root": {
-        "name": "view",
-        "style": {"width": "fill", "height": "fill", "background": "$systemBackground"},
-        "parts": [
-          {
-            "name": "sidebar",
-            "only": ["slot:pane"],
-            "style": {"direction": "column", "width": 426.5},
-            "slot": "pane"
-          },
-          {
-            "name": "content",
-            "style": {"direction": "column", "grow": 1, "shrink": 1},
-            "slot": "content"
-          }
-        ]
-      }
-    },
     "swipe-action": {
       "source": "swipe",
-      "open": [{"what": "The size and padding of an action, which the UIKit host has not measured"}],
+      "open": [{"what": "The size and padding of an action, which Apple does not publish"}],
       "root": {
         "name": "action",
         "type": "body",
