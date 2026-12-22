@@ -1099,6 +1099,7 @@ pub(super) fn raw_text(value: &sm::StyleValue) -> Option<&str> {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }

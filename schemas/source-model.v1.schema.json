@@ -2616,6 +2616,7 @@
         "wrapShapeImageThreshold",
         "wrapShape",
         "imageCrop",
+        "imageSlice",
         "placementVisibility",
         "blendMode",
         "imageSampling",
@@ -3266,6 +3267,9 @@
         },
         {
           "$ref": "#/$defs/nineSliceValue"
+        },
+        {
+          "$ref": "#/$defs/imageSliceValue"
         },
         {
           "$ref": "#/$defs/fontFeaturesValue"
@@ -8921,6 +8925,39 @@
           "$ref": "#/$defs/nineSliceEdges"
         },
         "outset": {
+          "$ref": "#/$defs/nineSliceEdges"
+        },
+        "repeat": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            },
+            "y": {
+              "$ref": "#/$defs/nineSliceRepeat"
+            }
+          }
+        }
+      }
+    },
+    "imageSliceValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "slice",
+        "repeat"
+      ],
+      "properties": {
+        "kind": {
+          "const": "imageSlice"
+        },
+        "slice": {
           "$ref": "#/$defs/nineSliceEdges"
         },
         "repeat": {

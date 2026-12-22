@@ -52,6 +52,7 @@ mod gap_segments;
 mod generic_family;
 mod image_content;
 mod image_loads;
+mod image_slice;
 mod image_view_box;
 mod line_pattern;
 mod line_style;
@@ -1809,6 +1810,7 @@ pub(super) fn support(
             .or_else(|| clip_path::support(values, property, env))
             .or_else(|| crate::fill_layers::support(values, property))
             .or_else(|| image_content::support(values, property))
+            .or_else(|| image_slice::support(values, property))
             .or_else(|| box_extras::support(values, property))
             .or_else(|| font_values::support(values, property)),
     }
@@ -2774,6 +2776,16 @@ fn paint_image_node(
             return;
         };
         (image, snapped)
+    } else if image_slice::applies(values) {
+        image_slice::paint_node(
+            painter,
+            (node, model_node),
+            values,
+            (area, radii),
+            opacity,
+            window,
+        );
+        return;
     } else {
         let adjust = image_content::adjust(values);
         let vector = painter.context.vector_image(model_node, painter.env);
@@ -2793,7 +2805,11 @@ fn paint_image_node(
             }
             (None, Some(image)) => {
                 let pixels = image.size(0);
-                (pixels.width.0 as f32, pixels.height.0 as f32)
+                let resolution = image_content::resolution(values);
+                (
+                    pixels.width.0 as f32 / resolution,
+                    pixels.height.0 as f32 / resolution,
+                )
             }
             (None, None) => return,
         };

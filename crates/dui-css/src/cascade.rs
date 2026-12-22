@@ -2213,6 +2213,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::FontVariationAxes { .. }
             | m::StyleValue::DashPattern { .. }
             | m::StyleValue::NineSlice { .. }
+            | m::StyleValue::ImageSlice { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
@@ -5636,6 +5637,9 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         | P::LineSpacing
         | P::MaxLines
         | P::BlockEllipsis => return None,
+        // A content image's nine-part cut is native input (UIKit cap insets, Flutter
+        // `centerSlice`); CSS has no property for it.
+        P::ImageSlice => return None,
         dui_core::simple_style_properties!() => return crate::simple::css_property(property),
     })
 }

@@ -505,6 +505,8 @@ fn resolve_style_value(
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
+        // A content image's nine-part cut has the slice and repeat of a nine-slice value.
+        "imageSlice" if property == "imageSlice" => Ok(RValue::NineSlice(value.clone())),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value

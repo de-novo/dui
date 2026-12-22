@@ -90,6 +90,7 @@ impl LengthUnits {
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
             | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::ImageSlice { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Unresolved { .. }

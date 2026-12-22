@@ -2427,6 +2427,40 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ["0.5", 0.5],
   ] as const)
     picture("imageResolution", name, cropped({ imageResolution: resolution }));
+  // A 12x12 image cut 3 pixels in: red corners, green-then-blue edges and a yellow-then-
+  // magenta middle, so stretching and tiling show which part goes where.
+  const nine = png(12, 12, (x, y) => {
+    const edgeX = x < 3 || x > 8;
+    const edgeY = y < 3 || y > 8;
+    if (edgeX && edgeY) return [220, 0, 0];
+    if (edgeY) return x < 6 ? [0, 160, 0] : [0, 0, 220];
+    if (edgeX) return y < 6 ? [0, 160, 0] : [0, 0, 220];
+    return x < 6 ? [240, 180, 0] : [200, 0, 200];
+  });
+  const NINE = `asset-${createHash("sha256").update(nine).digest("hex")}.png`;
+  files.set(NINE, nine);
+  const cut = (slice: Json | number, x: string, y = x) => ({
+    kind: "imageSlice",
+    slice: { top: slice, right: slice, bottom: slice, left: slice },
+    repeat: { x, y },
+  });
+  for (const [name, slice, style] of [
+    ["none", "none", {}],
+    ["stretch", cut(3, "stretch"), {}],
+    ["repeat", cut(3, "repeat"), {}],
+    ["round", cut(3, "round"), {}],
+    ["space", cut(3, "space"), {}],
+    ["percent", cut(length(25, "percent"), "repeat", "stretch"), {}],
+    ["small", cut(3, "stretch"), { width: "4px", height: "40px" }],
+  ] as const)
+    picture("imageSlice", name, [
+      el(
+        "img",
+        { display: "block", width: "62px", height: "41px", imageSlice: slice, ...style },
+        [],
+        { src: NINE, assetSrc: NINE, alt: "", intrinsicWidth: 12, intrinsicHeight: 12 },
+      ),
+    ]);
 }
 
 const dir = resolve(adapterRoot, "fixtures/pictures");

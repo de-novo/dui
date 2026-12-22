@@ -1709,6 +1709,52 @@ function applyBorderImage(
   style.borderImageRepeat = `${value.repeat.x} ${value.repeat.y}`;
 }
 
+/**
+ * A content image cut into nine parts (`imageSlice`). The web has no such property; the
+ * reference draws the image as the img's own border image with `fill`, `auto` widths and no
+ * outset, and moves the content image out of the content box. A border image covers the
+ * border box, so an img with padding or a border, or with an `imageResolution` (Chrome
+ * reads slice numbers of an `image-set()` in its natural size), is reported instead.
+ */
+function applyImageSlice(
+  element: HTMLElement,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const value = values.imageSlice;
+  if (value?.kind !== "imageSlice" || !(element instanceof HTMLImageElement)) return;
+  const url = element.getAttribute("src") ?? element.srcset.split(" ")[0];
+  const boxEdge = Object.entries(values).some(
+    ([property, edge]) =>
+      /^(padding|border(Top|Right|Bottom|Left)?Width)/.test(property) &&
+      edge?.kind === "length" &&
+      edge.value !== 0,
+  );
+  const resolution = values.imageResolution;
+  const scaled = resolution?.kind === "number" && resolution.value !== 1;
+  if (!url || boxEdge || scaled) {
+    unresolved.push({
+      property: "imageSlice",
+      text: "image slice",
+      reason: !url
+        ? "the image is not available to this renderer"
+        : "the reference draws an image slice as a border image over the border box at the image's own resolution",
+    });
+    return;
+  }
+  const slice = ["top", "right", "bottom", "left"]
+    .map((side) =>
+      typeof value.slice[side] === "object"
+        ? lengthCss(value.slice[side], input)
+        : value.slice[side],
+    )
+    .join(" ");
+  element.style.borderImage = `url("${url}") ${slice} fill / auto / 0 ${value.repeat.x} ${value.repeat.y}`;
+  element.style.objectFit = "none";
+  element.style.objectPosition = "100000px 0";
+}
+
 /** The place on a path (CSS Motion Path 1). */
 function applyOffsetPath(
   style: CSSStyleDeclaration,
@@ -3358,6 +3404,7 @@ function applyResolvedStyle(
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
   if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   if (values.imageCrop) applyImageCrop(style, values.imageCrop, input, unresolved);
+  applyImageSlice(element, values, input, unresolved);
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);

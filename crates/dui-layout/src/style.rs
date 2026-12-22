@@ -701,6 +701,7 @@ pub fn value_length_px(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -829,6 +830,7 @@ fn resolve_value(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => Ok(Some(value.clone())),
@@ -1097,6 +1099,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::OffsetPath => "offsetPath",
             sm::StyleProperty::WrapShape => "wrapShape",
             sm::StyleProperty::ImageCrop => "imageCrop",
+            sm::StyleProperty::ImageSlice => "imageSlice",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1202,6 +1205,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::OutlineOffset
         // CSS Backgrounds 3 §6.5: a border image outset extends only the ink overflow.
         | sm::StyleProperty::BorderImage
+        // The cut image fills the content box it already has.
+        | sm::StyleProperty::ImageSlice
         | sm::StyleProperty::FillPaint
         | sm::StyleProperty::FillOpacity
         | sm::StyleProperty::StrokePaint

@@ -3277,6 +3277,10 @@ pub enum StyleProperty {
     /// natural size. The view box becomes the element's natural size, and what lies outside
     /// it is not drawn.
     ImageCrop,
+    /// The nine-part cut of a content image whose corners keep their size while the rest
+    /// stretches or tiles to fill the box: `none` or an image slice value. The image then
+    /// fills the content box, so replaced-content fit and position do not apply to it.
+    ImageSlice,
     /// CSS Anchor Positioning 1 position-visibility: the conditions under which an anchored box
     /// stays visible.
     PlacementVisibility,
@@ -3661,6 +3665,16 @@ pub enum StyleValue {
         fill: bool,
         width: Box<NineSliceEdges>,
         outset: Box<NineSliceEdges>,
+        repeat: NineSliceRepeatAxes,
+    },
+    /// The cut of a content image into nine parts (UIKit `capInsets` and
+    /// `resizableImage(withCapInsets:resizingMode:)`, Core Animation `contentsCenter`,
+    /// Flutter `centerSlice`). `slice` cuts the image as a nine-slice does: numbers are image
+    /// pixels and percentages are of the image's size. The image is then drawn over the
+    /// content box: the corners keep their natural size, the edges and the middle fill
+    /// what is left between them as `repeat` says.
+    ImageSlice {
+        slice: Box<NineSliceEdges>,
         repeat: NineSliceRepeatAxes,
     },
     /// A two-axis alignment point. `alignment` is the fraction of the positioning
@@ -5002,6 +5016,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::OffsetPath),
             ReaderFeature::StyleProperty(StyleProperty::WrapShape),
             ReaderFeature::StyleProperty(StyleProperty::ImageCrop),
+            ReaderFeature::StyleProperty(StyleProperty::ImageSlice),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

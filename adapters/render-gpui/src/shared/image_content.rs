@@ -45,6 +45,15 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     })
 }
 
+/// Image pixels per CSS pixel (`imageResolution`); the natural size is the pixel size
+/// divided by it.
+pub(super) fn resolution(values: &Values) -> f32 {
+    match values.get("imageResolution") {
+        Some(RValue::Number(value)) if *value > 0.0 && value.is_finite() => *value as f32,
+        Some(_) | None => 1.0,
+    }
+}
+
 /// The quarter turns and mirroring of an orientation keyword, Exif aside.
 fn turns(orientation: &str) -> (u8, bool) {
     match orientation {

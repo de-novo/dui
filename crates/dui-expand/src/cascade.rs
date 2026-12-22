@@ -7557,6 +7557,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -11037,6 +11038,7 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::FontVariationAxes { .. }
                     | sm::StyleValue::DashPattern { .. }
                     | sm::StyleValue::NineSlice { .. }
+                    | sm::StyleValue::ImageSlice { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
                     | sm::StyleValue::Position { .. }
@@ -13387,6 +13389,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::Filters { .. } => "filter list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::NineSlice { .. } => "nine-slice value",
+                sm::StyleValue::ImageSlice { .. } => "image slice value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
@@ -16743,6 +16746,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -17261,6 +17265,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -17406,6 +17411,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
+        | sm::StyleValue::ImageSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -17690,6 +17696,8 @@ fn compute_inherited_value(
                 (value.clone(), None)
             }
         }
+        // A slice holds no font-relative length.
+        sm::StyleValue::ImageSlice { .. } => (value.clone(), None),
         sm::StyleValue::BorderSpacing {
             horizontal,
             vertical,
@@ -17818,6 +17826,7 @@ fn value_compounds_on_inheritance(
         }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
+        sm::StyleValue::ImageSlice { .. } => false,
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {

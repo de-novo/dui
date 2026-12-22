@@ -1487,33 +1487,12 @@ impl<'a> Check<'a> {
                     ("width", width, true, true),
                     ("outset", outset, false, false),
                 ] {
-                    for (side, amount) in
-                        ["top", "right", "bottom", "left"].iter().zip(edges.iter())
-                    {
-                        let at = format!("{pointer}/{name}/{side}");
-                        match amount {
-                            super::NineSliceAmount::Number(value) => {
-                                if !value.is_finite() || *value < 0.0 {
-                                    self.error(at, "must be a finite nonnegative number");
-                                }
-                            }
-                            super::NineSliceAmount::Length(length) => {
-                                self.clip_length(&at, length, true);
-                                let is_percent = length.unit == super::LengthUnit::Percent;
-                                if name == "slice" && !is_percent {
-                                    self.error(at, "a slice length must be a percentage");
-                                } else if is_percent && !percent {
-                                    self.error(at, "must not be a percentage");
-                                }
-                            }
-                            super::NineSliceAmount::Keyword(super::NineSliceKeyword::Auto) => {
-                                if !auto {
-                                    self.error(at, "only a width may be auto");
-                                }
-                            }
-                        }
-                    }
+                    let at = format!("{pointer}/{name}");
+                    self.nine_slice_edges(&at, edges, percent, auto, name == "slice");
                 }
+            }
+            StyleValue::ImageSlice { slice, .. } => {
+                self.nine_slice_edges(&format!("{pointer}/slice"), slice, true, false, true);
             }
             StyleValue::Position { x, y } => {
                 self.fill_position(
@@ -1957,6 +1936,42 @@ impl<'a> Check<'a> {
         for (name, value) in values {
             if !value.is_finite() {
                 self.error(format!("{pointer}/{name}"), "must be a finite number");
+            }
+        }
+    }
+
+    /// The four amounts of a nine-slice cut, width or outset (CSS Backgrounds 3 §5.2-§5.4):
+    /// no amount is negative, a slice length is a percentage, and only a width may be `auto`.
+    fn nine_slice_edges(
+        &mut self,
+        pointer: &str,
+        edges: &super::NineSliceEdges,
+        percent: bool,
+        auto: bool,
+        slice: bool,
+    ) {
+        for (side, amount) in ["top", "right", "bottom", "left"].iter().zip(edges.iter()) {
+            let at = format!("{pointer}/{side}");
+            match amount {
+                super::NineSliceAmount::Number(value) => {
+                    if !value.is_finite() || *value < 0.0 {
+                        self.error(at, "must be a finite nonnegative number");
+                    }
+                }
+                super::NineSliceAmount::Length(length) => {
+                    self.clip_length(&at, length, true);
+                    let is_percent = length.unit == super::LengthUnit::Percent;
+                    if slice && !is_percent {
+                        self.error(at, "a slice length must be a percentage");
+                    } else if is_percent && !percent {
+                        self.error(at, "must not be a percentage");
+                    }
+                }
+                super::NineSliceAmount::Keyword(super::NineSliceKeyword::Auto) => {
+                    if !auto {
+                        self.error(at, "only a width may be auto");
+                    }
+                }
             }
         }
     }
@@ -4024,6 +4039,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::ImageSlice { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4174,6 +4190,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::ImageSlice { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4296,6 +4313,7 @@ impl<'a> Check<'a> {
             | StyleValue::FontVariationAxes { .. }
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
+            | StyleValue::ImageSlice { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
@@ -4619,6 +4637,7 @@ impl FeatureScan {
                     | P::OffsetPath
                     | P::WrapShape
                     | P::ImageCrop
+                    | P::ImageSlice
             )
         {
             self.mark(ReaderFeature::StyleProperty(property), pointer);
@@ -4913,6 +4932,8 @@ impl FeatureScan {
                     }
                 }
             }
+            // A slice is a number or a percentage, which needs no reader feature.
+            StyleValue::ImageSlice { .. } => {}
             StyleValue::Position { x, y } => {
                 for (axis, value) in [("x", x), ("y", y)] {
                     if let Some(offset) = &value.offset {
@@ -5479,6 +5500,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5594,6 +5616,12 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 StyleValue::Unresolved { .. } => true,
                 _ => false,
             };
+        }
+        P::ImageSlice => {
+            return matches!(
+                value,
+                StyleValue::ImageSlice { .. } | StyleValue::Unresolved { .. }
+            ) || matches!(value, StyleValue::Keyword { value } if value == "none" || value == "inherit");
         }
         P::ScrollbarColor => {
             return match value {
@@ -5722,6 +5750,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5761,6 +5790,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5791,6 +5821,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::FontVariationAxes { .. }
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
+                | StyleValue::ImageSlice { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -6210,6 +6241,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::OffsetPath
         | P::WrapShape
         | P::ImageCrop
+        | P::ImageSlice
         | P::ClipShape
         | P::ScrollbarColor
         | P::FontFeatures
@@ -6304,6 +6336,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::FontVariationAxes { .. }
         | StyleValue::DashPattern { .. }
         | StyleValue::NineSlice { .. }
+        | StyleValue::ImageSlice { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }
