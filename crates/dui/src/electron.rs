@@ -14,7 +14,7 @@ use dui_core::surface::{
     UnrenderableReason,
 };
 use host::{LazyElectronBrowser, electron_binary};
-use plan::run_plan_only;
+use plan::PlanOnlyRun;
 use serde_json::{Value, json};
 use std::{fs, path::Path};
 
@@ -85,7 +85,14 @@ impl SurfaceAdapter for ElectronDesktopSurface {
         let plan_only = manifest_spec["capture"] == false;
         if plan_only {
             let facts = analysis::analyze_with_oracle(self.oracle(), project, spec)?;
-            return run_plan_only(project, spec, &manifest_spec, facts, out, force);
+            return PlanOnlyRun {
+                project,
+                spec,
+                manifest: &manifest_spec,
+                out,
+                force,
+            }
+            .run(facts);
         }
         if manifest_spec["mode"].as_str() == Some("binary") && electron_binary(project).is_none() {
             let reason = UnrenderableReason::new(

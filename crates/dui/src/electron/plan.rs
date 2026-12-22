@@ -1,7 +1,7 @@
 //! Maps an Electron app without starting it, from its static renderer pages or renderer URL.
 
 use super::host::renderer_host_spec;
-use crate::{Reply, analysis, failure, universal_web::start_universal_session};
+use crate::{Reply, analysis, failure, ports::Renderer, universal_web::start_universal_session};
 use dui_core::surface::SURFACE_ELECTRON_DESKTOP;
 use serde_json::{Value, json};
 use std::{
@@ -236,172 +236,159 @@ fn prepare_static_html_plan_spec(
     (effective_spec, discovered_routes)
 }
 
-pub(super) fn run_plan_only(
-    project: &Path,
-    spec: &Path,
-    manifest_spec: &Value,
-    facts: Value,
-    out: &Path,
-    force: bool,
-) -> Reply {
-    let runtime_limitations = electron_runtime_limitations(manifest_spec);
-    match resolve_plan_target(project, manifest_spec)? {
-        ElectronPlanTarget::Static {
-            root_rel,
-            root_dir: Some(root_dir),
-            entry_path,
-            entry_file: Some(entry_file),
-        } => match dui_lang_html::extract_with_assets_in_root(project, &root_dir, &entry_file) {
-            Ok(extraction) => {
-                let (effective_spec, discovered_routes) = prepare_static_html_plan_spec(
-                    project,
-                    manifest_spec,
-                    &entry_file,
-                    &entry_path,
-                    &extraction,
-                );
-                let temp_spec_dir = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-                let effective_manifest = temp_spec_dir.path().join("dui.json");
-                analysis::store(&effective_manifest, &effective_spec)?;
-                let mut report = analysis::exercise_with_renderer(
-                    None,
-                    facts,
-                    &effective_manifest,
-                    Some(project),
-                    out,
-                    None,
-                    force,
-                )?;
-                report["surface"] = json!(SURFACE_ELECTRON_DESKTOP);
-                report["discoveredRoutes"] = json!(discovered_routes);
-                crate::html_map::integrate_extraction(
-                    project,
-                    &entry_file,
-                    &extraction,
-                    out,
-                    &mut report,
-                    &runtime_limitations,
-                )?;
+/// One `dui map` run that never starts Electron, its renderer host or a browser.
+pub(super) struct PlanOnlyRun<'a> {
+    pub(super) project: &'a Path,
+    pub(super) spec: &'a Path,
+    pub(super) manifest: &'a Value,
+    pub(super) out: &'a Path,
+    pub(super) force: bool,
+}
+
+impl PlanOnlyRun<'_> {
+    pub(super) fn run(&self, facts: Value) -> Reply {
+        match resolve_plan_target(self.project, self.manifest)? {
+            ElectronPlanTarget::Static {
+                root_rel,
+                root_dir: Some(root_dir),
+                entry_path,
+                entry_file: Some(entry_file),
+            } => match dui_lang_html::extract_with_assets_in_root(
+                self.project,
+                &root_dir,
+                &entry_file,
+            ) {
+                Ok(extraction) => self.map_pages(facts, &entry_file, &entry_path, &extraction),
+                Err(error) => self.scan_static_links(facts, &root_rel, &error),
+            },
+            ElectronPlanTarget::Url { host_spec } => {
+                let mut report = self.scan_links(facts, host_spec)?;
+                self.finish(&mut report, "html-links", Vec::new())?;
                 Ok(report)
             }
-            Err(parse_error) => {
-                let static_host_spec = json!({
-                    "host": "static",
-                    "root": root_rel,
-                    "spaFallback": manifest_spec["spaFallback"].as_bool().unwrap_or(false),
-                });
-                let mut effective_spec = manifest_spec.clone();
-                if effective_spec.get("routeSelector").is_none() {
-                    effective_spec["routeSelector"] = json!("a[href]");
-                }
-                let temp_spec_dir = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-                let effective_manifest = temp_spec_dir.path().join("dui.json");
-                analysis::store(&effective_manifest, &effective_spec)?;
-                let mut links = crate::html_map::HtmlLinks::new(Box::new(move || {
-                    let session = start_universal_session(project, &static_host_spec)
-                        .map_err(|(_, v)| v.to_string())?;
-                    Ok(Some((
-                        session.port(),
-                        Box::new(session) as Box<dyn std::any::Any>,
-                    )))
-                }));
-                let mut report = analysis::exercise_with_renderer(
-                    Some(&mut links),
-                    facts,
-                    &effective_manifest,
-                    Some(project),
-                    out,
-                    None,
-                    force,
-                )?;
-                report["sourceModelError"] = json!(parse_error);
-                let mut limitations = vec![format!(
-                    "Static HTML source-model extraction fell back to browserless link scanning ({parse_error})."
-                )];
-                limitations.extend(runtime_limitations);
-                finalize_electron_plan_report(out, &mut report, "html-links", &limitations)?;
-                Ok(report)
+            ElectronPlanTarget::Command => {
+                self.plan_unexecuted(facts, ELECTRON_COMMAND_LIMITATION.to_owned())
             }
-        },
-        ElectronPlanTarget::Url { host_spec } => {
-            let mut effective_spec = manifest_spec.clone();
-            if effective_spec.get("routeSelector").is_none() {
-                effective_spec["routeSelector"] = json!("a[href]");
+            ElectronPlanTarget::BinaryOnly => {
+                self.plan_unexecuted(facts, ELECTRON_BINARY_LIMITATION.to_owned())
             }
-            let temp_spec_dir = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
-            let effective_manifest = temp_spec_dir.path().join("dui.json");
-            analysis::store(&effective_manifest, &effective_spec)?;
-            let mut links = crate::html_map::HtmlLinks::new(Box::new(move || {
-                let session =
-                    start_universal_session(project, &host_spec).map_err(|(_, v)| v.to_string())?;
-                Ok(Some((
-                    session.port(),
-                    Box::new(session) as Box<dyn std::any::Any>,
-                )))
-            }));
-            let mut report = analysis::exercise_with_renderer(
-                Some(&mut links),
+            ElectronPlanTarget::Static {
+                root_rel,
+                entry_path,
+                root_dir: _,
+                entry_file: _,
+            } => self.plan_unexecuted(
                 facts,
-                &effective_manifest,
-                Some(project),
-                out,
-                None,
-                force,
-            )?;
-            finalize_electron_plan_report(out, &mut report, "html-links", &runtime_limitations)?;
-            Ok(report)
+                format!(
+                    "No static HTML entry was found under Electron renderer root `{root_rel}` for `{entry_path}`; build the renderer or pass `--capture` for runtime capture."
+                ),
+            ),
         }
-        ElectronPlanTarget::Command => {
-            let mut report = analysis::exercise_with_renderer(
-                None,
-                facts,
-                spec,
-                Some(project),
-                out,
-                None,
-                force,
-            )?;
-            let mut limitations = vec![ELECTRON_COMMAND_LIMITATION.to_owned()];
-            limitations.extend(runtime_limitations);
-            finalize_electron_plan_report(out, &mut report, "electron-runtime", &limitations)?;
-            Ok(report)
-        }
-        ElectronPlanTarget::BinaryOnly => {
-            let mut report = analysis::exercise_with_renderer(
-                None,
-                facts,
-                spec,
-                Some(project),
-                out,
-                None,
-                force,
-            )?;
-            let mut limitations = vec![ELECTRON_BINARY_LIMITATION.to_owned()];
-            limitations.extend(runtime_limitations);
-            finalize_electron_plan_report(out, &mut report, "electron-runtime", &limitations)?;
-            Ok(report)
-        }
-        ElectronPlanTarget::Static {
-            root_rel,
+    }
+
+    fn map_pages(
+        &self,
+        facts: Value,
+        entry_file: &Path,
+        entry_path: &str,
+        extraction: &dui_lang_html::Extraction,
+    ) -> Reply {
+        let (effective_spec, discovered_routes) = prepare_static_html_plan_spec(
+            self.project,
+            self.manifest,
+            entry_file,
             entry_path,
-            root_dir: _,
-            entry_file: _,
-        } => {
-            let mut report = analysis::exercise_with_renderer(
-                None,
-                facts,
-                spec,
-                Some(project),
-                out,
-                None,
-                force,
-            )?;
-            let mut limitations = vec![format!(
-                "No static HTML entry was found under Electron renderer root `{root_rel}` for `{entry_path}`; build the renderer or pass `--capture` for runtime capture."
-            )];
-            limitations.extend(runtime_limitations);
-            finalize_electron_plan_report(out, &mut report, "electron-runtime", &limitations)?;
-            Ok(report)
+            extraction,
+        );
+        let mut report = self.exercise_effective(None, facts, &effective_spec)?;
+        report["surface"] = json!(SURFACE_ELECTRON_DESKTOP);
+        report["discoveredRoutes"] = json!(discovered_routes);
+        crate::html_map::integrate_extraction(
+            self.project,
+            entry_file,
+            extraction,
+            self.out,
+            &mut report,
+            &electron_runtime_limitations(self.manifest),
+        )?;
+        Ok(report)
+    }
+
+    fn scan_static_links(&self, facts: Value, root_rel: &str, parse_error: &str) -> Reply {
+        let host_spec = json!({
+            "host": "static",
+            "root": root_rel,
+            "spaFallback": self.manifest["spaFallback"].as_bool().unwrap_or(false),
+        });
+        let mut report = self.scan_links(facts, host_spec)?;
+        report["sourceModelError"] = json!(parse_error);
+        let limitation = format!(
+            "Static HTML source-model extraction fell back to browserless link scanning ({parse_error})."
+        );
+        self.finish(&mut report, "html-links", vec![limitation])?;
+        Ok(report)
+    }
+
+    /// Follows the links of the served HTML pages; their scripts do not run.
+    fn scan_links(&self, facts: Value, host_spec: Value) -> Reply {
+        let mut effective_spec = self.manifest.clone();
+        if effective_spec.get("routeSelector").is_none() {
+            effective_spec["routeSelector"] = json!("a[href]");
         }
+        let project = self.project;
+        let mut links = crate::html_map::HtmlLinks::new(Box::new(move || {
+            let session =
+                start_universal_session(project, &host_spec).map_err(|(_, v)| v.to_string())?;
+            Ok(Some((
+                session.port(),
+                Box::new(session) as Box<dyn std::any::Any>,
+            )))
+        }));
+        self.exercise_effective(Some(&mut links), facts, &effective_spec)
+    }
+
+    fn plan_unexecuted(&self, facts: Value, limitation: String) -> Reply {
+        let mut report = self.exercise(None, facts, self.spec)?;
+        self.finish(&mut report, "electron-runtime", vec![limitation])?;
+        Ok(report)
+    }
+
+    fn exercise_effective(
+        &self,
+        renderer: Option<&mut dyn Renderer>,
+        facts: Value,
+        effective_spec: &Value,
+    ) -> Reply {
+        let directory = tempfile::tempdir().map_err(|e| failure(3, &e.to_string()))?;
+        let manifest = directory.path().join("dui.json");
+        analysis::store(&manifest, effective_spec)?;
+        self.exercise(renderer, facts, &manifest)
+    }
+
+    fn exercise(
+        &self,
+        renderer: Option<&mut dyn Renderer>,
+        facts: Value,
+        manifest: &Path,
+    ) -> Reply {
+        analysis::exercise_with_renderer(
+            renderer,
+            facts,
+            manifest,
+            Some(self.project),
+            self.out,
+            None,
+            self.force,
+        )
+    }
+
+    fn finish(
+        &self,
+        report: &mut Value,
+        kind: &str,
+        mut limitations: Vec<String>,
+    ) -> Result<(), (u8, Value)> {
+        limitations.extend(electron_runtime_limitations(self.manifest));
+        finalize_electron_plan_report(self.out, report, kind, &limitations)
     }
 }
