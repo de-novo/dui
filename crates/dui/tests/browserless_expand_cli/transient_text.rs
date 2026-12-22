@@ -1,0 +1,240 @@
+//! Text that a script measures and takes away again.
+
+use crate::expanded::report_json;
+use crate::fixture::{run_execute_with_report, write_fixture};
+use serde_json::Value;
+use std::fs;
+
+fn transient_text_report(script: &str) -> Value {
+    let directory = tempfile::tempdir().expect("fixture");
+    let root = directory.path();
+    let html = r#"<!doctype html><html><head><style>body {font-size:10px;line-height:1.5}</style></head><body><main></main><script type="module" src="/assets/index.js"></script></body></html>"#;
+    let setup = r#"
+document.querySelector('main').setAttribute('data-dui-component','src/routes/login.tsx#LoginCard');
+let item = document.body.appendChild(document.createElement('span'));
+item.style.cssText = 'position:absolute;top:-10000px;left:7px;white-space:pre';
+function read(text) {
+  item.textContent = text;
+  return item.getBoundingClientRect().width;
+}
+"#;
+    write_fixture(root, &format!("{setup}{script}"));
+    fs::write(root.join("project/dist/index.html"), html).expect("html");
+    let path = root.join("report.json");
+    let (response, stderr) = run_execute_with_report(root, &root.join("expanded.json"), &path);
+    assert_eq!(
+        response["execution"]["status"], "executed",
+        "{stderr} {response}"
+    );
+    report_json(&path)
+}
+
+#[test]
+fn transient_text_measures_a_later_word_separator_in_the_first_scheduled_batch() {
+    let report = transient_text_report(
+        r#"
+const full = read('first second');
+read('first');
+if (Number.isFinite(full)) { read(' '); read('\u00a0'); }
+"#,
+    );
+    let rounds = report["layoutBridge"]["rounds"].as_array().expect("rounds");
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    let reads = &rounds[1]["measurementReads"]["reads"];
+    for i in [2, 3] {
+        assert_eq!(reads[i]["status"], "known", "{}", reads[i]);
+        assert_eq!(reads[i]["readTime"], true);
+        assert!(
+            reads[i]["answer"]["width"]
+                .as_f64()
+                .is_some_and(|width| width > 0.0)
+        );
+    }
+    let lookups = &report["measurementReads"]["lookups"];
+    assert_ne!(lookups[2]["textRun"][0], lookups[3]["textRun"][0]);
+}
+
+#[test]
+fn transient_text_uses_each_string_and_the_current_inherited_or_inline_font() {
+    let report = transient_text_report(
+        r#"
+read('ab'); read('abcd'); read('a');
+item.style.fontSize = '20px';
+read('a'); read('ab'); read('abc');
+"#,
+    );
+    assert_eq!(report["layoutBridge"]["converged"], true);
+    assert!(report.get("textProbes").is_none());
+    let reads = report["measurementReads"]["reads"]
+        .as_array()
+        .expect("reads");
+    assert_eq!(reads.len(), 6);
+    for (i, width) in [10.4, 20.8, 5.2, 10.4, 20.8, 31.2].into_iter().enumerate() {
+        let read = &reads[i];
+        assert_eq!(read["readTime"], true, "{read}");
+        assert_eq!(read["answer"]["width"], width);
+        assert_eq!(read["answer"]["height"], if i < 3 { 15.0 } else { 30.0 });
+        assert_eq!(read["answer"]["x"], 7.0);
+        assert_eq!(read["answer"]["y"], -10000.0);
+    }
+}
+
+#[test]
+fn transient_text_rectangles_follow_viewport_scroll_once() {
+    let report = transient_text_report(
+        r#"
+const space = document.body.appendChild(document.createElement('div'));
+space.style.cssText = 'width:1200px;height:2600px';
+read('abc');
+window.scrollTo(3, 120);
+read('abc');
+read('abcd');
+window.scrollTo(0, 0);
+read('abc');
+window.scrollTo(3, 120);
+document.body.style.position = 'relative';
+read('abc');
+"#,
+    );
+    let reads = &report["measurementReads"]["reads"];
+    let lookups = &report["measurementReads"]["lookups"];
+    for (i, x, y, width) in [
+        (0, 7, -10000, 15.6),
+        (1, 4, -10120, 15.6),
+        (2, 4, -10120, 20.8),
+        (3, 7, -10000, 15.6),
+    ] {
+        let answer = &reads[i]["answer"];
+        assert_eq!(answer["left"], x, "{reads}");
+        assert_eq!(answer["top"], y, "{reads}");
+        assert_eq!(answer["width"], width, "{reads}");
+        assert_eq!(lookups[i]["textRun"][1], x);
+        assert_eq!(lookups[i]["textRun"][2], y);
+    }
+    assert_eq!(reads[4]["status"], "unknown", "{reads}");
+}
+
+#[test]
+fn transient_text_does_not_transfer_across_stylesheet_changes_replacement_or_constraints() {
+    let report = transient_text_report(
+        r#"
+read('abc');
+document.styleSheets[0].insertRule('span {font-size:20px}',0);
+read('abc');
+const fresh = item.cloneNode(true);
+item.replaceWith(fresh); item = fresh;
+item.style.fontSize = '30px';
+read('abc');
+item.style.maxWidth = '5px';
+read('abc');
+"#,
+    );
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"]["width"], 15.6, "{reads}");
+    assert_eq!(reads[1]["answer"]["width"], 31.2);
+    assert_eq!(reads[2]["answer"]["width"], 46.8);
+    assert_eq!(reads[3]["status"], "unknown");
+    assert!(reads[3].get("answer").is_none());
+}
+
+#[test]
+fn transient_text_distinguishes_empty_words_and_unsupported_geometry() {
+    let report = transient_text_report(
+        r#"
+read('a b'); read(''); read('a');
+item.style.transform = 'scale(2)';
+read('a');
+item.style.transform = '';
+item.style.paddingLeft = '2px';
+read('ab');
+"#,
+    );
+    let reads = &report["measurementReads"]["reads"];
+    assert_eq!(reads[0]["answer"]["width"], 13.2, "{reads}");
+    assert_eq!(reads[1]["answer"]["width"], 0);
+    assert_eq!(reads[1]["answer"]["height"], 0);
+    assert_eq!(reads[2]["answer"]["width"], 5.2);
+    for i in [3, 4] {
+        assert_eq!(reads[i]["status"], "unknown", "{reads}");
+    }
+}
+
+#[test]
+fn one_off_positioned_text_stays_on_ordinary_feedback() {
+    let report = transient_text_report("read('single');");
+    let read = &report["measurementReads"]["reads"][0];
+    assert_eq!(read["status"], "known", "{read}");
+    assert!(read.get("readTime").is_none());
+    assert!(
+        report["measurementReads"]["lookups"][0]
+            .get("textRun")
+            .is_none()
+    );
+}
+
+#[test]
+fn transient_text_after_diagnostic_truncation_keeps_both_live_advances() {
+    let report = transient_text_report(
+        r#"
+const svg = document.createElementNS('http://www.w3.org/2000/svg','text');
+svg.textContent = 'x';
+document.body.appendChild(svg);
+for (let i=0; i<1100; i++) svg.getComputedTextLength();
+const small = read('a');
+const large = read('abcd');
+document.querySelector('main').textContent = String(large > small);
+"#,
+    );
+    let evidence = &report["measurementReads"];
+    assert_eq!(evidence["count"], 1102);
+    assert_eq!(evidence["truncated"], 78);
+    assert_eq!(evidence["reads"].as_array().expect("sample").len(), 1024);
+    let lookups = evidence["lookups"].as_array().expect("lookups");
+    assert_eq!(lookups.len(), 2);
+    assert_eq!(lookups[0]["textRun"][3], 5.2, "{lookups:?}");
+    assert_eq!(lookups[1]["textRun"][3], 20.8);
+    assert_eq!(evidence["nonFiniteAnswers"]["count"], 0);
+    assert_eq!(report["layoutBridge"]["converged"], true);
+}
+
+#[test]
+fn transient_text_canvas_measurement_sample_counts_once_and_reports_overflow() {
+    for count in [0, 1024] {
+        let report = transient_text_report(&format!(
+            r#"
+const svg = document.createElementNS('http://www.w3.org/2000/svg','text');
+svg.textContent = 'x';
+document.body.appendChild(svg);
+for (let i=0; i<{count}; i++) svg.getComputedTextLength();
+const ctx = document.body.appendChild(document.createElement('canvas')).getContext('2d');
+ctx.measureText('a');ctx.measureText('abcd');
+"#
+        ));
+        let evidence = &report["measurementReads"];
+        assert_eq!(evidence["count"], count + 1);
+        assert_eq!(evidence["truncated"], if count == 0 { 0 } else { 1 });
+        assert_eq!(report["canvases"][0]["textMetrics"]["deterministic"], 2);
+        if count == 0 {
+            assert_eq!(
+                evidence["reads"][0]["api"],
+                "CanvasRenderingContext2D.measureText"
+            );
+        }
+    }
+}
+
+#[test]
+fn transient_text_outside_the_lookup_budget_cannot_borrow_the_last_width() {
+    let report = transient_text_report(
+        r#"
+const detached = document.createElement('div');
+for (let i=0; i<4096; i++) detached.getBoundingClientRect();
+read('a');
+read('abcd');
+"#,
+    );
+    let evidence = &report["measurementReads"];
+    assert_eq!(evidence["lookupCount"], 4098);
+    assert_eq!(evidence["lookups"].as_array().expect("lookups").len(), 4096);
+    assert_eq!(evidence["nonFiniteAnswers"]["count"], 2);
+}
