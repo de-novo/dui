@@ -9,6 +9,7 @@ mod static_position;
 mod table;
 mod text_rules;
 mod truncation;
+mod vertical_reach;
 pub use text_rules::mask_text;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
@@ -1032,6 +1033,8 @@ struct Builder<'a> {
     capped_column_items: BTreeSet<u64>,
     intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
+    /// Boxes outside a vertical writing mode whose size or position it changes.
+    writing_mode_reach: BTreeMap<String, &'static str>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
     /// Absolutely positioned boxes met after inline content, by model id: what their static
@@ -2328,6 +2331,8 @@ struct PreparedListMarker {
     width: f64,
     margin_start: f64,
     margin_end: f64,
+    /// An outside marker of a right-to-left item hangs off the line's right edge.
+    rtl: bool,
     line_height: f64,
     line_ascent: f64,
     line_descent: f64,
@@ -2582,6 +2587,7 @@ fn prepare_list_marker(
         width,
         margin_start,
         margin_end,
+        rtl: false,
         line_height,
         line_ascent,
         line_descent,
@@ -2649,6 +2655,28 @@ fn compute_element_style(
 ) -> ComputedStyle {
     let mut style = compute_style(&element.style, parent, env);
     crate::style::record_element_display(&mut style, default_display(&element.tag));
+    let block_rtl = style.font_state.block_rtl;
+    for property in [sm::StyleProperty::Float, sm::StyleProperty::Clear] {
+        let physical = match keyword(&style.values, property) {
+            Some("inline-start") => Some(if block_rtl { "right" } else { "left" }),
+            Some("inline-end") => Some(if block_rtl { "left" } else { "right" }),
+            _ => None,
+        };
+        if let Some(physical) = physical {
+            style.values.insert(
+                property,
+                sm::StyleValue::Keyword {
+                    value: physical.to_owned(),
+                },
+            );
+        }
+    }
+    // An inline box or a box without its own box is no block container.
+    let display = keyword(&style.values, sm::StyleProperty::Display)
+        .unwrap_or_else(|| default_display(&element.tag));
+    if matches!(display, "inline" | "contents" | "none") || display.starts_with("ruby") {
+        style.font_state.block_rtl_below = block_rtl;
+    }
     style
 }
 
@@ -8360,6 +8388,15 @@ fn whitespace_only_text(node: &sm::Node) -> bool {
         .is_empty()
 }
 
+/// Whether an out-of-flow box was inline-level before it was positioned (CSS 2.1 §10.3.7).
+fn out_of_flow_inline_level(part: &FlowInlineNode<'_>, env: LayoutEnvironment) -> bool {
+    let sm::Node::Element(element) = part.node else {
+        return false;
+    };
+    let (_, display) = element_inline_display(element, &part.inherited, env);
+    inline_display(&display)
+}
+
 fn inline_run_has_content(run: &[FlowInlineNode<'_>], env: LayoutEnvironment) -> bool {
     run.iter()
         .any(|part| inline_node_has_content(part.node, &part.inherited, env))
@@ -8641,11 +8678,23 @@ impl<'a> Builder<'a> {
                 sm::StyleProperty::AlignItems
             };
             let reversed_row = direction == Some("row-reverse");
+            // The anonymous item's inline start: a row runs in the inline direction, which
+            // `row-reverse` turns around; a column's cross axis is the inline axis.
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let start_right = rtl ^ (flex_row && reversed_row);
+            let side = |right: bool| if right { "right" } else { "left" }.to_owned();
             match keyword(&style.values, property) {
+                Some("center" | "spaceAround" | "spaceEvenly") if flex_row => {
+                    Some("center".to_owned())
+                }
                 Some("center") => Some("center".to_owned()),
-                Some("end" | "flex-end") => (!reversed_row).then(|| "right".to_owned()),
-                Some("start" | "flex-start" | "stretch") | None if reversed_row => {
-                    Some("right".to_owned())
+                Some("end" | "flex-end") => Some(side(!start_right)),
+                // At the start the text's own alignment decides, unless the start is not
+                // the line's start edge.
+                Some("start" | "flex-start" | "stretch" | "normal" | "spaceBetween") | None
+                    if start_right != rtl =>
+                {
+                    Some(side(start_right))
                 }
                 _ => None,
             }
@@ -9260,10 +9309,13 @@ impl<'a> Builder<'a> {
                         inline_run.push(part);
                     }
                     FlowChild::OutOfFlow(part) => {
-                        let after_content = inline_run_has_content(&inline_run, self.env);
-                        children.extend(self.build_out_of_flow(&part, after_content));
+                        // An inline-level box takes its place on a line even when nothing
+                        // precedes it there: the line's alignment and indent move it.
+                        let placed = inline_run_has_content(&inline_run, self.env)
+                            || out_of_flow_inline_level(&part, self.env);
+                        children.extend(self.build_out_of_flow(&part, placed));
                         // The line keeps a placeholder where the box would have been.
-                        if after_content {
+                        if placed {
                             inline_run.push(part);
                         }
                     }
@@ -9481,6 +9533,7 @@ impl<'a> Builder<'a> {
             .get(&element.id)
             .copied()
             .and_then(vertical_writing_mode_reason)
+            .or_else(|| self.writing_mode_reach.get(&element.id).copied())
         {
             push_unresolved_once(&mut style.unresolved, reason);
         }
@@ -9538,17 +9591,26 @@ impl<'a> Builder<'a> {
                     None
                 }
             };
-        if list_marker.as_ref().is_some_and(|marker| marker.outside)
-            && (keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl")
-                || style
-                    .unresolved_values
-                    .contains_key(&sm::StyleProperty::WritingDirection))
-        {
-            push_unresolved_once(
-                &mut style.unresolved,
-                &list_marker_geometry_entry(element, "outside rtl marker position is not modeled"),
-            );
-            list_marker = None;
+        if let Some(marker) = list_marker.as_mut().filter(|marker| marker.outside) {
+            let rtl = keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl");
+            let unknown = style
+                .unresolved_values
+                .contains_key(&sm::StyleProperty::WritingDirection);
+            // CSS Lists 3 §3.1: an outside marker sits before the start edge of the first
+            // line, which in rtl is its right edge. A symbolic marker is one shape with
+            // symmetric padding; a text marker's own bidi order is not modeled.
+            if unknown || rtl && marker.symbol.is_none() {
+                push_unresolved_once(
+                    &mut style.unresolved,
+                    &list_marker_geometry_entry(
+                        element,
+                        "outside rtl marker position is not modeled",
+                    ),
+                );
+                list_marker = None;
+            } else {
+                marker.rtl = rtl;
+            }
         }
         let replaced_size_unknown = replaced_element_tag(&element.tag)
             .then(|| unproven_replaced_size_reason(element, &style, self.env, font_size))
@@ -10253,6 +10315,26 @@ impl InlineLineEntry {
     }
 }
 
+/// CSS 2.1 §9.4.2: a line box with no text, no preserved white space, no inline element
+/// with a non-zero margin, padding or border and no other in-flow content, such as one
+/// that holds only the place of an out-of-flow box, is treated as having zero height.
+fn phantom_line(entries: &[InlineLineEntry], tokens: &[InlineToken]) -> bool {
+    entries.iter().all(|entry| {
+        entry.width == 0.0
+            && entry.token.is_some_and(|index| {
+                let token = &tokens[index];
+                token.width == 0.0
+                    && token.replaced.is_none()
+                    && !token.hard_break
+                    && !token.preserved_space
+                    && token.tab.is_none()
+                    && token.segments.iter().all(|segment| {
+                        segment.text.is_empty() && segment.width == 0.0 && !segment.list_marker
+                    })
+            })
+    })
+}
+
 #[derive(Clone, Debug)]
 struct InlineLine {
     /// The line ends the block or ends at a forced break.
@@ -10512,7 +10594,9 @@ fn layout_inline_tokens_with_indent(
     ) {
         if !entries.is_empty() {
             let metrics = inline_entries_line_metrics(entries, tokens, fallback_line_height, strut);
-            let height = if metrics.strut_line {
+            let height = if phantom_line(entries, tokens) {
+                0.0
+            } else if metrics.strut_line {
                 metrics.height
             } else {
                 (*line_height).max(metrics.height)
@@ -11151,12 +11235,10 @@ fn inline_text_fragments_with_indent(
                     if let Some(visual) = &visual {
                         segment_x = visual[entry_index][segment_index];
                     }
-                    // The place of an out-of-flow box, on a line whose start is the line's
-                    // left edge: aligned lines move it in ways this does not prove.
-                    if segment.text.is_empty()
-                        && segment.width == 0.0
-                        && segment.node_id.is_some()
-                        && align.starts_at_the_left(line)
+                    // The place of an out-of-flow box. On a line whose start is not the
+                    // line's left edge, alignment moves it in ways this does not prove, so
+                    // only its line is kept: a block-level box needs no more.
+                    if segment.text.is_empty() && segment.width == 0.0 && segment.node_id.is_some()
                     {
                         justified.push((false, segment.bidi.own));
                         fragments.push(TextLineFragment {
@@ -11165,7 +11247,11 @@ fn inline_text_fragments_with_indent(
                             node_id: segment.node_id.clone(),
                             list_marker: false,
                             marker_symbol: None,
-                            x: segment_x,
+                            x: if align.starts_at_the_left(line) {
+                                segment_x
+                            } else {
+                                f64::NAN
+                            },
                             y: line_y,
                             width: 0.0,
                             height: line.line_height,
@@ -11436,7 +11522,15 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
         );
         return;
     }
-    let box_x = min_x + marker.margin_start;
+    // The start margin is on the start side: the left in ltr, the right in rtl. An outside
+    // marker is no part of the line, so in rtl it hangs off the item's content edge, where
+    // the first line box starts, whatever the line's own content order.
+    let box_x = if marker.outside && marker.rtl {
+        let start = out.x + out.width - out.border.right - out.padding.right;
+        start - marker.margin_start - width
+    } else {
+        min_x + marker.margin_start
+    };
     let box_y = first_baseline - box_ascent;
     let mut text_lines = Vec::new();
     let mut symbol = marker.symbol.clone();
@@ -12285,13 +12379,11 @@ fn atomic_containing_block_height_basis(
                     return Ok(AtomicOuterHeightBasis::Definite(used));
                 }
             }
-            Display::Grid => {
-                // CSS Grid 1 §11: after track sizing the grid area is definite for
-                // laying out the item, and a stretched item's resulting size is
-                // therefore definite for its contents.
-                if atomic_item_stretches_in_block_axis(style, parent_style) {
-                    return Ok(AtomicOuterHeightBasis::Definite(used));
-                }
+            // CSS Grid 1 §11: after track sizing the grid area is definite for laying out
+            // the item, and a stretched item's resulting size is therefore definite for its
+            // contents.
+            Display::Grid if atomic_item_stretches_in_block_axis(style, parent_style) => {
+                return Ok(AtomicOuterHeightBasis::Definite(used));
             }
             _ => {}
         }
@@ -13406,7 +13498,9 @@ fn collect_writing_mode_evidence(
             .find(|declaration| declaration.property == sm::StyleProperty::WritingMode)
         {
             orientation = Some(match &declaration.value {
-                sm::StyleValue::Keyword { value } if value == "horizontal-tb" => {
+                sm::StyleValue::Keyword { value }
+                    if value == "horizontal-tb" || value == "initial" =>
+                {
                     WritingModeOrientation::Horizontal
                 }
                 sm::StyleValue::Keyword { value } if value == "inherit" => {
@@ -14446,7 +14540,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 )
         })
         .collect();
-    for index in 0..builder.records.len() {
+    for (index, unknown) in type_unknown.iter().enumerate() {
         let pending: Vec<_> = builder.records[index]
             .unresolved_values
             .iter()
@@ -14458,7 +14552,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
         if pending.is_empty() {
             continue;
         }
-        let suffix = if type_unknown[index] {
+        let suffix = if *unknown {
             "an ancestor container-type is unresolved"
         } else {
             "the query-container geometry is not proven"
@@ -17199,6 +17293,7 @@ fn layout_impl(
     }
     let mut writing_mode_evidence = BTreeMap::new();
     collect_writing_mode_evidence(component_root, None, &mut writing_mode_evidence);
+    let writing_mode_reach = vertical_reach::reasons(component_root, &writing_mode_evidence);
     let scrollbar_gutter_risks = BTreeMap::new();
     let mut builder = Builder {
         env,
@@ -17223,6 +17318,7 @@ fn layout_impl(
         capped_column_items: BTreeSet::new(),
         intrinsic_limits: Vec::new(),
         writing_mode_evidence,
+        writing_mode_reach,
         scrollbar_gutter_risks,
         scrollbar_environment: model
             .environment
@@ -26991,9 +27087,29 @@ mod tests {
             sm::StyleProperty::WritingDirection,
             keyword("rtl"),
         ));
-        let rtl_root = element("root", "div", vec![sm::Node::Element(rtl_float)]);
+        // CSS Logical 1 §3.1, measured in Chrome: the containing block's direction decides,
+        // so an rtl float in an ltr block starts at the left.
+        let ltr_block = element("root", "div", vec![sm::Node::Element(rtl_float)]);
         assert_eq!(
-            box_by_id(&layout_test_tree(rtl_root), "inline-start-rtl").x,
+            box_by_id(&layout_test_tree(ltr_block), "inline-start-rtl").x,
+            0.0
+        );
+        let mut rtl_root = element(
+            "root",
+            "div",
+            vec![sm::Node::Element(sized_float(
+                "inline-start-in-rtl",
+                "inline-start",
+                90.0,
+                50.0,
+            ))],
+        );
+        rtl_root.style.push(declaration(
+            sm::StyleProperty::WritingDirection,
+            keyword("rtl"),
+        ));
+        assert_eq!(
+            box_by_id(&layout_test_tree(rtl_root), "inline-start-in-rtl").x,
             410.0
         );
     }

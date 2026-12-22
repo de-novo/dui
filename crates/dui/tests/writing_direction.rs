@@ -15,18 +15,90 @@ struct Page {
 }
 
 fn page(body: &str, css: &str) -> Page {
-    let dir = tempfile::tempdir().expect("dir");
-    fs::write(
-        dir.path().join("index.html"),
-        format!(
+    document(
+        &format!(
             "<!doctype html><html><head><style>body{{margin:0;font:16px/20px Arial}}{css}</style></head><body>{body}</body></html>"
         ),
+        None,
     )
-    .expect("index.html");
+}
+
+/// The path of elements from `node` down to the element whose id is `id`.
+fn path_to<'a>(node: &'a Node, id: &str, out: &mut Vec<&'a sm::Element>) -> bool {
+    let Node::Element(element) = node else {
+        return false;
+    };
+    out.push(element);
+    if let Some(sm::Expr::Literal { value }) = element.props.get("id")
+        && value.as_str() == Some(id)
+    {
+        return true;
+    }
+    if element.children.iter().any(|child| path_to(child, id, out)) {
+        return true;
+    }
+    out.pop();
+    false
+}
+
+/// Lay out `html`; with `mount`, only the element with that id is the component, and its
+/// ancestors become the document facts a mounted component sees (`mountAncestors`).
+fn document(html: &str, mount: Option<&str>) -> Page {
+    let dir = tempfile::tempdir().expect("dir");
+    fs::write(dir.path().join("index.html"), html).expect("index.html");
     let extraction =
         extract_with_assets(dir.path(), std::path::Path::new("index.html")).expect("extract");
+    let mut model = extraction.model;
+    if let Some(id) = mount {
+        let mut path = Vec::new();
+        assert!(path_to(&model.components[0].root, id, &mut path), "{id}");
+        let target = path.pop().expect("target").clone();
+        let facts = path
+            .iter()
+            .map(|element| sm::DocumentElementFacts {
+                tag: element.tag.clone(),
+                closed: true,
+                classes: Vec::new(),
+                attributes: {
+                    let mut attributes: std::collections::BTreeMap<String, String> = element
+                        .props
+                        .iter()
+                        .filter_map(|(name, value)| match value {
+                            sm::Expr::Literal { value } => {
+                                value.as_str().map(|text| (name.clone(), text.to_owned()))
+                            }
+                            _ => None,
+                        })
+                        .collect();
+                    // The extractor keeps a style attribute as inline declarations.
+                    let inline: Vec<String> = element
+                        .style
+                        .iter()
+                        .filter(|declaration| declaration.from.syntax == sm::StyleSyntax::Inline)
+                        .map(|declaration| declaration.from.text.clone())
+                        .chain(
+                            element
+                                .unmodeled_style
+                                .iter()
+                                .filter(|style| style.syntax == sm::StyleSyntax::Inline)
+                                .map(|style| style.text.clone()),
+                        )
+                        .collect();
+                    if !inline.is_empty() {
+                        attributes.insert("style".into(), inline.join(" "));
+                    }
+                    attributes
+                },
+                location: element.location.clone(),
+            })
+            .collect();
+        model.components[0].root = Node::Element(target);
+        let mut style = model.document_style.clone().unwrap_or_default();
+        style.mount_ancestors = facts;
+        model.document_style = Some(style);
+    }
     let expanded = expand_model(
-        &extraction.model,
+        &model,
         &ExpandOptions {
             component: "index.html#document".into(),
             values: InputValues::default(),
@@ -309,21 +381,35 @@ fn block_level_static_position_follows_the_preceding_line_or_is_reported() {
         concat!(
             r#"<div class="abs"><span>x</span><div id="l1" class="a"></div><div id="l2" class="a" style="top:2px"></div><div id="l3">blk</div></div>"#,
             r#"<div class="abs" dir="rtl"><span>x</span><div id="m1" class="a"></div><span>y</span></div>"#,
+            r#"<div class="abs" dir="rtl"><span>x</span><span id="n1" class="a"></span></div>"#,
+            r#"<div class="abs" dir="rtl"><span>x</span><div id="q1" class="a" style="margin-right:5px;margin-left:9px"></div></div>"#,
+            r#"<div class="abs"><span>x</span><div id="s1" class="a"></div><span>y</span></div>"#,
         ),
         ".abs{position:relative;width:300px;height:30px}.a{position:absolute;width:20px;height:20px}",
     );
-    // Chrome: l1 0,20 and l2 0,2 (a declared top), l3 0,20.
+    // Chrome 159 rectangles.
     assert_eq!(page.rect("l1"), (0.0, 20.0, 20.0, 20.0));
     assert_eq!(page.rect("l2"), (0.0, 2.0, 20.0, 20.0));
     assert_eq!(page.rect("l3"), (0.0, 20.0, 300.0, 20.0));
-    // Chrome places m1 at 280,50 below the split line; that split is not laid out.
-    assert_eq!(page.rect("m1").0, 280.0);
+    // Inline text after the box in the same line: the box still starts below the line.
+    assert_eq!(page.rect("m1"), (280.0, 50.0, 20.0, 20.0));
+    assert_eq!(page.rect("s1"), (0.0, 140.0, 20.0, 20.0));
+    // rtl: the right margin edge on the right content edge.
+    assert_eq!(page.rect("q1"), (275.0, 110.0, 20.0, 20.0));
+    for id in ["m1", "q1", "s1"] {
+        assert!(
+            page.layout_unresolved(id).is_empty(),
+            "{id}: {:?}",
+            page.layout_unresolved(id)
+        );
+    }
+    // Chrome puts n1 at 272,60 by the bidi run around it; that stays reported.
     assert!(
-        page.layout_unresolved("m1")
+        page.layout_unresolved("n1")
             .iter()
-            .any(|reason| reason.starts_with("top: the static position")),
+            .any(|reason| reason.starts_with("left: the static position")),
         "{:?}",
-        page.layout_unresolved("m1")
+        page.layout_unresolved("n1")
     );
 }
 
@@ -367,4 +453,417 @@ fn prefixed_axis_longhands_and_logical_intrinsic_sizes_follow_chrome() {
         page.style("g", P::ContainedIntrinsicWidth),
         px(9.0).as_ref()
     );
+}
+
+#[test]
+fn a_component_mounted_in_an_rtl_document_is_laid_out_right_to_left() {
+    // Chrome 159: a = (700, 0, 100, 20) in each document; an own dir=ltr wins (x = 10).
+    let component = r#"<main id="m"><div id="a" style="width:100px;height:20px;margin-left:10px">abc</div></main>"#;
+    for html in [
+        format!(
+            "<!doctype html><html dir=\"rtl\"><head><style>body{{margin:0}}</style></head><body>{component}</body></html>"
+        ),
+        format!(
+            "<!doctype html><html><head><style>body{{margin:0;direction:rtl}}</style></head><body>{component}</body></html>"
+        ),
+        format!(
+            "<!doctype html><html style=\"direction:rtl\"><head><style>body{{margin:0}}</style></head><body>{component}</body></html>"
+        ),
+    ] {
+        let page = document(&html, Some("m"));
+        assert_eq!(page.style("a", P::MarginEnd), px(10.0).as_ref(), "{html}");
+        assert_eq!(page.rect("a"), (700.0, 0.0, 100.0, 20.0), "{html}");
+    }
+    let own = document(
+        r#"<!doctype html><html dir="rtl"><head><style>body{margin:0}</style></head><body><main id="m" dir="ltr"><div id="a" style="width:100px;height:20px;margin-left:10px">abc</div></main></body></html>"#,
+        Some("m"),
+    );
+    assert_eq!(own.rect("a"), (10.0, 0.0, 100.0, 20.0));
+}
+
+#[test]
+fn html_and_body_inline_direction_and_dir_auto_reach_the_page() {
+    // Chrome 159: x = 700 for an inline rtl on body or html; `dir=auto` over ltr text is ltr.
+    for html in [
+        r#"<!doctype html><html><head><style>body{margin:0}</style></head><body style="direction:rtl"><div id="a" style="margin-left:40px;width:100px;height:10px"></div></body></html>"#,
+        r#"<!doctype html><html style="direction:rtl"><head><style>body{margin:0}.m{margin-left:40px}</style></head><body><div id="a" class="m" style="width:100px;height:10px"></div></body></html>"#,
+    ] {
+        let page = document(html, None);
+        assert_eq!(page.rect("a"), (700.0, 0.0, 100.0, 10.0), "{html}");
+    }
+    let auto = document(
+        r#"<!doctype html><html><head><style>body{margin:0}</style></head><body dir="auto">abc<div id="a" style="margin-left:40px;width:100px;height:10px"></div></body></html>"#,
+        None,
+    );
+    assert_eq!(auto.style("a", P::MarginStart), px(40.0).as_ref());
+    assert_eq!(auto.rect("a").0, 40.0);
+}
+
+#[test]
+fn inline_sides_compete_with_stylesheet_and_user_agent_values_on_their_real_side() {
+    // Chrome 159 in rtl: ul padding-right 40px; inline margin-left:0 beats .k; `.s` keeps
+    // its margin-right 5px and the inline margin-left 4px wins (x = 695).
+    let page = page(
+        concat!(
+            r#"<div dir="rtl"><ul id="u" style="padding-left:0;margin:0"><li>x</li></ul></div>"#,
+            r#"<div dir="rtl"><div id="k" class="k" style="margin-left:0;width:100px;height:10px"></div></div>"#,
+            r#"<div dir="rtl"><div id="s" class="s" style="margin-left:4px;width:100px;height:10px"></div></div>"#,
+            r#"<div dir="rtl"><p id="p" style="margin-left:7px;margin-top:0;margin-bottom:0;width:100px">x</p></div>"#,
+        ),
+        ".k{margin-left:20px}.s{margin-left:9px;margin-right:5px}",
+    );
+    assert_eq!(page.style("u", P::PaddingStart), px(40.0).as_ref());
+    assert_eq!(page.style("u", P::PaddingEnd), px(0.0).as_ref());
+    assert_eq!(page.style("k", P::MarginEnd), px(0.0).as_ref());
+    assert_eq!(page.rect("k").0, 700.0);
+    // Chrome y = 30 below a 20px list; the list item's marker strut makes dui's list
+    // 20.36px high in either direction, so y is taken from the list.
+    assert_eq!(
+        page.rect("s"),
+        (695.0, page.rect("u").3 + 10.0, 100.0, 10.0)
+    );
+    assert_eq!(page.rect("p").0, 700.0);
+    assert_eq!(page.style("p", P::MarginEnd), px(7.0).as_ref());
+}
+
+/// A TSX component through extraction, expansion and layout.
+fn tsx(source: &str) -> Page {
+    let dir = tempfile::tempdir().expect("dir");
+    fs::write(dir.path().join("App.tsx"), source).expect("App.tsx");
+    let model =
+        dui_lang_typescript::extract(dir.path(), std::path::Path::new("App.tsx")).expect("extract");
+    let component = model.components[0].id.clone();
+    let expanded = expand_model(
+        &model,
+        &ExpandOptions {
+            component: component.clone(),
+            values: InputValues::default(),
+            viewport: None,
+            root_font_size: Some(16.0),
+            settled_execution: false,
+            proven_container_inline_sizes: Default::default(),
+        },
+    )
+    .expect("expand");
+    let tree = layout_model(
+        &expanded.model,
+        &LayoutInput {
+            component,
+            width: 800.0,
+            height: 600.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        },
+        &mut DeterministicTextMeasurer::default(),
+    )
+    .expect("layout");
+    Page {
+        model: expanded.model,
+        boxes: tree.root,
+    }
+}
+
+#[test]
+fn numeric_style_object_sides_become_px_on_the_one_side_they_name() {
+    // Chrome, with the values React writes (`40` → `40px`, `lineHeight: 2` stays a number):
+    // a (40,0,100,10), b (5,10,100,10), c (0,20,104,10), d (0,30,100,32), e (40,62,100,10).
+    let page = tsx(r#"export default function App() {
+  return <main id="root">
+    <div id="a" style={{ marginLeft: 40, width: 100, height: 10 }} />
+    <div id="b" style={{ position: "relative", left: 5, width: 100, height: 10 }} />
+    <div id="c" style={{ paddingLeft: "4px", width: 100, height: 10 }} />
+    <div id="d" style={{ width: 100, marginLeft: 0, lineHeight: 2 }}>x</div>
+    <div id="e" style={{ width: 100, height: 10, marginLeft: "40px" }} />
+  </main>;
+}
+"#);
+    assert_eq!(page.style("a", P::MarginStart), px(40.0).as_ref());
+    assert_eq!(page.style("a", P::MarginEnd), None);
+    assert_eq!(page.style("e", P::MarginEnd), None);
+    assert_eq!(page.style("c", P::PaddingEnd), None);
+    assert_eq!(page.rect("a"), (40.0, 0.0, 100.0, 10.0));
+    assert_eq!(page.rect("b"), (5.0, 10.0, 100.0, 10.0));
+    assert_eq!(page.rect("c"), (0.0, 20.0, 104.0, 10.0));
+    assert_eq!(page.rect("d"), (0.0, 30.0, 100.0, 32.0));
+    assert_eq!(page.rect("e"), (40.0, 62.0, 100.0, 10.0));
+    for id in ["a", "b", "c", "d", "e"] {
+        assert!(page.element(id).unresolved_style.is_empty(), "{id}");
+    }
+}
+
+#[test]
+fn dir_and_input_types_match_untrimmed_and_only_text_inputs_read_their_value() {
+    // Chrome: dir=" rtl " is invalid (c at x=7, ltr); a dir=auto checkbox with a Hebrew value
+    // is ltr, a text input rtl; type=" tel " is not tel, so it inherits rtl.
+    let page = page(
+        r#"<div id=s dir=" rtl "><div id=c style="margin-left:7px;width:100px;height:10px"></div></div>
+<input id=k type=checkbox dir=auto value="שלום" style="margin-left:20px">
+<input id=t type=text dir=auto value="שלום" style="margin-left:20px">
+<div dir=rtl><input id=r type=" tel " style="margin-left:20px"></div>"#,
+        "",
+    );
+    assert_eq!(page.rect("c").0, 7.0);
+    assert_eq!(page.style("c", P::MarginStart), px(7.0).as_ref());
+    assert_eq!(page.style("k", P::MarginStart), px(20.0).as_ref());
+    assert_eq!(page.style("t", P::MarginEnd), px(20.0).as_ref());
+    assert_eq!(page.style("r", P::MarginEnd), px(20.0).as_ref());
+}
+
+#[test]
+fn a_lone_prefixed_axis_in_the_stylesheet_is_reported() {
+    // Chrome: transform-origin `10px 5px`, which the one model declaration cannot hold.
+    let page = page(
+        r#"<div id="p" class="p"></div>"#,
+        ".p{-webkit-transform-origin-x:10px;transform:rotate(9deg);width:100px;height:10px}",
+    );
+    assert!(unresolved(page.style("p", P::TransformOriginX)));
+}
+
+#[test]
+fn an_animated_logical_axis_leaves_the_other_physical_axis_alone() {
+    // Chrome: the animated block-size does not touch width, which stays 100px in ltr.
+    let page = page(
+        r#"<div id="b" class="a b"></div>"#,
+        ".b{width:100px;height:10px} .a{animation:x 1s} @keyframes x{from{block-size:0}to{block-size:50px}}",
+    );
+    assert_eq!(page.style("b", P::Width), px(100.0).as_ref());
+    assert_eq!(page.rect("b").2, 100.0);
+}
+
+impl Page {
+    /// The text pieces of a block's lines as (text, x), left to right.
+    fn pieces(&self, id: &str) -> Vec<(String, f64)> {
+        let model_id = self.element(id).id.clone();
+        let node = find_box(&self.boxes, &model_id).unwrap_or_else(|| panic!("box {id}"));
+        let mut pieces: Vec<(String, f64)> = node
+            .text_lines
+            .iter()
+            .filter(|fragment| !fragment.text.trim().is_empty())
+            .map(|fragment| (fragment.text.clone(), fragment.x - node.x))
+            .collect();
+        pieces.sort_by(|left, right| left.1.total_cmp(&right.1));
+        pieces
+    }
+}
+
+/// The pieces with x in character cells of a monospace face.
+fn cells(found: Vec<(String, f64)>, advance: f64) -> Vec<(String, f64)> {
+    found
+        .into_iter()
+        .map(|(text, x)| (text, (x / advance * 100.0).round() / 100.0))
+        .collect()
+}
+
+fn pieces(list: &[(&str, f64)]) -> Vec<(String, f64)> {
+    list.iter()
+        .map(|(text, x)| ((*text).to_owned(), *x))
+        .collect()
+}
+
+#[test]
+fn dir_bdi_and_bdo_isolate_their_text_as_the_user_agent_rules_say() {
+    // Chrome 20px Courier New (12px cells): a x@0 !@12 a@24 b@36 y@48 (the rtl span is
+    // isolated); b x@0 !@12 ב@24 א@36 y@48; c in logical order. Compared in cells, since the
+    // deterministic measurer's advance is not Courier New's.
+    let page = page(
+        "<div id=a>x<span dir=rtl>ab!</span>y</div><div id=b>x<bdi>אב!</bdi>y</div>\
+         <div id=c>x<span>ab!</span>y</div><bdo id=o dir=rtl>abc</bdo>\
+         <pre id=p dir=auto>a</pre><span id=n dir=foo>a</span>",
+        "div{font:20px/20px 'Courier New'}",
+    );
+    // One cell: the x of the "y" of c, four cells in.
+    let advance = page.pieces("c").last().map_or(0.0, |(_, x)| *x) / 4.0;
+    let cell = |id| cells(page.pieces(id), advance);
+    assert_eq!(
+        cell("a"),
+        pieces(&[("x", 0.0), ("!", 1.0), ("ab", 2.0), ("y", 4.0)])
+    );
+    // The isolate's level takes the "!", so the bdi is one right-to-left run drawn from
+    // its right end: "!" left of the Hebrew, as in Chrome. The measurer's Hebrew advance is
+    // not a Courier New cell, so only the order is compared after it.
+    let b: Vec<String> = page.pieces("b").into_iter().map(|(text, _)| text).collect();
+    assert_eq!(b, ["x", "אב!", "y"]);
+    assert_eq!(cell("b")[1].1, 1.0);
+    assert_eq!(cell("c"), pieces(&[("x", 0.0), ("ab!", 1.0), ("y", 4.0)]));
+    // Chrome: isolate-override, plaintext, and normal for an invalid dir.
+    assert_eq!(
+        page.style("o", P::BidiMode),
+        kw("isolate-override").as_ref()
+    );
+    assert_eq!(page.style("p", P::BidiMode), kw("plaintext").as_ref());
+    assert_eq!(page.style("n", P::BidiMode), None);
+}
+
+impl Page {
+    /// The painted shape of a symbolic marker as (left, right), in page pixels.
+    fn marker_shape(&self, id: &str) -> (f64, f64) {
+        let marker_id = format!("{}::marker", self.element(id).id);
+        let node = find_box(&self.boxes, &marker_id).unwrap_or_else(|| panic!("marker {id}"));
+        let symbol = node
+            .text_lines
+            .iter()
+            .find_map(|fragment| fragment.marker_symbol.as_ref())
+            .unwrap_or_else(|| panic!("symbol {id}"));
+        let left = node.x + symbol.x;
+        (left, left + symbol.width)
+    }
+}
+
+#[test]
+fn outside_symbolic_markers_hang_off_the_start_edge_in_rtl() {
+    // Chrome screenshot ink: ltr disc x 24..=28, rtl disc 771..=775, the mirror across the
+    // 800px page; the same holds for a 32px square. The shape size follows the font's
+    // ascent, which the deterministic measurer does not share, so the mirror is compared.
+    let page = page(
+        r#"<ul dir=rtl style="margin:0;padding:0 40px 0 0"><li id=r>abc</li></ul>
+<ul style="margin:0;padding:0 0 0 40px"><li id=l>abc</li></ul>
+<ul dir=rtl style="margin:0;padding:0 40px 0 0;list-style:square"><li id=q style="font-size:32px;line-height:40px">abc</li></ul>
+<ul style="margin:0;padding:0 0 0 40px;list-style:square"><li id=p style="font-size:32px;line-height:40px">abc</li></ul>"#,
+        "",
+    );
+    let mirror = |(left, right): (f64, f64)| (800.0 - right, 800.0 - left);
+    assert_eq!(page.marker_shape("r"), mirror(page.marker_shape("l")));
+    assert_eq!(page.marker_shape("q"), mirror(page.marker_shape("p")));
+    for id in ["r", "q"] {
+        assert!(
+            page.layout_unresolved(id).is_empty(),
+            "{id}: {:?}",
+            page.layout_unresolved(id)
+        );
+    }
+}
+
+#[test]
+fn boxes_a_vertical_writing_mode_resizes_or_moves_are_reported() {
+    // Chrome: p height 70 and n.y 60 (dui 30 and 20); an inline vertical span makes q 65
+    // high (dui 20); a and b sit at x 250 and 200 in the vertical container (dui 0, 0).
+    // `fixed` has a declared size on both axes, so nothing outside it changes.
+    let main = page(
+        r#"<div id=p style="width:300px"><div id=v style="writing-mode:vertical-rl">hello</div><div id=n style="height:10px"></div></div>
+<div id=q>ab<span style="writing-mode:vertical-rl">hello</span>cd</div><div id=r>x</div>
+<div id=c style="writing-mode:vertical-rl;width:300px;height:200px"><div id=a style="writing-mode:horizontal-tb;width:50px;height:20px"></div><div id=b style="writing-mode:initial;width:50px;height:20px"></div><div id=i style="writing-mode:horizontal-tb;position:absolute;left:10px;top:5px;width:5px;height:5px"></div></div>
+"#,
+        "",
+    );
+    let fixed = page(
+        r#"<div id=w><div id=f style="writing-mode:vertical-rl;width:20px;height:60px">hello</div><div id=g>x</div></div>"#,
+        "",
+    );
+    let reported = |id: &str| {
+        main.layout_unresolved(id)
+            .iter()
+            .any(|reason| reason.starts_with("writingMode:"))
+    };
+    for id in ["v", "p", "n", "q", "r", "a", "b"] {
+        assert!(reported(id), "{id}: {:?}", main.layout_unresolved(id));
+    }
+    assert!(!reported("i"), "{:?}", main.layout_unresolved("i"));
+    for id in ["w", "g"] {
+        let reasons = fixed.layout_unresolved(id);
+        assert!(
+            !reasons
+                .iter()
+                .any(|reason| reason.starts_with("writingMode:")),
+            "{id}: {reasons:?}"
+        );
+    }
+}
+
+#[test]
+fn text_in_a_flex_container_follows_its_inline_direction() {
+    // Chrome, 300px wide, "abc" 28.8px: 0 for rtl flex-end, rtl row-reverse, rtl column
+    // with align-items:flex-end and rtl row-reverse with space-between; 271.2 (the right
+    // edge) for plain rtl and ltr row-reverse with space-between; 135.6 for space-around.
+    let page = page(
+        r#"<div id=a dir=rtl style="justify-content:flex-end">abc</div>
+<div id=b dir=rtl style="flex-direction:row-reverse">abc</div>
+<div id=c dir=rtl style="flex-direction:column;align-items:flex-end">abc</div>
+<div id=d dir=rtl>abc</div>
+<div id=e dir=rtl style="flex-direction:row-reverse;justify-content:space-between">abc</div>
+<div id=f style="flex-direction:row-reverse;justify-content:space-between">abc</div>
+<div id=g style="justify-content:space-around">abc</div>"#,
+        "div{width:300px;display:flex}",
+    );
+    let x = |id: &str| page.pieces(id).first().map_or(f64::NAN, |(_, x)| *x);
+    for id in ["a", "b", "c", "e"] {
+        assert_eq!(x(id), 0.0, "{id}");
+    }
+    let right = x("d");
+    assert!(right > 200.0, "{right}");
+    assert_eq!(x("f"), right);
+    assert!((x("g") - right / 2.0).abs() < 0.01, "{}", x("g"));
+}
+
+#[test]
+fn the_table_direction_orders_the_cells_of_every_row() {
+    // Chrome: in an ltr table an rtl row keeps a at 0 and b at 24 (after "aa"); in an rtl
+    // table an ltr row has b at 0 and a at 12 (after "b").
+    let page = page(
+        r#"<table id=t style="border-spacing:0"><tr dir=rtl><td id=a style="padding:0">aa</td><td id=b style="padding:0">b</td></tr></table>
+<table id=u dir=rtl style="border-spacing:0"><tbody dir=ltr><tr dir=ltr><td id=c style="padding:0">aa</td><td id=d style="padding:0">b</td></tr></tbody></table>"#,
+        "",
+    );
+    let (a, b, c, d) = (
+        page.rect("a"),
+        page.rect("b"),
+        page.rect("c"),
+        page.rect("d"),
+    );
+    assert_eq!(a.0, page.rect("t").0);
+    assert_eq!(b.0, a.0 + a.2);
+    assert_eq!(d.0, page.rect("u").0);
+    assert_eq!(c.0, d.0 + d.2);
+}
+
+#[test]
+fn logical_floats_and_clears_follow_the_containing_block_direction() {
+    // Chrome: an rtl float:inline-start in an ltr block is at x 0; an ltr float:inline-end
+    // in an rtl block is at x 0; a float inside an rtl span in an ltr block is at x 0; an
+    // rtl clear:inline-start below a 10px left and a 30px right float in ltr is at y 10.
+    let page = page(
+        r#"<div id=x style="width:300px;overflow:hidden"><div id=a dir=rtl style="float:inline-start;width:40px;height:10px"></div></div>
+<div id=y dir=rtl style="width:300px;overflow:hidden"><div id=b dir=ltr style="float:inline-end;width:40px;height:10px"></div></div>
+<div id=z style="width:300px;overflow:hidden"><span dir=rtl><div id=c style="float:inline-start;width:40px;height:10px"></div></span></div>
+<div id=w style="width:300px;overflow:hidden"><div style="float:left;width:10px;height:10px"></div><div style="float:right;width:10px;height:30px"></div><div id=d dir=rtl style="clear:inline-start;height:10px"></div></div>"#,
+        "",
+    );
+    assert_eq!(page.rect("a").0, page.rect("x").0);
+    assert_eq!(page.rect("b").0, page.rect("y").0);
+    assert_eq!(page.rect("c").0, page.rect("z").0);
+    assert_eq!(page.rect("d").1 - page.rect("w").1, 10.0);
+}
+
+#[test]
+fn an_important_inline_declaration_beats_a_later_normal_one_on_the_same_side() {
+    // Chrome: a and b at x 4, c at 700 with margin-left 4px, d 4px high.
+    let page = page(
+        r#"<div id=a style="margin-left:4px !important;margin-left:9px;width:100px;height:10px"></div>
+<div id=b style="margin-left:4px !important;margin-inline-start:9px;width:100px;height:10px"></div>
+<div dir=rtl><div id=c style="margin-inline-end:4px !important;margin-left:9px;width:100px;height:10px"></div></div>
+<div id=d style="height:4px !important;height:9px;width:10px"></div>"#,
+        "",
+    );
+    assert_eq!(page.rect("a").0, 4.0);
+    assert_eq!(page.rect("b").0, 4.0);
+    assert_eq!(page.rect("c").0, 700.0);
+    assert_eq!(page.style("c", P::MarginEnd), px(4.0).as_ref());
+    assert_eq!(page.rect("d").3, 4.0);
+}
+
+#[test]
+fn inline_logical_insets_and_border_widths_set_their_real_side() {
+    // Chrome: s at x 696 (right 4px beats the stylesheet's 9px in rtl), t at -4 in ltr, b
+    // 102px wide at x 698 with a 2px right border.
+    let page = page(
+        r#"<div dir=rtl><div id=s class=s style="inset-inline-start:4px;width:100px;height:10px"></div></div>
+<div><div id=t class=s style="inset-inline-end:4px;width:100px;height:10px"></div></div>
+<div dir=rtl><div id=b class=b style="border-inline-start-width:2px;width:100px;height:10px"></div></div>"#,
+        ".s{position:relative;right:9px}.b{border-right:9px solid}",
+    );
+    assert_eq!(page.rect("s").0, 696.0);
+    assert_eq!(page.rect("t").0, -4.0);
+    assert_eq!(page.rect("b").0, 698.0);
+    assert_eq!(page.rect("b").2, 102.0);
 }

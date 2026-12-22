@@ -186,6 +186,12 @@ pub struct FontState {
     pub containers: QueryContainers,
     /// Query containers among the ancestors of this element's children.
     pub containers_below: QueryContainers,
+    /// The nearest block container around this element is right-to-left: the direction
+    /// `float` and `clear` take their inline-start and inline-end from (CSS Logical 1 §3.1).
+    pub block_rtl: bool,
+    /// The same for this element's children: its own direction when it is a block
+    /// container, otherwise `block_rtl`.
+    pub block_rtl_below: bool,
 }
 
 impl FontState {
@@ -196,6 +202,8 @@ impl FontState {
             declared: false,
             containers,
             containers_below: containers,
+            block_rtl: parent.font_state.block_rtl_below,
+            block_rtl_below: parent.font_state.block_rtl_below,
         }
     }
 
@@ -825,9 +833,14 @@ pub fn compute_style(
     {
         unresolved.push(FIT_MINIMUM.to_owned());
     }
-    let font_state = font_state.with_own_container(
+    let mut font_state = font_state.with_own_container(
         &values,
         unresolved_values.contains_key(&sm::StyleProperty::ContainerType),
+    );
+    // A block container until the element's display says otherwise.
+    font_state.block_rtl_below = matches!(
+        values.get(&sm::StyleProperty::WritingDirection),
+        Some(sm::StyleValue::Keyword { value }) if value == "rtl"
     );
     ComputedStyle {
         values,
