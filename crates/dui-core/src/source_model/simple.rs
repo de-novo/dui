@@ -232,6 +232,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
                 | P::TextBoxTrim
+                | P::ImageOrientation
                 // Paint transforms of a motion path.
                 | P::OffsetDistance
                 | P::OffsetRotateMode

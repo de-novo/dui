@@ -2633,7 +2633,7 @@ mod tests {
 
     #[test]
     fn rotate_leaves_none_and_invalid_values_unresolved() {
-        for raw in ["none", "0", "0 0 0 45deg", "45px", "abc", ""] {
+        for raw in ["none", "0", "45px", "abc", ""] {
             let Some((props, value)) = declaration("rotate", raw) else {
                 panic!("rotate must keep a declaration: {raw}")
             };

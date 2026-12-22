@@ -7716,9 +7716,15 @@ fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
             "-webkit-backface-visibility:hidden",
             false,
         ),
+        // A half turn puts the box back in its plane. Chrome 151 answers 73 too.
         (
             "",
             "backface-visibility:hidden;transform:rotateY(180deg)",
+            true,
+        ),
+        (
+            "",
+            "backface-visibility:hidden;transform:rotateY(60deg)",
             false,
         ),
     ] {

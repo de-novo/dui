@@ -475,8 +475,12 @@ struct InlineSubtree {
     out_of_flow: Vec<sm::Node>,
     root: Option<Box<BoxNode>>,
     facts: LayoutFacts,
+    /// The transform inputs of the boxes in `root`, which the outermost layout applies.
+    transforms: TransformStyles,
     width_basis: f64,
 }
+
+type TransformStyles = BTreeMap<String, crate::transform::TransformStyle>;
 
 /// How the block containing block outside an atomic inline box treats a
 /// percentage height on that atomic box's root. `Auto` is a proven CSS outcome,
@@ -531,6 +535,8 @@ struct InlineItem {
     /// built from. `None` when the measurer cannot prove them; the rectangle then stays
     /// unproven through the item's unresolved evidence.
     content_area: Option<(f64, f64)>,
+    /// The transform inputs of an atomic or replaced box.
+    paint_transform: Option<crate::transform::TransformStyle>,
     /// Whether this box is a single-line horizontal flex container whose items sit at the
     /// cross-start edge (`align-items` normal, stretch or start; CSS Flexbox 1 §8.3).
     cross_start_items: bool,
@@ -567,6 +573,8 @@ struct InlinePositioned {
     inherited_zoom: f64,
     /// The box the children were laid out against, and the children themselves.
     laid_out: Option<(f64, f64, Vec<BoxNode>)>,
+    /// The transform inputs of those children and their contents.
+    transforms: TransformStyles,
 }
 
 /// Used size of an inline-level replaced element (CSS 2.1 §10.3.2, §10.6.2). Percentages of
@@ -981,6 +989,7 @@ struct Builder<'a> {
     table_roles: BTreeMap<u64, TableRole>,
     table_caption_bottom: BTreeSet<u64>,
     child_item_context: ItemContext,
+    root_id: Option<String>,
     root_line_height: Option<f64>,
     root_element_seen: bool,
     inline_facts: LayoutFacts,
@@ -2776,7 +2785,34 @@ fn number_prop(element: &sm::Element, name: &str) -> Option<f64> {
         .and_then(|value| value.parse::<f64>().ok())
 }
 
-fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
+/// The natural width and height of an image as `imageOrientation` shows it (CSS Images 3
+/// §image-orientation). The model has the size after the Exif orientation, which is what
+/// `from-image` shows. The other values start from the stored pixels.
+fn image_natural_sides(element: &sm::Element, style: &ComputedStyle) -> (Option<f64>, Option<f64>) {
+    let sides = (
+        number_prop(element, "intrinsicWidth"),
+        number_prop(element, "intrinsicHeight"),
+    );
+    let orientation =
+        keyword(&style.values, sm::StyleProperty::ImageOrientation).unwrap_or("from-image");
+    if orientation == "from-image" {
+        return sides;
+    }
+    // Exif orientations 5 to 8 are quarter turns.
+    let stored_turned =
+        number_prop(element, "intrinsicOrientation").is_some_and(|orientation| orientation >= 5.0);
+    let shown_turned = matches!(
+        orientation,
+        "rotate-90" | "rotate-270" | "flip-rotate-90" | "flip-rotate-270"
+    );
+    if stored_turned != shown_turned {
+        (sides.1, sides.0)
+    } else {
+        sides
+    }
+}
+
+fn replaced_intrinsic(element: &sm::Element, style: &ComputedStyle) -> Option<(f64, f64)> {
     match element.tag.as_str() {
         "input" | "select" | "textarea" => Some((0.0, 0.0)),
         "video" => Some((0.0, 0.0)),
@@ -2799,10 +2835,9 @@ fn replaced_intrinsic(element: &sm::Element) -> Option<(f64, f64)> {
             Some((dimension("width", 300.0)?, dimension("height", 150.0)?))
         }
         "img" => {
-            let width =
-                number_prop(element, "width").or_else(|| number_prop(element, "intrinsicWidth"));
-            let height =
-                number_prop(element, "height").or_else(|| number_prop(element, "intrinsicHeight"));
+            let (natural_width, natural_height) = image_natural_sides(element, style);
+            let width = number_prop(element, "width").or(natural_width);
+            let height = number_prop(element, "height").or(natural_height);
             match (width, height) {
                 (Some(width), Some(height)) if width > 0.0 && height > 0.0 => Some((width, height)),
                 _ => None,
@@ -3858,21 +3893,15 @@ impl BoxContainment {
     }
 }
 
-/// Whether a box with `position: static` still holds its absolutely positioned descendants
-/// (CSS Transforms 1 §transform-rendering, CSS Transforms 2 §perspective-property and
-/// CSS Containment 2 §containment-layout).
-fn holds_positioned_descendants(style: &ComputedStyle, containment: BoxContainment) -> bool {
-    use sm::StyleProperty as P;
-    containment.layout
-        || containment.paint
-        || matches!(
-            style.values.get(&P::Transform),
-            Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-        )
-        || matches!(
-            style.values.get(&P::PerspectiveDistance),
-            Some(sm::StyleValue::Length { .. })
-        )
+/// Make a box with `position: static` the containing block of its absolutely positioned
+/// descendants, as containment and transforms do (CSS Containment 2 §containment-layout,
+/// CSS Transforms 1 §transform-rendering).
+fn hold_positioned_descendants(style: &mut Style) {
+    if style.position == Position::Static {
+        // Insets do not move a static box.
+        style.position = Position::Relative;
+        style.inset = Rect::auto();
+    }
 }
 
 /// CSS Text 3 §text-justify: `auto` and `inter-word` expand word separators. `none`
@@ -4300,10 +4329,8 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = length_auto(env, font_size, style.values.get(&sm::StyleProperty::Left)) {
         out.inset.left = value;
     }
-    if out.position == Position::Static && holds_positioned_descendants(style, containment) {
-        // Insets do not move a static box.
-        out.position = Position::Relative;
-        out.inset = Rect::auto();
+    if containment.layout || containment.paint {
+        hold_positioned_descendants(&mut out);
     }
 
     let rtl = out.direction == Direction::Rtl;
@@ -5281,12 +5308,11 @@ fn replaced_inline_size(
     let zoom = positive_zoom(env.zoom);
     let scale_natural = |(width, height): (f64, f64)| (width * zoom, height * zoom);
     let natural = match tag {
-        "img" => positive_pair(
-            number_prop(element, "intrinsicWidth"),
-            number_prop(element, "intrinsicHeight"),
-        )
-        .map(scale_natural),
-        "canvas" => replaced_intrinsic(element).map(scale_natural),
+        "img" => {
+            let (width, height) = image_natural_sides(element, style);
+            positive_pair(width, height).map(scale_natural)
+        }
+        "canvas" => replaced_intrinsic(element, style).map(scale_natural),
         "input" | "textarea" => content_natural,
         _ => None,
     };
@@ -6372,6 +6398,19 @@ fn append_replaced(
                 vertical_end,
             )
         };
+    let mut edges = inline_edges(style, env, font_size);
+    if matches!(element.tag.as_str(), "input" | "textarea") {
+        if control_width_unproven {
+            for edges in [&mut edges.border, &mut edges.padding] {
+                (edges.left, edges.right) = (0.0, 0.0);
+            }
+        }
+        if control_height_unproven {
+            for edges in [&mut edges.border, &mut edges.padding] {
+                (edges.top, edges.bottom) = (0.0, 0.0);
+            }
+        }
+    }
     let margins = inline_item_physical_margins(style, env, font_size);
     if let Err(reason) = &margins {
         unresolved.push(reason.clone());
@@ -6385,7 +6424,7 @@ fn append_replaced(
         atomic: true,
         container: containing_item.filter(|item| items[*item].atomic),
         parent: containing_item,
-        edges: InlineEdges::default(),
+        edges,
         positioned: None,
         display: display.to_owned(),
         position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
@@ -6401,6 +6440,7 @@ fn append_replaced(
         margin_bottom,
         vertical_align: keyword(&style.values, sm::StyleProperty::VerticalAlign).map(str::to_owned),
         effective_zoom: env.zoom,
+        paint_transform: crate::transform::TransformStyle::of(&style.values, env, font_size, false),
         content_area: None,
         intrinsic: Some(replaced.map_or((0.0, 0.0), |replaced| (replaced.width, replaced.height))),
         replaced,
@@ -7385,6 +7425,7 @@ fn inline_content_for_parts(
                                     env: element_env,
                                     inherited_zoom: env.zoom,
                                     laid_out: None,
+                                    transforms: TransformStyles::new(),
                                 })
                             }),
                             display: display.to_owned(),
@@ -7413,6 +7454,17 @@ fn inline_content_for_parts(
                             cross_start_items,
                             resolved_percent_height,
                             content_area,
+                            paint_transform: (atomic
+                                || crate::transform::replaced(Some(&element.tag)))
+                            .then(|| {
+                                crate::transform::TransformStyle::of(
+                                    &style.values,
+                                    element_env,
+                                    font_size,
+                                    false,
+                                )
+                            })
+                            .flatten(),
                             effective_zoom: element_env.zoom,
                             inline_content_ascent: 0.0,
                             inline_content_descent: 0.0,
@@ -7426,6 +7478,7 @@ fn inline_content_for_parts(
                                 out_of_flow: Vec::new(),
                                 root: None,
                                 facts: LayoutFacts::new(),
+                                transforms: TransformStyles::new(),
                                 width_basis: element_env.width,
                             }),
                             style: item_text_style.clone(),
@@ -7776,7 +7829,7 @@ fn inline_content_for_parts(
                             AtomicOuterHeightBasis::Unproven,
                             measurer,
                         ) {
-                            Ok((root, facts)) => {
+                            Ok((root, facts, transforms)) => {
                                 let item = &mut items[item_index];
                                 if root.width.is_finite() {
                                     item.border_box_width = Some(root.width);
@@ -7787,6 +7840,7 @@ fn inline_content_for_parts(
                                 if let Some(subtree) = item.subtree.as_mut() {
                                     subtree.root = Some(Box::new(root));
                                     subtree.facts = facts;
+                                    subtree.transforms = transforms;
                                 }
                             }
                             Err(_) => {
@@ -8369,6 +8423,14 @@ struct LeafSpec<'a> {
 }
 
 impl<'a> Builder<'a> {
+    /// Whether the box being built takes transforms. Flex and grid items and the root have a
+    /// block-level display whatever is declared (CSS Display 3 §2.7, §2.8).
+    fn transformable(&self, id: &str, style: &ComputedStyle, tag: Option<&str>) -> bool {
+        let blockified = self.child_item_context != ItemContext::Flow
+            || self.root_id.as_deref().is_some_and(|root| root == id);
+        crate::transform::transformable(style, tag, blockified)
+    }
+
     fn leaf(&mut self, spec: LeafSpec<'_>) -> NodeId {
         let LeafSpec {
             id,
@@ -8386,6 +8448,10 @@ impl<'a> Builder<'a> {
             measure_insets,
         } = spec;
         let mut taffy_style = taffy_style(style, self.env, tag.as_deref().unwrap_or("span"), true);
+        let transformable = self.transformable(&id, style, tag.as_deref());
+        if transformable && crate::transform::transform_stacking_context(&style.values) {
+            hold_positioned_descendants(&mut taffy_style);
+        }
         let orientation = self
             .writing_mode_evidence
             .get(&id)
@@ -8602,7 +8668,7 @@ impl<'a> Builder<'a> {
         if clamp_untokenized {
             unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }
-        let transformable = crate::transform::transformable(style, tag.as_deref());
+        let item = self.child_item_context != ItemContext::Flow;
         self.records.push(Record {
             model_id: id,
             kind,
@@ -8622,6 +8688,7 @@ impl<'a> Builder<'a> {
                 &style.values,
                 self.env,
                 font_size,
+                item,
             )
             .filter(|_| transformable),
             order: number(&style.values, sm::StyleProperty::Order)
@@ -8638,7 +8705,8 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(style),
-            transformed: crate::transform::transform_stacking_context(&style.values),
+            transformed: transformable
+                && crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
@@ -9224,6 +9292,9 @@ impl<'a> Builder<'a> {
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
         self.root_element_seen = true;
+        if is_root {
+            self.root_id = Some(element.id.clone());
+        }
         let (element_env, element_line_height) = font_environment(
             &mut style,
             inherited,
@@ -9436,7 +9507,7 @@ impl<'a> Builder<'a> {
             }
         } else {
             let zoom = positive_zoom(self.env.zoom);
-            replaced_intrinsic(element)
+            replaced_intrinsic(element, &style)
                 .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
         if (all_text || no_children || inline_group) && !table::holds_parts(role) {
@@ -9573,6 +9644,10 @@ impl<'a> Builder<'a> {
         }
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
+        let transformable = self.transformable(&element.id, &style, Some(&element.tag));
+        if transformable && crate::transform::transform_stacking_context(&style.values) {
+            hold_positioned_descendants(&mut taffy_style);
+        }
         let orientation = self
             .writing_mode_evidence
             .get(&element.id)
@@ -9795,8 +9870,9 @@ impl<'a> Builder<'a> {
                 &style.values,
                 self.env,
                 font_size,
+                self.child_item_context != ItemContext::Flow,
             )
-            .filter(|_| crate::transform::transformable(&style, Some(&element.tag))),
+            .filter(|_| transformable),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -9811,7 +9887,8 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(&style),
-            transformed: crate::transform::transform_stacking_context(&style.values),
+            transformed: transformable
+                && crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
@@ -10903,18 +10980,27 @@ fn laid_out_inline_text_ids(items: &[InlineItem]) -> BTreeSet<String> {
 
 fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
     let mut out = node.clone();
-    out.x += dx;
-    out.y += dy;
-    for gap in &mut out.gaps {
+    translate_tree(&mut out, dx, dy);
+    out
+}
+
+/// Move a box and everything in it. Lines, ellipses and shared borders count from their
+/// box, so they move with it.
+fn translate_tree(node: &mut BoxNode, dx: f64, dy: f64) {
+    node.x += dx;
+    node.y += dy;
+    translate_gaps(node, dx, dy);
+    for child in &mut node.children {
+        translate_tree(child, dx, dy);
+    }
+}
+
+/// Gaps are in absolute coordinates, unlike the other parts of a box.
+fn translate_gaps(node: &mut BoxNode, dx: f64, dy: f64) {
+    for gap in &mut node.gaps {
         gap.x += dx;
         gap.y += dy;
     }
-    out.children = out
-        .children
-        .iter()
-        .map(|child| translate_box_node(child, dx, dy))
-        .collect();
-    out
 }
 
 /// The page positions that box locations are relative to. An in-flow box counts from its
@@ -11424,8 +11510,6 @@ fn absolute_box(
                             }
                         }
                         let placed = translate_box_node(root, x - root.x, y - root.y);
-                        // Composed again with this layout's ancestors in `transform::apply`.
-                        item_box.transform = placed.transform;
                         item_box.text_lines = placed.text_lines;
                         item_box.children = placed.children;
                     }
@@ -11639,7 +11723,7 @@ fn replay_inline_atomic_contexts(
 
         for (job, outcome) in results {
             match outcome {
-                Ok((root_box, facts)) => {
+                Ok((root_box, facts, transforms)) => {
                     let record = &mut builder.records[job.record_index];
                     let Some(item) = record.inline_items.get_mut(job.item_index) else {
                         continue;
@@ -11654,6 +11738,7 @@ fn replay_inline_atomic_contexts(
                         subtree.width_basis = job.width_basis;
                         subtree.root = Some(Box::new(root_box));
                         subtree.facts = facts;
+                        subtree.transforms = transforms;
                     }
                     let item = item.clone();
                     let tokens = {
@@ -12089,7 +12174,7 @@ fn resolve_inline_atomic_percentage_heights(builder: &mut Builder<'_>) -> Result
             job.height_basis,
             &mut *builder.measurer,
         );
-        let Ok((root_box, facts)) = outcome else {
+        let Ok((root_box, facts, transforms)) = outcome else {
             continue;
         };
         let record = &mut builder.records[job.record_index];
@@ -12116,6 +12201,7 @@ fn resolve_inline_atomic_percentage_heights(builder: &mut Builder<'_>) -> Result
         if let Some(subtree) = item.subtree.as_mut() {
             subtree.root = Some(Box::new(root_box));
             subtree.facts = facts;
+            subtree.transforms = transforms;
         }
         let item = item.clone();
         let tokens = {
@@ -14100,20 +14186,17 @@ fn resolve_container_query_lengths(
 }
 
 /// The element that establishes the containing block of a box with an offset path
-/// (CSS 2 §10.1). A static or relative box uses its parent's content box; an absolute box
-/// the padding box of its positioned or transformed ancestor; a fixed box that of its
-/// transformed ancestor, or the viewport.
-fn motion_container(records: &[Record], index: usize) -> crate::motion::ContainerRef {
+/// (CSS 2 §10.1). A static or relative box uses its parent; an absolute box its positioned
+/// or transformed ancestor; a fixed box its transformed ancestor, or the viewport.
+/// `nested` is a layout of only a part of the document: a containing block that is not in
+/// it is outside.
+fn motion_container(records: &[Record], index: usize, nested: bool) -> crate::motion::ContainerRef {
     let parent_index = |index: usize| {
         let taffy = records[index].parent?;
         records.iter().position(|record| record.taffy == taffy)
     };
-    match records[index].position.as_deref() {
-        Some("absolute") => crate::motion::ContainerRef {
-            id: absolute_containing_block_index(records, index)
-                .map(|found| records[found].model_id.clone()),
-            padding_box: true,
-        },
+    let found = match records[index].position.as_deref() {
+        Some("absolute") => absolute_containing_block_index(records, index),
         Some("fixed") => {
             let mut current = parent_index(index);
             while let Some(candidate) = current {
@@ -14122,16 +14205,52 @@ fn motion_container(records: &[Record], index: usize) -> crate::motion::Containe
                 }
                 current = parent_index(candidate);
             }
-            crate::motion::ContainerRef {
-                id: current.map(|found| records[found].model_id.clone()),
-                padding_box: true,
+            current
+        }
+        _ => parent_index(index),
+    };
+    match found {
+        Some(found) => crate::motion::ContainerRef::Element(records[found].model_id.clone()),
+        None if nested => crate::motion::ContainerRef::Unknown,
+        None => crate::motion::ContainerRef::Viewport,
+    }
+}
+
+/// The transform inputs of every box, also of those that nested layouts placed. Transforms
+/// need the ancestors of a box, so only the outermost layout applies them.
+fn transform_styles(builder: &Builder<'_>, nested: bool) -> TransformStyles {
+    let mut out = TransformStyles::new();
+    for (index, record) in builder.records.iter().enumerate() {
+        if let Some(mut style) = record.paint_transform.clone() {
+            if style.has_motion() {
+                style.container = Some(motion_container(&builder.records, index, nested));
+            }
+            out.insert(record.model_id.clone(), style);
+        }
+        for (item_index, item) in record.inline_items.iter().enumerate() {
+            if inline_item_inside_laid_out_subtree(&record.inline_items, item_index) {
+                continue;
+            }
+            if let Some(subtree) = &item.subtree {
+                out.extend(subtree.transforms.clone());
+            }
+            if let Some(positioned) = &item.positioned {
+                out.extend(positioned.transforms.clone());
+            }
+            if let Some(mut style) = item.paint_transform.clone() {
+                if style.has_motion() {
+                    // The box that holds the line, even an anonymous one. An atomic box
+                    // without a layout of its own has no box around its contents.
+                    style.container = Some(match item.container {
+                        None => crate::motion::ContainerRef::Parent,
+                        Some(_) => crate::motion::ContainerRef::Unknown,
+                    });
+                }
+                out.insert(item.id.clone(), style);
             }
         }
-        _ => crate::motion::ContainerRef {
-            id: parent_index(index).map(|found| records[found].model_id.clone()),
-            padding_box: false,
-        },
     }
+    out
 }
 
 fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
@@ -15075,7 +15194,7 @@ fn inline_subtree_layout_pass(
     width_space: RootWidthSpace,
     width_basis: Option<f64>,
     measurer: &mut dyn TextMeasurer,
-) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+) -> Result<Layout, LayoutError> {
     layout_impl(
         model,
         input,
@@ -15083,6 +15202,7 @@ fn inline_subtree_layout_pass(
         &BTreeSet::new(),
         true,
         RootSizing {
+            nested: true,
             width_space,
             width_basis,
             percentage_bases: RootPercentageBases {
@@ -15099,9 +15219,8 @@ fn mark_atomic_external_positioned_unknown(
     facts: &LayoutFacts,
     positioned_ancestor_inside: bool,
 ) {
-    let position = facts
-        .get(&node.id)
-        .and_then(|fact| fact.position.as_deref());
+    let fact = facts.get(&node.id);
+    let position = fact.and_then(|fact| fact.position.as_deref());
     let external_absolute = position == Some("absolute") && !positioned_ancestor_inside;
     let fixed = position == Some("fixed");
     if external_absolute || fixed {
@@ -15112,8 +15231,10 @@ fn mark_atomic_external_positioned_unknown(
         };
         push_unresolved_once(&mut node.unresolved, reason);
     }
-    let positioned_inside =
-        positioned_ancestor_inside || position.is_some_and(|position| position != "static");
+    // A transform makes a static box a containing block too (CSS Transforms 1 §2).
+    let positioned_inside = positioned_ancestor_inside
+        || fact.is_some_and(|fact| fact.moved)
+        || position.is_some_and(|position| position != "static");
     for child in &mut node.children {
         mark_atomic_external_positioned_unknown(child, facts, positioned_inside);
     }
@@ -15133,7 +15254,7 @@ fn inline_atomic_subtree_probe(
     fallback_width: Option<f64>,
     outer_height_basis: AtomicOuterHeightBasis,
     measurer: &mut dyn TextMeasurer,
-) -> Result<(BoxNode, LayoutFacts), LayoutError> {
+) -> Result<(BoxNode, LayoutFacts, TransformStyles), LayoutError> {
     use sm::StyleProperty as P;
     let AtomicInlineProbeInput {
         element,
@@ -15295,10 +15416,10 @@ fn inline_atomic_subtree_probe(
     let width_override = if auto_width {
         let max_probe = pass(None, RootWidthSpace::MaxContent, measurer).ok();
         let min_probe = pass(None, RootWidthSpace::MinContent, measurer).ok();
-        let intrinsic = max_probe.and_then(|(max_tree, _)| {
-            min_probe.and_then(|(min_tree, _)| {
-                let preferred = (max_tree.root.width - horizontal_extras).max(0.0);
-                let preferred_minimum = (min_tree.root.width - horizontal_extras).max(0.0);
+        let intrinsic = max_probe.and_then(|max| {
+            min_probe.and_then(|min| {
+                let preferred = (max.tree.root.width - horizontal_extras).max(0.0);
+                let preferred_minimum = (min.tree.root.width - horizontal_extras).max(0.0);
                 (preferred.is_finite() && preferred_minimum.is_finite())
                     .then_some((preferred_minimum.min(preferred), preferred))
             })
@@ -15323,7 +15444,11 @@ fn inline_atomic_subtree_probe(
     } else {
         None
     };
-    let (tree, mut facts) = pass(width_override, RootWidthSpace::Definite, measurer)?;
+    let Layout {
+        tree,
+        mut facts,
+        transforms,
+    } = pass(width_override, RootWidthSpace::Definite, measurer)?;
     let mut root = tree.root;
     if intrinsic_width_unproven {
         push_unresolved_once(
@@ -15347,7 +15472,7 @@ fn inline_atomic_subtree_probe(
     // outer item fact carries its inline participation; descendant facts carry the
     // formatting context inside the independent atomic box.
     facts.remove(&element.id);
-    Ok((root, facts))
+    Ok((root, facts, transforms))
 }
 
 const INLINE_TRUNCATION_EPSILON: f64 = 0.01;
@@ -16019,8 +16144,21 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
         }
     }
     for job in jobs {
-        let (tree, facts) =
-            layout_model_with_facts(&job.model, &job.input, &mut *builder.measurer)?;
+        let Layout {
+            tree,
+            facts,
+            mut transforms,
+        } = layout_impl(
+            &job.model,
+            &job.input,
+            &mut *builder.measurer,
+            &BTreeSet::new(),
+            true,
+            RootSizing {
+                nested: true,
+                ..RootSizing::viewport(&job.input)
+            },
+        )?;
         if job.positioned {
             if let Some(positioned) = builder
                 .records
@@ -16028,6 +16166,9 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 .and_then(|record| record.inline_items.get_mut(job.item_index))
                 .and_then(|item| item.positioned.as_mut())
             {
+                // The root stands in for the inline box, which takes no transform.
+                transforms.remove(&tree.root.id);
+                positioned.transforms = transforms;
                 positioned.laid_out = Some((tree.root.x, tree.root.y, tree.root.children));
             }
             builder.inline_facts.extend(facts);
@@ -16058,6 +16199,7 @@ fn prepare_inline_out_of_flow(builder: &mut Builder<'_>) -> Result<(), LayoutErr
                 }
             }
             subtree.root = Some(Box::new(tree.root));
+            subtree.transforms = transforms;
         }
         builder.inline_facts.extend(facts);
     }
@@ -16512,16 +16654,9 @@ pub fn layout_model_with_facts(
         measurer,
         &BTreeSet::new(),
         true,
-        RootSizing {
-            width_space: RootWidthSpace::Definite,
-            width_basis: None,
-            percentage_bases: RootPercentageBases {
-                width: Some(input.width),
-                height: Some(input.height),
-                atomic_probe: false,
-            },
-        },
+        RootSizing::viewport(input),
     )
+    .map(|layout| layout.with_transforms(model))
 }
 
 /// Lay out auto-width grids with proven horizontal inline-size containment.
@@ -16539,18 +16674,10 @@ pub fn layout_model_with_inline_containment(
         measurer,
         ids,
         true,
-        RootSizing {
-            width_space: RootWidthSpace::Definite,
-            width_basis: None,
-            percentage_bases: RootPercentageBases {
-                width: Some(input.width),
-                height: Some(input.height),
-                atomic_probe: false,
-            },
-        },
+        RootSizing::viewport(input),
     ) {
         Err(_) if !ids.is_empty() => layout_model_with_facts(model, input, measurer),
-        result => result,
+        result => result.map(|layout| layout.with_transforms(model)),
     }
 }
 
@@ -16563,9 +16690,52 @@ enum RootWidthSpace {
 
 #[derive(Clone, Copy)]
 struct RootSizing {
+    /// The layout covers one inline box of an outer layout, which applies the transforms.
+    nested: bool,
     width_space: RootWidthSpace,
     width_basis: Option<f64>,
     percentage_bases: RootPercentageBases,
+}
+
+impl RootSizing {
+    fn viewport(input: &LayoutInput) -> Self {
+        Self {
+            nested: false,
+            width_space: RootWidthSpace::Definite,
+            width_basis: None,
+            percentage_bases: RootPercentageBases {
+                width: Some(input.width),
+                height: Some(input.height),
+                atomic_probe: false,
+            },
+        }
+    }
+}
+
+/// Laid-out boxes before their transforms are applied.
+struct Layout {
+    tree: BoxTree,
+    facts: LayoutFacts,
+    transforms: TransformStyles,
+}
+
+impl Layout {
+    fn with_transforms(mut self, model: &sm::SourceModel) -> (BoxTree, LayoutFacts) {
+        if self.transforms.values().any(|style| style.asks_for_depth())
+            && let Some(component) = model
+                .components
+                .iter()
+                .find(|component| component.id == self.tree.component)
+        {
+            for id in crate::transform::unmodeled_groups(&component.root) {
+                if let Some(style) = self.transforms.get_mut(&id) {
+                    style.grouped = true;
+                }
+            }
+        }
+        crate::transform::apply(&mut self.tree.root, &self.transforms);
+        (self.tree, self.facts)
+    }
 }
 
 fn layout_impl(
@@ -16575,8 +16745,9 @@ fn layout_impl(
     ids: &BTreeSet<String>,
     resolve_flow: bool,
     root_sizing: RootSizing,
-) -> Result<(BoxTree, LayoutFacts), LayoutError> {
+) -> Result<Layout, LayoutError> {
     let RootSizing {
+        nested,
         width_space: root_width_space,
         width_basis,
         percentage_bases: root_percentage_bases,
@@ -16686,6 +16857,7 @@ fn layout_impl(
         table_roles: BTreeMap::new(),
         table_caption_bottom: BTreeSet::new(),
         child_item_context: ItemContext::Flow,
+        root_id: None,
         root_line_height: None,
         root_element_seen: false,
         inline_facts: LayoutFacts::new(),
@@ -16819,22 +16991,8 @@ fn layout_impl(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
-    let transform_styles = builder
-        .records
-        .iter()
-        .enumerate()
-        .filter_map(|(index, record)| {
-            let mut style = record.paint_transform.clone()?;
-            if style.has_motion() {
-                style.container = Some(motion_container(&builder.records, index));
-            }
-            Some((record.model_id.clone(), style))
-        })
-        .collect::<BTreeMap<_, _>>();
-    crate::transform::apply(&mut root_box, &transform_styles);
-    let facts = layout_facts(&builder);
-    Ok((
-        BoxTree {
+    Ok(Layout {
+        tree: BoxTree {
             component: input.component.clone(),
             viewport: Size2 {
                 width: input.width,
@@ -16842,8 +17000,9 @@ fn layout_impl(
             },
             root: root_box,
         },
-        facts,
-    ))
+        facts: layout_facts(&builder),
+        transforms: transform_styles(&builder, nested),
+    })
 }
 
 /// Preferred width that makes an auto-width root fill a definite containing block.
@@ -16930,22 +17089,6 @@ fn multicol_facts(builder: &Builder<'_>) -> BTreeMap<String, MulticolRecordFacts
     out
 }
 
-fn translate_box_geometry(node: &mut BoxNode, dx: f64, dy: f64) {
-    node.x += dx;
-    node.y += dy;
-    for line in &mut node.text_lines {
-        line.x += dx;
-        line.y += dy;
-    }
-    if let Some(ellipsis) = &mut node.block_ellipsis {
-        ellipsis.x += dx;
-        ellipsis.y += dy;
-    }
-    for child in &mut node.children {
-        translate_box_geometry(child, dx, dy);
-    }
-}
-
 /// Move only the contents of `node`. `stable both-edges` is represented to the solver
 /// as one doubled inline-end gutter because the solver exposes a single scrollbar
 /// thickness; shifting the content frame by the other edge's thickness converts that
@@ -16955,12 +17098,17 @@ fn translate_box_contents(node: &mut BoxNode, dx: f64, dy: f64) {
         line.x += dx;
         line.y += dy;
     }
-    if let Some(ellipsis) = &mut node.block_ellipsis {
+    for ellipsis in node
+        .block_ellipsis
+        .iter_mut()
+        .chain(&mut node.inline_ellipses)
+    {
         ellipsis.x += dx;
         ellipsis.y += dy;
     }
+    translate_gaps(node, dx, dy);
     for child in &mut node.children {
-        translate_box_geometry(child, dx, dy);
+        translate_tree(child, dx, dy);
     }
 }
 
@@ -16970,14 +17118,6 @@ fn apply_scrollbar_content_shifts(node: &mut BoxNode, shifts: &BTreeMap<String, 
     }
     for child in &mut node.children {
         apply_scrollbar_content_shifts(child, shifts);
-    }
-}
-
-fn translate_tree(node: &mut BoxNode, dx: f64, dy: f64) {
-    node.x += dx;
-    node.y += dy;
-    for child in &mut node.children {
-        translate_tree(child, dx, dy);
     }
 }
 
@@ -17236,7 +17376,10 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     float: None,
                     overflow_x: None,
                     overflow_y: None,
-                    moved: false,
+                    moved: item
+                        .paint_transform
+                        .as_ref()
+                        .is_some_and(|style| style.holds_descendants()),
                     margin: EdgeSizes::default(),
                     effective_zoom: Some(item.effective_zoom),
                     inline_item: Some(item.atomic),
@@ -17262,6 +17405,7 @@ mod tests {
     mod box_sizes_layout;
     mod table_layout;
     mod text_rules_layout;
+    mod transform_layout;
 
     fn test_text_style() -> TextStyle {
         TextStyle {
@@ -22637,7 +22781,8 @@ mod tests {
         );
         assert!(problems.is_empty(), "{problems:?}");
         assert!(near(bounds, (190.0, 90.0, 20.0, 20.0)), "{bounds:?}");
-        // `contain` shortens the ray by half the larger side of the box.
+        // `contain` shortens the ray by half the larger side of the box, to 90px. It does not
+        // limit the distance: 150% is 135px from the centre, as Chrome 151 places it.
         let contained = sm::ClipShape::Ray(sm::ClipShapeRay {
             ray: sm::ClipShapeRayShape {
                 angle: 90.0,
@@ -22651,7 +22796,7 @@ mod tests {
             vec![declaration(P::OffsetDistance, percent(150.0))],
             (20.0, 20.0),
         );
-        assert!(near(bounds, (180.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        assert!(near(bounds, (225.0, 90.0, 20.0, 20.0)), "{bounds:?}");
     }
 
     #[test]
@@ -22836,7 +22981,8 @@ mod tests {
         let transform = |id: &str| box_by_id(&tree, id).transform.clone().expect("transform");
         assert!(transform("outer").back_face_hidden);
         assert!(!transform("inner").back_face_hidden);
-        assert_eq!(transform("outer").depth_order, ["inner"]);
+        // The hidden plane is listed too, so that no other pass paints it.
+        assert_eq!(transform("outer").depth_order, ["outer", "inner"]);
     }
 
     #[test]
@@ -23693,7 +23839,7 @@ mod tests {
     #[test]
     fn button_content_is_not_treated_as_intrinsically_replaced() {
         let button = element("button", "button", vec![text("text", "Open")]);
-        assert_eq!(replaced_intrinsic(&button), None);
+        assert_eq!(replaced_intrinsic(&button, &ComputedStyle::default()), None);
     }
 
     struct NormalMetricsMeasurer;
@@ -30023,20 +30169,21 @@ mod tests {
             canvas
         }
 
-        assert_eq!(replaced_intrinsic(&canvas("42junk")), Some((42.0, 20.0)));
-        assert_eq!(replaced_intrinsic(&canvas(" +42")), Some((42.0, 20.0)));
-        assert_eq!(replaced_intrinsic(&canvas("0.5")), Some((0.0, 20.0)));
-        assert_eq!(replaced_intrinsic(&canvas("-0")), Some((0.0, 20.0)));
-        assert_eq!(replaced_intrinsic(&canvas("-1")), Some((300.0, 20.0)));
-        assert_eq!(replaced_intrinsic(&canvas("invalid")), Some((300.0, 20.0)));
+        let natural = |canvas: &sm::Element| replaced_intrinsic(canvas, &ComputedStyle::default());
+        assert_eq!(natural(&canvas("42junk")), Some((42.0, 20.0)));
+        assert_eq!(natural(&canvas(" +42")), Some((42.0, 20.0)));
+        assert_eq!(natural(&canvas("0.5")), Some((0.0, 20.0)));
+        assert_eq!(natural(&canvas("-0")), Some((0.0, 20.0)));
+        assert_eq!(natural(&canvas("-1")), Some((300.0, 20.0)));
+        assert_eq!(natural(&canvas("invalid")), Some((300.0, 20.0)));
         assert_eq!(
-            replaced_intrinsic(&canvas("2147483647")),
+            natural(&canvas("2147483647")),
             Some((2_147_483_647.0, 20.0))
         );
-        assert_eq!(replaced_intrinsic(&canvas("2147483648")), None);
-        assert_eq!(replaced_intrinsic(&canvas("9007199254740992")), None);
+        assert_eq!(natural(&canvas("2147483648")), None);
+        assert_eq!(natural(&canvas("9007199254740992")), None);
         assert_eq!(
-            replaced_intrinsic(&canvas("00000000000000000000000000000042")),
+            natural(&canvas("00000000000000000000000000000042")),
             Some((42.0, 20.0))
         );
 
@@ -30044,7 +30191,10 @@ mod tests {
         unknown
             .props
             .insert("width".to_owned(), sm::Expr::ViewportWidth);
-        assert_eq!(replaced_intrinsic(&unknown), None);
+        assert_eq!(
+            replaced_intrinsic(&unknown, &ComputedStyle::default()),
+            None
+        );
     }
 
     #[test]

@@ -44,9 +44,12 @@ fn gaps_of(grid: &DetailedGridInfo, origin: (f64, f64)) -> Vec<GapSegment> {
     gaps(&tracks(&grid.columns), &tracks(&grid.rows), origin)
 }
 
-/// The start and end of every track that is not collapsed, relative to the border box.
+/// The start and end of every track that is not collapsed, relative to the border box and in
+/// ascending order. The solver lists tracks in their logical order, which goes from right to
+/// left in a right-to-left grid; `collapsed_tracks` counts in that order.
 fn tracks(info: &DetailedGridTracksInfo) -> Vec<(f64, f64)> {
-    info.positions
+    let mut tracks: Vec<_> = info
+        .positions
         .iter()
         .enumerate()
         .filter(|(index, _)| {
@@ -56,7 +59,9 @@ fn tracks(info: &DetailedGridTracksInfo) -> Vec<(f64, f64)> {
                 .any(|range| range.contains(index))
         })
         .map(|(_, line)| (f64::from(line.start), f64::from(line.end)))
-        .collect()
+        .collect();
+    tracks.sort_by(|a, b| a.0.total_cmp(&b.0));
+    tracks
 }
 
 /// The gaps between adjacent `columns` and adjacent `rows`.
@@ -126,6 +131,31 @@ mod tests {
                 },
             ]
         );
+    }
+
+    #[test]
+    fn right_to_left_tracks_are_put_in_ascending_order_without_the_collapsed_ones() {
+        // 40px, two empty auto-fit tracks and 40px in a 200px box, in logical order. Chrome 151
+        // draws one rule, in the middle of the gap from 150 to 160.
+        let line = |start, end| taffy::Line { start, end };
+        let info = DetailedGridTracksInfo {
+            negative_implicit_tracks: 0,
+            explicit_tracks: 4,
+            positive_implicit_tracks: 0,
+            positions: vec![
+                line(160.0, 200.0),
+                line(150.0, 150.0),
+                line(150.0, 150.0),
+                line(110.0, 150.0),
+            ],
+            collapsed_tracks: std::iter::once(1..3).collect(),
+            empty_axis_line: None,
+            line_names: Default::default(),
+        };
+        let columns = tracks(&info);
+        assert_eq!(columns, [(110.0, 150.0), (160.0, 200.0)]);
+        let gaps = gaps(&columns, &[(0.0, 20.0)], (0.0, 0.0));
+        assert_eq!((gaps.len(), gaps[0].x, gaps[0].width), (1, 150.0, 10.0));
     }
 
     #[test]

@@ -675,6 +675,13 @@ pub const LOGICAL_CORNER_SHAPES: [(&str, &str); 4] = [
     ("corner-end-end-shape", "corner-bottom-right-shape"),
 ];
 
+/// Whether a longhand is the shape of one physical corner.
+pub fn physical_corner_shape(css_property: &str) -> bool {
+    LOGICAL_CORNER_SHAPES
+        .iter()
+        .any(|(_, physical)| *physical == css_property)
+}
+
 /// The physical corner-shape longhand whose value grammar a logical one shares.
 pub fn logical_corner_shape(css_property: &str) -> Option<&'static str> {
     LOGICAL_CORNER_SHAPES

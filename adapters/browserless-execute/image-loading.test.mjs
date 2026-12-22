@@ -468,6 +468,33 @@ test('detached data-url images load with their intrinsic size', () => {
   assert.match(output.html, /data-data-url-size="4x5"/);
 });
 
+test('an Exif quarter turn exchanges the natural sides of png and jpeg images', () => {
+  const exif = (orientation) => Buffer.from([
+    0x4d, 0x4d, 0, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0,
+  ]);
+  const jpeg = (orientation) => {
+    const block = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), exif(orientation)]);
+    return Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, block.length + 2]), block,
+      Buffer.from([0xff, 0xc0, 0, 11, 8, 0, 5, 0, 4, 1, 1, 0x11, 0, 0xff, 0xda, 0, 2, 0xff, 0xd9]),
+    ]);
+  };
+  const plain = pngImage(4, 5);
+  const data = exif(8);
+  const header = Buffer.alloc(8);
+  header.writeUInt32BE(data.length);
+  header.write('eXIf', 4, 'latin1');
+  // The signature and the IHDR chunk are 33 bytes.
+  const png = Buffer.concat([plain.subarray(0, 33), header, data, Buffer.alloc(4), plain.subarray(33)]);
+  const files = { 'turned.jpg': jpeg(6), 'half.jpg': jpeg(3), 'upright.jpg': jpeg(1), 'turned.png': png };
+  const body = Object.keys(files).map((name) => `<img src="/${name}">`).join('');
+  const { output } = runWorker({ files, body });
+  assert.deepEqual(
+    output.images.map((image) => [image.naturalWidth, image.naturalHeight, image.orientation]),
+    [[5, 4, 6], [4, 5, 3], [4, 5, undefined], [5, 4, 8]],
+  );
+});
+
 test('density-corrected natural dimensions follow the selected pixel density', () => {
   const png = pngImage(5, 7);
   const script = `

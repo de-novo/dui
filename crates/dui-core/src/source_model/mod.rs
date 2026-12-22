@@ -1297,8 +1297,12 @@ impl Element {
     /// empty-live-region proof render no light children, while every other shadow host is
     /// an unresolved unknown whose light children must not supply layout or rendering
     /// evidence. This is not a general flat-tree traversal.
+    ///
+    /// The content of `progress` and `meter` is a fallback for user agents that do not
+    /// know them and is never shown (HTML §4.10.13, §4.10.14).
     pub fn visual_children(&self) -> &[Node] {
-        if self.light_children_are_rendered() {
+        if self.light_children_are_rendered() && !matches!(self.tag.as_str(), "progress" | "meter")
+        {
             &self.children
         } else {
             &[]

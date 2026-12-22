@@ -30,6 +30,7 @@ pub mod simple;
 pub mod simple_shorthand;
 mod source;
 pub mod supports;
+mod svg_number;
 pub mod syntax;
 pub mod system_colors;
 mod transform;

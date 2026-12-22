@@ -3,10 +3,8 @@
 //! A corner shape is the superellipse `|x|ⁿ + |y|ⁿ = 1` inside the corner's radius box, with
 //! `n = 2ᴷ` for `superellipse(K)`: `round` is K = 1, `squircle` 2, `bevel` 0, `scoop` -1,
 //! and `square` and `notch` are the limits K = ∞ and K = -∞. The same curve shapes the
-//! background, the border's outer edge, the outline, clipping and shadows without blur. The
-//! inner edge of a border and the clip of an inset box use the same curve on the inset
-//! radii. GPUI's blurred shadow has only round corners, so a blurred shadow with any other
-//! corner shape is reported instead of drawn round.
+//! background, the border's outer edge, the outline, clipping and shadows. The inner edge
+//! of a border and the clip of an inset box use the same curve on the inset radii.
 //!
 //! A negative K is concave: `superellipse(-K)` is the curve of `superellipse(K)` mirrored
 //! inside the corner box, so `scoop` is the quarter circle around the outer corner. The
@@ -16,7 +14,7 @@
 //!
 //! The Apple continuous curve has no published equation; `continuous` stays unsupported.
 
-use super::{EllipticalRadius, Values, keyword};
+use super::{EllipticalRadius, Values};
 use crate::RValue;
 
 pub(super) const PROPERTIES: [&str; 4] = [
@@ -96,18 +94,7 @@ pub(super) fn paints(values: &Values, property: &str) -> bool {
     }
     // A concave inner edge is not an inset of the outer curve, except for the notch.
     let curve = exponent(values, property);
-    if concave(curve) && !notch(curve) && (super::has_border(values) || super::has_outline(values))
-    {
-        return false;
-    }
-    // A blurred shadow has only round corners.
-    curve.is_none()
-        || keyword(values, "boxShadow").is_none_or(|list| {
-            crate::parse_box_shadow(list, 1., 1.)
-                .0
-                .iter()
-                .all(|shadow| shadow.blur_radius <= gpui::px(0.0))
-        })
+    !concave(curve) || notch(curve) || !(super::has_border(values) || super::has_outline(values))
 }
 
 #[cfg(test)]
@@ -168,17 +155,13 @@ mod tests {
     }
 
     #[test]
-    fn a_blurred_shadow_keeps_a_curved_corner_unsupported() {
+    fn only_curves_without_an_equation_or_an_inner_edge_are_unsupported() {
         let mut values = shape(RValue::Number(0.0));
         assert!(paints(&values, "cornerTopLeftShape"));
+        // A blurred shadow follows the corner shape too.
         values.insert(
             "boxShadow".into(),
             RValue::Keyword("0px 0px 4px #000000".into()),
-        );
-        assert!(!paints(&values, "cornerTopLeftShape"));
-        values.insert(
-            "boxShadow".into(),
-            RValue::Keyword("2px 2px #000000".into()),
         );
         assert!(paints(&values, "cornerTopLeftShape"));
         assert!(!paints(

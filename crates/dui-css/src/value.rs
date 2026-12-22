@@ -2564,38 +2564,16 @@ pub fn rotate_value(raw: &str) -> Option<V> {
 /// Parse the CSS `transform` property: every CSS Transforms 1 and 2 transform function.
 /// A list with any invalid function stays unresolved.
 pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
-    parse_transform_list(raw, parse_length, true)
-}
-
-fn parse_transform_list(
-    raw: &str,
-    parse_length: impl Fn(&str) -> Option<m::Length>,
-    css: bool,
-) -> Option<V> {
-    crate::transform::parse_list(raw, parse_length, css)
+    crate::transform::parse_list(raw, parse_length)
 }
 
 /// Parse the SVG `transform` presentation attribute value. SVG 2 makes the attribute a
 /// presentation attribute of the CSS transform property but keeps backward-compatible
 /// attribute parsing, where unitless numbers are user units for translations and degrees
 /// for rotations; CSS stylesheets instead require units outside zero (SVG 2 §8.4.2).
+/// `None` means the attribute is invalid: it has no effect at all.
 pub fn svg_transform_attribute_value(raw: &str) -> Option<V> {
-    parse_transform_list(
-        raw,
-        |part| {
-            numeric_length(part).or_else(|| {
-                part.trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|v| v.is_finite())
-                    .map(|value| m::Length {
-                        value,
-                        unit: m::LengthUnit::Px,
-                    })
-            })
-        },
-        false,
-    )
+    crate::transform::parse_svg_attribute(raw)
 }
 
 /// Parse CSS Box Sizing `aspect-ratio` into its positive width/height quotient.

@@ -1,4 +1,7 @@
 use crate::expanded_json::Document;
+use dui_core::image_header::{
+    NaturalSize, jpeg_dimensions, jpeg_orientation, png_dimensions, png_orientation,
+};
 use dui_core::source_model::{self as sm, Node, SourceModel};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -25,7 +28,7 @@ struct Materializer {
     project_destinations: Vec<PathBuf>,
     archive_destinations: Vec<PathBuf>,
     by_digest: BTreeSet<String>,
-    validated_archive_assets: BTreeMap<String, Option<(u32, u32)>>,
+    validated_archive_assets: BTreeMap<String, Option<NaturalSize>>,
     total: u64,
     written: BTreeSet<(PathBuf, String)>,
     written_names: BTreeSet<String>,
@@ -159,67 +162,6 @@ fn image_magic_matches(extension: &str, bytes: &[u8]) -> bool {
     }
 }
 
-fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 24 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") || &bytes[12..16] != b"IHDR" {
-        return None;
-    }
-    Some((
-        u32::from_be_bytes(bytes[16..20].try_into().ok()?),
-        u32::from_be_bytes(bytes[20..24].try_into().ok()?),
-    ))
-}
-
-fn jpeg_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
-    if bytes.len() < 4 || !bytes.starts_with(&[0xff, 0xd8]) {
-        return None;
-    }
-    let mut offset = 2usize;
-    while offset + 9 < bytes.len() {
-        if bytes[offset] != 0xff {
-            offset += 1;
-            continue;
-        }
-        let marker = bytes[offset + 1];
-        offset += 2;
-        while marker == 0xff && offset < bytes.len() {
-            offset += 1;
-        }
-        if matches!(marker, 0xd8 | 0x01) || (0xd0..=0xd7).contains(&marker) {
-            continue;
-        }
-        if offset + 2 > bytes.len() {
-            return None;
-        }
-        let length = u16::from_be_bytes(bytes[offset..offset + 2].try_into().ok()?) as usize;
-        if length < 2 || offset + length > bytes.len() {
-            return None;
-        }
-        if matches!(
-            marker,
-            0xc0 | 0xc1
-                | 0xc2
-                | 0xc3
-                | 0xc5
-                | 0xc6
-                | 0xc7
-                | 0xc9
-                | 0xca
-                | 0xcb
-                | 0xcd
-                | 0xce
-                | 0xcf
-        ) && length >= 7
-        {
-            return Some((
-                u16::from_be_bytes(bytes[offset + 5..offset + 7].try_into().ok()?) as u32,
-                u16::from_be_bytes(bytes[offset + 3..offset + 5].try_into().ok()?) as u32,
-            ));
-        }
-        offset += length;
-    }
-    None
-}
-
 fn gif_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     if bytes.len() < 10 || !(bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")) {
         return None;
@@ -260,15 +202,41 @@ fn webp_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
-fn intrinsic_dimensions(extension: &str, bytes: &[u8]) -> Option<(u32, u32)> {
-    match extension {
+fn intrinsic_dimensions(extension: &str, bytes: &[u8]) -> Option<NaturalSize> {
+    let (width, height) = match extension {
         "png" => png_dimensions(bytes),
         "jpg" => jpeg_dimensions(bytes),
         "gif" => gif_dimensions(bytes),
         "webp" => webp_dimensions(bytes),
         _ => None,
     }
-    .filter(|(width, height)| *width > 0 && *height > 0)
+    .filter(|(width, height)| *width > 0 && *height > 0)?;
+    // Chrome 151 ignores the Exif data of a WebP image.
+    let orientation = match extension {
+        "png" => png_orientation(bytes),
+        "jpg" => jpeg_orientation(bytes),
+        _ => 1,
+    };
+    Some(NaturalSize::shown(width, height, orientation))
+}
+
+/// Put the natural size of an image on its element. The orientation goes with it, because
+/// `imageOrientation: none` lays out the stored size while the natural size stays turned.
+fn set_natural_size(props: &mut serde_json::Map<String, Value>, size: NaturalSize) {
+    for (name, value) in [
+        ("intrinsicWidth", size.width),
+        ("intrinsicHeight", size.height),
+    ] {
+        props.insert(name.into(), literal_expr(serde_json::json!(value)));
+    }
+    if size.orientation == 1 {
+        props.remove("intrinsicOrientation");
+    } else {
+        props.insert(
+            "intrinsicOrientation".into(),
+            literal_expr(serde_json::json!(size.orientation)),
+        );
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -496,7 +464,7 @@ impl Materializer {
         digest: &str,
         extension: &str,
         bytes: &[u8],
-    ) -> Option<Option<(u32, u32)>> {
+    ) -> Option<Option<NaturalSize>> {
         if bytes.is_empty()
             || bytes.len() as u64 > MAX_IMAGE_BYTES
             || !image_magic_matches(extension, bytes)
@@ -507,7 +475,7 @@ impl Materializer {
         Some(intrinsic_dimensions(extension, bytes))
     }
 
-    fn copy_archived(&mut self, asset: &str) -> Option<Option<(u32, u32)>> {
+    fn copy_archived(&mut self, asset: &str) -> Option<Option<NaturalSize>> {
         if let Some(dimensions) = self.validated_archive_assets.get(asset) {
             return Some(*dimensions);
         }
@@ -523,13 +491,13 @@ impl Materializer {
         Some(dimensions)
     }
 
-    fn materialize(&mut self, src: &str) -> Option<(String, Option<(u32, u32)>)> {
+    fn materialize(&mut self, src: &str) -> Option<(String, Option<NaturalSize>)> {
         let project = self.project.as_ref()?;
         let (path, extension) = project_image_path(project, src)?;
         self.materialize_file(&path, extension)
     }
 
-    fn materialize_served(&mut self, url_path: &str) -> Option<(String, Option<(u32, u32)>)> {
+    fn materialize_served(&mut self, url_path: &str) -> Option<(String, Option<NaturalSize>)> {
         let served_root = self.served_root.as_ref()?;
         let (path, extension) = served_image_path(served_root, url_path)?;
         self.materialize_file(&path, extension)
@@ -539,7 +507,7 @@ impl Materializer {
         &mut self,
         path: &Path,
         extension: &'static str,
-    ) -> Option<(String, Option<(u32, u32)>)> {
+    ) -> Option<(String, Option<NaturalSize>)> {
         let bytes = fs::read(path).ok()?;
         let digest = format!("{:x}", Sha256::digest(&bytes));
         let dimensions = self.validate_image(&digest, extension, &bytes)?;
@@ -558,7 +526,7 @@ impl Materializer {
         if extension == "svg" {
             return Some(svg_intrinsic_evidence(bytes));
         }
-        let dimensions = raster.map(|(width, height)| (f64::from(width), f64::from(height)));
+        let dimensions = raster.map(|size| (f64::from(size.width), f64::from(size.height)));
         Some(match dimensions {
             Some((width, height)) => CssImageEvidence {
                 width: Some(width),
@@ -711,15 +679,8 @@ fn materialize_node(
                 .map(str::to_owned);
             if let Some(asset) = archived {
                 if let Some(dimensions) = materializer.copy_archived(&asset) {
-                    if let Some((width, height)) = dimensions {
-                        props.insert(
-                            "intrinsicWidth".into(),
-                            literal_expr(serde_json::json!(width)),
-                        );
-                        props.insert(
-                            "intrinsicHeight".into(),
-                            literal_expr(serde_json::json!(height)),
-                        );
+                    if let Some(size) = dimensions {
+                        set_natural_size(props, size);
                     }
                     outcome.linked += 1;
                 } else {
@@ -741,15 +702,8 @@ fn materialize_node(
                     })
             {
                 props.insert("assetSrc".into(), literal_expr(Value::String(asset)));
-                if let Some((width, height)) = dimensions {
-                    props.insert(
-                        "intrinsicWidth".into(),
-                        literal_expr(serde_json::json!(width)),
-                    );
-                    props.insert(
-                        "intrinsicHeight".into(),
-                        literal_expr(serde_json::json!(height)),
-                    );
+                if let Some(size) = dimensions {
+                    set_natural_size(props, size);
                 }
                 outcome.linked += 1;
             }
@@ -981,24 +935,90 @@ mod tests {
 
     #[test]
     fn gif_and_webp_headers_give_natural_dimensions() {
+        let sides = |extension, bytes: &[u8]| {
+            intrinsic_dimensions(extension, bytes).map(|size| (size.width, size.height))
+        };
         assert_eq!(
-            intrinsic_dimensions("gif", b"GIF89a\x03\x00\x02\x00\x00\x00\x00;"),
+            sides("gif", b"GIF89a\x03\x00\x02\x00\x00\x00\x00;"),
             Some((3, 2))
         );
         let mut extended = b"RIFF\0\0\0\0WEBPVP8X\x0a\0\0\0\x30\0\0\0".to_vec();
         extended.extend_from_slice(&[0x3f, 0x01, 0x00, 0x3f, 0x01, 0x00]);
-        assert_eq!(intrinsic_dimensions("webp", &extended), Some((320, 320)));
+        assert_eq!(sides("webp", &extended), Some((320, 320)));
         let mut lossless = b"RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f".to_vec();
         // width 17 and height 9, each stored minus one in 14 bits.
         let bits: u32 = 16 | (8 << 14);
         lossless.extend_from_slice(&bits.to_le_bytes());
         lossless.resize(30, 0);
-        assert_eq!(intrinsic_dimensions("webp", &lossless), Some((17, 9)));
+        assert_eq!(sides("webp", &lossless), Some((17, 9)));
         let mut lossy = b"RIFF\0\0\0\0WEBPVP8 \0\0\0\0\0\0\0\x9d\x01\x2a".to_vec();
         lossy.extend_from_slice(&40u16.to_le_bytes());
         lossy.extend_from_slice(&30u16.to_le_bytes());
-        assert_eq!(intrinsic_dimensions("webp", &lossy), Some((40, 30)));
-        assert_eq!(intrinsic_dimensions("webp", b"RIFF\0\0\0\0WEBPVP8X"), None);
+        assert_eq!(sides("webp", &lossy), Some((40, 30)));
+        assert_eq!(sides("webp", b"RIFF\0\0\0\0WEBPVP8X"), None);
+    }
+
+    #[test]
+    fn a_quarter_turn_in_the_exif_data_swaps_the_natural_sides() {
+        // A 40×20 image. Chrome 151 gives naturalWidth 20 and naturalHeight 40 for the
+        // orientations 5 to 8 of JPEG and PNG, and ignores the Exif data of WebP.
+        let exif = |orientation: u8, little: bool| -> Vec<u8> {
+            let mut out = Vec::new();
+            if little {
+                out.extend_from_slice(b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0");
+                out.extend_from_slice(&[orientation, 0, 0, 0]);
+            } else {
+                out.extend_from_slice(b"MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01");
+                out.extend_from_slice(&[0, orientation, 0, 0]);
+            }
+            out.extend_from_slice(&[0; 4]);
+            out
+        };
+        let png = |exif: &[u8]| {
+            let mut out =
+                b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR\0\0\0\x28\0\0\0\x14\x08\x02\0\0\0".to_vec();
+            out.extend_from_slice(&[0; 4]);
+            out.extend_from_slice(&(exif.len() as u32).to_be_bytes());
+            out.extend_from_slice(b"eXIf");
+            out.extend_from_slice(exif);
+            out.extend_from_slice(b"\0\0\0\0\0\0\0\0IDAT\0\0\0\0");
+            out
+        };
+        let jpeg = |exif: &[u8]| {
+            let mut out = vec![0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xe1];
+            out.extend_from_slice(&(exif.len() as u16 + 8).to_be_bytes());
+            out.extend_from_slice(b"Exif\0\0");
+            out.extend_from_slice(exif);
+            out.extend_from_slice(&[0xff, 0xc0, 0, 11, 8, 0, 20, 0, 40, 1, 1, 0x11, 0]);
+            out
+        };
+        for orientation in 1..=8 {
+            let (width, height) = if orientation >= 5 { (20, 40) } else { (40, 20) };
+            for little in [true, false] {
+                let exif = exif(orientation, little);
+                for (extension, bytes) in [("png", png(&exif)), ("jpg", jpeg(&exif))] {
+                    assert_eq!(
+                        intrinsic_dimensions(extension, &bytes),
+                        Some(NaturalSize {
+                            width,
+                            height,
+                            orientation: u16::from(orientation),
+                        }),
+                        "{extension} {orientation}"
+                    );
+                }
+            }
+        }
+        // Broken data is no orientation.
+        for exif in [
+            &b""[..],
+            b"II*\0",
+            b"II*\0\xff\xff\xff\xff",
+            b"XX*\0\x08\0\0\0",
+        ] {
+            let size = intrinsic_dimensions("png", &png(exif)).expect("size");
+            assert_eq!((size.width, size.orientation), (40, 1));
+        }
     }
 
     #[test]

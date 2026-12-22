@@ -166,6 +166,16 @@ pub enum LegacyValue<'a> {
 const PENDING: &str = "legacy CSS value depends on var() before it can be read";
 const NO_STANDARD: &str = "legacy CSS value has no standard equivalent";
 
+/// Whether a browser drops the declaration (CSS Syntax 3 §5.3). A legacy spelling is
+/// checked against its own value space.
+pub fn invalid_declaration(name: &str, value: &str) -> bool {
+    match standard_declaration(name, value) {
+        (name, LegacyValue::Standard(value)) => crate::grammar::invalid_at_parse_time(name, &value),
+        (_, LegacyValue::Unsupported(_)) => false,
+        (_, LegacyValue::Invalid) => true,
+    }
+}
+
 /// The standard property and value for one declaration.
 pub fn standard_declaration<'n, 'v>(name: &'n str, value: &'v str) -> (&'n str, LegacyValue<'v>) {
     let standard = canonical_property_name(name);

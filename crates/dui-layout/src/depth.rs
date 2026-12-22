@@ -6,7 +6,8 @@
 //! line where the planes meet, so the overlap, a convex polygon, is on one side of that
 //! line exactly when every corner of it is: the corners decide. Planes that meet inside
 //! their overlap, and overlaps that form a cycle, have no back-to-front order; they are
-//! reported and keep tree order.
+//! reported and keep the usual paint order. A plane seen edge-on, or one that hides the
+//! back face it shows, paints nothing and orders nothing.
 
 use crate::transform::{Matrix4, plane};
 
@@ -20,6 +21,17 @@ pub(crate) struct Plane {
     pub extent: (f64, f64, f64, f64),
     /// The plane faces away and hides its back; planes inside it can still face the viewer.
     pub hidden: bool,
+    /// The plane this one is directly inside, as an index in its scene. The root names itself.
+    pub parent: usize,
+    /// The place among the planes of the same parent, before tree order.
+    pub z: f64,
+}
+
+impl Plane {
+    /// Whether anything of the plane itself can be seen: it shows a face and is not edge-on.
+    pub(crate) fn paints(&self) -> bool {
+        !self.hidden && invert(&plane(&self.context)).is_some()
+    }
 }
 
 /// The planes of one 3D rendering context, in tree order. The first is its root.
@@ -28,13 +40,41 @@ pub(crate) struct Scene {
     pub planes: Vec<Plane>,
 }
 
+impl Scene {
+    /// The planes in the order they are painted without depth. Every box in a 3D rendering
+    /// context is a stacking context, so a plane comes before the planes inside it, and
+    /// siblings follow `zIndex`, then tree order (CSS 2.2 Appendix E).
+    pub(crate) fn in_paint_order(&self) -> Vec<&Plane> {
+        fn visit<'a>(planes: &'a [Plane], index: usize, out: &mut Vec<&'a Plane>) {
+            out.push(&planes[index]);
+            let mut inside: Vec<usize> = (index + 1..planes.len())
+                .filter(|&other| planes[other].parent == index)
+                .collect();
+            inside.sort_by(|&a, &b| planes[a].z.total_cmp(&planes[b].z));
+            for other in inside {
+                visit(planes, other, out);
+            }
+        }
+        let mut out = Vec::with_capacity(self.planes.len());
+        if !self.planes.is_empty() {
+            visit(&self.planes, 0, &mut out);
+        }
+        out
+    }
+}
+
 type Point = (f64, f64);
 
-/// The plane indices in back-to-front paint order.
+/// The plane indices in back-to-front paint order. Planes that depth does not order keep
+/// the order they are given in. A plane that paints nothing has a place too, which nothing
+/// depends on.
 pub(crate) fn order(planes: &[&Plane]) -> Result<Vec<usize>, String> {
-    let projected: Vec<Projected> = planes
+    let projected: Vec<Option<Projected>> = planes
         .iter()
-        .map(|plane| Projected::of(plane))
+        .map(|plane| match plane.paints() {
+            true => Projected::of(plane).map(Some),
+            false => Some(None),
+        })
         .collect::<Option<_>>()
         .ok_or("a plane reaches behind the viewer")?;
     let count = planes.len();
@@ -42,14 +82,17 @@ pub(crate) fn order(planes: &[&Plane]) -> Result<Vec<usize>, String> {
     let mut before = vec![Vec::new(); count];
     for i in 0..count {
         for j in i + 1..count {
-            match nearer(&projected[i], &projected[j])? {
+            let (Some(a), Some(b)) = (&projected[i], &projected[j]) else {
+                continue;
+            };
+            match nearer(a, b)? {
                 Some(true) => before[i].push(j),
                 Some(false) => before[j].push(i),
                 None => {}
             }
         }
     }
-    // Kahn's order, taking the earliest plane in tree order whenever several are free.
+    // Kahn's order, taking the earliest given plane whenever several are free.
     let mut waiting: Vec<usize> = before.iter().map(Vec::len).collect();
     let mut after = vec![Vec::new(); count];
     for (plane, earlier) in before.iter().enumerate() {
@@ -227,6 +270,8 @@ mod tests {
             context: translation(0.0, 0.0, depth),
             extent,
             hidden: false,
+            parent: 0,
+            z: 0.0,
         }
     }
 
@@ -272,6 +317,8 @@ mod tests {
                 context: turned_about_y(40.0, 50.0),
                 extent: (0.0, 0.0, 100.0, 100.0),
                 hidden: false,
+                parent: 0,
+                z: 0.0,
             },
         ];
         assert_eq!(
@@ -286,6 +333,8 @@ mod tests {
                 context: multiply(&translation(0.0, 0.0, -1.0), &turned_about_y(40.0, 0.0)),
                 extent: (0.0, 0.0, 100.0, 100.0),
                 hidden: false,
+                parent: 0,
+                z: 0.0,
             },
         ];
         assert_eq!(order(&planes.iter().collect::<Vec<_>>()), Ok(vec![1, 0]));

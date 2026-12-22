@@ -4,6 +4,7 @@
 //! operations in paint-time order: the first operation is the first one applied to a
 //! point, which is the last one written (CSS Transforms 1 §6).
 
+use crate::svg_number::SvgNumbers;
 use dui_core::source_model::{self as m, StyleValue as V};
 
 fn px(value: f64) -> m::Length {
@@ -14,7 +15,7 @@ fn px(value: f64) -> m::Length {
 }
 
 /// Split function arguments at top-level commas, or at whitespace when no comma is
-/// written. The comma form is the CSS grammar; SVG also allows whitespace.
+/// written. The flag tells which one, because CSS needs the commas.
 fn arguments(inner: &str) -> Option<(Vec<&str>, bool)> {
     let mut out = Vec::new();
     let mut depth = 0usize;
@@ -59,20 +60,27 @@ fn number(raw: &str) -> Option<f64> {
 
 /// `<number> | <percentage>`, where a percentage is the number divided by 100
 /// (CSS Transforms 2 §12 scale functions).
-fn number_or_percent(raw: &str, css: bool) -> Option<f64> {
-    if css && let Some(percent) = raw.trim().strip_suffix('%') {
+fn number_or_percent(raw: &str) -> Option<f64> {
+    if let Some(percent) = raw.trim().strip_suffix('%') {
         return number(percent).map(|value| value / 100.0);
     }
-    number(raw)
+    number(raw).or_else(|| {
+        match crate::evaluation::calc_value(raw, &std::collections::BTreeMap::new()) {
+            Some(crate::evaluation::CalcValue::Length(m::Length {
+                value,
+                unit: m::LengthUnit::Percent,
+            })) if value.is_finite() => Some(value / 100.0),
+            Some(_) | None => None,
+        }
+    })
 }
 
-/// `<angle> | <zero>`. The SVG attribute grammar also takes unitless degrees.
-fn angle(raw: &str, css: bool) -> Option<f64> {
+/// `<angle> | <zero>`.
+fn angle(raw: &str) -> Option<f64> {
     if let Some(degrees) = crate::value::angle_degrees_public(raw) {
         return Some(degrees);
     }
-    let value = number(raw)?;
-    (!css || value == 0.0).then_some(value)
+    number(raw).filter(|value| *value == 0.0)
 }
 
 /// A depth length: percentages are not allowed on the z axis.
@@ -114,17 +122,16 @@ fn rotate(degrees: f64) -> m::TransformOperation {
 
 /// A rotation around `[x, y, z]`. A rotation around the positive or negative z axis is the
 /// planar rotation, so it keeps the 2D form.
-pub(crate) fn rotate_axis(x: f64, y: f64, z: f64, degrees: f64) -> Option<m::TransformOperation> {
+pub(crate) fn rotate_axis(x: f64, y: f64, z: f64, degrees: f64) -> m::TransformOperation {
     if x == 0.0 && y == 0.0 {
-        // A zero direction vector has no rotation axis; it stays unresolved.
-        if z == 0.0 {
-            return None;
-        }
-        return Some(rotate(z.signum() * degrees));
+        // CSS Transforms 2 §12: a vector without a direction rotates nothing. The operation
+        // stays in the list, because any transform forms a stacking context.
+        let turn = if z == 0.0 { 0.0 } else { z.signum() * degrees };
+        return rotate(turn);
     }
-    Some(m::TransformOperation::Rotate3d(m::Rotate3dOperation {
+    m::TransformOperation::Rotate3d(m::Rotate3dOperation {
         rotate3d: m::RotateAxisDegrees { x, y, z, degrees },
-    }))
+    })
 }
 
 fn skew(x: f64, y: f64) -> m::TransformOperation {
@@ -133,14 +140,9 @@ fn skew(x: f64, y: f64) -> m::TransformOperation {
     })
 }
 
-/// Parse a transform function list. `css` selects the CSS grammar; otherwise the SVG 2
-/// attribute grammar applies, with unitless user-space lengths and degrees and the extra
-/// center form of `rotate()`. Any function outside the grammar rejects the whole list.
-pub(crate) fn parse_list(
-    raw: &str,
-    parse_length: impl Fn(&str) -> Option<m::Length>,
-    css: bool,
-) -> Option<V> {
+/// Parse a CSS transform function list. Any function outside the grammar rejects the whole
+/// list.
+pub(crate) fn parse_list(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
     let raw = raw.trim();
     if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
         return None;
@@ -149,11 +151,8 @@ pub(crate) fn parse_list(
     let mut rest = raw;
     while !rest.trim_start().is_empty() {
         rest = rest.trim_start();
-        if !css {
-            rest = rest.trim_start_matches(',').trim_start();
-        }
         let open = rest.find('(')?;
-        let name = rest[..open].trim();
+        let name = &rest[..open];
         let mut depth = 0usize;
         let mut close = None;
         for (index, character) in rest[open..].char_indices() {
@@ -173,7 +172,7 @@ pub(crate) fn parse_list(
         if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric()) {
             return None;
         }
-        written.extend(function(name, &rest[open + 1..close], &parse_length, css)?);
+        written.push(function(name, &rest[open + 1..close], &parse_length)?);
         rest = &rest[close + 1..];
     }
     written.reverse();
@@ -182,74 +181,123 @@ pub(crate) fn parse_list(
     })
 }
 
-/// One transform function as model operations in written order.
+/// Parse an SVG `transform` attribute (CSS Transforms 1 §8.1). It is not a CSS value: names
+/// are case-sensitive, numbers take no unit, percentage or math function, and
+/// `rotate()` may name its center. `None` means the attribute is invalid and has no effect.
+pub(crate) fn parse_svg_attribute(raw: &str) -> Option<V> {
+    let mut reader = SvgNumbers::new(raw);
+    let mut written = Vec::new();
+    reader.skip_whitespace();
+    loop {
+        let name = reader.letters();
+        reader.skip_whitespace();
+        if !reader.eat(b'(') {
+            return None;
+        }
+        reader.skip_whitespace();
+        let mut values = Vec::new();
+        loop {
+            values.push(reader.number()?);
+            let comma = reader.separator();
+            if reader.peek() == Some(b')') && !comma {
+                break;
+            }
+        }
+        reader.eat(b')');
+        written.extend(svg_function(name, &values)?);
+        let comma = reader.separator();
+        if reader.done() {
+            if comma {
+                return None;
+            }
+            break;
+        }
+    }
+    written.reverse();
+    Some(V::Transforms {
+        operations: written,
+    })
+}
+
+/// One function of the SVG attribute as model operations in written order.
+fn svg_function(name: &[u8], values: &[f64]) -> Option<Vec<m::TransformOperation>> {
+    Some(match (name, values) {
+        (b"translate", [x]) => vec![translate(px(*x), px(0.0), None)],
+        (b"translate", [x, y]) => vec![translate(px(*x), px(*y), None)],
+        (b"scale", [x]) => vec![scale(*x, *x, 1.0)],
+        (b"scale", [x, y]) => vec![scale(*x, *y, 1.0)],
+        (b"rotate", [a]) => vec![rotate(*a)],
+        (b"rotate", [a, cx, cy]) => vec![
+            translate(px(*cx), px(*cy), None),
+            rotate(*a),
+            translate(px(-cx), px(-cy), None),
+        ],
+        (b"skewX", [x]) => vec![skew(*x, 0.0)],
+        (b"skewY", [y]) => vec![skew(0.0, *y)],
+        (b"matrix", [a, b, c, d, e, f]) => {
+            vec![m::TransformOperation::Matrix(m::MatrixOperation {
+                matrix: m::AffineMatrix {
+                    a: *a,
+                    b: *b,
+                    c: *c,
+                    d: *d,
+                    e: *e,
+                    f: *f,
+                },
+            })]
+        }
+        _ => return None,
+    })
+}
+
+/// One transform function as a model operation.
 fn function(
     name: &str,
     inner: &str,
     parse_length: &impl Fn(&str) -> Option<m::Length>,
-    css: bool,
-) -> Option<Vec<m::TransformOperation>> {
+) -> Option<m::TransformOperation> {
     let (args, comma) = arguments(inner)?;
     // CSS separates arguments of more than one value with commas.
-    if css && args.len() > 1 && !comma {
+    if args.len() > 1 && !comma {
         return None;
     }
     let name = name.to_ascii_lowercase();
     let length = |raw: &str| parse_length(raw);
-    let one = |op: m::TransformOperation| Some(vec![op]);
     match (name.as_str(), args.as_slice()) {
-        ("translate", [x]) => one(translate(length(x)?, px(0.0), None)),
-        ("translate", [x, y]) => one(translate(length(x)?, length(y)?, None)),
-        ("translatex", [x]) => one(translate(length(x)?, px(0.0), None)),
-        ("translatey", [y]) => one(translate(px(0.0), length(y)?, None)),
-        ("translatez", [z]) if css => {
-            one(translate(px(0.0), px(0.0), Some(depth(z, parse_length)?)))
-        }
-        ("translate3d", [x, y, z]) if css => one(translate(
+        ("translate", [x]) => Some(translate(length(x)?, px(0.0), None)),
+        ("translate", [x, y]) => Some(translate(length(x)?, length(y)?, None)),
+        ("translatex", [x]) => Some(translate(length(x)?, px(0.0), None)),
+        ("translatey", [y]) => Some(translate(px(0.0), length(y)?, None)),
+        ("translatez", [z]) => Some(translate(px(0.0), px(0.0), Some(depth(z, parse_length)?))),
+        ("translate3d", [x, y, z]) => Some(translate(
             length(x)?,
             length(y)?,
             Some(depth(z, parse_length)?),
         )),
         ("scale", [x]) => {
-            let x = number_or_percent(x, css)?;
-            one(scale(x, x, 1.0))
+            let x = number_or_percent(x)?;
+            Some(scale(x, x, 1.0))
         }
-        ("scale", [x, y]) => one(scale(
-            number_or_percent(x, css)?,
-            number_or_percent(y, css)?,
-            1.0,
+        ("scale", [x, y]) => Some(scale(number_or_percent(x)?, number_or_percent(y)?, 1.0)),
+        ("scalex", [x]) => Some(scale(number_or_percent(x)?, 1.0, 1.0)),
+        ("scaley", [y]) => Some(scale(1.0, number_or_percent(y)?, 1.0)),
+        ("scalez", [z]) => Some(scale(1.0, 1.0, number_or_percent(z)?)),
+        ("scale3d", [x, y, z]) => Some(scale(
+            number_or_percent(x)?,
+            number_or_percent(y)?,
+            number_or_percent(z)?,
         )),
-        ("scalex", [x]) => one(scale(number_or_percent(x, css)?, 1.0, 1.0)),
-        ("scaley", [y]) => one(scale(1.0, number_or_percent(y, css)?, 1.0)),
-        ("scalez", [z]) if css => one(scale(1.0, 1.0, number_or_percent(z, css)?)),
-        ("scale3d", [x, y, z]) if css => one(scale(
-            number_or_percent(x, css)?,
-            number_or_percent(y, css)?,
-            number_or_percent(z, css)?,
-        )),
-        ("rotate" | "rotatez", [a]) => one(rotate(angle(a, css)?)),
-        // SVG 2 §8.5: rotate(a cx cy) turns around the given point.
-        ("rotate", [a, cx, cy]) if !css => {
-            let (cx, cy) = (number(cx)?, number(cy)?);
-            Some(vec![
-                translate(px(cx), px(cy), None),
-                rotate(angle(a, css)?),
-                translate(px(-cx), px(-cy), None),
-            ])
+        ("rotate" | "rotatez", [a]) => Some(rotate(angle(a)?)),
+        ("rotatex", [a]) => Some(rotate_axis(1.0, 0.0, 0.0, angle(a)?)),
+        ("rotatey", [a]) => Some(rotate_axis(0.0, 1.0, 0.0, angle(a)?)),
+        ("rotate3d", [x, y, z, a]) => {
+            Some(rotate_axis(number(x)?, number(y)?, number(z)?, angle(a)?))
         }
-        ("rotatex", [a]) if css => one(rotate_axis(1.0, 0.0, 0.0, angle(a, css)?)?),
-        ("rotatey", [a]) if css => one(rotate_axis(0.0, 1.0, 0.0, angle(a, css)?)?),
-        ("rotate3d", [x, y, z, a]) if css => one(rotate_axis(
-            number(x)?,
-            number(y)?,
-            number(z)?,
-            angle(a, css)?,
-        )?),
-        ("skew", [x]) => one(skew(angle(x, css)?, 0.0)),
-        ("skew", [x, y]) if css => one(skew(angle(x, css)?, angle(y, css)?)),
-        ("skewx", [x]) => one(skew(angle(x, css)?, 0.0)),
-        ("skewy", [y]) => one(skew(0.0, angle(y, css)?)),
-        ("matrix", [a, b, c, d, e, f]) => one(m::TransformOperation::Matrix(m::MatrixOperation {
+        ("skew", [x]) => Some(skew(angle(x)?, 0.0)),
+        ("skew", [x, y]) => Some(skew(angle(x)?, angle(y)?)),
+        ("skewx", [x]) => Some(skew(angle(x)?, 0.0)),
+        ("skewy", [y]) => Some(skew(0.0, angle(y)?)),
+        ("matrix", [a, b, c, d, e, f]) => Some(m::TransformOperation::Matrix(m::MatrixOperation {
             matrix: m::AffineMatrix {
                 a: number(a)?,
                 b: number(b)?,
@@ -259,16 +307,16 @@ fn function(
                 f: number(f)?,
             },
         })),
-        ("matrix3d", values) if css && values.len() == 16 => {
+        ("matrix3d", values) if values.len() == 16 => {
             let values = values
                 .iter()
                 .map(|value| number(value))
                 .collect::<Option<Vec<_>>>()?;
-            one(m::TransformOperation::Matrix3d(m::Matrix3dOperation {
+            Some(m::TransformOperation::Matrix3d(m::Matrix3dOperation {
                 matrix3d: values,
             }))
         }
-        ("perspective", [distance]) if css => {
+        ("perspective", [distance]) => {
             let distance = if distance.eq_ignore_ascii_case("none") {
                 None
             } else {
@@ -278,7 +326,7 @@ fn function(
                 }
                 Some(length)
             };
-            one(m::TransformOperation::Perspective(
+            Some(m::TransformOperation::Perspective(
                 m::PerspectiveOperation {
                     perspective: m::PerspectiveDepth { distance },
                 },
@@ -322,7 +370,7 @@ pub(crate) fn rotate_property(raw: &str) -> Option<V> {
         _ => return None,
     };
     Some(V::Transforms {
-        operations: vec![rotate_axis(x, y, z, a)?],
+        operations: vec![rotate_axis(x, y, z, a)],
     })
 }
 
@@ -352,17 +400,7 @@ pub(crate) fn scale_property(raw: &str) -> Option<V> {
     let parts = crate::value::css_components(raw.trim())?;
     let values = parts
         .iter()
-        .map(|part| {
-            number_or_percent(part, true).or_else(|| {
-                match crate::evaluation::calc_value(part, &std::collections::BTreeMap::new()) {
-                    Some(crate::evaluation::CalcValue::Length(m::Length {
-                        value,
-                        unit: m::LengthUnit::Percent,
-                    })) if value.is_finite() => Some(value / 100.0),
-                    _ => None,
-                }
-            })
-        })
+        .map(|part| number_or_percent(part))
         .collect::<Option<Vec<_>>>()?;
     let operation = match values.as_slice() {
         [x] => scale(*x, *x, 1.0),
@@ -380,7 +418,7 @@ mod tests {
     use super::*;
 
     fn css(raw: &str) -> Option<Vec<m::TransformOperation>> {
-        match parse_list(raw, crate::value::numeric_length, true) {
+        match parse_list(raw, crate::value::numeric_length) {
             Some(V::Transforms { operations }) => Some(operations),
             _ => None,
         }
@@ -450,12 +488,98 @@ mod tests {
         assert_eq!(operations[1], skew(30.0, 0.0));
     }
 
+    fn svg(raw: &str) -> Option<Vec<m::TransformOperation>> {
+        match parse_svg_attribute(raw) {
+            Some(V::Transforms { operations }) => Some(operations),
+            _ => None,
+        }
+    }
+
+    // Chromium 161: `transform.baseVal` has these items for each text.
+    #[test]
+    fn svg_attribute_separators_follow_the_svg_number_grammar() {
+        let moved = |x: f64, y: f64| translate(px(x), px(y), None);
+        let turned = Some(vec![moved(-10.0, -20.0), rotate(45.0), moved(10.0, 20.0)]);
+        assert_eq!(svg("rotate(45 10,20)"), turned);
+        assert_eq!(svg("rotate(45, 10 20)"), turned);
+        assert_eq!(svg("translate(10-5)"), Some(vec![moved(10.0, -5.0)]));
+        assert_eq!(svg("translate(1.5.5)"), Some(vec![moved(1.5, 0.5)]));
+        assert_eq!(svg("translate(1e+1-2)"), Some(vec![moved(10.0, -2.0)]));
+        assert_eq!(svg("\ntranslate ( 10 , 5 ) "), Some(vec![moved(10.0, 5.0)]));
+        assert!(
+            matches!(svg("matrix(1 0 0 1 10,20)").as_deref(), Some([m::TransformOperation::Matrix(v)]) if v.matrix.e == 10.0 && v.matrix.f == 20.0)
+        );
+        for list in [
+            "translate(10,5)scale(2)",
+            "translate(10,5),scale(2)",
+            "translate(10,5) , scale(2)",
+        ] {
+            assert_eq!(
+                svg(list),
+                Some(vec![scale(2.0, 2.0, 1.0), moved(10.0, 5.0)]),
+                "{list}"
+            );
+        }
+    }
+
+    // Chromium 161: `transform.baseVal` is empty for each text.
+    #[test]
+    fn css_syntax_and_bad_separators_make_the_svg_attribute_invalid() {
+        for text in [
+            "",
+            "none",
+            "inherit",
+            "scale(50%)",
+            "rotate(45deg)",
+            "rotate(calc(45))",
+            "translate(10px, 5px)",
+            "scaleX(2)",
+            "translateX(10)",
+            "translate3d(10px,0,0)",
+            "rotateX(60deg)",
+            "rotateZ(45)",
+            "skew(10)",
+            "SCALE(2)",
+            "skewx(30)",
+            "translate(10,,5)",
+            "translate(,10 5)",
+            "translate(10,5,)",
+            ",translate(10,5)",
+            "translate(10,5),",
+            "translate(10,5),,scale(2)",
+            "translate(1.)",
+            "translate(1--2)",
+            "translate()",
+            "translate(1 2 3)",
+            "rotate(45 10)",
+            "rotate(45",
+            "translate(10) bogus(2)",
+        ] {
+            assert!(svg(text).is_none(), "{text}");
+        }
+    }
+
+    // Chromium 161 draws `translateX(50px) rotate3d(0, 0, 0, 45deg)` at x=50.
+    #[test]
+    fn a_rotation_without_an_axis_is_the_identity() {
+        assert_eq!(
+            css("translateX(50px) rotate3d(0, 0, 0, 45deg)"),
+            Some(vec![rotate(0.0), translate(px(50.0), px(0.0), None)])
+        );
+        assert_eq!(
+            rotate_property("0 0 0 45deg"),
+            Some(V::Transforms {
+                operations: vec![rotate(0.0)]
+            })
+        );
+    }
+
     #[test]
     fn individual_properties_take_depth_and_axes() {
         assert_eq!(
             rotate_property("x 90deg"),
             Some(V::Transforms {
-                operations: vec![rotate_axis(1.0, 0.0, 0.0, 90.0).expect("axis")]
+                operations: vec![rotate_axis(1.0, 0.0, 0.0, 90.0)]
             })
         );
         assert_eq!(

@@ -251,83 +251,15 @@ pub fn initial(css_property: &str) -> Option<&'static str> {
         .map(|(_, initial)| *initial)
 }
 
-/// Whether a declaration feeds the composed `borderImage` value.
+/// Whether an inline declaration sets part of the composed `borderImage` value. `border`
+/// resets all of it (CSS Backgrounds 3 §4.4).
 pub fn input_property(css_property: &str) -> bool {
-    css_property == "border-image" || longhand(css_property)
+    matches!(css_property, "border" | "border-image") || longhand(css_property)
 }
 
-/// The border-image declarations of one style object, which has no declaration order.
-#[derive(Default)]
-pub struct Input {
-    shorthand: Option<String>,
-    parts: [Option<String>; 5],
-}
-
-impl Input {
-    /// Records one declaration; `false` when it is not a border-image input.
-    pub fn push(&mut self, css_property: &str, raw: &str) -> bool {
-        if css_property == "border-image" {
-            self.shorthand = Some(raw.trim().to_owned());
-            return true;
-        }
-        let Some(index) = LONGHANDS.iter().position(|(name, _)| *name == css_property) else {
-            return false;
-        };
-        self.parts[index] = Some(raw.trim().to_owned());
-        true
-    }
-
-    pub fn present(&self) -> bool {
-        self.shorthand.is_some() || self.parts.iter().any(Option::is_some)
-    }
-}
-
-/// Why a style object with both the shorthand and a longhand is not composed.
+/// Why a style object with a shorthand and another border-image input is not composed.
 pub const UNORDERED_SHORTHAND: &str =
-    "a style object gives no order between border-image and its longhands";
-
-/// The composed `borderImage` value of one style object.
-pub fn compose_input(input: &Input) -> m::StyleValue {
-    let unresolved = |text: String, reason: &str| m::StyleValue::Unresolved {
-        text,
-        reason: reason.into(),
-        refinement: None,
-    };
-    let mut texts: [String; 5] = LONGHANDS.map(|(_, initial)| initial.to_owned());
-    if let Some(shorthand) = &input.shorthand {
-        if input.parts.iter().any(Option::is_some) {
-            return unresolved(format!("border-image: {shorthand}"), UNORDERED_SHORTHAND);
-        }
-        let Some(parts) = split_shorthand(shorthand) else {
-            return unresolved(
-                format!("border-image: {shorthand}"),
-                "Unsupported border-image value",
-            );
-        };
-        for (text, part) in texts.iter_mut().zip(parts) {
-            if let Some(part) = part {
-                *text = part;
-            }
-        }
-    }
-    for (text, part) in texts.iter_mut().zip(&input.parts) {
-        if let Some(part) = part {
-            *text = part.clone();
-        }
-    }
-    let [source, slice, width, outset, repeat] = &texts;
-    compose([source, slice, width, outset, repeat]).unwrap_or_else(|| {
-        unresolved(
-            LONGHANDS
-                .iter()
-                .zip(&texts)
-                .map(|((name, _), text)| format!("{name}: {text}"))
-                .collect::<Vec<_>>()
-                .join("; "),
-            "Unsupported border-image value",
-        )
-    })
-}
+    "a style object gives no order between a border-image shorthand and the declarations it resets";
 
 /// The value of a `border-image` shorthand on its own, with omitted parts initial.
 pub fn shorthand_value(raw: &str) -> Option<m::StyleValue> {
@@ -453,36 +385,6 @@ mod tests {
         };
         assert_eq!(set_part(&mut none, "border-image-slice", "1"), None);
         assert_eq!(initial("border-image-outset"), Some("0"));
-    }
-
-    #[test]
-    fn a_style_object_composes_its_parts_once() {
-        let mut input = Input::default();
-        assert!(input.push("border-image-source", "url(frame.png)"));
-        assert!(input.push("border-image-slice", "30"));
-        assert!(!input.push("border-width", "1px"));
-        let Some(m::StyleValue::NineSlice { slice, .. }) = Some(compose_input(&input)) else {
-            panic!("nine slice");
-        };
-        assert_eq!(slice.top, A::Number(30.0));
-        let mut shorthand = Input::default();
-        shorthand.push("border-image", "url(frame.png) 30 round");
-        assert!(matches!(
-            compose_input(&shorthand),
-            m::StyleValue::NineSlice { .. }
-        ));
-        shorthand.push("border-image-width", "2");
-        assert!(matches!(
-            compose_input(&shorthand),
-            m::StyleValue::Unresolved { reason, .. } if reason == UNORDERED_SHORTHAND
-        ));
-        let mut bad = Input::default();
-        bad.push("border-image-source", "url(frame.png)");
-        bad.push("border-image-slice", "-1");
-        assert!(matches!(
-            compose_input(&bad),
-            m::StyleValue::Unresolved { .. }
-        ));
     }
 
     #[test]

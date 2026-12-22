@@ -651,6 +651,7 @@ fn compute_style(
             false,
         ));
     }
+    orient_paint_images(&mut values);
     ComputedStyle {
         values,
         issues,
@@ -1283,12 +1284,58 @@ fn image_with_opacity(
     )))
 }
 
-fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
-    decode_raster(bytes, true).map(render_image)
+/// The member of an image paint that keeps its pixels as they are stored.
+const STORED_PIXELS: &str = "storedPixels";
+
+/// Marks the images that backgrounds, masks and borders draw without their Exif orientation:
+/// `image-orientation: none` applies to them too (CSS Images 3 §image-orientation). An image
+/// from another origin keeps its orientation, or the page could read it.
+fn orient_paint_images(values: &mut BTreeMap<String, RValue>) {
+    if !matches!(values.get("imageOrientation"), Some(RValue::Keyword(keyword)) if keyword == "none")
+    {
+        return;
+    }
+    fn mark(paint: Option<&mut Value>) {
+        if let Some(Value::Object(paint)) = paint
+            && paint.get("kind").and_then(Value::as_str) == Some("image")
+            && paint
+                .get("reference")
+                .and_then(|reference| reference.get("kind"))
+                .and_then(Value::as_str)
+                != Some("external")
+        {
+            paint.insert(STORED_PIXELS.into(), true.into());
+        }
+    }
+    for (property, value) in values.iter_mut() {
+        match value {
+            RValue::FillLayers(layers) if property == "fillLayers" || property == "maskLayers" => {
+                for layer in layers
+                    .get_mut("layers")
+                    .and_then(Value::as_array_mut)
+                    .into_iter()
+                    .flatten()
+                {
+                    mark(layer.get_mut("paint"));
+                }
+            }
+            RValue::NineSlice(image) => mark(image.get_mut("source")),
+            RValue::FillLayers(_)
+            | RValue::Length(_)
+            | RValue::Number(_)
+            | RValue::Color(_)
+            | RValue::Keyword(_)
+            | RValue::Tracks(_)
+            | RValue::Transforms(_)
+            | RValue::Position(_)
+            | RValue::TextShadows(_) => {}
+        }
+    }
 }
 
 /// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
-/// orientation is applied (CSS Images 3 `image-orientation: from-image`).
+/// orientation is applied (CSS Images 3 `image-orientation: from-image`). Browsers read it
+/// from JPEG and PNG files, not from WebP ones.
 fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
     use image::ImageDecoder;
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
@@ -1299,6 +1346,11 @@ fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(128 * 1024 * 1024);
     reader.limits(limits.clone());
+    let exif = exif
+        && matches!(
+            reader.format(),
+            Some(image::ImageFormat::Jpeg | image::ImageFormat::Png)
+        );
     let mut decoder = reader.into_decoder().ok()?;
     limits.reserve(decoder.total_bytes()).ok()?;
     let orientation = decoder.orientation().ok();
@@ -1373,13 +1425,15 @@ fn fill_paint_image(paint: &Value, env: &RenderEnv) -> Option<Arc<gpui::RenderIm
     match paint.get("kind").and_then(Value::as_str) {
         Some("image") => {
             let reference = paint.get("reference")?;
-            let key = serde_json::to_string(reference).ok()?;
+            let exif = paint.get(STORED_PIXELS).is_none();
+            let key = format!("{exif}{}", serde_json::to_string(reference).ok()?);
             FILL_IMAGE_CACHE.with(|cache| {
                 if let Some(image) = cache.borrow().get(&key) {
                     return image.clone();
                 }
-                let image =
-                    fill_image_bytes(reference, env).and_then(|bytes| decode_fill_image(&bytes));
+                let image = fill_image_bytes(reference, env)
+                    .and_then(|bytes| decode_raster(&bytes, exif))
+                    .map(render_image);
                 cache.borrow_mut().insert(key, image.clone());
                 image
             })
@@ -3529,6 +3583,11 @@ fn svg_dom_id(node: &Value) -> Option<String> {
 /// The nodes an element draws inside itself, in order: its generated `before` box, its
 /// children and its generated `after` box.
 fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
+    // The content of these is a fallback that is never shown (HTML §4.10.13, §4.10.14).
+    let fallback = matches!(
+        node.get("tag").and_then(Value::as_str),
+        Some("progress" | "meter")
+    );
     let generated = |side: &str| node.get("generatedBoxes").and_then(|boxes| boxes.get(side));
     generated("before")
         .into_iter()
@@ -3536,6 +3595,7 @@ fn drawn_children(node: &Value) -> impl Iterator<Item = &Value> {
             node.get("children")
                 .and_then(Value::as_array)
                 .into_iter()
+                .filter(move |_| !fallback)
                 .flatten(),
         )
         .chain(generated("after"))
@@ -4512,6 +4572,14 @@ fn collect_report_node(
             report.push(item);
         }
         report_list_marker(node, &computed.values, tokens, env, report);
+        if shared && shared::animated_progress(node, &computed.values) {
+            report.push(issue(
+                "progressValue",
+                "indeterminate progress",
+                "an indeterminate progress bar is animated; only its track is painted",
+                true,
+            ));
+        }
         // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         let in_svg = in_svg || node["tag"] == "svg";

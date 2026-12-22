@@ -1,8 +1,8 @@
 //! The offset transform of CSS Motion Path 1: a box placed on a path at a distance and
 //! turned with it.
 //!
-//! The path comes from `offsetPath` and is laid in a box of the element that establishes
-//! the containing block. Lines and circular arcs are measured in closed form. Curves and
+//! The path comes from `offsetPath`. `path()` starts at the box itself; every other shape is
+//! laid in a box of the element that establishes the containing block. Lines and circular arcs are measured in closed form. Curves and
 //! elliptical arcs have no closed-form length; they are measured by Gauss–Legendre
 //! quadrature on 32 sub-intervals per piece, which is within a thousandth of a pixel for
 //! any curve of screen size.
@@ -15,13 +15,16 @@ use crate::engine::{BoxNode, EdgeSizes};
 use crate::transform::{Matrix4, multiply, translation};
 
 /// The element that establishes the containing block of a box with an offset path.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct ContainerRef {
-    /// The model id of that element; `None` is the initial containing block.
-    pub id: Option<String>,
-    /// Whether the containing block is the padding box (absolute and fixed boxes) instead
-    /// of the content box.
-    pub padding_box: bool,
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum ContainerRef {
+    /// The model id of that element.
+    Element(String),
+    /// The box directly around it in the box tree.
+    Parent,
+    /// The initial containing block.
+    Viewport,
+    /// Outside the part of the document this layout covers.
+    Unknown,
 }
 
 /// The laid-out boxes of an element that can establish a containing block.
@@ -125,14 +128,15 @@ impl Rect {
     }
 }
 
+const NO_CONTAINER: &str = "offsetPath: the containing block is not in this layout";
+
 /// What the offset transform reads from the element.
 pub(crate) struct MotionInput<'a> {
     pub values: &'a std::collections::BTreeMap<sm::StyleProperty, sm::StyleValue>,
     pub lengths: &'a dyn Fn(&sm::StyleValue, f64) -> Option<f64>,
     pub node: &'a BoxNode,
-    pub container: &'a Container,
-    /// The containing block rectangle positions resolve in.
-    pub padding_box: bool,
+    /// `None` when the containing block is not in this layout.
+    pub container: Option<&'a Container>,
     /// The transform origin in border-box coordinates, which `offset-anchor: auto` is.
     pub origin: (f64, f64),
 }
@@ -160,28 +164,30 @@ pub(crate) fn offset_matrix(input: &MotionInput<'_>) -> Result<Option<Matrix4>, 
         Some(_) => return Err("offsetPath: the value is not a path".into()),
     };
     let node = input.node;
-    let reference = input.container.coord_box(clip.reference_box);
-    let containing = if input.padding_box {
-        input.container.padding_box()
-    } else {
-        input.container.content_box()
+    let on_path = |path: &Path| -> Result<_, String> {
+        let length = path.length();
+        let distance = distance(input, length)?;
+        Ok(path.at(if !path.closed {
+            distance.clamp(0.0, length)
+        } else if length > 0.0 {
+            distance.rem_euclid(length)
+        } else {
+            0.0
+        }))
     };
-    let start = starting_position(input, containing)?;
-    let (point, direction) = match &clip.shape {
-        sm::ClipShape::Ray(ray) => ray_point(input, &ray.ray, reference, containing, start)?,
-        shape => {
-            let path = shape_path(input, shape, reference, start)?;
-            let distance = distance(input, path.length())?;
-            path.at(if path.closed {
-                let length = path.length();
-                if length > 0.0 {
-                    distance.rem_euclid(length)
-                } else {
-                    0.0
-                }
-            } else {
-                distance.clamp(0.0, path.length())
-            })
+    let (point, direction) = if let sm::ClipShape::Path(path) = &clip.shape {
+        // CSS Motion Path 1 §2.1: `path()` starts where the box is without the offset. The
+        // coordinate box and `offsetPosition` do not move it.
+        on_path(&Path::from_segments(&path.path.segments, (node.x, node.y))?)?
+    } else {
+        let reference = input
+            .container
+            .ok_or(NO_CONTAINER)?
+            .coord_box(clip.reference_box);
+        let start = starting_position(input, reference)?;
+        match &clip.shape {
+            sm::ClipShape::Ray(ray) => ray_point(input, &ray.ray, reference, start)?,
+            shape => on_path(&shape_path(input, shape, reference, start)?)?,
         }
     };
     let rotation = rotation(input, direction)?;
@@ -214,10 +220,10 @@ fn keyword<'a>(input: &'a MotionInput<'_>, property: sm::StyleProperty) -> Optio
 }
 
 /// The offset starting position (CSS Motion Path 1 §2.3) in page coordinates, or `None`
-/// for `normal`.
+/// for `normal`. Its lengths count in the box the path is laid in.
 fn starting_position(
     input: &MotionInput<'_>,
-    containing: Rect,
+    reference: Rect,
 ) -> Result<Option<(f64, f64)>, String> {
     let x = input.values.get(&sm::StyleProperty::OffsetPositionX);
     let y = input.values.get(&sm::StyleProperty::OffsetPositionY);
@@ -240,8 +246,8 @@ fn starting_position(
             .ok_or_else(|| format!("{name}: length is unresolved"))
     };
     Ok(Some((
-        containing.x + resolve(x, containing.width, "offsetPositionX")?,
-        containing.y + resolve(y, containing.height, "offsetPositionY")?,
+        reference.x + resolve(x, reference.width, "offsetPositionX")?,
+        reference.y + resolve(y, reference.height, "offsetPositionY")?,
     )))
 }
 
@@ -296,14 +302,13 @@ fn ray_point(
     input: &MotionInput<'_>,
     ray: &sm::ClipShapeRayShape,
     reference: Rect,
-    containing: Rect,
     start: Option<(f64, f64)>,
 ) -> Result<((f64, f64), f64), String> {
     let start = match &ray.center {
-        Some(center) => center_point(input, center, containing)?,
+        Some(center) => center_point(input, center, reference)?,
         None => start.unwrap_or((
-            containing.x + containing.width / 2.0,
-            containing.y + containing.height / 2.0,
+            reference.x + reference.width / 2.0,
+            reference.y + reference.height / 2.0,
         )),
     };
     let (sin, cos) = ray.angle.to_radians().sin_cos();
@@ -334,10 +339,7 @@ fn ray_point(
     if ray.contain {
         length = (length - input.node.width.max(input.node.height) / 2.0).max(0.0);
     }
-    let mut distance = distance(input, length)?;
-    if ray.contain {
-        distance = distance.clamp(0.0, length);
-    }
+    let distance = distance(input, length)?;
     // A bearing of 0 points up; the path direction measured from the x axis is 90° less.
     Ok((
         (start.0 + distance * dx, start.1 + distance * dy),
@@ -440,7 +442,7 @@ fn shape_path(
         }
     };
     match shape {
-        sm::ClipShape::Path(path) => Path::from_segments(&path.path.segments, reference),
+        sm::ClipShape::Path(_) => Err("offsetPath: path() does not use a reference box".into()),
         sm::ClipShape::Circle(circle) => {
             let (cx, cy) = center(circle.circle.center.as_ref())?;
             // CSS Shapes 1 §3.1: closest-side of a circle takes the nearest of all sides.
@@ -580,10 +582,11 @@ fn corners(
 /// The border radii of the element that establishes the containing block, against the
 /// reference box: `inset(0 round X)` of CSS Motion Path 1 §2.1.
 fn container_radii(input: &MotionInput<'_>, reference: Rect) -> Result<[(f64, f64); 4], String> {
-    let radii = match &input.container.radii {
-        Ok(Some(radii)) => radii,
-        Ok(None) => return Ok([(0.0, 0.0); 4]),
-        Err(problem) => return Err(problem.clone()),
+    let radii = match input.container.map(|container| &container.radii) {
+        Some(Ok(Some(radii))) => radii,
+        Some(Ok(None)) => return Ok([(0.0, 0.0); 4]),
+        Some(Err(problem)) => return Err(problem.clone()),
+        None => return Err(NO_CONTAINER.into()),
     };
     let mut out = [(0.0, 0.0); 4];
     for (slot, radius) in out.iter_mut().zip(radii) {
@@ -803,8 +806,8 @@ impl Path {
         (last.0.point(1.0), direction(&last.0, 1.0))
     }
 
-    fn from_segments(segments: &[sm::PathSegment], reference: Rect) -> Result<Path, String> {
-        let shift = |x: f64, y: f64| (reference.x + x, reference.y + y);
+    fn from_segments(segments: &[sm::PathSegment], from: (f64, f64)) -> Result<Path, String> {
+        let shift = |x: f64, y: f64| (from.0 + x, from.1 + y);
         let mut pieces = Vec::new();
         let mut current = shift(0.0, 0.0);
         let mut start = current;

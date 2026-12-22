@@ -3,8 +3,8 @@
 //! GPUI 0.3 draws images, glyphs and blurred shadows as axis-aligned sprites. Under a
 //! rotation, skew or projection this module resamples such a sprite through the inverse
 //! transform into a new device-resolution image whose axis-aligned bounds cover the
-//! transformed area, so GPUI can paint it unchanged. Every raster is bounded in size;
-//! anything larger is left unpainted and reported by the caller.
+//! transformed area, so GPUI can paint it unchanged. The area is limited to the visible
+//! part of the window and one larger than a raster may be is split into tiles.
 //!
 //! Pixels use GPUI's atlas layout: straight-alpha BGRA bytes. Resampling interpolates
 //! premultiplied values, so transparent edges do not darken.
@@ -20,6 +20,179 @@ pub(crate) const MAX_PIXELS: usize = 8 * 1024 * 1024;
 /// A local rectangle `(x, y, width, height)`.
 pub(crate) type Rect = (f64, f64, f64, f64);
 
+pub(crate) type Vertex = (f64, f64);
+
+/// The smallest homogeneous `w` that is drawn. The plane at `w = 0` is where the divide
+/// goes to infinity; what lies beyond it is behind the viewer.
+const NEAR: f64 = 1e-6;
+
+pub(crate) fn corners((x, y, w, h): Rect) -> Vec<Vertex> {
+    vec![(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
+}
+
+/// The bounds `(left, top, right, bottom)` of some points, `None` without any.
+pub(crate) fn bounds_of(points: &[Vertex]) -> Option<(f64, f64, f64, f64)> {
+    points.iter().fold(None, |bounds, &(x, y)| {
+        Some(match bounds {
+            None => (x, y, x, y),
+            Some((l, t, r, b)) => (x.min(l), y.min(t), x.max(r), y.max(b)),
+        })
+    })
+}
+
+/// The part of a polygon where `a·x + b·y + c >= 0` (one step of Sutherland–Hodgman).
+pub(crate) fn cut(polygon: &[Vertex], [a, b, c]: [f64; 3]) -> Vec<Vertex> {
+    let side = |p: Vertex| a * p.0 + b * p.1 + c;
+    let mut out = Vec::with_capacity(polygon.len() + 2);
+    for (index, &current) in polygon.iter().enumerate() {
+        let previous = polygon[(index + polygon.len() - 1) % polygon.len()];
+        let (now, before) = (side(current), side(previous));
+        if (now >= 0.0) != (before >= 0.0) {
+            let t = before / (before - now);
+            out.push((
+                previous.0 + t * (current.0 - previous.0),
+                previous.1 + t * (current.1 - previous.1),
+            ));
+        }
+        if now >= 0.0 {
+            out.push(current);
+        }
+    }
+    out
+}
+
+/// The part of a polygon in front of the viewer. It is cut in homogeneous coordinates,
+/// before the divide, so a polygon that reaches behind the viewer keeps the rest.
+pub(crate) fn in_front(h: &Homography, polygon: &[Vertex]) -> Vec<Vertex> {
+    if dui_layout::transform::affine(h).is_some() {
+        return polygon.to_vec();
+    }
+    cut(polygon, [h[2][0], h[2][1], h[2][2] - NEAR])
+}
+
+/// The part of a polygon that `h` maps in front of the viewer and into the screen
+/// rectangle. The screen edges are cut before the divide too: near `w = 0` the mapped
+/// coordinates are too large to draw. An affine map needs no cut.
+pub(crate) fn seen(h: &Homography, polygon: &[Vertex], screen: Rect) -> Vec<Vertex> {
+    let mut out = in_front(h, polygon);
+    if dui_layout::transform::affine(h).is_some() {
+        return out;
+    }
+    // Room for the antialiased edge pixels.
+    let (left, top) = (screen.0 - 2.0, screen.1 - 2.0);
+    let (right, bottom) = (screen.0 + screen.2 + 2.0, screen.1 + screen.3 + 2.0);
+    let edge = |row: usize, at: f64, sign: f64| {
+        std::array::from_fn(|column| sign * (h[row][column] - at * h[2][column]))
+    };
+    for half in [
+        edge(0, left, 1.0),
+        edge(0, right, -1.0),
+        edge(1, top, 1.0),
+        edge(1, bottom, -1.0),
+    ] {
+        out = cut(&out, half);
+    }
+    out
+}
+
+/// Map points that [`in_front`] or [`seen`] kept.
+pub(crate) fn map_all(h: &Homography, polygon: &[Vertex]) -> Vec<Vertex> {
+    polygon
+        .iter()
+        .map(|&(x, y)| {
+            let w = (h[2][0] * x + h[2][1] * y + h[2][2]).max(NEAR / 2.0);
+            (
+                (h[0][0] * x + h[0][1] * y + h[0][2]) / w,
+                (h[1][0] * x + h[1][1] * y + h[1][2]) / w,
+            )
+        })
+        .collect()
+}
+
+pub(crate) fn compose(a: &Homography, b: &Homography) -> Homography {
+    std::array::from_fn(|row| {
+        std::array::from_fn(|column| (0..3).map(|k| a[row][k] * b[k][column]).sum())
+    })
+}
+
+/// The partial derivatives `[dX/dx, dY/dx, dX/dy, dY/dy]` of `h` at a point in front.
+pub(crate) fn jacobian(h: &Homography, (x, y): Vertex) -> Option<[f64; 4]> {
+    let w = h[2][0] * x + h[2][1] * y + h[2][2];
+    let (u, v) = apply(h, x, y)?;
+    Some([
+        (h[0][0] - u * h[2][0]) / w,
+        (h[1][0] - v * h[2][0]) / w,
+        (h[0][1] - u * h[2][1]) / w,
+        (h[1][1] - v * h[2][1]) / w,
+    ])
+}
+
+/// A closed shape that fills its rectangle except in the corners.
+#[derive(Clone)]
+pub(crate) struct Outline {
+    rect: Rect,
+    /// The width and height of each corner, top-left first, then clockwise.
+    corners: [(f64, f64); 4],
+    points: Vec<Vertex>,
+}
+
+impl Outline {
+    pub fn new(rect: Rect, corners: [(f64, f64); 4], points: Vec<Vertex>) -> Self {
+        Self {
+            rect,
+            corners,
+            points,
+        }
+    }
+
+    pub fn rect(&self) -> Rect {
+        self.rect
+    }
+
+    /// The numbers the shape depends on, relative to `origin`.
+    pub fn numbers(&self, origin: Vertex) -> impl Iterator<Item = f64> {
+        let mut out = vec![
+            self.rect.0 - origin.0,
+            self.rect.1 - origin.1,
+            self.rect.2,
+            self.rect.3,
+        ];
+        out.extend(
+            self.points
+                .iter()
+                .flat_map(|p| [p.0 - origin.0, p.1 - origin.1]),
+        );
+        out.into_iter()
+    }
+
+    pub fn contains(&self, x: f64, y: f64) -> bool {
+        let (left, top, width, height) = self.rect;
+        let (right, bottom) = (left + width, top + height);
+        if width <= 0.0 || height <= 0.0 || x < left || x > right || y < top || y > bottom {
+            return false;
+        }
+        let [a, b, c, d] = self.corners;
+        let in_corner = (x < left + a.0 && y < top + a.1)
+            || (x > right - b.0 && y < top + b.1)
+            || (x > right - c.0 && y > bottom - c.1)
+            || (x < left + d.0 && y > bottom - d.1);
+        // Only a corner needs the outline. It can be concave, so count the crossings.
+        !in_corner || inside(&self.points, x, y)
+    }
+}
+
+/// Whether a point is inside a polygon, by the even-odd rule.
+fn inside(polygon: &[Vertex], x: f64, y: f64) -> bool {
+    let mut odd = false;
+    for (index, &(ax, ay)) in polygon.iter().enumerate() {
+        let (bx, by) = polygon[(index + 1) % polygon.len()];
+        if (ay > y) != (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
 /// A straight-alpha BGRA image covering `rect` in local coordinates.
 pub(crate) struct Layer<'a> {
     pub pixels: &'a [u8],
@@ -34,6 +207,8 @@ pub(crate) struct Layer<'a> {
 pub(crate) struct Region {
     pub rounded: Option<(Rect, [f64; 4])>,
     pub polygons: Vec<Vec<(f64, f64)>>,
+    pub within: Option<Outline>,
+    pub outside: Option<Outline>,
 }
 
 impl Region {
@@ -43,17 +218,26 @@ impl Region {
         {
             return false;
         }
-        self.polygons
-            .iter()
-            .all(|polygon| inside_convex(polygon, x, y))
+        self.within
+            .as_ref()
+            .is_none_or(|shape| shape.contains(x, y))
+            && self
+                .outside
+                .as_ref()
+                .is_none_or(|shape| !shape.contains(x, y))
+            && self
+                .polygons
+                .iter()
+                .all(|polygon| inside_convex(polygon, x, y))
     }
 }
 
-/// The resampled image and the device-pixel rectangle `(x, y, width, height)` it covers.
+/// A rectangle `[left, top, right, bottom]` in device pixels.
+pub(crate) type Extent = [i64; 4];
+
+/// A resampled image.
 pub(crate) struct Warped {
     pub pixels: Vec<u8>,
-    pub x: i64,
-    pub y: i64,
     pub width: u32,
     pub height: u32,
 }
@@ -141,27 +325,20 @@ fn apply(h: &Homography, x: f64, y: f64) -> Option<(f64, f64)> {
     dui_layout::transform::map_point(h, x, y)
 }
 
-/// The largest factor by which `h` stretches a local length near the points of `rect`.
-pub(crate) fn stretch(h: &Homography, rect: Rect) -> f64 {
-    let (left, top, width, height) = rect;
-    let step = 1.0;
-    let mut most: f64 = 0.0;
-    for (x, y) in [
-        (left, top),
-        (left + width, top),
-        (left, top + height),
-        (left + width, top + height),
-        (left + width / 2.0, top + height / 2.0),
-    ] {
-        let (Some(origin), Some(dx), Some(dy)) =
-            (apply(h, x, y), apply(h, x + step, y), apply(h, x, y + step))
-        else {
-            continue;
-        };
-        let ex = ((dx.0 - origin.0).powi(2) + (dx.1 - origin.1).powi(2)).sqrt();
-        let ey = ((dy.0 - origin.0).powi(2) + (dy.1 - origin.1).powi(2)).sqrt();
-        most = most.max(ex).max(ey);
-    }
+/// The largest factor by which `h` stretches a local length near the visible points of
+/// `rect`.
+pub(crate) fn stretch(h: &Homography, rect: Rect, screen: Rect) -> f64 {
+    let shown = seen(h, &corners(rect), screen);
+    let Some((left, top, right, bottom)) = bounds_of(&shown) else {
+        return 1.0;
+    };
+    let center = ((left + right) / 2.0, (top + bottom) / 2.0);
+    let most = shown
+        .iter()
+        .chain([&center])
+        .filter_map(|&point| jacobian(h, point))
+        .map(|[a, b, c, d]| a.hypot(b).max(c.hypot(d)))
+        .fold(0.0, f64::max);
     if most.is_finite() && most > 0.0 {
         most
     } else {
@@ -225,47 +402,57 @@ fn sample(layer: &Layer<'_>, x: f64, y: f64) -> [f64; 4] {
     out
 }
 
-/// Resample `layer` through `to_screen` (local to logical screen pixels) into device pixels
-/// at `scale`, limited to the logical screen rectangle `mask` and to `region`.
+/// The device pixels that the local `rect` covers inside the logical screen rectangle
+/// `mask`, at `scale` device pixels per logical one. `None` when it shows nowhere.
+pub(crate) fn extent(rect: Rect, to_screen: &Homography, mask: Rect, scale: f64) -> Option<Extent> {
+    let shown = seen(to_screen, &corners(rect), mask);
+    let (left, top, right, bottom) = bounds_of(&map_all(to_screen, &shown))?;
+    let x0 = (left.max(mask.0) * scale).floor();
+    let y0 = (top.max(mask.1) * scale).floor();
+    let x1 = (right.min(mask.0 + mask.2) * scale).ceil();
+    let y1 = (bottom.min(mask.1 + mask.3) * scale).ceil();
+    // The cast needs finite numbers; no screen is this large.
+    let drawable = [x0, y0, x1, y1].iter().all(|v| v.abs() < 1e9);
+    (drawable && x1 > x0 && y1 > y0).then_some([x0 as i64, y0 as i64, x1 as i64, y1 as i64])
+}
+
+/// Split an extent into parts that a raster can hold.
+pub(crate) fn tiles([x0, y0, x1, y1]: Extent) -> Vec<Extent> {
+    // Two tiles of this size fit in MAX_PIXELS.
+    let side = i64::from(MAX_DIMENSION / 2);
+    let fits = x1 - x0 <= i64::from(MAX_DIMENSION)
+        && y1 - y0 <= i64::from(MAX_DIMENSION)
+        && (x1 - x0) * (y1 - y0) <= MAX_PIXELS as i64;
+    if fits {
+        return vec![[x0, y0, x1, y1]];
+    }
+    let mut out = Vec::new();
+    let mut top = y0;
+    while top < y1 {
+        let bottom = (top + side).min(y1);
+        let mut left = x0;
+        while left < x1 {
+            let right = (left + side).min(x1);
+            out.push([left, top, right, bottom]);
+            left = right;
+        }
+        top = bottom;
+    }
+    out
+}
+
+/// Resample `layer` through `to_screen` (local to logical screen pixels) into the device
+/// pixels of `tile` at `scale`, limited to `region`.
 pub(crate) fn warp(
     layer: &Layer<'_>,
     to_screen: &Homography,
     region: &Region,
-    mask: Rect,
+    [x0, y0, x1, y1]: Extent,
     scale: f64,
 ) -> Option<Warped> {
     let from_screen = invert(to_screen)?;
-    let (left, top, width, height) = layer.rect;
-    let mut corners = Vec::with_capacity(4);
-    for (x, y) in [
-        (left, top),
-        (left + width, top),
-        (left + width, top + height),
-        (left, top + height),
-    ] {
-        corners.push(apply(to_screen, x, y)?);
-    }
-    let min_x = corners.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
-    let max_x = corners
-        .iter()
-        .map(|p| p.0)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let min_y = corners.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
-    let max_y = corners
-        .iter()
-        .map(|p| p.1)
-        .fold(f64::NEG_INFINITY, f64::max);
-    let x0 = (min_x.max(mask.0) * scale).floor();
-    let y0 = (min_y.max(mask.1) * scale).floor();
-    let x1 = (max_x.min(mask.0 + mask.2) * scale).ceil();
-    let y1 = (max_y.min(mask.1 + mask.3) * scale).ceil();
-    if !(x1 > x0 && y1 > y0) || ![x0, y0, x1, y1].iter().all(|v| v.is_finite()) {
-        return None;
-    }
-    let (w, h) = ((x1 - x0) as u32, (y1 - y0) as u32);
-    if w > MAX_DIMENSION || h > MAX_DIMENSION || (w as usize) * (h as usize) > MAX_PIXELS {
-        return None;
-    }
+    let (w, h) = (u32::try_from(x1 - x0).ok()?, u32::try_from(y1 - y0).ok()?);
+    let (left, top) = (x0 as f64, y0 as f64);
     let mut pixels = vec![0u8; w as usize * h as usize * 4];
     // Four samples per device pixel give the edges of the warped area their coverage.
     const OFFSETS: [(f64, f64); 4] = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)];
@@ -273,8 +460,8 @@ pub(crate) fn warp(
         for column in 0..w {
             let mut sum = [0.0; 4];
             for (ox, oy) in OFFSETS {
-                let sx = (x0 + f64::from(column) + ox) / scale;
-                let sy = (y0 + f64::from(row) + oy) / scale;
+                let sx = (left + f64::from(column) + ox) / scale;
+                let sy = (top + f64::from(row) + oy) / scale;
                 let Some((lx, ly)) = apply(&from_screen, sx, sy) else {
                     continue;
                 };
@@ -301,8 +488,6 @@ pub(crate) fn warp(
     }
     Some(Warped {
         pixels,
-        x: x0 as i64,
-        y: y0 as i64,
         width: w,
         height: h,
     })
@@ -344,18 +529,9 @@ mod tests {
             height: 2,
             rect: (0.0, 0.0, 2.0, 2.0),
         };
-        let warped = warp(
-            &layer,
-            &IDENTITY,
-            &Region::default(),
-            (0.0, 0.0, 10.0, 10.0),
-            1.0,
-        )
-        .expect("warp");
-        assert_eq!(
-            (warped.x, warped.y, warped.width, warped.height),
-            (0, 0, 2, 2)
-        );
+        let area = extent(layer.rect, &IDENTITY, (0.0, 0.0, 10.0, 10.0), 1.0).expect("extent");
+        let warped = warp(&layer, &IDENTITY, &Region::default(), area, 1.0).expect("warp");
+        assert_eq!(area, [0, 0, 2, 2]);
         assert_eq!(&warped.pixels[0..4], &[10, 20, 30, 255]);
     }
 
@@ -370,18 +546,9 @@ mod tests {
             height: 4,
             rect: (0.0, 0.0, 8.0, 4.0),
         };
-        let warped = warp(
-            &layer,
-            &turn,
-            &Region::default(),
-            (-100.0, -100.0, 200.0, 200.0),
-            1.0,
-        )
-        .expect("warp");
-        assert_eq!(
-            (warped.x, warped.y, warped.width, warped.height),
-            (-4, 0, 4, 8)
-        );
+        let area = extent(layer.rect, &turn, (-100.0, -100.0, 200.0, 200.0), 1.0).expect("extent");
+        let warped = warp(&layer, &turn, &Region::default(), area, 1.0).expect("warp");
+        assert_eq!(area, [-4, 0, 0, 8]);
         let center = ((4 * 4 + 2) * 4) as usize;
         assert_eq!(&warped.pixels[center..center + 4], &[0, 0, 255, 255]);
     }
@@ -394,6 +561,7 @@ mod tests {
         let region = Region {
             rounded: Some(((0.0, 0.0, 10.0, 10.0), [5.0, 0.0, 0.0, 0.0])),
             polygons: vec![square],
+            ..Region::default()
         };
         assert!(!region.contains(0.5, 0.5));
         assert!(region.contains(9.5, 0.5));
