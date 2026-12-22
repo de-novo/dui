@@ -3025,6 +3025,11 @@ pub enum StyleProperty {
     /// CSS Basic User Interface 4 outline-offset: the signed distance from the border-box
     /// edge at which the outline ring is drawn.
     OutlineOffset,
+    /// An image drawn over the border area in nine slices instead of the border lines (CSS
+    /// Backgrounds 3 §5 `border-image`). The same on-screen concept as Android nine-patch
+    /// drawables, UIKit resizable images with cap insets, Flutter `centerSlice` and WinUI
+    /// `NineGrid`. Paint-only: the border widths still size the box.
+    BorderImage,
 
     // Simple styles. Their value space, inheritance and layout effect are the rows of
     // `SIMPLE_STYLES`; keep both in the same order.
@@ -3416,6 +3421,12 @@ pub enum StyleProperty {
     /// The least number of text lines the box keeps room for (Android `minLines`, Compose
     /// `minLines`).
     MinLines,
+    /// CSS Masking 1 mask layers: images whose coverage shows or hides the painted output of
+    /// the element and its descendants. The same concept as a layer mask on native canvases.
+    MaskLayers,
+    /// Filter Effects 1 filter: an ordered list of image operations applied to the painted
+    /// output of the element and its descendants.
+    Filter,
 }
 
 /// The winning declaration is known, but CSS math still needs a length basis.
@@ -3500,6 +3511,10 @@ pub enum StyleValue {
     FillLayers {
         layers: Vec<FillLayer>,
     },
+    /// Filter functions in the order they apply. An empty list is `none`.
+    Filters {
+        operations: Vec<FilterOperation>,
+    },
     /// One image used as content rather than as a background layer. Intrinsic
     /// dimensions and ratio are expansion resource evidence; their absence means
     /// the resource has not been proven, never a zero size.
@@ -3560,6 +3575,22 @@ pub enum StyleValue {
     DashPattern {
         dashes: Vec<Length>,
     },
+    /// An image cut into nine regions and drawn around a box (CSS Backgrounds 3 §5
+    /// `border-image`, CSS Masking 1 `mask-border`). `slice` cuts the source by four inward
+    /// offsets into four corners, four edges and a middle. `width` and `outset` place the
+    /// drawing area: its outer edge is the border box moved out by `outset`, and its inner
+    /// edge is `width` inside that. Corners are scaled into the corner regions, edges are
+    /// stretched, tiled, rounded or spaced along their side as `repeat` says, and the
+    /// middle is drawn only with `fill`.
+    NineSlice {
+        source: FillPaint,
+        slice: Box<NineSliceEdges>,
+        #[serde(default, skip_serializing_if = "is_false")]
+        fill: bool,
+        width: Box<NineSliceEdges>,
+        outset: Box<NineSliceEdges>,
+        repeat: NineSliceRepeatAxes,
+    },
     /// A two-axis alignment point. `alignment` is the fraction of the positioning
     /// area's free space (0 start, 0.5 center, 1 end), plus an optional signed length
     /// offset. This is the `<position>` value reduced to axes.
@@ -3581,6 +3612,59 @@ pub enum StyleValue {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         refinement: Option<Box<StyleValue>>,
     },
+}
+
+/// One edge amount of a nine-slice value. A number is a multiple: image pixels of the source
+/// for a slice, and border widths for a width or an outset. A length is absolute; a
+/// percentage is of the source size for a slice and of the drawing area for a width.
+/// `auto` is a width taken from the slice, and is valid only there.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum NineSliceAmount {
+    Number(#[serde(serialize_with = "number")] f64),
+    Length(Length),
+    Keyword(NineSliceKeyword),
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NineSliceKeyword {
+    Auto,
+}
+
+/// The four edge amounts of a nine-slice value, in physical order.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NineSliceEdges {
+    pub top: NineSliceAmount,
+    pub right: NineSliceAmount,
+    pub bottom: NineSliceAmount,
+    pub left: NineSliceAmount,
+}
+
+impl NineSliceEdges {
+    pub fn iter(&self) -> impl Iterator<Item = &NineSliceAmount> {
+        [&self.top, &self.right, &self.bottom, &self.left].into_iter()
+    }
+}
+
+/// How the edge and middle slices fill their regions along one axis (CSS Backgrounds 3
+/// §5.5): scaled to the region, tiled from its center, tiled after scaling to a whole count,
+/// or tiled whole with the remainder shared between the tiles.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NineSliceRepeat {
+    Stretch,
+    Repeat,
+    Round,
+    Space,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NineSliceRepeatAxes {
+    pub x: NineSliceRepeat,
+    pub y: NineSliceRepeat,
 }
 
 /// One glyph-shaping feature setting. `tag` is exactly four printable ASCII bytes.
@@ -3961,6 +4045,111 @@ pub struct FillLayer {
     pub clip: Option<FillBox>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub origin: Option<FillBox>,
+    /// Mask layers only: which channel of the image is the coverage. Absent means the image
+    /// kind decides (`matchSource`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mode: Option<MaskMode>,
+    /// Mask layers only: how this layer combines with the layers below it. Absent means `add`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub composite: Option<MaskComposite>,
+    /// Fill layers only: how this layer mixes with the layers and the color below it inside
+    /// the element's own background. Absent means `normal`.
+    #[serde(default, rename = "blendMode", skip_serializing_if = "Option::is_none")]
+    pub blend_mode: Option<FillBlendMode>,
+}
+
+/// CSS Masking 1 mask-mode: the channel of a mask image that becomes its coverage.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MaskMode {
+    Alpha,
+    Luminance,
+    /// Alpha for images and gradients; the referenced element's own mask channel for an
+    /// SVG mask element.
+    MatchSource,
+}
+
+/// CSS Masking 1 mask-composite, as the Porter-Duff operator of this layer (source) over the
+/// layers below it (destination).
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MaskComposite {
+    Add,
+    Subtract,
+    Intersect,
+    Exclude,
+}
+
+/// CSS Compositing 1 separable and non-separable blend modes for background layers.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FillBlendMode {
+    Normal,
+    Multiply,
+    Screen,
+    Overlay,
+    Darken,
+    Lighten,
+    ColorDodge,
+    ColorBurn,
+    HardLight,
+    SoftLight,
+    Difference,
+    Exclusion,
+    Hue,
+    Saturation,
+    Color,
+    Luminosity,
+}
+
+/// One Filter Effects 1 filter function. Amounts are the computed values: a fraction where
+/// the function takes a percentage, degrees for a hue rotation.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
+pub enum FilterOperation {
+    Brightness {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Contrast {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Grayscale {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    HueRotate {
+        #[serde(serialize_with = "number")]
+        degrees: f64,
+    },
+    Invert {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Opacity {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Saturate {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    Sepia {
+        #[serde(serialize_with = "number")]
+        amount: f64,
+    },
+    /// A Gaussian blur whose standard deviation is `radius`.
+    Blur { radius: Length },
+    /// A blurred, offset copy of the alpha channel in `color` drawn below the input. An
+    /// absent color is the element's text color.
+    DropShadow {
+        x: Length,
+        y: Length,
+        blur: Length,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<String>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -4178,6 +4367,8 @@ pub enum FillBox {
     BorderBox,
     PaddingBox,
     ContentBox,
+    /// Mask layers only: the layer is not clipped to a box.
+    NoClip,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -4399,6 +4590,8 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::AlignSelf),
             ReaderFeature::StyleProperty(StyleProperty::AlignContent),
             ReaderFeature::StyleProperty(StyleProperty::FillLayers),
+            ReaderFeature::StyleProperty(StyleProperty::MaskLayers),
+            ReaderFeature::StyleProperty(StyleProperty::Filter),
             ReaderFeature::StyleProperty(StyleProperty::BackgroundClip),
             ReaderFeature::StyleProperty(StyleProperty::Visibility),
             ReaderFeature::StyleProperty(StyleProperty::TabSize),
@@ -4450,6 +4643,7 @@ impl ReaderCapabilities {
             ReaderFeature::StyleProperty(StyleProperty::OutlineStyle),
             ReaderFeature::StyleProperty(StyleProperty::OutlineWidth),
             ReaderFeature::StyleProperty(StyleProperty::OutlineOffset),
+            ReaderFeature::StyleProperty(StyleProperty::BorderImage),
             ReaderFeature::SpLength,
             ReaderFeature::FontRelativeLength,
             ReaderFeature::ContainerQueryLength,

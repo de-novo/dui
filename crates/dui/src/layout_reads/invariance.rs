@@ -334,12 +334,14 @@ fn collect_style_value_attr_refs(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Token { resolved: None, .. } => true,
     }

@@ -1,7 +1,9 @@
 mod balance;
 mod containment;
 mod fixed_table;
+mod intrinsic_limits;
 mod pretty;
+mod text_rules;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
 use crate::style::{
@@ -332,12 +334,14 @@ impl TextIndent {
             | sm::StyleValue::GridLine { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Filters { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
             | sm::StyleValue::ScrollbarColor { .. }
             | sm::StyleValue::FontFeatures { .. }
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::NineSlice { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => None,
@@ -370,12 +374,14 @@ impl TextIndent {
             | sm::StyleValue::GridLine { .. }
             | sm::StyleValue::Transforms { .. }
             | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Filters { .. }
             | sm::StyleValue::Image { .. }
             | sm::StyleValue::ClipShape { .. }
             | sm::StyleValue::ScrollbarColor { .. }
             | sm::StyleValue::FontFeatures { .. }
             | sm::StyleValue::FontVariationAxes { .. }
             | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::NineSlice { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
             | sm::StyleValue::Position { .. } => false,
@@ -625,6 +631,9 @@ struct InlineChar {
     /// Advance of an inline box edge (margin, or border and padding). It has no text.
     edge: Option<f64>,
     tab: Option<std::sync::Arc<TabStop>>,
+    rules: text_rules::TextRules,
+    /// A soft hyphen follows this character; a break there shows this text.
+    hyphen_after: Option<std::sync::Arc<str>>,
     ch: char,
     break_all: bool,
     item: Option<usize>,
@@ -661,6 +670,10 @@ struct InlineToken {
     unsupported_word_break: bool,
     hard_break: bool,
     replaced: Option<ReplacedInline>,
+    /// The token ends at a soft hyphen: the text and width a break after it adds.
+    hyphen: Option<(std::sync::Arc<str>, f64)>,
+    /// The extra space between lines and between paragraphs of the text.
+    spacing: (f64, f64),
 }
 
 impl InlineToken {
@@ -701,6 +714,8 @@ enum FlowChild<'n> {
     /// An absolutely positioned or fixed box. It takes no part in the flow, so the inline
     /// content on both sides of it still shares one line (CSS 2.1 §9.3.1).
     OutOfFlow(FlowInlineNode<'n>),
+    /// `display: none`: it keeps a record without a size and leaves the line around it whole.
+    Hidden(FlowInlineNode<'n>),
     Block {
         node: &'n sm::Node,
         inherited: ComputedStyle,
@@ -709,6 +724,7 @@ enum FlowChild<'n> {
 
 #[derive(Clone, Copy, Debug, Default)]
 struct StyleOverrideFacts {
+    grid_template_columns: bool,
     row_gap: bool,
     column_gap: bool,
     border_top_width: bool,
@@ -722,6 +738,7 @@ fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
         style.values.contains_key(&property) || style.unresolved_values.contains_key(&property)
     };
     StyleOverrideFacts {
+        grid_template_columns: present(sm::StyleProperty::GridTemplateColumns),
         row_gap: present(sm::StyleProperty::RowGap),
         column_gap: present(sm::StyleProperty::ColumnGap),
         border_top_width: present(sm::StyleProperty::BorderTopWidth),
@@ -759,6 +776,9 @@ struct Record {
     position: Option<String>,
     float: Option<String>,
     transformed: bool,
+    /// A filter other than `none` makes the box contain absolutely and fixed positioned
+    /// descendants (Filter Effects 1 §5) without moving it.
+    filtered: bool,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -821,63 +841,6 @@ impl ItemContext {
             (Display::Flex | Display::Grid, _) => Self::OtherItem,
             (Display::Block | Display::FlowRoot | Display::None, _) => Self::Flow,
         }
-    }
-
-    // CSS Sizing 3 and Flexbox 1 §4.5. For plain nowrap text the
-    // min-content and max-content widths coincide. A non-scrolling row
-    // item's automatic minimum is that same width when there is no
-    // preferred size, ratio transfer or maximum to clamp it.
-    fn resolve_fit_minimum(self, element: &sm::Element, style: &mut ComputedStyle) {
-        use sm::StyleProperty as P;
-        if self != Self::FlexRow || keyword(&style.values, P::MinWidth) != Some("fit") {
-            return;
-        }
-        let [sm::Node::Text(text)] = element.visual_children() else {
-            return;
-        };
-        if !matches!(
-            element.tag.as_str(),
-            "button" | "span" | "div" | "p" | "label"
-        ) || !matches!(
-            keyword(&style.values, P::Display),
-            Some("block" | "inline" | "inline-block" | "flex" | "inline-flex")
-        ) || keyword(&style.values, P::WhiteSpace) != Some("nowrap")
-            || !matches!(
-                keyword(&style.values, P::Position),
-                None | Some("static" | "relative")
-            )
-            || style.values.contains_key(&P::AspectRatio)
-            || !text.parts.iter().all(|part| {
-                matches!(
-                    part,
-                    sm::Expr::Literal {
-                        value: serde_json::Value::String(_)
-                    }
-                )
-            })
-            || style
-                .unresolved_values
-                .keys()
-                .copied()
-                .any(crate::style::property_affects_geometry)
-        {
-            return;
-        }
-        for (property, allowed) in [
-            (P::Width, "auto"),
-            (P::MaxWidth, "none"),
-            (P::OverflowX, "visible"),
-            (P::OverflowY, "visible"),
-        ] {
-            if style.values.contains_key(&property)
-                && keyword(&style.values, property) != Some(allowed)
-            {
-                return;
-            }
-        }
-        style
-            .unresolved
-            .retain(|entry| entry != crate::style::FIT_MINIMUM);
     }
 
     // In normal block flow the automatic minimum inline size is zero.
@@ -1009,6 +972,7 @@ struct Builder<'a> {
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
     capped_column_items: BTreeSet<u64>,
+    intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
@@ -1144,8 +1108,15 @@ fn length_auto(
     font_size: f64,
     value: Option<&sm::StyleValue>,
 ) -> Option<LengthPercentageAuto> {
-    if matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "auto") {
-        return Some(LengthPercentageAuto::auto());
+    match value {
+        Some(sm::StyleValue::Keyword { value }) if value == "auto" => {
+            return Some(LengthPercentageAuto::auto());
+        }
+        // The available size, as `dimension` reads it for `width` and `height`.
+        Some(sm::StyleValue::Keyword { value }) if value == "fill" => {
+            return Some(LengthPercentageAuto::percent(1.0));
+        }
+        _ => {}
     }
     match value {
         Some(sm::StyleValue::Length { value, unit }) => {
@@ -1287,7 +1258,7 @@ fn wrapping_space(ch: char) -> bool {
 
 fn collapse_white_space(text: &str, white_space: &str) -> String {
     match white_space {
-        "pre" | "pre-wrap" => text.to_owned(),
+        "pre" | "pre-wrap" | "break-spaces" => text.to_owned(),
         "pre-line" => {
             let mut out = String::new();
             let mut pending_space = false;
@@ -1317,7 +1288,12 @@ fn collapse_white_space(text: &str, white_space: &str) -> String {
 
 fn collapse_leaf_white_space(text: &str, white_space: &str, preserve_boundary: bool) -> String {
     let collapsed = collapse_white_space(text, white_space);
-    if !preserve_boundary || matches!(white_space, "pre" | "pre-wrap" | "pre-line") {
+    if !preserve_boundary
+        || matches!(
+            white_space,
+            "pre" | "pre-wrap" | "pre-line" | "break-spaces"
+        )
+    {
         return collapsed;
     }
     let mut out = collapsed;
@@ -1573,7 +1549,63 @@ fn font_environment(
     let mut out = env;
     out.font =
         FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    use_border_widths(style, out);
     (out, line_height)
+}
+
+/// A border width as it is used: a whole number of pixels, at least one when there is any
+/// (CSS Values 4 §snap-a-length-as-a-border-width).
+fn border_width_px(width: f64) -> f64 {
+    if width > 0.0 {
+        width.floor().max(1.0)
+    } else {
+        0.0
+    }
+}
+
+/// Replaces the border widths of an element with the widths it uses. A side whose style is
+/// `none` or `hidden` has no width. Widths that depend on a query container stay as they are
+/// until its size is known.
+fn use_border_widths(style: &mut ComputedStyle, env: LayoutEnvironment) {
+    use sm::StyleProperty as P;
+    let font_size = specified_font_size_of(style, env.without_zoom(), env.root_font_size);
+    let sides = [
+        (P::BorderTopWidth, P::BorderTopStyle),
+        (P::BorderRightWidth, P::BorderRightStyle),
+        (P::BorderBottomWidth, P::BorderBottomStyle),
+        (P::BorderLeftWidth, P::BorderLeftStyle),
+    ];
+    let mut used = Vec::new();
+    for (width, line) in sides {
+        let drawn = !matches!(
+            keyword(&style.values, line).or_else(|| keyword(&style.values, P::BorderStyle)),
+            Some("none" | "hidden")
+        );
+        let Some(value) = style
+            .values
+            .get(&width)
+            .or_else(|| style.values.get(&P::BorderWidth))
+        else {
+            continue;
+        };
+        let pixels = if !drawn {
+            Some(0.0)
+        } else if length_contains_percentage(value) {
+            None
+        } else {
+            value_length_px(value, env, font_size, 0.0).filter(|pixels| pixels.is_finite())
+        };
+        let value = match pixels {
+            // The zoom is applied again when the length is used.
+            Some(pixels) if env.zoom > 0.0 => sm::StyleValue::Length {
+                value: border_width_px(pixels) / env.zoom,
+                unit: sm::LengthUnit::Px,
+            },
+            _ => value.clone(),
+        };
+        used.push((width, value));
+    }
+    style.values.extend(used);
 }
 
 fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
@@ -1690,12 +1722,22 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
         sm::StyleValue::DashPattern { dashes } => {
             dashes.iter().any(|dash| length_metric_unknown(dash, font))
         }
+        sm::StyleValue::NineSlice { width, outset, .. } => {
+            width
+                .iter()
+                .chain(outset.iter())
+                .any(|amount| match amount {
+                    sm::NineSliceAmount::Length(length) => length_metric_unknown(length, font),
+                    sm::NineSliceAmount::Number(_) | sm::NineSliceAmount::Keyword(_) => false,
+                })
+        }
         sm::StyleValue::Position { x, y } => [x, y].into_iter().any(|axis| {
             axis.offset
                 .as_ref()
                 .is_some_and(|offset| length_metric_unknown(offset, font))
         }),
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -1901,6 +1943,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => {
@@ -1910,6 +1953,7 @@ fn unknown_unit_name(value: &sm::StyleValue, font: FontUnitMetrics) -> Option<&'
         }
         sm::StyleValue::FontFeatures { .. } | sm::StyleValue::FontVariationAxes { .. } => None,
         sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::Color { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -1981,6 +2025,7 @@ fn container_layout_property(property: sm::StyleProperty) -> bool {
             | P::BorderBottomWidth
             | P::BorderLeftWidth
             | P::GridTemplateColumns
+            | P::GridColumnMinimum
             | P::GridTemplateRows
             | P::GridAutoColumns
             | P::GridAutoRows
@@ -2062,12 +2107,14 @@ fn value_has_container_query(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -2095,6 +2142,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -2102,6 +2150,7 @@ fn value_has_percentage_length_expression(value: &sm::StyleValue) -> bool {
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. } => false,
     }
 }
@@ -2479,6 +2528,8 @@ fn list_marker_token(marker: &PreparedListMarker, measurer: &mut dyn TextMeasure
         .chars()
         .map(|ch| InlineChar {
             edge: None,
+            rules: Default::default(),
+            hyphen_after: None,
             tab: None,
             ch,
             break_all: false,
@@ -2663,7 +2714,18 @@ pub fn default_display(tag: &str) -> &'static str {
     ) {
         "inline-block"
     } else {
-        "block"
+        match tag {
+            "table" => "table",
+            "thead" => "table-header-group",
+            "tbody" => "table-row-group",
+            "tfoot" => "table-footer-group",
+            "tr" => "table-row",
+            "td" | "th" => "table-cell",
+            "caption" => "table-caption",
+            "col" => "table-column",
+            "colgroup" => "table-column-group",
+            _ => "block",
+        }
     }
 }
 
@@ -3085,30 +3147,16 @@ fn auto_fit_grid_tracks(
 ) -> Option<Vec<taffy::GridTemplateComponent<String>>> {
     match value? {
         sm::StyleValue::Keyword { value } if value == "single" => Some(vec![flex(1.0)]),
-        sm::StyleValue::Length { value, unit } => {
-            let minimum = if *unit == sm::LengthUnit::Percent {
-                LengthPercentage::percent((*value / 100.0) as f32)
-            } else {
-                LengthPercentage::length(value_length_px(
-                    &sm::StyleValue::Length {
-                        value: *value,
-                        unit: *unit,
-                    },
-                    env,
-                    font_size,
-                    0.0,
-                )? as f32)
-            };
-            Some(vec![repeat(
-                RepetitionCount::AutoFit,
-                vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
-            )])
-        }
-        sm::StyleValue::Token { resolved, .. } => {
-            auto_fit_grid_tracks(resolved.as_deref(), env, font_size)
-        }
-        _ => None,
+        minimum => length(env, font_size, Some(minimum)).map(auto_fit_columns),
     }
+}
+
+/// `repeat(auto-fit, minmax(<minimum>, 1fr))`.
+fn auto_fit_columns(minimum: LengthPercentage) -> Vec<taffy::GridTemplateComponent<String>> {
+    vec![repeat(
+        RepetitionCount::AutoFit,
+        vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
+    )]
 }
 
 fn grid_template_areas_style(
@@ -3144,12 +3192,14 @@ fn grid_template_areas_style(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -3199,12 +3249,14 @@ fn grid_placement_from_value(value: Option<&sm::StyleValue>) -> Option<GridPlace
         | sm::StyleValue::GridAreas { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -3913,20 +3965,6 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
             )
         }) {
             out.grid_template_columns = columns;
-        } else if !implicit_grid
-            && out.grid_template_areas.is_none()
-            && out.grid_template_columns.is_empty()
-            // Only `normal` and `stretch` grow an automatic track to the container's width
-            // (CSS Grid 2 §12.8); any other alignment keeps it at its content's size.
-            && matches!(
-                keyword(&style.values, sm::StyleProperty::JustifyContent),
-                None | Some("normal" | "stretch")
-            )
-        {
-            // Keep the legacy single-column approximation only when no auto properties
-            // or grid-template-areas were supplied. A synthetic explicit column would skip
-            // the first auto size or override implicit area column tracks.
-            out.grid_template_columns = vec![flex(1.0)];
         }
         if let Some(rows) = grid_tracks(
             style.values.get(&sm::StyleProperty::GridTemplateRows),
@@ -3975,11 +4013,16 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = number(&style.values, sm::StyleProperty::Shrink) {
         out.flex_shrink = value as f32;
     }
-    if let Some(value) = dimension(
-        env,
-        font_size,
-        style.values.get(&sm::StyleProperty::FlexBasis),
-    ) {
+    if let Some(value) = match keyword(&style.values, sm::StyleProperty::FlexBasis) {
+        // CSS Flexbox 1 §7.2.3: the size of the content, whatever `width` or `height` says.
+        Some("content") => Some(Dimension::content()),
+        Some("fit-content") => Some(Dimension::fit_content()),
+        _ => dimension(
+            env,
+            font_size,
+            style.values.get(&sm::StyleProperty::FlexBasis),
+        ),
+    } {
         out.flex_basis = value;
     }
     out.grid_column = grid_item_placement(
@@ -4352,6 +4395,11 @@ fn display_contents_flattens_tag(tag: &str) -> bool {
     )
 }
 
+/// An element whose box is replaced by its children in the surrounding formatting context.
+fn boxless(element: &sm::Element, display: &str) -> bool {
+    display == "contents" && display_contents_flattens_tag(&element.tag)
+}
+
 /// Whether a child of a display-contents element can be hoisted without joining the
 /// surrounding inline formatting context. Block-level and out-of-flow boxes keep the same
 /// ordering and containing-block behavior when they become siblings of the contents element.
@@ -4448,6 +4496,9 @@ fn inline_subtree_node_has_block(
             let (child_style, display) = element_inline_display(child, inherited, env);
             if display == "none" {
                 return false;
+            }
+            if boxless(child, &display) {
+                return inline_subtree_has_block(child, &child_style, env);
             }
             if inline_display(&display) {
                 !atomic_inline_display(&display)
@@ -4568,6 +4619,12 @@ fn escaping_out_of_flow<'n>(
             if display == "none" {
                 return;
             }
+            if boxless(element, &display) {
+                for child in element.visual_children() {
+                    escaping_out_of_flow(child, &style, env, out);
+                }
+                return;
+            }
             match keyword(&style.values, sm::StyleProperty::Position) {
                 Some("absolute" | "fixed") => {
                     out.push(FlowInlineNode {
@@ -4618,6 +4675,12 @@ fn inline_level(node: &sm::Node, inherited: &ComputedStyle, env: LayoutEnvironme
                 return false;
             }
             let (style, display) = element_inline_display(element, inherited, env);
+            if boxless(element, &display) {
+                return element
+                    .visual_children()
+                    .iter()
+                    .all(|child| inline_level(child, &style, env));
+            }
             inline_display(&display)
                 && (display != "inline" || !inline_subtree_has_block(element, &style, env))
         }
@@ -4692,7 +4755,23 @@ fn split_flow_node<'n>(
                 keyword(&style.values, sm::StyleProperty::Position),
                 Some("absolute" | "fixed")
             );
-            if out_of_flow && display != "none" {
+            if boxless(element, &display)
+                && !element
+                    .visual_children()
+                    .iter()
+                    .all(|child| contents_child_hoists_as_independent_box(child, &style, env))
+            {
+                for child in element.visual_children() {
+                    split_flow_node(child, &style, env, out);
+                }
+                return;
+            }
+            if display == "none" {
+                out.push(FlowChild::Hidden(FlowInlineNode {
+                    node,
+                    inherited: inherited.clone(),
+                }));
+            } else if out_of_flow {
                 out.push(FlowChild::OutOfFlow(FlowInlineNode {
                     node,
                     inherited: inherited.clone(),
@@ -5898,7 +5977,7 @@ fn atomic_item_has_prior_content(
         let collapsible_space = wrapping_space(part.ch)
             && !matches!(
                 part.style.white_space.as_str(),
-                "pre" | "pre-wrap" | "pre-line"
+                "pre" | "pre-wrap" | "pre-line" | "break-spaces"
             );
         !collapsible_space
             && part
@@ -6295,6 +6374,8 @@ fn append_replaced(
     });
     chars.push(InlineChar {
         edge: None,
+        rules: Default::default(),
+        hyphen_after: None,
         tab: None,
         break_all: false,
         ch: '\u{fffc}',
@@ -6457,9 +6538,11 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
     if chunks.len() < 2 {
         return None;
     }
+    let last_chunk = chunks.len() - 1;
     let out = chunks
         .into_iter()
-        .map(|chunk| {
+        .enumerate()
+        .map(|(chunk_index, chunk)| {
             let mut grouped: Vec<(usize, InlineSegment)> = Vec::new();
             for unit in chunk {
                 if grouped
@@ -6493,6 +6576,11 @@ fn split_break_word_token(token: &InlineToken, width: f64) -> Option<Vec<InlineT
                 grouped.into_iter().map(|(_, segment)| segment).collect();
             let width = segments.iter().map(|segment| segment.width).sum();
             InlineToken {
+                // Only the end of the word keeps its soft hyphen.
+                hyphen: (chunk_index == last_chunk)
+                    .then(|| token.hyphen.clone())
+                    .flatten(),
+                spacing: token.spacing,
                 tab: None,
                 segments,
                 width,
@@ -6641,7 +6729,12 @@ fn measured_token(
             // would either erase or exaggerate the line-box expansion.
             let natural_ascent = natural_ascent.round();
             let natural_descent = natural_descent.round();
-            inline_leading_metrics(natural_ascent, natural_descent, line_height)
+            text_rules::leading(
+                natural_ascent,
+                natural_descent,
+                line_height,
+                chars[start].rules.leading_share,
+            )
         } else {
             shaped_metrics
         };
@@ -6713,6 +6806,10 @@ fn measured_token(
         start = end;
     }
     InlineToken {
+        hyphen: None,
+        spacing: chars.first().map_or((0.0, 0.0), |part| {
+            (part.rules.line_spacing, part.rules.paragraph_spacing)
+        }),
         tab: if space && chars.len() == 1 {
             chars[0].tab.clone()
         } else {
@@ -6734,7 +6831,10 @@ fn measured_token(
             wrapping_space(part.ch)
                 && part.ch != '\n'
                 && part.ch != '\r'
-                && matches!(part.style.white_space.as_str(), "pre" | "pre-wrap")
+                && matches!(
+                    part.style.white_space.as_str(),
+                    "pre" | "pre-wrap" | "break-spaces"
+                )
         }),
         segments,
         space,
@@ -6778,6 +6878,8 @@ impl InlineItemEdges {
 
     fn edge(&self, ch: char, item: Option<usize>, advance: f64) -> Option<InlineChar> {
         (advance != 0.0).then(|| InlineChar {
+            rules: Default::default(),
+            hyphen_after: None,
             edge: Some(advance),
             tab: None,
             break_all: false,
@@ -6896,19 +6998,38 @@ fn inline_content_for_parts(
                         }
                         _ => content,
                     };
+                    let content = match text_rules::text_mask(inherited) {
+                        Some(mask) => text_rules::masked(&content, &mask),
+                        None => content,
+                    };
+                    let rules = text_rules::TextRules::of(inherited, env);
+                    let soft_hyphen = text_rules::soft_hyphen(inherited);
                     let break_all = keyword(&inherited.values, sm::StyleProperty::WordBreak)
                         == Some("break-all")
                         && !matches!(style.white_space.as_str(), "nowrap" | "pre");
                     let tab = if content.contains('\t')
-                        && matches!(style.white_space.as_str(), "pre" | "pre-wrap")
-                    {
+                        && matches!(
+                            style.white_space.as_str(),
+                            "pre" | "pre-wrap" | "break-spaces"
+                        ) {
                         TabStop::resolve(inherited, env, &style, measurer).map(std::sync::Arc::new)
                     } else {
                         None
                     };
                     for ch in content.chars() {
+                        // A soft hyphen draws nothing. It is a break opportunity that
+                        // shows the hyphenation character when a line ends there.
+                        if ch == text_rules::SOFT_HYPHEN {
+                            let text = chars.iter_mut().rev().find(|part| part.edge.is_none());
+                            if let Some(previous) = text {
+                                previous.hyphen_after.clone_from(&soft_hyphen);
+                            }
+                            continue;
+                        }
                         chars.push(InlineChar {
                             edge: None,
+                            rules,
+                            hyphen_after: None,
                             tab: if ch == '\t' { tab.clone() } else { None },
                             break_all,
                             ch,
@@ -6922,6 +7043,23 @@ fn inline_content_for_parts(
                 sm::Node::Element(element) => {
                     let mut style = compute_element_style(element, inherited, env);
                     let element_env = apply_element_zoom(&mut style, env);
+                    let display = keyword(&style.values, sm::StyleProperty::Display)
+                        .unwrap_or_else(|| default_display(&element.tag));
+                    if boxless(element, display) {
+                        append_chars(
+                            element.visual_children(),
+                            &style,
+                            element_env,
+                            &mut InlineCharState {
+                                items,
+                                chars,
+                                measurer,
+                            },
+                            containing_item,
+                            direct_child_of_item,
+                        );
+                        continue;
+                    }
                     let position = keyword(&style.values, sm::StyleProperty::Position);
                     if containing_item.is_some() && matches!(position, Some("absolute" | "fixed")) {
                         if position == Some("absolute")
@@ -7014,6 +7152,8 @@ fn inline_content_for_parts(
                         }
                         chars.push(InlineChar {
                             edge: None,
+                            rules: Default::default(),
+                            hyphen_after: None,
                             tab: None,
                             break_all: false,
                             ch: '\n',
@@ -7258,6 +7398,8 @@ fn inline_content_for_parts(
                         if let Some(item) = item.filter(|item| items[*item].atomic) {
                             chars.push(InlineChar {
                                 edge: None,
+                                rules: Default::default(),
+                                hyphen_after: None,
                                 tab: None,
                                 break_all: false,
                                 ch: '\u{feff}',
@@ -7301,6 +7443,8 @@ fn inline_content_for_parts(
                         {
                             chars.push(InlineChar {
                                 edge: None,
+                                rules: Default::default(),
+                                hyphen_after: None,
                                 tab: None,
                                 break_all: false,
                                 ch: '\u{fffc}',
@@ -7371,7 +7515,10 @@ fn inline_content_for_parts(
             normalized.push(part);
             continue;
         }
-        let preserve_spaces = matches!(part.style.white_space.as_str(), "pre" | "pre-wrap");
+        let preserve_spaces = matches!(
+            part.style.white_space.as_str(),
+            "pre" | "pre-wrap" | "break-spaces"
+        );
         let preserve_newlines =
             part.node_id.is_none() || preserve_spaces || part.style.white_space == "pre-line";
         if matches!(part.ch, '\n' | '\r') {
@@ -7700,6 +7847,8 @@ fn inline_content_for_parts(
                                 .unwrap_or_default();
                             let probe = InlineChar {
                                 edge: None,
+                                rules: Default::default(),
+                                hyphen_after: None,
                                 tab: None,
                                 break_all: false,
                                 ch: 'x',
@@ -7810,6 +7959,15 @@ fn inline_content_for_parts(
             continue;
         }
         let part = normalized[index].clone();
+        // CSS Text 3 §4.1.3: with `break-spaces` a preserved space never hangs, and the
+        // only break around it is after it. The first space after a word joins the word.
+        if part.ch == ' ' && part.style.white_space == "break-spaces" && !word.is_empty() {
+            word.push(part);
+            tokens.push(measured_token(&items, &word, measurer, false));
+            word.clear();
+            index += 1;
+            continue;
+        }
         if wrapping_space(part.ch) {
             if !word.is_empty() {
                 tokens.push(measured_token(&items, &word, measurer, false));
@@ -7824,7 +7982,15 @@ fn inline_content_for_parts(
                 && word
                     .last()
                     .is_some_and(|prev| prev.break_all && prev.ch.is_ascii_alphanumeric());
-            if (break_all || break_before.contains(&index)) && !word.is_empty() {
+            // CSS Text 3 §5.2: `line-break` opens breaks that the default rules forbid.
+            let tailored = word
+                .last()
+                .is_some_and(|prev| text_rules::tailored_break(prev.ch, part.ch, part.rules));
+            let kept = word
+                .last()
+                .is_some_and(|prev| text_rules::kept_together(prev.ch, part.ch, part.rules));
+            if (break_all || tailored || break_before.contains(&index) && !kept) && !word.is_empty()
+            {
                 let same_atomic_item = part
                     .item
                     .filter(|item_index| items[*item_index].atomic)
@@ -7837,9 +8003,16 @@ fn inline_content_for_parts(
                 }
             }
             let break_after = part.ch == '-';
+            let hyphen = part.hyphen_after.clone();
+            let hyphen_style = part.style.clone();
             word.push(part);
-            if break_after {
-                tokens.push(measured_token(&items, &word, measurer, false));
+            if break_after || hyphen.is_some() {
+                let mut token = measured_token(&items, &word, measurer, false);
+                token.hyphen = hyphen.map(|text| {
+                    let width = measurer.measure(&text, &hyphen_style, None).width;
+                    (text, width)
+                });
+                tokens.push(token);
                 word.clear();
             }
         }
@@ -7994,6 +8167,12 @@ fn inline_node_has_content(
                 return true;
             }
             let (style, display) = element_inline_display(element, inherited, env);
+            if boxless(element, &display) {
+                return element
+                    .visual_children()
+                    .iter()
+                    .any(|child| inline_node_has_content(child, &style, env));
+            }
             if !inline_display(&display)
                 || matches!(
                     keyword(&style.values, sm::StyleProperty::Position),
@@ -8041,8 +8220,9 @@ fn flow_starts_with_inline_content(
         }
         let mut pieces = Vec::new();
         split_flow_node(child, inherited, env, &mut pieces);
-        if let Some(piece) = pieces.into_iter().next() {
+        for piece in pieces {
             return match piece {
+                FlowChild::Hidden(_) => continue,
                 FlowChild::Inline(part) => inline_node_has_content(part.node, &part.inherited, env),
                 FlowChild::OutOfFlow(_) | FlowChild::Block { .. } => false,
             };
@@ -8435,27 +8615,11 @@ impl<'a> Builder<'a> {
             display,
             tag.as_deref().unwrap_or("div"),
         );
-        let no_wrap = matches!(display, "inline-flex")
-            || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
+        let no_wrap = matches!(text_style.white_space.as_str(), "nowrap" | "pre");
         let preserve_boundary_space = self.child_item_context != ItemContext::Flow
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
             collapse_leaf_white_space(&text, &text_style.white_space, preserve_boundary_space);
-        if display == "block"
-            && self.child_item_context == ItemContext::Flow
-            && style.values.get(&sm::StyleProperty::Width).is_none_or(
-                |value| matches!(value, sm::StyleValue::Keyword { value } if value == "auto"),
-            )
-            && intrinsic.is_none()
-            && physical_float_side(style).is_none()
-            // An out-of-flow box shrinks to its content or fills the space between its insets.
-            && !matches!(
-                keyword(&style.values, sm::StyleProperty::Position),
-                Some("absolute" | "fixed")
-            )
-        {
-            taffy_style.size.width = Dimension::percent(1.0);
-        }
         let flex_text_item = matches!(display, "flex" | "inline-flex");
         let direction = keyword(&style.values, sm::StyleProperty::Direction);
         let flex_row = !matches!(direction, Some("column" | "column-reverse"));
@@ -8520,14 +8684,20 @@ impl<'a> Builder<'a> {
         } else {
             None
         };
-        let container_strut = if inline_tokens.iter().any(inline_token_has_outside_marker) {
-            inline_strut_metrics(&text_style, container_normal_line_height, self.measurer)
+        let mut container_strut = if inline_tokens.iter().any(inline_token_has_outside_marker) {
+            inline_strut_metrics(
+                &text_style,
+                container_normal_line_height,
+                text_rules::TextRules::of(style, self.env).leading_share,
+                self.measurer,
+            )
         } else {
             fallback_inline_strut(container_fallback_line_height(
                 &text_style,
                 container_normal_line_height,
             ))
         };
+        container_strut.trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
         let mut text_indent = style
             .values
             .get(&sm::StyleProperty::TextIndent)
@@ -8574,6 +8744,8 @@ impl<'a> Builder<'a> {
             .tree
             .new_leaf_with_context(taffy_style, context)
             .expect("allocate leaf");
+        self.intrinsic_limits
+            .extend(intrinsic_limits::IntrinsicLimits::of(node, style));
         if let Some(tag) = tag.as_deref()
             && let Some(role) =
                 table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag)
@@ -8663,6 +8835,7 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
+            filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -8723,7 +8896,11 @@ impl<'a> Builder<'a> {
     ) -> Vec<NodeId> {
         match node {
             sm::Node::Text(text) => {
-                let style = inherited_only(inherited);
+                let mut style = inherited_only(inherited);
+                // A `display: contents` parent has no box, but its text keeps one.
+                if keyword(&style.values, sm::StyleProperty::Display) == Some("contents") {
+                    style.values.remove(&sm::StyleProperty::Display);
+                }
                 let content = text
                     .parts
                     .iter()
@@ -8732,7 +8909,7 @@ impl<'a> Builder<'a> {
                 if content.trim().is_empty()
                     && !matches!(
                         keyword(&style.values, sm::StyleProperty::WhiteSpace),
-                        Some("pre") | Some("pre-wrap")
+                        Some("pre") | Some("pre-wrap") | Some("break-spaces")
                     )
                 {
                     return Vec::new();
@@ -8924,6 +9101,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
+            filtered: false,
             display: None,
             break_inside: None,
             column_span: None,
@@ -9010,6 +9188,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
+            filtered: false,
             display: None,
             break_inside: None,
             column_span: None,
@@ -9308,6 +9487,9 @@ impl<'a> Builder<'a> {
                         let after_content = inline_run_has_content(&inline_run, self.env);
                         children.extend(self.build_out_of_flow(&part, after_content));
                     }
+                    FlowChild::Hidden(part) => {
+                        children.extend(self.build_node(part.node, &part.inherited, None));
+                    }
                     FlowChild::Block {
                         node,
                         inherited: block_inherited,
@@ -9414,6 +9596,7 @@ impl<'a> Builder<'a> {
             position: None,
             float: None,
             transformed: false,
+            filtered: false,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -9456,7 +9639,7 @@ impl<'a> Builder<'a> {
             flatten_fragment_nodes(root_node, &mut flat);
             let preserve_whitespace = matches!(
                 keyword(&inherited.values, sm::StyleProperty::WhiteSpace),
-                Some("pre" | "pre-wrap")
+                Some("pre" | "pre-wrap" | "break-spaces")
             );
             let substantive: Vec<&sm::Node> = flat
                 .iter()
@@ -9513,8 +9696,6 @@ impl<'a> Builder<'a> {
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
         }
-        self.child_item_context
-            .resolve_fit_minimum(element, &mut style);
         let parent_env = self.env;
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
@@ -10006,6 +10187,17 @@ impl<'a> Builder<'a> {
                     .chain(bottom_captions),
             );
         }
+        if keyword(&style.values, sm::StyleProperty::Direction) == Some("overlay") {
+            // Every child shares the one cell, whatever its own grid placement says.
+            for &child in &ordered_children {
+                let mut item = self.tree.style(child).expect("built overlay item").clone();
+                item.grid_column = taffy::style_helpers::line(1);
+                item.grid_row = taffy::style_helpers::line(1);
+                self.tree
+                    .set_style(child, item)
+                    .expect("place overlay item");
+            }
+        }
         if previous_context == ItemContext::Flow && taffy_style.display == Display::Flex {
             for &child in &ordered_children {
                 if let Some(height) = capped_column_minimum(&self.tree, &taffy_style, child) {
@@ -10022,6 +10214,8 @@ impl<'a> Builder<'a> {
             .tree
             .new_with_children(taffy_style, &ordered_children)
             .expect("allocate element");
+        self.intrinsic_limits
+            .extend(intrinsic_limits::IntrinsicLimits::of(node, &style));
         if let Some(role) = role {
             self.table_roles.insert(u64::from(node), role);
             if role == TableRole::Caption && caption_side_bottom(&style) {
@@ -10100,6 +10294,7 @@ impl<'a> Builder<'a> {
                 style.values.get(&sm::StyleProperty::Transform),
                 Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
             ),
+            filtered: crate::effects::filtered(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -10177,12 +10372,15 @@ impl<'a> Builder<'a> {
 struct InlineStrut {
     ascent: f64,
     descent: f64,
+    /// The block's `text-box-trim` edges, in its first available font.
+    trim: text_rules::BoxTrim,
 }
 
 fn fallback_inline_strut(line_height: f64) -> InlineStrut {
     InlineStrut {
         ascent: line_height * 0.8,
         descent: line_height * 0.2,
+        trim: text_rules::BoxTrim::default(),
     }
 }
 
@@ -10192,6 +10390,7 @@ fn fallback_inline_strut(line_height: f64) -> InlineStrut {
 fn inline_strut_metrics(
     style: &TextStyle,
     normal_line_height: Option<f64>,
+    leading_share: Option<f64>,
     measurer: &mut dyn TextMeasurer,
 ) -> InlineStrut {
     let line_height = container_fallback_line_height(style, normal_line_height);
@@ -10211,8 +10410,12 @@ fn inline_strut_metrics(
     if !metrics.0.is_finite() || !metrics.1.is_finite() {
         return fallback_inline_strut(line_height);
     }
-    let (ascent, descent) = inline_leading_metrics(metrics.0, metrics.1, line_height);
-    InlineStrut { ascent, descent }
+    let (ascent, descent) = text_rules::leading(metrics.0, metrics.1, line_height, leading_share);
+    InlineStrut {
+        ascent,
+        descent,
+        trim: text_rules::BoxTrim::default(),
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -10221,6 +10424,9 @@ struct InlineLineEntry {
     width: f64,
     /// Space that justification adds. It is already part of `width`.
     expansion: f64,
+    /// The width of the hyphen shown where the line ends at a soft hyphen. It is already
+    /// part of `width`.
+    hyphen: f64,
 }
 
 impl InlineLineEntry {
@@ -10229,6 +10435,7 @@ impl InlineLineEntry {
             token,
             width,
             expansion: 0.0,
+            hyphen: 0.0,
         }
     }
 }
@@ -10637,11 +10844,32 @@ fn layout_inline_tokens_with_indent(
             && !token.pre_wrap_space()
             && line_width + space_before + width > limit + 0.01
         {
-            close_line!(true);
-            pending_space = 0.0;
-            pending_space_token = None;
-            space_before = 0.0;
-            width = token.width_at(line_x);
+            loop {
+                let carried = text_rules::end_line_at_hyphen(
+                    &mut entries,
+                    &mut line_width,
+                    &mut line_height,
+                    tokens,
+                    limit,
+                    fallback_line_height,
+                );
+                close_line!(true);
+                pending_space = 0.0;
+                pending_space_token = None;
+                space_before = 0.0;
+                let moved = !carried.is_empty();
+                for carried in carried {
+                    let width = tokens[carried].width_at(line_x + line_width);
+                    entries.push(InlineLineEntry::new(Some(carried), width));
+                    line_width += width;
+                    line_height = line_height.max(tokens[carried].line_height);
+                }
+                width = token.width_at(line_x + line_width);
+                // Words moved down from a soft hyphen may need another break.
+                if !moved || line_width + width <= limit + 0.01 {
+                    break;
+                }
+            }
         }
         if space_before > 0.0 {
             entries.push(InlineLineEntry::new(pending_space_token, space_before));
@@ -10668,6 +10896,11 @@ fn layout_inline_tokens_with_indent(
             fallback_line_height,
             strut,
         );
+    }
+    let (line_spacing, paragraph_spacing) = tokens[0].spacing;
+    text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
+    if let Some(strut) = strut {
+        strut.trim.apply(&mut lines);
     }
     lines
 }
@@ -10727,7 +10960,11 @@ fn measure_inline_tokens_with_indent(
         let width = fitted
             .iter()
             .filter(|token| !token.space || token.preserved_space)
-            .map(|token| anywhere_min_width(token).unwrap_or(token.width))
+            .map(|token| {
+                // A word that ends at a soft hyphen may end a line with the hyphen.
+                let hyphen = token.hyphen.as_ref().map_or(0.0, |(_, width)| *width);
+                anywhere_min_width(token).unwrap_or(token.width + hyphen)
+            })
             .fold(0.0f64, f64::max);
         return measure_inline_tokens_with_indent(
             tokens,
@@ -11073,6 +11310,7 @@ fn inline_text_fragments_with_indent(
             if let Some(token_index) = entry.token {
                 let token = &tokens[token_index];
                 let mut segment_x = cursor;
+                let first_fragment = fragments.len();
                 for segment in &token.segments {
                     if !segment.text.is_empty() {
                         justified.push(entry.expansion > 0.0);
@@ -11091,6 +11329,14 @@ fn inline_text_fragments_with_indent(
                         });
                     }
                     segment_x += token.segment_width(segment, entry);
+                }
+                // A line that ends at a soft hyphen shows the hyphenation character.
+                if entry.hyphen > 0.0
+                    && let Some((text, _)) = &token.hyphen
+                    && let Some(fragment) = fragments[first_fragment..].last_mut()
+                {
+                    fragment.text.push_str(text);
+                    fragment.width += entry.hyphen;
                 }
             }
             cursor += entry.width;
@@ -11373,10 +11619,10 @@ fn only_inline_content_in_flow(
             .is_some_and(|record| record.kind == "anonymous-block")
         {
             lines += 1;
-        } else if !tree
-            .style(*child)
-            .is_ok_and(|style| matches!(style.position, Position::Absolute | Position::Fixed))
-        {
+        } else if !tree.style(*child).is_ok_and(|style| {
+            style.display == Display::None
+                || matches!(style.position, Position::Absolute | Position::Fixed)
+        }) {
             return false;
         }
     }
@@ -11695,7 +11941,28 @@ fn absolute_box(
     if let Some(marker) = &record.list_marker {
         finish_list_marker_box(&mut out, marker);
     }
+    let not_displayed = tree
+        .style(record.taffy)
+        .is_ok_and(|style| style.display == Display::None);
+    if not_displayed {
+        hide_box_content(&mut out);
+    }
     out
+}
+
+/// Nothing inside a `display: none` box is drawn or has a size.
+fn hide_box_content(node: &mut BoxNode) {
+    node.text_lines.clear();
+    node.block_ellipsis = None;
+    node.inline_ellipses.clear();
+    node.inline_fragments.clear();
+    for child in &mut node.children {
+        (child.x, child.y) = (node.x, node.y);
+        (child.width, child.height) = (0.0, 0.0);
+        child.border = EdgeSizes::default();
+        child.padding = EdgeSizes::default();
+        hide_box_content(child);
+    }
 }
 
 fn measure_block_cell(
@@ -14051,12 +14318,14 @@ fn resolve_container_value(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => None,
@@ -14147,6 +14416,10 @@ fn set_resolved_container_length(
         P::MaxWidth => taffy_style.max_size.width = LengthPercentageAuto::length(positive),
         P::MaxHeight => taffy_style.max_size.height = LengthPercentageAuto::length(positive),
         P::FlexBasis => taffy_style.flex_basis = Dimension::length(positive),
+        P::GridColumnMinimum if !overrides.grid_template_columns => {
+            taffy_style.grid_template_columns =
+                auto_fit_columns(LengthPercentage::length(positive));
+        }
         P::Top => taffy_style.inset.top = LengthPercentageAuto::length(signed),
         P::Right => taffy_style.inset.right = LengthPercentageAuto::length(signed),
         P::Bottom => taffy_style.inset.bottom = LengthPercentageAuto::length(signed),
@@ -14195,22 +14468,38 @@ fn set_resolved_container_length(
         }
         P::BorderWidth => {
             if !overrides.border_top_width {
-                taffy_style.border.top = LengthPercentage::length(positive);
+                taffy_style.border.top =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_right_width {
-                taffy_style.border.right = LengthPercentage::length(positive);
+                taffy_style.border.right =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_bottom_width {
-                taffy_style.border.bottom = LengthPercentage::length(positive);
+                taffy_style.border.bottom =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_left_width {
-                taffy_style.border.left = LengthPercentage::length(positive);
+                taffy_style.border.left =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
         }
-        P::BorderTopWidth => taffy_style.border.top = LengthPercentage::length(positive),
-        P::BorderRightWidth => taffy_style.border.right = LengthPercentage::length(positive),
-        P::BorderBottomWidth => taffy_style.border.bottom = LengthPercentage::length(positive),
-        P::BorderLeftWidth => taffy_style.border.left = LengthPercentage::length(positive),
+        P::BorderTopWidth => {
+            taffy_style.border.top =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderRightWidth => {
+            taffy_style.border.right =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderBottomWidth => {
+            taffy_style.border.bottom =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderLeftWidth => {
+            taffy_style.border.left =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
         P::ColumnWidth => {}
         _ => {}
     }
@@ -14445,7 +14734,7 @@ fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<u
     while let Some(taffy) = parent {
         let parent_index = records.iter().position(|record| record.taffy == taffy)?;
         let candidate = &records[parent_index];
-        if candidate.positioned || candidate.transformed {
+        if candidate.positioned || candidate.transformed || candidate.filtered {
             return Some(parent_index);
         }
         parent = candidate.parent;
@@ -14550,6 +14839,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -14558,6 +14848,7 @@ fn style_value_length_expression(value: &sm::StyleValue) -> Option<&sm::LengthEx
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }
@@ -16993,6 +17284,7 @@ fn layout_impl(
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
+        intrinsic_limits: Vec::new(),
         writing_mode_evidence,
         scrollbar_gutter_risks,
         scrollbar_environment: model
@@ -17053,6 +17345,7 @@ fn layout_impl(
         },
         root_percentage_bases,
     )?;
+    intrinsic_limits::resolve(&mut builder, root, available)?;
     let mut unconverged_float_lines = Vec::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(&builder, root)?;
@@ -17546,6 +17839,9 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    mod box_sizes_layout;
+    mod text_rules_layout;
+
     fn test_text_style() -> TextStyle {
         TextStyle {
             font: TextFont {
@@ -17567,6 +17863,8 @@ mod tests {
 
     fn token(item: Option<usize>, width: f64, space: bool) -> InlineToken {
         InlineToken {
+            hyphen: None,
+            spacing: (0.0, 0.0),
             tab: None,
             segments: vec![InlineSegment {
                 item,
@@ -18919,6 +19217,116 @@ mod tests {
         );
         assert!((first.width - 20.0).abs() < 0.001, "{first:?}");
         assert!((second.width - 30.0).abs() < 0.001, "{second:?}");
+    }
+
+    #[test]
+    fn undisplayed_and_contents_flex_children_place_their_text() {
+        let child = |id: &str, display: &str| {
+            let words = text(&format!("{id}-text"), id);
+            sm::Node::Element(displayed(element(id, "span", vec![words]), display))
+        };
+        for display in ["flex", "grid", "block"] {
+            let root = displayed(
+                element(
+                    "root",
+                    "div",
+                    vec![
+                        child("one", "block"),
+                        child("off", "none"),
+                        child("two", "contents"),
+                    ],
+                ),
+                display,
+            );
+            let tree = layout_test_tree(root);
+            let mut boxes = Vec::new();
+            flatten_boxes(&tree.root, &mut boxes);
+            let drawn = |word: &str| {
+                boxes
+                    .iter()
+                    .filter(|node| node.text_lines.iter().any(|line| line.text == word))
+                    .collect::<Vec<_>>()
+            };
+            assert!(drawn("off").is_empty(), "{display}: {tree:#?}");
+            let two = drawn("two");
+            assert_eq!(two.len(), 1, "{display}: {tree:#?}");
+            assert!(
+                two[0].width > 0.0 && two[0].height > 0.0,
+                "{display}: {tree:#?}"
+            );
+        }
+    }
+
+    #[test]
+    fn contents_children_stay_on_the_line_around_them() {
+        let inner = displayed(element("inner", "b", vec![text("t2", "two ")]), "contents");
+        let outer = element("outer", "span", vec![sm::Node::Element(inner)]);
+        let last = displayed(
+            element("last", "div", vec![text("t3", "three")]),
+            "contents",
+        );
+        let root = element(
+            "root",
+            "div",
+            vec![
+                text("t1", "one "),
+                sm::Node::Element(outer),
+                sm::Node::Element(last),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let lines = &tree.root.text_lines;
+        let texts = lines
+            .iter()
+            .map(|line| line.text.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(texts, ["one ", "two ", "three"], "{tree:#?}");
+        assert!(lines.iter().all(|line| line.line == 0), "{tree:#?}");
+        assert!(
+            lines[2].x > lines[1].x && lines[1].x > lines[0].x,
+            "{tree:#?}"
+        );
+    }
+
+    #[test]
+    fn undisplayed_child_leaves_the_line_around_it_whole() {
+        let hidden = displayed(element("off", "span", vec![text("t2", "off")]), "none");
+        let root = element(
+            "root",
+            "div",
+            vec![
+                text("t1", "one "),
+                sm::Node::Element(hidden),
+                text("t3", "two"),
+            ],
+        );
+        let tree = layout_test_tree(root);
+        let texts = tree.root.text_lines.iter();
+        let texts = texts.map(|line| (line.line, line.text.as_str()));
+        assert_eq!(
+            texts.collect::<Vec<_>>(),
+            [(0, "one "), (0, "two")],
+            "{tree:#?}"
+        );
+        let off = box_by_id(&tree, "off");
+        assert_eq!((off.width, off.height), (0.0, 0.0));
+    }
+
+    #[test]
+    fn block_text_child_keeps_its_padding_inside_the_container() {
+        let mut child = element("child", "div", vec![text("words", "words")]);
+        child.style.extend([
+            declaration(sm::StyleProperty::PaddingStart, px(6.0)),
+            declaration(sm::StyleProperty::PaddingEnd, px(6.0)),
+            declaration(sm::StyleProperty::MarginStart, px(10.0)),
+            declaration(sm::StyleProperty::BoxSizing, keyword("content-box")),
+        ]);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(child)]));
+        let child = box_by_id(&tree, "child");
+        assert!(
+            (child.x + child.width - tree.root.width).abs() < 0.001,
+            "{tree:#?}"
+        );
     }
 
     #[test]
@@ -24470,13 +24878,13 @@ mod tests {
     }
 
     #[test]
-    fn fit_minimum_depends_on_row_context_and_winning_values() {
+    fn fit_minimum_is_measured_on_both_flex_axes() {
         use sm::StyleProperty as P;
-        for (direction, min, unknown) in [
-            ("row", "fit", false),
-            ("row-reverse", "fit", false),
-            ("column", "fit", true),
-            ("column", "auto", false),
+        for (direction, min) in [
+            ("row", "fit"),
+            ("row-reverse", "fit"),
+            ("column", "fit"),
+            ("column", "auto"),
         ] {
             let mut item = displayed(
                 element("label", "button", vec![text("copy", "Long label")]),
@@ -24496,14 +24904,12 @@ mod tests {
             ]);
             let tree = layout_test_tree(root);
             let label = box_by_id(&tree, "label");
+            assert!(label.unresolved.is_empty(), "{direction} {min} {label:?}");
             assert_eq!(
-                label.unresolved.iter().any(|s| s.starts_with("minWidth:")),
-                unknown,
+                label.width > 20.0,
+                min == "fit" || direction != "column",
                 "{direction} {min} {label:?}"
             );
-            if direction != "column" {
-                assert!(label.width > 20.0, "{label:?}");
-            }
         }
     }
 

@@ -19,6 +19,22 @@ pub enum Item {
         name: String,
         fallback: Option<String>,
     },
+    /// `counter(name, style)`: the innermost counter with that name.
+    Counter {
+        name: String,
+        style: String,
+    },
+    /// `counters(name, "separator", style)`: every counter with that name, outermost first.
+    Counters {
+        name: String,
+        separator: String,
+        style: String,
+    },
+    Quote {
+        open: bool,
+        /// `no-open-quote` and `no-close-quote` move the nesting depth and draw nothing.
+        drawn: bool,
+    },
     /// A valid component whose generated content the model cannot carry yet.
     Unsupported(String),
 }
@@ -49,10 +65,13 @@ pub fn parse(raw: &str) -> Result<Content, String> {
             let name = unescape_css(&raw[pos..end]).to_ascii_lowercase();
             if raw[end..].starts_with('(') {
                 let close = consume_content_function(raw, end).ok_or_else(invalid)?;
-                items.push(if name == "attr" {
-                    attribute(&raw[end + 1..close - 1]).ok_or_else(invalid)?
-                } else {
-                    Item::Unsupported(format!("{name}()"))
+                let arguments = &raw[end + 1..close - 1];
+                items.push(match name.as_str() {
+                    "attr" => attribute(arguments).ok_or_else(invalid)?,
+                    "counter" | "counters" => {
+                        counter(arguments, name == "counters").ok_or_else(invalid)?
+                    }
+                    _ => Item::Unsupported(format!("{name}()")),
                 });
                 pos = close;
                 continue;
@@ -66,13 +85,16 @@ pub fn parse(raw: &str) -> Result<Content, String> {
                     // to `normal`, so `inherit` finds `normal` as well.
                     return Ok(Content::None);
                 }
-                "open-quote" | "close-quote" => items.push(Item::Unsupported(name)),
+                "open-quote" | "close-quote" | "no-open-quote" | "no-close-quote" => {
+                    items.push(Item::Quote {
+                        open: name.ends_with("open-quote"),
+                        drawn: !name.starts_with("no-"),
+                    });
+                }
                 // Browsers do not support `contents` here, so the box keeps `normal`.
                 "contents" if items.is_empty() && raw[pos..].trim().is_empty() => {
                     return Ok(Content::None);
                 }
-                // They only move the quote depth, which nothing here reads.
-                "no-open-quote" | "no-close-quote" => items.push(Item::Text(String::new())),
                 _ => return Err(invalid()),
             }
         }
@@ -106,9 +128,174 @@ fn attribute(arguments: &str) -> Option<Item> {
     })
 }
 
+fn identifier(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    (consume_ident_token(raw, 0)? == raw.len()).then(|| unescape_css(raw))
+}
+
+/// The arguments of `counter()` or `counters()` (CSS Lists 3 §4.7).
+fn counter(arguments: &str, nested: bool) -> Option<Item> {
+    let (name, mut rest) = match arguments.split_once(',') {
+        Some((name, rest)) => (name, Some(rest)),
+        None => (arguments, None),
+    };
+    let name = identifier(name)?;
+    let mut separator = String::new();
+    if nested {
+        let text = rest?.trim_start();
+        let end = consume_content_string(text, 0)?;
+        separator = decode_string_token(&text[..end])?;
+        let after = text[end..].trim();
+        rest = if after.is_empty() {
+            None
+        } else {
+            Some(after.strip_prefix(',')?)
+        };
+    }
+    let style = match rest {
+        Some(style) => identifier(style)?.to_ascii_lowercase(),
+        None => "decimal".to_owned(),
+    };
+    Some(if nested {
+        Item::Counters {
+            name,
+            separator,
+            style,
+        }
+    } else {
+        Item::Counter { name, style }
+    })
+}
+
+/// Parse `counter-reset`, `counter-increment` or `counter-set`: counter names with their
+/// integers, `default` where one is omitted. `reversed()` is not understood.
+pub fn counter_list(raw: &str, default: i64) -> Option<Vec<(String, i64)>> {
+    let words: Vec<&str> = raw.split_ascii_whitespace().collect();
+    match words.as_slice() {
+        [] => return None,
+        [only]
+            if [
+                "none",
+                "initial",
+                "unset",
+                "inherit",
+                "revert",
+                "revert-layer",
+            ]
+            .iter()
+            .any(|keyword| only.eq_ignore_ascii_case(keyword)) =>
+        {
+            // None of the three is inherited, but an explicit `inherit` still copies.
+            return (!only.eq_ignore_ascii_case("inherit")).then(Vec::new);
+        }
+        _ => {}
+    }
+    let mut out: Vec<(String, i64)> = Vec::new();
+    let mut words = words.into_iter().peekable();
+    while let Some(word) = words.next() {
+        let name = identifier(word)?;
+        let value = match words.peek().and_then(|word| word.parse::<i64>().ok()) {
+            Some(value) => {
+                words.next();
+                value
+            }
+            None => default,
+        };
+        out.push((name, value));
+    }
+    Some(out)
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Quotes {
+    None,
+    /// The quotes of the content language.
+    Auto,
+    /// Opening and closing strings per nesting level; the last pair repeats.
+    Pairs(Vec<(String, String)>),
+}
+
+/// Parse a `quotes` value other than a CSS-wide keyword (CSS Generated Content 3 §3).
+pub fn quotes(raw: &str) -> Option<Quotes> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("none") {
+        return Some(Quotes::None);
+    }
+    if raw.eq_ignore_ascii_case("auto") {
+        return Some(Quotes::Auto);
+    }
+    let mut strings = Vec::new();
+    let mut rest = raw;
+    while !rest.is_empty() {
+        let end = consume_content_string(rest, 0)?;
+        strings.push(decode_string_token(&rest[..end])?);
+        rest = rest[end..].trim_start();
+    }
+    let (pairs, odd) = strings.as_chunks::<2>();
+    (odd.is_empty() && !pairs.is_empty()).then(|| {
+        Quotes::Pairs(
+            pairs
+                .iter()
+                .map(|[open, close]| (open.clone(), close.clone()))
+                .collect(),
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{Content, Item, parse};
+    use super::{Content, Item, Quotes, counter_list, parse, quotes};
+
+    #[test]
+    fn counters_and_quotes_keep_their_arguments() {
+        let one = |item: Item| Ok(Content::Items(vec![item]));
+        assert_eq!(
+            parse("counter(step)"),
+            one(Item::Counter {
+                name: "step".into(),
+                style: "decimal".into()
+            })
+        );
+        assert_eq!(
+            parse(r#"counters(Sec, ".", Upper-Roman)"#),
+            one(Item::Counters {
+                name: "Sec".into(),
+                separator: ".".into(),
+                style: "upper-roman".into()
+            })
+        );
+        for raw in [
+            "counters(a)",
+            "counter()",
+            "counter(a b)",
+            r#"counters(a "." )"#,
+        ] {
+            assert!(parse(raw).is_err(), "{raw}");
+        }
+        assert_eq!(
+            parse("no-close-quote"),
+            one(Item::Quote {
+                open: false,
+                drawn: false
+            })
+        );
+        assert_eq!(
+            counter_list("a 2 b c -1", 1),
+            Some(vec![("a".into(), 2), ("b".into(), 1), ("c".into(), -1)])
+        );
+        assert_eq!(counter_list("none", 1), Some(vec![]));
+        assert_eq!(counter_list("reversed(a)", 0), None);
+        assert_eq!(counter_list("2 a", 0), None);
+        assert_eq!(quotes("auto"), Some(Quotes::Auto));
+        assert_eq!(
+            quotes(r#""<" ">" '(' ')'"#),
+            Some(Quotes::Pairs(vec![
+                ("<".into(), ">".into()),
+                ("(".into(), ")".into())
+            ]))
+        );
+        assert_eq!(quotes(r#""<""#), None);
+    }
 
     fn text(raw: &str) -> String {
         match parse(raw) {
@@ -164,9 +351,8 @@ mod tests {
     #[test]
     fn unmodeled_components_stay_named() {
         for (raw, name) in [
-            ("counter(item)", "counter()"),
             ("url(a.png)", "url()"),
-            ("open-quote", "open-quote"),
+            ("image-set('a.png' 1x)", "image-set()"),
         ] {
             assert_eq!(
                 parse(raw),

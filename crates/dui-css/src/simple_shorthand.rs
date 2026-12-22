@@ -82,6 +82,22 @@ const PAIRS: &[(&str, [&str; 2])] = &[
         ["corner-top-left-shape", "corner-top-right-shape"],
     ),
     (
+        "corner-block-start-shape",
+        ["corner-start-start-shape", "corner-start-end-shape"],
+    ),
+    (
+        "corner-block-end-shape",
+        ["corner-end-start-shape", "corner-end-end-shape"],
+    ),
+    (
+        "corner-inline-start-shape",
+        ["corner-start-start-shape", "corner-end-start-shape"],
+    ),
+    (
+        "corner-inline-end-shape",
+        ["corner-start-end-shape", "corner-end-end-shape"],
+    ),
+    (
         "column-rule-inset-cap",
         ["column-rule-inset-cap-start", "column-rule-inset-cap-end"],
     ),
@@ -382,7 +398,8 @@ mod tests {
         {
             for target in targets(name).unwrap() {
                 assert!(
-                    crate::simple::property(target).is_some(),
+                    crate::simple::property(target).is_some()
+                        || crate::simple::logical_corner_shape(target).is_some(),
                     "{name}: {target}"
                 );
             }
@@ -446,5 +463,28 @@ mod tests {
             "corner-bottom-left-shape: bevel"
         );
         assert!(expand("font-synthesis", "style oblique-only").is_none());
+        assert_eq!(
+            parts("corner-inline-start-shape", "bevel scoop"),
+            [
+                "corner-start-start-shape: bevel",
+                "corner-end-start-shape: scoop"
+            ]
+        );
+    }
+
+    #[test]
+    fn logical_corner_shapes_share_the_physical_grammar() {
+        assert_eq!(
+            crate::cascade::typed_value("corner-end-end-shape", "superellipse(3)"),
+            dui_core::source_model::StyleValue::Number { value: 3.0 }
+        );
+        assert_eq!(
+            crate::simple::logical_corner_shape("corner-start-end-shape"),
+            Some("corner-top-right-shape")
+        );
+        assert_eq!(
+            crate::simple::logical_corner_shape("corner-top-shape"),
+            None
+        );
     }
 }

@@ -23,10 +23,20 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+mod blend;
+mod color_filter;
 mod decoration;
+mod effect_group;
+mod effects;
+mod emphasis;
 mod fill_layers;
+mod glyph_paint;
 mod gradient;
+mod paint_order;
+mod raster;
 mod shared;
+mod skip_ink;
+mod text_limits;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
 
@@ -164,6 +174,7 @@ enum RValue {
     Tracks(Value),
     Transforms(Value),
     FillLayers(Value),
+    NineSlice(Value),
     TextShadows(Arc<[text_shadow::Layer]>),
     Position(Value),
 }
@@ -210,7 +221,8 @@ fn parse_color(text: &str) -> Option<u32> {
 }
 
 fn hsla(color: u32) -> Hsla {
-    rgba(color).into()
+    // Inside a filtered subtree every colour goes through the filter; see `color_filter`.
+    rgba(color_filter::apply_u32(color)).into()
 }
 
 fn eval_expr(expr: &Value) -> Option<Value> {
@@ -466,6 +478,9 @@ fn resolve_style_value(
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
+        // A filter list is a structured value like fill layers; `effects` reads it.
+        "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
+        "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value
@@ -543,7 +558,8 @@ fn compute_style(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         })
         .unwrap_or(env.root_font_size);
     let mut shadow = None;
@@ -688,7 +704,8 @@ fn document_inherited_values(
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => None,
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => None,
             })
             .unwrap_or(env.root_font_size);
         for declaration in model
@@ -769,7 +786,8 @@ fn as_length(value: &RValue) -> Option<LengthValue> {
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => None,
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => None,
     }
 }
 
@@ -884,7 +902,8 @@ fn letter_spacing_noop(value: &RValue) -> bool {
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => false,
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => false,
     }
 }
 
@@ -969,7 +988,8 @@ fn set_size(
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => as_length(value)
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => as_length(value)
             .map(|length| {
                 if uses_content_box_conversion(property) {
                     content_box_length(length, content_extra)
@@ -1070,9 +1090,11 @@ fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow
     let mut lengths = [0.; 4];
     let mut count = 0;
     let mut color = None;
+    let mut inset = false;
     for part in layer.split_whitespace() {
-        if part == "inset" {
-            return Err("inset shadow layers are unsupported");
+        if part == "inset" && !inset && count == 0 && color.is_none() {
+            inset = true;
+            continue;
         }
         if let Some(ink) = parse_color(part) {
             if color.replace(ink).is_some() {
@@ -1101,7 +1123,7 @@ fn shadow_layer(layer: &str, scale: f32, opacity: f32) -> Result<gpui::BoxShadow
         offset: point(px(lengths[0]), px(lengths[1])),
         blur_radius: px(lengths[2]),
         spread_radius: px(lengths[3]),
-        inset: false,
+        inset,
     })
 }
 
@@ -1401,7 +1423,8 @@ fn dot_pattern_spec(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         }),
         values.get("tileWidth").and_then(px_length_value),
         values.get("tileHeight").and_then(px_length_value),
@@ -1541,7 +1564,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("display", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("display", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("direction") {
@@ -1566,7 +1590,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("direction", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("direction", "expected a keyword")),
         }
     }
     let grid_layout = matches!(
@@ -1598,7 +1623,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(align) = align {
             element.style().align_items = Some(align);
@@ -1625,7 +1651,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(align) = align {
             element.style().align_self = align;
@@ -1653,7 +1680,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(align) = align {
             element.style().align_content = Some(align);
@@ -1683,7 +1711,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         };
         if let Some(justify) = justify {
             element.style().justify_content = Some(justify);
@@ -1713,7 +1742,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => "unknown inline-alignment keyword",
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => "unknown inline-alignment keyword",
         };
         issues.push(unsupported("justifyItems", reason));
     }
@@ -1736,7 +1766,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => "unknown inline self-alignment keyword",
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => "unknown inline self-alignment keyword",
         };
         issues.push(unsupported("justifySelf", reason));
     }
@@ -1770,7 +1801,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("wrap", "unknown flex wrap value")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("wrap", "unknown flex wrap value")),
         }
     }
     if let Some(value) = values.get("flexBasis") {
@@ -1787,7 +1819,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => match as_length(value) {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => match as_length(value) {
                 Some(length) => element.style().flex_basis = Some(gpui_length(length)),
                 None => issues.push(unsupported("flexBasis", "expected a length or auto")),
             },
@@ -1818,7 +1851,8 @@ fn apply_values(
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => None,
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => None,
             };
             if let Some(overflow) = overflow {
                 if axis {
@@ -1851,7 +1885,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("position", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("position", "expected a keyword")),
         }
     }
     for (property, side) in [
@@ -1893,7 +1928,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported(
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported(
                 "boxSizing",
                 "expected content-box or border-box",
             )),
@@ -1961,7 +1997,8 @@ fn apply_values(
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => match as_length(value) {
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => match as_length(value) {
                     Some(length) => {
                         let definite = gpui_definite(length);
                         let gp = gpui_length(length);
@@ -2062,7 +2099,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => {
                 issues.push(unsupported("fontStyle", "GPUI supports normal and italic"))
             }
         }
@@ -2078,7 +2116,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => {
                 issues.push(unsupported("lineHeight", "expected a length or number"))
             }
         }
@@ -2099,7 +2138,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported("textAlign", "expected a keyword")),
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported("textAlign", "expected a keyword")),
         }
     }
     if let Some(value) = values.get("textDecorationLine") {
@@ -2121,7 +2161,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => {
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => {
                 issues.push(unsupported("textDecorationLine", "expected a keyword"))
             }
         }
@@ -2143,7 +2184,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported(
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported(
                 "whiteSpace",
                 "GPUI supports normal and nowrap only",
             )),
@@ -2290,7 +2332,8 @@ fn apply_values(
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => issues.push(unsupported(
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => issues.push(unsupported(
                 "boxShadow",
                 "expected canonical serialized shadow keyword",
             )),
@@ -2339,7 +2382,8 @@ fn apply_values(
                         | RValue::Transforms(_)
                         | RValue::Position(_)
                         | RValue::TextShadows(_)
-                        | RValue::FillLayers(_) => None,
+                        | RValue::FillLayers(_)
+                        | RValue::NineSlice(_) => None,
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
@@ -2459,7 +2503,8 @@ fn apply_values(
             if css_paint_noop(property, value) || simple_style_shows_nothing(values, property) {
                 continue;
             }
-            issues.push(unsupported(property, "no native GPUI API"));
+            let reason = text_limits::reason(property).unwrap_or("no native GPUI API");
+            issues.push(unsupported(property, reason));
         }
     }
     (element, issues)
@@ -2768,7 +2813,8 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         })
         .and_then(|families| {
             families
@@ -2798,7 +2844,8 @@ fn inline_font(values: &BTreeMap<String, RValue>) -> Font {
                 | RValue::Transforms(_)
                 | RValue::Position(_)
                 | RValue::TextShadows(_)
-                | RValue::FillLayers(_) => None,
+                | RValue::FillLayers(_)
+                | RValue::NineSlice(_) => None,
             })
             .unwrap_or_default(),
         style: match values.get("fontStyle") {
@@ -2820,7 +2867,8 @@ fn inline_text_run(values: &BTreeMap<String, RValue>, len: usize) -> TextRun {
             | RValue::Transforms(_)
             | RValue::Position(_)
             | RValue::TextShadows(_)
-            | RValue::FillLayers(_) => None,
+            | RValue::FillLayers(_)
+            | RValue::NineSlice(_) => None,
         })
         .unwrap_or_else(|| hsla(0x000000ff));
     let decoration = values.get("textDecorationLine");
@@ -3958,7 +4006,8 @@ fn render_image_or_svg_node(
         | RValue::Transforms(_)
         | RValue::Position(_)
         | RValue::TextShadows(_)
-        | RValue::FillLayers(_) => None,
+        | RValue::FillLayers(_)
+        | RValue::NineSlice(_) => None,
     });
     let serialized_svg = if tag == "svg" {
         serialized_inline_svg(node, color, env).ok()
@@ -4433,6 +4482,21 @@ fn collect_report_node(
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         let in_svg = in_svg || node["tag"] == "svg";
         for item in unrenderable {
+            // Group effects the shared painter draws itself, or explains why it cannot.
+            match shared
+                .then(|| effects::support(node, &computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)
                 && !computed.declared.contains(item.property.as_str());
@@ -6302,6 +6366,64 @@ mod tests {
     }
 
     #[test]
+    fn group_effects_report_what_the_shared_painter_draws() {
+        let reasons = |style: Value, children: bool| {
+            let mut model = proven_model(style);
+            if !children {
+                model["components"][0]["root"]["children"] = json!([]);
+            }
+            analyze_model(&model, &env())
+                .unrenderable
+                .into_iter()
+                .map(|item| (item.property, item.reason))
+                .collect::<Vec<_>>()
+        };
+        let blur = json!({"kind":"filters","operations":[{"kind":"blur","radius":{"value":2,"unit":"px"}}]});
+        let grey = json!({"kind":"filters","operations":[{"kind":"grayscale","amount":1}]});
+        let mask =
+            json!({"kind":"fillLayers","layers":[{"paint":{"kind":"solid","color":"#000000ff"}}]});
+        // A box whose only paint is its background is drawn whole on the CPU.
+        assert!(
+            reasons(
+                json!([
+                    decl("filter", blur.clone()),
+                    decl("maskLayers", mask.clone())
+                ]),
+                false
+            )
+            .is_empty()
+        );
+        // Exact colour filters need no group.
+        assert!(reasons(json!([decl("filter", grey)]), true).is_empty());
+        let with_text = reasons(
+            json!([decl("filter", blur), decl("maskLayers", mask)]),
+            true,
+        );
+        assert_eq!(with_text.len(), 2, "{with_text:?}");
+        assert!(
+            with_text
+                .iter()
+                .all(|(_, reason)| reason.contains("offscreen group"))
+        );
+        assert!(
+            reasons(
+                json!([
+                    decl("backgroundClip", keyword_value("text")),
+                    decl(
+                        "textStrokeWidth",
+                        json!({"kind":"length","value":1,"unit":"px"})
+                    ),
+                    decl("isolation", keyword_value("isolate"))
+                ]),
+                true
+            )
+            .is_empty()
+        );
+        let blended = reasons(json!([decl("blendMode", keyword_value("multiply"))]), true);
+        assert!(blended[0].1.contains("backdrop"), "{blended:?}");
+    }
+
+    #[test]
     fn non_default_unsupported_values_stay_unrenderable() {
         let cases = [
             (
@@ -6313,11 +6435,6 @@ mod tests {
                 "letterSpacing",
                 json!({"kind": "length", "value": 2, "unit": "px"}),
                 "letter-spacing",
-            ),
-            (
-                "backgroundClip",
-                keyword_value("text"),
-                "no native GPUI API",
             ),
             (
                 "backgroundClip",

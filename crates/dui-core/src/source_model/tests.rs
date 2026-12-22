@@ -2354,3 +2354,47 @@ fn schema_accepts_supported_expression_operators_and_string_builtins() {
         }
     }
 }
+
+#[test]
+fn nine_slices_require_an_aware_reader_and_valid_edges() {
+    let mut doc = reference();
+    let style = &mut doc["components"][0]["root"]["style"][0];
+    let edges = |amount: Value| json!({"top":amount,"right":amount,"bottom":amount,"left":amount});
+    style["property"] = json!("borderImage");
+    style["value"] = json!({
+        "kind": "nineSlice",
+        "source": {"kind": "linearGradient", "angle": 180,
+            "stops": [{"color": "#ff0000"}, {"color": "#0000ff"}]},
+        "slice": edges(json!({"value": 25, "unit": "percent"})),
+        "fill": true,
+        "width": edges(json!("auto")),
+        "outset": edges(json!(0)),
+        "repeat": {"x": "round", "y": "space"}
+    });
+    let text = doc.to_string();
+    let model = SourceModel::from_json(&text).expect("typed nine slice");
+    assert!(
+        model
+            .required_features()
+            .contains(&ReaderFeature::StyleProperty(StyleProperty::BorderImage))
+    );
+    assert!(SourceModel::from_json_with_capabilities(&text, &ReaderCapabilities::base()).is_err());
+    for (path, value) in [
+        (
+            "/value/source",
+            json!({"kind": "solid", "color": "#ff0000"}),
+        ),
+        ("/value/slice/top", json!({"value": 4, "unit": "px"})),
+        ("/value/slice/left", json!("auto")),
+        ("/value/outset/top", json!({"value": 10, "unit": "percent"})),
+        ("/value/width/right", json!(-1)),
+        ("/value/repeat/x", json!("mirror")),
+        ("/property", json!("outlineStyle")),
+    ] {
+        let mut bad = doc.clone();
+        *bad["components"][0]["root"]["style"][0]
+            .pointer_mut(path)
+            .expect("pointer") = value;
+        assert!(!rust_errors(&bad).is_empty(), "{path}");
+    }
+}

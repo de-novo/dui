@@ -1,10 +1,13 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod border_image;
 mod composed;
+mod counters;
 mod generated;
 mod grid_areas;
 mod line_clamp;
 mod marker;
+mod mask;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -3829,6 +3832,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        "border-image" => dui_css::border_image::longhand(css_property),
         // CSS Cascading 5 §3.1: `all` resets every property except custom
         // properties, `direction`, and `unicode-bidi`.
         "all" => {
@@ -3870,6 +3874,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
             css_property,
             "inset-block-start" | "inset-block-end" | "top" | "bottom"
         ),
+        "mask" => dui_css::mask::LONGHANDS.contains(&css_property),
         "background" => matches!(
             css_property,
             "background-color"
@@ -7127,6 +7132,13 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
             ]);
         }
     }
+    // CSS Borders 4 §corner-shape: each logical corner shape competes with the physical
+    // corner it names in a proven writing mode.
+    for (logical, physical) in dui_css::simple::LOGICAL_CORNER_SHAPES {
+        if css_property == physical || css_property == logical {
+            add(&[css_property, physical, logical, "corner-shape"]);
+        }
+    }
     if out.len() > 1 { Some(out) } else { None }
 }
 
@@ -7473,8 +7485,10 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         sm::StyleValue::Tracks { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9544,6 +9558,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::Background => "background-color",
         P::FillLayers => "background-image",
         P::BackgroundClip => "background-clip",
+        P::MaskLayers => "mask-image",
+        P::Filter => "filter",
         P::ColorScheme => "color-scheme",
         P::BorderColor => "border-color",
         P::BorderWidth => "border-width",
@@ -9640,6 +9656,7 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
+        P::BorderImage => "border-image-source",
         _ => return dui_css::simple::css_property(property),
     })
 }
@@ -9706,6 +9723,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "color" => P::Color,
         "background-color" => P::Background,
         "background-image" => P::FillLayers,
+        "mask-image" => P::MaskLayers,
+        "filter" => P::Filter,
         "color-scheme" => P::ColorScheme,
         "border-color" => P::BorderColor,
         "border-width" => P::BorderWidth,
@@ -9781,6 +9800,7 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "outline-style" => P::OutlineStyle,
         "outline-width" => P::OutlineWidth,
         "outline-offset" => P::OutlineOffset,
+        "border-image-source" => P::BorderImage,
         "fill" => P::FillPaint,
         "fill-opacity" => P::FillOpacity,
         "stroke" => P::StrokePaint,
@@ -9818,6 +9838,8 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
         "background-image" => vec![P::FillLayers, P::DotColor, P::DotRadius],
         "background-size" => vec![P::FillLayers, P::TileWidth, P::TileHeight],
         "background-clip" => vec![P::FillLayers, P::BackgroundClip],
+        "mask" | "mask-mode" | "mask-position" | "mask-size" | "mask-repeat" | "mask-origin"
+        | "mask-clip" | "mask-composite" => vec![P::MaskLayers],
         "box-shadow" => vec![
             P::BoxShadow,
             P::ShadowX,
@@ -9826,6 +9848,12 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
             P::ShadowSpread,
             P::ShadowColor,
         ],
+        // A logical corner shape is decided as the physical corner it competes with.
+        _ if let Some(physical) = dui_css::simple::logical_corner_shape(css_property) => {
+            model_property_for_css_property(physical)
+                .into_iter()
+                .collect()
+        }
         _ => model_property_for_css_property(css_property)
             .into_iter()
             .collect(),
@@ -10906,12 +10934,14 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::GridAreas { .. }
                     | sm::StyleValue::GridLine { .. }
                     | sm::StyleValue::Transforms { .. }
+                    | sm::StyleValue::Filters { .. }
                     | sm::StyleValue::Image { .. }
                     | sm::StyleValue::ClipShape { .. }
                     | sm::StyleValue::ScrollbarColor { .. }
                     | sm::StyleValue::FontFeatures { .. }
                     | sm::StyleValue::FontVariationAxes { .. }
                     | sm::StyleValue::DashPattern { .. }
+                    | sm::StyleValue::NineSlice { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
                     | sm::StyleValue::Position { .. }
@@ -13220,7 +13250,9 @@ fn union_model_rejection_reason(
                 sm::StyleValue::GridLine { .. } => "named grid line",
                 sm::StyleValue::Transforms { .. } => "transform list",
                 sm::StyleValue::FillLayers { .. } => "fill layer list",
+                sm::StyleValue::Filters { .. } => "filter list",
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
+                sm::StyleValue::NineSlice { .. } => "nine-slice value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
@@ -13614,6 +13646,13 @@ fn decide_declaration_uncached(
     };
     let decision = if property == sm::StyleProperty::FillLayers {
         compose_fill_geometry_decision(decision, table, tree, element, viewport, color_scheme)
+    } else {
+        decision
+    };
+    let decision = if property == sm::StyleProperty::MaskLayers {
+        mask::compose_decision(decision, table, tree, element, viewport, color_scheme)
+    } else if property == sm::StyleProperty::BorderImage {
+        border_image::compose(decision, table, tree, element, viewport, color_scheme)
     } else {
         decision
     };
@@ -14320,6 +14359,7 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
                 | "grid-row-gap"
                 | "grid-column-gap"
         )
+        || dui_css::border_image::longhand(css_property)
 }
 
 /// Whether the layout already accounts for a CSS property: the model holds it, and it is not
@@ -16511,6 +16551,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -16519,6 +16560,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -17025,12 +17067,14 @@ fn compute_font_size_inherited(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -17168,12 +17212,14 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
         | sm::StyleValue::FontFeatures { .. }
         | sm::StyleValue::FontVariationAxes { .. }
         | sm::StyleValue::DashPattern { .. }
+        | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -17444,6 +17490,20 @@ fn compute_inherited_value(
             }
             (sm::StyleValue::DashPattern { dashes: computed }, first_px)
         }
+        sm::StyleValue::NineSlice { .. } => {
+            if border_image::font_relative(value, length_unit_compounds_on_inheritance) {
+                (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: border_image::INHERITED_FONT_RELATIVE.into(),
+                        refinement: None,
+                    },
+                    None,
+                )
+            } else {
+                (value.clone(), None)
+            }
+        }
         sm::StyleValue::BorderSpacing {
             horizontal,
             vertical,
@@ -17492,6 +17552,7 @@ fn compute_inherited_value(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -17570,6 +17631,7 @@ fn value_compounds_on_inheritance(
                 .any(|length| compounds(length.unit))
         }),
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
+        sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {
@@ -17597,6 +17659,7 @@ fn value_compounds_on_inheritance(
         | sm::StyleValue::GridLine { .. }
         | sm::StyleValue::Transforms { .. }
         | sm::StyleValue::FillLayers { .. }
+        | sm::StyleValue::Filters { .. }
         | sm::StyleValue::Image { .. }
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::ScrollbarColor { .. }
@@ -22137,7 +22200,7 @@ fn decide_with_merged_table(
     let mut merged_table = merged_table;
     let generates_boxes = complete_web_input
         && applicable_unknown_sheets(&merged_table, viewport, color_scheme).is_empty()
-        && generated::extend_table(&mut merged_table);
+        && generated::extend_table(&mut merged_table, root);
     let table = &merged_table;
     let source_index = index_source_nodes(source_model);
     let (table_id, table_digest) = cascade_table_identity(&merged_table);

@@ -4,6 +4,7 @@
 //! stylesheet text and ordering evidence; output is deterministic model data.
 
 pub mod animation;
+pub mod border_image;
 pub mod candidate;
 pub mod cascade;
 pub mod clip;
@@ -13,10 +14,12 @@ pub mod content;
 mod declaration;
 pub mod evaluation;
 pub mod fill;
+pub mod filter;
 pub mod fonts;
 mod gradient;
 pub mod grammar;
 pub mod legacy;
+pub mod mask;
 pub mod math;
 pub mod paint;
 pub mod properties;

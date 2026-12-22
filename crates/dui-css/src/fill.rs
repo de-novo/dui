@@ -17,12 +17,14 @@ pub(crate) fn fill_length(raw: &str) -> Option<m::Length> {
         | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Filters { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::NineSlice { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -79,6 +81,9 @@ pub fn parse_layers(raw: &str) -> Option<Vec<m::FillLayer>> {
             repeat: Some(default_repeat()),
             clip: Some(m::FillBox::BorderBox),
             origin: Some(m::FillBox::PaddingBox),
+            mode: None,
+            composite: None,
+            blend_mode: None,
         });
     }
     // CSS writes the front-most layer first. The neutral value uses painter order.
@@ -133,7 +138,7 @@ pub fn parse_image_paint(raw: &str) -> Option<m::FillPaint> {
     parse_paint(raw)
 }
 
-fn parse_paint(raw: &str) -> Option<m::FillPaint> {
+pub(crate) fn parse_paint(raw: &str) -> Option<m::FillPaint> {
     let lower = raw.to_ascii_lowercase();
     if lower == "none" {
         return None;
@@ -160,12 +165,14 @@ fn parse_color(raw: &str) -> Option<String> {
         | V::GridLine { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
+        | V::Filters { .. }
         | V::Image { .. }
         | V::ClipShape { .. }
         | V::ScrollbarColor { .. }
         | V::FontFeatures { .. }
         | V::FontVariationAxes { .. }
         | V::DashPattern { .. }
+        | V::NineSlice { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -317,7 +324,7 @@ fn percentage_and_length(raw: &str) -> Option<m::FillAxisPosition> {
 
 /// `background-position` also takes three values: one edge without an offset
 /// (<https://www.w3.org/TR/css-backgrounds-3/#typedef-bg-position>).
-fn parse_background_position(raw: &str) -> Option<m::FillPosition> {
+pub(crate) fn parse_background_position(raw: &str) -> Option<m::FillPosition> {
     let parts = words(raw);
     let [first, second, third] = parts.as_slice() else {
         return parse_position(raw);
@@ -563,6 +570,9 @@ pub fn parse_shorthand(raw: &str) -> Option<Vec<m::FillLayer>> {
             repeat: Some(repeat),
             clip: Some(clip),
             origin: Some(origin),
+            mode: None,
+            composite: None,
+            blend_mode: None,
         });
     }
     layers.reverse();
@@ -643,7 +653,7 @@ pub(crate) fn split_top(raw: &str, delimiter: char) -> Option<Vec<&str>> {
     })
 }
 
-fn apply_layer_list<T: Clone>(
+pub(crate) fn apply_layer_list<T: Clone>(
     layers: &mut [m::FillLayer],
     raw: &str,
     parse: impl Fn(&str) -> Option<T>,

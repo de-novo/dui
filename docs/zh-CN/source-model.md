@@ -1,5 +1,9 @@
 # dui 源码模型
+> 2026-12-22：英文版更新了 `min-width: fit-content` 的说明：近似布局现在会测量内容来应用该值。本译文尚未同步。
 > 2026-12-22：英文版新增了保存 `::before` 和 `::after` 所生成盒子的 `generatedBoxes` 以及读取器特性 `GeneratedBoxes`。本译文尚未同步。
+> 2026-12-22：英文版新增蒙版图层（`maskLayers`）与滤镜列表（`filter`）一节，说明蒙版模式与合成运算符、`-webkit-mask-*` 别名、填充图层的 `blendMode` 以及 Filter Effects 1 函数的取值。本译文尚未同步。
+> 2026-12-22：英文版的 `cornerTopLeftShape` 条目新增说明：逻辑角形状属性只在已证明的书写模式下与对应的物理角竞争。本译文尚未同步。
+> 2026-12-22：英文版新增了 `borderImage` 属性、九宫格值 `nineSlice` 和边框图像的平台映射一节，并将 GPUI 轮廓映射更新为绘制所有线型。本译文尚未同步。
 > 2026-12-22：英文版的分层填充一节新增了渐变的角方向、显式半径、中点提示、插值色彩空间，以及各个 `background-*` 属性的合成规则和 GPUI 对 `space`/`round` 重复的支持。本译文尚未同步。
 > 2026-12-22: 对 Web 模型，`dui expand --all-screens` 默认尝试离线无浏览器执行。`--no-execute` 选择静态展开，单屏检查仍需 `--execute` 才执行。静态回退只显示固定原因类别，不公开原始错误。
 > 2026-12-22: 英文版已将 Chromium 支持数据更新为 `chromium-support-v1.2026-12-22`，并添加了 `(color:lab(0% 0 0))` 的实测结果。
@@ -16,6 +20,7 @@
 > 2026-12-20: 英文版新增了 `outline` union 样式概念：`outlineStyle`/`outlineWidth`/`outlineColor`/`outlineOffset` 四个属性的词汇表行、`outline` 简写分解与 `auto` 解析规则、纯绘制分类以及各平台映射表（#1584）。本译文尚未同步。
 > 2026-12-20：英文版新增矢量绘制 union 样式概念：SVG 2 §13 的 `fillPaint`/`strokePaint`/`fillOpacity`/`strokeOpacity`/`strokeWidth`/`strokeLineCap`/`strokeLineJoin`/`strokeMiterlimit`/`strokeDashArray`/`strokeDashOffset` 十个模型属性、`dashPattern` 值结构、呈现属性与样式表胜出者在同一级联中相遇的规则（SVG 2 §6.6）、`currentcolor` 的继承解析、`url()` 绘制服务器与 `context-fill`/`context-stroke` 的 unresolved 处理，以及各平台映射表（#1579）。本译文尚未同步。
 > 2026-12-22：英文版新增单值矢量样式：填充规则（`fillRule`、`clipFillRule`）、渐变色标、`textAnchor`、`paintOrder`、`edgeRendering`、`strokeScaling`、`textFillColor`、`glyphSmoothing`、两个基线属性、`maskChannel`、颜色空间与滤镜颜色、`shape*` 图形坐标、`transformReferenceBox` 和 `pathTrim*` 的允许值与含义，以及 GPUI 无法绘制的值。本译文尚未同步。
+> 2026-12-22：英文版新增共享布局应用的文本规则（`textMask`、软连字符与 `hyphenationCharacter`、`lineBreakStrictness`、`keep-all`、`break-spaces`、`leadingDistribution`、`lineSpacing`、`paragraphSpacing`、`textBoxTrim`），以及 GPUI 避让字形墨迹的下划线、装饰线内缩和着重号绘制的说明。本译文尚未同步。
 > 2026-12-22：英文版在 `wrap` 行新增 `balance` 与 `balance-reverse`，并说明 `containment`、`contentVisibility`、`textJustify` 目前只对部分取值应用布局。本译文尚未同步。
 > 2026-12-22：英文版新增 130 个单值样式：圆角形状、间隙分隔线、透视与 3D、竖排与注音、分段、包含、混合模式、图像、文字描边与连字符、断行、字体合成、着重号，以及原生专用属性（高度、材质、着色、符号、控件颜色）的允许值与含义；并说明共享布局尚未应用的样式按未验证处理的规则。本译文尚未同步。
 > 2026-12-20：英文版新增 `inlineTruncation`（CSS `text-overflow` 的行内溢出截断）模型属性、CSS 映射规则和省略号共享布局输出说明（#1582）。本译文尚未同步。

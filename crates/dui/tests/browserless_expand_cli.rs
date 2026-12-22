@@ -8248,7 +8248,7 @@ fn spec_inert_unmodeled_declarations_unblock_layout_reads() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.paint{width:40px;height:10px;border-image:none}',
+  '.paint{width:40px;height:10px;background-blend-mode:normal}',
   '.line{width:41px;height:10px;line-break:auto}',
   '.indent{width:42px;height:10px;text-indent:0}',
   '.spacing-zero{width:43px;height:10px;border-spacing:0px}',
@@ -8310,7 +8310,7 @@ for (const probe of root.children) {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|entry| entry["cssProperty"] == "border-image")
+        .filter(|entry| entry["cssProperty"] == "background-blend-mode")
         .collect();
     assert_eq!(entries.len(), 1, "{element}");
     assert_eq!(entries[0]["affectsLayout"], false, "{entries:?}");
@@ -8687,7 +8687,8 @@ if (Number.isFinite(width)) probe.setAttribute('data-width', String(width));
     );
 }
 
-/// Values that merely look close to the spec initial value still guard. So do a
+/// Modeled properties that cannot act on an empty box with a fixed width leave its read
+/// proven in every form. For a property the layout does not know, values that merely look close to the spec initial value still guard. So do a
 /// non-initial inherited value on an ancestor and every CSS-wide or substituted form.
 #[test]
 fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
@@ -8705,7 +8706,12 @@ sheet.textContent = [
   '.indent-initial{width:55px;height:10px;text-indent:initial}',
   '.spacing-table{display:table;width:56px;height:10px;border-spacing:2px}',
   '.spacing-parent{display:block;border-spacing:2px}',
-  '.spacing-parent .child{display:table;width:57px;height:10px}'
+  '.spacing-parent .child{display:table;width:57px;height:10px}',
+  '.modify{width:58px;height:10px;-webkit-user-modify:read-write}',
+  '.modify-var{width:59px;height:10px;--mode:read-only;-webkit-user-modify:var(--mode)}',
+  '.modify-inherit{width:60px;height:10px;-webkit-user-modify:inherit}',
+  '.modify-unset{width:61px;height:10px;-webkit-user-modify:unset}',
+  '.modify-revert{width:62px;height:10px;-webkit-user-modify:revert}'
 ].join('');
 document.head.appendChild(sheet);
 const root = document.createElement('main');
@@ -8733,6 +8739,18 @@ child.className = 'child';
 parent.appendChild(child);
 root.appendChild(parent);
 reads.push(child);
+for (const className of [
+  'modify',
+  'modify-var',
+  'modify-inherit',
+  'modify-unset',
+  'modify-revert'
+]) {
+  const probe = document.createElement('div');
+  probe.className = className;
+  root.appendChild(probe);
+  reads.push(probe);
+}
 for (const probe of reads) void probe.offsetWidth;
 "#,
     );
@@ -8744,8 +8762,14 @@ for (const probe of reads) void probe.offsetWidth;
     let reads = evidence["measurementReads"]["reads"]
         .as_array()
         .expect("measurement reads");
-    assert_eq!(reads.len(), 8, "{reads:?}");
-    for read in reads {
+    assert_eq!(reads.len(), 13, "{reads:?}");
+    let (modeled, guarded) = reads.split_at(8);
+    for (read, answer) in modeled.iter().zip(50..) {
+        assert_eq!(read["api"], "offsetWidth");
+        assert_eq!(read["status"], "known", "{read}");
+        assert_eq!(read["answer"].as_f64(), Some(f64::from(answer)), "{read}");
+    }
+    for read in guarded {
         assert_eq!(read["api"], "offsetWidth");
         assert_eq!(read["status"], "unknown", "{read}");
     }
@@ -9531,8 +9555,8 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "automatic",
             false,
         ),
-        ("main { hyphens:none }", "soft\u{ad}hyphen", false),
-        ("main { hyphens:manual }", "soft\u{ad}hyphen", false),
+        ("main { hyphens:none }", "soft\u{ad}hyphen", true),
+        ("main { hyphens:manual }", "soft\u{ad}hyphen", true),
         (
             "main { font-optical-sizing:auto; font-synthesis:style }",
             "glyphs",
@@ -18193,22 +18217,22 @@ fn browserless_expand_cli_models_visibility_and_records_unmodeled_winners() {
         "interaction-only properties must not degrade: {interactive_btn}"
     );
 
-    let card_unmodeled = filtered_card["unmodeledStyle"]
-        .as_array()
-        .expect("filtered-card unmodeledStyle");
+    // `filter` is a typed filter list, not an unmodeled winner.
     assert!(
-        card_unmodeled
-            .iter()
-            .any(|u| u["cssProperty"] == "filter" && u["affectsPaint"] == true)
+        filtered_card["style"]
+            .as_array()
+            .is_some_and(|style| style.iter().any(|d| {
+                d["property"] == "filter"
+                    && d["value"]["kind"] == "filters"
+                    && d["value"]["operations"][0]["kind"] == "blur"
+            })),
+        "{filtered_card}"
     );
-    let card_unresolved = filtered_card["unresolvedStyle"]
-        .as_array()
-        .expect("filtered-card unresolvedStyle");
     assert!(
-        card_unresolved
-            .iter()
-            .any(|u| u["reason"] == "unmodeled property filter"),
-        "filter must degrade unresolvedStyle: {filtered_card}"
+        filtered_card["unmodeledStyle"]
+            .as_array()
+            .is_none_or(|items| items.iter().all(|u| u["cssProperty"] != "filter")),
+        "{filtered_card}"
     );
 }
 
@@ -20527,17 +20551,19 @@ host.style.setProperty('--track', ASSIGNMENT);
 }
 
 #[test]
-fn fit_minimum_is_proven_only_for_an_unconstrained_nowrap_row_label() {
-    for (width, extra, text, known) in [
-        (40, "", "Several words", true),
-        (240, "", "Several words", true),
-        (40, "white-space:normal", "Several words", false),
-        (40, "width:20px", "Several words", false),
-        (40, "max-width:20px", "Several words", false),
-        (40, "overflow:hidden", "Several words", false),
-        (40, "aspect-ratio:2", "Several words", false),
-        (40, "", "Several <span>words</span>", false),
-        (40, "position:absolute", "Several words", false),
+fn fit_minimum_takes_the_measured_width_of_the_label() {
+    let mut letter_width = None;
+    // The widths in letters of the monospace font, as Chrome gives them. `None` fills the row.
+    for (width, extra, text, letters) in [
+        (40, "", "Several words", Some(13.0)),
+        (240, "", "Several words", None),
+        (40, "white-space:normal", "Several words", Some(7.0)),
+        (40, "width:20px", "Several words", Some(13.0)),
+        (40, "max-width:20px", "Several words", Some(13.0)),
+        (40, "overflow:hidden", "Several words", Some(13.0)),
+        (40, "aspect-ratio:2", "Several words", Some(13.0)),
+        (40, "", "Several <span>words</span>", Some(12.0)),
+        (40, "position:absolute", "Several words", Some(13.0)),
     ] {
         let html = format!(
             r#"<!doctype html><html><head><style>
@@ -20577,18 +20603,18 @@ main.dataset.width = main.firstChild.offsetWidth;
             "{style:?}"
         );
         let read = &report["measurementReads"]["reads"][0];
-        assert_eq!(
-            read["status"],
-            if known { "known" } else { "unknown" },
-            "{width} {extra} {text} {read}"
-        );
-        if known {
-            let w = read["answer"].as_f64().expect("finite");
-            if width == 40 {
-                assert!(w > 40.0, "{w}");
-            } else {
-                assert_eq!(w, 240.0);
+        assert_eq!(read["status"], "known", "{width} {extra} {text} {read}");
+        let used = read["answer"].as_f64().expect("finite");
+        match letters {
+            Some(letters) => {
+                let letter = *letter_width.get_or_insert(used / letters);
+                assert!(
+                    (used - letters * letter).abs() <= 1.0,
+                    "{width} {extra} {text}: {used} is not {letters} letters of {letter}"
+                );
+                assert!(used > 40.0, "{used}");
             }
+            None => assert_eq!(used, 240.0),
         }
     }
 }
@@ -21967,27 +21993,25 @@ root.dataset.measured = [pane.clientHeight,pane.scrollHeight,pane.getBoundingCli
         report_json(&report)["measurementReads"]
     );
     let pane = find_element_by_class(&root, "pane").expect("pane");
-    for property in ["mask-image", "mask-repeat", "mask-composite"] {
-        assert!(
-            pane["unmodeledStyle"]
-                .as_array()
-                .expect("paint evidence")
-                .iter()
-                .any(|s| s["cssProperty"] == property
-                    && s["affectsPaint"] == true
-                    && s["affectsLayout"] == false),
-            "{property}: {}",
-            pane["unmodeledStyle"]
-        );
-        assert!(
-            pane["unresolvedStyle"]
-                .as_array()
-                .expect("unsupported paint")
-                .iter()
-                .any(|s| s["reason"] == format!("unmodeled property {property}")),
-            "{property}"
-        );
-    }
+    // Prefixed and standard mask longhands compose into one typed mask layer list.
+    let mask = pane["style"]
+        .as_array()
+        .and_then(|style| style.iter().find(|d| d["property"] == "maskLayers"))
+        .expect("maskLayers");
+    let layer = &mask["value"]["layers"][0];
+    assert_eq!(layer["paint"]["kind"], "linearGradient", "{mask}");
+    assert_eq!(layer["composite"], "intersect", "{mask}");
+    assert_eq!(layer["repeat"]["x"], "noRepeat", "{mask}");
+    assert!(
+        pane["unmodeledStyle"]
+            .as_array()
+            .is_none_or(|items| items.iter().all(|s| !s["cssProperty"]
+                .as_str()
+                .unwrap_or_default()
+                .contains("mask"))),
+        "{}",
+        pane["unmodeledStyle"]
+    );
 }
 
 #[test]
