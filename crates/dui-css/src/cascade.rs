@@ -5513,7 +5513,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
-        P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::TransformOriginX | P::TransformOriginY | P::TransformOriginZ => "transform-origin",
         P::OutlineColor => "outline-color",
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",

@@ -1,0 +1,739 @@
+//! Paint-time transforms of laid-out boxes (CSS Transforms 1 and 2).
+//!
+//! Transforms never move a layout box (CSS Transforms 1 §2): every [`BoxNode`] keeps its
+//! layout position. A transformed box carries a [`BoxTransform`] with its own matrix in
+//! border-box coordinates and the matrix accumulated over its ancestors, computed once
+//! here, so every renderer and every geometry reader uses the same numbers.
+//!
+//! Matrices are 4×4, row-major, and act on column vectors (`p' = M p`). The operations of a
+//! model transform list are in paint-time order, so the list `[a, b]` is the matrix `b · a`.
+
+use crate::engine::BoxNode;
+use crate::style::{LayoutEnvironment, value_length_px};
+use dui_core::source_model as sm;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+
+/// A row-major 4×4 matrix acting on column vectors.
+pub type Matrix4 = [[f64; 4]; 4];
+
+/// A row-major 3×3 homography of the plane acting on column vectors `(x, y, 1)`.
+pub type Homography = [[f64; 3]; 3];
+
+pub const IDENTITY: Matrix4 = [
+    [1.0, 0.0, 0.0, 0.0],
+    [0.0, 1.0, 0.0, 0.0],
+    [0.0, 0.0, 1.0, 0.0],
+    [0.0, 0.0, 0.0, 1.0],
+];
+
+/// The paint transform of one box.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoxTransform {
+    /// The box's transform in its own border-box coordinates (the top-left border edge is
+    /// the origin), with its transform origin and the perspective of its parent box applied.
+    pub local: Matrix4,
+    /// Whether the parent flattens this box into its plane (`transform-style: flat` or a
+    /// grouping property on the parent). A box in a shared 3D context is not flattened.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shares_depth: bool,
+    /// The back face is toward the viewer and `backface-visibility` is `hidden`: the box and
+    /// everything flattened into it are not painted (CSS Transforms 2 §11).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub back_face_hidden: bool,
+    /// The map from layout page coordinates on this box's plane to painted page
+    /// coordinates, accumulated over all ancestors. Descendants without a transform of
+    /// their own use the nearest ancestor's matrix.
+    pub page: Homography,
+    /// The same map before the final flattening onto the page, for a renderer that keeps a
+    /// shared 3D context.
+    pub page_depth: Matrix4,
+}
+
+pub fn multiply(a: &Matrix4, b: &Matrix4) -> Matrix4 {
+    let mut out = [[0.0; 4]; 4];
+    for (row, out_row) in out.iter_mut().enumerate() {
+        for (column, cell) in out_row.iter_mut().enumerate() {
+            *cell = (0..4).map(|k| a[row][k] * b[k][column]).sum();
+        }
+    }
+    out
+}
+
+pub fn translation(x: f64, y: f64, z: f64) -> Matrix4 {
+    let mut m = IDENTITY;
+    m[0][3] = x;
+    m[1][3] = y;
+    m[2][3] = z;
+    m
+}
+
+/// `matrix` conjugated by a translation: the same transform written for coordinates
+/// whose origin is `(x, y)` in the matrix's own coordinates.
+pub fn around(matrix: &Matrix4, x: f64, y: f64, z: f64) -> Matrix4 {
+    multiply(
+        &multiply(&translation(x, y, z), matrix),
+        &translation(-x, -y, -z),
+    )
+}
+
+/// The perspective projection matrix for a viewer distance in px. CSS Transforms 2 §6:
+/// a distance below one pixel is used as one pixel.
+pub fn perspective(distance: f64) -> Matrix4 {
+    let mut m = IDENTITY;
+    m[3][2] = -1.0 / distance.max(1.0);
+    m
+}
+
+/// The plane homography of a matrix: points `(x, y, 0, 1)` mapped and the depth dropped.
+pub fn plane(matrix: &Matrix4) -> Homography {
+    let pick = [0, 1, 3];
+    let mut out = [[0.0; 3]; 3];
+    for (row, &r) in pick.iter().enumerate() {
+        for (column, &c) in pick.iter().enumerate() {
+            out[row][column] = matrix[r][c];
+        }
+    }
+    out
+}
+
+/// `[a, b, c, d, e, f]` when the homography is affine.
+pub fn affine(h: &Homography) -> Option<[f64; 6]> {
+    let tolerance = 1e-12;
+    ((h[2][0]).abs() <= tolerance
+        && (h[2][1]).abs() <= tolerance
+        && (h[2][2] - 1.0).abs() <= tolerance)
+        .then_some([h[0][0], h[1][0], h[0][1], h[1][1], h[0][2], h[1][2]])
+}
+
+/// Map a point through a homography; `None` when it lands at or behind the viewer.
+pub fn map_point(h: &Homography, x: f64, y: f64) -> Option<(f64, f64)> {
+    let w = h[2][0] * x + h[2][1] * y + h[2][2];
+    (w > 1e-9).then(|| {
+        (
+            (h[0][0] * x + h[0][1] * y + h[0][2]) / w,
+            (h[1][0] * x + h[1][1] * y + h[1][2]) / w,
+        )
+    })
+}
+
+fn determinant3(m: [[f64; 3]; 3]) -> f64 {
+    m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+        - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+        + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+}
+
+fn minor(m: &Matrix4, skip_row: usize, skip_column: usize) -> [[f64; 3]; 3] {
+    let mut out = [[0.0; 3]; 3];
+    let mut row = 0;
+    for (r, source) in m.iter().enumerate() {
+        if r == skip_row {
+            continue;
+        }
+        let mut column = 0;
+        for (c, value) in source.iter().enumerate() {
+            if c == skip_column {
+                continue;
+            }
+            out[row][column] = *value;
+            column += 1;
+        }
+        row += 1;
+    }
+    out
+}
+
+fn determinant4(m: &Matrix4) -> f64 {
+    (0..4)
+        .map(|c| {
+            let sign = if c % 2 == 0 { 1.0 } else { -1.0 };
+            sign * m[0][c] * determinant3(minor(m, 0, c))
+        })
+        .sum()
+}
+
+/// Whether the back face of a plane drawn with this matrix faces the viewer: the depth
+/// component of the inverse matrix's z column is negative (CSS Transforms 2 §11).
+pub fn back_face_visible(m: &Matrix4) -> bool {
+    let det = determinant4(m);
+    // The (2, 2) entry of the inverse is the (2, 2) cofactor over the determinant.
+    det != 0.0 && determinant3(minor(m, 2, 2)) / det < 0.0
+}
+
+/// Resolves one length of a transform function: the length and the percentage basis.
+pub trait LengthResolver {
+    fn px(&self, length: &sm::Length, basis: f64) -> Option<f64>;
+}
+
+impl<F: Fn(&sm::Length, f64) -> Option<f64>> LengthResolver for F {
+    fn px(&self, length: &sm::Length, basis: f64) -> Option<f64> {
+        self(length, basis)
+    }
+}
+
+/// The matrix of one transform function. `width` and `height` are the reference box
+/// size that percentages resolve against.
+pub fn operation_matrix(
+    operation: &sm::TransformOperation,
+    width: f64,
+    height: f64,
+    lengths: &impl LengthResolver,
+) -> Option<Matrix4> {
+    use sm::TransformOperation as T;
+    let mut m = IDENTITY;
+    match operation {
+        T::Translate(op) => {
+            m[0][3] = lengths.px(&op.translate.x, width)?;
+            m[1][3] = lengths.px(&op.translate.y, height)?;
+            if let Some(z) = &op.translate.z {
+                m[2][3] = lengths.px(z, 0.0)?;
+            }
+        }
+        T::Scale(op) => {
+            m[0][0] = op.scale.x;
+            m[1][1] = op.scale.y;
+            m[2][2] = op.scale.z.unwrap_or(1.0);
+        }
+        T::Rotate(op) => {
+            let (sin, cos) = op.rotate.degrees.to_radians().sin_cos();
+            m[0][0] = cos;
+            m[0][1] = -sin;
+            m[1][0] = sin;
+            m[1][1] = cos;
+        }
+        T::Skew(op) => {
+            m[0][1] = op.skew.x.to_radians().tan();
+            m[1][0] = op.skew.y.to_radians().tan();
+        }
+        T::Matrix(op) => {
+            let a = &op.matrix;
+            m[0][0] = a.a;
+            m[1][0] = a.b;
+            m[0][1] = a.c;
+            m[1][1] = a.d;
+            m[0][3] = a.e;
+            m[1][3] = a.f;
+        }
+        T::Rotate3d(op) => {
+            // CSS Transforms 2 §13.2 rotate3d(): the axis is normalized; a zero axis is the
+            // identity.
+            let r = &op.rotate3d;
+            let length = (r.x * r.x + r.y * r.y + r.z * r.z).sqrt();
+            if length == 0.0 || !length.is_finite() {
+                return Some(m);
+            }
+            let (x, y, z) = (r.x / length, r.y / length, r.z / length);
+            let half = r.degrees.to_radians() / 2.0;
+            let sc = half.sin() * half.cos();
+            let sq = half.sin() * half.sin();
+            m[0][0] = 1.0 - 2.0 * (y * y + z * z) * sq;
+            m[0][1] = 2.0 * (x * y * sq - z * sc);
+            m[0][2] = 2.0 * (x * z * sq + y * sc);
+            m[1][0] = 2.0 * (x * y * sq + z * sc);
+            m[1][1] = 1.0 - 2.0 * (x * x + z * z) * sq;
+            m[1][2] = 2.0 * (y * z * sq - x * sc);
+            m[2][0] = 2.0 * (x * z * sq - y * sc);
+            m[2][1] = 2.0 * (y * z * sq + x * sc);
+            m[2][2] = 1.0 - 2.0 * (x * x + y * y) * sq;
+        }
+        T::Perspective(op) => {
+            if let Some(distance) = &op.perspective.distance {
+                m = perspective(lengths.px(distance, 0.0)?);
+            }
+        }
+        T::Matrix3d(op) => {
+            let values: &[f64; 16] = op.matrix3d.as_slice().try_into().ok()?;
+            for (index, value) in values.iter().enumerate() {
+                // matrix3d() lists the matrix column by column.
+                m[index % 4][index / 4] = *value;
+            }
+        }
+    }
+    m.iter()
+        .flatten()
+        .all(|value| value.is_finite())
+        .then_some(m)
+}
+
+/// The matrix of a transform list in paint-time order.
+pub fn operations_matrix(
+    operations: &[sm::TransformOperation],
+    width: f64,
+    height: f64,
+    lengths: &impl LengthResolver,
+) -> Option<Matrix4> {
+    operations.iter().try_fold(IDENTITY, |matrix, operation| {
+        Some(multiply(
+            &operation_matrix(operation, width, height, lengths)?,
+            &matrix,
+        ))
+    })
+}
+
+/// The transform inputs of one element, kept from its computed style.
+#[derive(Clone, Debug)]
+pub(crate) struct TransformStyle {
+    values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
+    env: LayoutEnvironment,
+    font_size: f64,
+}
+
+const TRANSFORM_INPUTS: &[sm::StyleProperty] = &[
+    sm::StyleProperty::Transform,
+    sm::StyleProperty::TransformOriginX,
+    sm::StyleProperty::TransformOriginY,
+    sm::StyleProperty::TransformOriginZ,
+    sm::StyleProperty::TransformReferenceBox,
+    sm::StyleProperty::PerspectiveDistance,
+    sm::StyleProperty::PerspectiveOriginX,
+    sm::StyleProperty::PerspectiveOriginY,
+    sm::StyleProperty::TransformDepthMode,
+    sm::StyleProperty::BackFaceVisibility,
+    sm::StyleProperty::Opacity,
+    sm::StyleProperty::OverflowX,
+    sm::StyleProperty::OverflowY,
+];
+
+impl TransformStyle {
+    /// The inputs of an element, or `None` when nothing about it transforms or flattens.
+    pub(crate) fn of(
+        values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
+        env: LayoutEnvironment,
+        font_size: f64,
+    ) -> Option<Self> {
+        let kept: BTreeMap<_, _> = TRANSFORM_INPUTS
+            .iter()
+            .filter_map(|property| Some((*property, values.get(property)?.clone())))
+            .collect();
+        let relevant = [
+            sm::StyleProperty::Transform,
+            sm::StyleProperty::PerspectiveDistance,
+            sm::StyleProperty::TransformDepthMode,
+            sm::StyleProperty::BackFaceVisibility,
+        ]
+        .iter()
+        .any(|property| kept.contains_key(property));
+        relevant.then_some(Self {
+            values: kept,
+            env,
+            font_size,
+        })
+    }
+
+    fn keyword(&self, property: sm::StyleProperty) -> Option<&str> {
+        match self.values.get(&property) {
+            Some(sm::StyleValue::Keyword { value }) => Some(value),
+            _ => None,
+        }
+    }
+
+    fn operations(&self) -> &[sm::TransformOperation] {
+        match self.values.get(&sm::StyleProperty::Transform) {
+            Some(sm::StyleValue::Transforms { operations }) => operations,
+            _ => &[],
+        }
+    }
+
+    fn length(&self, value: Option<&sm::StyleValue>, basis: f64, absent: f64) -> Option<f64> {
+        match value {
+            None => Some(absent),
+            Some(value) => value_length_px(value, self.env, self.font_size, basis)
+                .filter(|value| value.is_finite()),
+        }
+    }
+
+    fn resolver(&self) -> impl Fn(&sm::Length, f64) -> Option<f64> + '_ {
+        |length, basis| {
+            crate::style::length_px(length, self.env, self.font_size, basis)
+                .filter(|value| value.is_finite())
+        }
+    }
+
+    /// Whether this element flattens its children into its own plane. Grouping properties
+    /// force flattening (CSS Transforms 2 §6.1).
+    fn flattens_children(&self) -> bool {
+        if self.keyword(sm::StyleProperty::TransformDepthMode) != Some("shared") {
+            return true;
+        }
+        let clips = [sm::StyleProperty::OverflowX, sm::StyleProperty::OverflowY]
+            .iter()
+            .any(|property| {
+                self.keyword(*property)
+                    .is_some_and(|value| value != "visible")
+            });
+        let translucent = matches!(
+            self.values.get(&sm::StyleProperty::Opacity),
+            Some(sm::StyleValue::Number { value }) if *value < 1.0
+        );
+        clips || translucent
+    }
+
+    /// The perspective this element gives its children, in its own border-box coordinates.
+    fn child_perspective(&self, node: &BoxNode) -> Result<Option<Matrix4>, String> {
+        let distance = match self.values.get(&sm::StyleProperty::PerspectiveDistance) {
+            None => return Ok(None),
+            Some(sm::StyleValue::Keyword { value }) if value == "none" => return Ok(None),
+            Some(value) => value_length_px(value, self.env, self.font_size, 0.0)
+                .filter(|value| value.is_finite() && *value >= 0.0)
+                .ok_or("perspectiveDistance: length is unresolved")?,
+        };
+        let x = self
+            .length(
+                self.values.get(&sm::StyleProperty::PerspectiveOriginX),
+                node.width,
+                node.width / 2.0,
+            )
+            .ok_or("perspectiveOriginX: length is unresolved")?;
+        let y = self
+            .length(
+                self.values.get(&sm::StyleProperty::PerspectiveOriginY),
+                node.height,
+                node.height / 2.0,
+            )
+            .ok_or("perspectiveOriginY: length is unresolved")?;
+        Ok(Some(around(&perspective(distance), x, y, 0.0)))
+    }
+
+    /// The element's transform around its origin, in its border-box coordinates.
+    fn own_matrix(&self, node: &BoxNode) -> Result<Option<Matrix4>, String> {
+        let operations = self.operations();
+        if operations.is_empty() {
+            return Ok(None);
+        }
+        // CSS Transforms 1 §7: `content-box` and `fill-box` use the content box of a CSS
+        // box; the other values use its border box.
+        let (left, top, width, height) = if matches!(
+            self.keyword(sm::StyleProperty::TransformReferenceBox),
+            Some("contentBox" | "fillBox")
+        ) {
+            let left = node.border.left + node.padding.left;
+            let top = node.border.top + node.padding.top;
+            (
+                left,
+                top,
+                (node.width - left - node.border.right - node.padding.right).max(0.0),
+                (node.height - top - node.border.bottom - node.padding.bottom).max(0.0),
+            )
+        } else {
+            (0.0, 0.0, node.width, node.height)
+        };
+        let matrix = operations_matrix(operations, width, height, &self.resolver())
+            .ok_or("transform: a length is unresolved")?;
+        let x = self
+            .length(
+                self.values.get(&sm::StyleProperty::TransformOriginX),
+                width,
+                width / 2.0,
+            )
+            .ok_or("transformOriginX: length is unresolved")?;
+        let y = self
+            .length(
+                self.values.get(&sm::StyleProperty::TransformOriginY),
+                height,
+                height / 2.0,
+            )
+            .ok_or("transformOriginY: length is unresolved")?;
+        let z = self
+            .length(
+                self.values.get(&sm::StyleProperty::TransformOriginZ),
+                0.0,
+                0.0,
+            )
+            .ok_or("transformOriginZ: length is unresolved")?;
+        Ok(Some(around(&matrix, left + x, top + y, z)))
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Parent<'a> {
+    style: Option<&'a TransformStyle>,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    /// Layout page coordinates to painted page coordinates, before final flattening.
+    page: Matrix4,
+    /// The accumulated matrix inside the current 3D rendering context.
+    context: Matrix4,
+}
+
+/// Attach the paint transform of every transformed box. Content of an `svg` element is
+/// transformed by the vector renderer itself, so only the `svg` box takes part.
+pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle>) {
+    let parent = Parent {
+        style: None,
+        x: 0.0,
+        y: 0.0,
+        width: 0.0,
+        height: 0.0,
+        page: IDENTITY,
+        context: IDENTITY,
+    };
+    visit(root, parent, styles);
+}
+
+fn visit(node: &mut BoxNode, parent: Parent<'_>, styles: &BTreeMap<String, TransformStyle>) {
+    let style = styles.get(&node.id);
+    let shares_depth = parent
+        .style
+        .is_some_and(|style| !style.flattens_children());
+    let mut problems = Vec::new();
+    let perspective = match parent.style.map(|style| {
+        style.child_perspective(&BoxNode {
+            width: parent.width,
+            height: parent.height,
+            ..empty_box()
+        })
+    }) {
+        Some(Ok(matrix)) => matrix,
+        Some(Err(problem)) => {
+            problems.push(problem);
+            None
+        }
+        None => None,
+    };
+    let own = match style.map(|style| style.own_matrix(node)) {
+        Some(Ok(matrix)) => matrix,
+        Some(Err(problem)) => {
+            problems.push(problem);
+            None
+        }
+        None => None,
+    };
+    let (dx, dy) = (node.x - parent.x, node.y - parent.y);
+    // The parent's perspective, written in this box's coordinates, then its own transform.
+    let local = match (perspective, own) {
+        (None, None) => None,
+        (perspective, own) => {
+            let own = own.unwrap_or(IDENTITY);
+            Some(match perspective {
+                Some(perspective) => multiply(&around(&perspective, -dx, -dy, 0.0), &own),
+                None => own,
+            })
+        }
+    };
+    let flatten = if shares_depth {
+        IDENTITY
+    } else {
+        let mut f = IDENTITY;
+        f[2][2] = 0.0;
+        f
+    };
+    let in_page = local.map(|local| around(&local, node.x, node.y, 0.0));
+    let step = in_page.unwrap_or(IDENTITY);
+    let page = multiply(&multiply(&parent.page, &flatten), &step);
+    let context = if shares_depth {
+        multiply(&parent.context, &step)
+    } else {
+        step
+    };
+    let hides_back = style.is_some_and(|style| {
+        style.keyword(sm::StyleProperty::BackFaceVisibility) == Some("hidden")
+    });
+    let back_face_hidden = hides_back && back_face_visible(&context);
+    if local.is_some() || back_face_hidden {
+        node.transform = Some(BoxTransform {
+            local: local.unwrap_or(IDENTITY),
+            shares_depth,
+            back_face_hidden,
+            page: plane(&page),
+            page_depth: page,
+        });
+    }
+    node.unresolved.extend(problems);
+    if node.tag.as_deref() == Some("svg") {
+        return;
+    }
+    let next = Parent {
+        style,
+        x: node.x,
+        y: node.y,
+        width: node.width,
+        height: node.height,
+        page,
+        context,
+    };
+    for child in &mut node.children {
+        visit(child, next, styles);
+    }
+}
+
+fn empty_box() -> BoxNode {
+    BoxNode {
+        id: String::new(),
+        kind: String::new(),
+        tag: None,
+        x: 0.0,
+        y: 0.0,
+        width: 0.0,
+        height: 0.0,
+        border: Default::default(),
+        padding: Default::default(),
+        scrollbar: Default::default(),
+        unresolved: Vec::new(),
+        text_lines: Vec::new(),
+        block_ellipsis: None,
+        inline_ellipses: Vec::new(),
+        children: Vec::new(),
+        transform: None,
+    }
+}
+
+/// The painted bounding rectangle `(x, y, width, height)` of a box's border box through
+/// its page matrix, or `None` when a corner lands at or behind the viewer.
+pub fn painted_bounds(node: &BoxNode, page: &Homography) -> Option<(f64, f64, f64, f64)> {
+    let corners = [
+        (node.x, node.y),
+        (node.x + node.width, node.y),
+        (node.x, node.y + node.height),
+        (node.x + node.width, node.y + node.height),
+    ];
+    let mut points = Vec::with_capacity(4);
+    for (x, y) in corners {
+        points.push(map_point(page, x, y)?);
+    }
+    let min_x = points.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+    let max_x = points.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+    let min_y = points.iter().map(|p| p.1).fold(f64::INFINITY, f64::min);
+    let max_y = points.iter().map(|p| p.1).fold(f64::NEG_INFINITY, f64::max);
+    Some((min_x, min_y, max_x - min_x, max_y - min_y))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn px(value: f64) -> sm::Length {
+        sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        }
+    }
+
+    fn resolve(length: &sm::Length, basis: f64) -> Option<f64> {
+        match length.unit {
+            sm::LengthUnit::Px => Some(length.value),
+            sm::LengthUnit::Percent => Some(length.value * basis / 100.0),
+            _ => None,
+        }
+    }
+
+    fn close(a: f64, b: f64) -> bool {
+        (a - b).abs() < 1e-9
+    }
+
+    #[test]
+    fn written_order_composes_right_to_left() {
+        // transform: translate(10px) rotate(90deg) is stored as [rotate, translate].
+        let ops = vec![
+            sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 90.0 },
+            }),
+            sm::TransformOperation::Translate(sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: px(10.0),
+                    y: px(0.0),
+                    z: None,
+                },
+            }),
+        ];
+        let m = operations_matrix(&ops, 0.0, 0.0, &resolve).expect("matrix");
+        let h = plane(&m);
+        let (x, y) = map_point(&h, 1.0, 0.0).expect("point");
+        assert!(close(x, 10.0) && close(y, 1.0), "{x} {y}");
+    }
+
+    #[test]
+    fn percentages_use_the_reference_box() {
+        let op = sm::TransformOperation::Translate(sm::TranslateOperation {
+            translate: sm::TranslateAxes {
+                x: sm::Length {
+                    value: 50.0,
+                    unit: sm::LengthUnit::Percent,
+                },
+                y: sm::Length {
+                    value: -100.0,
+                    unit: sm::LengthUnit::Percent,
+                },
+                z: None,
+            },
+        });
+        let m = operation_matrix(&op, 200.0, 40.0, &resolve).expect("matrix");
+        assert!(close(m[0][3], 100.0) && close(m[1][3], -40.0));
+    }
+
+    #[test]
+    fn skew_matrix_and_matrix3d_match_the_specification() {
+        let skew = sm::TransformOperation::Skew(sm::SkewOperation {
+            skew: sm::SkewDegrees { x: 45.0, y: 0.0 },
+        });
+        let m = operation_matrix(&skew, 0.0, 0.0, &resolve).expect("skew");
+        assert!(close(m[0][1], 1.0) && close(m[1][0], 0.0));
+        let matrix = sm::TransformOperation::Matrix(sm::MatrixOperation {
+            matrix: sm::AffineMatrix {
+                a: 1.0,
+                b: 2.0,
+                c: 3.0,
+                d: 4.0,
+                e: 5.0,
+                f: 6.0,
+            },
+        });
+        let m = operation_matrix(&matrix, 0.0, 0.0, &resolve).expect("matrix");
+        assert_eq!(affine(&plane(&m)), Some([1.0, 2.0, 3.0, 4.0, 5.0, 6.0]));
+        let mut values = vec![0.0; 16];
+        for (i, v) in values.iter_mut().enumerate() {
+            *v = if i % 5 == 0 { 1.0 } else { 0.0 };
+        }
+        values[12] = 7.0; // column 4, row 1: x translation
+        let m3 = sm::TransformOperation::Matrix3d(sm::Matrix3dOperation { matrix3d: values });
+        let m = operation_matrix(&m3, 0.0, 0.0, &resolve).expect("matrix3d");
+        assert!(close(m[0][3], 7.0));
+    }
+
+    #[test]
+    fn rotate_x_without_perspective_flattens_to_a_vertical_scale() {
+        let op = sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
+            rotate3d: sm::RotateAxisDegrees {
+                x: 1.0,
+                y: 0.0,
+                z: 0.0,
+                degrees: 60.0,
+            },
+        });
+        let m = operation_matrix(&op, 0.0, 0.0, &resolve).expect("rotateX");
+        let a = affine(&plane(&m)).expect("affine");
+        assert!(close(a[0], 1.0) && close(a[3], 0.5), "{a:?}");
+        assert!(!back_face_visible(&m));
+        let flip = sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
+            rotate3d: sm::RotateAxisDegrees {
+                x: 0.0,
+                y: 1.0,
+                z: 0.0,
+                degrees: 180.0,
+            },
+        });
+        let m = operation_matrix(&flip, 0.0, 0.0, &resolve).expect("rotateY");
+        assert!(back_face_visible(&m));
+        // A planar mirror is not a back face.
+        let mirror = sm::TransformOperation::Scale(sm::ScaleOperation {
+            scale: sm::ScaleAxes {
+                x: -1.0,
+                y: 1.0,
+                z: None,
+            },
+        });
+        let m = operation_matrix(&mirror, 0.0, 0.0, &resolve).expect("mirror");
+        assert!(!back_face_visible(&m));
+    }
+
+    #[test]
+    fn perspective_projects_toward_the_origin() {
+        // translateZ(50px) under perspective(100px) doubles planar distances.
+        let m = multiply(&perspective(100.0), &translation(0.0, 0.0, 50.0));
+        let (x, y) = map_point(&plane(&m), 10.0, 4.0).expect("point");
+        assert!(close(x, 20.0) && close(y, 8.0), "{x} {y}");
+        assert!(close(perspective(0.0)[3][2], -1.0));
+    }
+}

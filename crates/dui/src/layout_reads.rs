@@ -6941,6 +6941,7 @@ mod tests {
             inline_ellipses: Vec::new(),
             text_lines: Vec::new(),
             children,
+            transform: None,
         }
     }
 
@@ -9351,6 +9352,7 @@ mod tests {
                 },
             }],
             children: Vec::new(),
+            transform: None,
         }
     }
 

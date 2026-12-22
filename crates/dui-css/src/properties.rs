@@ -41,6 +41,7 @@ const DIRECT: &[(&str, P)] = &[
     ("transform", P::Transform),
     ("transform-origin", P::TransformOriginX),
     ("transform-origin", P::TransformOriginY),
+    ("transform-origin", P::TransformOriginZ),
     ("order", P::Order),
     ("text-align", P::TextAlign),
     ("border-collapse", P::BorderCollapse),
@@ -370,7 +371,9 @@ pub fn affected(name: &str) -> Vec<P> {
                 P::GridColumnEnd,
             ];
         }
-        "transform-origin" => return vec![P::TransformOriginX, P::TransformOriginY],
+        "transform-origin" => {
+            return vec![P::TransformOriginX, P::TransformOriginY, P::TransformOriginZ];
+        }
         "list-style" => {
             return vec![P::ListStyleType, P::ListStyleImage, P::ListStylePosition];
         }

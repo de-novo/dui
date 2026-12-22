@@ -116,6 +116,10 @@ pub struct BoxNode {
     pub inline_ellipses: Vec<BlockEllipsisAnchor>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
+    /// The paint transform of a transformed box. Its layout position above stays the
+    /// untransformed one (CSS Transforms 1 §2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<crate::transform::BoxTransform>,
 }
 
 /// The position of an overflow ellipsis, in the same coordinates as text fragments.
@@ -694,8 +698,7 @@ struct Record {
     inline_justify: bool,
     inline_vertical_align: Option<String>,
     inline_no_wrap: bool,
-    translate_x: Option<sm::Length>,
-    translate_y: Option<sm::Length>,
+    paint_transform: Option<crate::transform::TransformStyle>,
     order: i64,
     unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     font_size: f64,
@@ -1622,8 +1625,23 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 sm::TransformOperation::Translate(translate) => {
                     length_metric_unknown(&translate.translate.x, font)
                         || length_metric_unknown(&translate.translate.y, font)
+                        || translate
+                            .translate
+                            .z
+                            .as_ref()
+                            .is_some_and(|z| length_metric_unknown(z, font))
                 }
-                sm::TransformOperation::Scale(_) | sm::TransformOperation::Rotate(_) => false,
+                sm::TransformOperation::Perspective(perspective) => perspective
+                    .perspective
+                    .distance
+                    .as_ref()
+                    .is_some_and(|distance| length_metric_unknown(distance, font)),
+                sm::TransformOperation::Scale(_)
+                | sm::TransformOperation::Rotate(_)
+                | sm::TransformOperation::Skew(_)
+                | sm::TransformOperation::Matrix(_)
+                | sm::TransformOperation::Rotate3d(_)
+                | sm::TransformOperation::Matrix3d(_) => false,
             })
         }
         sm::StyleValue::ClipShape { clips } => clips
@@ -7869,23 +7887,6 @@ fn measure_table_columns(
     widths
 }
 
-fn translation_lengths(style: &ComputedStyle) -> (Option<sm::Length>, Option<sm::Length>) {
-    let Some(sm::StyleValue::Transforms { operations }) =
-        style.values.get(&sm::StyleProperty::Transform)
-    else {
-        return (None, None);
-    };
-    let mut x = None;
-    let mut y = None;
-    for operation in operations {
-        if let sm::TransformOperation::Translate(translate) = operation {
-            x = Some(translate.translate.x.clone());
-            y = Some(translate.translate.y.clone());
-        }
-    }
-    (x, y)
-}
-
 fn css_size_auto(
     values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
     property: sm::StyleProperty,
@@ -8262,8 +8263,11 @@ impl<'a> Builder<'a> {
             inline_justify,
             inline_vertical_align,
             inline_no_wrap: no_wrap,
-            translate_x: translation_lengths(style).0,
-            translate_y: translation_lengths(style).1,
+            paint_transform: crate::transform::TransformStyle::of(
+                &style.values,
+                self.env,
+                font_size,
+            ),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -8530,8 +8534,7 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
+            paint_transform: None,
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
@@ -8616,8 +8619,7 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
+            paint_transform: None,
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: 16.0,
@@ -8976,8 +8978,7 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
+            paint_transform: None,
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: self.env.root_font_size,
@@ -9658,8 +9659,11 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: translation_lengths(&style).0,
-            translate_y: translation_lengths(&style).1,
+            paint_transform: crate::transform::TransformStyle::of(
+                &style.values,
+                self.env,
+                font_size,
+            ),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -10883,6 +10887,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             children: Vec::new(),
+            transform: None,
         },
     );
 }
@@ -10902,18 +10907,9 @@ fn absolute_box(
         .expect("style of a recorded node")
         .position;
     let origin = origins.of(position);
-    let mut x = origin.0 + f64::from(layout.location.x);
-    let mut y = origin.1 + f64::from(layout.location.y);
-    if let Some(length) = &record.translate_x
-        && let Some(px) = crate::style::length_px_public(length, 16.0, width)
-    {
-        x += px;
-    }
-    if let Some(length) = &record.translate_y
-        && let Some(px) = crate::style::length_px_public(length, 16.0, height)
-    {
-        y += px;
-    }
+    // Transforms do not move the layout box; `BoxNode::transform` carries them.
+    let x = origin.0 + f64::from(layout.location.x);
+    let y = origin.1 + f64::from(layout.location.y);
     let mut out = BoxNode {
         id: record.model_id.clone(),
         kind: record.kind.clone(),
@@ -10940,6 +10936,7 @@ fn absolute_box(
         block_ellipsis: None,
         inline_ellipses: Vec::new(),
         children: Vec::new(),
+        transform: None,
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
         let inside = origins.inside(position, (x, y));
@@ -11098,6 +11095,7 @@ fn absolute_box(
                         block_ellipsis: None,
                         inline_ellipses: Vec::new(),
                         children: Vec::new(),
+                        transform: None,
                     };
                     if let Some(subtree) = &item.subtree
                         && let Some(root) = &subtree.root
@@ -16494,6 +16492,17 @@ fn layout_impl(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    let transform_styles = builder
+        .records
+        .iter()
+        .filter_map(|record| {
+            Some((
+                record.model_id.clone(),
+                record.paint_transform.clone()?,
+            ))
+        })
+        .collect::<BTreeMap<_, _>>();
+    crate::transform::apply(&mut root_box, &transform_styles);
     let facts = layout_facts(&builder);
     Ok((
         BoxTree {
@@ -16841,9 +16850,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 float: record.float.clone(),
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
-                moved: record.transformed
-                    || record.translate_x.is_some()
-                    || record.translate_y.is_some(),
+                moved: record.transformed,
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,

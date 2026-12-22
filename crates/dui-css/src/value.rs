@@ -2277,82 +2277,52 @@ pub fn transform_origin(raw: &str) -> Option<(V, V)> {
     }
 }
 
-// A zero depth translation has the same matrix as a two-dimensional translation.
-// Keep an explicit operation even for the identity: transform still creates a
-// containing block. Percentages are not valid on the depth axis.
-fn zero_depth(text: &str) -> bool {
-    // A nonzero exponent literal can underflow when parsed as f64.
-    !text.bytes().any(|b| b.is_ascii_digit() && b != b'0')
-        && numeric_length(text)
-            .is_some_and(|length| length.value == 0. && length.unit != m::LengthUnit::Percent)
-}
-
-/// Parse the bounded two-dimensional CSS `translate` property into the model transform value.
-pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
+/// The depth of a `transform-origin` value: its third length, or zero when only two
+/// positions are written (CSS Transforms 1 §7). `inherit` stays the keyword.
+pub fn transform_origin_depth(raw: &str) -> Option<V> {
+    let lower = raw.trim().to_ascii_lowercase();
+    if lower == "inherit" {
+        return Some(V::Keyword {
+            value: "inherit".into(),
+        });
+    }
+    transform_origin(raw)?;
     let parts = css_components(raw.trim())?;
-    let zero = || m::Length {
-        value: 0.,
+    let zero = V::Length {
+        value: 0.0,
         unit: m::LengthUnit::Px,
     };
-    let (x, y) = match parts.as_slice() {
-        [x] => (parse_length(x)?, zero()),
-        [x, y] => (parse_length(x)?, parse_length(y)?),
-        [x, y, z] if zero_depth(z) => (parse_length(x)?, parse_length(y)?),
-        _ => return None,
+    let [_, _, z] = parts.as_slice() else {
+        return Some(zero);
     };
-    Some(V::Transforms {
-        operations: vec![m::TransformOperation::Translate(m::TranslateOperation {
-            translate: m::TranslateAxes { x, y },
-        })],
-    })
+    let length = length(z).or_else(|| {
+        crate::evaluation::calc_length(z, &std::collections::BTreeMap::new()).map(|length| {
+            V::Length {
+                value: length.value,
+                unit: length.unit,
+            }
+        })
+    })?;
+    match length {
+        V::Length { value, unit } if unit != m::LengthUnit::Percent => {
+            Some(V::Length { value, unit })
+        }
+        _ => None,
+    }
+}
+
+/// Parse the CSS Transforms 2 `translate` property into the model transform value.
+pub fn translate_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
+    crate::transform::translate_property(raw, parse_length)
 }
 
 /// Parse the CSS Transforms 2 `scale` property into the model transform value.
 /// The grammar is `none | [ <number> | <percentage> ]{1,3}` where a percentage is the
 /// same scaling as the number divided by 100, an omitted y defaults to x, and an omitted
 /// z defaults to 1. `none` is not a transform at all, so it stays unresolved text here
-/// for the cascade's none handling; a z other than exactly 1 is a 3d scaling the
-/// two-dimensional model cannot represent.
+/// for the cascade's none handling.
 pub fn scale_value(raw: &str) -> Option<V> {
-    let parts = css_components(raw.trim())?;
-    if parts.is_empty() || parts.len() > 3 {
-        return None;
-    }
-    let mut numbers = Vec::with_capacity(parts.len());
-    for part in parts {
-        // A percentage is the same scaling as the number divided by 100, so percentage
-        // calculations evaluate against the number type in this property's context.
-        let value = if let Some(percent) = part.strip_suffix('%') {
-            percent
-                .trim()
-                .parse::<f64>()
-                .ok()
-                .filter(|v| v.is_finite())?
-                / 100.0
-        } else if let Some(number) = crate::evaluation::numeric_calc(part) {
-            number
-        } else {
-            match crate::evaluation::calc_value(part, &std::collections::BTreeMap::new()) {
-                Some(crate::evaluation::CalcValue::Length(m::Length {
-                    value,
-                    unit: m::LengthUnit::Percent,
-                })) if value.is_finite() => value / 100.0,
-                _ => return None,
-            }
-        };
-        numbers.push(value);
-    }
-    let x = numbers[0];
-    let y = numbers.get(1).copied().unwrap_or(x);
-    let z = numbers.get(2).copied().unwrap_or(1.0);
-    if z != 1.0 {
-        return None;
-    }
-    Some(V::Transforms {
-        operations: vec![m::TransformOperation::Scale(m::ScaleOperation {
-            scale: m::ScaleAxes { x, y },
-        })],
-    })
+    crate::transform::scale_property(raw)
 }
 
 fn parse_angle_literal_degrees(raw: &str) -> Option<f64> {
@@ -2552,6 +2522,11 @@ fn eval_angle_calc_factor(tokens: &[AngleCalcToken], pos: &mut usize) -> Option<
     }
 }
 
+/// An `<angle>` in degrees, including `calc()`; unitless numbers are not angles.
+pub(crate) fn angle_degrees_public(raw: &str) -> Option<f64> {
+    angle_degrees(raw)
+}
+
 fn angle_degrees(raw: &str) -> Option<f64> {
     let raw = raw.trim();
     if let Some(degrees) = parse_angle_literal_degrees(raw) {
@@ -2575,45 +2550,15 @@ fn angle_degrees(raw: &str) -> Option<f64> {
     }
 }
 
-/// Parse the CSS Transforms 2 `rotate` property into the two-dimensional model transform value.
+/// Parse the CSS Transforms 2 `rotate` property into the model transform value.
 /// The grammar is `none | <angle> | [ x | y | z | <number>{3} ] && <angle>`.
-/// `none` stays unresolved text here for the cascade's none handling; 3D axis rotations
-/// outside the Z axis cannot be represented in two dimensions and stay unresolved.
+/// `none` stays unresolved text here for the cascade's none handling.
 pub fn rotate_value(raw: &str) -> Option<V> {
-    let parts = css_components(raw.trim())?;
-    let z_axis_sign = |a: &str, b: &str, c: &str| -> Option<f64> {
-        let nx = a.parse::<f64>().ok().filter(|v| v.is_finite())?;
-        let ny = b.parse::<f64>().ok().filter(|v| v.is_finite())?;
-        let nz = c.parse::<f64>().ok().filter(|v| v.is_finite())?;
-        if nx == 0.0 && ny == 0.0 && nz != 0.0 {
-            Some(if nz > 0.0 { 1.0 } else { -1.0 })
-        } else {
-            None
-        }
-    };
-    let degrees = match parts.as_slice() {
-        [angle] => angle_degrees(angle)?,
-        [first, second] if first.eq_ignore_ascii_case("z") => angle_degrees(second)?,
-        [first, second] if second.eq_ignore_ascii_case("z") => angle_degrees(first)?,
-        [a, b, c, d] => {
-            if let Some(sign) = z_axis_sign(a, b, c) {
-                sign * angle_degrees(d)?
-            } else {
-                z_axis_sign(b, c, d)? * angle_degrees(a)?
-            }
-        }
-        _ => return None,
-    };
-    let degrees = if degrees == 0.0 { 0.0 } else { degrees };
-    Some(V::Transforms {
-        operations: vec![m::TransformOperation::Rotate(m::RotateOperation {
-            rotate: m::RotateDegrees { degrees },
-        })],
-    })
+    crate::transform::rotate_property(raw)
 }
 
-/// Parse the bounded CSS `transform` shorthand for two-dimensional translate, scale and
-/// rotate functions. Functions outside that closed subset stay unresolved.
+/// Parse the CSS `transform` property: every CSS Transforms 1 and 2 transform function.
+/// A list with any invalid function stays unresolved.
 pub fn transform_value(raw: &str, parse_length: impl Fn(&str) -> Option<m::Length>) -> Option<V> {
     parse_transform_list(raw, parse_length, true)
 }
@@ -2623,153 +2568,7 @@ fn parse_transform_list(
     parse_length: impl Fn(&str) -> Option<m::Length>,
     css: bool,
 ) -> Option<V> {
-    let raw = raw.trim();
-    if raw.is_empty() || raw.eq_ignore_ascii_case("none") {
-        return None;
-    }
-    let parts = css_components(raw)?;
-    let mut operations = Vec::new();
-    for part in parts {
-        let open = part.find('(')?;
-        if !part.ends_with(')') {
-            return None;
-        }
-        let name = &part[..open];
-        let inner = &part[open + 1..part.len() - 1];
-        let args: Vec<&str> = if inner.contains(',') {
-            inner.split(',').map(str::trim).collect()
-        } else {
-            inner.split_ascii_whitespace().collect()
-        };
-        let operation = match (name, args.as_slice()) {
-            ("translate", [x]) | ("translate", [x, _]) if args.len() <= 2 => {
-                let y = if args.len() == 2 {
-                    parse_length(args[1])?
-                } else {
-                    m::Length {
-                        value: 0.,
-                        unit: m::LengthUnit::Px,
-                    }
-                };
-                m::TransformOperation::Translate(m::TranslateOperation {
-                    translate: m::TranslateAxes {
-                        x: parse_length(x)?,
-                        y,
-                    },
-                })
-            }
-            ("translate3d", [x, y, z]) if css && inner.contains(',') && zero_depth(z) => {
-                m::TransformOperation::Translate(m::TranslateOperation {
-                    translate: m::TranslateAxes {
-                        x: parse_length(x)?,
-                        y: parse_length(y)?,
-                    },
-                })
-            }
-            ("translateZ", [z]) if css && zero_depth(z) => {
-                m::TransformOperation::Translate(m::TranslateOperation {
-                    translate: m::TranslateAxes {
-                        x: m::Length {
-                            value: 0.,
-                            unit: m::LengthUnit::Px,
-                        },
-                        y: m::Length {
-                            value: 0.,
-                            unit: m::LengthUnit::Px,
-                        },
-                    },
-                })
-            }
-            ("translateX", [x]) | ("translateY", [x]) => {
-                let zero = m::Length {
-                    value: 0.,
-                    unit: m::LengthUnit::Px,
-                };
-                let (x, y) = if name == "translateX" {
-                    (parse_length(x)?, zero)
-                } else {
-                    (zero, parse_length(x)?)
-                };
-                m::TransformOperation::Translate(m::TranslateOperation {
-                    translate: m::TranslateAxes { x, y },
-                })
-            }
-            ("scale", [x]) | ("scale", [x, _]) if args.len() <= 2 => {
-                let x = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
-                let y = if args.len() == 2 {
-                    args[1]
-                        .trim()
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|v| v.is_finite())?
-                } else {
-                    x
-                };
-                m::TransformOperation::Scale(m::ScaleOperation {
-                    scale: m::ScaleAxes { x, y },
-                })
-            }
-            ("scaleX", [x]) | ("scaleY", [x]) => {
-                let value = x.trim().parse::<f64>().ok().filter(|v| v.is_finite())?;
-                let (x, y) = if name == "scaleX" {
-                    (value, 1.0)
-                } else {
-                    (1.0, value)
-                };
-                m::TransformOperation::Scale(m::ScaleOperation {
-                    scale: m::ScaleAxes { x, y },
-                })
-            }
-            ("rotate", [degrees]) => {
-                let degrees = degrees
-                    .strip_suffix("deg")
-                    .unwrap_or(degrees)
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .filter(|v| v.is_finite())?;
-                m::TransformOperation::Rotate(m::RotateOperation {
-                    rotate: m::RotateDegrees { degrees },
-                })
-            }
-            // CSS Transforms 1 §10.1: a zero-angle skew is the identity transform
-            // function. The model has no skew operation, so only this exactly
-            // representable identity form may be dropped; non-zero skews stay unsupported.
-            ("skew", [x]) | ("skew", [x, _]) if args.len() <= 2 => {
-                let zero = |text: &str| {
-                    text.strip_suffix("deg")
-                        .unwrap_or(text)
-                        .trim()
-                        .parse::<f64>()
-                        .ok()
-                        .is_some_and(|value| value == 0.0)
-                };
-                if !zero(x) || (args.len() == 2 && !zero(args[1])) {
-                    return None;
-                }
-                continue;
-            }
-            ("skewX", [x]) | ("skewY", [x]) => {
-                let zero = x
-                    .strip_suffix("deg")
-                    .unwrap_or(x)
-                    .trim()
-                    .parse::<f64>()
-                    .ok()
-                    .is_some_and(|value| value == 0.0);
-                if !zero {
-                    return None;
-                }
-                continue;
-            }
-            _ => return None,
-        };
-        operations.push(operation);
-    }
-    // CSS transform lists apply right-to-left to the painted point, so the model's
-    // paint-time order is the reverse of the written order.
-    operations.reverse();
-    (!operations.is_empty()).then_some(V::Transforms { operations })
+    crate::transform::parse_list(raw, parse_length, css)
 }
 
 /// Parse the SVG `transform` presentation attribute value. SVG 2 makes the attribute a
@@ -3184,7 +2983,12 @@ pub fn shorthand(name: &str, raw: &str) -> Option<Vec<(P, V)>> {
     }
     if name == "transform-origin" {
         let (x, y) = transform_origin(raw)?;
-        return Some(vec![(P::TransformOriginX, x), (P::TransformOriginY, y)]);
+        let z = transform_origin_depth(raw)?;
+        return Some(vec![
+            (P::TransformOriginX, x),
+            (P::TransformOriginY, y),
+            (P::TransformOriginZ, z),
+        ]);
     }
     if matches!(
         name,
@@ -3722,16 +3526,22 @@ mod tests {
             translate_value("50% -1rem", numeric_length)
         );
         for text in [
-            "translateZ(1px)",
             "translateZ(0%)",
-            "translateZ(1e-900px)",
             "translate3d(1px 0 0)",
-            "translate3d(1px,0,1px)",
             "translateZ(var(--z))",
         ] {
             assert!(transform_value(text, numeric_length).is_none(), "{text}");
         }
-        assert!(translate_value("0 0 1px", numeric_length).is_none());
+        let Some(V::Transforms { operations }) =
+            transform_value("translate3d(1px,0,1px)", numeric_length)
+        else {
+            panic!("a depth translation parses");
+        };
+        assert!(matches!(
+            operations.as_slice(),
+            [m::TransformOperation::Translate(t)] if t.translate.z.as_ref().is_some_and(|z| z.value == 1.0)
+        ));
+        assert!(translate_value("0 0 1px", numeric_length).is_some());
         assert!(svg_transform_attribute_value("translate3d(1,2,0)").is_none());
         assert!(svg_transform_attribute_value("translateZ(0)").is_none());
     }
@@ -3750,7 +3560,7 @@ mod tests {
             panic!("scale rotate transform");
         };
         assert_eq!(operations.len(), 2);
-        assert!(transform_value("matrix(1, 0, 0, 1, 0, 0)", numeric_length).is_none());
+        assert!(transform_value("matrix(1, 0, 0, 1, 0, 0)", numeric_length).is_some());
         assert!(transform_value("none", numeric_length).is_none());
     }
 }

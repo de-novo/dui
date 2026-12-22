@@ -10174,30 +10174,6 @@ fn element_style_value(
         .map(|declaration| &declaration.value)
 }
 
-fn element_translation(
-    element: Option<&sm::Element>,
-    width: f64,
-    height: f64,
-    zoom: f64,
-) -> (f64, f64) {
-    let mut out = (0.0, 0.0);
-    let Some(sm::StyleValue::Transforms { operations }) =
-        element_style_value(element, sm::StyleProperty::Transform)
-    else {
-        return out;
-    };
-    for operation in operations {
-        if let sm::TransformOperation::Translate(translate) = operation {
-            let x = transform_length_px(&translate.translate.x, width, 0.0, 0.0, 16.0, zoom);
-            let y = transform_length_px(&translate.translate.y, height, 0.0, 0.0, 16.0, zoom);
-            if let (Some(x), Some(y)) = (x, y) {
-                out = (x, y);
-            }
-        }
-    }
-    out
-}
-
 fn origin_length(
     element: Option<&sm::Element>,
     property: sm::StyleProperty,
@@ -10237,51 +10213,24 @@ fn element_transform_matrix(
     match element_style_value(element, sm::StyleProperty::Transform) {
         None => {}
         Some(sm::StyleValue::Transforms { operations }) => {
-            for operation in operations {
-                let operation_matrix = match operation {
-                    sm::TransformOperation::Translate(translate) => {
-                        let x = transform_length_px(
-                            &translate.translate.x,
-                            width,
-                            viewport_width,
-                            viewport_height,
-                            root_font_size,
-                            zoom,
-                        )?;
-                        let y = transform_length_px(
-                            &translate.translate.y,
-                            height,
-                            viewport_width,
-                            viewport_height,
-                            root_font_size,
-                            zoom,
-                        )?;
-                        Affine::translate(x, y)
-                    }
-                    sm::TransformOperation::Scale(scale) => Affine {
-                        a: scale.scale.x,
-                        b: 0.0,
-                        c: 0.0,
-                        d: scale.scale.y,
-                        e: 0.0,
-                        f: 0.0,
-                    },
-                    sm::TransformOperation::Rotate(rotate) => {
-                        let radians = rotate.rotate.degrees.to_radians();
-                        let cos = radians.cos();
-                        let sin = radians.sin();
-                        Affine {
-                            a: cos,
-                            b: sin,
-                            c: -sin,
-                            d: cos,
-                            e: 0.0,
-                            f: 0.0,
-                        }
-                    }
-                };
-                matrix = operation_matrix.multiply(matrix);
-            }
+            let lengths = |length: &sm::Length, basis: f64| {
+                transform_length_px(
+                    length,
+                    basis,
+                    viewport_width,
+                    viewport_height,
+                    root_font_size,
+                    zoom,
+                )
+            };
+            let full = dui_layout::transform::operations_matrix(operations, width, height, &lengths)?;
+            // Only a planar transform keeps the box in its plane without depth evidence.
+            let planar = full[2] == [0.0, 0.0, 1.0, 0.0]
+                && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
+            let [a, b, c, d, e, f] =
+                dui_layout::transform::affine(&dui_layout::transform::plane(&full))
+                    .filter(|_| planar)?;
+            matrix = Affine { a, b, c, d, e, f };
         }
         Some(_) => return None,
     }
@@ -10340,19 +10289,10 @@ fn collect_visual_rects(
         .and_then(|fact| fact.effective_zoom)
         .filter(|zoom| zoom.is_finite() && *zoom > 0.0)
         .unwrap_or(1.0);
-    let (translate_x, translate_y) = element_translation(element, node.width, node.height, zoom);
     let (relative_x, relative_y, parent_world) = if let Some((parent, world)) = parent {
-        (
-            node.x - parent.x - translate_x,
-            node.y - parent.y - translate_y,
-            world,
-        )
+        (node.x - parent.x, node.y - parent.y, world)
     } else {
-        (
-            node.x - translate_x,
-            node.y - translate_y,
-            Some(Affine::identity()),
-        )
+        (node.x, node.y, Some(Affine::identity()))
     };
     let base = parent_world.map(|world| world.multiply(Affine::translate(relative_x, relative_y)));
     let local = base.and_then(|_| {

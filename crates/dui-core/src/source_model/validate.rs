@@ -1765,6 +1765,73 @@ impl<'a> Check<'a> {
                     );
                 }
             }
+            TransformOperation::Skew(skew) => {
+                self.finite_numbers(
+                    &format!("{pointer}/skew"),
+                    &[("x", skew.skew.x), ("y", skew.skew.y)],
+                );
+            }
+            TransformOperation::Matrix(matrix) => {
+                let m = &matrix.matrix;
+                self.finite_numbers(
+                    &format!("{pointer}/matrix"),
+                    &[
+                        ("a", m.a),
+                        ("b", m.b),
+                        ("c", m.c),
+                        ("d", m.d),
+                        ("e", m.e),
+                        ("f", m.f),
+                    ],
+                );
+            }
+            TransformOperation::Rotate3d(rotate) => {
+                let r = &rotate.rotate3d;
+                self.finite_numbers(
+                    &format!("{pointer}/rotate3d"),
+                    &[("x", r.x), ("y", r.y), ("z", r.z), ("degrees", r.degrees)],
+                );
+            }
+            TransformOperation::Perspective(perspective) => {
+                if let Some(distance) = &perspective.perspective.distance
+                    && (!distance.value.is_finite() || distance.value < 0.0)
+                {
+                    self.error(
+                        format!("{pointer}/perspective/distance/value"),
+                        "must be a finite nonnegative number",
+                    );
+                }
+            }
+            TransformOperation::Matrix3d(matrix) => {
+                if matrix.matrix3d.len() != 16 || !matrix.matrix3d.iter().all(|v| v.is_finite()) {
+                    self.error(
+                        format!("{pointer}/matrix3d"),
+                        "must list 16 finite numbers",
+                    );
+                }
+            }
+        }
+        if let TransformOperation::Translate(translate) = operation
+            && let Some(z) = &translate.translate.z
+            && (!z.value.is_finite() || z.unit == super::LengthUnit::Percent)
+        {
+            self.error(
+                format!("{pointer}/translate/z"),
+                "must be a finite length without percentages",
+            );
+        }
+        if let TransformOperation::Scale(scale) = operation
+            && scale.scale.z.is_some_and(|z| !z.is_finite())
+        {
+            self.error(format!("{pointer}/scale/z"), "must be a finite number");
+        }
+    }
+
+    fn finite_numbers(&mut self, pointer: &str, values: &[(&str, f64)]) {
+        for (name, value) in values {
+            if !value.is_finite() {
+                self.error(format!("{pointer}/{name}"), "must be a finite number");
+            }
         }
     }
 
@@ -4773,6 +4840,14 @@ impl FeatureScan {
         if let TransformOperation::Translate(translate) = operation {
             self.length(&format!("{pointer}/translate/x"), &translate.translate.x);
             self.length(&format!("{pointer}/translate/y"), &translate.translate.y);
+            if let Some(z) = &translate.translate.z {
+                self.length(&format!("{pointer}/translate/z"), z);
+            }
+        }
+        if let TransformOperation::Perspective(perspective) = operation
+            && let Some(distance) = &perspective.perspective.distance
+        {
+            self.length(&format!("{pointer}/perspective/distance"), distance);
         }
     }
 

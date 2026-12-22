@@ -652,29 +652,15 @@ fn svg_css_transform_operations(
 ) -> Result<SvgMatrix, String> {
     let mut matrix = SvgMatrix::identity();
     for operation in operations {
-        let next = match operation {
-            sm::TransformOperation::Translate(translate) => {
-                let x = transform_length_px(&translate.translate.x).ok_or_else(|| {
-                    "SVG transform translate length is not a proven pixel length".to_owned()
-                })?;
-                let y = transform_length_px(&translate.translate.y).ok_or_else(|| {
-                    "SVG transform translate length is not a proven pixel length".to_owned()
-                })?;
-                SvgMatrix::translate(x, y)
-            }
-            sm::TransformOperation::Scale(scale) => SvgMatrix::scale(scale.scale.x, scale.scale.y),
-            sm::TransformOperation::Rotate(rotate) => {
-                let (sin, cos) = rotate.rotate.degrees.to_radians().sin_cos();
-                SvgMatrix {
-                    a: cos,
-                    b: sin,
-                    c: -sin,
-                    d: cos,
-                    e: 0.0,
-                    f: 0.0,
-                }
-            }
-        };
+        let lengths = |length: &sm::Length, _basis: f64| transform_length_px(length);
+        let full = dui_layout::transform::operation_matrix(operation, 0.0, 0.0, &lengths)
+            .ok_or_else(|| "SVG transform length is not a proven pixel length".to_owned())?;
+        let planar = full[2] == [0.0, 0.0, 1.0, 0.0]
+            && (0..4).all(|row| row == 2 || full[row][2] == 0.0);
+        let [a, b, c, d, e, f] = dui_layout::transform::affine(&dui_layout::transform::plane(&full))
+            .filter(|_| planar)
+            .ok_or_else(|| "SVG content has no depth; a 3D transform is not proven".to_owned())?;
+        let next = SvgMatrix { a, b, c, d, e, f };
         if !next.finite() {
             return Err("SVG transform is not finite".to_owned());
         }
@@ -1975,6 +1961,7 @@ mod tests {
             inline_ellipses: Vec::new(),
             text_lines: Vec::new(),
             children,
+            transform: None,
         }
     }
 

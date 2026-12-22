@@ -410,6 +410,8 @@ simple_styles! {
         SimpleValue::Keywords(&["flat", "shared"]);
     BackFaceVisibility, "backFaceVisibility", false, true, SimpleInitial::Keyword("visible"),
         SimpleValue::Keywords(&["visible", "hidden"]);
+    TransformOriginZ, "transformOriginZ", false, true, SimpleInitial::Px(0.0),
+        SimpleValue::Length { negative: true, percent: false, keywords: &[] };
     VerticalGlyphOrientation, "verticalGlyphOrientation", true, true,
         SimpleInitial::Keyword("mixed"), SimpleValue::Keywords(&["mixed", "upright", "sideways"]);
     CombinedUprightText, "combinedUprightText", true, true, SimpleInitial::Keyword("none"),

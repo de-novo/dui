@@ -261,19 +261,6 @@ pub fn paint_length_px(
     length_px(length, env, em, 0.).filter(|px| px.is_finite())
 }
 
-pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> Option<f64> {
-    let env = LayoutEnvironment {
-        width: percent_base,
-        height: percent_base,
-        root_font_size: 16.0,
-        font_scale: 1.0,
-        zoom: 1.0,
-        dark: false,
-        font: FontUnitMetrics::default(),
-    };
-    length_px(length, env, font_size, percent_base)
-}
-
 #[derive(Clone, Copy, Debug)]
 struct EvaluatedMathValue {
     value: f64,

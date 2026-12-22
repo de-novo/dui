@@ -2571,6 +2571,7 @@
         "perspectiveOriginY",
         "transformDepthMode",
         "backFaceVisibility",
+        "transformOriginZ",
         "verticalGlyphOrientation",
         "combinedUprightText",
         "bidiMode",
@@ -4896,6 +4897,9 @@
                 },
                 "y": {
                   "$ref": "#/$defs/length"
+                },
+                "z": {
+                  "$ref": "#/$defs/length"
                 }
               }
             }
@@ -4921,6 +4925,9 @@
                 },
                 "y": {
                   "type": "number"
+                },
+                "z": {
+                  "type": "number"
                 }
               }
             }
@@ -4943,6 +4950,140 @@
                 "degrees": {
                   "type": "number"
                 }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "skew"
+          ],
+          "properties": {
+            "skew": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "matrix"
+          ],
+          "properties": {
+            "matrix": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "a",
+                "b",
+                "c",
+                "d",
+                "e",
+                "f"
+              ],
+              "properties": {
+                "a": {
+                  "type": "number"
+                },
+                "b": {
+                  "type": "number"
+                },
+                "c": {
+                  "type": "number"
+                },
+                "d": {
+                  "type": "number"
+                },
+                "e": {
+                  "type": "number"
+                },
+                "f": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rotate3d"
+          ],
+          "properties": {
+            "rotate3d": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y",
+                "z",
+                "degrees"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                },
+                "z": {
+                  "type": "number"
+                },
+                "degrees": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "perspective"
+          ],
+          "properties": {
+            "perspective": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "distance": {
+                  "$ref": "#/$defs/length"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "matrix3d"
+          ],
+          "properties": {
+            "matrix3d": {
+              "type": "array",
+              "minItems": 16,
+              "maxItems": 16,
+              "items": {
+                "type": "number"
               }
             }
           }
