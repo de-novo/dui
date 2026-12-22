@@ -104,6 +104,17 @@ pub(super) fn dots(length: f32, width: f32) -> Vec<f32> {
         .collect()
 }
 
+/// The dot centres of a dotted side whose start or end corner has no neighbouring line
+/// (`open`): there the end dot moves half a width in, so it stays inside the line.
+pub(super) fn inset_dots(length: f32, width: f32, open: (bool, bool)) -> Vec<f32> {
+    let start = if open.0 { width / 2.0 } else { 0.0 };
+    let end = if open.1 { width / 2.0 } else { 0.0 };
+    dots((length - start - end).max(0.0), width)
+        .into_iter()
+        .map(|at| at + start)
+        .collect()
+}
+
 /// A dash between `from` and `to` along the middle of a side, as a polygon between the
 /// outer and the inner edge of the line.
 pub(super) fn dash_polygon(
@@ -165,6 +176,14 @@ mod tests {
                 .windows(2)
                 .all(|p| (p[1] - p[0] - spacing).abs() < 1e-3)
         );
+    }
+
+    #[test]
+    fn a_dot_next_to_a_side_without_a_line_stays_inside_its_own() {
+        let centres = inset_dots(160.0, 12.0, (true, true));
+        assert_eq!(centres.first(), Some(&6.0));
+        assert_eq!(centres.last(), Some(&154.0));
+        assert_eq!(inset_dots(160.0, 12.0, (false, false)), dots(160.0, 12.0));
     }
 
     #[test]

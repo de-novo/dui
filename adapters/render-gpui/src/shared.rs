@@ -1744,12 +1744,14 @@ fn paint_ring(
         if side.width > px(0.) && line_style::patterned(side.style) {
             let next = sides[(index + 1) % 4];
             let shares_corner = next.width > px(0.) && next.style == "dotted";
+            // A corner with no neighbouring line keeps the end dot inside this one.
+            let open = (sides[(index + 3) % 4].width <= px(0.), next.width <= px(0.));
             let line = Line {
                 outer: side_points(rect, radii, index),
                 middle: side_points(middle, mid_radii, index),
                 inner: side_points(inner, inner_radii, index),
             };
-            paint_pattern(&line, side, shares_corner, opacity, window);
+            paint_pattern(&line, side, (shares_corner, open), opacity, window);
         }
     }
 }
@@ -1765,7 +1767,7 @@ struct Line {
 fn paint_pattern(
     line: &Line,
     side: Stroke<'_>,
-    shares_corner: bool,
+    (shares_corner, open): (bool, (bool, bool)),
     opacity: f32,
     window: &mut Window,
 ) {
@@ -1773,7 +1775,7 @@ fn paint_pattern(
     let width = f32::from(side.width);
     let length = line_pattern::length(&line.middle);
     if side.style == "dotted" {
-        let mut centres = line_pattern::dots(length, width);
+        let mut centres = line_pattern::inset_dots(length, width, open);
         // The next side draws the dot on the corner they share.
         if shares_corner && centres.len() > 1 {
             centres.pop();
