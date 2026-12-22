@@ -33772,6 +33772,20 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CALayer.contentsScale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CALayer.cornerCurve",
   "value": "circular",
   "style": [
@@ -34004,6 +34018,130 @@
     {
      "kind": "number",
      "value": 3
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyOpacityStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyBlueStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
+  "value": 2,
+  "style": [
+   [
+    "repeatedCopies",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyGreenStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyRedStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+  "value": [
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   20,
+   0,
+   0,
+   1
+  ],
+  "style": [
+   [
+    "repeatedCopyOffsetX",
+    {
+     "kind": "length",
+     "value": 20,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyOffsetY",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyTurn",
+    {
+     "kind": "number",
+     "value": 0
+    }
+   ],
+   [
+    "repeatedCopyScale",
+    {
+     "kind": "number",
+     "value": 0.5
     }
    ]
   ],
@@ -34297,6 +34435,60 @@
     {
      "kind": "keyword",
      "value": "start"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.AsyncImage.init(url:scale:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.AsyncImage.init(url:scale:content:placeholder:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUI.AsyncImage.init(url:scale:transaction:content:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -35765,6 +35957,42 @@
     {
      "kind": "keyword",
      "value": "auto"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Image.init(_:scale:orientation:label:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/SwiftUICore.Image.init(decorative:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -42230,6 +42458,96 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/UIKit.UIImage.init(CGImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(CIImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(cgImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(ciImage:scale:orientation:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.init(data:scale:)",
+  "value": {
+   "scale": {
+    "value": 1.5
+   }
+  },
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/UIKit.UIImage.renderingMode",
   "value": "alwaysOriginal",
   "style": [
@@ -42238,6 +42556,20 @@
     {
      "kind": "keyword",
      "value": "none"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "iOS/UIKit.UIImage.scale",
+  "value": 1.5,
+  "style": [
+   [
+    "imageResolution",
+    {
+     "kind": "number",
+     "value": 1.5
     }
    ]
   ],
@@ -45121,13 +45453,13 @@
  },
  {
   "input": "macOS/AppKit.NSSlider.tickMarkPosition",
-  "value": "above",
+  "value": "below",
   "style": [
    [
     "tickMarkSide",
     {
      "kind": "keyword",
-     "value": "before"
+     "value": "after"
     }
    ]
   ],
@@ -45835,6 +46167,130 @@
   "style": [
    [
     "opacity",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceAlphaOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyOpacityStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceBlueOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyBlueStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",
+  "value": 2,
+  "style": [
+   [
+    "repeatedCopies",
+    {
+     "kind": "number",
+     "value": 2
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceGreenOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyGreenStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceRedOffset",
+  "value": 0.5,
+  "style": [
+   [
+    "repeatedCopyRedStep",
+    {
+     "kind": "number",
+     "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceTransform",
+  "value": [
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   0.5,
+   0,
+   0,
+   0,
+   0,
+   1,
+   0,
+   20,
+   0,
+   0,
+   1
+  ],
+  "style": [
+   [
+    "repeatedCopyOffsetX",
+    {
+     "kind": "length",
+     "value": 20,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyOffsetY",
+    {
+     "kind": "length",
+     "value": 0,
+     "unit": "dp"
+    }
+   ],
+   [
+    "repeatedCopyTurn",
+    {
+     "kind": "number",
+     "value": 0
+    }
+   ],
+   [
+    "repeatedCopyScale",
     {
      "kind": "number",
      "value": 0.5

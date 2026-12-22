@@ -374,3 +374,38 @@ test("one path with two overloads takes a plain length, a structure or its membe
   assert.deepEqual(scale(2), [{ scale: { x: 2, y: 2 } }]);
   assert.deepEqual(scale({ width: { value: 2 }, height: { value: 3 } }), [{ scale: { x: 2, y: 3 } }]);
 });
+
+test("replicator copies, tick marks and image scales follow the SDK headers", () => {
+  // CAReplicatorLayer.h: the transform makes instance k from instance k-1 around the center;
+  // the color offsets are added once per instance.
+  const R = "iOS/QuartzCore.CAReplicatorLayer.";
+  const [cos, sin] = [Math.cos(Math.PI / 6) * 2, Math.sin(Math.PI / 6) * 2];
+  const turned = [cos, sin, 0, 0, -sin, cos, 0, 0, 0, 0, 1, 0, 12, -4, 0, 1];
+  const step = { repeatedCopyOffsetX: "12dp", repeatedCopyOffsetY: "-4dp", repeatedCopyTurn: 30, repeatedCopyScale: 2 };
+  assert.deepEqual(drawn([[R + "instanceTransform", turned]]), step);
+  // A layer whose y axis points up turns and moves the other way on screen.
+  const mac = R.replace("iOS", "macOS") + "instanceTransform";
+  assert.deepEqual(drawn([[mac, turned]]), { ...step, repeatedCopyOffsetY: "4dp", repeatedCopyTurn: -30 });
+  const skewed = [1, 0, 0, 0, 0.5, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const deep = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 5, 1];
+  for (const matrix of [skewed, deep]) assert.equal(reasons([R + "instanceTransform", matrix]).length, 1);
+  assert.deepEqual(drawn([[R + "instanceCount", 6], [R + "instanceAlphaOffset", -0.2]]), { repeatedCopies: 6, repeatedCopyOpacityStep: -0.2 });
+  assert.equal(reasons([R + "instanceRedOffset", 1.5]).length, 1);
+  assert.equal(reasons([R + "instanceCount", 0]).length, 1);
+  // NSSliderCell.h: leading is above and trailing is below; below is the default side.
+  const S = A + "NSSlider.";
+  for (const [side, expected] of [["below", "after"], ["above", "before"], ["leading", "before"], ["trailing", "after"]])
+    assert.equal(drawn([[S + "tickMarkPosition", side]]).tickMarkSide, expected);
+  assert.equal(drawn([[S + "numberOfTickMarks", 11]]).tickMarks, 11);
+  assert.equal(drawn([[A + "NSLevelIndicator.numberOfTickMarks", 5]]).tickMarks, 5);
+  const ticks = U + "UISlider.TrackConfiguration.init(allowsTickValuesOnly:neutralValue:enabledRange:numberOfTicks:)";
+  assert.equal(drawn([[ticks, { numberOfTicks: v(5), allowsTickValuesOnly: v(false) }]]).tickMarks, 5);
+  // A neutral value fills the track from another point, which the model does not hold.
+  assert.equal(reasons([ticks, { numberOfTicks: v(5), neutralValue: v(0.5) }]).length, 1);
+  // The scale of an image made from pixels is the pixels per point of its natural size.
+  const image = U + "UIImage.init(cgImage:scale:orientation:)";
+  assert.equal(drawn([[image, { cgImage: v("photo"), scale: v(2), orientation: v("up") }]]).imageResolution, 2);
+  assert.equal(reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("left") }]).length, 1);
+  assert.equal(drawn([[V.replace("View.", "Image.") + "init(decorative:scale:orientation:)", { cgImage: v("photo"), scale: v(3) }]]).imageResolution, 3);
+  assert.equal(drawn([[L + "contentsScale", 2]]).imageResolution, 2);
+});
