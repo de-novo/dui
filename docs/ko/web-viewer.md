@@ -356,7 +356,7 @@ Next.js App Router 자동 탐색은 선택한 앱의 `.next/app-path-routes-mani
 
 `locale` 또는 `lang` 매개변수가 하나이고 값이 `locales` 또는 앱의 `locales/`, `messages/` 아래 카탈로그 이름과 일치하면 해당 경로에 언어를 연결할 수 있다. `localesDir`로 디렉터리를 지정할 수 있다. 자동 탐색은 2 MiB 이하의 JSON 객체를 읽는다. 명시한 연결이 우선한다. 계획한 언어만으로는 번역, 쿠키, 서버 응답을 검증할 수 없다. 선택한 문서는 브라우저 없는 실행 결과로 확인한다. [상태 후보](source-model.md)를 참고한다.
 
-[한·영 상품 지도](https://dui.sh/demo/?run=locale-products)에서 [예제 앱](../../examples/locale-products)의 두 경로를 확인할 수 있다. 사전 렌더링한 각 화면의 카드 제목은 실제 경로다. 공개 데모는 390px와 1440px에서 저장한 브라우저 캡처를 보여준다. 모델 실행 상태는 카드가 모델을 표시할 때만 나온다.
+[한·영 예제](../../examples/locale-products)를 로컬에서 실행해 두 경로를 확인할 수 있다. 사전 렌더링한 각 화면의 카드 제목은 실제 경로다. 공개 데모에는 이 회귀 테스트 예제를 포함하지 않는다.
 
 ### HTML 카드
 

@@ -19,7 +19,7 @@ GPUI 렌더러 어댑터는 [`adapters/render-gpui/`](../../adapters/render-gpui
 
 Pages는 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay`로 카드 크기마다 유지한 화면을 한 번씩 확장한다. 이 명령은 같은 디렉터리의 `source-inputs.json` 기본 상태를 사용한다. `graph.json`의 선택적 `viewportModels` 배열은 정확한 `width`와 `height`를 상대 경로의 `expandedModel` JSON 파일에 연결한다. 초기 390×844 모델은 `expanded-model.json`이고 1440×920 모델은 `expanded-model-1440x920.json`이다. 뷰어는 프로젝트를 열 때 둘 다 로드하므로 오프라인에서 크기를 전환해도 선택한 카드와 입력을 유지한다. 해당 크기가 없으면 렌더링 불가로 표시한다. 배열이 없는 아카이브에는 위의 선택 규칙을 적용한다.
 
-데모만 오버레이 스크롤바를 요청한다. CLI 기본값은 미지정이다. 고정된 관리자 데모에 로컬 입력이 있을 때만 `--execute`를 추가한다. 샌드박스 실행은 `unverified` 결과와 정적 대체 화면을 유지한다. 비공개 실행 입력은 아카이브에 포함하지 않는다.
+데모만 오버레이 스크롤바를 요청한다. CLI 기본값은 미지정이다. Pages는 두 크기 모두에서 `--execute`로 빌드 유형을 알 수 없는 새 프로젝트를 포함한 모든 프로젝트의 샌드박스 실행을 요청한다. 스크립트가 없는 페이지도 문서 생명 주기를 실행한다. 매핑된 대화 상자는 원래 버튼으로 열려야 한다. 모달 표시는 `unverified`로 유지한다. 진단은 실행 화면, 미검증 결과, 정적 대체 화면을 별도로 집계한다. 비공개 실행 입력은 아카이브에 포함하지 않는다.
 
 Node 26, 저장소 의존성, 빌드된 dui CLI, Chromium, Trunk 0.22.2가 설치된 상태에서 저장소 루트에서 다음 명령을 실행합니다. 전체 카탈로그를 빌드하려면 `SHOWCASE_PROJECTS`를 생략합니다.
 

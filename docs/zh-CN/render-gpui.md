@@ -19,7 +19,7 @@ GPUI 渲染器适配器是 [`adapters/render-gpui/`](../../adapters/render-gpui/
 
 Pages 使用 `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay` 为每种卡片尺寸分别展开保留的屏幕。该命令使用同目录下 `source-inputs.json` 的默认状态。`graph.json` 中可选的 `viewportModels` 数组将精确的 `width` 和 `height` 与相对路径 `expandedModel` JSON 文件关联。初始 390×844 模型为 `expanded-model.json`，1440×920 模型为 `expanded-model-1440x920.json`。查看器打开项目时加载两者，离线切换尺寸时保留选中的卡片和输入。缺少对应尺寸时标为无法渲染。没有该数组的归档仍使用上述选择规则。
 
-仅演示显式请求叠加式滚动条。CLI 默认不指定此设置。仅固定版本的管理后台演示在有本地输入时添加 `--execute`。沙箱执行保留 `unverified` 结果和静态回退。私有执行输入不进入归档。
+仅演示显式请求叠加式滚动条。CLI 默认不指定此设置。Pages 在两种尺寸下都通过 `--execute` 请求在沙箱中执行所有项目，包括构建类型未知的新项目。没有脚本的页面仍会运行文档生命周期。映射的对话框必须由原始按钮打开。模态显示仍标记为 `unverified`。诊断分别统计已执行的屏幕、未经验证的结果和静态回退。私有执行输入不进入归档。
 
 在已安装 Node 26、仓库依赖、已构建的 dui CLI、Chromium 和 Trunk 0.22.2 的环境中，于仓库根目录运行以下命令。省略 `SHOWCASE_PROJECTS` 可构建完整目录。
 
