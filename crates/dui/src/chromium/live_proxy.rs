@@ -1,5 +1,8 @@
 //! Owns forwarding one page request to the live API.
 
+use super::cdp::CdpWriter;
+use base64::{Engine, engine::general_purpose::STANDARD};
+use serde_json::{Value, json};
 use std::{io::Write, time::Duration};
 
 /// How long the live API proxy waits for an upstream response.
@@ -26,7 +29,7 @@ type LiveResponse = (u16, Vec<(String, String)>, Vec<u8>);
 
 /// Send one request to the live API and return its status, headers and body. Runs on a
 /// worker thread, so a slow endpoint never blocks the capture loop.
-pub(super) fn forward_live_http(
+fn forward_live_http(
     target_url: &str,
     method: &str,
     headers: &[(String, String)],
@@ -110,12 +113,83 @@ pub(super) fn forward_live_http(
     Ok((status, response_headers, body))
 }
 
+/// A paused page request on its way to the live API.
+pub(super) struct LiveRequest {
+    session: Option<String>,
+    request_id: Value,
+    target_url: String,
+    http_method: String,
+    headers: Vec<(String, String)>,
+    body: Option<Vec<u8>>,
+}
+
+impl LiveRequest {
+    pub(super) fn from_paused(
+        session: Option<&str>,
+        paused: &Value,
+        target_url: String,
+        headers: Vec<(String, String)>,
+    ) -> Self {
+        let request = &paused["request"];
+        let body = request["postDataEntries"]
+            .as_array()
+            .map(|entries| {
+                entries
+                    .iter()
+                    .filter_map(|entry| STANDARD.decode(entry["bytes"].as_str()?).ok())
+                    .flatten()
+                    .collect()
+            })
+            .or_else(|| Some(request["postData"].as_str()?.as_bytes().to_vec()));
+        Self {
+            session: session.map(str::to_owned),
+            request_id: paused["requestId"].clone(),
+            target_url,
+            http_method: request["method"].as_str().unwrap_or("GET").to_owned(),
+            headers,
+            body,
+        }
+    }
+
+    /// Sends the request, answers the page with the outcome and returns the status or failure.
+    pub(super) fn answer(self, cdp: &CdpWriter) -> std::result::Result<u16, String> {
+        let outcome = forward_live_http(
+            &self.target_url,
+            &self.http_method,
+            &self.headers,
+            self.body.as_deref(),
+        );
+        let (command, reply) = match &outcome {
+            Ok((status, headers, body)) => (
+                "Fetch.fulfillRequest",
+                json!({
+                    "requestId": self.request_id,
+                    "responseCode": status,
+                    "responseHeaders": headers
+                        .iter()
+                        .map(|(name, value)| json!({"name": name, "value": value}))
+                        .collect::<Vec<_>>(),
+                    "body": STANDARD.encode(body),
+                }),
+            ),
+            Err(reason) => (
+                "Fetch.failRequest",
+                json!({
+                    "requestId": self.request_id,
+                    "errorReason": if reason.starts_with("timed out") { "TimedOut" } else { "ConnectionFailed" },
+                }),
+            ),
+        };
+        let _ = cdp.send(self.session.as_deref(), command, reply);
+        outcome.map(|(status, _, _)| status)
+    }
+}
+
 /// A finished live proxy request: the visit it belongs to, its page URL, and its status or
 /// failure.
 pub(super) struct ProxyDone {
     pub(super) visit: u64,
     pub(super) url: String,
-    pub(super) record_evidence: bool,
     pub(super) record_api_error: bool,
     pub(super) outcome: std::result::Result<u16, String>,
 }

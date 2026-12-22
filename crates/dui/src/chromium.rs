@@ -3,15 +3,22 @@
 //! Only explicit capture and login commands start it.
 
 mod api_evidence;
+mod api_rules;
 mod auth_session;
 mod cdp;
 mod connection;
+mod full_page;
 mod install;
+mod keyboard;
 mod live_proxy;
 mod login;
+mod network;
 mod observation;
+mod overlays;
 mod render_back;
 mod request_policy;
+mod responses;
+mod settling;
 mod startup;
 mod traffic;
 mod transitions;

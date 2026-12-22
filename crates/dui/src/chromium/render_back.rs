@@ -9,20 +9,13 @@ impl Browser {
     /// Save the page as a script-free HTML snapshot next to the PNG. Its fidelity is measured
     /// after capture, with the other snapshots of the run (`snapshot_render_back`). Failures are
     /// recorded, never fatal: the PNG is the evidence.
-    pub(super) fn html_snapshot(&mut self, s: Option<&str>, width: u32, out_dir: &Path) -> Value {
-        self.in_html_snapshot = true;
-        let taken = self
-            .call(
-                s,
-                "Runtime.evaluate",
-                json!({
-                    "expression": format!("globalThis.__duiRuntime.htmlSnapshot({width})"),
-                    "awaitPromise": true,
-                    "returnByValue": true
-                }),
-            )
-            .map(|r| r["result"]["value"].clone());
-        self.in_html_snapshot = false;
+    pub(super) fn html_snapshot(&mut self, session: &str, width: u32, out_dir: &Path) -> Value {
+        self.network.in_html_snapshot = true;
+        let taken = self.evaluate_async(
+            session,
+            &format!("globalThis.__duiRuntime.htmlSnapshot({width})"),
+        );
+        self.network.in_html_snapshot = false;
         let snapshot = match taken {
             Ok(value) if value["html"].is_string() => value,
             Ok(value) => {

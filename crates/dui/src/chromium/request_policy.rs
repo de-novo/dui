@@ -105,43 +105,72 @@ pub(super) enum PausedRequestAction {
     BlockCrossOrigin,
 }
 
-pub(super) fn classify_paused_request(req: &PausedRequest<'_>) -> PausedRequestAction {
-    let same_origin_rel = req
-        .url
-        .strip_prefix(req.allowed_origin)
-        .filter(|rest| rest.starts_with('/'));
-    let is_same_origin = same_origin_rel.is_some();
-    let is_api_resource = is_api_resource_type(req.resource_type);
+impl PausedRequest<'_> {
+    fn same_origin_path(&self) -> Option<&str> {
+        self.url
+            .strip_prefix(self.allowed_origin)
+            .filter(|rest| rest.starts_with('/'))
+    }
 
-    let matches_proxy_prefix = same_origin_rel.is_some_and(|rel| {
-        req.api_proxy_prefixes
-            .iter()
-            .any(|prefix| rel.starts_with(prefix.as_str()))
-    });
-    let api_base_rel = if req.api_mode != ApiMode::Mock {
-        req.api_base_url.and_then(|base| {
-            req.url
-                .strip_prefix(base)
-                .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+    /// The path below the live API's base URL.
+    fn live_api_path(&self) -> Option<&str> {
+        if self.api_mode == ApiMode::Mock {
+            return None;
+        }
+        self.url
+            .strip_prefix(self.api_base_url?)
+            .filter(|rest| rest.is_empty() || rest.starts_with('/'))
+    }
+
+    fn matches_proxy_prefix(&self) -> bool {
+        self.same_origin_path().is_some_and(|path| {
+            self.api_proxy_prefixes
+                .iter()
+                .any(|prefix| path.starts_with(prefix.as_str()))
         })
-    } else {
-        None
-    };
-    let is_live_api_origin = api_base_rel.is_some();
-    let api_base_is_same_origin = req.api_base_url == Some(req.allowed_origin);
+    }
 
-    let proxied_target = if req.api_mode != ApiMode::Mock
-        && matches_proxy_prefix
-        && let (Some(base), Some(rel)) = (req.api_base_url, same_origin_rel)
-    {
-        Some((format!("{base}{rel}"), rel.to_owned()))
-    } else {
-        None
-    };
+    /// The live API URL behind a same-origin path that the app's own server would proxy.
+    fn proxy_target(&self) -> Option<String> {
+        if self.api_mode == ApiMode::Mock || !self.matches_proxy_prefix() {
+            return None;
+        }
+        Some(format!(
+            "{}{}",
+            self.api_base_url?,
+            self.same_origin_path()?
+        ))
+    }
 
-    if req.in_html_snapshot {
-        if let Some((target_url, _)) = proxied_target
-            && !api_base_is_same_origin
+    fn api_shares_origin(&self) -> bool {
+        self.api_base_url == Some(self.allowed_origin)
+    }
+
+    /// Names the request if a script of the page sent it to the live API.
+    fn live_api_label(&self) -> Option<String> {
+        let sent_by_script =
+            |path: &str| is_api_resource_type(self.resource_type) && !is_static_asset_path(path);
+        let live_path = self.live_api_path();
+        let path = match self.same_origin_path() {
+            Some(path) => {
+                let proxied = self.matches_proxy_prefix();
+                let is_api = self.api_proxy_prefixes.is_empty() || proxied;
+                let is_live = match self.api_mode {
+                    ApiMode::Mock => false,
+                    ApiMode::Live => true,
+                    ApiMode::Hybrid => proxied || live_path.is_some(),
+                };
+                (is_api && is_live).then_some(path)?
+            }
+            None => live_path?,
+        };
+        sent_by_script(path).then(|| if path.is_empty() { "/" } else { path }.to_owned())
+    }
+
+    /// An HTML snapshot reads the page's own resources again; that is no evidence of the screen.
+    fn action_in_html_snapshot(&self) -> PausedRequestAction {
+        if let Some(target_url) = self.proxy_target()
+            && !self.api_shares_origin()
         {
             return PausedRequestAction::Proxy {
                 target_url,
@@ -149,62 +178,33 @@ pub(super) fn classify_paused_request(req: &PausedRequest<'_>) -> PausedRequestA
                 record_evidence: false,
             };
         }
-        if is_same_origin || is_live_api_origin {
+        if self.same_origin_path().is_some() || self.live_api_path().is_some() {
             return PausedRequestAction::Continue {
                 attach_api_headers: false,
                 live_api_label: None,
                 record_evidence: false,
             };
         }
-        return PausedRequestAction::BlockCrossOrigin;
+        PausedRequestAction::BlockCrossOrigin
     }
+}
 
-    let label_for_same_origin = same_origin_rel.map(str::to_owned);
-    let label_for_api_origin = api_base_rel.map(|rel| {
-        if rel.is_empty() {
-            "/".to_owned()
-        } else {
-            rel.to_owned()
-        }
-    });
-
-    let is_same_origin_api_traffic = is_same_origin
-        && is_api_resource
-        && same_origin_rel.is_some_and(|rel| !is_static_asset_path(rel))
-        && (req.api_proxy_prefixes.is_empty() || matches_proxy_prefix);
-
-    let is_cross_origin_api_traffic = !is_same_origin
-        && is_live_api_origin
-        && is_api_resource
-        && api_base_rel.is_some_and(|rel| !is_static_asset_path(rel));
-
-    let is_live_api_traffic = match req.api_mode {
-        ApiMode::Mock => false,
-        ApiMode::Live => is_same_origin_api_traffic || is_cross_origin_api_traffic,
-        ApiMode::Hybrid => {
-            (is_same_origin_api_traffic && (matches_proxy_prefix || is_live_api_origin))
-                || is_cross_origin_api_traffic
-        }
-    };
-
-    let live_api_label = if is_live_api_traffic {
-        label_for_same_origin.or(label_for_api_origin)
-    } else {
-        None
-    };
-
-    let is_safe_method = matches!(req.http_method, "GET" | "HEAD" | "OPTIONS");
-    if let Some(ref label) = live_api_label
-        && !req.allow_mutations
+pub(super) fn classify_paused_request(request: &PausedRequest<'_>) -> PausedRequestAction {
+    if request.in_html_snapshot {
+        return request.action_in_html_snapshot();
+    }
+    let live_api_label = request.live_api_label();
+    let is_safe_method = matches!(request.http_method, "GET" | "HEAD" | "OPTIONS");
+    if let Some(label) = &live_api_label
+        && !request.allow_mutations
         && !is_safe_method
     {
         return PausedRequestAction::BlockMutation {
             label: label.clone(),
         };
     }
-
-    if let Some((target_url, _)) = proxied_target
-        && (!api_base_is_same_origin || live_api_label.is_some())
+    if let Some(target_url) = request.proxy_target()
+        && (!request.api_shares_origin() || live_api_label.is_some())
     {
         return PausedRequestAction::Proxy {
             target_url,
@@ -212,23 +212,14 @@ pub(super) fn classify_paused_request(req: &PausedRequest<'_>) -> PausedRequestA
             record_evidence: true,
         };
     }
-
-    if is_live_api_origin {
+    let to_live_api = request.live_api_path().is_some();
+    if to_live_api || request.same_origin_path().is_some() {
         return PausedRequestAction::Continue {
-            attach_api_headers: live_api_label.is_some(),
+            attach_api_headers: to_live_api && live_api_label.is_some(),
             live_api_label,
             record_evidence: true,
         };
     }
-
-    if is_same_origin {
-        return PausedRequestAction::Continue {
-            attach_api_headers: false,
-            live_api_label,
-            record_evidence: true,
-        };
-    }
-
     PausedRequestAction::BlockCrossOrigin
 }
 

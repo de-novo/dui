@@ -2,16 +2,23 @@
 
 use super::{
     Result,
+    api_rules::ApiRules,
     cdp::{CDP_TIMEOUT, CdpWriter, is_cdp_timeout_for},
     connection::Browser,
+    network::PageNetwork,
     request_policy::ApiMode,
 };
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     io::BufReader,
     os::{fd::OwnedFd, unix::net::UnixStream},
     path::Path,
     process::{Child, Command, Stdio},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -22,6 +29,8 @@ use std::{
 pub(super) const CDP_STARTUP_TIMEOUT: Duration = Duration::from_secs(5);
 const CHROMIUM_STARTUP_BUDGET: Duration = Duration::from_secs(45);
 const BROWSER_SPAWN_ATTEMPTS: u32 = 4;
+
+pub(crate) static BROWSER_LAUNCHES: AtomicU64 = AtomicU64::new(0);
 
 fn startup_retry_backoff(retry: u32) -> Duration {
     if retry <= 1 {
@@ -86,104 +95,109 @@ pub(crate) fn browser_startup_report() -> Option<Value> {
     })
 }
 
-impl Browser {
-    fn spawn_capture_browser(
+/// A started browser process and dui's end of its DevTools pipe.
+pub(super) struct BrowserProcess {
+    child: Child,
+    stream: UnixStream,
+    reader: BufReader<UnixStream>,
+}
+
+impl BrowserProcess {
+    /// `name` is what the process list shows for the shell that connects the pipe.
+    pub(super) fn spawn(
         executable: &Path,
+        name: &str,
+        args: &[&str],
         profile: &Path,
-    ) -> std::io::Result<(Child, UnixStream, BufReader<UnixStream>)> {
+        read_timeout: Duration,
+    ) -> std::io::Result<Self> {
         let (stream, chrome) = UnixStream::pair()?;
-        stream.set_read_timeout(Some(CDP_STARTUP_TIMEOUT))?;
+        stream.set_read_timeout(Some(read_timeout))?;
         stream.set_write_timeout(Some(CDP_TIMEOUT))?;
         let reader = BufReader::new(stream.try_clone()?);
         let child = Command::new("/bin/sh")
-            .args([
-                "-c",
-                r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#,
-                "dui-chromium",
-            ])
+            .args(["-c", r#"exec "$@" 3<&0 4>&1 </dev/null >/dev/null"#, name])
             .arg(executable)
-            .args([
-                "--remote-debugging-pipe",
-                "--headless",
-                "--disable-background-networking",
-                "--no-first-run",
-                "--no-default-browser-check",
-                "--use-mock-keychain",
-                "--password-store=basic",
-                "--disable-component-update",
-                "--disable-sync",
-                "--disable-extensions",
-                "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
-                "--disable-dev-shm-usage",
-            ])
+            .args(args)
             .arg(format!("--user-data-dir={}", profile.display()))
             .arg("about:blank")
             .stdin(Stdio::from(OwnedFd::from(chrome.try_clone()?)))
             .stdout(Stdio::from(OwnedFd::from(chrome)))
             .stderr(Stdio::null())
             .spawn()?;
-        Ok((child, stream, reader))
+        Ok(Self {
+            child,
+            stream,
+            reader,
+        })
     }
 
-    pub fn local(executable: &Path, profile: &Path, port: u16) -> Result<Self> {
-        let mut attempt = 0;
-        let (child, stream, reader) = loop {
-            attempt += 1;
-            match Self::spawn_capture_browser(executable, profile) {
-                Ok(parts) => break parts,
-                Err(error) => {
-                    if attempt < BROWSER_SPAWN_ATTEMPTS && transient_spawn_error(&error) {
-                        let delay = startup_retry_backoff(attempt);
-                        record_startup_retry("browser-spawn", attempt, &error.to_string(), delay);
-                        std::thread::sleep(delay);
-                        continue;
-                    }
-                    return Err(error.into());
-                }
-            }
-        };
-        BROWSER_LAUNCHES.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    pub(super) fn into_browser(self, profile: &Path, rules: ApiRules) -> Browser {
+        BROWSER_LAUNCHES.fetch_add(1, Ordering::Relaxed);
         let interrupt = [
-            crate::interrupt::kill_on_interrupt(child.id()),
+            crate::interrupt::kill_on_interrupt(self.child.id()),
             crate::interrupt::remove_on_interrupt(profile),
         ];
-        let mut browser = Self {
-            child,
+        let cdp = Arc::new(CdpWriter {
+            stream: Mutex::new(self.stream),
+            next_id: AtomicU64::default(),
+        });
+        Browser {
+            child: self.child,
             _interrupt: interrupt,
-            cdp: std::sync::Arc::new(CdpWriter {
-                stream: std::sync::Mutex::new(stream),
-                next_id: Default::default(),
-            }),
-            reader,
+            network: PageNetwork::new(cdp.clone(), rules),
+            cdp,
+            reader: self.reader,
             incoming: Vec::new(),
-            visit: 0,
-            proxy_done: std::sync::mpsc::channel(),
-            proxy_pending: Default::default(),
-            in_flight: Default::default(),
-            proxy_failures: Default::default(),
-            mock_responses: Default::default(),
-            generated_get: Default::default(),
-            fulfilled: Default::default(),
-            responses: Default::default(),
-            overlay_probes: Default::default(),
             render_back_session: None,
-            api_errors: Default::default(),
-            response_ids: Default::default(),
-            api_response_ids: Default::default(),
-            tracked_api_requests: Default::default(),
-            allowed_origin: format!("http://127.0.0.1:{port}"),
-            api_mode: ApiMode::Mock,
-            api_base_url: None,
-            api_proxy_prefixes: Vec::new(),
-            api_headers: Vec::new(),
-            allow_mutations: false,
-            live_api_requests: Default::default(),
-            blocked_mutations: Default::default(),
-            api_provenance: Default::default(),
-            requests: Default::default(),
+            overlay_probes: BTreeMap::new(),
             auth_flow_cache: None,
-            in_html_snapshot: false,
-        };
+        }
+    }
+}
+
+const CAPTURE_ARGS: [&str; 12] = [
+    "--remote-debugging-pipe",
+    "--headless",
+    "--disable-background-networking",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--disable-component-update",
+    "--disable-sync",
+    "--disable-extensions",
+    "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    "--disable-dev-shm-usage",
+];
+
+fn spawn_capture_browser(executable: &Path, profile: &Path) -> std::io::Result<BrowserProcess> {
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        let spawned = BrowserProcess::spawn(
+            executable,
+            "dui-chromium",
+            &CAPTURE_ARGS,
+            profile,
+            CDP_STARTUP_TIMEOUT,
+        );
+        match spawned {
+            Err(error) if attempt < BROWSER_SPAWN_ATTEMPTS && transient_spawn_error(&error) => {
+                let delay = startup_retry_backoff(attempt);
+                record_startup_retry("browser-spawn", attempt, &error.to_string(), delay);
+                std::thread::sleep(delay);
+            }
+            finished => return finished,
+        }
+    }
+}
+
+impl Browser {
+    pub fn local(executable: &Path, profile: &Path, port: u16) -> Result<Self> {
+        let origin = format!("http://127.0.0.1:{port}");
+        let mut browser = spawn_capture_browser(executable, profile)?
+            .into_browser(profile, ApiRules::new(origin, ApiMode::Mock, false));
         browser.wait_until_ready();
         browser
             .reader
@@ -251,9 +265,6 @@ impl Browser {
         probe
     }
 }
-
-pub(crate) static BROWSER_LAUNCHES: std::sync::atomic::AtomicU64 =
-    std::sync::atomic::AtomicU64::new(0);
 
 #[cfg(test)]
 mod tests {
