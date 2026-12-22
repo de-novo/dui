@@ -13,6 +13,7 @@
 
 mod drawing;
 mod first_letter;
+mod font_containers;
 #[macro_use]
 mod simple;
 pub mod animation;
@@ -46,6 +47,10 @@ pub use drawing::{
     DrawBlend, DrawCommand, DrawFillRule, DrawFont, DrawImageSource, DrawLineCap, DrawLineJoin,
     DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
     DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+};
+pub use font_containers::{
+    FONT_EXTENSIONS, font_extension, font_format_supported, font_magic_matches,
+    font_tech_supported, font_type_of,
 };
 pub use tab_stops::{MAX_TAB_STOPS, TabAlignment, TabStopSpec, parse_tab_stops};
 pub use validate::{ModelError, validate, validate_and_find_node};
@@ -1755,6 +1760,8 @@ pub struct PageStyleGroup {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub font_palette_values: Vec<FontPaletteValues>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_stylesheets: Vec<String>,
 }
 
@@ -1806,6 +1813,9 @@ pub struct DocumentStyle {
     /// content-addressed archive assets; the renderer never fetches a remote font itself.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub font_faces: Vec<FontFace>,
+    /// `@font-palette-values` rules declared by the same stylesheets, in source order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub font_palette_values: Vec<FontPaletteValues>,
     /// Exact byte-concatenation proofs from build output, keyed by the retained constituent
     /// stylesheet they describe. A consumer may treat the constituent as represented when the
     /// combined artifact itself is the loaded sheet.
@@ -2201,6 +2211,13 @@ pub struct FontFace {
     pub display: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unicode_range: Option<String>,
+    /// The face's place among the document's faces in cascade order. Faces are listed by
+    /// `id`; font matching prefers a later face (CSS Fonts 4 §5.2), so it needs this order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<u32>,
+    /// The face's metrics and settings descriptors (CSS Fonts 4 §4.7–§4.11), as source text.
+    #[serde(default, skip_serializing_if = "FontFaceSettings::is_empty")]
+    pub settings: FontFaceSettings,
     /// Project-relative stylesheet path or remote stylesheet URL containing this face.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stylesheet: Option<String>,
@@ -2216,9 +2233,80 @@ pub struct FontFace {
     pub location: Location,
 }
 
+/// The `@font-face` descriptors that change how a loaded face measures and draws. Each is the
+/// declared source text; absence means the descriptor's initial value.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontFaceSettings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_adjust: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ascent_override: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub descent_override: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_gap_override: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feature_settings: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variation_settings: Option<String>,
+}
+
+impl FontFaceSettings {
+    /// The settings of one `@font-face` block, read by descriptor name.
+    pub fn from_descriptors(get: impl Fn(&str) -> Option<String>) -> Self {
+        Self {
+            size_adjust: get("size-adjust"),
+            ascent_override: get("ascent-override"),
+            descent_override: get("descent-override"),
+            line_gap_override: get("line-gap-override"),
+            feature_settings: get("font-feature-settings"),
+            variation_settings: get("font-variation-settings"),
+        }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self == &Self::default()
+    }
+}
+
+/// One `@font-palette-values` rule (CSS Fonts 4 §9.1): a named palette of a font family.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FontPaletteValues {
+    /// The rule's dashed name, such as `--brand`.
+    pub name: String,
+    /// The `font-family` descriptor as source text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_palette: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub override_colors: Option<String>,
+    /// `override-colors` resolved: each palette entry and its colour. Empty when the
+    /// descriptor is absent or invalid.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub overrides: Vec<PaletteOverride>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stylesheet: Option<String>,
+    pub location: Location,
+}
+
+/// One entry of `override-colors`: a palette entry index and its colour, `#rrggbb` or
+/// `#rrggbbaa`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PaletteOverride {
+    pub index: u32,
+    pub color: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase", deny_unknown_fields)]
 pub enum FontSource {
+    /// A `local()` entry: a font installed on the viewing machine, named by its full or
+    /// PostScript name. The archive holds no bytes for it.
+    Local { name: String },
     /// A font file inside the measured project, copied into the archive under `asset`.
     Asset {
         /// Project-relative path with `/` separators.
@@ -2231,6 +2319,9 @@ pub enum FontSource {
         bytes: u64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         format: Option<String>,
+        /// The `tech()` keywords of the entry, in source order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tech: Vec<String>,
         /// License fact read from the font bytes when present; omission means unknown.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         license: Option<String>,
@@ -2242,6 +2333,9 @@ pub enum FontSource {
         url: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         format: Option<String>,
+        /// The `tech()` keywords of the entry, in source order.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        tech: Vec<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         asset: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2259,6 +2353,16 @@ pub enum FontSource {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         license: Option<String>,
     },
+}
+
+impl FontSource {
+    /// Record the `tech()` keywords of the `src` entry this source came from.
+    pub fn set_tech(&mut self, keywords: Vec<String>) {
+        match self {
+            Self::Local { .. } => {}
+            Self::Asset { tech, .. } | Self::External { tech, .. } => *tech = keywords,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -3510,8 +3614,8 @@ pub enum StyleProperty {
     /// CSS Fonts 4 font-synthesis-position: whether missing superscript and subscript glyphs
     /// may be faked.
     FontSynthesisPosition,
-    /// CSS Fonts 4 font-palette: which palette of a color font is used. Named palettes stay
-    /// unresolved.
+    /// CSS Fonts 4 font-palette: which palette of a color font is used: `normal`, `light`,
+    /// `dark`, or the `--name` of an `@font-palette-values` rule of the document.
     FontPalette,
     /// CSS Fonts 5 font-size-adjust: the ratio of the chosen font metric to the used font
     /// size. The used size becomes the computed size times this ratio divided by the first

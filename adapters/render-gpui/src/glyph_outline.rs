@@ -50,6 +50,7 @@ fn extra(size: f32) -> f32 {
 mod installed {
     use super::*;
     use crate::shared::installed_fonts;
+    use gpui::PlatformTextSystem;
     use resvg::tiny_skia::{Path, PathBuilder};
     use std::{cell::RefCell, collections::HashMap};
     use ttf_parser::{Face, GlyphId, OutlineBuilder};

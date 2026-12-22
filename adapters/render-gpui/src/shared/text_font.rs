@@ -495,15 +495,10 @@ fn read_values(data: &[u8], index: u32) -> FaceValues {
     }
 }
 
-/// The fonts of the system. Finding them takes a while, so it is done once.
+/// The fonts of the system, read once by [`crate::installed_fonts::database`].
 #[cfg(not(target_family = "wasm"))]
 pub(crate) fn installed_fonts() -> &'static usvg::fontdb::Database {
-    static FONTS: std::sync::OnceLock<usvg::fontdb::Database> = std::sync::OnceLock::new();
-    FONTS.get_or_init(|| {
-        let mut fonts = usvg::fontdb::Database::new();
-        fonts.load_system_fonts();
-        fonts
-    })
+    crate::installed_fonts::database()
 }
 
 /// Reads the file of an installed font: `read` gets its bytes and the index of the face in

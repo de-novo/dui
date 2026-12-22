@@ -26,6 +26,7 @@ dui-core = { path = "../../crates/dui-core" }
 dui-layout = { path = "../../crates/dui-layout" }
 resvg = "0.45.1"
 ttf-parser = "0.25.1"
+wuff = "=0.2.10"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies.gpui_platform]
 version = "=0.3.0"
