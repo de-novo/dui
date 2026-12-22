@@ -1,8 +1,9 @@
 //! Model node readers: text content, literal props, proven image paths, drawn children and select
 //! options.
 
-use crate::{RenderEnv, eval_expr};
+use crate::eval_expr;
 use serde_json::Value;
+#[cfg(not(target_family = "wasm"))]
 use std::path::PathBuf;
 
 pub(crate) fn text_content(node: &Value) -> Result<String, String> {
@@ -41,7 +42,8 @@ pub(crate) fn string_prop(node: &Value, name: &str) -> Option<String> {
     }
 }
 
-pub(crate) fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
+#[cfg(not(target_family = "wasm"))]
+pub(crate) fn proven_image_path(node: &Value, env: &crate::RenderEnv) -> Option<PathBuf> {
     const MAX_IMAGE_BYTES: u64 = 32 * 1024 * 1024;
     let valid_file = |path: PathBuf| {
         let metadata = std::fs::metadata(&path).ok()?;

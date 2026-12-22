@@ -5,7 +5,7 @@
 //! installed ones by its metrics and by the size of the glyphs of the line. Without a face,
 //! as in the browser, the coverage GPUI's text system gives is reshaped instead.
 use crate::raster::{self, Raster};
-use gpui::{App, Bounds, Font, FontId, Pixels, PlatformTextSystem, Point, ShapedLine};
+use gpui::{App, Bounds, Font, FontId, Pixels, Point, ShapedLine};
 use gpui::{Window, point, px, size};
 use std::sync::Arc;
 
@@ -67,7 +67,12 @@ mod installed {
     }
 
     /// Whether the face has the metrics and the glyph sizes of the font GPUI took.
-    fn same(face: &Face, font: FontId, glyphs: &[u32], system: &dyn PlatformTextSystem) -> bool {
+    fn same(
+        face: &Face,
+        font: FontId,
+        glyphs: &[u32],
+        system: &dyn gpui::PlatformTextSystem,
+    ) -> bool {
         let metrics = system.font_metrics(font);
         if metrics.units_per_em != u32::from(face.units_per_em())
             || (metrics.ascent - f32::from(face.ascender())).abs() > 1.0
@@ -99,7 +104,7 @@ mod installed {
         font: FontId,
         named: Option<&Font>,
         glyphs: &[u32],
-        system: &dyn PlatformTextSystem,
+        system: &dyn gpui::PlatformTextSystem,
     ) -> Option<Found> {
         if let Some(known) = KNOWN.with(|known| known.borrow().get(&font).copied()) {
             return known;
