@@ -64,6 +64,7 @@ mod image_loads;
 mod image_slice;
 mod image_view_box;
 mod invisible_marks;
+mod layout_placed;
 mod lighting;
 mod line_pattern;
 mod line_rules;
@@ -2090,57 +2091,10 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
             keyword(values, property),
             Some("auto" | "none" | "inter-word")
         ),
-        // dui-layout sizes contained boxes and reports the containment it cannot lay out.
-        "containment" => true,
-        // dui-layout trims the margins; the painter draws the boxes where they are.
-        "marginTrim" => true,
-        // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
-        "placementVisibility" => true,
         // It only lets the cascade select the current marker; by itself it draws nothing.
         "scrollMarkers" => true,
-        // dui-layout extends the boxes into the safe area; the painter draws them there.
-        "safeAreaInsets" => true,
-        // dui-layout solves the edge constraints and gives the boxes their frames.
-        "edgeConstraint" => true,
-        // dui-layout places a native popup on its side of the anchor.
-        "anchorPlacement" => true,
-        // dui-layout decides the popover arrow and the painter fills it.
-        "popoverArrowEdge" => true,
-        // dui-layout ends the lines of a wrapping container after the most items.
-        "maxItemsPerLine" => true,
-        // dui-layout keeps the first fitting child and hides the others.
-        "fittingAlternative" => true,
-        // dui-layout aligns the box by its alignment rectangle and the frame reaches past it.
-        "opticalInsetTop" | "opticalInsetBottom" | "opticalInsetStart" | "opticalInsetEnd" => {
-            true
-        }
-        // dui-layout marks the boxes and the painter puts their edges on device pixels.
-        "pixelSnapping" => true,
-        // dui-layout places bar items in their slots and reports those it cannot show.
-        "slotPlacement" => true,
-        // dui-layout places the classic scroll indicators and the painter fills them.
-        "scrollbarPlacement"
-        | "scrollbarInsetTop"
-        | "scrollbarInsetBottom"
-        | "scrollbarInsetStart"
-        | "scrollbarInsetEnd"
-        | "scrollbarColor"
-        | "scrollbarWidth" => true,
-        // dui-layout wraps a wheel's rows around its cylinder and enlarges the row under its
-        // lens; the painter draws them through their transforms.
-        "wheelCurvature" | "lensMagnification" => true,
-        // dui-layout moves the box along its container's depth.
-        "depthAlignment" => true,
-        // dui-layout adds the copies and their steps; the painter tints each copy.
-        "repeatedCopies"
-        | "repeatedCopyOffsetX"
-        | "repeatedCopyOffsetY"
-        | "repeatedCopyScale"
-        | "repeatedCopyTurn"
-        | "repeatedCopyRedStep"
-        | "repeatedCopyGreenStep"
-        | "repeatedCopyBlueStep"
-        | "repeatedCopyOpacityStep" => true,
+        // dui-layout places these; the painter draws the boxes where it put them.
+        property if layout_placed::PROPERTIES.contains(&property) => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
