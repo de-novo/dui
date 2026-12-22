@@ -1,4 +1,12 @@
 // Check static landing pages, archive evidence and the shipped GPUI WebAssembly viewer.
+import {
+  bodyClip,
+  hasBodyDetail,
+  screenRecords,
+  screenPlan,
+  type SelectedFrame,
+  type Screen,
+} from "./lib/pagesScreens.ts";
 import { expandedHeading, type HeadingModel } from "./lib/pagesHeading.ts";
 import { assertPublicModel } from "./lib/pagesPublicModel.ts";
 import { Ajv2020 } from "ajv/dist/2020.js";
@@ -45,6 +53,7 @@ type Summary = {
   comparisonOnly?: boolean;
   captureOnly?: boolean;
 };
+const plans = new Map<string, Map<number, ReturnType<typeof screenPlan>>>();
 function verifyArchives(): Summary[] {
   const runsPath = path.join(archiveDir, "runs.json");
   if (!fs.existsSync(runsPath)) {
@@ -128,6 +137,9 @@ function verifyArchives(): Summary[] {
       : (graph.cells ?? []);
     let modelScreens: number | undefined;
     if (!run.captureOnly) {
+      let primary: Screen[] = [];
+      const variants = new Map<number, ReturnType<typeof screenPlan>>();
+      plans.set(run.key, variants);
       for (const name of [
         "source-model.json",
         "expanded-model.json",
@@ -160,7 +172,14 @@ function verifyArchives(): Summary[] {
               name + " " + product.path,
             );
         }
-        if (name === "expanded-model.json") modelScreens = model.screens.length;
+        if (name !== "source-model.json") {
+          const records = screenRecords(model as Parameters<typeof screenRecords>[0]);
+          if (name === "expanded-model.json") {
+            primary = records;
+            modelScreens = records.length;
+          }
+          variants.set(name === "expanded-model.json" ? 390 : 1440, screenPlan(primary, records));
+        }
       }
       if (run.key === "workspace" || run.key === "dispatch") {
         assert.equal(cells.length, 0);
@@ -542,7 +561,7 @@ async function verifyContent(port: number, layoutOnly: boolean) {
   });
 }
 
-type State = {
+type State = SelectedFrame & {
   viewport: [number, number];
   ready: boolean;
   loading?: boolean;
@@ -593,8 +612,8 @@ async function verifyDemo(port: number, width: number, height: number) {
     `,
     });
     await navigate(page, "http://127.0.0.1:" + port + "/demo/", width, height);
-    async function waitFor(check: (s: State) => boolean) {
-      const end = Date.now() + 60000;
+    async function waitFor(check: (s: State) => boolean, timeout = 60000, label = "") {
+      const end = Date.now() + timeout;
       let state;
       do {
         assert.deepEqual(errors, []);
@@ -606,7 +625,7 @@ async function verifyDemo(port: number, width: number, height: number) {
         if (state.ready && !state.loading && check(state)) return state;
         await pause(80);
       } while (Date.now() < end);
-      throw Error("GPUI state timeout: " + check.toString() + " " + JSON.stringify(state));
+      throw Error("GPUI state timeout: " + label + check.toString() + " " + JSON.stringify(state));
     }
     async function key(key: string, code: string) {
       await page.call("Input.dispatchKeyEvent", {
@@ -740,6 +759,68 @@ async function verifyDemo(port: number, width: number, height: number) {
       clickCount: 1,
     });
     await waitFor((s) => s.selection?.route === "/orders" && s.pan[1] < focused.pan[1]);
+    const screenResults: {
+      project: string;
+      id: string;
+      route: string;
+      provenance: string;
+      kind: string;
+    }[] = [];
+    let remainingMs = 180000;
+    async function inspectScreens(project: string) {
+      const plan = plans.get(project)?.get(width);
+      assert(plan?.length, "Missing viewport plan for " + project);
+      const start = performance.now();
+      for (const record of plan) {
+        const label = project + " " + width + " " + record.id;
+        assert(performance.now() - start < remainingMs, "Screen audit budget exceeded at " + label);
+        await evaluate(
+          page,
+          'window.__duiGpuiDispatch("select",' + JSON.stringify(record.value) + ")",
+        );
+        const state = await waitFor(
+          (s) =>
+            s.activeProject === project &&
+            s.viewport[0] === width &&
+            s.viewport[1] === height &&
+            s.selected === record.index,
+          5000,
+          label,
+        );
+        assert.equal(state.cards, plan.length, label);
+        const clip = bodyClip(state, record, width, height);
+        await evaluate(
+          page,
+          "new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))",
+        );
+        const { data } = await page.call("Page.captureScreenshot", {
+          format: "png",
+          clip,
+          captureBeyondViewport: false,
+        });
+        const detail = await evaluate<boolean>(
+          page,
+          `(async()=>{
+          const bytes=Uint8Array.from(atob("${data}"),c=>c.charCodeAt(0));
+          const image=await createImageBitmap(new Blob([bytes],{type:"image/png"}));
+          const ctx=new OffscreenCanvas(image.width,image.height).getContext("2d");
+          ctx.drawImage(image,0,0);
+          const pixels=ctx.getImageData(0,0,image.width,image.height);
+          image.close();
+          return (${hasBodyDetail.toString()})(pixels.data,pixels.width);
+        })()`,
+        );
+        assert(detail, "Blank selected screen body: " + label);
+        screenResults.push({
+          project,
+          id: record.id,
+          route: record.route,
+          kind: record.kind,
+          provenance: record.provenance,
+        });
+      }
+      remainingMs -= performance.now() - start;
+    }
     async function checkViewports(projectKey: string, loaded: State, route?: string) {
       const companion = "/demo/archive/" + projectKey + "/expanded-model-1440x920.json";
       assert(requests.has(companion), projectKey + " must preload both viewport models");
@@ -759,6 +840,16 @@ async function verifyDemo(port: number, width: number, height: number) {
             (!route || (s.selection?.route === route && !s.selection.error)),
         );
         if (w === 1440 && ossKeys.has(projectKey)) await capture(projectKey + "-wide");
+        if (w === width) {
+          await inspectScreens(projectKey);
+          if (route) {
+            await evaluate(
+              page,
+              'window.__duiGpuiDispatch("select",' + JSON.stringify(route) + ")",
+            );
+            await waitFor((s) => s.selection?.route === route && !s.selection.error);
+          }
+        }
         assert.equal(
           archiveRequests,
           before,
@@ -826,6 +917,7 @@ async function verifyDemo(port: number, width: number, height: number) {
       projects: initial.projects.length,
       painted: initial.painted,
       projectStates,
+      screenResults,
       errors,
     };
   } finally {
