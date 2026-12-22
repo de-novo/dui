@@ -19,14 +19,10 @@ import { installCanvas } from "./showcase-canvas.mts";
 import { installComparisons } from "./showcase-pack.mts";
 import { verifyApps } from "./lib/pagesApps.ts";
 import { viewportExecution, type ViewportBuild } from "./lib/pagesExecution.ts";
-import { normalizeRoutePath, pruneGraphToScreens } from "./lib/pagesGraph.ts";
-import {
-  viewportTimeoutMs,
-  pruneSourceModelDoc,
-  type ModelScreen,
-  type SourceModelDoc,
-} from "./lib/pagesModel.ts";
+import { selectKeepScreenIds, pruneGraphToScreens } from "./lib/pagesGraph.ts";
+import { viewportTimeoutMs, pruneSourceModelDoc, type SourceModelDoc } from "./lib/pagesModel.ts";
 import { preparePublicModel, assertPublicModel } from "./lib/pagesPublicModel.ts";
+import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 import { decodeOverview } from "./lib/overview.ts";
 
@@ -397,28 +393,6 @@ async function captureOssProject(
   }
 }
 
-function selectKeepScreenIds(
-  screens: ModelScreen[],
-  maxScreens: number,
-  preferredRoutes: Set<string>,
-): Set<string> {
-  const chosen: string[] = [];
-  const chosenSet = new Set<string>();
-  const add = (screen: ModelScreen) => {
-    if (chosen.length >= maxScreens || chosenSet.has(screen.id)) return;
-    chosenSet.add(screen.id);
-    chosen.push(screen.id);
-  };
-  for (const screen of screens) {
-    const norm = normalizeRoutePath(screen.route);
-    if (norm && preferredRoutes.has(norm)) add(screen);
-  }
-  for (const screen of screens) {
-    add(screen);
-  }
-  return chosenSet;
-}
-
 // Capture runs can contain only browser evidence. Map the same sources separately
 // so the GPUI graph always names real model screens and their relationships.
 type PagesModelOptions = { maxScreens?: number; startPath?: string; build?: ViewportBuild };
@@ -491,23 +465,16 @@ export async function exportMappedModel(
   }
   let keptScreens = totalScreens;
   if (options?.maxScreens && totalScreens > options.maxScreens) {
-    const preferredRoutes = new Set<string>(["/"]);
-    const startNorm = normalizeRoutePath(options.startPath);
-    if (startNorm) preferredRoutes.add(startNorm);
     const capturePath = path.join(dest, "capture.json");
-    if (fs.existsSync(capturePath)) {
-      const captureGraph = JSON.parse(fs.readFileSync(capturePath, "utf8")) as {
-        cells?: Array<{ path?: string }>;
-      };
-      for (const cell of captureGraph.cells ?? []) {
-        const norm = normalizeRoutePath(cell.path);
-        if (norm) preferredRoutes.add(norm);
-      }
-    }
+    const capture = fs.existsSync(capturePath)
+      ? JSON.parse(fs.readFileSync(capturePath, "utf8"))
+      : {};
     const keepScreenIds = selectKeepScreenIds(
       sourceDoc.screens ?? [],
       options.maxScreens,
-      preferredRoutes,
+      options.startPath,
+      capture.cells,
+      graph.screenDiscovery as { navigationTargets?: Record<string, unknown> } | undefined,
     );
     const prunedSource = pruneSourceModelDoc(sourceDoc, keepScreenIds);
     fs.writeFileSync(expansionInput, JSON.stringify(prunedSource));
@@ -770,49 +737,6 @@ async function main() {
     }
     installComparisons(archiveDir, runs, filterSet);
 
-    if (!filterSet || filterSet.has("locale-products")) {
-      const key = "locale-products";
-      const project = path.join(tmpHome, key);
-      const home = path.join(tmpHome, "home-" + key);
-      fs.mkdirSync(home);
-      fs.cpSync(path.join(root, "examples", key), project, {
-        recursive: true,
-        filter: (file) => ![".next", "node_modules", "next-env.d.ts"].includes(path.basename(file)),
-      });
-      const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1" };
-      execFileSync("npm", ["ci", "--ignore-scripts", "--no-audit", "--no-fund"], {
-        cwd: project,
-        env,
-        stdio: "inherit",
-      });
-      execFileSync("npm", ["run", "build"], { cwd: project, env, stdio: "inherit" });
-      const result = await runCommandAsync(binary, ["map", project, "--capture"], {
-        env: { ...env, HOME: home },
-        timeoutMs: 180_000,
-      });
-      if (result.status !== 0) throw new Error(key + ": " + (result.stderr || result.stdout));
-      const report = JSON.parse(result.stdout);
-      if (!report.output || report.sourceModelError)
-        throw new Error(report.sourceModelError ?? "Missing locale product map");
-      const stats = await exportCapturedModel(
-        report.output,
-        path.join(archiveDir, key),
-        home,
-        root,
-        key,
-      );
-      console.log(`[pages-demo] exported ${key}: ${stats.verified}/${stats.cells} verified`);
-      runs.push({
-        key,
-        projectId: key,
-        project: "Fieldnotes · English & 한국어",
-        branch: "Apache-2.0 · Next.js",
-        version: "EN / KO",
-        diffWith: [],
-        liveAvailable: false,
-      });
-    }
-
     // Map the site and its baseline and keep an independent capture diff for the inspector.
     {
       console.log("[pages-demo] capturing dui.sh official site (current + baseline diff)...");
@@ -1071,7 +995,7 @@ async function main() {
       });
     }
 
-    fs.writeFileSync(path.join(archiveDir, "runs.json"), JSON.stringify(runs, null, 2));
+    writePublicRuns(archiveDir, runs);
 
     console.log(
       JSON.stringify({
