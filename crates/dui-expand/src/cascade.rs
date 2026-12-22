@@ -6,6 +6,7 @@ mod composed;
 mod counters;
 mod generated;
 mod grid_areas;
+pub(crate) mod inline;
 mod line_clamp;
 mod marker;
 mod mask;
@@ -989,6 +990,10 @@ fn svg_presentation_attribute_values(
     for (attr, raw) in &element.attrs {
         if let Some(property) = svg_presentation_attribute_name(attr)
             && svg_presentation_attribute_applies(&element.tag, attr, property)
+            // An invalid value is no declaration at all, so the next one applies. The
+            // attribute grammar is not the one of the CSS property (Transforms 1 §8).
+            && (property != "transform"
+                || dui_css::value::svg_transform_attribute_value(raw).is_some())
         {
             properties.insert(property, Some(raw.as_str()));
         }
@@ -7332,6 +7337,10 @@ fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
         sm::LengthUnit::Ic => "ic",
         sm::LengthUnit::Lh => "lh",
         sm::LengthUnit::Rlh => "rlh",
+        sm::LengthUnit::Rex => "rex",
+        sm::LengthUnit::Rch => "rch",
+        sm::LengthUnit::Rcap => "rcap",
+        sm::LengthUnit::Ric => "ric",
         sm::LengthUnit::Percent => "%",
         sm::LengthUnit::Pt => "pt",
         sm::LengthUnit::Dp => "dp",
@@ -8457,6 +8466,10 @@ fn parse_length_text(text: &str) -> Option<sm::StyleValue> {
         ("cqb", sm::LengthUnit::Cqb),
         ("rem", sm::LengthUnit::Rem),
         ("rlh", sm::LengthUnit::Rlh),
+        ("rex", sm::LengthUnit::Rex),
+        ("rch", sm::LengthUnit::Rch),
+        ("rcap", sm::LengthUnit::Rcap),
+        ("ric", sm::LengthUnit::Ric),
         ("em", sm::LengthUnit::Em),
         ("cap", sm::LengthUnit::Cap),
         ("ch", sm::LengthUnit::Ch),
@@ -8757,6 +8770,10 @@ impl CssCalcParser<'_> {
             "ic" => (sm::LengthUnit::Ic, 1.0),
             "lh" => (sm::LengthUnit::Lh, 1.0),
             "rlh" => (sm::LengthUnit::Rlh, 1.0),
+            "rex" => (sm::LengthUnit::Rex, 1.0),
+            "rch" => (sm::LengthUnit::Rch, 1.0),
+            "rcap" => (sm::LengthUnit::Rcap, 1.0),
+            "ric" => (sm::LengthUnit::Ric, 1.0),
             _ => return None,
         };
         Some(CalcNumber {
@@ -11939,7 +11956,9 @@ fn independent_transform_property_decision(
     css_property: &str,
 ) -> Decision {
     let rule_ids = exact_rule_ids(table, tree.table_identity, css_property);
-    if rule_ids.is_empty() {
+    // Only `transform` is also an SVG presentation attribute, which needs no rule.
+    if rule_ids.is_empty() && !(css_property == "transform" && tree.element(element).svg_namespace)
+    {
         return Decision::Absent;
     }
     let properties = singleton(css_property);
@@ -12003,6 +12022,20 @@ fn independent_translate_decision(
         color_scheme,
         "translate",
     )
+}
+
+/// Whether the `offset-path` decision puts the element on a path. `none` has no offset
+/// transform (Motion Path 1 §2.1).
+fn motion_path_present(decision: &Decision) -> bool {
+    match decision {
+        Decision::Absent => false,
+        Decision::Unresolved { .. } => true,
+        Decision::Winner { value, .. } => !matches!(
+            value,
+            sm::StyleValue::Unresolved { text: value, .. } | sm::StyleValue::Keyword { value }
+                if value.trim().eq_ignore_ascii_case("none")
+        ),
+    }
 }
 
 fn empty_transform_value(value: &sm::StyleValue) -> bool {
@@ -13770,7 +13803,7 @@ fn decide_declaration_uncached(
             color_scheme,
             "offset-path",
         );
-        let motion = !matches!(motion, Decision::Absent);
+        let motion = motion_path_present(&motion);
         compose_transform_decisions(decision, scale, translate, rotate, motion)
     } else {
         decision
@@ -13834,23 +13867,20 @@ fn decide_declaration_uncached(
         let decision =
             border_image::compose(decision, table, tree, element, viewport, color_scheme);
         // Each part is an input of the composed value, so an animated part invalidates it.
-        if matches!(
-            decision,
-            Decision::Winner {
-                value: sm::StyleValue::NineSlice { .. },
-                ..
-            }
-        ) && border_image::PARTS.iter().any(|part| {
-            css_animation_may_override(
-                table,
-                tree,
-                element,
-                viewport,
-                color_scheme,
-                settled_execution,
-                part,
-            )
-        }) {
+        // An inherited image has its parts from the parent, but a keyframe replaces only one.
+        if border_image::reads_parts(&decision)
+            && border_image::PARTS.iter().any(|part| {
+                css_animation_may_override(
+                    table,
+                    tree,
+                    element,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    part,
+                )
+            })
+        {
             animation_uncertainty_decision()
         } else {
             decision
@@ -15935,7 +15965,11 @@ fn resolve_inherited_length_px(
         sm::LengthUnit::Rem => {
             Ok(root_font_size.map(|root| normalize(length.value * root.specified)))
         }
-        sm::LengthUnit::Rlh => Ok(None),
+        sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric => Ok(None),
         sm::LengthUnit::Ch
         | sm::LengthUnit::Ex
         | sm::LengthUnit::Cap
@@ -16368,6 +16402,10 @@ fn eval_computed_math_dimension(
         | U::Ic
         | U::Lh
         | U::Rlh
+        | U::Rex
+        | U::Rch
+        | U::Rcap
+        | U::Ric
         | U::Sp
         | U::Cqw
         | U::Cqh
@@ -16993,6 +17031,10 @@ fn font_size_length_absolutely_sized(
         | sm::LengthUnit::Pt
         | sm::LengthUnit::Rem
         | sm::LengthUnit::Rlh
+        | sm::LengthUnit::Rex
+        | sm::LengthUnit::Rch
+        | sm::LengthUnit::Rcap
+        | sm::LengthUnit::Ric
         | sm::LengthUnit::Vw
         | sm::LengthUnit::Svw
         | sm::LengthUnit::Lvw
@@ -17975,6 +18017,10 @@ fn initial_root_font_size(
             | sm::LengthUnit::Ic
             | sm::LengthUnit::Lh
             | sm::LengthUnit::Rlh
+            | sm::LengthUnit::Rex
+            | sm::LengthUnit::Rch
+            | sm::LengthUnit::Rcap
+            | sm::LengthUnit::Ric
             | sm::LengthUnit::Percent
             | sm::LengthUnit::Sp => {}
         }
@@ -22380,9 +22426,23 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 declaration.from.syntax == sm::StyleSyntax::Inline
                     && declaration.when.is_none()
                     && !matches!(declaration.value, sm::StyleValue::Unresolved { .. })
+                    && !inline::settles(declaration)
             })
             .map(|declaration| (declaration.property, declaration.important == Some(true)))
             .collect();
+        inline::settle(
+            element,
+            Some(inline::Sheets {
+                ctx: ElementCascadeCtx {
+                    table,
+                    tree,
+                    element: element_index,
+                    viewport,
+                    color_scheme,
+                },
+                settled_execution,
+            }),
+        );
         let mut additions = Vec::new();
         for (property, inline_important) in inline_properties {
             if mask_composed && property == sm::StyleProperty::MaskLayers {
@@ -23491,6 +23551,7 @@ pub(crate) fn decide_built_css_cascade(
     } = options;
     let web_input = web_document_input(source_model);
     if source_model.built_css_cascade.is_none() && !web_input {
+        inline::settle_without_sheets(root);
         return BuiltCssCascadeReport::default();
     }
     let mut merged_table =

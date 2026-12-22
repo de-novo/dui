@@ -1,0 +1,151 @@
+//! Draws many models with the real GPU renderer, without a window on the screen, and
+//! writes a picture and a render report of each. `draw-models LIST`, where each line of
+//! `LIST` is `MODEL<TAB>OUT.png<TAB>WIDTH<TAB>HEIGHT`. The report goes to `OUT.png.json`.
+//! One pixel of the picture is one logical pixel.
+
+use dui_render_gpui::{
+    RenderEnv, SharedLayout, SharedPaintContext, analyze_for_layout, canvas_background,
+    layout_shared, render_env_for_model, render_shared_tree, resolve_document_color_scheme,
+    shared_component_paint_context,
+};
+use gpui::prelude::*;
+use gpui::{HeadlessAppContext, Window, WindowHandle, div, px, size};
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, env, fs, path::Path, process, rc::Rc, sync::Arc};
+
+struct Drawing {
+    layout: SharedLayout,
+    context: SharedPaintContext,
+    env: RenderEnv,
+    background: u32,
+}
+
+#[derive(Default)]
+struct Sheet(Option<Drawing>);
+
+impl Render for Sheet {
+    fn render(&mut self, _: &mut Window, _: &mut gpui::Context<Self>) -> impl IntoElement {
+        div().size_full().children(self.0.as_ref().map(|drawing| {
+            render_shared_tree(
+                &drawing.layout.tree,
+                &drawing.context,
+                &drawing.env,
+                drawing.layout.coverage.clone(),
+                drawing.background,
+            )
+        }))
+    }
+}
+
+fn drawing(
+    model: &Value,
+    env: RenderEnv,
+    text: Rc<gpui::WindowTextSystem>,
+) -> Result<Drawing, String> {
+    let layout = layout_shared(model, &env, None, text).map_err(|error| error.to_string())?;
+    let context = shared_component_paint_context(model, &env, Some(&layout.tree.component))
+        .ok_or("the model has no component to paint")?;
+    Ok(Drawing {
+        background: canvas_background(model, &env),
+        layout,
+        context,
+        env,
+    })
+}
+
+fn draw(
+    cx: &mut HeadlessAppContext,
+    window: WindowHandle<Sheet>,
+    model: &str,
+    out: &str,
+    (width, height): (f32, f32),
+) -> Result<Value, String> {
+    let asset_dir = Path::new(model).parent().map(Path::to_owned);
+    let model: Value = fs::read_to_string(model)
+        .map_err(|error| error.to_string())
+        .and_then(|text| serde_json::from_str(&text).map_err(|error| error.to_string()))?;
+    let (color_scheme, color_scheme_unproven) = resolve_document_color_scheme(&model, None);
+    let env = render_env_for_model(
+        &model,
+        &RenderEnv {
+            width,
+            height,
+            font_scale: 1.0,
+            root_font_size: 16.0,
+            color_scheme,
+            color_scheme_unproven,
+            unresolved_labels: true,
+            asset_dir,
+        },
+    );
+    let report = analyze_for_layout(&model, &env, true);
+    cx.update_window(window.into(), |view, window, cx| {
+        let drawing = drawing(&model, env, window.text_system().clone())?;
+        let view = view
+            .downcast::<Sheet>()
+            .map_err(|_| "the window has another view".to_owned())?;
+        view.update(cx, |sheet, cx| {
+            sheet.0 = Some(drawing);
+            cx.notify();
+        });
+        window.refresh();
+        window.draw(cx).clear(cx);
+        Ok::<_, String>(())
+    })
+    .map_err(|error| error.to_string())??;
+    let picture = cx
+        .capture_screenshot(window.into())
+        .map_err(|error| error.to_string())?;
+    picture.save(out).map_err(|error| error.to_string())?;
+    serde_json::to_value(&report).map_err(|error| error.to_string())
+}
+
+fn main() {
+    let list = env::args().nth(1).unwrap_or_else(|| {
+        eprintln!("usage: draw-models LIST");
+        process::exit(2);
+    });
+    let list = fs::read_to_string(&list).unwrap_or_else(|error| {
+        eprintln!("draw-models: failed to read {list}: {error}");
+        process::exit(2);
+    });
+    let fonts = gpui_platform::current_platform(true).text_system();
+    let mut cx = HeadlessAppContext::with_platform(
+        fonts.clone(),
+        Arc::new(()),
+        gpui_platform::current_headless_renderer,
+    );
+    // As an app does, so text shadows and effect groups read glyph coverage.
+    cx.update(|cx| dui_render_gpui::install_text_system(cx, fonts));
+    let mut windows: BTreeMap<(u32, u32), WindowHandle<Sheet>> = BTreeMap::new();
+    for line in list.lines() {
+        let fields: Vec<_> = line.split('\t').collect();
+        let [model, out, width, height] = fields[..] else {
+            eprintln!("draw-models: bad line {line}");
+            continue;
+        };
+        let result = match (width.parse::<u32>(), height.parse::<u32>()) {
+            (Ok(width), Ok(height)) => {
+                let extent = (width as f32, height as f32);
+                let window = match windows.get(&(width, height)) {
+                    Some(window) => Ok(*window),
+                    None => cx
+                        .open_window(size(px(extent.0), px(extent.1)), |_, cx| {
+                            cx.new(|_| Sheet::default())
+                        })
+                        .map_err(|error| error.to_string())
+                        .inspect(|window| {
+                            cx.simulate_window_scale_factor_change((*window).into(), 1.0);
+                            windows.insert((width, height), *window);
+                        }),
+                };
+                window.and_then(|window| draw(&mut cx, window, model, out, extent))
+            }
+            _ => Err("bad viewport".to_owned()),
+        };
+        let value = result.unwrap_or_else(|error| json!({ "error": error }));
+        if let Err(error) = fs::write(format!("{out}.json"), format!("{value}\n")) {
+            eprintln!("draw-models: failed to write the report of {out}: {error}");
+        }
+    }
+}

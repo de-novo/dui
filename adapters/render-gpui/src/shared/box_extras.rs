@@ -1,15 +1,17 @@
 //! Box styles the painter draws as a rule, or reports with the reason it cannot.
 //!
-//! - `emptyCells: hide` (CSS Tables 3): a table cell with no content draws no background
-//!   and no border in the separated-borders model. Its box shadow stays. Whether a row of
-//!   such cells keeps its height is layout's decision; the painter only leaves them blank.
+//! - `emptyCells: hide` (CSS 2.2 §17.6.1.1): a table cell with no content draws nothing of
+//!   its own in the separated-borders model: no background, border, shadow or outline.
+//!   Whether it has content is a question to the model, as layout makes no box for an empty
+//!   inline element. Whether a row of such cells keeps its height is layout's decision; the
+//!   painter only leaves them blank.
 //! - `elevation` and its colors: the platform shadow comes from the platform's light
 //!   source and shadow renderer, which no specification gives as formulas.
 //! - `resizeHandle`: the handle's look is platform-defined.
 //! - `boxDecorationBreak: clone`: every line fragment needs its own borders and padding
 //!   in layout, which inline layout does not reserve yet.
 
-use super::{Values, keyword};
+use super::{SharedPaintContext, Values, keyword};
 use dui_layout::BoxNode;
 
 pub(super) const ELEVATION: &str = "the elevation shadow comes from the platform's light source and shadow renderer, which are not specified as formulas";
@@ -39,45 +41,176 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
     })
 }
 
-/// Whether a box is an empty table cell whose background and border are hidden.
-pub(super) fn hidden_empty_cell(node: &BoxNode, values: &Values) -> bool {
+/// Whether a box is an empty table cell that draws nothing of its own.
+pub(super) fn hidden_empty_cell(
+    node: &BoxNode,
+    values: &Values,
+    context: &SharedPaintContext,
+) -> bool {
     let cell = match keyword(values, "display") {
         Some(display) => display == "table-cell",
         None => matches!(node.tag.as_deref(), Some("td" | "th")),
     };
     cell && keyword(values, "emptyCells") == Some("hide")
         && keyword(values, "borderCollapse") != Some("collapse")
-        && node.children.is_empty()
+        // Text that does not collapse has a line.
         && node.text_lines.is_empty()
         && node.inline_ellipses.is_empty()
+        && !holds_element(&node.id, context)
+}
+
+/// Whether an element of the model has a child element with a box in its flow. Floats
+/// count, even when they are empty; children out of the flow do not.
+fn holds_element(id: &str, context: &SharedPaintContext) -> bool {
+    context
+        .parents
+        .iter()
+        .filter(|(_, parent)| *parent == id)
+        .any(|(child, _)| {
+            // Text has no tag.
+            if context
+                .nodes
+                .get(child)
+                .is_none_or(|node| node.get("tag").is_none())
+            {
+                return false;
+            }
+            let value = |name| {
+                context
+                    .styles
+                    .get(child)
+                    .and_then(|values| keyword(values, name))
+            };
+            match value("display") {
+                Some("none") => false,
+                // Its children stand in for it (CSS Display 3 §2.5).
+                Some("contents") => holds_element(child, context),
+                Some(_) | None => !matches!(value("position"), Some("absolute" | "fixed")),
+            }
+        })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::RValue;
+    use serde_json::Value;
 
-    fn cell(children: bool) -> BoxNode {
-        let mut node = serde_json::json!({"id": "c", "kind": "element", "tag": "td",
-            "x": 0, "y": 0, "width": 10, "height": 10});
-        if children {
-            node["children"] = serde_json::json!([{"id": "t", "kind": "text",
-                "x": 0, "y": 0, "width": 1, "height": 1}]);
-        }
-        serde_json::from_value(node).expect("box")
+    fn hidden(content: serde_json::Value, declarations: &[(&str, &str)]) -> bool {
+        let style: Vec<_> = [("emptyCells", "hide")]
+            .iter()
+            .chain(declarations)
+            .map(|(name, value)| {
+                serde_json::json!({"property": name, "value": {"kind": "keyword", "value": value}})
+            })
+            .collect();
+        let root = serde_json::json!({
+            "id": "td", "kind": "element", "tag": "td", "style": style, "children": content});
+        let model = serde_json::json!({"components": [{"id": "c", "root": root}]});
+        let context = crate::shared::shared_paint_context(&model, &crate::RenderEnv::default())
+            .expect("context");
+        // Layout makes no box for any of these.
+        let node = serde_json::from_value(serde_json::json!({
+            "id": "td", "kind": "element", "tag": "td",
+            "x": 0, "y": 0, "width": 10, "height": 10}))
+        .expect("box");
+        hidden_empty_cell(&node, &context.styles["td"], &context)
+    }
+
+    fn child(tag: &str, declarations: &[(&str, &str)], content: serde_json::Value) -> Value {
+        let style: Vec<_> = declarations
+            .iter()
+            .map(|(name, value)| {
+                serde_json::json!({"property": name, "value": {"kind": "keyword", "value": value}})
+            })
+            .collect();
+        serde_json::json!({
+            "id": format!("{tag}{}", declarations.len()), "kind": "element", "tag": tag,
+            "style": style, "children": content})
     }
 
     #[test]
-    fn only_an_empty_hidden_cell_in_separated_borders_is_blank() {
-        let mut values = Values::new();
-        values.insert("emptyCells".into(), RValue::Keyword("hide".into()));
-        assert!(hidden_empty_cell(&cell(false), &values));
-        assert!(!hidden_empty_cell(&cell(true), &values));
-        values.insert("borderCollapse".into(), RValue::Keyword("collapse".into()));
-        assert!(!hidden_empty_cell(&cell(false), &values));
-        values.insert("borderCollapse".into(), RValue::Keyword("separate".into()));
-        values.insert("display".into(), RValue::Keyword("block".into()));
-        assert!(!hidden_empty_cell(&cell(false), &values));
+    fn a_cell_is_empty_by_its_content_not_by_its_boxes() {
+        use serde_json::json;
+        // Regression: an empty span or a br counted as no content. Chrome's results.
+        assert!(hidden(json!([]), &[]));
+        assert!(hidden(
+            json!([{"id": "t", "kind": "text", "content": {"kind": "literal", "value": "  "}}]),
+            &[]
+        ));
+        assert!(!hidden(json!([child("span", &[], json!([]))]), &[]));
+        assert!(!hidden(json!([child("br", &[], json!([]))]), &[]));
+        let absolute = child("b", &[("position", "absolute")], json!([]));
+        assert!(hidden(json!([absolute]), &[]));
+        let gone = child("div", &[("display", "none")], json!([]));
+        assert!(hidden(json!([gone]), &[]));
+        let contents = |content| child("i", &[("display", "contents")], content);
+        assert!(hidden(json!([contents(json!([]))]), &[]));
+        assert!(!hidden(
+            json!([contents(json!([child("span", &[], json!([]))]))]),
+            &[]
+        ));
+        // An element counts even when everything in it is out of the flow.
+        assert!(!hidden(json!([child("span", &[], json!([absolute]))]), &[]));
+        // Only separated borders hide cells, and only cells are hidden.
+        assert!(!hidden(json!([]), &[("borderCollapse", "collapse")]));
+        assert!(!hidden(json!([]), &[("display", "block")]));
+    }
+
+    #[test]
+    fn text_in_a_cell_counts_when_it_has_a_line() {
+        use serde_json::json;
+        let at = json!({"file": "a", "line": 1, "column": 1, "start": 0, "end": 0});
+        let hidden = |text: &str, white_space: &str| {
+            let keyword = |name: &str, value: &str| {
+                json!({"property": name, "value": {"kind": "keyword", "value": value},
+                "from": {"syntax": "stylesheet", "text": "", "location": at}})
+            };
+            let cell = json!({"id": "td", "kind": "element", "tag": "td", "location": at,
+                "style": [keyword("display", "table-cell"), keyword("emptyCells", "hide"),
+                    keyword("whiteSpace", white_space)],
+                "children": [{"id": "t", "kind": "text", "location": at,
+                    "parts": [{"kind": "literal", "value": text}]}]});
+            let row = json!({"id": "tr", "kind": "element", "tag": "tr", "location": at,
+                "style": [keyword("display", "table-row")], "children": [cell]});
+            let root = json!({"id": "table", "kind": "element", "tag": "table", "location": at,
+                "style": [keyword("display", "table")], "children": [row]});
+            let model = json!({"schemaVersion": 1, "files": [],
+                "extractor": {"name": "t", "version": "1"},
+                "components": [{"id": "c", "name": "C", "location": at, "root": root}]});
+            let source = serde_json::from_value(model.clone()).expect("model");
+            let input = dui_layout::LayoutInput {
+                component: "c".into(),
+                width: 200.0,
+                height: 100.0,
+                root_font_size: None,
+                font_scale: None,
+                zoom: None,
+                color_scheme: None,
+            };
+            let mut measurer = dui_layout::DeterministicTextMeasurer::default();
+            let tree = dui_layout::layout_model(&source, &input, &mut measurer).expect("layout");
+            let tree = serde_json::to_value(&tree).expect("tree");
+            fn find<'a>(node: &'a Value, id: &str) -> Option<&'a Value> {
+                if node["id"] == id {
+                    return Some(node);
+                }
+                node["children"]
+                    .as_array()?
+                    .iter()
+                    .find_map(|n| find(n, id))
+            }
+            let node = serde_json::from_value(find(&tree["root"], "td").expect("cell").clone())
+                .expect("box");
+            let context = crate::shared::shared_paint_context(&model, &crate::RenderEnv::default())
+                .expect("context");
+            hidden_empty_cell(&node, &context.styles["td"], &context)
+        };
+        // Chrome's results: white space alone is content only where it is preserved.
+        assert!(hidden("  ", "normal"));
+        assert!(!hidden("  ", "pre"));
+        assert!(!hidden("\u{a0}", "normal"));
+        assert!(!hidden("a", "normal"));
     }
 
     #[test]

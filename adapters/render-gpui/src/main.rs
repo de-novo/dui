@@ -135,6 +135,7 @@ fn main() {
         asset_dir: args.asset_dir.clone(),
     };
     let report = analyze_for_layout(&model, &env, args.layout_mode == "shared");
+    let text_rendering = dui_render_gpui::glyph_smoothing::model_mode(&model).ok();
     let report_out = args.report_out;
     if let Some(path) = report_out.as_ref() {
         write_report(path, &report);
@@ -155,6 +156,10 @@ fn main() {
             Menu::new("dui render gpui").items([MenuItem::action("Quit", Quit)]),
         ]);
         cx.activate(true);
+        // glyphSmoothing: one document value is GPUI's application-wide rendering mode.
+        if let Some(mode) = text_rendering {
+            cx.set_text_rendering_mode(mode);
+        }
         use std::cell::RefCell;
         use std::rc::Rc;
         // The glyph rasterizer can only report atlas and size failures once

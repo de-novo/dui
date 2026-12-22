@@ -54,6 +54,9 @@ pub(super) fn reflection_font_relative(
 pub(super) const INHERITED_SOURCE_ONLY: &str =
     "border-image-source: inherit needs the parent's source without its other parts";
 
+/// The longhand that decides whether there is a border image.
+pub(super) const SOURCE: &str = "border-image-source";
+
 /// The longhands written into the source winner, in shorthand order.
 pub(super) const PARTS: [&str; 4] = [
     "border-image-slice",
@@ -67,7 +70,7 @@ pub(super) fn is_part(css_property: &str) -> bool {
     PARTS.contains(&css_property)
 }
 
-fn part_decision(
+fn family_part_decision(
     property: sm::StyleProperty,
     css_property: &str,
     table: &sm::BuiltCssCascade,
@@ -122,6 +125,46 @@ fn part_decision(
         cache.borrow_mut().insert(key, decision.clone());
     });
     decision
+}
+
+/// The decision of one border-image longhand on its own.
+pub(super) fn part_decision(
+    css_property: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    family_part_decision(
+        sm::StyleProperty::BorderImage,
+        css_property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
+}
+
+/// The decision of one `-webkit-mask-box-image` longhand on its own.
+pub(super) fn mask_part_decision(
+    css_property: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> Decision {
+    family_part_decision(
+        sm::StyleProperty::MaskBorder,
+        css_property,
+        table,
+        tree,
+        element,
+        viewport,
+        color_scheme,
+    )
 }
 
 /// The text a longhand winner contributes, or `None` when it is not plain CSS text.
@@ -184,19 +227,37 @@ const BORDER_IMAGE: Family = Family {
     label: "border-image",
 };
 
+/// The longhand that decides whether there is a mask border.
+pub(super) const MASK_SOURCE: &str = "-webkit-mask-box-image-source";
+
+/// The mask border longhands written into the source winner, in shorthand order.
+pub(super) const MASK_PARTS: [&str; 4] = [
+    "-webkit-mask-box-image-slice",
+    "-webkit-mask-box-image-width",
+    "-webkit-mask-box-image-outset",
+    "-webkit-mask-box-image-repeat",
+];
+
 /// Mask borders, read from the `-webkit-mask-box-image` longhands (CSS Masking 1 §6).
 const MASK_BORDER: Family = Family {
     property: sm::StyleProperty::MaskBorder,
-    parts: [
-        "-webkit-mask-box-image-slice",
-        "-webkit-mask-box-image-width",
-        "-webkit-mask-box-image-outset",
-        "-webkit-mask-box-image-repeat",
-    ],
+    parts: MASK_PARTS,
     set_part: dui_css::mask_border::set_part,
     initial: dui_css::mask_border::initial,
     label: "mask-box-image",
 };
+
+/// Whether the parts change the composed value: there is an image, or the whole value comes
+/// from the parent.
+pub(super) fn reads_parts(decision: &Decision) -> bool {
+    match decision {
+        Decision::Winner { value, .. } => {
+            matches!(value, sm::StyleValue::NineSlice { .. })
+                || matches!(value, sm::StyleValue::Keyword { value } if value.eq_ignore_ascii_case("inherit"))
+        }
+        Decision::Absent | Decision::Unresolved { .. } => false,
+    }
+}
 
 pub(super) fn compose(
     decision: Decision,
@@ -245,6 +306,37 @@ fn compose_family(
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
+    compose_family_parts(family, decision, &|css_property| {
+        family_part_decision(
+            family.property,
+            css_property,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        )
+    })
+}
+
+/// Writes the winners of the other four border-image longhands into the winner of the
+/// source.
+pub(super) fn compose_parts(decision: Decision, part: &dyn Fn(&str) -> Decision) -> Decision {
+    compose_family_parts(&BORDER_IMAGE, decision, part)
+}
+
+/// Writes the winners of the other four `-webkit-mask-box-image` longhands into the
+/// winner of its source.
+pub(super) fn compose_mask_parts(decision: Decision, part: &dyn Fn(&str) -> Decision) -> Decision {
+    compose_family_parts(&MASK_BORDER, decision, part)
+}
+
+/// Writes the winners of a family's other four longhands into the winner of its source.
+fn compose_family_parts(
+    family: &Family,
+    decision: Decision,
+    part: &dyn Fn(&str) -> Decision,
+) -> Decision {
     let Decision::Winner {
         mut value,
         from,
@@ -260,15 +352,7 @@ fn compose_family(
     {
         let whole = family.parts.iter().all(|css_property| {
             matches!(
-                part_decision(
-                    family.property,
-                    css_property,
-                    table,
-                    tree,
-                    element,
-                    viewport,
-                    color_scheme,
-                ),
+                part(css_property),
                 Decision::Winner { value: sm::StyleValue::Keyword { value: keyword }, .. }
                     if keyword.eq_ignore_ascii_case("inherit")
             )
@@ -298,22 +382,14 @@ fn compose_family(
     }
     let mut failure = None;
     for css_property in family.parts {
-        match part_decision(
-            family.property,
-            css_property,
-            table,
-            tree,
-            element,
-            viewport,
-            color_scheme,
-        ) {
+        match part(css_property) {
             Decision::Absent => {}
             Decision::Unresolved { reason, .. } => {
                 failure = Some((format!("{css_property}: {reason}"), reason));
                 break;
             }
-            Decision::Winner { value: part, .. } => {
-                let applied = part_text(css_property, &part, family.initial)
+            Decision::Winner { value: winner, .. } => {
+                let applied = part_text(css_property, &winner, family.initial)
                     .and_then(|text| (family.set_part)(&mut value, css_property, &text));
                 if applied.is_none() {
                     let reason =

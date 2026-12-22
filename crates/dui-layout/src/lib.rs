@@ -18,7 +18,7 @@ pub use engine::{
     CONTROL_AVERAGE_CHAR_WIDTH_UNPROVEN, CollapsedBorder, EdgeSizes, InlineBoxFragment,
     LayoutError, LayoutFacts, LayoutInput, LayoutMeasurer, ListMarkerSymbol, NodeLayoutFacts,
     Size2, TextLineFragment, default_display, layout_model, layout_model_with_facts,
-    layout_model_with_inline_containment, resolved_text_style,
+    layout_model_with_inline_containment, mask_text, resolved_text_style,
 };
 pub use gaps::{GapAxis, GapSegment};
 pub use measure::{

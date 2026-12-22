@@ -139,7 +139,7 @@ function decorationLengthExample(unit: string): number {
   if (unit === "rem" || unit === "em") return 0.125;
   if (unit === "pt") return 1.5;
   if (unit === "sp") return 1.5;
-  if (["ch", "ex", "cap", "ic", "lh", "rlh"].includes(unit)) return 0.2;
+  if (["ch", "ex", "cap", "ic", "lh", "rlh", "rex", "rch", "rcap", "ric"].includes(unit)) return 0.2;
   if (
     [
       "vw",

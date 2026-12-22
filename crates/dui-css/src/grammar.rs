@@ -31,7 +31,7 @@ enum Cv {
         integer: bool,
         unit: String,
     },
-    Str,
+    Str(String),
     Hash(String),
     Url,
     Delim(char),
@@ -110,6 +110,7 @@ fn tokenize_block(chars: &[char], pos: &mut usize, close: Option<char>) -> Optio
         }
         if c == '"' || c == '\'' {
             *pos += 1;
+            let start = *pos;
             let mut closed = false;
             while *pos < chars.len() {
                 let ch = chars[*pos];
@@ -129,7 +130,7 @@ fn tokenize_block(chars: &[char], pos: &mut usize, close: Option<char>) -> Optio
             if !closed {
                 return None;
             }
-            out.push(Cv::Str);
+            out.push(Cv::Str(chars[start..*pos - 1].iter().collect()));
             continue;
         }
         if c == '#' {
@@ -706,6 +707,19 @@ fn prose_completed_type_grammar(name: &str) -> Option<&'static str> {
     }
 }
 
+/// Function grammars a later specification level replaces. The extraction keeps one entry
+/// per function name and has the level 1 text for these.
+fn superseded_function_grammar(name: &str) -> Option<&'static str> {
+    match name {
+        // CSS Transforms 2 §12: the scale functions also take percentages.
+        // <https://drafts.csswg.org/css-transforms-2/#transform-functions>
+        "scale()" => Some("scale( [ <number> | <percentage> ]#{1,2} )"),
+        "scaleX()" => Some("scaleX( [ <number> | <percentage> ] )"),
+        "scaleY()" => Some("scaleY( [ <number> | <percentage> ] )"),
+        _ => None,
+    }
+}
+
 // ---- matcher ----
 
 const LENGTH_UNITS: &[&str] = &[
@@ -1102,19 +1116,19 @@ impl<'a> Matcher<'a> {
                     out.insert(pos + 1);
                 }
             }
+            // CSS Values 4 §7.1: only `<length>` takes a zero without a unit. Grammars that
+            // allow one for an angle spell `<zero>`.
             "angle" => {
-                let zero = matches!(token, Some(Cv::Number { value, .. }) if *value == 0.0);
-                let angle = matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if matches!(unit.as_str(), "deg" | "grad" | "rad" | "turn") && self.range_ok(*value, min, max));
-                if zero || angle {
+                if matches!(token, Some(Cv::Dimension { unit, value, .. })
+                    if matches!(unit.as_str(), "deg" | "grad" | "rad" | "turn") && self.range_ok(*value, min, max))
+                {
                     out.insert(pos + 1);
                 }
             }
             "time" => {
-                let zero = matches!(token, Some(Cv::Number { value, .. }) if *value == 0.0);
-                let time = matches!(token, Some(Cv::Dimension { unit, value, .. })
-                    if matches!(unit.as_str(), "s" | "ms") && self.range_ok(*value, min, max));
-                if zero || time {
+                if matches!(token, Some(Cv::Dimension { unit, value, .. })
+                    if matches!(unit.as_str(), "s" | "ms") && self.range_ok(*value, min, max))
+                {
                     out.insert(pos + 1);
                 }
             }
@@ -1180,7 +1194,7 @@ impl<'a> Matcher<'a> {
                 }
             }
             "string" | "string-token" => {
-                if matches!(token, Some(Cv::Str)) {
+                if matches!(token, Some(Cv::Str(_))) {
                     out.insert(pos + 1);
                 }
             }
@@ -1261,7 +1275,8 @@ impl<'a> Matcher<'a> {
                 _ => false,
             };
             if token_matches {
-                if let Some(syntax) = property_values::function_grammar(&format!("{function}()"))
+                if let Some(syntax) = superseded_function_grammar(name)
+                    .or_else(|| property_values::function_grammar(name))
                     && let Some(grammar) = parsed_grammar(syntax)
                 {
                     self.depth.set(self.depth.get() + 1);
@@ -1551,6 +1566,27 @@ fn unproven_alternative_matches(css_property: &str, tokens: &[Cv]) -> bool {
             .any(|legacy| keyword.eq_ignore_ascii_case(legacy)))
 }
 
+/// Whether a `path()` in the value is invalid for a reason its grammar does not show.
+fn path_function_invalid(css_property: &str, tokens: &[Cv]) -> bool {
+    // Motion Path 1 §2.1 has no use for a fill rule, and Chromium rejects one there.
+    let fill_rule = match css_property {
+        "clip-path" => true,
+        "offset" | "offset-path" => false,
+        _ => return false,
+    };
+    tokens.iter().any(|token| {
+        let Cv::Function { name, args } = token else {
+            return false;
+        };
+        name.eq_ignore_ascii_case("path")
+            && (!fill_rule && args.len() > 1
+                // CSS Shapes 1 §3.1: a string that is not path data makes the function invalid.
+                || args.iter().any(|arg| {
+                    matches!(arg, Cv::Str(data) if crate::motion::path_data(data).is_none())
+                }))
+    })
+}
+
 /// Match a declaration value against a property's spec grammar. Custom properties and
 /// values containing `var()`, `env()` or `attr()` are parse-time valid by spec.
 pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
@@ -1595,9 +1631,12 @@ pub fn validate_value(css_property: &str, value_text: &str) -> GrammarVerdict {
                     lower.as_str(),
                     "grid-template-areas" | "grid-template" | "grid"
                 )
-                && tokens.iter().any(|token| matches!(token, Cv::Str))
+                && tokens.iter().any(|token| matches!(token, Cv::Str(_)))
                 && crate::value::grid_template_areas_matrix_invalid(value_text)
             {
+                return GrammarVerdict::Invalid;
+            }
+            if !lenient && path_function_invalid(&lower, &tokens) {
                 return GrammarVerdict::Invalid;
             }
             return if lenient {
@@ -1979,6 +2018,65 @@ mod debug_tests {
             assert!(
                 failures.is_empty(),
                 "user-agent declarations proven invalid: {failures:?}"
+            );
+        }
+    }
+
+    // `CSS.supports` of Chromium 161.
+    #[test]
+    fn transform_and_motion_values_follow_the_browser() {
+        for (property, value, valid) in [
+            ("transform", "scale(50%)", true),
+            ("transform", "scaleX(-100%)", true),
+            ("transform", "scaleY(50%)", true),
+            ("transform", "scale(50%, 200%)", true),
+            ("transform", "scale(1, 2, 3)", false),
+            ("transform", "rotate(0)", true),
+            ("transform", "skew(0)", true),
+            ("transform", "rotate3d(1, 1, 1, 0)", true),
+            ("filter", "hue-rotate(0)", true),
+            ("background-image", "linear-gradient(0, red, blue)", true),
+            ("background-image", "conic-gradient(red 0, blue 0)", true),
+            ("color", "hsl(0 50% 50%)", true),
+            ("rotate", "0", false),
+            ("rotate", "x 0", false),
+            ("rotate", "0deg", true),
+            ("rotate", "0 0 0 45deg", true),
+            ("offset-rotate", "0", false),
+            ("offset-rotate", "auto 0", false),
+            ("offset-path", "ray(0)", false),
+            ("offset-path", "ray(0deg)", true),
+            ("transition", "all 0", false),
+            ("transition", "all 0s", true),
+            ("transition-duration", "0", false),
+            ("animation", "a 0", true),
+            ("offset-path", "path('M 0 0 L 200 0')", true),
+            ("offset-path", "path(evenodd, 'M 0 0 L 200 0')", false),
+            ("clip-path", "path(evenodd, 'M 0 0 L 200 0')", true),
+            ("offset-path", "path('')", false),
+            ("clip-path", "path('')", false),
+            ("offset", "path('') 50%", false),
+            ("offset-path", "path('M 0 0,,L 10 10')", false),
+            ("offset-path", "path('M 0,,0 L 10 10')", false),
+            ("offset-path", "path(',M 0 0 L 100 0')", false),
+            ("offset-path", "path('M,0 0 L 1 1')", false),
+            ("offset-path", "path('M 0 0 L 100 0 X')", false),
+            ("offset-path", "path('M 0 0 Z, L 1 1')", false),
+            ("offset-path", "path('M 0 0 L 1.')", false),
+            ("offset-path", "path('M 0 0 L 100 0,')", true),
+            ("offset-path", "path('M 0 0, L 100 0')", true),
+            ("offset-path", "path('M 0 0 L 1 1, 2 2')", true),
+            ("offset-path", "path('M 0 0 A 1 1 0 0,1,1 1')", true),
+        ] {
+            let expected = if valid {
+                GrammarVerdict::Valid
+            } else {
+                GrammarVerdict::Invalid
+            };
+            assert_eq!(
+                validate_value(property, value),
+                expected,
+                "{property}: {value}"
             );
         }
     }

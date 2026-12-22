@@ -5,9 +5,109 @@ use crate::{
     fill_paint_image, gradient, hsla, image_with_opacity, parse_color, pixels_f32, shared,
     unsupported,
 };
-use gpui::{Bounds, Pixels, Window, point, px, size};
+use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
+
+/// Scales the lengths inside a value that the painter reads as data. The box around it is
+/// already at the painted scale; percentages follow the box. Without this a card at another
+/// zoom, or a box under `scale()`, would keep its tiles and gradient stops at scale 1.
+pub(crate) fn scale_value(name: &str, value: &mut RValue, scale: f32, env: &RenderEnv) {
+    match (name, value) {
+        ("fillLayers" | "maskLayers", RValue::FillLayers(layers)) => {
+            scale_lengths(layers, scale, env);
+        }
+        // Widths, outsets and slices are scaled where they are resolved; a gradient source
+        // resolves its own lengths.
+        ("borderImage", RValue::NineSlice(image)) => {
+            if let Some(source) = image.get_mut("source") {
+                scale_lengths(source, scale, env);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The member of an image paint that holds how many painted px one image px takes.
+const PIXEL_SIZE: &str = "pixelSize";
+
+fn scale_lengths(value: &mut Value, scale: f32, env: &RenderEnv) {
+    match value {
+        Value::Object(fields) => {
+            if fields.get("value").is_some_and(Value::is_number)
+                && let Some(unit) = fields.get("unit").and_then(Value::as_str)
+            {
+                if unit != "percent" {
+                    let length = fill_length_px(Some(value), 0.0, env) * scale;
+                    *value = serde_json::json!({"value": length, "unit": "px"});
+                }
+                return;
+            }
+            if fields.get("kind").and_then(Value::as_str) == Some("image") {
+                fields.insert(PIXEL_SIZE.into(), scale.into());
+            }
+            for field in fields.values_mut() {
+                scale_lengths(field, scale, env);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                scale_lengths(item, scale, env);
+            }
+        }
+        Value::Null | Value::Bool(_) | Value::Number(_) | Value::String(_) => {}
+    }
+}
+
+/// The natural size of an image paint at the painted scale. An image px is a CSS px.
+pub(crate) fn natural_size(paint: &Value, (width, height): (f32, f32)) -> (f32, f32) {
+    let scale = paint.get(PIXEL_SIZE).and_then(Value::as_f64).unwrap_or(1.0) as f32;
+    (width * scale, height * scale)
+}
+
+type Translucent = BTreeMap<(usize, u32), (Arc<RenderImage>, Arc<RenderImage>)>;
+
+thread_local! {
+    /// Images with an opacity, by source image and opacity. Each entry keeps its source, so
+    /// its address stays its own.
+    static TRANSLUCENT: RefCell<Translucent> = const { RefCell::new(BTreeMap::new()) };
+}
+const TRANSLUCENT_IMAGES: usize = 64;
+
+/// An image with an opacity: the same image each time, so caches further on find it again.
+fn translucent(
+    image: Arc<RenderImage>,
+    opacity: f32,
+    window: &mut Window,
+) -> Option<Arc<RenderImage>> {
+    if opacity >= 1.0 {
+        return Some(image);
+    }
+    let key = (Arc::as_ptr(&image) as usize, opacity.to_bits());
+    if let Some(made) =
+        TRANSLUCENT.with(|cache| cache.borrow().get(&key).map(|(_, made)| made.clone()))
+    {
+        return Some(made);
+    }
+    let made = image_with_opacity(image.clone(), opacity)?;
+    let dropped = TRANSLUCENT.with(|cache| {
+        let mut cache = cache.borrow_mut();
+        let dropped = if cache.len() >= TRANSLUCENT_IMAGES {
+            std::mem::take(&mut *cache)
+        } else {
+            BTreeMap::new()
+        };
+        cache.insert(key, (image, made.clone()));
+        dropped
+    });
+    if !dropped.is_empty() {
+        for (_, made) in dropped.into_values() {
+            crate::raster::discard(made);
+        }
+        crate::raster::release_later(window);
+    }
+    Some(made)
+}
 
 fn is_gradient(paint: &Value) -> bool {
     matches!(
@@ -242,7 +342,7 @@ pub(crate) fn paint(
             .flatten();
         let intrinsic = image.as_ref().map(|image| {
             let size = image.size(0);
-            (size.width.0 as f32, size.height.0 as f32)
+            natural_size(paint, (size.width.0 as f32, size.height.0 as f32))
         });
         let Some(Tiles {
             clip: clip_area,
@@ -270,7 +370,7 @@ pub(crate) fn paint(
         } else {
             image
                 .map(crate::color_filter::image)
-                .and_then(|image| image_with_opacity(image, opacity))
+                .and_then(|image| translucent(image, opacity, window))
         };
         let color = paint
             .get("color")
@@ -374,6 +474,52 @@ mod tests {
         assert_eq!(round_tile(30.0, 100.0), 100.0 / 3.0);
         assert_eq!(round_tile(40.0, 100.0), 100.0 / 3.0);
         assert_eq!(round_tile(300.0, 100.0), 100.0);
+    }
+
+    #[test]
+    fn a_scaled_box_scales_its_layers() {
+        // Chrome, a 100px box with `background: linear-gradient(#0f0, #0f0) 0 0 / 20px 20px
+        // no-repeat` under `scale(2)`: the tile is 40px. A `90deg, #0f0 20px, #00f 20px`
+        // gradient turns blue 40px from the left edge, a 30px image is 60px wide.
+        let env = RenderEnv::default();
+        let paint = json!({"kind":"linearGradient","angle":90,"stops":[
+            {"color":"#00ff00","start":{"value":20,"unit":"px"}},
+            {"color":"#0000ff","start":{"value":20,"unit":"px"}}]});
+        let mut value = RValue::FillLayers(json!({"layers":[
+            {"paint":paint,
+             "size":{"kind":"explicit","width":{"value":20,"unit":"px"},"height":{"value":50,"unit":"percent"}},
+             "position":{"x":{"alignment":0.0,"offset":{"value":1,"unit":"rem"}},"y":{"alignment":0.5}}},
+            {"paint":{"kind":"image","reference":{"path":"a.png"}}}]}));
+        scale_value("fillLayers", &mut value, 2.0, &env);
+        let RValue::FillLayers(value) = &value else {
+            unreachable!()
+        };
+        let layer = &value["layers"][0];
+        assert_eq!(tile_size(layer, (200.0, 200.0), None, &env), (40.0, 100.0));
+        assert_eq!(
+            fill_axis_position(layer["position"].get("x"), 160.0, 200.0, &env),
+            32.0
+        );
+        let color = gradient::sampler(&layer["paint"], 200.0, 200.0, &env).expect("gradient");
+        assert_eq!(color(39.0, 0.0)[1], 1.0);
+        assert_eq!(color(41.0, 0.0)[2], 1.0);
+        let image = &value["layers"][1]["paint"];
+        assert_eq!(natural_size(image, (30.0, 30.0)), (60.0, 60.0));
+        // `cover` and `contain` follow the box and do not scale twice.
+        let fit = json!({"paint":image,"size":{"kind":"contain"}});
+        assert_eq!(
+            tile_size(&fit, (200.0, 200.0), Some((60.0, 60.0)), &env),
+            (200.0, 200.0)
+        );
+        // The source of a border image scales; its widths are scaled where they are read.
+        let mut border = RValue::NineSlice(json!({"source":paint,
+            "width":{"top":{"value":4,"unit":"px"}}}));
+        scale_value("borderImage", &mut border, 2.0, &env);
+        let RValue::NineSlice(border) = &border else {
+            unreachable!()
+        };
+        assert_eq!(border["source"]["stops"][0]["start"]["value"], 40.0);
+        assert_eq!(border["width"]["top"]["value"], 4);
     }
 
     #[test]

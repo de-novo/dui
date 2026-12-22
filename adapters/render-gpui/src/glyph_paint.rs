@@ -58,6 +58,22 @@ pub(crate) fn clips_text(values: &Values) -> bool {
     matches!(values.get("backgroundClip"), Some(RValue::Keyword(clip)) if clip == "text")
 }
 
+/// Puts the suspended backgrounds back when dropped.
+pub(crate) struct Suspended(Vec<TextBackground>);
+
+impl Drop for Suspended {
+    fn drop(&mut self) {
+        let outer = std::mem::take(&mut self.0);
+        BACKGROUNDS.with(|stack| stack.replace(outer));
+    }
+}
+
+/// Leaves the backgrounds of the boxes around out of what is painted next. A box inside
+/// that clips its own background to text still opens a scope.
+pub(crate) fn suspend() -> Suspended {
+    Suspended(BACKGROUNDS.with(RefCell::take))
+}
+
 /// Whether the box `id` is being painted. Text of an inline element is painted by its
 /// block, outside the scope of the inline element's own box.
 pub(crate) fn is_open(id: &str) -> bool {
@@ -436,6 +452,35 @@ pub(crate) fn paint_stroke(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_transformed_descendant_does_not_take_the_background_around_it() {
+        // Chrome: in `h1{background-clip:text}` with `AAA <span>MMMM</span>` green shows from
+        // x 40 to 380, and only to 195.5 when the span has a transform.
+        let bounds = |width: f32| Bounds {
+            origin: gpui::point(gpui::px(0.0), gpui::px(0.0)),
+            size: gpui::size(gpui::px(width), gpui::px(10.0)),
+        };
+        let open = || {
+            BACKGROUNDS.with(|stack| {
+                stack
+                    .borrow()
+                    .iter()
+                    .map(|entry| f32::from(entry.bounds.size.width))
+                    .collect::<Vec<_>>()
+            })
+        };
+        let mut values = Values::new();
+        values.insert("backgroundClip".into(), RValue::Keyword("text".into()));
+        let _heading = enter("heading", bounds(1.0), &values, 1.0);
+        {
+            let _transformed = suspend();
+            assert!(open().is_empty());
+            let _own = enter("own", bounds(2.0), &values, 1.0);
+            assert_eq!(open(), [2.0]);
+        }
+        assert_eq!(open(), [1.0]);
+    }
 
     #[test]
     fn distances_are_euclidean() {

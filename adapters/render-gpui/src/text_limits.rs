@@ -17,12 +17,6 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "gpui 0.3 picks glyph anti-aliasing per font and size (`recommended_rendering_mode`) with no per-run control"
         }
         "textSizeAdjust" => "dui-layout applies no automatic text inflation to adjust",
-        "bidiMode" => {
-            "dui-layout places inline text left to right in logical order and runs no bidirectional reordering"
-        }
-        "textEmphasisMark" | "textEmphasisPosition" => {
-            "marks are painted, but dui-layout does not yet reserve the line room they may need"
-        }
         "textDecorationInsetStart" | "textDecorationInsetEnd" => {
             "`auto` and percentage insets have no length CSS defines yet"
         }
@@ -35,12 +29,10 @@ pub fn reason(property: &str) -> Option<&'static str> {
         "textAutospace" | "textSpacingTrim" => {
             "dui-layout inserts no ideograph spacing and trims no full-width punctuation yet"
         }
-        "truncationPosition" => "dui-layout truncates only at the end of a line",
-        "textWidthBasis"
-        | "baselineSource"
-        | "firstBaselineOffset"
-        | "lastBaselineOffset"
-        | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
+        "baselineSource" => {
+            "dui-layout picks the first or last line baseline of an inline-block only; flex, grid and table items keep their own baselines"
+        }
+        "textWidthBasis" | "fontExtentPadding" => "dui-layout does not apply this text metric yet",
         _ => return None,
     })
 }
@@ -52,7 +44,7 @@ mod tests {
     #[test]
     fn known_text_limits_name_their_cause() {
         assert!(reason("fontPalette").is_some_and(|text| text.contains("palette")));
-        assert!(reason("bidiMode").is_some());
+        assert!(reason("bidiMode").is_none());
         assert_eq!(reason("width"), None);
     }
 }

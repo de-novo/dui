@@ -1259,7 +1259,7 @@ impl Drawer<'_, '_> {
         for shadow in shadows.iter().filter(|shadow| !shadow.inset) {
             self.outer_shadow(out, rect, radii, shadow, alpha);
         }
-        if box_extras::hidden_empty_cell(node, &values) {
+        if box_extras::hidden_empty_cell(node, &values, self.painter.context) {
             return Some(());
         }
         if let Some(mut background) = sub_raster(out, rect) {
@@ -1337,7 +1337,7 @@ impl Drawer<'_, '_> {
         if shape.is_empty() {
             return;
         }
-        let shape_radii = box_shadow::spread_radii(radii, shadow.spread_radius.into(), shape);
+        let shape_radii = box_shadow::spread_radii(radii, shadow.spread_radius.into(), rect, shape);
         // CSS Backgrounds 3 §7.1: the blur is a Gaussian with half the blur radius as its
         // standard deviation.
         let deviation = f32::from(shadow.blur_radius) / 2.0;
@@ -1385,7 +1385,7 @@ impl Drawer<'_, '_> {
         let hole = (padding + shadow.offset).dilate(-shadow.spread_radius);
         if !hole.is_empty() {
             let hole_radii =
-                box_shadow::spread_radii(radii, -f32::from(shadow.spread_radius), hole);
+                box_shadow::spread_radii(radii, -f32::from(shadow.spread_radius), padding, hole);
             layer.for_each_in(hole, hole_radii, |pixel, _, _| *pixel = [0.0; 4]);
         }
         if deviation > 0.0 {

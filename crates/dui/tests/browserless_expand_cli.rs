@@ -7716,9 +7716,15 @@ fn backface_visibility_preserves_flat_rects_but_not_3d_proofs() {
             "-webkit-backface-visibility:hidden",
             false,
         ),
+        // A half turn puts the box back in its plane. Chrome 151 answers 73 too.
         (
             "",
             "backface-visibility:hidden;transform:rotateY(180deg)",
+            true,
+        ),
+        (
+            "",
+            "backface-visibility:hidden;transform:rotateY(60deg)",
             false,
         ),
     ] {
@@ -8793,7 +8799,7 @@ fn non_initial_substituted_and_inherited_values_keep_layout_guards() {
         r#"
 const sheet = document.createElement('style');
 sheet.textContent = [
-  '.strict{width:50px;height:10px;line-break:strict}',
+  '.autospace{width:50px;height:10px;text-autospace:ideograph-alpha}',
   '.spacing-var{width:51px;height:10px;--amount:0px;border-spacing:var(--amount)}',
   '.indent-inherit{width:52px;height:10px;text-indent:inherit}',
   '.indent-unset{width:53px;height:10px;text-indent:unset}',
@@ -8814,7 +8820,7 @@ root.setAttribute('data-dui-component', 'src/routes/login.tsx#LoginCard');
 document.body.appendChild(root);
 const reads = [];
 for (const className of [
-  'strict',
+  'autospace',
   'spacing-var',
   'indent-inherit',
   'indent-unset',
@@ -9650,6 +9656,8 @@ fn typography_proofs_respect_cascade_text_and_marker_contents() {
             "automatic",
             false,
         ),
+        // dui-layout applies soft hyphens under `none` and `manual`, so these reads are
+        // proven.
         ("main { hyphens:none }", "soft\u{ad}hyphen", true),
         ("main { hyphens:manual }", "soft\u{ad}hyphen", true),
         (

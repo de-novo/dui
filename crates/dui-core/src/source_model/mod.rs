@@ -1297,8 +1297,12 @@ impl Element {
     /// empty-live-region proof render no light children, while every other shadow host is
     /// an unresolved unknown whose light children must not supply layout or rendering
     /// evidence. This is not a general flat-tree traversal.
+    ///
+    /// The content of `progress` and `meter` is a fallback for user agents that do not
+    /// know them and is never shown (HTML §4.10.13, §4.10.14).
     pub fn visual_children(&self) -> &[Node] {
-        if self.light_children_are_rendered() {
+        if self.light_children_are_rendered() && !matches!(self.tag.as_str(), "progress" | "meter")
+        {
             &self.children
         } else {
             &[]
@@ -3294,6 +3298,12 @@ pub enum StyleProperty {
     /// CSS Fonts 4 font-palette: which palette of a color font is used. Named palettes stay
     /// unresolved.
     FontPalette,
+    /// CSS Fonts 5 font-size-adjust: the ratio of the chosen font metric to the used font
+    /// size. The used size becomes the computed size times this ratio divided by the first
+    /// available font's own ratio; `em` keeps the computed size.
+    FontSizeAdjust,
+    /// CSS Fonts 5 font-size-adjust: the font metric `fontSizeAdjust` is a ratio of.
+    FontSizeAdjustMetric,
     /// CSS Size Adjustment 1 text-size-adjust: the factor for text enlarged on small screens.
     TextSizeAdjust,
     /// CSS Text 4 text-align-last: the alignment of a last line or a line before a forced
@@ -4729,6 +4739,12 @@ pub enum LengthUnit {
     Ic,
     Lh,
     Rlh,
+    /// Root-relative font units (CSS Values 4 §6.1.2): the root element's x-height,
+    /// `0` advance, cap height and `水` advance.
+    Rex,
+    Rch,
+    Rcap,
+    Ric,
     Percent,
     Pt,
     Dp,
