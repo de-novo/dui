@@ -1,4 +1,5 @@
 [English](../en/render-web.md) | [简体中文](../zh-CN/render-web.md) | 한국어
+> 2026-12-23: 영어판에 DOM 렌더러가 Chrome 자체의 다단 레이아웃(기본값 `nativeColumns`), `shape-outside`, `::first-letter`·`::first-line` 규칙을 쓴다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 
 # 웹 렌더 어댑터 (dui 0.4)
 

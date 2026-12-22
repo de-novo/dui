@@ -66,9 +66,21 @@ const svg = (children: SceneNode[], props: Json = {}) =>
     ...props,
   });
 
+/** Generated boxes are named after their element and pseudo-element, their content below. */
+const PSEUDO: Record<string, string> = {
+  before: "before",
+  after: "after",
+  firstLetter: "first-letter",
+  firstLine: "first-line",
+};
+
 function number(node: SceneNode, id: string): void {
   node.id = id;
   node.children?.forEach((child, index) => number(child, `${id}.${index}`));
+  for (const [side, box] of Object.entries(node.generatedBoxes ?? {})) {
+    box.id = `${id}::${PSEUDO[side]}`;
+    box.children?.forEach((child, index) => number(child, `${box.id}/${index}`));
+  }
 }
 
 /** One model. The page is 240x160 with 20px text, so that every scene fits. */
@@ -2089,6 +2101,178 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   // The language chooses the font that stands in for the missing Chinese characters.
   pictures("contentLanguage", ['"ja"', '"zh-Hans"', '"ko"'], (style) => [
     div({ fontSize: "48px", ...style }, "直骨"),
+  ]);
+}
+
+// ---- Fragmentation, float shapes and generated boxes ----------------------------------
+
+{
+  const block = (index: number, style: Style = {}) =>
+    div({
+      height: `${20 + 10 * (index % 3)}px`,
+      background: ["#d04040", "#40a040", "#4060d0"][index % 3],
+      ...style,
+    });
+  const columns = (style: Style, content: SceneNode[]) => [
+    div({ width: "220px", columnCount: 2, columnGap: "20px", ...style }, content),
+  ];
+  const six = [0, 1, 2, 3, 4, 5].map((index) => block(index));
+  picture("columnCount", "2-blocks", columns({}, six));
+  picture(
+    "columnDividerStyle",
+    "solid-blocks",
+    columns(
+      { columnDividerWidth: "4px", columnDividerStyle: "solid", columnDividerColor: "#ff0000" },
+      six,
+    ),
+  );
+  picture(
+    "breakBefore",
+    "column-margin",
+    columns({}, [block(0), block(1, { breakBefore: "column", marginTop: "16px" }), block(2)]),
+  );
+  picture(
+    "columnSpan",
+    "all-blocks",
+    columns({}, [
+      block(0),
+      div({ height: "10px", background: "#000000", columnSpan: "all" }),
+      block(1),
+      block(2),
+    ]),
+  );
+  picture(
+    "columnCount",
+    "2-text",
+    columns({ fontSize: "16px" }, [
+      el("p", { marginTop: "0px", marginBottom: "0px" }, Array(16).fill("aaa").join(" ")),
+    ]),
+  );
+  picture("boxDecorationBreak", "clone-start-edges", [
+    div({ width: "120px", fontSize: "16px" }, [
+      span(
+        {
+          boxDecorationBreak: "clone",
+          borderTopWidth: "2px",
+          borderTopStyle: "solid",
+          borderTopColor: "#000000",
+          borderLeftWidth: "2px",
+          borderLeftStyle: "solid",
+          borderLeftColor: "#000000",
+          paddingStart: "6px",
+          background: "#ffe080",
+        },
+        "clone ".repeat(8).trim(),
+      ),
+    ]),
+  ]);
+
+  const circle = (radius: number, referenceBox?: string): Json => ({
+    kind: "clipShape",
+    clips: [
+      {
+        shape: { circle: { radius: { value: radius, unit: "percent" } } },
+        ...(referenceBox ? { referenceBox } : {}),
+      },
+    ],
+  });
+  const ellipse: Json = {
+    kind: "clipShape",
+    clips: [
+      {
+        shape: {
+          ellipse: {
+            radiusX: { value: 30, unit: "px" },
+            radiusY: { value: 50, unit: "percent" },
+          },
+        },
+      },
+    ],
+  };
+  const inset: Json = {
+    kind: "clipShape",
+    clips: [
+      {
+        shape: {
+          inset: {
+            top: { value: 10, unit: "px" },
+            right: { value: 30, unit: "px" },
+            bottom: { value: 10, unit: "px" },
+            left: { value: 0, unit: "px" },
+          },
+        },
+      },
+    ],
+  };
+  const floated = (style: Style) => [
+    div({ width: "220px", fontSize: "16px" }, [
+      div({
+        float: "left",
+        width: "90px",
+        height: "90px",
+        background: "#c0d0ff",
+        ...style,
+      }),
+      el("p", { marginTop: "0px" }, Array(40).fill("aa").join(" ")),
+    ]),
+  ];
+  for (const [name, shape] of [
+    ["none", "none"],
+    ["circle", circle(50)],
+    ["circle-content-box", circle(50, "contentBox")],
+    ["ellipse", ellipse],
+    ["inset", inset],
+  ] as const)
+    picture("wrapShape", name, floated({ wrapShape: shape }));
+  pictures(
+    "wrapShapeMargin",
+    ["0px", "10px", "10%"],
+    (style) => floated({ wrapShape: circle(40), ...style }),
+    false,
+  );
+
+  // A drop cap and a first line from `::first-letter` and `::first-line` rules.
+  const text = `Hello ${Array(24).fill("aa").join(" ")}`;
+  picture("float", "first-letter", [
+    div({ width: "220px", fontSize: "16px" }, [
+      {
+        ...el("p", { marginTop: "0px" }, text),
+        generatedBoxes: {
+          firstLetter: el("dui:first-letter", {
+            fontSize: "48px",
+            float: "left",
+            color: "#c02020",
+          }),
+        },
+      },
+    ]),
+  ]);
+  picture("color", "first-line", [
+    div({ width: "220px", fontSize: "16px" }, [
+      {
+        ...el("p", { marginTop: "0px" }, text),
+        generatedBoxes: { firstLine: el("dui:first-line", { color: "#c02020" }) },
+      },
+    ]),
+  ]);
+  picture("verticalAlign", "before-image", [
+    div({ width: "220px", fontSize: "16px" }, [
+      {
+        ...div({}, "after"),
+        generatedBoxes: {
+          before: el("dui:before", {}, [
+            el("img", { width: "20px", height: "16px" }, [], {
+              src: CHECKER,
+              assetSrc: CHECKER,
+              alt: "",
+              intrinsicWidth: 5,
+              intrinsicHeight: 4,
+            }),
+            run(" x "),
+          ]),
+        },
+      },
+    ]),
   ]);
 }
 

@@ -5,6 +5,7 @@ declare const simpleCss: typeof import("./simple-css.js").simpleCss;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
+declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
 
 type RenderInput = {
   component?: string;
@@ -16,8 +17,9 @@ type RenderInput = {
   rootFontSize?: number;
   assetBaseUrl?: string;
   /**
-   * Lays out columns with the browser's own multi-column layout. The default places whole
-   * blocks itself and marks fragmentation unresolved.
+   * Lays out columns, breaks and column rules with the browser's own multi-column layout and
+   * fragmentation, the reference dui is compared with. `false` places whole blocks by hand and
+   * marks fragmentation unresolved.
    */
   nativeColumns?: boolean;
   /**
@@ -397,7 +399,7 @@ function normalizeInput(input: RenderInput | undefined): Required<RenderInput> {
     unresolvedLabels: input?.unresolvedLabels !== false,
     rootFontSize: input?.rootFontSize ?? 16,
     assetBaseUrl: input?.assetBaseUrl ?? "",
-    nativeColumns: input?.nativeColumns === true,
+    nativeColumns: input?.nativeColumns !== false,
     spacingBetweenLines: input?.spacingBetweenLines === true,
   };
 }
@@ -2062,35 +2064,68 @@ function applyVectorPaint(
   if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
 }
 
+/** The generated boxes the browser draws as pseudo-elements of their element. */
+const PSEUDO_BOXES = [
+  ["firstLetter", "first-letter"],
+  ["firstLine", "first-line"],
+] as const;
+
 function applyClipShape(
   style: CSSStyleDeclaration,
   value: Json,
   input: Required<RenderInput>,
   unresolved: UnresolvedIssue[],
 ): void {
-  if (value?.kind !== "clipShape") return;
+  const css = shapeCss(value, "clipShape", "clip-path", input, unresolved);
+  if (css !== undefined) style.clipPath = css;
+}
+
+/** `wrapShape` as `shape-outside` (CSS Shapes 1 §6.1), the same shape grammar as a clip. */
+function applyWrapShape(
+  style: CSSStyleDeclaration,
+  value: Json,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind === "keyword") {
+    style.setProperty("shape-outside", String(value.value));
+    return;
+  }
+  const css = shapeCss(value, "wrapShape", "shape-outside", input, unresolved);
+  if (css !== undefined) style.setProperty("shape-outside", css);
+}
+
+/** One clip shape with its reference box in CSS, or `undefined` with the reason recorded. */
+function shapeCss(
+  value: Json,
+  property: string,
+  cssProperty: string,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): string | undefined {
+  if (value?.kind !== "clipShape") return undefined;
   const clips = value.clips ?? [];
-  if (clips.length === 0) return;
+  if (clips.length === 0) return undefined;
   if (clips.length > 1) {
     unresolved.push({
-      property: "clipShape",
+      property,
       text: `${clips.length} clip shapes`,
-      reason: "the intersection of several clip shapes is not expressible as one CSS clip-path",
+      reason: `the intersection of several clip shapes is not expressible as one CSS ${cssProperty}`,
     });
-    return;
+    return undefined;
   }
   const clip = clips[0];
   const css = clipShapeCss(clip.shape ?? {}, input);
   const box = clip.referenceBox ? clipBoxCss(String(clip.referenceBox)) : undefined;
   if (css === undefined || (typeof clip.shape?.box === "string" && box)) {
     unresolved.push({
-      property: "clipShape",
+      property,
       text: "clip shape",
-      reason: "clip shape cannot be serialized as a CSS clip-path value",
+      reason: `clip shape cannot be serialized as a CSS ${cssProperty} value`,
     });
-    return;
+    return undefined;
   }
-  style.clipPath = typeof clip.shape?.box === "string" ? css : [css, box].filter(Boolean).join(" ");
+  return typeof clip.shape?.box === "string" ? css : [css, box].filter(Boolean).join(" ");
 }
 
 function fontOpticalSizeNumber(
@@ -2399,9 +2434,9 @@ function nonIdentityZoomInChain(element: HTMLElement): boolean {
 }
 
 /**
- * Manually place whole, unfragmented block children into multicol columns. This deliberately
- * does not use the browser's own `columns` implementation: unsupported fragmentation cases keep
- * their normal boxes and are marked unresolved instead of being approximated.
+ * Places whole, unfragmented block children into multicol columns by hand, only with
+ * `nativeColumns: false`: fragmentation cases keep their normal boxes and are marked
+ * unresolved. By default the browser's own columns and fragmentation draw them.
  */
 function layoutMulticolContainers(root: ParentNode): void {
   const containers = [
@@ -3306,6 +3341,7 @@ function applyResolvedStyle(
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
   if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
+  if (values.wrapShape) applyWrapShape(style, values.wrapShape, input, unresolved);
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
@@ -4582,6 +4618,27 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       computed.unresolved,
       node.marker as Json | undefined,
     );
+    for (const [key, pseudo] of PSEUDO_BOXES) {
+      const box = node.generatedBoxes?.[key] as Json | undefined;
+      if (!box) continue;
+      // The box's style is resolved on a scratch child like any element, then moved to a
+      // rule the browser applies to the pseudo-element.
+      const scratch = document.createElement("span");
+      element.append(scratch);
+      const own = computeStyleValues(
+        box,
+        scratch,
+        childValues,
+        scope,
+        tokens,
+        customProperties,
+        layoutReadUnknown,
+      );
+      applyResolvedStyle(scratch, own.values, input, undefined, own.unresolved, undefined);
+      scratch.remove();
+      pseudoRule(element, pseudo, scratch.style);
+      computed.unresolved.push(...own.unresolved);
+    }
     applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
     applyInlineStyleProp(element, node, scope);
     clearUncertainPositionStyles(element, computed.unresolved);
