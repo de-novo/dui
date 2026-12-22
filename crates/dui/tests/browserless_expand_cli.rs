@@ -19801,6 +19801,68 @@ fn run_observed_redirect_expand(
     (response, expanded, report, stderr)
 }
 
+#[test]
+fn archive_default_navigation_keeps_requested_route_and_proves_its_destination() {
+    let directory = tempfile::tempdir().expect("tempdir");
+    let path = write_observed_redirect_fixture(
+        directory.path(),
+        r#"
+const requested = location.pathname;
+if (requested === '/private') history.replaceState(null, '', '/login?redirect=/private');
+if (requested === '/unknown') history.replaceState(null, '', '/missing');
+const main = document.createElement('main');
+main.textContent = 'request ' + requested + ' landed on ' + location.pathname;
+document.body.replaceChildren(main);
+"#,
+        &[
+            ("/login", "Login"),
+            ("/private", "Private"),
+            ("/unknown", "Unknown"),
+        ],
+        serde_json::json!({"default":{"environment":{}}}),
+    );
+    let out = directory.path().join("archive.json");
+    let result = Command::new(env!("CARGO_BIN_EXE_dui"))
+        .args(["expand", "--all-screens"])
+        .arg(path)
+        .args(["--width", "390", "--height", "844", "--out"])
+        .arg(&out)
+        .arg("--execute")
+        .output()
+        .expect("archive");
+    assert!(result.status.success(), "{result:?}");
+    let summary: Value = serde_json::from_slice(&result.stdout).expect("summary");
+    assert_eq!(summary["execution"]["executed"], 2, "{summary}");
+    assert_eq!(summary["execution"]["staticFallback"], 1);
+    let archive: Value =
+        serde_json::from_slice(&fs::read(out).expect("archive bytes")).expect("model");
+    assert_eq!(archive["screens"].as_array().expect("screens").len(), 3);
+    let private = archive["components"]
+        .as_array()
+        .expect("components")
+        .iter()
+        .find(|c| c["id"] == "src/routes.ts#Private")
+        .expect("requested component");
+    assert!(
+        private["root"]
+            .to_string()
+            .contains("request /private landed on /login")
+    );
+    assert!(
+        archive["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .any(|d| d["code"] == "browserless-route-navigation"
+                && d["message"] == "route:/private: default state settled at /login")
+    );
+    assert!(
+        archive
+            .get("redirectEdges")
+            .is_none_or(|v| v.as_array().is_some_and(Vec::is_empty))
+    );
+}
+
 fn observed_states_fixture() -> Value {
     serde_json::json!({
         "default": {"environment": {}},
@@ -27555,5 +27617,44 @@ START_OBSERVER
             assert_eq!(reads[1]["status"], "unknown", "{reads}");
         }
         assert_eq!(reads[2]["answer"]["top"].as_f64(), Some(48.0), "{reads}");
+    }
+}
+
+#[test]
+fn all_screens_runs_local_client_by_default_and_honors_static_opt_out() {
+    let temp = tempfile::tempdir().expect("fixture directory");
+    let root = temp.path();
+    write_fixture(root, successful_script());
+    let model_path = root.join("model/source-model.json");
+    let mut model: Value =
+        serde_json::from_slice(&fs::read(&model_path).expect("read")).expect("model");
+    let component = &model["components"][0];
+    model["screens"] = serde_json::json!([{"id":"arbitrary","name":"Example","route":"/","component":component["id"],"origin":"syntax","location":component["location"]}]);
+    fs::write(&model_path, model.to_string()).expect("screen");
+    for flags in [vec![], vec!["--execute"], vec!["--no-execute"]] {
+        let out = root.join("archive.json");
+        let result = Command::new(env!("CARGO_BIN_EXE_dui"))
+            .args(["expand", "--all-screens"])
+            .arg(&model_path)
+            .args(["--width", "390", "--height", "844", "--out"])
+            .arg(&out)
+            .args(&flags)
+            .output()
+            .expect("expand");
+        assert!(result.status.success(), "{result:?}");
+        let summary: Value = serde_json::from_slice(&result.stdout).expect("summary");
+        let archive = fs::read_to_string(&out).expect("output");
+        if flags.contains(&"--no-execute") {
+            assert!(summary.get("execution").is_none());
+            assert!(!archive.contains("Executed smoke"));
+        } else {
+            assert_eq!(
+                summary["execution"]["executed"],
+                1,
+                "{summary} {:?}",
+                serde_json::from_str::<Value>(&archive).expect("json")["diagnostics"]
+            );
+            assert!(archive.contains("Executed smoke"));
+        }
     }
 }

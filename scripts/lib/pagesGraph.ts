@@ -64,3 +64,33 @@ export function pruneGraphToScreens(
     ...(graph.cells !== undefined ? { cells: captures(graph.cells) } : {}),
   };
 }
+
+// Adding pages with navigation calls to discovery must not displace previously
+// captured screens under a fixed cap. Hints do not prove automatic redirects.
+export function selectKeepScreenIds(
+  screens: { id: string; route?: string }[],
+  limit: number,
+  startPath?: string,
+  cells: { path?: string }[] = [],
+  discovery?: { navigationTargets?: Record<string, unknown> },
+): Set<string> {
+  const captured = new Set(cells.map((cell) => normalizeRoutePath(cell.path)));
+  const hints = new Set(Object.keys(discovery?.navigationTargets ?? {}).map(normalizeRoutePath));
+  const start = normalizeRoutePath(startPath);
+  const chosen = new Set<string>();
+  const add = (matches: (route: string) => boolean) => {
+    for (const screen of screens) {
+      if (chosen.size >= limit) return;
+      const route = normalizeRoutePath(screen.route);
+      if (route && matches(route)) chosen.add(screen.id);
+    }
+  };
+  add((route) => route === start);
+  add((route) => route === "/");
+  add((route) => captured.has(route) && !hints.has(route));
+  for (const screen of screens) {
+    if (chosen.size >= limit) break;
+    chosen.add(screen.id);
+  }
+  return chosen;
+}
