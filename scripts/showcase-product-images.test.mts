@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
+import { writePublicRuns } from "./lib/pagesProjects.ts";
 import { projectArchiveImages, stageProductImages } from "./lib/pagesProductImages.ts";
 
 function fixture(t: TestContext) {
@@ -119,4 +120,20 @@ test("product projection checks exact source and digest and omits unshipped imag
   nodes[0]!.props.src.value = "/missing.png";
   projectArchiveImages(model, true);
   assert(!Object.hasOwn(nodes[0]!.props, "assetSrc"));
+});
+
+test("reused Pages output drops only the private bilingual fixture", (t) => {
+  const { dest } = fixture(t);
+  const archive = path.dirname(dest);
+  const runs = [{ key: "workspace" }, { key: "dispatch" }];
+  fs.mkdirSync(path.join(archive, "dispatch"));
+  assert.throws(
+    () => writePublicRuns(archive, [...runs, { key: "locale-products" }]),
+    /local only/,
+  );
+  assert(fs.existsSync(dest));
+  writePublicRuns(archive, runs);
+  assert(!fs.existsSync(dest));
+  assert(fs.existsSync(path.join(archive, "dispatch")));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(archive, "runs.json"), "utf8")), runs);
 });
