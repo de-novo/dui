@@ -13211,15 +13211,10 @@ fn compute_tree_layout(
                         );
                         measured.width = measured.width.max(natural.min(limit));
                     }
-                    if min_content
-                        && measured.width > 0.0
-                        && !context
-                            .inline_tokens
-                            .iter()
-                            // A whole-string remeasure loses emergency opportunities
-                            // and can inflate the intrinsic width back to a whole word.
-                            .any(|token| token.tab.is_some() || has_anywhere(token))
-                    {
+                    // The token pass already gives the min-content height of the
+                    // tokens it broke; a whole-string remeasure would measure the source
+                    // text, not the masked and hyphenated text the line shows.
+                    if min_content && measured.width > 0.0 && context.inline_tokens.is_empty() {
                         measured =
                             measurer.measure(&context.text, &context.style, Some(measured.width));
                     }

@@ -379,3 +379,25 @@ fn an_inline_box_includes_the_hyphen_shown_at_its_break() {
     let line = &box_by_id(&tree, "root").text_lines[0];
     assert!((line.width - 30.8).abs() < 0.01, "{line:?}");
 }
+
+fn min_content_width(value: &str, styles: &[(P, sm::StyleValue)]) -> f64 {
+    let mut boxed = element("box", "div", vec![text("t", value)]);
+    boxed.style.extend([
+        declaration(P::Width, keyword("min-content")),
+        declaration(P::FontSize, px(10.0)),
+    ]);
+    for (property, value) in styles {
+        boxed.style.push(declaration(*property, value.clone()));
+    }
+    let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(boxed)]));
+    box_by_id(&tree, "box").width
+}
+
+#[test]
+fn min_content_counts_the_text_the_lines_show() {
+    // "aaaa" and its hyphen, not the whole 41.6px word.
+    assert!((min_content_width("aaaa\u{ad}bbbb", &[]) - 30.8).abs() < 0.01);
+    // Five marks with no space between them, at 1em each.
+    let masked = min_content_width("a b c", &[(P::TextMask, keyword("disc"))]);
+    assert!((masked - 50.0).abs() < 0.01, "{masked}");
+}
