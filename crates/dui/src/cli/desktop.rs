@@ -33,11 +33,7 @@ fn resolve_desktop_binary() -> Option<std::path::PathBuf> {
 
 pub(super) fn launch_desktop(tail: &[std::ffi::OsString]) -> Reply {
     let mut cmd = if let Some(bin) = resolve_desktop_binary() {
-        let mut c = Command::new(bin);
-        for arg in tail {
-            c.arg(arg);
-        }
-        c
+        Command::new(bin)
     } else {
         let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()
@@ -57,12 +53,12 @@ pub(super) fn launch_desktop(tail: &[std::ffi::OsString]) -> Reply {
         c.args(["run", "--quiet", "--manifest-path"])
             .arg(&manifest_dir)
             .arg("--");
-        for arg in tail {
-            c.arg(arg);
-        }
         c
     };
-    let output = cmd.output().map_err(|e| failure(3, &e.to_string()))?;
+    let output = cmd
+        .args(tail)
+        .output()
+        .map_err(|e| failure(3, &e.to_string()))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(failure(3, stderr.trim()));

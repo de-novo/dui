@@ -1,47 +1,62 @@
-//! Owns the arguments of the viewer commands.
+//! Owns the `open` and `serve` commands.
 
-use crate::{ports::failure, viewer};
-use serde_json::Value;
+use super::{
+    help::VIEW_HELP,
+    options::{Arguments, Failure},
+};
+use crate::{
+    ports::{Reply, failure},
+    viewer,
+};
+use serde_json::json;
+use std::{
+    ffi::{OsStr, OsString},
+    path::PathBuf,
+};
 
-pub(super) struct ViewInvocation {
-    pub(super) viewer: viewer::Preference,
-    pub(super) run_dirs: Vec<std::path::PathBuf>,
-    pub(super) port: u16,
-    pub(super) open_browser: bool,
-    pub(super) execution_enabled: bool,
+struct ViewInvocation {
+    viewer: viewer::Preference,
+    run_dirs: Vec<PathBuf>,
+    port: u16,
+    open_browser: bool,
+    execution_enabled: bool,
 }
 
-pub(super) enum ViewParse {
+enum ViewParse {
     Help,
     Run(ViewInvocation),
 }
 
-pub(super) fn parse_view_args(
-    cmd: &std::ffi::OsString,
-    tail: &[std::ffi::OsString],
-) -> Result<ViewParse, (u8, Value)> {
+pub(super) fn view_command(command: &OsString, tail: &[OsString]) -> Reply {
+    match parse_view_args(command, tail)? {
+        ViewParse::Help => Ok(json!({ "__rawStdout": VIEW_HELP })),
+        ViewParse::Run(invocation) => viewer::serve(
+            invocation.run_dirs,
+            invocation.viewer,
+            invocation.port,
+            invocation.open_browser,
+            invocation.execution_enabled,
+        ),
+    }
+}
+
+fn parse_view_args(cmd: &OsString, tail: &[OsString]) -> Result<ViewParse, Failure> {
     let mut port: u16 = 0;
     let mut open_browser = cmd == "open";
     let mut requested = std::env::var_os("DUI_VIEWER");
     let mut execution_enabled = true;
     let mut run_dirs = Vec::new();
-    let mut iter = tail.iter();
-    while let Some(arg) = iter.next() {
+    let mut arguments = Arguments::new(tail);
+    while let Some(arg) = arguments.next() {
         if arg == "--viewer" {
-            requested = Some(
-                iter.next()
-                    .ok_or_else(|| failure(2, "missing value for --viewer"))?
-                    .clone(),
-            );
+            requested = Some(arguments.value("--viewer")?.clone());
         } else if arg == "--no-open" || arg == "--no-browser" {
             open_browser = false;
         } else if arg == "--no-execute" {
             execution_enabled = false;
         } else if arg == "--port" {
-            let Some(val) = iter.next() else {
-                return Err(failure(2, "missing value for --port"));
-            };
-            port = val
+            port = arguments
+                .value("--port")?
                 .to_str()
                 .and_then(|s| s.parse::<u16>().ok())
                 .ok_or_else(|| failure(2, "invalid --port"))?;
@@ -59,7 +74,7 @@ pub(super) fn parse_view_args(
             ));
         } else {
             // A run directory holds graph.json; anything else would show an empty viewer.
-            let dir = std::path::PathBuf::from(arg);
+            let dir = PathBuf::from(arg);
             if !dir.join("graph.json").is_file() {
                 return Err(failure(
                     2,
@@ -72,7 +87,7 @@ pub(super) fn parse_view_args(
             run_dirs.push(dir);
         }
     }
-    let viewer = match requested.as_deref().map(std::ffi::OsStr::to_str) {
+    let viewer = match requested.as_deref().map(OsStr::to_str) {
         None | Some(Some("gpui")) => viewer::Preference::Gpui,
         Some(Some("canvas")) => viewer::Preference::Canvas,
         _ => {
