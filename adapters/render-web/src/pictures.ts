@@ -2284,6 +2284,28 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       },
     ]),
   ]);
+  // The first line can be in a nested block, before a block sibling or in a list item.
+  const firstLine = (children: SceneNode[], own?: string) => [
+    div({ width: "220px", fontSize: "16px" }, [
+      {
+        ...div({}, own),
+        children,
+        generatedBoxes: { firstLine: el("dui:first-line", { color: "#c02020" }) },
+      },
+    ]),
+  ];
+  picture("color", "first-line-nested", firstLine([el("p", { marginTop: "0px" }, text)]));
+  // Text of its own before a block: the reference page must not give it an element.
+  picture(
+    "color",
+    "first-line-before-block",
+    firstLine([el("p", { marginTop: "0px" }, "second")], "Hello aa aa"),
+  );
+  picture(
+    "color",
+    "first-line-list-item",
+    firstLine([el("ul", { marginTop: "0px", fontFamily: "Arial" }, [el("li", {}, text)])]),
+  );
   picture("verticalAlign", "before-image", [
     div({ width: "220px", fontSize: "16px" }, [
       {

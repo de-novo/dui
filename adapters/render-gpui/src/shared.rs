@@ -44,6 +44,7 @@ pub(crate) mod content_limits;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
+mod first_line;
 pub(crate) mod font_values;
 mod fragment_parts;
 mod gap_rule;
@@ -672,7 +673,10 @@ impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
-        paint_context(model, env, Some(&self.tree.component), self.units.clone())
+        let mut context =
+            paint_context(model, env, Some(&self.tree.component), self.units.clone())?;
+        first_line::locate(&mut context, &self.tree.root);
+        Some(context)
     }
 }
 
@@ -884,8 +888,10 @@ pub struct SharedPaintContext {
     units: Rc<LengthUnitsById>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
-    /// The `::first-line` colour of each element that has one (CSS Pseudo-Elements 4 §2.2).
-    first_line_colors: BTreeMap<String, u32>,
+    /// The `::first-line` colour of each element that has one (CSS Pseudo-Elements 4 §2.2),
+    /// and of the box that holds its first line once the layout is known
+    /// ([`first_line::locate`]).
+    first_line_colors: BTreeMap<String, first_line::FirstLine>,
     /// Elements that declare their own colour, which a first-line colour does not reach.
     declared_colors: BTreeSet<String>,
 }
@@ -918,11 +924,12 @@ fn first_line_color(
     if fragment.line != 0 {
         return None;
     }
-    let color = *context.first_line_colors.get(&node.id)?;
+    let entry = context.first_line_colors.get(&node.id)?;
     let mut id = owner;
     for _ in 0..256 {
-        if id == node.id {
-            return Some(color);
+        // The box with the line, or its host when the line is in an anonymous block.
+        if id == node.id || id == entry.host {
+            return Some(entry.color);
         }
         if context.declared_colors.contains(id) {
             return None;
@@ -1037,7 +1044,11 @@ fn collect_shared_styles(
                         && let Some(host) = context.parents.get(id).cloned()
                         && let Some(color) = color_value(&computed.values, "color")
                     {
-                        context.first_line_colors.insert(host, color);
+                        let entry = first_line::FirstLine {
+                            color,
+                            host: host.clone(),
+                        };
+                        context.first_line_colors.insert(host, entry);
                     }
                 }
                 context
