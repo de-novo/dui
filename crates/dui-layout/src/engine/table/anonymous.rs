@@ -283,6 +283,7 @@ impl Builder<'_> {
             scroll: None,
             anchor: None,
             top_layer: false,
+            placement_hidden: false,
             display: None,
             break_inside: None,
             column_span: None,

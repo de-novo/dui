@@ -28,6 +28,7 @@ use sm::LengthExpressionNode as Node;
 use sm::StyleProperty as P;
 
 mod place;
+mod visibility;
 use place::place;
 
 /// Why an anchored box keeps its in-flow placement.
@@ -42,12 +43,6 @@ pub(super) const IMPLICIT_ANCHOR: &str = "placementAnchor: the implicit anchor (
 /// Why a box placed against a transformed anchor may be off.
 pub(super) const TRANSFORMED_ANCHOR: &str =
     "anchor: the anchor or a box around it is transformed; its untransformed box is used";
-/// Why a box whose anchor is clipped away is still drawn.
-pub(super) const HIDDEN_ANCHOR: &str = "placementVisibility: the default anchor is clipped \
-     away, so the box would be hidden";
-/// Why `placementVisibility` is not applied.
-pub(super) const VISIBILITY_UNSUPPORTED: &str =
-    "placementVisibility: no-overflow and anchor-valid are not applied";
 /// Why the boxes of a chain of anchors may still move.
 pub(super) const NOT_SETTLED: &str =
     "anchor: boxes anchored to anchored boxes did not settle in three rounds";
@@ -1266,9 +1261,16 @@ fn rounds(
             }
             return Ok(());
         }
-        for (index, style, reasons) in changes {
+        for Change {
+            index,
+            style,
+            reasons,
+            hidden,
+        } in changes
+        {
             let node = builder.records[index].taffy;
             builder.tree.set_style(node, style)?;
+            builder.records[index].placement_hidden = hidden;
             for reason in reasons {
                 if !builder.records[index]
                     .unresolved
@@ -1316,7 +1318,14 @@ fn release_static_positions(
     Ok(())
 }
 
-type Change = (usize, Style, Vec<&'static str>);
+/// The used style of one anchored box, what the pass knows it gets wrong, and whether
+/// `placementVisibility` hides it.
+struct Change {
+    index: usize,
+    style: Style,
+    reasons: Vec<&'static str>,
+    hidden: bool,
+}
 
 /// What the laid-out box already knows, read before any content is measured.
 fn measured(
@@ -1356,19 +1365,15 @@ fn round_styles(
         let (wanted, changes) = plan(builder, &root_box, originals, &measures, &known, viewport)?;
         if wanted.is_empty() {
             let mut out = Vec::new();
-            for (index, style, reasons) in changes {
-                let same = *builder.tree.style(builder.records[index].taffy)? == style;
-                let reasons: Vec<&'static str> = reasons
-                    .into_iter()
-                    .filter(|reason| {
-                        !builder.records[index]
-                            .unresolved
-                            .iter()
-                            .any(|known| known == reason)
-                    })
-                    .collect();
-                if !same || !reasons.is_empty() {
-                    out.push((index, style, reasons));
+            for mut change in changes {
+                let record = &builder.records[change.index];
+                let same = *builder.tree.style(record.taffy)? == change.style
+                    && record.placement_hidden == change.hidden;
+                change
+                    .reasons
+                    .retain(|reason| !record.unresolved.iter().any(|known| known == reason));
+                if !same || !change.reasons.is_empty() {
+                    out.push(change);
                 }
             }
             return Ok((out, !known.is_empty()));
@@ -1399,57 +1404,20 @@ fn facts(frame: &Frame<'_>, holder: Option<usize>) -> Vec<&'static str> {
     if placed.implicit {
         out.push(IMPLICIT_ANCHOR);
     }
-    if placed
-        .visibility
-        .split(' ')
-        .any(|word| matches!(word, "no-overflow" | "anchor-valid"))
-    {
-        out.push(VISIBILITY_UNSUPPORTED);
-    }
-    let Some(found) = placed
-        .default
-        .as_deref()
-        .and_then(|name| tree.find(frame.index, name))
-    else {
+    let Some(found) = visibility::anchor_of(frame) else {
         return out;
     };
-    let anchor = tree.items[found].node;
     let mut transformed = false;
-    let mut clipped = false;
     let mut current = Some(found);
     while let Some(at) = current
         && Some(at) != holder
     {
         let record = tree.items[at].record.map(|record| &tree.records[record]);
         transformed |= record.is_some_and(|record| record.transformed);
-        // A clipping box between the anchor and the containing block hides the anchor
-        // when they do not meet (CSS Anchor Positioning 1 §5.1).
-        let clips = at != found
-            && record
-                .and_then(|record| record.scroll.as_deref())
-                .is_some_and(scroll::ScrollStyle::clips);
-        if clips {
-            let node = tree.items[at].node;
-            let (left, top) = (node.x + node.border.left, node.y + node.border.top);
-            let right = node.x + node.width - node.border.right;
-            let bottom = node.y + node.height - node.border.bottom;
-            clipped |= anchor.x >= right
-                || anchor.x + anchor.width <= left
-                || anchor.y >= bottom
-                || anchor.y + anchor.height <= top;
-        }
         current = tree.items[at].parent;
     }
     if transformed {
         out.push(TRANSFORMED_ANCHOR);
-    }
-    if clipped
-        && placed
-            .visibility
-            .split(' ')
-            .any(|word| word == "anchor-visible")
-    {
-        out.push(HIDDEN_ANCHOR);
     }
     out
 }
@@ -1494,11 +1462,12 @@ fn plan(
         let mut reasons = facts(&frame, holder);
         let options = options(&base, placed, frame.cb_rtl, &mut reasons);
         let (state, placement) = choose(&frame, options, base, measured, &mut content);
-        changes.push((
+        changes.push(Change {
             index,
-            styled(&frame, original, &state, &placement, measured),
+            style: styled(&frame, original, &state, &placement, measured),
             reasons,
-        ));
+            hidden: visibility::hidden(&frame, holder, &placement),
+        });
     }
     Ok((wanted, changes))
 }

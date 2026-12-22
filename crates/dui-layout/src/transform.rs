@@ -1000,6 +1000,7 @@ fn empty_box() -> BoxNode {
         contains_positioned: Default::default(),
         scroll_offset: None,
         scroll_shift: None,
+        placement_hidden: false,
         id: String::new(),
         kind: String::new(),
         tag: None,

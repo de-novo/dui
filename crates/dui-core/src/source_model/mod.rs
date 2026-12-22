@@ -4904,6 +4904,34 @@ impl LengthExpressionNode {
         }
     }
 
+    /// Visit the anchor name of each `anchor()` and `anchor-size()` the calculation reads,
+    /// `None` for the default anchor. A fallback is read only when its function finds no
+    /// anchor, so its anchors are not visited.
+    pub fn anchor_names<'a>(&'a self, visit: &mut impl FnMut(Option<&'a str>)) {
+        match self {
+            Self::Anchor { name, .. } => visit(name.as_deref()),
+            Self::Dimension { .. } | Self::Number { .. } => {}
+            Self::Sum { terms: values }
+            | Self::Product { factors: values }
+            | Self::Min { values }
+            | Self::Max { values } => {
+                for value in values {
+                    value.anchor_names(visit);
+                }
+            }
+            Self::Negate { value } | Self::Invert { value } => value.anchor_names(visit),
+            Self::Clamp {
+                min,
+                preferred,
+                max,
+            } => {
+                min.anchor_names(visit);
+                preferred.anchor_names(visit);
+                max.anchor_names(visit);
+            }
+        }
+    }
+
     /// Whether the calculation reads an anchor box.
     pub fn contains_anchor(&self) -> bool {
         match self {

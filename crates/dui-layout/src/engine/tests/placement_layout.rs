@@ -1835,27 +1835,66 @@ fn what_the_anchor_pass_cannot_know_is_reported() {
         None,
     ));
     assert!(reported(&tree, anchor::TRANSFORMED_ANCHOR));
-    // Chrome 161 does not paint a box whose default anchor is clipped away.
-    let mut cb = anchored(
-        vec![],
-        vec![(P::PlacementArea, keyword("span-all right"))],
-        None,
-    );
-    if let Some(sm::Node::Element(anchor)) = cb.children.first().cloned() {
-        let clip = styled(
-            element("clip", "div", children(vec![anchor])),
-            vec![
-                (P::Position, keyword("relative")),
-                (P::OverflowX, keyword("hidden")),
-                (P::OverflowY, keyword("hidden")),
-                (P::Width, px(100.0)),
-                (P::Height, px(50.0)),
-            ],
-        );
-        cb.children[0] = sm::Node::Element(clip);
-    }
-    let tree = layout_test_tree(cb);
-    assert!(reported(&tree, anchor::HIDDEN_ANCHOR));
+}
+
+#[test]
+fn placement_visibility_hides_the_box_as_chrome_does() {
+    // Chrome 159 screenshots: a box that fits nowhere with `no-overflow`, a box whose
+    // `anchor()` reads a missing anchor with `anchor-valid`, and a box whose anchor is clipped away (the initial
+    // `anchor-visible`) are not drawn; with `always` all are.
+    let hidden = |anchor: Styles, placed: Styles, clip: bool| {
+        let mut cb = anchored(anchor, placed, None);
+        if clip && let Some(sm::Node::Element(anchor)) = cb.children.first().cloned() {
+            let clip = styled(
+                element("clip", "div", children(vec![anchor])),
+                vec![
+                    (P::Position, keyword("relative")),
+                    (P::OverflowX, keyword("hidden")),
+                    (P::OverflowY, keyword("hidden")),
+                    (P::Width, px(100.0)),
+                    (P::Height, px(50.0)),
+                ],
+            );
+            cb.children[0] = sm::Node::Element(clip);
+        }
+        box_by_id(&layout_test_tree(cb), "p").placement_hidden
+    };
+    let visibility = |words: &str| (P::PlacementVisibility, keyword(words));
+    let wide = || {
+        vec![
+            (P::PlacementArea, keyword("center right")),
+            (P::Width, px(300.0)),
+        ]
+    };
+    let mut overflow = wide();
+    overflow.push(visibility("no-overflow"));
+    assert!(hidden(vec![], overflow, false));
+    let mut always = wide();
+    always.push(visibility("always"));
+    assert!(!hidden(vec![], always, false));
+    let mut fits = vec![(P::PlacementArea, keyword("center right"))];
+    fits.push(visibility("no-overflow"));
+    assert!(!hidden(vec![], fits, false));
+    // A missing anchor hides the box only when it reads it: through `anchor()` here, not
+    // through a default anchor that nothing reads.
+    let missing = |left: sm::StyleValue, words: Option<&str>| {
+        let mut placed = vec![
+            (P::PlacementAnchor, keyword("--nope")),
+            (P::Left, left),
+            (P::Top, px(0.0)),
+        ];
+        placed.extend(words.map(visibility));
+        hidden(vec![], placed, false)
+    };
+    let reads = || expression(edge(None, "right", Some(5.0)));
+    assert!(missing(reads(), Some("anchor-valid")));
+    assert!(!missing(reads(), None));
+    assert!(!missing(px(5.0), Some("anchor-valid")));
+    let area = || vec![(P::PlacementArea, keyword("span-all right"))];
+    assert!(hidden(vec![], area(), true));
+    let mut shown = area();
+    shown.push(visibility("always"));
+    assert!(!hidden(vec![], shown, true));
 }
 
 #[test]

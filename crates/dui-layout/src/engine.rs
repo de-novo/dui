@@ -178,6 +178,10 @@ pub struct BoxNode {
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
+    /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
+    /// Positioning 1 §5.1, strongly hidden).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub placement_hidden: bool,
     /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gaps: Vec<crate::GapSegment>,
@@ -911,6 +915,8 @@ struct Record {
     anchor: Option<Box<anchor::AnchorStyle>>,
     /// Rendered in the top layer (`topLayer: auto`), against the viewport.
     top_layer: bool,
+    /// Hidden by `placementVisibility`; set by the anchor pass.
+    placement_hidden: bool,
     display: Option<String>,
     break_inside: Option<String>,
     column_span: Option<String>,
@@ -8946,6 +8952,7 @@ impl<'a> Builder<'a> {
             scroll: scroll::ScrollStyle::of(style, self.env, font_size),
             anchor: anchor::AnchorStyle::of(style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
+            placement_hidden: false,
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
             column_span: keyword(&style.values, sm::StyleProperty::ColumnSpan).map(str::to_owned),
@@ -9474,6 +9481,7 @@ impl<'a> Builder<'a> {
             scroll: None,
             anchor: None,
             top_layer: false,
+            placement_hidden: false,
             display: Some("block".to_owned()),
             break_inside: None,
             column_span: None,
@@ -10220,6 +10228,7 @@ impl<'a> Builder<'a> {
             scroll: scroll::ScrollStyle::of(&style, self.env, font_size),
             anchor: anchor::AnchorStyle::of(&style, self.env, font_size),
             top_layer: keyword(&style.values, sm::StyleProperty::TopLayer) == Some("auto"),
+            placement_hidden: false,
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
                     .unwrap_or_else(|| default_display(&element.tag))
@@ -11600,6 +11609,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
+            placement_hidden: false,
             gaps: Vec::new(),
             children: Vec::new(),
             transform: None,
@@ -11719,6 +11729,7 @@ fn absolute_box(
         contains_positioned: record.contains,
         scroll_offset: None,
         scroll_shift: None,
+        placement_hidden: record.placement_hidden,
         gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
         transform: None,
@@ -11890,6 +11901,7 @@ fn absolute_box(
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
+                        placement_hidden: false,
                         gaps: Vec::new(),
                         children: Vec::new(),
                         transform: None,

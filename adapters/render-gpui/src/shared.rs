@@ -1871,6 +1871,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         "containment" => true,
         // dui-layout trims the margins; the painter draws the boxes where they are.
         "marginTrim" => true,
+        // dui-layout marks the boxes their placement hides; the painted tree leaves them out.
+        "placementVisibility" => true,
         "contentVisibility" => keyword(values, property) == Some("hidden"),
         "scrollMarkerGroup" => keyword(values, property) == Some("none"),
         // dui-layout places top-layer boxes against the viewport and paint order draws them
@@ -2415,7 +2417,7 @@ impl SharedPaintContext {
     }
 
     /// The tree as painted: the initial scroll offsets and sticky positions of layout, then the
-    /// viewer's scrolling from there (`viewer_scroll`).
+    /// viewer's scrolling from there (`viewer_scroll`), without the boxes their placement hides.
     pub(crate) fn scrolled_root(&self, root: &BoxNode) -> BoxNode {
         fn shift(
             context: &SharedPaintContext,
@@ -2450,6 +2452,7 @@ impl SharedPaintContext {
         // The initial scroll offsets and sticky positions of layout come first; a viewer
         // scroll moves the content from there.
         let mut projected = dui_layout::scrolled(root);
+        crate::placement_visibility::drop_hidden(&mut projected);
         let mut offsets = self.scroll_x.borrow_mut();
         if !offsets.is_empty() {
             shift(self, &mut projected, &mut offsets, 0.);

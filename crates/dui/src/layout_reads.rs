@@ -7022,6 +7022,7 @@ mod tests {
             contains_positioned: Default::default(),
             scroll_offset: None,
             scroll_shift: None,
+            placement_hidden: false,
             gaps: Vec::new(),
             text_lines: Vec::new(),
             children,
@@ -9488,6 +9489,7 @@ mod tests {
             contains_positioned: Default::default(),
             scroll_offset: None,
             scroll_shift: None,
+            placement_hidden: false,
             gaps: Vec::new(),
             text_lines: vec![dui_layout::TextLineFragment {
                 line: 0,

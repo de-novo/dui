@@ -36,6 +36,7 @@ pub mod glyph_smoothing;
 mod gradient;
 mod paint_order;
 mod placement_limits;
+mod placement_visibility;
 mod raster;
 mod shared;
 mod skip_ink;
