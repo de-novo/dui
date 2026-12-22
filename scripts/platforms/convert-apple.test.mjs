@@ -408,6 +408,8 @@ test("replicator copies, tick marks and image scales follow the SDK headers", ()
   assert.equal(reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("left") }]).length, 1);
   assert.equal(drawn([[V.replace("View.", "Image.") + "init(decorative:scale:orientation:)", { cgImage: v("photo"), scale: v(3) }]]).imageResolution, 3);
   assert.equal(drawn([[L + "contentsScale", 2]]).imageResolution, 2);
+  // CAReplicatorLayer.h: instanceColor is "the color to multiply the first instance by".
+  assert.equal(drawn([[R + "instanceColor", RED]]).repeatedCopyColor, "#ff0000ff");
 });
 
 test("ignoresSafeArea names its regions, then its edges, both .all by default", () => {
@@ -455,4 +457,23 @@ test("contentsRect and contentsCenter are unit rectangles of the contents image"
   // A rectangle outside the image, or a cut the gravity does not stretch, stays unresolved.
   assert.equal(reasons([L + "contentsRect", { x: 0.5, y: 0, width: 1, height: 1 }]).length, 1);
   assert.equal(reasons([L + "contentsCenter", { x: 0.25, y: 0.25, width: 0.5, height: 0.5 }], [L + "contentsGravity", "center"]).length, 1);
+});
+
+test("scroll indicator and alignment rectangle insets are the model's side insets", () => {
+  // UIScrollView: scrollIndicatorInsets is "the distance the scroll indicators are inset from
+  // the edge of the scroll view"; UIView: alignmentRectInsets are "the insets from the view's
+  // frame that define its alignment rectangle". Left and right are physical sides.
+  const edges = { top: dp(4), left: dp(2), bottom: dp(6), right: dp(2) };
+  assert.deepEqual(drawn([[U + "UIScrollView.scrollIndicatorInsets", edges]]), {
+    scrollbarInsetTop: "4dp",
+    scrollbarInsetBottom: "6dp",
+    scrollbarInsetStart: "2dp",
+    scrollbarInsetEnd: "2dp",
+  });
+  assert.equal(drawn([[U + "UIView.alignmentRectInsets", edges]]).opticalInsetBottom, "6dp");
+  assert.equal(drawn([[A + "NSScrollView.scrollerInsets", edges]]).scrollbarInsetTop, "4dp");
+  // Unequal physical sides need the text direction.
+  const uneven = { ...edges, right: dp(8) };
+  assert.equal(drawn([[U + "UIView.alignmentRectInsets", uneven, undefined, { direction: "rtl" }]]).opticalInsetStart, "8dp");
+  assert.ok(reasons([U + "UIView.alignmentRectInsets", uneven]).length >= 1);
 });

@@ -19,13 +19,25 @@ func probes(_ spec: Spec) -> (UIView) -> [String: Probe] {
   }
 }
 
-/// The bezel as one filled shape on the window, and the title as a mark on it.
+/// The bezel as one filled shape on the window, its fill and edge as colors, and the title
+/// as a mark on it. A glass bezel differs from the window by less than the shape's limit, so
+/// its fill and edge are read as colors: left of the title and on the top row.
 func buttonProbes(_ view: UIView) -> [String: Probe] {
   var probes: [String: Probe] = ["shape": .fill(view.bounds, background: around)]
+  probes.merge(surfaceProbes(view, clearX: 6)) { first, _ in first }
   if let label = (view as? UIButton)?.titleLabel, label.frame.width > 0 {
     probes["title"] = .markOnFill(label.frame.insetBy(dx: -1, dy: -1))
   }
   return probes
+}
+
+/// The fill at `clearX` on the middle row, and the edge's color in the middle of the top row.
+func surfaceProbes(_ view: UIView, clearX: CGFloat) -> [String: Probe] {
+  let size = view.bounds.size
+  return [
+    "fill": .color(CGPoint(x: clearX, y: size.height / 2)),
+    "edge": .color(CGPoint(x: size.width / 2, y: 0.25)),
+  ]
 }
 
 /// The track as a filled shape, and the knob: a flat color at the end the state gives.
@@ -52,22 +64,38 @@ func sliderProbes(_ view: UIView) -> [String: Probe] {
   ]
 }
 
-/// The track as a filled shape, and the selected segment, read right of its title.
+/// The track as a filled shape and as a color, and the selected segment, read above its
+/// title, as an extent.
 func segmentedProbes(_ view: UIView) -> [String: Probe] {
+  guard let control = view as? UISegmentedControl, control.numberOfSegments > 0 else { return [:] }
   let size = view.bounds.size
-  return [
+  let segment = size.width / CGFloat(control.numberOfSegments)
+  let selected = CGFloat(max(control.selectedSegmentIndex, 0))
+  var probes: [String: Probe] = [
     "track": .fill(view.bounds, background: around),
-    "selected": .extent(CGPoint(x: size.width / 3 - 6, y: size.height / 2)),
+    "trackColor": .color(CGPoint(x: size.width - 1.5, y: size.height / 2)),
+    "selected": .extent(CGPoint(x: segment * (selected + 0.5), y: 5)),
   ]
+  // The labels report one font; the selected title is drawn in its own weight.
+  let titles = labelViews(in: control)
+  if titles.indices.contains(Int(selected)) {
+    let (label, frame) = titles[Int(selected)]
+    probes["selectedWeight"] = .weight(
+      frame.insetBy(dx: -1, dy: 0), text: label.text ?? "", size: label.font.pointSize)
+  }
+  return probes
 }
 
-/// The bezel, and the minus and plus on its two halves.
+/// The bezel, the divider between its halves, and the minus and plus, each read inside its
+/// own half clear of the divider.
 func stepperProbes(_ view: UIView) -> [String: Probe] {
-  let (left, right) = view.bounds.insetBy(dx: 2, dy: 2).divided(
-    atDistance: view.bounds.width / 2 - 2, from: .minXEdge)
+  let size = view.bounds.size
+  let half = CGRect(x: 4, y: 4, width: size.width / 2 - 8, height: size.height - 8)
   return [
     "shape": .fill(view.bounds, background: around),
-    "minus": .markOnFill(left), "plus": .markOnFill(right),
+    "fill": .color(CGPoint(x: 8, y: size.height / 2)),
+    "divider": .extent(CGPoint(x: size.width / 2 - 0.25, y: size.height / 2)),
+    "minus": .markOnFill(half), "plus": .markOnFill(half.offsetBy(dx: size.width / 2, dy: 0)),
   ]
 }
 
@@ -96,8 +124,10 @@ func searchProbes(_ view: UIView) -> [String: Probe] {
   guard let field = view as? UITextField else { return [:] }
   let text = field.textRect(forBounds: field.bounds)
   let size = view.bounds.size
-  return [
+  var probes: [String: Probe] = [
     "shape": .fill(view.bounds, background: around),
     "magnifier": .markOnFill(CGRect(x: 2, y: 2, width: text.minX - 3, height: size.height - 4)),
   ]
+  probes.merge(surfaceProbes(view, clearX: size.width - size.height / 2)) { first, _ in first }
+  return probes
 }

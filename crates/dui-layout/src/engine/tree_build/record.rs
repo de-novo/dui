@@ -126,8 +126,6 @@ pub(in crate::engine) struct Record {
     pub(in crate::engine) inline_container_style: TextStyle,
     pub(in crate::engine) inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     pub(in crate::engine) truncation_position: truncation::Position,
-    /// The box is as wide as its longest line (`textWidthBasis`).
-    pub(in crate::engine) longest_line: bool,
     /// The notch cut into one of the box's edges (`edgeCutout`), resolved once it is sized.
     pub(in crate::engine) edge_cutout: Option<crate::edge_cutout::Spec>,
 }
@@ -213,7 +211,6 @@ impl Record {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
-            longest_line: false,
             edge_cutout: None,
         }
     }

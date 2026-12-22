@@ -46,6 +46,7 @@ mod fragment_parts;
 mod gap_rule;
 mod gap_segments;
 mod generic_family;
+mod glyph_baseline;
 mod glyph_ink;
 mod group;
 mod image_content;

@@ -1,7 +1,7 @@
 //! A length that may have several units: `10px`, or `calc(50% + 10px)`. Only its reader knows
 //! what a percentage or a font-relative unit is worth, so the units stay apart until then.
 
-use super::{Length, LengthExpressionNode as Node, LengthUnit};
+use super::length::{Length, LengthExpressionNode as Node, LengthUnit};
 use serde::{Deserialize, Serialize};
 
 /// One length, or lengths of different units that add up. A sum below what the value takes

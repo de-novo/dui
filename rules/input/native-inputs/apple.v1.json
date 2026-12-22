@@ -4078,11 +4078,9 @@
      "reason": "no-model-property",
      "needs": "opticalInsets: edges of an image that do not take part in alignment",
      "inputs": [
-      "UIKit.UIImage.alignmentRectInsets",
       "UIKit.UIImage.imageWithoutBaseline()",
       "UIKit.UIImage.withAlignmentRectInsets(_:)",
       "UIKit.UIImage.withBaselineOffset(fromBottom:)",
-      "UIKit.UIView.alignmentRectInsets",
       "UIKit.UIViewController.Transition.ZoomOptions.AlignmentRectContext.sourceView"
      ]
     },
@@ -4137,7 +4135,6 @@
      "reason": "no-model-property",
      "needs": "repeatedCopies: copies of a layer with an offset per copy",
      "inputs": [
-      "QuartzCore.CAReplicatorLayer.instanceColor",
       "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },
@@ -4187,16 +4184,6 @@
       "UIKit.UIViewController.edgesForExtendedLayout",
       "UIKit.UIViewController.extendedLayoutIncludesOpaqueBars",
       "UIKit.UIViewController.viewRespectsSystemMinimumLayoutMargins"
-     ]
-    },
-    {
-     "reason": "no-model-property",
-     "needs": "scrollbarInset: distance of the scroll indicator from the edges",
-     "inputs": [
-      "UIKit.UIScrollView.automaticallyAdjustsScrollIndicatorInsets",
-      "UIKit.UIScrollView.horizontalScrollIndicatorInsets",
-      "UIKit.UIScrollView.scrollIndicatorInsets",
-      "UIKit.UIScrollView.verticalScrollIndicatorInsets"
      ]
     },
     {
@@ -5644,6 +5631,21 @@
       "UIKit.UIImage.resizingMode",
       "UIKit.UIImage.stretchableImage(withLeftCapWidth:topCapHeight:)",
       "UIKit.UIImage.topCapHeight"
+     ]
+    },
+    {
+     "reason": "device",
+     "needs": "the safe area of the device, which the indicators keep clear of",
+     "inputs": [
+      "UIKit.UIScrollView.automaticallyAdjustsScrollIndicatorInsets"
+     ]
+    },
+    {
+     "reason": "no-model-property",
+     "needs": "the insets of one scroll indicator alone; the model's scrollbar insets hold for both",
+     "inputs": [
+      "UIKit.UIScrollView.horizontalScrollIndicatorInsets",
+      "UIKit.UIScrollView.verticalScrollIndicatorInsets"
      ]
     }
    ]
@@ -7912,14 +7914,6 @@
     },
     {
      "reason": "no-model-property",
-     "needs": "opticalInsets: edges of an image that do not take part in alignment",
-     "inputs": [
-      "AppKit.NSImage.alignmentRect",
-      "AppKit.NSView.alignmentRectInsets"
-     ]
-    },
-    {
-     "reason": "no-model-property",
      "needs": "paragraphSpacingBefore: space above a paragraph that is not the first line of the text",
      "inputs": [
       "AppKit.NSMutableParagraphStyle.paragraphSpacingBefore",
@@ -7964,7 +7958,6 @@
      "reason": "no-model-property",
      "needs": "repeatedCopies: copies of a layer with an offset per copy",
      "inputs": [
-      "QuartzCore.CAReplicatorLayer.instanceColor",
       "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },
@@ -8039,7 +8032,6 @@
      "reason": "no-model-property",
      "needs": "scrollbarInset: distance of the scroll indicator from the edges",
      "inputs": [
-      "AppKit.NSScrollView.scrollerInsets",
       "SwiftUI._ScrollViewConfig.contentInsets",
       "SwiftUI._ScrollViewConfig.indicatorInsets"
      ]
@@ -8992,6 +8984,13 @@
       "AppKit.NSImage.capInsets",
       "AppKit.NSImage.resizingMode",
       "SwiftUICore.Image.resizable(capInsets:)"
+     ]
+    },
+    {
+     "reason": "resource",
+     "needs": "the size of the image, which turns its alignment rectangle into insets",
+     "inputs": [
+      "AppKit.NSImage.alignmentRect"
      ]
     }
    ]

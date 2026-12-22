@@ -29,7 +29,7 @@ use crate::{
         style_values::{keyword, number},
         text_rules,
         text_style::specified_font_size_of,
-        text_width_basis, truncation,
+        truncation,
     },
     measure::TextStyle,
     style::{ComputedStyle, LayoutEnvironment},
@@ -410,7 +410,6 @@ impl Builder<'_> {
             inline_rtl: keyword(&style.values, sm::StyleProperty::WritingDirection) == Some("rtl"),
             inline_container_style: text_style,
             truncation_position: truncation::Position::of(style),
-            longest_line: text_width_basis::longest_line(style),
             ..record
         });
         node

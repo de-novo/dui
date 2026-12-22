@@ -1,8 +1,60 @@
-//! CSS text of a length that may add several units, and of the position that uses one.
+//! CSS text of a length, of one that may add several units, and of the position that uses one.
 
 use dui_core::source_model as sm;
 
-use super::css_length_text;
+fn length_unit_name(unit: sm::LengthUnit) -> &'static str {
+    match unit {
+        sm::LengthUnit::Vw => "vw",
+        sm::LengthUnit::Vh => "vh",
+        sm::LengthUnit::Svw => "svw",
+        sm::LengthUnit::Svh => "svh",
+        sm::LengthUnit::Lvw => "lvw",
+        sm::LengthUnit::Lvh => "lvh",
+        sm::LengthUnit::Dvw => "dvw",
+        sm::LengthUnit::Dvh => "dvh",
+        sm::LengthUnit::Vmin => "vmin",
+        sm::LengthUnit::Vmax => "vmax",
+        sm::LengthUnit::Cqw => "cqw",
+        sm::LengthUnit::Cqh => "cqh",
+        sm::LengthUnit::Cqi => "cqi",
+        sm::LengthUnit::Cqb => "cqb",
+        sm::LengthUnit::Cqmin => "cqmin",
+        sm::LengthUnit::Cqmax => "cqmax",
+        sm::LengthUnit::Px => "px",
+        sm::LengthUnit::Rem => "rem",
+        sm::LengthUnit::Em => "em",
+        sm::LengthUnit::Ch => "ch",
+        sm::LengthUnit::Ex => "ex",
+        sm::LengthUnit::Cap => "cap",
+        sm::LengthUnit::Ic => "ic",
+        sm::LengthUnit::Lh => "lh",
+        sm::LengthUnit::Rlh => "rlh",
+        sm::LengthUnit::Rex => "rex",
+        sm::LengthUnit::Rch => "rch",
+        sm::LengthUnit::Rcap => "rcap",
+        sm::LengthUnit::Ric => "ric",
+        sm::LengthUnit::Percent => "%",
+        sm::LengthUnit::Pt => "pt",
+        sm::LengthUnit::Dp => "dp",
+        sm::LengthUnit::Sp => "sp",
+    }
+}
+
+pub(super) fn css_number(value: f64) -> String {
+    let mut out = format!("{value}");
+    if out.ends_with(".0") {
+        out.truncate(out.len() - 2);
+    }
+    out
+}
+
+pub(super) fn css_length_text(length: &sm::Length) -> String {
+    format!(
+        "{}{}",
+        css_number(length.value),
+        length_unit_name(length.unit)
+    )
+}
 
 /// One length as it is; several added up in one `calc()`.
 pub(super) fn length_sum(length: &sm::LengthSum) -> String {

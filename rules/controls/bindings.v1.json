@@ -948,7 +948,7 @@
       }
     },
     "ios": {
-      "look": "cupertino",
+      "look": "uikit",
       "prefixes": ["UIKit.", "SwiftUI."],
       "classes": {
         "SwiftUI.ActionSheet": {"kind": "action-sheet", "arguments": {"message": {"slot": "text"}}},

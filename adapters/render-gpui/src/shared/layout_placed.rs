@@ -54,6 +54,7 @@ pub(super) const PROPERTIES: &[&str] = &[
     "repeatedCopyGreenStep",
     "repeatedCopyBlueStep",
     "repeatedCopyOpacityStep",
+    "repeatedCopyColor",
 ];
 
 #[cfg(test)]

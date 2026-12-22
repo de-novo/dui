@@ -3176,7 +3176,8 @@
         "borderTopLeftRadiusY",
         "borderTopRightRadiusY",
         "borderBottomRightRadiusY",
-        "borderBottomLeftRadiusY"
+        "borderBottomLeftRadiusY",
+        "repeatedCopyColor"
       ]
     },
     "length": {

@@ -1,0 +1,117 @@
+// Writes rules/controls/uikit.v1.json, the look of UIKit and SwiftUI controls on iOS 26, from
+// what the UIKit reference host recorded in rules/controls/measured/uikit.v1.json. The host
+// runs under Mac Catalyst with the iPad idiom. A size, inset, font or system color comes from
+// UIKit's own answer; a fill, corner or mark that UIKit does not answer comes from the host's
+// picture and is cited as `measured`. A value that Apple documents differently for an iPhone,
+// or that only a Mac window has, is cited as `catalyst`. Every kind the host has not measured
+// comes from the `cupertino` look, which the table extends; the expanded control names each.
+//
+//   node scripts/platforms/uikit-look.mjs            compare with the recorded table
+//   node scripts/platforms/uikit-look.mjs --write    write the table
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { Facts } from "./look-facts.mjs";
+import { withInactive } from "./appkit-look/shared.mjs";
+import { CONTROLS } from "./uikit-look/controls.mjs";
+
+const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
+const MEASURED = path("rules/controls/measured/uikit.v1.json");
+const OUTPUT = path("rules/controls/uikit.v1.json");
+const DOCS = "https://developer.apple.com/documentation/";
+
+export const SOURCES = {
+  measured: "rules/controls/measured/uikit.v1.json (scripts/platforms/uikit-host, Mac Catalyst with the iPad idiom)",
+  catalyst:
+    "rules/controls/measured/uikit.v1.json: what Mac Catalyst draws where an iPhone has no such state or Apple documents another value; docs/en/platform-inventory.md lists each",
+  colors: "https://developer.apple.com/design/human-interface-guidelines/color",
+  elementColors: `${DOCS}uikit/ui-element-colors`,
+  button: `${DOCS}uikit/uibutton/configuration`,
+  switch: `${DOCS}uikit/uiswitch`,
+  slider: `${DOCS}uikit/uislider`,
+  progress: `${DOCS}uikit/uiprogressview`,
+  field: `${DOCS}uikit/uitextfield`,
+  search: `${DOCS}uikit/uisearchtextfield`,
+  segmented: `${DOCS}uikit/uisegmentedcontrol`,
+  stepper: `${DOCS}uikit/uistepper`,
+  labeled: `${DOCS}swiftui/labeledcontent`,
+  iconLabel: `${DOCS}swiftui/label`,
+  picker: `${DOCS}swiftui/picker`,
+  group: `${DOCS}swiftui/controlgroup`,
+  split: `${DOCS}uikit/uisplitviewcontroller`,
+  drawn: "scripts/platforms/shapes.mjs: plain geometry at the box, vertices and stroke the host measured; no symbol is copied",
+};
+
+/// The system colors the table names, by token, with the UIColor each one is. The HIG
+/// documents the values of the standard colors for iOS 26; the element colors have no
+/// published values.
+const SYSTEM_COLORS = {
+  tint: ["tintColor", "elementColors"],
+  label: ["label", "elementColors"],
+  secondaryLabel: ["secondaryLabel", "elementColors"],
+  tertiaryLabel: ["tertiaryLabel", "elementColors"],
+  placeholderText: ["placeholderText", "elementColors"],
+  systemFill: ["systemFill", "elementColors"],
+  secondarySystemFill: ["secondarySystemFill", "elementColors"],
+  tertiarySystemFill: ["tertiarySystemFill", "elementColors"],
+  quaternarySystemFill: ["quaternarySystemFill", "elementColors"],
+  separator: ["separator", "elementColors"],
+  systemBackground: ["systemBackground", "elementColors"],
+  secondarySystemBackground: ["secondarySystemBackground", "elementColors"],
+  systemBlue: ["systemBlue", "colors"],
+  systemGray: ["systemGray", "colors"],
+};
+/// The style property with which an app replaces a color on one control.
+const AUTHOR = { tint: "accentColor" };
+
+/// The values the HIG documents for iOS 26 (Color, "System colors"). A measured value that
+/// differs is what Mac Catalyst draws.
+const DOCUMENTED = {
+  systemBlue: { light: "#0088ff", dark: "#0091ff" },
+  systemGray: { light: "#8e8e93", dark: "#8e8e93" },
+};
+
+function systemColors(measured) {
+  const colors = {};
+  for (const [token, [name, source]] of Object.entries(SYSTEM_COLORS)) {
+    const { light, dark } = measured.colors[name];
+    const documented = DOCUMENTED[token];
+    const differs = documented && (documented.light !== light || documented.dark !== dark);
+    colors[token] = { light, dark, source: differs ? "catalyst" : source, ...(AUTHOR[token] ? { author: AUTHOR[token] } : {}) };
+  }
+  return colors;
+}
+
+export function table(measured) {
+  const colors = systemColors(measured);
+  const facts = new Facts(measured, { tokens: colors, window: colors.systemBackground });
+  const controls = {};
+  for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
+  for (const look of Object.values(controls)) look.root = withInactive(look.root, facts.inactive);
+  // Only a Mac window is ever inactive.
+  for (const [token, entry] of Object.entries(facts.tokens)) {
+    colors[token] = { ...entry, source: token.endsWith("Inactive") ? "catalyst" : entry.source };
+  }
+  return {
+    schemaVersion: 1,
+    look: "uikit",
+    system: "iOS 26",
+    extends: "cupertino",
+    base: { fontFamily: "system-ui", fontSize: 17, fontWeight: 400 },
+    sources: SOURCES,
+    colors: Object.fromEntries(Object.entries(colors).sort(([a], [b]) => a.localeCompare(b))),
+    glyphs: facts.glyphs,
+    controls,
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const text = `${JSON.stringify(table(JSON.parse(readFileSync(MEASURED, "utf8"))), null, 2)}\n`;
+  if (process.argv.includes("--write")) {
+    writeFileSync(OUTPUT, text);
+    console.log("wrote rules/controls/uikit.v1.json");
+  } else {
+    const same = readFileSync(OUTPUT, "utf8") === text;
+    console.log(same ? "uikit look: same as generated" : "uikit look: differs from the measured file");
+    process.exitCode = same ? 0 : 1;
+  }
+}

@@ -89,7 +89,6 @@ mod tests;
 mod text_fit;
 mod text_rules;
 mod text_style;
-mod text_width_basis;
 mod tightening;
 mod transforms;
 mod tree_build;

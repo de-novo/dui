@@ -10,8 +10,10 @@ use std::collections::BTreeMap;
 pub(super) struct Table {
     pub schema_version: u32,
     pub look: String,
-    /// Another look that supplies what this one does not define.
+    /// Another look that supplies what this one does not define. That look extends none.
     pub extends: Option<String>,
+    /// The system release whose controls the table describes, such as `iOS 26`.
+    pub system: Option<String>,
     /// The unit of text sizes written as plain numbers: `dp` unless the platform scales text.
     pub text_unit: Option<String>,
     /// Style every control root starts with, such as the platform's font.

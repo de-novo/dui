@@ -28,7 +28,7 @@ pub(super) fn control(
     };
     let mut missing = None;
     let scheme = control.scheme.unwrap_or(scheme);
-    let chain = Chain(looks.chain(&control.look));
+    let chain = Chain::new(looks.chain(&control.look));
     let content = std::mem::take(&mut element.children);
     let mut slots = Slots::fill(&control, content.clone());
     let mut open = Vec::new();
@@ -86,6 +86,7 @@ pub(super) fn control(
         }
         element.children.extend(nodes);
     }
+    open.extend(chain.borrowed());
     open.sort();
     open.dedup();
     if let Some(control) = &mut element.control {
@@ -326,7 +327,7 @@ impl Scene<'_> {
             }
         }
         let mut style = Style::new();
-        for table in self.chain.0.iter().rev() {
+        for table in self.chain.tables.iter().rev() {
             apply(&mut style, &table.base, self)?;
         }
         // A control is as large as its look says. The app's sizes follow in its own style.

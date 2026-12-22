@@ -219,9 +219,13 @@ impl SharedPainter<'_> {
         // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
         // therefore honors the fragment baseline without any re-alignment.
         let ascent = line.ascent;
+        let baseline = super::glyph_baseline::on_device_row(
+            (node.y + fragment.baseline) as f32,
+            window.scale_factor(),
+        );
         let origin: Point<Pixels> = point(
             px((node.x + fragment.x) as f32),
-            px((node.y + fragment.baseline) as f32 - f32::from(ascent)),
+            px(baseline - f32::from(ascent)),
         );
         if native_paint::redacted(owner) {
             let fonts = window.text_system();

@@ -1,7 +1,10 @@
 //! Checks of lengths that may be the sum of several units.
 
-use super::super::{LengthSum, LengthUnit, ReaderFeature};
-use super::{Check, FeatureScan};
+use super::check::Check;
+use super::features::scan::FeatureScan;
+use crate::source_model::length::LengthUnit;
+use crate::source_model::length_sum::LengthSum;
+use crate::source_model::reader::ReaderFeature;
 
 impl Check<'_> {
     /// A sum may have negative parts; only its reader knows the whole.
