@@ -1519,6 +1519,7 @@ fn serialize_svg(
                         origin_y: origin_y.as_ref(),
                         reference_box: reference_box.as_ref(),
                         viewport,
+                        object_box: None,
                     },
                     px,
                 )

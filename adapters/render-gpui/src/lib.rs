@@ -3556,7 +3556,7 @@ fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
     None
 }
 
-fn xml_escape(text: &str) -> String {
+pub(crate) fn xml_escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -3850,6 +3850,7 @@ fn serialize_svg_node(
             attrs.insert(name.into(), format!("url({id})"));
         }
     }
+    let dom_id = svg_dom_id(node);
     inline_svg::apply_transform(
         inline_svg::SvgElement {
             tag,
@@ -3858,6 +3859,7 @@ fn serialize_svg_node(
             font_size,
             env,
             scope,
+            dom_id: dom_id.as_deref(),
         },
         walk,
         &mut attrs,
@@ -3918,13 +3920,14 @@ fn serialize_svg_node(
         attrs.insert("height".into(), height.to_string());
     }
     let anchor = inline_svg::text_anchor::resolve(tag, &mut attrs, scope.anchor);
-    let dom_id = svg_dom_id(node);
     inline_svg::trim_attributes(&declarations, &mut attrs, dom_id.as_deref(), walk);
     let wrapper = if depth > 0 {
         inline_svg::instance_group(tag, &mut attrs, walk)
     } else {
         None
     };
+    // After the wrapper took what it draws: the sibling shares the element's own attributes.
+    let fixed_stroke = inline_svg::fixed_stroke::split(tag, &mut attrs, dom_id.as_deref(), walk);
     if let Some(moved) = &wrapper {
         out.push_str("<g");
         for (attr, text) in moved {
@@ -3991,6 +3994,7 @@ fn serialize_svg_node(
         .unwrap_or_default();
     if children.is_empty() {
         out.push_str("/>");
+        out.push_str(fixed_stroke.as_deref().unwrap_or_default());
         if wrapper.is_some() {
             out.push_str("</g>");
         }
@@ -4026,6 +4030,7 @@ fn serialize_svg_node(
     out.push_str("</");
     out.push_str(tag);
     out.push('>');
+    out.push_str(fixed_stroke.as_deref().unwrap_or_default());
     if wrapper.is_some() {
         out.push_str("</g>");
     }
@@ -4087,19 +4092,20 @@ fn serialize_svg_with(
         walk.instances.restart();
         serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
     }
-    if walk.trims.is_empty() {
+    if !walk.needs_measuring() {
         return Ok(());
     }
     // The second pass finds every issue of the first one again.
-    let trims = std::mem::take(&mut walk.trims);
     walk.issues.clear();
     walk.dropped.clear();
-    inline_svg::outline_lengths(out, &trims, walk);
+    inline_svg::measure(out, walk);
     let measured = std::mem::take(&mut walk.issues);
     out.clear();
     serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
     walk.issues.extend(measured);
     walk.trims.clear();
+    walk.box_requests.clear();
+    walk.fixed_strokes.clear();
     Ok(())
 }
 
@@ -6685,7 +6691,9 @@ mod tests {
         for property in ["fillRule", "fillPaint", "strokeLineCap", "strokeScaling"] {
             assert!(!clean.contains(property), "{clean}");
         }
-        assert!(report("fixed").contains("strokeScaling"));
+        // A fixed stroke is drawn apart from its fill (SVG 2 §13.1).
+        let fixed = report("fixed");
+        assert!(!fixed.contains("strokeScaling"), "{fixed}");
     }
 
     #[test]

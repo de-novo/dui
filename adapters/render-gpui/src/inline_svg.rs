@@ -8,6 +8,8 @@ use std::collections::BTreeMap;
 
 use dui_core::source_model as sm;
 
+pub(crate) mod fixed_stroke;
+pub(crate) mod object_box;
 pub(crate) mod text_anchor;
 
 /// State shared by one serialization of an inline SVG drawing.
@@ -28,6 +30,36 @@ pub(crate) struct SvgWalk {
     pub instances: dui_layout::SvgInstances,
     /// The font families the outermost drawing inherits from the page, as installed names.
     pub root_font_family: Option<String>,
+    /// Elements whose transform is drawn around their own box, by DOM id, for the first
+    /// pass to measure.
+    pub box_requests: Vec<(String, dui_layout::SvgObjectBox)>,
+    /// Measured boxes of elements as `[x, y, width, height]` in their user space, by DOM id.
+    pub boxes: BTreeMap<String, [f64; 4]>,
+    /// Elements with a fixed stroke, by DOM id, for the first pass to measure.
+    pub fixed_strokes: Vec<String>,
+    /// Measured outlines of elements with a fixed stroke, by DOM id.
+    pub outlines: BTreeMap<String, fixed_stroke::Outline>,
+}
+
+impl SvgWalk {
+    /// Whether the first pass left something to measure on its drawing.
+    pub fn needs_measuring(&self) -> bool {
+        !(self.trims.is_empty() && self.box_requests.is_empty() && self.fixed_strokes.is_empty())
+    }
+}
+
+/// Measures on the first pass's drawing `svg` what the second pass needs: outline lengths,
+/// the elements' own boxes and the outlines of fixed strokes.
+pub(crate) fn measure(svg: &str, walk: &mut SvgWalk) {
+    let trims = std::mem::take(&mut walk.trims);
+    let Ok(tree) = usvg::Tree::from_str(svg, &crate::svg_options(svg)) else {
+        walk.box_requests.clear();
+        walk.fixed_strokes.clear();
+        return;
+    };
+    outline_lengths(&tree, &trims, walk);
+    object_box::measure(&tree, walk);
+    fixed_stroke::measure(&tree, walk);
 }
 
 /// Where an element sits in its drawing.
@@ -188,6 +220,8 @@ pub(crate) struct SvgElement<'a> {
     pub font_size: f64,
     pub env: &'a crate::RenderEnv,
     pub scope: SvgScope,
+    /// The id the element has in the serialized drawing.
+    pub dom_id: Option<&'a str>,
 }
 
 /// Write the element's transform into `attrs` from its typed transform, origin and
@@ -264,11 +298,17 @@ fn typed_transform(
         font_size,
         env,
         scope,
+        dom_id,
         ..
     } = element;
     let origin_x = last(declarations, "transformOriginX").and_then(typed);
     let origin_y = last(declarations, "transformOriginY").and_then(typed);
     let reference_box = last(declarations, "transformReferenceBox").and_then(typed);
+    let object_box = object_box::lookup(
+        walk,
+        dom_id,
+        dui_layout::svg_object_box(reference_box.as_ref()),
+    );
     let style = dui_layout::svg_transform(
         tag,
         dui_layout::SvgTransformInput {
@@ -277,6 +317,7 @@ fn typed_transform(
             origin_y: origin_y.as_ref(),
             reference_box: reference_box.as_ref(),
             viewport: scope.viewport,
+            object_box,
         },
         |length| {
             dui_layout::paint_length_px(
@@ -440,10 +481,7 @@ pub(crate) fn trim_attributes(
 
 /// The outline lengths of the trimmed elements in a serialized drawing. An element with
 /// more than one subpath is left out: SVG restarts a dash pattern on every subpath.
-pub(crate) fn outline_lengths(svg: &str, ids: &[String], walk: &mut SvgWalk) {
-    let Ok(tree) = usvg::Tree::from_str(svg, &crate::svg_options(svg)) else {
-        return;
-    };
+fn outline_lengths(tree: &usvg::Tree, ids: &[String], walk: &mut SvgWalk) {
     for id in ids {
         let Some(usvg::Node::Path(path)) = tree.node_by_id(id) else {
             walk.issues.push((
@@ -754,11 +792,25 @@ mod tests {
         // Around the user-space origin the turn leaves the drawing.
         let corner = pixels(&half(json!({"transform": rotate(180.0)})));
         assert_eq!(alpha(&corner, 28, 8), 0);
-        // A fill box needs the bounding box, which the serializer does not know.
-        let fill_box = half(json!({
+        // A fill box is the group's own box, 0,0 16×16, measured on a first pass: half a
+        // turn around its center leaves the left half filled.
+        let mut fill_box = half(json!({
             "transform": rotate(180.0),
+            "transformOriginX": percent(50.0),
+            "transformOriginY": percent(50.0),
             "transformReferenceBox": {"kind":"keyword","value":"fillBox"},
         }));
+        fill_box["children"][0]["id"] = json!("group");
+        let fill_pixels = pixels(&fill_box);
+        assert_eq!(
+            (alpha(&fill_pixels, 4, 8), alpha(&fill_pixels, 28, 8)),
+            (255, 0)
+        );
+        assert!(issues(&fill_box).is_empty(), "{:?}", issues(&fill_box));
+        // An element the drawing cannot name has no measured box.
+        fill_box["children"][0]
+            .as_object_mut()
+            .map(|group| group.remove("id"));
         assert!(
             issues(&fill_box)
                 .iter()
@@ -790,6 +842,46 @@ mod tests {
         // An unresolved stylesheet transform is reported instead.
         group["style"][0]["from"]["text"] = json!("transform:rotate(var(--turn));");
         assert_eq!(issues(&drawing(vec![group])).len(), 1);
+    }
+
+    #[test]
+    fn a_fixed_stroke_keeps_its_width_under_the_view_box_scale() {
+        // The view box scales the drawing four times; a fixed 1-unit stroke stays one CSS
+        // pixel wide instead of four (SVG 2 §13.1).
+        let line = |scaling: &str| {
+            let mut path = el(
+                "path",
+                json!({"d":"M0 2 H8"}),
+                json!({
+                    "fillPaint": {"kind":"keyword","value":"none"},
+                    "strokePaint": {"kind":"color","value":"#000000"},
+                    "strokeWidth": {"kind":"length","value":1,"unit":"px"},
+                    "strokeScaling": {"kind":"keyword","value":scaling},
+                }),
+                vec![],
+            );
+            path["id"] = json!("line");
+            el(
+                "svg",
+                json!({"width":32,"height":16,"viewBox":"0 0 8 4"}),
+                json!({}),
+                vec![path],
+            )
+        };
+        let scaled = pixels(&line("scaled"));
+        assert_eq!((alpha(&scaled, 16, 6), alpha(&scaled, 16, 9)), (255, 255));
+        let fixed = line("fixed");
+        let fixed_pixels = pixels(&fixed);
+        // One pixel centred on y = 8 covers half of rows 7 and 8 and nothing beyond.
+        assert_eq!(
+            (alpha(&fixed_pixels, 16, 7), alpha(&fixed_pixels, 16, 8)),
+            (127, 128)
+        );
+        assert_eq!(
+            (alpha(&fixed_pixels, 16, 6), alpha(&fixed_pixels, 16, 9)),
+            (0, 0)
+        );
+        assert!(issues(&fixed).is_empty(), "{:?}", issues(&fixed));
     }
 
     #[test]
