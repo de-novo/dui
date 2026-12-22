@@ -408,3 +408,11 @@ fn inline_svg_with_an_unproven_attribute_is_not_serialized() {
         "props":{"width":{"kind":"opaque","text":"size"}}});
     assert!(serialized_inline_svg(&root, None, &env()).is_err());
 }
+
+#[test]
+fn a_generic_family_the_machine_lacks_is_drawn_in_the_bundled_font() {
+    let mut fonts = usvg::fontdb::Database::new();
+    fonts.load_font_data(damascene_fonts_roboto::ROBOTO_REGULAR.to_vec());
+    assert_eq!(held_family(&fonts, "serif"), "Roboto");
+    assert!(fonts.faces().any(|face| face.families[0].0 == "Roboto"));
+}
