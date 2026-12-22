@@ -11206,6 +11206,9 @@
                   "items": {
                     "$ref": "#/$defs/drawStop"
                   }
+                },
+                "spread": {
+                  "$ref": "#/$defs/drawSpread"
                 }
               }
             },
@@ -11249,6 +11252,9 @@
                   "items": {
                     "$ref": "#/$defs/drawStop"
                   }
+                },
+                "spread": {
+                  "$ref": "#/$defs/drawSpread"
                 }
               }
             },
@@ -11512,6 +11518,10 @@
           }
         }
       ]
+    },
+    "drawSpread": {
+      "description": "How a gradient continues past its ends, as SVG spreadMethod names it; pad when absent.",
+      "enum": ["pad", "repeat", "reflect"]
     }
   }
 }
