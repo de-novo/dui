@@ -1,10 +1,8 @@
 //! The computed font size of an element, with the user agent's minimum sizes.
 
-use super::computed_math::{
-    ComputedMath, ComputedMathContext, computed_length_expression_value, eval_computed_math,
-};
+use super::computed_math::{ComputedMathContext, computed_length_expression_value};
 use super::font_state::{FontInheritanceEnv, FontSizeState};
-use super::length::{length_unit_compounds_on_inheritance, resolve_inherited_length_px};
+use super::length::{LengthReference, length_unit_compounds_on_inheritance};
 use crate::cascade::calc::evaluate_font_calc_text;
 use crate::cascade::font_size;
 use dui_core::source_model as sm;
@@ -105,22 +103,7 @@ fn font_size_length_absolutely_sized(
     }
 }
 
-fn font_size_context_value(
-    original: &sm::StyleValue,
-    state: FontSizeState,
-    compounds_on_inheritance: bool,
-) -> sm::StyleValue {
-    if compounds_on_inheritance || (state.computed - state.specified).abs() > 1e-9 {
-        sm::StyleValue::Length {
-            value: state.computed,
-            unit: sm::LengthUnit::Px,
-        }
-    } else {
-        original.clone()
-    }
-}
-
-fn unresolved_inherited_value(from: &sm::StyleSource, reason: String) -> sm::StyleValue {
+pub(super) fn unresolved_inherited_value(from: &sm::StyleSource, reason: String) -> sm::StyleValue {
     sm::StyleValue::Unresolved {
         text: from.text.clone(),
         reason,
@@ -168,261 +151,192 @@ pub(super) fn compute_font_size_inherited(
     from: &sm::StyleSource,
     parent_font_size: Option<FontSizeState>,
     env: FontInheritanceEnv,
-    depth: usize,
-) -> (sm::StyleValue, Option<FontSizeState>) {
-    let computed = compute_proportional_font_size(value, from, parent_font_size, env, depth);
+) -> ComputedFontSize {
+    let declared = DeclaredFontSize {
+        value,
+        from,
+        parent: parent_font_size,
+        env,
+    };
+    let computed = declared
+        .compute(0)
+        .unwrap_or_else(|reason| (unresolved_inherited_value(from, reason), None));
     font_size::fit_declared(value, computed, parent_font_size, env)
 }
 
-/// Compute Chromium's dual font-size state for one winning declaration. `specified`
-/// remains the reference for descendant `em`, percentage font sizes, and relative
-/// keywords even when the inherited/`getComputedStyle` value is raised by a minimum.
-fn compute_proportional_font_size(
-    value: &sm::StyleValue,
-    from: &sm::StyleSource,
-    parent_font_size: Option<FontSizeState>,
+/// The value a child inherits, and its two sizes when they are proven.
+type ComputedFontSize = (sm::StyleValue, Option<FontSizeState>);
+
+/// One winning `font-size` declaration. The specified size remains the reference for
+/// descendant `em`, percentage font sizes, and relative keywords even when the
+/// inherited/`getComputedStyle` value is raised by a minimum.
+#[derive(Clone, Copy)]
+struct DeclaredFontSize<'a> {
+    value: &'a sm::StyleValue,
+    from: &'a sm::StyleSource,
+    parent: Option<FontSizeState>,
     env: FontInheritanceEnv,
-    depth: usize,
-) -> (sm::StyleValue, Option<FontSizeState>) {
-    let FontInheritanceEnv {
-        root_font_size,
-        base_initial_font_size,
-        viewport,
-        minimums,
-        monospace: _,
-    } = env;
-    if depth > 8 {
-        return (
-            unresolved_inherited_value(
-                from,
-                "Token recursion while computing inherited font size".into(),
-            ),
-            None,
-        );
-    }
-    match value {
-        sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
-            Some(inner) => {
-                compute_proportional_font_size(inner, from, parent_font_size, env, depth + 1)
-            }
-            None => (value.clone(), None),
-        },
-        sm::StyleValue::Keyword { value: keyword } => {
-            match font_size_keyword_specified(keyword, parent_font_size, base_initial_font_size) {
-                Ok(Some((specified, absolutely_sized))) => {
-                    let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
-                    else {
-                        return (value.clone(), None);
-                    };
-                    (
-                        sm::StyleValue::Length {
-                            value: state.computed,
-                            unit: sm::LengthUnit::Px,
-                        },
-                        Some(state),
-                    )
-                }
-                Ok(None) => (value.clone(), None),
-                Err(reason) => (unresolved_inherited_value(from, reason), None),
-            }
+}
+
+impl DeclaredFontSize<'_> {
+    fn compute(self, depth: usize) -> Result<ComputedFontSize, String> {
+        if depth > 8 {
+            return Err("Token recursion while computing inherited font size".into());
         }
-        sm::StyleValue::Length {
-            value: amount,
-            unit,
-        } => {
-            let length = sm::Length {
-                value: *amount,
+        match self.value {
+            sm::StyleValue::Token { resolved, .. } => match resolved.as_deref() {
+                Some(value) => DeclaredFontSize { value, ..self }.compute(depth + 1),
+                None => Ok(self.as_declared()),
+            },
+            sm::StyleValue::Keyword { value } => self.keyword(value),
+            sm::StyleValue::Length { value, unit } => self.length(&sm::Length {
+                value: *value,
                 unit: *unit,
+            }),
+            sm::StyleValue::Clamp {
+                min,
+                preferred,
+                max,
+            } => self.clamp([min, preferred, max]),
+            sm::StyleValue::Unresolved { .. } => Ok(self.unread_calculation()),
+            sm::StyleValue::LengthExpression { expression } => Ok(self.expression(expression)),
+            sm::StyleValue::Number { .. }
+            | sm::StyleValue::Color { .. }
+            | sm::StyleValue::Tracks { .. }
+            | sm::StyleValue::GridAreas { .. }
+            | sm::StyleValue::GridLine { .. }
+            | sm::StyleValue::Transforms { .. }
+            | sm::StyleValue::FillLayers { .. }
+            | sm::StyleValue::Filters { .. }
+            | sm::StyleValue::Image { .. }
+            | sm::StyleValue::ClipShape { .. }
+            | sm::StyleValue::ScrollbarColor { .. }
+            | sm::StyleValue::FontFeatures { .. }
+            | sm::StyleValue::FontVariationAxes { .. }
+            | sm::StyleValue::DashPattern { .. }
+            | sm::StyleValue::NineSlice { .. }
+            | sm::StyleValue::ImageSlice { .. }
+            | sm::StyleValue::Reflection { .. }
+            | sm::StyleValue::TextShadows { .. }
+            | sm::StyleValue::BorderSpacing { .. }
+            | sm::StyleValue::Position { .. } => Ok(self.as_declared()),
+        }
+    }
+
+    fn as_declared(&self) -> ComputedFontSize {
+        (self.value.clone(), None)
+    }
+
+    fn state(&self, specified: f64, absolutely_sized: bool) -> Option<FontSizeState> {
+        FontSizeState::new(specified, absolutely_sized, self.env.minimums)
+    }
+
+    /// The computed size as an absolute length, or the declaration when it is unproven.
+    fn in_pixels(&self, state: Option<FontSizeState>) -> ComputedFontSize {
+        state.map_or_else(
+            || self.as_declared(),
+            |state| (font_size::pixels(state), Some(state)),
+        )
+    }
+
+    /// Math functions are absolutely sized. A purely percentage-typed calculation is the
+    /// sole exception that follows the percentage provenance path.
+    fn math_absolutely_sized(&self, percentage_typed: bool) -> bool {
+        !percentage_typed || self.parent.is_some_and(|parent| parent.absolutely_sized)
+    }
+
+    fn lengths(&self) -> LengthReference {
+        LengthReference::new(sm::StyleProperty::FontSize, self.parent, self.env)
+    }
+
+    fn keyword(&self, keyword: &str) -> Result<ComputedFontSize, String> {
+        let base = self.env.base_initial_font_size;
+        let size = font_size_keyword_specified(keyword, self.parent, base)?;
+        let state =
+            size.and_then(|(specified, absolutely_sized)| self.state(specified, absolutely_sized));
+        Ok(self.in_pixels(state))
+    }
+
+    fn length(&self, length: &sm::Length) -> Result<ComputedFontSize, String> {
+        let specified = self.lengths().px(length)?.filter(|px| px.is_finite());
+        // Extraction may fold a single-term math function such as `calc(.25em)` into a
+        // plain length. The declared math function still decides Chromium's provenance:
+        // length-typed math is absolutely sized, and only a percentage-typed result follows
+        // the percentage path.
+        let absolutely_sized = || {
+            length.unit != sm::LengthUnit::Percent
+                && font_size_math_text(self.value, self.from).is_some()
+                || font_size_length_absolutely_sized(length.unit, self.parent)
+        };
+        let Some(state) = specified.and_then(|size| self.state(size, absolutely_sized())) else {
+            return Ok(self.as_declared());
+        };
+        if length_unit_compounds_on_inheritance(length.unit)
+            || (state.computed - state.specified).abs() > 1e-9
+        {
+            return Ok(self.in_pixels(Some(state)));
+        }
+        Ok((self.value.clone(), Some(state)))
+    }
+
+    fn clamp(&self, arguments: [&sm::Length; 3]) -> Result<ComputedFontSize, String> {
+        let lengths = self.lengths();
+        let [min, preferred, max] = arguments;
+        let pixels = [lengths.px(min)?, lengths.px(preferred)?, lengths.px(max)?]
+            .map(|px| px.filter(|px| px.is_finite()));
+        let [Some(min), Some(preferred), Some(max)] = pixels else {
+            return Ok(self.as_declared());
+        };
+        let percentage_typed =
+            (arguments.iter()).all(|argument| argument.unit == sm::LengthUnit::Percent);
+        Ok(self.in_pixels(self.state(
+            preferred.min(max).max(min),
+            self.math_absolutely_sized(percentage_typed),
+        )))
+    }
+
+    /// A calculation that extraction kept as text.
+    fn unread_calculation(&self) -> ComputedFontSize {
+        let env = self.env;
+        let size = font_size_math_text(self.value, self.from).and_then(|text| {
+            evaluate_font_calc_text(&text, false, self.parent, env.root_font_size, env.viewport)
+        });
+        self.in_pixels(size.and_then(|(specified, percentage_typed)| {
+            self.state(specified, self.math_absolutely_sized(percentage_typed))
+        }))
+    }
+
+    /// CSS Fonts 4 §2.5: the computed value of font-size is an absolute length. `em` and
+    /// percentage terms resolve against the parent font, `rem` against the root font, and
+    /// viewport units against the proven viewport; everything else stays symbolic per CSS
+    /// Values 4 §10.11.
+    fn expression(&self, expression: &sm::LengthExpressionNode) -> ComputedFontSize {
+        let parent = self.parent.map(|parent| parent.specified);
+        let context = ComputedMathContext {
+            em_px: parent,
+            percent_px: parent,
+            root_px: self.env.root_font_size.map(|root| root.specified),
+            viewport: self.env.viewport,
+        };
+        let computed = computed_length_expression_value(expression, &context);
+        if let Some(sm::StyleValue::Length {
+            value: specified,
+            unit: sm::LengthUnit::Px,
+        }) = computed
+        {
+            // Classify with the font references removed so only genuinely
+            // percentage-typed calculations qualify as percentages.
+            let without_fonts = ComputedMathContext {
+                em_px: None,
+                percent_px: None,
+                ..context
             };
-            match resolve_inherited_length_px(
-                &length,
-                sm::StyleProperty::FontSize,
-                parent_font_size,
-                root_font_size,
-                viewport,
-            ) {
-                Ok(Some(specified)) if specified.is_finite() => {
-                    // Extraction may fold a single-term math function such as
-                    // `calc(.25em)` into a plain length. The declared math function still
-                    // decides Chromium's provenance: length-typed math is absolutely sized,
-                    // and only a percentage-typed result follows the percentage path.
-                    let declared_math = font_size_math_text(value, from).is_some();
-                    let absolutely_sized = if declared_math && *unit != sm::LengthUnit::Percent {
-                        true
-                    } else {
-                        font_size_length_absolutely_sized(*unit, parent_font_size)
-                    };
-                    let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
-                    else {
-                        return (value.clone(), None);
-                    };
-                    (
-                        font_size_context_value(
-                            value,
-                            state,
-                            length_unit_compounds_on_inheritance(*unit),
-                        ),
-                        Some(state),
-                    )
-                }
-                Ok(_) => (value.clone(), None),
-                Err(reason) => (unresolved_inherited_value(from, reason), None),
+            let percentage_typed = without_fonts.eval(expression, 0).is_percentage();
+            let state = self.state(specified, self.math_absolutely_sized(percentage_typed));
+            if state.is_some() {
+                return self.in_pixels(state);
             }
         }
-        sm::StyleValue::Clamp {
-            min,
-            preferred,
-            max,
-        } => {
-            let percentage_typed = [min, preferred, max]
-                .into_iter()
-                .all(|part| part.unit == sm::LengthUnit::Percent);
-            let resolved = [min, preferred, max].map(|part| {
-                resolve_inherited_length_px(
-                    part,
-                    sm::StyleProperty::FontSize,
-                    parent_font_size,
-                    root_font_size,
-                    viewport,
-                )
-            });
-            let [min, preferred, max] = resolved;
-            match (min, preferred, max) {
-                (Ok(Some(lo)), Ok(Some(mid)), Ok(Some(hi)))
-                    if lo.is_finite() && mid.is_finite() && hi.is_finite() =>
-                {
-                    let specified = mid.min(hi).max(lo);
-                    // clamp() is a math function. A purely percentage-typed calculation is
-                    // the sole exception that follows the percentage provenance path.
-                    let absolutely_sized = if percentage_typed {
-                        parent_font_size
-                            .map(|parent| parent.absolutely_sized)
-                            .unwrap_or(false)
-                    } else {
-                        true
-                    };
-                    let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums)
-                    else {
-                        return (value.clone(), None);
-                    };
-                    (font_size_context_value(value, state, true), Some(state))
-                }
-                (Err(reason), _, _) | (_, Err(reason), _) | (_, _, Err(reason)) => {
-                    (unresolved_inherited_value(from, reason), None)
-                }
-                _ => (value.clone(), None),
-            }
-        }
-        sm::StyleValue::Unresolved { .. } => {
-            if let Some(text) = font_size_math_text(value, from)
-                && let Some((specified, percentage_typed)) = evaluate_font_calc_text(
-                    &text,
-                    false,
-                    parent_font_size,
-                    root_font_size,
-                    viewport,
-                )
-            {
-                let absolutely_sized = if percentage_typed {
-                    parent_font_size
-                        .map(|parent| parent.absolutely_sized)
-                        .unwrap_or(false)
-                } else {
-                    true
-                };
-                if let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums) {
-                    return (
-                        sm::StyleValue::Length {
-                            value: state.computed,
-                            unit: sm::LengthUnit::Px,
-                        },
-                        Some(state),
-                    );
-                }
-            }
-            (value.clone(), None)
-        }
-        sm::StyleValue::LengthExpression { expression } => {
-            // CSS Fonts 4 §2.5: the computed value of font-size is an absolute
-            // length. `em` and percentage terms resolve against the parent font,
-            // `rem` against the root font, and viewport units against the proven
-            // viewport; everything else stays symbolic per CSS Values 4 §10.11.
-            let context = ComputedMathContext {
-                em_px: parent_font_size.map(|parent| parent.specified),
-                percent_px: parent_font_size.map(|parent| parent.specified),
-                root_px: root_font_size.map(|root| root.specified),
-                viewport,
-            };
-            // Chromium's percentage-typed exception: a calculation whose numeric
-            // type is a homogeneous percentage follows the percentage provenance
-            // path rather than the absolute one. Classify with the font references
-            // removed so only genuinely percentage-typed calculations qualify.
-            let percentage_typed = matches!(
-                eval_computed_math(
-                    expression,
-                    &ComputedMathContext {
-                        em_px: None,
-                        percent_px: None,
-                        root_px: root_font_size.map(|root| root.specified),
-                        viewport,
-                    },
-                    0,
-                ),
-                ComputedMath::Numeric {
-                    length_power: 0,
-                    percent_power: 1,
-                    ..
-                }
-            );
-            if let ComputedMath::Numeric {
-                value: specified,
-                length_power: 1,
-                percent_power: 0,
-            } = eval_computed_math(expression, &context, 0)
-                && specified.is_finite()
-                && specified >= 0.0
-            {
-                let absolutely_sized = if percentage_typed {
-                    parent_font_size
-                        .map(|parent| parent.absolutely_sized)
-                        .unwrap_or(false)
-                } else {
-                    true
-                };
-                if let Some(state) = FontSizeState::new(specified, absolutely_sized, minimums) {
-                    return (
-                        sm::StyleValue::Length {
-                            value: state.computed,
-                            unit: sm::LengthUnit::Px,
-                        },
-                        Some(state),
-                    );
-                }
-            }
-            if let Some(simplified) = computed_length_expression_value(expression, &context) {
-                return (simplified, None);
-            }
-            (value.clone(), None)
-        }
-        sm::StyleValue::Number { .. }
-        | sm::StyleValue::Color { .. }
-        | sm::StyleValue::Tracks { .. }
-        | sm::StyleValue::GridAreas { .. }
-        | sm::StyleValue::GridLine { .. }
-        | sm::StyleValue::Transforms { .. }
-        | sm::StyleValue::FillLayers { .. }
-        | sm::StyleValue::Filters { .. }
-        | sm::StyleValue::Image { .. }
-        | sm::StyleValue::ClipShape { .. }
-        | sm::StyleValue::ScrollbarColor { .. }
-        | sm::StyleValue::FontFeatures { .. }
-        | sm::StyleValue::FontVariationAxes { .. }
-        | sm::StyleValue::DashPattern { .. }
-        | sm::StyleValue::NineSlice { .. }
-        | sm::StyleValue::ImageSlice { .. }
-        | sm::StyleValue::Reflection { .. }
-        | sm::StyleValue::TextShadows { .. }
-        | sm::StyleValue::BorderSpacing { .. }
-        | sm::StyleValue::Position { .. } => (value.clone(), None),
+        (computed.unwrap_or_else(|| self.value.clone()), None)
     }
 }

@@ -1,6 +1,6 @@
 //! Lengths computed where they are declared, before a child inherits them.
 
-use super::font_state::FontSizeState;
+use super::font_state::{FontInheritanceEnv, FontSizeState};
 use crate::cascade::border_image;
 use crate::cascade::property_names::inherited_property_css;
 use crate::options::Viewport;
@@ -24,83 +24,125 @@ pub(super) fn length_unit_compounds_on_inheritance(unit: sm::LengthUnit) -> bool
     )
 }
 
-pub(super) fn resolve_inherited_length_px(
-    length: &sm::Length,
-    property: sm::StyleProperty,
-    reference_font_size: Option<FontSizeState>,
-    root_font_size: Option<FontSizeState>,
-    viewport: Option<Viewport>,
-) -> Result<Option<f64>, String> {
-    let css_name = inherited_property_css(property).unwrap_or("property");
-    let font_subject = if property == sm::StyleProperty::FontSize {
-        "parent font size"
-    } else {
-        "element font size"
-    };
-    let normalize = |px: f64| if px == 0.0 { 0.0 } else { px };
-    match length.unit {
-        sm::LengthUnit::Px | sm::LengthUnit::Dp => Ok(Some(normalize(length.value))),
-        sm::LengthUnit::Pt => Ok(Some(normalize(length.value * 96.0 / 72.0))),
-        sm::LengthUnit::Em => reference_font_size
-            .map(|font| Some(normalize(length.value * font.specified)))
-            .ok_or_else(|| {
-                format!(
-                    "Cannot resolve inherited {css_name} because the {font_subject} is unresolved"
-                )
-            }),
-        sm::LengthUnit::Percent => reference_font_size
-            .map(|font| {
-                let reference = if property == sm::StyleProperty::LineHeight {
-                    // CSS Inline 3 resolves percentage line-height against the element's
-                    // computed font size. This is the only inherited property here whose
-                    // percentage base is the clamped computed size.
-                    font.computed
-                } else {
-                    font.specified
-                };
-                Some(normalize(length.value * reference / 100.0))
-            })
-            .ok_or_else(|| {
-                format!(
-                    "Cannot resolve inherited {css_name} because the {font_subject} is unresolved"
-                )
-            }),
-        sm::LengthUnit::Rem => {
-            Ok(root_font_size.map(|root| normalize(length.value * root.specified)))
+pub(in crate::cascade) fn container_unit(unit: sm::LengthUnit) -> bool {
+    matches!(
+        unit,
+        sm::LengthUnit::Cqw
+            | sm::LengthUnit::Cqh
+            | sm::LengthUnit::Cqi
+            | sm::LengthUnit::Cqb
+            | sm::LengthUnit::Cqmin
+            | sm::LengthUnit::Cqmax
+    )
+}
+
+/// What the lengths of one property resolve against on the element that declares them.
+#[derive(Clone, Copy)]
+pub(super) struct LengthReference {
+    pub(super) property: sm::StyleProperty,
+    pub(super) font_size: Option<FontSizeState>,
+    pub(super) root_font_size: Option<FontSizeState>,
+    pub(super) viewport: Option<Viewport>,
+}
+
+impl LengthReference {
+    pub(super) fn new(
+        property: sm::StyleProperty,
+        font_size: Option<FontSizeState>,
+        env: FontInheritanceEnv,
+    ) -> Self {
+        Self {
+            property,
+            font_size,
+            root_font_size: env.root_font_size,
+            viewport: env.viewport,
         }
-        sm::LengthUnit::Rlh
-        | sm::LengthUnit::Rex
-        | sm::LengthUnit::Rch
-        | sm::LengthUnit::Rcap
-        | sm::LengthUnit::Ric => Ok(None),
-        sm::LengthUnit::Ch
-        | sm::LengthUnit::Ex
-        | sm::LengthUnit::Cap
-        | sm::LengthUnit::Ic
-        | sm::LengthUnit::Lh => Err(format!(
-            "Cannot resolve inherited {css_name} because the font-relative unit requires layout font metrics"
-        )),
-        sm::LengthUnit::Vw | sm::LengthUnit::Svw | sm::LengthUnit::Lvw | sm::LengthUnit::Dvw => {
-            Ok(viewport.map(|vp| normalize(length.value * vp.width / 100.0)))
+    }
+
+    pub(super) fn css_name(&self) -> &'static str {
+        inherited_property_css(self.property).unwrap_or("property")
+    }
+
+    fn font(&self) -> Result<FontSizeState, String> {
+        self.font_size.ok_or_else(|| {
+            let subject = if self.property == sm::StyleProperty::FontSize {
+                "parent font size"
+            } else {
+                "element font size"
+            };
+            format!(
+                "Cannot resolve inherited {} because the {subject} is unresolved",
+                self.css_name()
+            )
+        })
+    }
+
+    /// The font size a percentage counts from. CSS Inline 3 resolves a percentage
+    /// line-height against the computed size; every other property here takes the
+    /// unclamped one.
+    pub(super) fn percentage_base(&self, font: FontSizeState) -> f64 {
+        if self.property == sm::StyleProperty::LineHeight {
+            font.computed
+        } else {
+            font.specified
         }
-        sm::LengthUnit::Vh | sm::LengthUnit::Svh | sm::LengthUnit::Lvh | sm::LengthUnit::Dvh => {
-            Ok(viewport
-                .and_then(|vp| vp.height)
-                .map(|height| normalize(length.value * height / 100.0)))
-        }
-        sm::LengthUnit::Vmin => Ok(viewport
-            .and_then(|vp| vp.height.map(|height| vp.width.min(height)))
-            .map(|edge| normalize(length.value * edge / 100.0))),
-        sm::LengthUnit::Vmax => Ok(viewport
-            .and_then(|vp| vp.height.map(|height| vp.width.max(height)))
-            .map(|edge| normalize(length.value * edge / 100.0))),
-        sm::LengthUnit::Sp
-        | sm::LengthUnit::Cqw
-        | sm::LengthUnit::Cqh
-        | sm::LengthUnit::Cqi
-        | sm::LengthUnit::Cqb
-        | sm::LengthUnit::Cqmin
-        | sm::LengthUnit::Cqmax => Ok(None),
+    }
+
+    /// `length` in pixels. `None` when it depends on something unknown here that is the same
+    /// for every descendant.
+    pub(super) fn px(&self, length: &sm::Length) -> Result<Option<f64>, String> {
+        use sm::LengthUnit as U;
+        let amount = length.value;
+        let height = self.viewport.and_then(|viewport| viewport.height);
+        let edges = self.viewport.map(|viewport| viewport.width).zip(height);
+        let px = match length.unit {
+            U::Px | U::Dp => Some(amount),
+            U::Pt => Some(amount * 96.0 / 72.0),
+            U::Em => Some(amount * self.font()?.specified),
+            U::Percent => Some(amount * self.percentage_base(self.font()?) / 100.0),
+            U::Rem => self.root_font_size.map(|root| amount * root.specified),
+            U::Ch | U::Ex | U::Cap | U::Ic | U::Lh => {
+                return Err(format!(
+                    "Cannot resolve inherited {} because the font-relative unit requires layout font metrics",
+                    self.css_name()
+                ));
+            }
+            U::Vw | U::Svw | U::Lvw | U::Dvw => {
+                (self.viewport).map(|viewport| amount * viewport.width / 100.0)
+            }
+            U::Vh | U::Svh | U::Lvh | U::Dvh => height.map(|height| amount * height / 100.0),
+            U::Vmin => edges.map(|(width, height)| amount * width.min(height) / 100.0),
+            U::Vmax => edges.map(|(width, height)| amount * width.max(height) / 100.0),
+            U::Rlh
+            | U::Rex
+            | U::Rch
+            | U::Rcap
+            | U::Ric
+            | U::Sp
+            | U::Cqw
+            | U::Cqh
+            | U::Cqi
+            | U::Cqb
+            | U::Cqmin
+            | U::Cqmax => None,
+        };
+        Ok(px.map(|px| if px == 0.0 { 0.0 } else { px }))
+    }
+
+    /// `length` as a descendant inherits it: in pixels when it counts from this element's
+    /// font, else as declared. `None` when its pixels are unknown.
+    pub(super) fn inherited(&self, length: &sm::Length) -> Result<Option<sm::Length>, String> {
+        let px = self.px(length)?.filter(|px| px.is_finite());
+        Ok(px.map(|px| {
+            if length_unit_compounds_on_inheritance(length.unit) {
+                sm::Length {
+                    value: px,
+                    unit: sm::LengthUnit::Px,
+                }
+            } else {
+                length.clone()
+            }
+        }))
     }
 }
 

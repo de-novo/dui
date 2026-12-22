@@ -38,10 +38,10 @@ use crate::cascade::font_shaping::resolve::{
     apply_font_shaping_resolution_node, initial_font_scalars,
 };
 use crate::cascade::font_shaping::states::compute_font_input_states;
-use crate::cascade::inherit::context::{CascadeEnv, inherited_context, initial_root_font_size};
+use crate::cascade::inherit::context::{UserAgentFonts, inherited_context, initial_root_font_size};
 use crate::cascade::inherit::explicit::resolve_explicit_inherit_node;
 use crate::cascade::inherit::initial::{ComputedValueProjection, spec_initial_model_projection};
-use crate::cascade::inherit::keywords::resolve_inherited_keywords_node;
+use crate::cascade::inherit::keywords::{ParentValues, resolve_inherited_keywords_node};
 use crate::cascade::{
     composed, generated, line_clamp, marker, prefixed_axes, settled_animation, writing_pass,
 };
@@ -268,25 +268,16 @@ fn apply_inheritance(
     unmodeled: &mut UnmodeledDecisions,
 ) {
     let CascadePass {
-        table,
-        tree,
         viewport,
         color_scheme,
-        settled_execution,
+        ..
     } = pass;
     let (direction_contexts, initial_direction) = direction_contexts(pass);
-    let (inherited, font_context) = inherited_context(
-        root,
-        table,
-        tree,
-        source_model,
-        CascadeEnv {
-            viewport,
-            base_initial_font_size: options.base_initial_font_size,
-            color_scheme,
-            font_minimums: options.font_minimums,
-        },
-    );
+    let user_agent = UserAgentFonts {
+        base_initial_font_size: options.base_initial_font_size,
+        font_minimums: options.font_minimums,
+    };
+    let (inherited, fonts) = inherited_context(root, source_model, pass, user_agent);
     MatchParent {
         directions: &direction_contexts,
         viewport,
@@ -301,21 +292,16 @@ fn apply_inheritance(
             direction: initial_direction,
         },
     );
+    let parent = ParentValues {
+        context: &inherited,
+        unresolved_visibility: None,
+        fonts,
+    };
     let mut wrapping = WrapCascade {
-        table,
-        tree,
-        settled: settled_execution,
+        pass,
         pending: &mut unmodeled.winners,
     };
-    resolve_inherited_keywords_node(
-        root,
-        &inherited,
-        None,
-        font_context,
-        viewport,
-        color_scheme,
-        &mut wrapping,
-    );
+    resolve_inherited_keywords_node(root, parent, pass, &mut wrapping);
 }
 
 fn shape_fonts(
