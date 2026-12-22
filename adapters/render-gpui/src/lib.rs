@@ -1284,6 +1284,13 @@ fn image_with_opacity(
 }
 
 fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
+    decode_raster(bytes, true).map(render_image)
+}
+
+/// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
+/// orientation is applied (CSS Images 3 `image-orientation: from-image`).
+fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
+    use image::ImageDecoder;
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -1291,13 +1298,25 @@ fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     limits.max_image_width = Some(8192);
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(128 * 1024 * 1024);
-    reader.limits(limits);
-    let mut data = reader.decode().ok()?.into_rgba8();
+    reader.limits(limits.clone());
+    let mut decoder = reader.into_decoder().ok()?;
+    limits.reserve(decoder.total_bytes()).ok()?;
+    let orientation = decoder.orientation().ok();
+    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
+    if exif && let Some(orientation) = orientation {
+        image.apply_orientation(orientation);
+    }
+    let mut data = image.into_rgba8();
     for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(data), 1),
+    Some(data)
+}
+
+fn render_image(data: image::RgbaImage) -> Arc<gpui::RenderImage> {
+    Arc::new(gpui::RenderImage::new(smallvec::SmallVec::from_elem(
+        image::Frame::new(data),
+        1,
     )))
 }
 
@@ -2327,7 +2346,17 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => {
                 let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
-                element.style().box_shadow = Some(shadows);
+                // GPUI blurs with the blur as the standard deviation, which CSS defines as
+                // half the blur radius (CSS Backgrounds 3 §7.1).
+                element.style().box_shadow = Some(
+                    shadows
+                        .into_iter()
+                        .map(|shadow| gpui::BoxShadow {
+                            blur_radius: shadow.blur_radius * 0.5,
+                            ..shadow
+                        })
+                        .collect(),
+                );
                 issues.extend(unsupported);
             }
             RValue::Length(_)
@@ -2392,7 +2421,7 @@ fn apply_values(
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
-                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0)),
+                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0) * 0.5),
                 spread_radius: px(length_or_zero("shadowSpread").unwrap_or(0.0)),
                 inset: false,
             }]);
@@ -4490,6 +4519,20 @@ fn collect_report_node(
             // Group effects the shared painter draws itself, or explains why it cannot.
             match shared
                 .then(|| effects::support(node, &computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
+            match shared
+                .then(|| shared::support(&computed.values, &item.property, env))
                 .flatten()
             {
                 Some(Ok(())) => continue,

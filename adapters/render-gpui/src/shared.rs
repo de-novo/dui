@@ -31,8 +31,13 @@ use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
 mod border_image;
+mod box_extras;
 mod box_shadow;
+mod control_value;
 mod corner_shape;
+mod gap_rule;
+mod image_content;
+mod line_pattern;
 mod line_style;
 
 #[cfg(target_family = "wasm")]
@@ -1286,10 +1291,17 @@ fn inset_border_radii(
     let right = f32::from(widths.right);
     let top = f32::from(widths.top);
     let bottom = f32::from(widths.bottom);
-    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| EllipticalRadius {
-        horizontal: (radius.horizontal - horizontal).max(0.0),
-        vertical: (radius.vertical - vertical).max(0.0),
-        ..radius
+    // A notch's edges are straight lines through the radius box, so its inset contour keeps
+    // the radius and its vertex moves by the widths.
+    let inset = |radius: EllipticalRadius, horizontal: f32, vertical: f32| {
+        if corner_shape::notch(radius.curve) {
+            return radius;
+        }
+        EllipticalRadius {
+            horizontal: (radius.horizontal - horizontal).max(0.0),
+            vertical: (radius.vertical - vertical).max(0.0),
+            ..radius
+        }
     };
     scale_radii(
         EllipticalRadii {
@@ -1557,6 +1569,21 @@ struct Stroke<'a> {
     color: u32,
 }
 
+/// Whether the shared painter draws a property whose support depends on the assets or on
+/// other values, and why not. `None` for the properties `paints_property` decides.
+pub(super) fn support(
+    values: &Values,
+    property: &str,
+    env: &RenderEnv,
+) -> Option<Result<(), &'static str>> {
+    match property {
+        "borderImage" => Some(border_image::support(values, Some(env))),
+        _ => gap_rule::support(values, property)
+            .or_else(|| image_content::support(values, property))
+            .or_else(|| box_extras::support(values, property)),
+    }
+}
+
 pub(super) fn paints_property(values: &Values, property: &str) -> bool {
     match property {
         // Paint transforms: see `crate::transform`.
@@ -1701,6 +1728,31 @@ fn stroke_color(values: &Values, name: &str, fallback: &str) -> u32 {
         .unwrap_or(0x000000ff)
 }
 
+/// Whether any side draws a border line of a nonzero width.
+pub(super) fn has_border(values: &Values) -> bool {
+    [
+        ("borderTopStyle", "borderTopWidth"),
+        ("borderRightStyle", "borderRightWidth"),
+        ("borderBottomStyle", "borderBottomWidth"),
+        ("borderLeftStyle", "borderLeftWidth"),
+    ]
+    .iter()
+    .any(|(style, width)| {
+        keyword(values, style)
+            .or_else(|| keyword(values, "borderStyle"))
+            .is_some_and(line_style::draws)
+            && length_px_value(values, width)
+                .or_else(|| length_px_value(values, "borderWidth"))
+                .is_none_or(|width| width > 0.0)
+    })
+}
+
+/// Whether the box draws an outline of a nonzero width.
+pub(super) fn has_outline(values: &Values) -> bool {
+    keyword(values, "outlineStyle").is_some_and(line_style::draws)
+        && length_px_value(values, "outlineWidth").is_none_or(|width| width > 0.0)
+}
+
 fn border_sides(values: &Values, widths: Edges<Pixels>) -> [Stroke<'_>; 4] {
     let side = |style, color, width| {
         let style = keyword(values, style)
@@ -1749,7 +1801,7 @@ fn outline(
         &mut radii.bottom_right,
         &mut radii.bottom_left,
     ] {
-        if r.horizontal > 0. && r.vertical > 0. {
+        if r.horizontal > 0. && r.vertical > 0. && !corner_shape::notch(r.curve) {
             r.horizontal = (r.horizontal + expansion).max(0.);
             r.vertical = (r.vertical + expansion).max(0.);
         }
@@ -1836,49 +1888,162 @@ fn paint_ring(
         }
         return;
     }
-    let (middle, mid_radii) = inset(rect, radii, widths.map(|w| *w * 0.5));
-    for (index, side) in sides.into_iter().enumerate() {
-        if side.width <= px(0.) {
-            continue;
-        }
-        let builder = if !line_style::patterned(side.style) {
-            // Every band keeps the corner seams of the whole line.
-            for (from, to, color) in line_style::bands(side.style, side.color, index) {
-                let (outer, outer_radii) = inset(rect, radii, widths.map(|w| *w * from));
-                let (inner, inner_radii) = inset(rect, radii, widths.map(|w| *w * to));
-                let mut points = side_points(outer, outer_radii, index);
-                points.extend(side_points(inner, inner_radii, index).into_iter().rev());
-                let ink = with_opacity(hsla(color), opacity);
-                if let Some(path) = crate::transform::polygons(&[crate::transform::points(&points)])
-                {
-                    if let Some(path) = path {
-                        window.paint_path(path, ink);
-                    }
-                    continue;
-                }
-                let mut path = gpui::PathBuilder::fill();
-                path.add_polygon(&points, true);
-                if let Ok(path) = path.build() {
-                    window.paint_path(path, ink);
-                }
-            }
-            continue;
+    let device = window.scale_factor();
+    let bands: [Vec<line_style::Band>; 4] = std::array::from_fn(|index| {
+        let side = sides[index];
+        if side.width <= px(0.) || line_style::patterned(side.style) {
+            Vec::new()
         } else {
-            let mut path = gpui::PathBuilder::stroke(side.width);
-            let step = side.width.max(px(0.5));
-            if side.style == "dotted" {
-                if let gpui::PathStyle::Stroke(options) = &mut path.style {
-                    options.line_cap = gpui::LineCap::Round;
-                }
-                path = path.dash_array(&[px(0.01), step * 2.]);
-            } else {
-                path = path.dash_array(&[step * 3., step * 2.]);
+            line_style::bands(
+                side.style,
+                side.color,
+                index,
+                f32::from(side.width) * device,
+            )
+        }
+    });
+    paint_bands(rect, radii, widths, &bands, opacity, window);
+    let (middle, mid_radii) = inset(rect, radii, widths.map(|w| *w * 0.5));
+    let (inner, inner_radii) = inset(rect, radii, widths);
+    for (index, side) in sides.into_iter().enumerate() {
+        if side.width > px(0.) && line_style::patterned(side.style) {
+            let next = sides[(index + 1) % 4];
+            let shares_corner = next.width > px(0.) && next.style == "dotted";
+            // A corner with no neighbouring line keeps the end dot inside this one.
+            let open = (sides[(index + 3) % 4].width <= px(0.), next.width <= px(0.));
+            let line = Line {
+                outer: side_points(rect, radii, index),
+                middle: side_points(middle, mid_radii, index),
+                inner: side_points(inner, inner_radii, index),
+            };
+            paint_pattern(&line, side, (shares_corner, open), opacity, window);
+        }
+    }
+}
+
+/// The outer edge, the middle and the inner edge of one side of a line.
+struct Line {
+    outer: Vec<Point<Pixels>>,
+    middle: Vec<Point<Pixels>>,
+    inner: Vec<Point<Pixels>>,
+}
+
+/// A dashed or dotted side, fitted from corner to corner ([`line_pattern`]).
+fn paint_pattern(
+    line: &Line,
+    side: Stroke<'_>,
+    (shares_corner, open): (bool, (bool, bool)),
+    opacity: f32,
+    window: &mut Window,
+) {
+    let ink = with_opacity(hsla(side.color), opacity);
+    let width = f32::from(side.width);
+    let length = line_pattern::length(&line.middle);
+    if side.style == "dotted" {
+        let mut centres = line_pattern::inset_dots(length, width, open);
+        // The next side draws the dot on the corner they share.
+        if shares_corner && centres.len() > 1 {
+            centres.pop();
+        }
+        for at in centres {
+            if let Some(centre) = line_pattern::point_along(&line.middle, at) {
+                let bounds = line_pattern::dot_bounds(centre, width);
+                crate::transform::fill_rect(window, bounds, Corners::all(px(width / 2.0)), ink);
             }
-            path.add_polygon(&side_points(middle, mid_radii, index), false);
-            path
+        }
+        return;
+    }
+    if length <= 0.0 {
+        return;
+    }
+    let dashes: Vec<_> = line_pattern::dashes(length, width)
+        .into_iter()
+        .map(|(from, to)| {
+            line_pattern::dash_polygon(&line.outer, &line.inner, from / length, to / length)
+        })
+        .collect();
+    fill_polygons(&dashes, ink, window);
+}
+
+/// Fills closed contours by the even-odd rule, through the current transform.
+fn fill_polygons(contours: &[Vec<Point<Pixels>>], ink: Hsla, window: &mut Window) {
+    if crate::transform::active() {
+        let local: Vec<_> = contours
+            .iter()
+            .map(|points| crate::transform::points(points))
+            .collect();
+        if let Some(Some(path)) = crate::transform::polygons(&local) {
+            window.paint_path(path, ink);
+        }
+        return;
+    }
+    let mut path = gpui::PathBuilder::fill();
+    for points in contours {
+        path.add_polygon(points, true);
+    }
+    if let Ok(path) = path.build() {
+        window.paint_path(path, ink);
+    }
+}
+
+/// The banded sides of a line. Neighbouring sides with the same bands are one path, so no
+/// seam shows between them.
+fn paint_bands(
+    rect: Rect,
+    radii: EllipticalRadii,
+    widths: Edges<Pixels>,
+    bands: &[Vec<line_style::Band>; 4],
+    opacity: f32,
+    window: &mut Window,
+) {
+    let joins = |index: usize| !bands[index].is_empty() && bands[index] == bands[(index + 1) % 4];
+    let mut chains: Vec<Vec<usize>> = Vec::new();
+    let ring = (0..4).all(joins);
+    if ring {
+        chains.push(vec![0, 1, 2, 3]);
+    } else if let Some(start) = (0..4).find(|&index| !joins((index + 3) % 4)) {
+        for step in 0..4 {
+            let index = (start + step) % 4;
+            if bands[index].is_empty() {
+                continue;
+            }
+            match chains.last_mut() {
+                Some(chain)
+                    if chain
+                        .last()
+                        .is_some_and(|&last| (last + 1) % 4 == index && joins(last)) =>
+                {
+                    chain.push(index)
+                }
+                Some(_) | None => chains.push(vec![index]),
+            }
+        }
+    }
+    for chain in chains {
+        let Some(&first) = chain.first() else {
+            continue;
         };
-        if let Some(path) = crate::transform::path(builder, rect) {
-            window.paint_path(path, with_opacity(hsla(side.color), opacity));
+        for &(from, to, color) in &bands[first] {
+            let (outer, outer_radii) = inset(rect, radii, widths.map(|w| *w * from));
+            let (inner, inner_radii) = inset(rect, radii, widths.map(|w| *w * to));
+            let edge = |area: Rect, area_radii: EllipticalRadii| {
+                let mut points: Vec<Point<Pixels>> = Vec::new();
+                for &index in &chain {
+                    for p in side_points(area, area_radii, index) {
+                        if points.last() != Some(&p) {
+                            points.push(p);
+                        }
+                    }
+                }
+                points
+            };
+            let mut contours = vec![edge(outer, outer_radii)];
+            if ring {
+                contours.push(edge(inner, inner_radii));
+            } else {
+                contours[0].extend(edge(inner, inner_radii).into_iter().rev());
+            }
+            fill_polygons(&contours, with_opacity(hsla(color), opacity), window);
         }
     }
 }
@@ -2062,6 +2227,10 @@ impl SharedPaintContext {
             for ellipsis in &mut node.inline_ellipses {
                 ellipsis.x -= own;
             }
+            // Gaps are absolute, like the box, and scroll with its content.
+            for gap in &mut node.gaps {
+                gap.x -= inherited + own;
+            }
             for child in &mut node.children {
                 shift(context, child, offsets, inherited + own);
             }
@@ -2081,12 +2250,24 @@ impl SharedPaintContext {
         images.decoded.clear();
     }
 
+    #[cfg(test)]
     fn image(&self, node: &Value, env: &RenderEnv, opacity: f32) -> Option<Image> {
+        self.adjusted_image(node, env, opacity, image_content::FROM_IMAGE)
+    }
+
+    /// A content image with its orientation, tint and mirroring applied.
+    fn adjusted_image(
+        &self,
+        node: &Value,
+        env: &RenderEnv,
+        opacity: f32,
+        adjust: image_content::Adjust,
+    ) -> Option<Image> {
         let asset = crate::string_prop(node, "assetSrc");
         let src = crate::string_prop(node, "src");
         let mut images = self.images.borrow_mut();
         let key = asset.as_ref().or(src.as_ref())?;
-        let cache_key = (key.clone(), opacity.to_bits());
+        let cache_key = (format!("{key}\u{0}{}", adjust.key()), opacity.to_bits());
         if let Some(cached) = images.decoded.get(&cache_key) {
             return cached.clone();
         }
@@ -2111,9 +2292,10 @@ impl SharedPaintContext {
                         return None;
                     }
                     // The shared rasterizer produces two backing pixels per logical pixel.
-                    rasterize_svg(svg, width / 2.)
+                    rasterize_svg(svg, width / 2.).and_then(|image| adjusted(image, adjust))
                 } else {
-                    crate::decode_fill_image(&bytes)
+                    crate::decode_raster(&bytes, adjust.exif)
+                        .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
                 }
             })
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -2148,6 +2330,20 @@ impl SharedPaintContext {
 }
 
 const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
+
+/// A rasterized image with the content adjustments other than Exif applied.
+fn adjusted(image: Image, adjust: image_content::Adjust) -> Option<Image> {
+    if adjust == image_content::FROM_IMAGE {
+        return Some(image);
+    }
+    let size = image.size(0);
+    let pixels = image::RgbaImage::from_raw(
+        size.width.0 as u32,
+        size.height.0 as u32,
+        image.as_bytes(0)?.to_vec(),
+    )?;
+    Some(crate::render_image(image_content::apply(pixels, adjust)))
+}
 
 fn data_bytes(src: &str) -> Option<Arc<[u8]>> {
     let url = data_url::DataUrl::process(src).ok()?;
@@ -2247,7 +2443,11 @@ fn paint_image_node(
         };
         (image, area)
     } else {
-        let Some(image) = painter.context.image(model_node, painter.env, opacity) else {
+        let adjust = image_content::adjust(values);
+        let Some(image) = painter
+            .context
+            .adjusted_image(model_node, painter.env, opacity, adjust)
+        else {
             return;
         };
         let pixels = image.size(0);
@@ -2679,29 +2879,42 @@ fn paint_control_chrome(
             );
         }
         "progress" | "meter" => {
+            let attribute =
+                |name: &str| control_value::number(literal_prop(model_node, name).as_ref());
+            let ratio = if tag == "progress" {
+                control_value::progress(attribute("value"), attribute("max")).unwrap_or(0.0)
+            } else {
+                control_value::meter(attribute("value"), attribute("min"), attribute("max"))
+            };
+            // The native progress bar is half the box high, centred, with round ends.
+            let (track, radius) = if tag == "progress" {
+                let height = rect.size.height * 0.5;
+                let track = Bounds {
+                    origin: point(
+                        rect.origin.x,
+                        rect.origin.y + (rect.size.height - height) * 0.5,
+                    ),
+                    size: size(rect.size.width, height),
+                };
+                (track, height * 0.5)
+            } else {
+                (rect, px(2.0))
+            };
             crate::transform::fill_rect(
                 window,
-                rect,
-                Corners::all(px(2.0)),
+                track,
+                Corners::all(radius),
                 hsla(control_part_color(values, "controlTrackColor").unwrap_or(0xe5e5eaff))
                     .opacity(opacity),
             );
-            let value = literal_prop(model_node, "value")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(0.0);
-            let max = literal_prop(model_node, "max")
-                .and_then(|v| v.as_f64())
-                .unwrap_or(1.0)
-                .max(f64::EPSILON);
-            let ratio = (value / max).clamp(0.0, 1.0) as f32;
             if ratio > 0.0 {
                 crate::transform::fill_rect(
                     window,
                     Bounds {
-                        origin: rect.origin,
-                        size: size(rect.size.width * ratio, rect.size.height),
+                        origin: track.origin,
+                        size: size(track.size.width * ratio, track.size.height),
                     },
-                    Corners::all(px(2.0)),
+                    Corners::all(radius),
                     hsla(control_part_color(values, "accentColor").unwrap_or(0x0a84ffff))
                         .opacity(opacity),
                 );
@@ -2787,6 +3000,12 @@ pub(crate) fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         edges.right *= scale;
         edges.top *= scale;
         edges.bottom *= scale;
+    }
+    for gap in &mut node.gaps {
+        gap.x = f32::from(origin.x) as f64 + gap.x * scale;
+        gap.y = f32::from(origin.y) as f64 + gap.y * scale;
+        gap.width *= scale;
+        gap.height *= scale;
     }
     for fragment in &mut node.inline_fragments {
         fragment.x *= scale;
@@ -3137,16 +3356,6 @@ fn inline_box_part(node: &BoxNode, index: usize) -> (BoxNode, Rect) {
         part.width += overhang;
     }
     (part, visible)
-}
-
-/// Whether `emptyCells: hide` takes the background and borders of a cell without content.
-/// It has no effect on cells that share their borders (CSS 2.2 §17.6.1.1).
-fn hides_empty_cell(node: &BoxNode, values: &Values) -> bool {
-    keyword(values, "emptyCells") == Some("hide")
-        && keyword(values, "display") == Some("table-cell")
-        && node.collapsed_borders.is_none()
-        && node.children.is_empty()
-        && node.text_lines.is_empty()
 }
 
 /// The box that carries the background and borders of `node`: without the captions of a table.
@@ -3556,7 +3765,14 @@ impl<'a> SharedPainter<'a> {
             node.border.left,
         ]
         .map(|width| width as f32);
-        if !border_image::paint(window, frame(node), border, values, self.env, opacity) {
+        if !border_image::paint(
+            window,
+            frame(node),
+            border,
+            values,
+            self.env,
+            (opacity, self.scale),
+        ) {
             paint_border(node, values, opacity, window);
         }
     }
@@ -3615,7 +3831,7 @@ impl<'a> SharedPainter<'a> {
         }
         let values = self.values(node);
         let values = values.as_ref();
-        if hidden(values) || hides_empty_cell(node, values) {
+        if hidden(values) {
             return;
         }
         // Avoid submitting off-band boxes when a rounded clip has multiple bands.
@@ -3631,6 +3847,9 @@ impl<'a> SharedPainter<'a> {
             .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
             .unwrap_or_default();
         box_shadow::paint_outer(window, rect, radii, &shadows);
+        if box_extras::hidden_empty_cell(node, values) {
+            return;
+        }
         if let Some(entry) = self.native(node, values) {
             paint_control_chrome(node, entry, values, opacity, window);
             return;
@@ -3647,6 +3866,8 @@ impl<'a> SharedPainter<'a> {
         let (padding, padding_radii) = inset(rect, radii, edges(node.border));
         box_shadow::paint_inset(window, padding, padding_radii, &shadows);
         self.paint_border_lines(node, values, opacity, window);
+        // Gap decorations are painted just above the border (CSS Gaps 1).
+        gap_rule::paint(node, values, (opacity, self.scale), window);
     }
 
     fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {

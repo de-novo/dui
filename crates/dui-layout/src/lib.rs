@@ -6,6 +6,7 @@
 mod depth;
 mod effects;
 mod engine;
+mod gaps;
 mod measure;
 mod motion;
 mod style;
@@ -19,6 +20,7 @@ pub use engine::{
     Size2, TextLineFragment, default_display, layout_model, layout_model_with_facts,
     layout_model_with_inline_containment, resolved_text_style,
 };
+pub use gaps::{GapAxis, GapSegment};
 pub use measure::{
     DeterministicTextMeasurer, FontMetrics, TextFont, TextMeasure, TextMeasurer, TextStyle,
     inline_leading_metrics, is_word_separator, measure_with_advances,

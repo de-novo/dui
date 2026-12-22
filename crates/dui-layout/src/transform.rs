@@ -868,6 +868,7 @@ fn visit(
 
 fn empty_box() -> BoxNode {
     BoxNode {
+        gaps: Vec::new(),
         collapsed_borders: None,
         decoration_area: None,
         id: String::new(),

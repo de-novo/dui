@@ -9,7 +9,14 @@
 //! `fill`. An image without its own size, such as a gradient, takes the size of the
 //! border image area. The image is not clipped by the border radius. While a border
 //! image is drawn it replaces the border styles; an image that cannot be loaded leaves
-//! them in place.
+//! them in place and is reported.
+//!
+//! Only the tiles inside the visible area are drawn, so no tile is dropped however small
+//! it is. At a card zoom every length is scaled with the box: absolute widths and
+//! outsets, `auto` widths and the image's own pixels. Font-relative and container units
+//! (`em`, `ch`, `ex`, `cap`, `ic`, `lh`, `rlh`, `cq*`) need the element's font or
+//! container, which the painter does not have; such a border image is reported and the
+//! border styles are drawn instead.
 
 use super::{Rect, Values};
 use crate::{RValue, RenderEnv, fill_paint_image, gradient, image_with_opacity, pixels_f32};
@@ -25,8 +32,11 @@ type Sides = [f32; 4];
 
 const SIDES: [&str; 4] = ["top", "right", "bottom", "left"];
 
-/// The most tiles drawn along one axis of one region, so a tiny tile stays bounded.
-const MAX_TILES: usize = 512;
+/// Why a border image is not drawn.
+pub(super) const RELATIVE_UNIT: &str = "border-image width or outset uses a font-relative or container unit the painter cannot resolve";
+pub(super) const UNDECODABLE: &str = "border image bytes are missing or cannot be decoded";
+pub(super) const UNSUPPORTED_SOURCE: &str =
+    "border image source is not an image or a drawable gradient";
 
 fn value(values: &Values) -> Option<&Value> {
     match values.get("borderImage") {
@@ -53,20 +63,67 @@ fn is_gradient(paint: &Value) -> bool {
     )
 }
 
-/// Whether the border image is one this painter draws. `none` draws nothing, so it is
-/// drawn as well.
+/// Whether the border image is one this painter draws, without loading its image.
 pub(super) fn paints(values: &Values) -> bool {
-    match values.get("borderImage") {
-        Some(RValue::Keyword(keyword)) => keyword == "none",
-        Some(_) => value(values)
-            .and_then(|value| value.get("source"))
-            .is_some_and(|source| {
-                source.get("kind").and_then(Value::as_str) == Some("image")
-                    || is_gradient(source)
-                        && gradient::unsupported_reason(source, &RenderEnv::default()).is_none()
-            }),
-        None => true,
+    support(values, None).is_ok()
+}
+
+/// Whether the border image is one this painter draws, and why not. `none` draws nothing,
+/// so it is drawn as well. With an environment an image source must also decode.
+pub(super) fn support(values: &Values, env: Option<&RenderEnv>) -> Result<(), &'static str> {
+    let value = match values.get("borderImage") {
+        Some(RValue::Keyword(keyword)) if keyword == "none" => return Ok(()),
+        None => return Ok(()),
+        Some(_) => value(values).ok_or(UNSUPPORTED_SOURCE)?,
+    };
+    let source = value.get("source").ok_or(UNSUPPORTED_SOURCE)?;
+    if source.get("kind").and_then(Value::as_str) == Some("image") {
+        if env.is_some_and(|env| fill_paint_image(source, env).is_none()) {
+            return Err(UNDECODABLE);
+        }
+    } else if !is_gradient(source)
+        || gradient::unsupported_reason(source, env.unwrap_or(&RenderEnv::default())).is_some()
+    {
+        return Err(UNSUPPORTED_SOURCE);
     }
+    let lengths_resolve = ["width", "outset"].iter().all(|key| {
+        SIDES.iter().all(
+            |side| match value.get(*key).and_then(|edges| edges.get(*side)) {
+                Some(length @ Value::Object(_)) => {
+                    absolute_length(length, 0.0, &RenderEnv::default()).is_some()
+                }
+                Some(_) | None => true,
+            },
+        )
+    });
+    if !lengths_resolve {
+        return Err(RELATIVE_UNIT);
+    }
+    Ok(())
+}
+
+/// A length object in CSS pixels, if its unit needs nothing but the viewport and the root
+/// font. A percentage takes `percent_base`.
+fn absolute_length(length: &Value, percent_base: f32, env: &RenderEnv) -> Option<f32> {
+    let number = length.get("value").and_then(Value::as_f64)? as f32;
+    let unit = length.get("unit").and_then(Value::as_str).unwrap_or("px");
+    let px = match unit {
+        "px" | "dp" | "sp" => number,
+        "percent" => number * percent_base / 100.0,
+        "rem" => number * env.root_font_size,
+        "vw" | "svw" | "lvw" | "dvw" => number * env.width / 100.0,
+        "vh" | "svh" | "lvh" | "dvh" => number * env.height / 100.0,
+        "vmin" => number * env.width.min(env.height) / 100.0,
+        "vmax" => number * env.width.max(env.height) / 100.0,
+        "pt" => number * 4.0 / 3.0,
+        "pc" => number * 16.0,
+        "in" => number * 96.0,
+        "cm" => number * 96.0 / 2.54,
+        "mm" => number * 96.0 / 25.4,
+        "q" | "Q" => number * 96.0 / 101.6,
+        _ => return None,
+    };
+    Some(px)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -90,28 +147,44 @@ fn repeat(value: &Value, axis: &str) -> Tiling {
     }
 }
 
-/// One edge amount in CSS pixels. A number multiplies `number_base`, a percentage takes
-/// `percent_base`, and `auto` is `auto_value`.
-fn amount(
-    amount: Option<&Value>,
-    number_base: f32,
-    percent_base: f32,
-    auto_value: f32,
-    env: &RenderEnv,
-) -> f32 {
-    match amount {
-        Some(Value::Number(number)) => number.as_f64().unwrap_or(0.0) as f32 * number_base,
-        Some(Value::String(keyword)) if keyword == "auto" => auto_value,
-        Some(length @ Value::Object(_)) => crate::fill_length_px(Some(length), percent_base, env),
-        Some(_) | None => 0.0,
-    }
+/// The bases one edge amount resolves against.
+#[derive(Clone, Copy)]
+struct Bases {
+    /// What a number multiplies.
+    number: f32,
+    /// What a percentage refers to, already at the painted scale.
+    percent: f32,
+    /// The `auto` value, already at the painted scale.
+    auto: f32,
+    /// The card zoom an absolute length is scaled by.
+    scale: f32,
 }
 
-fn sides(value: &Value, key: &str, resolve: impl Fn(Option<&Value>, usize) -> f32) -> Sides {
-    let edges = value.get(key);
-    std::array::from_fn(|side| {
-        resolve(edges.and_then(|edges| edges.get(SIDES[side])), side).max(0.0)
+/// One edge amount at the painted scale, `None` for a unit the painter cannot resolve.
+fn amount(amount: Option<&Value>, bases: Bases, env: &RenderEnv) -> Option<f32> {
+    Some(match amount {
+        Some(Value::Number(number)) => number.as_f64().unwrap_or(0.0) as f32 * bases.number,
+        Some(Value::String(keyword)) if keyword == "auto" => bases.auto,
+        Some(length @ Value::Object(_)) => {
+            let percent = length.get("unit").and_then(Value::as_str) == Some("percent");
+            let px = absolute_length(length, bases.percent, env)?;
+            if percent { px } else { px * bases.scale }
+        }
+        Some(_) | None => 0.0,
     })
+}
+
+fn sides(
+    value: &Value,
+    key: &str,
+    resolve: impl Fn(Option<&Value>, usize) -> Option<f32>,
+) -> Option<Sides> {
+    let edges = value.get(key);
+    let mut out = [0.0; 4];
+    for (side, slot) in out.iter_mut().enumerate() {
+        *slot = resolve(edges.and_then(|edges| edges.get(SIDES[side])), side)?.max(0.0);
+    }
+    Some(out)
 }
 
 /// The axis length an edge's percentage refers to: height for top and bottom.
@@ -137,29 +210,40 @@ fn fit_widths(widths: Sides, (width, height): (f32, f32)) -> Sides {
     widths.map(|width| width * factor.max(0.0))
 }
 
-/// The start and length of each tile along one axis of a region (§6.6 steps 2 and 3).
-fn tiles(mode: Tiling, start: f32, region: f32, tile: f32) -> Vec<(f32, f32)> {
+/// The start and length of each tile along one axis of a region (§6.6 steps 2 and 3)
+/// that meets the visible span `visible` (start, end).
+fn tiles(mode: Tiling, start: f32, region: f32, tile: f32, visible: (f32, f32)) -> Vec<(f32, f32)> {
     if region <= 0.0 || tile <= 0.0 || !tile.is_finite() {
         return Vec::new();
     }
+    let end = start + region;
+    let (from, to) = (visible.0.max(start), visible.1.min(end));
+    if from >= to {
+        return Vec::new();
+    }
+    // The tiles `origin + index * step` that meet `from..to`, `count` tiles in all.
+    let run = |origin: f32, step: f32, length: f32, count: f32| -> Vec<(f32, f32)> {
+        let first = ((from - origin - length) / step).floor().max(0.0);
+        let last = ((to - origin) / step).ceil().min(count);
+        let (first, last) = (first as usize, last.max(0.0) as usize);
+        (first..last)
+            .map(|index| (origin + index as f32 * step, length))
+            .filter(|&(x, length)| x < to && x + length > from)
+            .collect()
+    };
     match mode {
         Tiling::Stretch => vec![(start, region)],
         Tiling::Round => {
             let count = (region / tile).round().max(1.0);
             let length = region / count;
-            (0..(count as usize).min(MAX_TILES))
-                .map(|index| (start + index as f32 * length, length))
-                .collect()
+            run(start, length, length, count)
         }
         Tiling::Repeat => {
             let first = start + (region - tile) / 2.0;
             let before = ((first - start) / tile).ceil().max(0.0);
             let origin = first - before * tile;
-            (0..MAX_TILES)
-                .map(|index| origin + index as f32 * tile)
-                .take_while(|&x| x < start + region)
-                .map(|x| (x, tile))
-                .collect()
+            let count = ((end - origin) / tile).ceil();
+            run(origin, tile, tile, count)
         }
         Tiling::Space => {
             let count = (region / tile).floor();
@@ -167,9 +251,7 @@ fn tiles(mode: Tiling, start: f32, region: f32, tile: f32) -> Vec<(f32, f32)> {
                 return Vec::new();
             }
             let gap = (region - count * tile) / (count + 1.0);
-            (0..(count as usize).min(MAX_TILES))
-                .map(|index| (start + gap + index as f32 * (tile + gap), tile))
-                .collect()
+            run(start + gap, tile + gap, tile, count)
         }
     }
 }
@@ -196,6 +278,10 @@ struct Layout {
     widths: Sides,
     fill: bool,
     repeat: (Tiling, Tiling),
+    /// Painted pixels per image unit, for a middle with no edge to take its scale from.
+    unit: f32,
+    /// The part of the canvas that is visible.
+    visible: Area,
 }
 
 /// The nine regions of a border image (§6.6). Empty regions are left out.
@@ -233,10 +319,13 @@ fn pieces(layout: &Layout) -> Vec<Piece> {
     // The middle column is drawn at the top edge's scale, else the bottom's, else 1.
     let column_scale = factor(top, slice_top)
         .or_else(|| factor(bottom, slice_bottom))
-        .unwrap_or(1.0);
+        .unwrap_or(layout.unit);
     let row_scale = factor(left, slice_left)
         .or_else(|| factor(right, slice_right))
-        .unwrap_or(1.0);
+        .unwrap_or(layout.unit);
+    let [visible_x, visible_y, visible_width, visible_height] = layout.visible;
+    let columns_visible = (visible_x, visible_x + visible_width);
+    let rows_visible = (visible_y, visible_y + visible_height);
     let mut out = Vec::new();
     for (row, &(row_start, row_length, source_y, source_height)) in row_regions.iter().enumerate() {
         for (column, &(column_start, column_length, source_x, source_width)) in
@@ -266,6 +355,7 @@ fn pieces(layout: &Layout) -> Vec<Piece> {
                     column_start,
                     column_length,
                     source_width * scale,
+                    columns_visible,
                 )
             } else {
                 vec![(column_start, column_length)]
@@ -282,6 +372,7 @@ fn pieces(layout: &Layout) -> Vec<Piece> {
                     row_start,
                     row_length,
                     source_height * scale,
+                    rows_visible,
                 )
             } else {
                 vec![(row_start, row_length)]
@@ -305,18 +396,22 @@ fn bounds([x, y, width, height]: Area) -> Rect {
 }
 
 /// Paints the border image of a box and reports whether it did. `border_box` is the box's
-/// frame and `border` its used border widths.
+/// frame and `border` its used border widths, both at the painted scale; `scale` is the
+/// card zoom.
 pub(super) fn paint(
     window: &mut Window,
     border_box: Rect,
     border: Sides,
     values: &Values,
     env: &RenderEnv,
-    opacity: f32,
+    (opacity, scale): (f32, f32),
 ) -> bool {
     let Some(value) = value(values) else {
         return false;
     };
+    if support(values, None).is_err() {
+        return false;
+    }
     let Some(source) = value.get("source") else {
         return false;
     };
@@ -326,9 +421,17 @@ pub(super) fn paint(
         pixels_f32(border_box.size.width),
         pixels_f32(border_box.size.height),
     ];
-    let outset = sides(value, "outset", |amount_value, side| {
-        amount(amount_value, border[side], 0.0, 0.0, env)
-    });
+    let Some(outset) = sides(value, "outset", |amount_value, side| {
+        let bases = Bases {
+            number: border[side],
+            percent: 0.0,
+            auto: 0.0,
+            scale,
+        };
+        amount(amount_value, bases, env)
+    }) else {
+        return false;
+    };
     let area = [
         frame[0] - outset[3],
         frame[1] - outset[0],
@@ -339,7 +442,8 @@ pub(super) fn paint(
     if area_width <= 0.0 || area_height <= 0.0 {
         return false;
     }
-    let raster = (source.get("kind").and_then(Value::as_str) == Some("image"))
+    let raster_source = source.get("kind").and_then(Value::as_str) == Some("image");
+    let raster = raster_source
         .then(|| fill_paint_image(source, env))
         .flatten();
     let image = match &raster {
@@ -360,21 +464,47 @@ pub(super) fn paint(
     let Some(sprite) = sprite else {
         return false;
     };
+    // A raster's units are its own pixels, a CSS pixel each; a gradient is already drawn
+    // at the painted size, so a number slice of it is scaled instead.
+    let (unit, slice_number) = if raster_source {
+        (scale, 1.0)
+    } else {
+        (1.0, scale)
+    };
     // Slices larger than the image are the whole image (§6.3).
-    let slice = sides(value, "slice", |amount_value, side| {
+    let Some(slice) = sides(value, "slice", |amount_value, side| {
         let length = across(side, image);
-        amount(amount_value, 1.0, length, 0.0, env).min(length)
-    });
-    let widths = sides(value, "width", |amount_value, side| {
-        amount(
-            amount_value,
-            border[side],
-            across(side, (area_width, area_height)),
-            slice[side],
-            env,
-        )
-    });
+        let bases = Bases {
+            number: slice_number,
+            percent: length,
+            auto: 0.0,
+            scale: slice_number,
+        };
+        amount(amount_value, bases, env).map(|slice| slice.min(length))
+    }) else {
+        return false;
+    };
+    let Some(widths) = sides(value, "width", |amount_value, side| {
+        let bases = Bases {
+            number: border[side],
+            percent: across(side, (area_width, area_height)),
+            auto: slice[side] * unit,
+            scale,
+        };
+        amount(amount_value, bases, env)
+    }) else {
+        return false;
+    };
+    let mask = crate::transform::local_mask(window);
+    let visible = [
+        pixels_f32(mask.origin.x),
+        pixels_f32(mask.origin.y),
+        pixels_f32(mask.size.width),
+        pixels_f32(mask.size.height),
+    ];
     let layout = Layout {
+        unit,
+        visible,
         area,
         image,
         slice,
@@ -425,8 +555,13 @@ mod tests {
             widths,
             fill,
             repeat,
+            unit: 1.0,
+            visible: EVERYWHERE,
         }
     }
+
+    const EVERYWHERE: Area = [-1.0e6, -1.0e6, 2.0e6, 2.0e6];
+    const ALL: (f32, f32) = (-1.0e6, 1.0e6);
 
     #[test]
     fn nine_regions_cover_the_area_and_the_middle_needs_fill() {
@@ -463,20 +598,20 @@ mod tests {
     #[test]
     fn repeat_centres_space_spreads_and_round_fits_whole_tiles() {
         assert_eq!(
-            tiles(Tiling::Repeat, 0.0, 50.0, 20.0),
+            tiles(Tiling::Repeat, 0.0, 50.0, 20.0, ALL),
             [(-5.0, 20.0), (15.0, 20.0), (35.0, 20.0)]
         );
         assert_eq!(
-            tiles(Tiling::Space, 0.0, 55.0, 15.0),
+            tiles(Tiling::Space, 0.0, 55.0, 15.0, ALL),
             [(2.5, 15.0), (20.0, 15.0), (37.5, 15.0)]
         );
-        assert!(tiles(Tiling::Space, 0.0, 10.0, 20.0).is_empty());
+        assert!(tiles(Tiling::Space, 0.0, 10.0, 20.0, ALL).is_empty());
         assert_eq!(
-            tiles(Tiling::Round, 0.0, 50.0, 22.0),
+            tiles(Tiling::Round, 0.0, 50.0, 22.0, ALL),
             [(0.0, 25.0), (25.0, 25.0)]
         );
-        assert_eq!(tiles(Tiling::Stretch, 4.0, 50.0, 20.0), [(4.0, 50.0)]);
-        assert!(tiles(Tiling::Repeat, 0.0, 50.0, 0.0).is_empty());
+        assert_eq!(tiles(Tiling::Stretch, 4.0, 50.0, 20.0, ALL), [(4.0, 50.0)]);
+        assert!(tiles(Tiling::Repeat, 0.0, 50.0, 0.0, ALL).is_empty());
     }
 
     #[test]
@@ -494,10 +629,100 @@ mod tests {
         let number = serde_json::json!(2);
         let percent = serde_json::json!({"value": 25, "unit": "percent"});
         let auto = serde_json::json!("auto");
-        assert_eq!(amount(Some(&number), 4.0, 80.0, 9.0, &env), 8.0);
-        assert_eq!(amount(Some(&percent), 4.0, 80.0, 9.0, &env), 20.0);
-        assert_eq!(amount(Some(&auto), 4.0, 80.0, 9.0, &env), 9.0);
-        assert_eq!(amount(None, 4.0, 80.0, 9.0, &env), 0.0);
+        let bases = Bases {
+            number: 4.0,
+            percent: 80.0,
+            auto: 9.0,
+            scale: 1.0,
+        };
+        assert_eq!(amount(Some(&number), bases, &env), Some(8.0));
+        assert_eq!(amount(Some(&percent), bases, &env), Some(20.0));
+        assert_eq!(amount(Some(&auto), bases, &env), Some(9.0));
+        assert_eq!(amount(None, bases, &env), Some(0.0));
+    }
+
+    #[test]
+    fn a_long_edge_of_small_tiles_is_tiled_to_its_end() {
+        // Regression: at most 512 tiles were drawn, so a 1438px edge of 1px tiles stopped
+        // after 512px.
+        let spans = tiles(Tiling::Repeat, 1.0, 1438.0, 1.0, ALL);
+        // Tiles are centred, so half tiles end the edge on both sides.
+        assert_eq!(spans.first().map(|span| span.0), Some(0.5));
+        assert_eq!(spans.last().map(|(x, length)| x + length), Some(1439.5));
+        assert_eq!(spans.len(), 1439);
+        // Only the visible tiles are computed.
+        let visible = tiles(Tiling::Repeat, 1.0, 1438.0, 1.0, (700.5, 710.0));
+        assert_eq!(visible.first(), Some(&(700.5, 1.0)));
+        assert_eq!(visible.last(), Some(&(709.5, 1.0)));
+        assert_eq!(
+            tiles(Tiling::Round, 0.0, 100.0, 10.0, (55.0, 65.0)),
+            [(50.0, 10.0), (60.0, 10.0)]
+        );
+        assert_eq!(
+            tiles(Tiling::Space, 0.0, 55.0, 15.0, (19.0, 21.0)),
+            [(20.0, 15.0)]
+        );
+    }
+
+    #[test]
+    fn absolute_lengths_and_auto_scale_with_the_card() {
+        // Regression: at half zoom a 10px width and outset stayed 10px.
+        let env = RenderEnv::default();
+        let ten = serde_json::json!({"value": 10, "unit": "px"});
+        let half = Bases {
+            number: 2.0,
+            percent: 80.0,
+            auto: 3.0,
+            scale: 0.5,
+        };
+        assert_eq!(amount(Some(&ten), half, &env), Some(5.0));
+        let whole = Bases { scale: 1.0, ..half };
+        assert_eq!(amount(Some(&ten), whole, &env), Some(10.0));
+        // A percentage takes a base that is already at the painted scale.
+        let percent = serde_json::json!({"value": 50, "unit": "percent"});
+        assert_eq!(amount(Some(&percent), half, &env), Some(40.0));
+        // A middle with no edge takes the raster's unit at the card scale.
+        let mut zoomed = layout([0.0; 4], true, (Tiling::Repeat, Tiling::Repeat));
+        zoomed.unit = 0.5;
+        zoomed.slice = [0.0; 4];
+        let middle = pieces(&zoomed);
+        assert_eq!(middle.len(), 1);
+        assert_eq!(middle[0].columns.first().map(|tile| tile.1), Some(15.0));
+    }
+
+    #[test]
+    fn a_font_relative_width_is_reported_not_drawn() {
+        // Regression: `ch` and the other font-relative units were read as pixels.
+        for unit in ["ch", "ex", "cap", "ic", "lh", "rlh", "cqw", "em"] {
+            let mut values = Values::new();
+            values.insert(
+                "borderImage".into(),
+                RValue::NineSlice(serde_json::json!({
+                    "source": {"kind": "linearGradient", "stops": [
+                        {"color": "#ff0000"}, {"color": "#0000ff"}
+                    ]},
+                    "width": {"top": {"value": 2, "unit": unit}},
+                })),
+            );
+            assert_eq!(support(&values, None), Err(RELATIVE_UNIT), "{unit}");
+        }
+    }
+
+    #[test]
+    fn an_image_that_does_not_decode_is_reported() {
+        // Regression: a border image with missing bytes was counted as drawn.
+        let mut values = Values::new();
+        values.insert(
+            "borderImage".into(),
+            RValue::NineSlice(serde_json::json!({
+                "source": {"kind": "image", "reference": {"kind": "url", "url": "missing.png"}},
+            })),
+        );
+        assert_eq!(support(&values, None), Ok(()));
+        assert_eq!(
+            support(&values, Some(&RenderEnv::default())),
+            Err(UNDECODABLE)
+        );
     }
 
     #[test]

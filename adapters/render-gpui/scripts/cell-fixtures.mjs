@@ -1536,7 +1536,9 @@ function lineBands(style, side) {
   }[style];
 }
 
-function linePoints(style, side, depthOf = (depth) => depth) {
+// `ring`: every side has a line, so the pattern runs between the middles of the corners;
+// otherwise the one drawn side runs from edge to edge of the box.
+function linePoints(style, side, depthOf = (depth) => depth, ring = true) {
   const line = BOX.line;
   if (style === "double") {
     // Two thirds of the width are lines; the middle third shows the background.
@@ -1547,12 +1549,15 @@ function linePoints(style, side, depthOf = (depth) => depth) {
     ];
   }
   if (style === "dashed" || style === "dotted") {
-    // Along the top line, the pattern starts at the line's start corner.
+    // Along the top line each side is fitted from corner to corner: 24px dashes with gaps
+    // near 12px, or 12px dots about 24px apart with one on the start corner.
     const y = BOX.top + depthOf(line / 2);
     const start = BOX.left + line / 2;
-    return style === "dashed"
-      ? [[start + 18, y, DECO_RED], [start + 48, y, DECO_BLUE]]
-      : [[start + 24, y, DECO_RED], [start + 12, y, DECO_BLUE]];
+    if (style === "dotted") return [[start, y, DECO_RED], [start + 25, y, DECO_RED], [start + 12, y, DECO_BLUE]];
+    // In a ring the gaps are 17.3px from x = start + 24; alone they are 10px from x = 44.
+    return ring
+      ? [[start + 12, y, DECO_RED], [start + 32, y, DECO_BLUE]]
+      : [[start + 12, y, DECO_RED], [start + 23, y, DECO_BLUE]];
   }
   const [outer, inner] = lineBands(style, side);
   return [
@@ -1588,7 +1593,7 @@ function borderStyleCases() {
           [property]: keyword(value) })],
         [
           // A pattern on another side starts at that side's clockwise start corner.
-          ...(own ? linePoints(value, side) : [[...patternStart(side), DECO_RED]]),
+          ...(own ? linePoints(value, side, (depth) => depth, false) : [[...patternStart(side), DECO_RED]]),
           // The opposite side draws nothing.
           [...sidePoint(sides[(sides.indexOf(side) + 2) % 4], BOX.line / 2), DECO_BLUE],
         ]));
@@ -1659,9 +1664,35 @@ function cornerShapeCases() {
     corner("cornerTopLeftShape", keyword("square"), "the corner fills its radius box", [[...near, DECO_BLUE]]),
     corner("cornerTopLeftShape", keyword("notch"), "the corner removes its radius box",
       [[...inside, DECO_WHITE], [BOX.left + 42, BOX.top + 30, DECO_BLUE], [BOX.left + 30, BOX.top + 42, DECO_BLUE]]),
+    // A 12px red border along a notch: the inner notch is the outer one moved 12px in, so
+    // both notch edges keep the whole line width.
+    { ...detailCase("cornerTopLeftShape", keyword("notch"), "a notch keeps the border's width along its edges",
+      [decoratedBox({ borderRadius: length(40, "px"), cornerTopLeftShape: keyword("notch"),
+        borderWidth: length(BOX.line, "px"), borderStyle: keyword("solid"), borderColor: color(DECO_RED) })],
+      [[BOX.left + 46, BOX.top + 26, DECO_RED], [BOX.left + 30, BOX.top + 46, DECO_RED],
+        [BOX.left + 20, BOX.top + 20, DECO_WHITE], [BOX.left + 70, BOX.top + 60, DECO_BLUE]]),
+    cell: "style.cornerTopLeftShape=notch:bordered" },
     // bevel: the straight line x + y = 40 from the corner box's outer corner.
     corner("cornerTopLeftShape", number(0), "the superellipse exponent shapes the curve; 0 is a straight bevel",
       [[...diagonal(17), DECO_WHITE], [...diagonal(23), DECO_BLUE], [...near, DECO_WHITE]]),
+  ];
+}
+
+function gapDecorationCases() {
+  // A grid of two 70px columns with a 20px gap in the 160×80 box: a 6px column divider is
+  // centred in the gap, 77–83px into the box, and runs the whole row.
+  const tracks = { kind: "tracks", tracks: [{ value: 70, unit: "px" }, { value: 70, unit: "px" }] };
+  const cell = (id) => element(`node:${id}`, styles({ height: length(BOX.height, "px") }));
+  const midY = BOX.top + BOX.height / 2;
+  return [
+    detailCase("columnDividerStyle", keyword("solid"),
+      "a grid column divider is centred in each gap and runs the whole gap",
+      [decoratedBox({ display: keyword("grid"), gridTemplateColumns: tracks, columnGap: length(20, "px"),
+        columnDividerStyle: keyword("solid"), columnDividerWidth: length(6, "px"),
+        columnDividerColor: color(DECO_RED), columnDividerBreak: keyword("none"),
+        columnDividerVisibility: keyword("all") }, [cell("left"), cell("right")])],
+      [[BOX.left + 80, midY, DECO_RED], [BOX.left + 80, BOX.top + 2, DECO_RED],
+        [BOX.left + 74, midY, DECO_BLUE], [BOX.left + 86, midY, DECO_BLUE]]),
   ];
 }
 
@@ -1748,5 +1779,6 @@ export function cellCases() {
     ...boxShadowCases(),
     ...cornerShapeCases(),
     ...borderImageCases(),
+    ...gapDecorationCases(),
   ];
 }

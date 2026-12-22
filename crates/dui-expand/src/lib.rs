@@ -6,6 +6,10 @@
 //! flattened. Values that cannot be proven remain explicit placeholder nodes or opaque
 //! expressions; the pass never invokes project code and never invents a value.
 
+/// A logical corner shape in a style object names no physical corner without a proven
+/// writing mode.
+pub(crate) const LOGICAL_CORNER_WRITING_MODE: &str =
+    "a logical corner shape names a physical corner only in a proven writing mode";
 pub(crate) const NO_NEUTRAL_TYPED_REPRESENTATION: &str =
     "CSS value has no neutral typed representation for this property";
 
@@ -1218,6 +1222,38 @@ fn runtime_background_input(
         input.push(&css_key, raw_value);
     }
     (input.present() && !runtime_decides_importance).then_some(input)
+}
+
+/// The border-image declarations of a style object. Finite numbers are the unitless
+/// numbers a runtime passes through for slice, width and outset.
+fn runtime_border_image_input(object: &RuntimeObject) -> Option<dui_css::border_image::Input> {
+    let mut input = dui_css::border_image::Input::default();
+    for (key, value) in &object.fields {
+        let css_key = runtime_style_css_key(key);
+        if !dui_css::border_image::input_property(&css_key) {
+            continue;
+        }
+        let raw = match value {
+            RuntimeValue::String(raw) => raw.trim().to_owned(),
+            RuntimeValue::Number(number)
+                if number.is_finite()
+                    && matches!(
+                        css_key.as_str(),
+                        "border-image-slice" | "border-image-width" | "border-image-outset"
+                    ) =>
+            {
+                number.to_string()
+            }
+            RuntimeValue::Undefined | RuntimeValue::Null => continue,
+            _ => return None,
+        };
+        if dui_css::syntax::split_declaration_importance(&raw).1 == Some(true) {
+            // The runtime decides what an `!important` suffix means in a style object.
+            return None;
+        }
+        input.push(&css_key, &raw);
+    }
+    input.present().then_some(input)
 }
 
 fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput<'_>> {
@@ -5854,6 +5890,10 @@ impl<'a> Expander<'a> {
             .map(|input| dui_css::cascade::compose_background(input));
         let mask_input = runtime_mask_input(object);
         let mut mask_value = mask_input.as_ref().map(dui_css::mask::compose);
+        let border_image_input = runtime_border_image_input(object);
+        let mut border_image_value = border_image_input
+            .as_ref()
+            .map(dui_css::border_image::compose_input);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
@@ -5879,7 +5919,23 @@ impl<'a> Expander<'a> {
             let mut parsed = Vec::new();
             let mut parsed_importance = Some(false);
             let mut parsed_text = None;
+            let css_key_owned = runtime_style_css_key(key);
+            if border_image_input.is_some() && dui_css::border_image::input_property(&css_key_owned)
+            {
+                // The parts of one object compose into a single value, written once.
+                if let Some(composed) = border_image_value.take() {
+                    let raw = match value {
+                        RuntimeValue::String(raw) => raw.trim().to_owned(),
+                        RuntimeValue::Number(number) => number.to_string(),
+                        _ => String::new(),
+                    };
+                    parsed_text = Some(format!("{css_key_owned}: {raw};"));
+                    parsed.push((sm::StyleProperty::BorderImage, composed));
+                }
+            }
             match (key.as_str(), value) {
+                _ if border_image_input.is_some()
+                    && dui_css::border_image::input_property(&css_key_owned) => {}
                 ("width", RuntimeValue::Number(value)) => parsed.push((
                     sm::StyleProperty::Width,
                     sm::StyleValue::Length {
@@ -5970,7 +6026,22 @@ impl<'a> Expander<'a> {
                         } else {
                             dui_css::properties::projected(&longhand.css_property, &longhand.value)
                         };
+                        // A logical corner names a physical one only in a proven writing
+                        // mode, which a style object does not give.
+                        let logical_corner =
+                            dui_css::simple::logical_corner_shape(&longhand.css_property).is_some();
                         for property in properties {
+                            if logical_corner && !runtime_decides {
+                                parsed.push((
+                                    property,
+                                    sm::StyleValue::Unresolved {
+                                        text: raw.clone(),
+                                        reason: LOGICAL_CORNER_WRITING_MODE.into(),
+                                        refinement: None,
+                                    },
+                                ));
+                                continue;
+                            }
                             if shared_background
                                 && dui_css::cascade::background_composed_model_property(property)
                                 || shared_mask && property == sm::StyleProperty::MaskLayers
@@ -12034,6 +12105,63 @@ mod tests {
             background_values_by_property(&inline_root),
             background_values_by_property(sheet_root)
         );
+    }
+
+    #[test]
+    fn runtime_border_image_parts_compose_into_one_value() {
+        let value = |object: serde_json::Value| {
+            let root = expand_inline_style_object(object);
+            root.style
+                .iter()
+                .find(|declaration| declaration.property == sm::StyleProperty::BorderImage)
+                .map(|declaration| declaration.value.clone())
+        };
+        // A numeric slice is the unitless number a runtime passes through.
+        let Some(sm::StyleValue::NineSlice { slice, .. }) = value(json!({
+            "borderImageSource":{"kind":"literal","value":"url(frame.png)"},
+            "borderImageSlice":{"kind":"literal","value":30}
+        })) else {
+            panic!("nine slice")
+        };
+        assert_eq!(slice.top, sm::NineSliceAmount::Number(30.0));
+        let Some(sm::StyleValue::NineSlice { slice, repeat, .. }) = value(json!({
+            "borderImage":{"kind":"literal","value":"url(frame.png) 30 round"}
+        })) else {
+            panic!("nine slice")
+        };
+        assert_eq!(slice.left, sm::NineSliceAmount::Number(30.0));
+        assert_eq!(repeat.x, sm::NineSliceRepeat::Round);
+        assert!(matches!(
+            value(json!({
+                "borderImage":{"kind":"literal","value":"url(frame.png) 30"},
+                "borderImageWidth":{"kind":"literal","value":"2"}
+            })),
+            Some(sm::StyleValue::Unresolved { .. })
+        ));
+    }
+
+    #[test]
+    fn a_runtime_logical_corner_shape_sets_no_physical_corner() {
+        let root = expand_inline_style_object(json!({
+            "borderRadius":{"kind":"literal","value":"20px"},
+            "cornerStartStartShape":{"kind":"literal","value":"bevel"}
+        }));
+        for property in [
+            sm::StyleProperty::CornerTopLeftShape,
+            sm::StyleProperty::CornerTopRightShape,
+            sm::StyleProperty::CornerBottomRightShape,
+            sm::StyleProperty::CornerBottomLeftShape,
+        ] {
+            let value = root
+                .style
+                .iter()
+                .find(|declaration| declaration.property == property)
+                .map(|declaration| &declaration.value);
+            assert!(
+                matches!(value, None | Some(sm::StyleValue::Unresolved { .. })),
+                "{property:?}: {value:?}"
+            );
+        }
     }
 
     #[test]
