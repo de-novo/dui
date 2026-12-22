@@ -52,6 +52,11 @@ pub fn parse_images(raw: &str) -> Option<Vec<m::FillLayer>> {
                 color: TRANSPARENT.into(),
             }));
         } else {
+            // A fragment may name an SVG `<mask>` element (a `<mask-source>`), which is not
+            // an image layer.
+            if url_target(part).is_some_and(|target| target.contains('#')) {
+                return None;
+            }
             layers.push(layer(fill::parse_paint(part)?));
             any_image = true;
         }
@@ -61,6 +66,19 @@ pub fn parse_images(raw: &str) -> Option<Vec<m::FillLayer>> {
     }
     layers.reverse();
     Some(layers)
+}
+
+/// The target of a `url()` image, without quotes.
+fn url_target(part: &str) -> Option<&str> {
+    let lower = part.get(..4)?;
+    if !lower.eq_ignore_ascii_case("url(") || !part.ends_with(')') {
+        return None;
+    }
+    Some(
+        part[4..part.len() - 1]
+            .trim()
+            .trim_matches(|c| c == '"' || c == '\''),
+    )
 }
 
 /// `<coord-box>`. An element with a CSS layout box uses its content box for `fill-box`
@@ -361,16 +379,31 @@ pub fn input_property(css_property: &str) -> bool {
     name == "mask" || LONGHANDS.contains(&name)
 }
 
-/// The mask declarations of one declaration block, in source order.
+/// The mask declarations of one declaration block, in source order. Slot 0 is the image
+/// list; the others follow [`Geometry::ALL`]. Each slot keeps whether it was `!important`.
 #[derive(Default)]
 pub struct MaskInput<'a> {
-    image: Option<Cow<'a, str>>,
-    geometry: [Option<Cow<'a, str>>; 7],
+    slots: [Option<(Cow<'a, str>, bool)>; 8],
     failure: Option<String>,
 }
 
+/// Why an inline mask that does not declare every longhand waits for the cascade: each
+/// undeclared longhand still comes from the stylesheet.
+pub const INLINE_PENDING: &str = "inline mask longhands compose with the stylesheet mask longhands";
+
 impl<'a> MaskInput<'a> {
     pub fn push(&mut self, css_property: &str, raw: &'a str) -> bool {
+        self.push_with_importance(css_property, raw, false)
+    }
+
+    /// Within one block an `!important` declaration wins over any normal one; among equal
+    /// importance the later declaration wins.
+    pub fn push_with_importance(
+        &mut self,
+        css_property: &str,
+        raw: &'a str,
+        important: bool,
+    ) -> bool {
         let (name, legacy) = crate::legacy::standard_declaration(css_property, raw);
         let raw = match legacy {
             crate::legacy::LegacyValue::Standard(value) => value,
@@ -386,30 +419,87 @@ impl<'a> MaskInput<'a> {
                 return true;
             };
             for (property, value) in longhands {
-                self.set(property, Cow::Owned(value));
+                self.set(property, Cow::Owned(value), important);
             }
             return true;
         }
         if !LONGHANDS.contains(&name) {
             return false;
         }
-        self.set(name, raw);
+        self.set(name, raw, important);
         true
     }
 
-    fn set(&mut self, name: &str, raw: Cow<'a, str>) {
-        if name == "mask-image" {
-            self.image = Some(raw);
-        } else if let Some(index) = Geometry::ALL
-            .iter()
-            .position(|geometry| geometry.css_property() == name)
+    /// Marks the block as unreadable, for example when declaration order is unknown.
+    pub fn fail(&mut self, text: String) {
+        self.failure = Some(text);
+    }
+
+    fn set(&mut self, name: &str, raw: Cow<'a, str>, important: bool) {
+        let Some(index) = LONGHANDS.iter().position(|longhand| *longhand == name) else {
+            return;
+        };
+        let slot = &mut self.slots[index];
+        if slot
+            .as_ref()
+            .is_some_and(|(_, earlier)| *earlier && !important)
         {
-            self.geometry[index] = Some(raw);
+            return;
         }
+        *slot = Some((raw, important));
     }
 
     pub fn present(&self) -> bool {
-        self.image.is_some() || self.geometry.iter().any(Option::is_some) || self.failure.is_some()
+        self.slots.iter().any(Option::is_some) || self.failure.is_some()
+    }
+
+    /// The declared value of one standard longhand.
+    pub fn declared(&self, longhand: &str) -> Option<&str> {
+        let index = LONGHANDS.iter().position(|name| *name == longhand)?;
+        self.slots[index].as_ref().map(|(raw, _)| raw.as_ref())
+    }
+
+    /// The declared longhands as `name: value` declarations in standard spelling.
+    pub fn css_text(&self) -> String {
+        LONGHANDS
+            .iter()
+            .zip(&self.slots)
+            .filter_map(|(name, slot)| slot.as_ref().map(|(raw, _)| format!("{name}: {raw}")))
+            .collect::<Vec<_>>()
+            .join("; ")
+    }
+
+    /// Reads [`MaskInput::css_text`] back.
+    pub fn parse(text: &str) -> MaskInput<'static> {
+        let mut input = MaskInput::default();
+        for piece in text.split("; ") {
+            if let Some((name, value)) = piece.split_once(": ") {
+                input.set(name, Cow::Owned(value.to_owned()), false);
+            }
+        }
+        input
+    }
+
+    /// The value an inline block contributes and its importance. A block that declares
+    /// every longhand composes on its own; any other block waits for the cascade with
+    /// [`INLINE_PENDING`], because the stylesheet still supplies the undeclared longhands.
+    pub fn inline_value(&self) -> (V, Option<bool>) {
+        let mut flags = self.slots.iter().flatten().map(|(_, important)| *important);
+        let first = flags.next();
+        if flags.any(|important| Some(important) != first) {
+            return (
+                unresolved(
+                    self.css_text(),
+                    "inline mask longhands mix !important and normal declarations",
+                ),
+                None,
+            );
+        }
+        let importance = first.filter(|important| *important);
+        if self.failure.is_some() || self.slots.iter().all(Option::is_some) {
+            return (compose(self), importance);
+        }
+        (unresolved(self.css_text(), INLINE_PENDING), importance)
     }
 }
 
@@ -430,7 +520,7 @@ pub fn compose(input: &MaskInput<'_>) -> V {
             "mask requires unsupported mask-layer evaluation",
         );
     }
-    let image = input.image.as_deref().unwrap_or("none");
+    let image = input.declared("mask-image").unwrap_or("none");
     let Some(mut layers) = parse_images(image) else {
         return unresolved(
             format!("mask-image: {image}"),
@@ -440,8 +530,8 @@ pub fn compose(input: &MaskInput<'_>) -> V {
     if layers.is_empty() {
         return V::FillLayers { layers };
     }
-    for (geometry, raw) in Geometry::ALL.iter().zip(&input.geometry) {
-        if let Some(raw) = raw
+    for geometry in Geometry::ALL {
+        if let Some(raw) = input.declared(geometry.css_property())
             && geometry.apply(&mut layers, raw).is_none()
         {
             let property = geometry.css_property();
@@ -471,6 +561,46 @@ mod tests {
             V::FillLayers { layers } => layers,
             other => panic!("not mask layers: {other:?}"),
         }
+    }
+
+    #[test]
+    fn inline_blocks_wait_for_the_stylesheet_unless_they_declare_every_longhand() {
+        let inline = |declarations: &[(&str, &str, bool)]| {
+            let mut input = MaskInput::default();
+            for (property, value, important) in declarations {
+                input.push_with_importance(property, value, *important);
+            }
+            input.inline_value()
+        };
+        // A lone longhand keeps the stylesheet image instead of removing the mask.
+        let (value, _) = inline(&[("mask-size", "20px", false)]);
+        assert!(
+            matches!(&value, V::Unresolved { reason, text, .. } if reason == INLINE_PENDING && text == "mask-size: 20px"),
+            "{value:?}"
+        );
+        // A lone image keeps the stylesheet geometry.
+        let (value, _) = inline(&[("mask-image", "url(x.svg)", false)]);
+        assert!(matches!(&value, V::Unresolved { reason, .. } if reason == INLINE_PENDING));
+        assert_eq!(
+            MaskInput::parse("mask-image: url(x.svg); mask-size: 20px").declared("mask-size"),
+            Some("20px")
+        );
+        // The shorthand declares every longhand.
+        let (value, importance) = inline(&[("mask", "url(a.svg) no-repeat", false)]);
+        assert!(matches!(value, V::FillLayers { .. }) && importance.is_none());
+        // An important declaration is not replaced by a later normal one.
+        let (value, importance) =
+            inline(&[("mask", "url(a.svg)", true), ("mask-image", "none", false)]);
+        assert!(
+            matches!(&value, V::FillLayers { layers } if layers.len() == 1),
+            "{value:?}"
+        );
+        assert_eq!(importance, Some(true));
+        let (value, _) = inline(&[
+            ("mask-repeat", "no-repeat", false),
+            ("mask-image", "url(a.svg)", true),
+        ]);
+        assert!(matches!(&value, V::Unresolved { reason, .. } if reason.contains("!important")));
     }
 
     #[test]
@@ -578,7 +708,12 @@ mod tests {
                 color: TRANSPARENT.into()
             }
         );
-        for invalid in [("mask-image", "url(#mask)"), ("mask-image", "element(#a)")] {
+        for invalid in [
+            ("mask-image", "url(#mask)"),
+            ("mask-image", "element(#a)"),
+            ("mask-image", "url(masks.svg#star)"),
+            ("mask", "url(\"https://x.test/m.svg#star\") no-repeat"),
+        ] {
             assert!(
                 matches!(composed(&[invalid]), V::Unresolved { .. }),
                 "{invalid:?}"

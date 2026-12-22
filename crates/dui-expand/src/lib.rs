@@ -1237,6 +1237,23 @@ fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput
         }
         input.push(&css_key, raw_value);
     }
+    // Object keys are stored sorted, so a shorthand and another mask key may have been
+    // written in either order, and the shorthand resets the longhand written before it.
+    let keys: Vec<String> = object
+        .fields
+        .keys()
+        .map(|key| runtime_style_css_key(key))
+        .filter(|key| dui_css::mask::input_property(key))
+        .collect();
+    let shorthand = keys
+        .iter()
+        .any(|key| dui_css::legacy::canonical_property_name(key) == "mask");
+    if shorthand && keys.len() > 1 {
+        input.fail(format!(
+            "{}: declaration order in the style object is unknown",
+            keys.join(", ")
+        ));
+    }
     input.present().then_some(input)
 }
 
@@ -5851,7 +5868,7 @@ impl<'a> Expander<'a> {
             .as_ref()
             .map(|input| dui_css::cascade::compose_background(input));
         let mask_input = runtime_mask_input(object);
-        let mut mask_value = mask_input.as_ref().map(dui_css::mask::compose);
+        let mut mask_value = mask_input.as_ref().map(|input| input.inline_value().0);
         let complete_scalar_object = Self::complete_scalar_style(object);
         if complete_scalar_object {
             unresolved.retain(|item| item.syntax != sm::StyleSyntax::Inline);
@@ -9238,6 +9255,37 @@ fn expand_model_inner(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_mask_shorthand_beside_another_mask_key_has_no_known_order() {
+        let object = |entries: &[(&str, &str)]| RuntimeObject {
+            fields: entries
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), RuntimeValue::String((*value).into())))
+                .collect(),
+            closed: true,
+            excluded_keys: BTreeSet::new(),
+        };
+        let value = |entries: &[(&str, &str)]| {
+            runtime_mask_input(&object(entries))
+                .expect("mask input")
+                .inline_value()
+                .0
+        };
+        let mixed = value(&[("mask", "url(a.svg) no-repeat"), ("WebkitMaskSize", "20px")]);
+        assert!(
+            matches!(&mixed, sm::StyleValue::Unresolved { reason, .. } if reason.contains("mask-layer")),
+            "{mixed:?}"
+        );
+        let sm::StyleValue::Unresolved { text, .. } = &mixed else {
+            unreachable!()
+        };
+        assert!(text.contains("declaration order"), "{text}");
+        assert!(matches!(
+            value(&[("mask", "url(a.svg) no-repeat")]),
+            sm::StyleValue::FillLayers { .. }
+        ));
+    }
 
     fn location() -> Value {
         json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})

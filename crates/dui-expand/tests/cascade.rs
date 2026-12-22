@@ -7614,6 +7614,110 @@ fn mask_geometry_survives_custom_property_substitution() {
 }
 
 #[test]
+fn inline_mask_longhands_combine_with_the_stylesheet_mask() {
+    let inline = |text: &str| {
+        let mut input = dui_css::mask::MaskInput::default();
+        for piece in text.split(';') {
+            if let Some((name, value)) = piece.split_once(':') {
+                input.push(name.trim(), value.trim());
+            }
+        }
+        let (value, _) = input.inline_value();
+        json!({
+            "property":"maskLayers",
+            "value":serde_json::to_value(value).expect("value"),
+            "from":{"syntax":"inline","text":text,"location":location()},
+        })
+    };
+    let layer = |rules: Vec<Value>, inline_text: &str| {
+        let target_node = element(
+            "target@0",
+            "div",
+            "card",
+            vec![],
+            vec![declaration("maskLayers", "mask-image"), inline(inline_text)],
+        );
+        let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+        let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+        let values: Vec<_> = target(&expanded.model)
+            .style
+            .iter()
+            .filter(|declaration| declaration.property == sm::StyleProperty::MaskLayers)
+            .map(|declaration| declaration.value.clone())
+            .collect();
+        let Some(sm::StyleValue::FillLayers { layers }) = values.last() else {
+            panic!("{values:#?}")
+        };
+        layers.clone()
+    };
+    // The inline size applies to the stylesheet image instead of removing the mask.
+    let layers = layer(
+        vec![built_css_rule("r1", 1, "mask-image", "url(a.svg)")],
+        "mask-size: 20px",
+    );
+    assert_eq!(layers.len(), 1, "{layers:#?}");
+    assert!(matches!(
+        layers[0].size,
+        Some(sm::FillSize::Explicit { .. })
+    ));
+    // The inline image takes the stylesheet geometry.
+    let layers = layer(
+        vec![
+            built_css_rule("r1", 1, "mask-size", "contain"),
+            built_css_rule("r2", 2, "mask-repeat", "no-repeat"),
+        ],
+        "mask-image: url(x.svg)",
+    );
+    assert_eq!(layers[0].size, Some(sm::FillSize::Contain), "{layers:#?}");
+    assert_eq!(
+        layers[0].repeat.as_ref().map(|repeat| repeat.x),
+        Some(sm::FillRepeatMode::NoRepeat)
+    );
+}
+
+#[test]
+fn background_blend_mode_reaches_each_fill_layer_and_survives_the_shorthand() {
+    let target_node = element(
+        "target@0",
+        "div",
+        "card",
+        vec![],
+        vec![declaration("fillLayers", "background-image")],
+    );
+    let root = element("root@0", "section", "shell", vec![target_node], vec![]);
+    let rules = vec![
+        built_css_rule("r1", 1, "background-blend-mode", "multiply, screen"),
+        // The background shorthand does not reset background-blend-mode.
+        built_css_rule(
+            "r2",
+            2,
+            "background",
+            "linear-gradient(red, blue), url(b.png) #808080",
+        ),
+    ];
+    let expanded = expand(&model(root, rules, vec![]), Some(800.0));
+    let value = target(&expanded.model)
+        .style
+        .iter()
+        .find(|declaration| declaration.property == sm::StyleProperty::FillLayers)
+        .map(|declaration| declaration.value.clone());
+    let Some(sm::StyleValue::FillLayers { layers }) = &value else {
+        panic!("{value:#?}")
+    };
+    // Painter order: the url() layer is the bottom one; the first listed mode is the top.
+    assert_eq!(
+        layers[1].blend_mode,
+        Some(sm::FillBlendMode::Multiply),
+        "{layers:#?}"
+    );
+    assert_eq!(
+        layers[0].blend_mode,
+        Some(sm::FillBlendMode::Screen),
+        "{layers:#?}"
+    );
+}
+
+#[test]
 fn animated_mask_geometry_leaves_the_composed_mask_unproven() {
     let animation = rule(
         "r3",

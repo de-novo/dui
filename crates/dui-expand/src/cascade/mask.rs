@@ -82,14 +82,13 @@ pub(super) fn invalid_substitution(
 }
 
 fn longhand_decision(
-    geometry: Geometry,
+    css_property: &str,
     table: &sm::BuiltCssCascade,
     tree: &ElementTree,
     element: usize,
     viewport: Option<Viewport>,
     color_scheme: Option<sm::ColorScheme>,
 ) -> Decision {
-    let css_property = geometry.css_property();
     let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, css_property);
     if rule_ids.is_empty() {
         return Decision::Absent;
@@ -210,7 +209,7 @@ pub(super) fn compose_decision(
         }
         let css_property = geometry.css_property();
         let applied =
-            match longhand_decision(geometry, table, tree, element, viewport, color_scheme) {
+            match longhand_decision(css_property, table, tree, element, viewport, color_scheme) {
                 Decision::Absent => Some(()),
                 Decision::Unresolved { reason, .. } => {
                     failure = Some((format!("{css_property}: {reason}"), reason));
@@ -238,6 +237,77 @@ pub(super) fn compose_decision(
         rule_id,
         declaration_css_property,
     }
+}
+
+/// An inline block that declares only some mask longhands, composed with the stylesheet
+/// winners of the others (CSS Cascading 5 §6: each longhand cascades on its own).
+pub(super) fn compose_inline(
+    text: &str,
+    table: &sm::BuiltCssCascade,
+    tree: &ElementTree,
+    element: usize,
+    viewport: Option<Viewport>,
+    color_scheme: Option<sm::ColorScheme>,
+) -> sm::StyleValue {
+    let input = dui_css::mask::MaskInput::parse(text);
+    let unresolved = |text: String, reason: String| sm::StyleValue::Unresolved {
+        text,
+        reason,
+        refinement: None,
+    };
+    let decided = |css_property: &str| {
+        longhand_decision(css_property, table, tree, element, viewport, color_scheme)
+    };
+    let mut layers = match input.declared("mask-image") {
+        Some(raw) => match dui_css::mask::parse_images(raw) {
+            Some(layers) => layers,
+            None => {
+                return unresolved(
+                    format!("mask-image: {raw}"),
+                    "mask-image requires unsupported mask-layer evaluation".into(),
+                );
+            }
+        },
+        None => match decided("mask-image") {
+            Decision::Absent => Vec::new(),
+            Decision::Winner {
+                value: sm::StyleValue::FillLayers { layers },
+                ..
+            } => layers,
+            Decision::Winner { value, .. } => {
+                return unresolved(
+                    format!("mask-image: {value:?}"),
+                    "the stylesheet mask-image is not a readable mask layer list".into(),
+                );
+            }
+            Decision::Unresolved { reason, .. } => {
+                return unresolved(format!("mask-image: {reason}"), reason);
+            }
+        },
+    };
+    for geometry in Geometry::ALL {
+        if layers.is_empty() {
+            break;
+        }
+        let css_property = geometry.css_property();
+        let applied = match input.declared(css_property) {
+            Some(raw) => geometry.apply(&mut layers, raw),
+            None => match decided(css_property) {
+                Decision::Absent => Some(()),
+                Decision::Unresolved { reason, .. } => {
+                    return unresolved(format!("{css_property}: {reason}"), reason);
+                }
+                Decision::Winner { value, .. } => apply(geometry, &mut layers, &value),
+            },
+        };
+        if applied.is_none() {
+            return unresolved(
+                format!("{css_property}: {text}"),
+                format!("{css_property} requires unsupported mask-layer evaluation"),
+            );
+        }
+    }
+    sm::StyleValue::FillLayers { layers }
 }
 
 #[cfg(test)]

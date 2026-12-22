@@ -10730,10 +10730,11 @@ enum FillGeometry {
     Repeat,
     Origin,
     Clip,
+    BlendMode,
 }
 
 impl FillGeometry {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Size,
         Self::Position,
         Self::PositionX,
@@ -10741,6 +10742,7 @@ impl FillGeometry {
         Self::Repeat,
         Self::Origin,
         Self::Clip,
+        Self::BlendMode,
     ];
 
     fn css_property(self) -> &'static str {
@@ -10752,6 +10754,7 @@ impl FillGeometry {
             Self::Repeat => "background-repeat",
             Self::Origin => "background-origin",
             Self::Clip => "background-clip",
+            Self::BlendMode => "background-blend-mode",
         }
     }
 
@@ -10763,6 +10766,7 @@ impl FillGeometry {
             Self::Repeat => "repeat",
             Self::Origin => "padding-box",
             Self::Clip => "border-box",
+            Self::BlendMode => "normal",
         }
     }
 
@@ -10776,6 +10780,7 @@ impl FillGeometry {
             Self::Repeat => fill::apply_repeat(layers, text),
             Self::Origin => fill::apply_origin(layers, text),
             Self::Clip => fill::apply_clip(layers, text),
+            Self::BlendMode => fill::apply_blend_mode(layers, text),
         }
     }
 
@@ -10801,6 +10806,7 @@ impl FillGeometry {
                 Self::Repeat => layer.repeat = source.repeat.clone(),
                 Self::Origin => layer.origin = source.origin,
                 Self::Clip => layer.clip = source.clip,
+                Self::BlendMode => layer.blend_mode = source.blend_mode,
             }
         }
     }
@@ -21898,6 +21904,40 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 },
                 settled_execution,
             );
+        }
+        // An inline block that declares only some mask longhands takes the others from
+        // the stylesheet. An unknown sheet or an animation leaves it unresolved.
+        let mask_animated = || {
+            dui_css::mask::LONGHANDS
+                .iter()
+                .chain(&["mask"])
+                .any(|css_property| {
+                    css_animation_may_override(
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                        css_property,
+                    )
+                })
+        };
+        for declaration in &mut element.style {
+            if declaration.property != sm::StyleProperty::MaskLayers
+                || declaration.when.is_some()
+                || !table.unknown_sheets.is_empty()
+            {
+                continue;
+            }
+            let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value else {
+                continue;
+            };
+            if reason != dui_css::mask::INLINE_PENDING || mask_animated() {
+                continue;
+            }
+            declaration.value =
+                mask::compose_inline(text, table, tree, element_index, viewport, color_scheme);
         }
         // The inline declaration uses the same inherited custom-property
         // environment as a stylesheet winner. Resolve supported values

@@ -475,14 +475,14 @@ fn inline_style_declarations(
             continue;
         }
         background_input.push(&name, value);
-        mask_input.push(&name, value);
+        mask_input.push_with_importance(&name, value, importance == Some(true));
     }
     let has_background_input = background_input.present();
     let mut background_values =
         has_background_input.then(|| dui_css::cascade::compose_background(&background_input));
     // Mask longhands compose into one value, as the background longhands do.
     let has_mask_input = mask_input.present();
-    let mut mask_value = has_mask_input.then(|| dui_css::mask::compose(&mask_input));
+    let mut mask_value = has_mask_input.then(|| mask_input.inline_value());
     for piece in dui_css::split_declarations(inline) {
         let piece = piece.trim();
         if piece.is_empty() {
@@ -586,7 +586,7 @@ fn inline_style_declarations(
         }
         if shared_mask {
             emitted = true;
-            if let Some(value) = mask_value.take() {
+            if let Some((value, importance)) = mask_value.take() {
                 style.push(m::StyleDeclaration {
                     important: importance,
                     property: m::StyleProperty::MaskLayers,

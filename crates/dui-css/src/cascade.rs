@@ -4281,6 +4281,8 @@ pub struct BackgroundInput<'a> {
     repeat: Option<Cow<'a, str>>,
     origin: Option<Cow<'a, str>>,
     clip: Option<Cow<'a, str>>,
+    // Not part of the `background` shorthand (Compositing and Blending 1 §3.2).
+    blend_mode: Option<Cow<'a, str>>,
 }
 
 impl<'a> BackgroundInput<'a> {
@@ -4315,6 +4317,7 @@ impl<'a> BackgroundInput<'a> {
             "background-repeat" => self.repeat = Some(raw),
             "background-origin" => self.origin = Some(raw),
             "background-clip" => self.clip = Some(raw),
+            "background-blend-mode" => self.blend_mode = Some(raw),
             _ => return false,
         }
         true
@@ -4330,6 +4333,7 @@ impl<'a> BackgroundInput<'a> {
             || self.repeat.is_some()
             || self.origin.is_some()
             || self.clip.is_some()
+            || self.blend_mode.is_some()
     }
 }
 
@@ -4345,6 +4349,7 @@ pub fn background_input_property(css_property: &str) -> bool {
             | "background-repeat"
             | "background-origin"
             | "background-clip"
+            | "background-blend-mode"
     )
 }
 
@@ -4444,6 +4449,7 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                     repeat: repeat.as_deref(),
                     origin: origin.as_deref(),
                     clip: clip.as_deref(),
+                    blend_mode: input.blend_mode.as_deref(),
                 };
                 match crate::fill::compose_layers(raw, geometry) {
                     Ok(layers) => out.push((P::FillLayers, m::StyleValue::FillLayers { layers })),
@@ -4465,6 +4471,9 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                             }
                             crate::fill::FillCompositionError::Clip => {
                                 clip.as_deref().unwrap_or_default()
+                            }
+                            crate::fill::FillCompositionError::BlendMode => {
+                                input.blend_mode.as_deref().unwrap_or_default()
                             }
                         };
                         let reason =

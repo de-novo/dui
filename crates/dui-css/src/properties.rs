@@ -382,7 +382,8 @@ pub fn affected(name: &str) -> Vec<P> {
         | "background-position-x"
         | "background-position-y"
         | "background-repeat"
-        | "background-origin" => {
+        | "background-origin"
+        | "background-blend-mode" => {
             return vec![P::FillLayers];
         }
         "background-clip" => return vec![P::FillLayers, P::BackgroundClip],
