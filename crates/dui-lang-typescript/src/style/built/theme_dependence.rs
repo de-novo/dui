@@ -1,6 +1,6 @@
 //! Owns whether a value reads a theme-dependent custom property.
 
-use super::{custom_properties::CustomVars, rules::Rule};
+use super::rules::{CustomVars, Rule};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn css_variable_names(raw: &str) -> Vec<&str> {

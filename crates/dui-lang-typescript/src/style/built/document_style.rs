@@ -3,11 +3,10 @@
 use super::{
     super::{P, export_value},
     conditions::scheme_condition,
-    custom_properties::CustomVars,
     declared_value::final_typed_value,
     document_selectors::{DocumentTarget, document_selector},
     match_evidence::RuleMatch,
-    rules::{Rule, cascade_rank, tied_best_rule_conflict},
+    rules::{CustomVars, Rule, cascade_rank, tied_best_rule_conflict},
     sheet::Sheet,
 };
 use dui_core::source_model as m;

@@ -4,7 +4,7 @@ use super::{
     conditions::{ConditionState, condition_state},
     document_selectors::{DocumentTarget, document_selector},
     match_evidence::{RuleMatch, SelectorMatch},
-    rules::{CascadeRank, Rule, cascade_rank, tied_best_value_conflict},
+    rules::{CascadeRank, CustomVars, Rule, cascade_rank, tied_best_value_conflict},
     selector_matching::MatchTarget,
     selector_text::selector_parts,
     sheet::Sheet,
@@ -15,9 +15,6 @@ use crate::syntax::{File, children};
 use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
-
-/// Custom property values by name. `None` marks a value that cannot be proven.
-pub(super) type CustomVars<'a> = BTreeMap<&'a str, Option<&'a str>>;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum CustomOutcome<'a> {

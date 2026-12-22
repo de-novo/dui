@@ -11,8 +11,7 @@ use super::{
         P, V, alignment_shorthand, gap_shorthand, grid_tracks, grow_factor, length, modules,
         shorthand, size_value, transform_origin, translate_value,
     },
-    custom_properties::CustomVars,
-    rules::Rule,
+    rules::{CustomVars, Rule},
     sheet::Sheet,
 };
 use dui_core::source_model as m;

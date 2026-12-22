@@ -3,10 +3,10 @@
 use super::{
     super::{P, V, export_value},
     conditions::{constrains, scheme_condition},
-    custom_properties::{CustomVars, ScopedStyle},
+    custom_properties::ScopedStyle,
     declared_value::final_typed_value,
     match_evidence::RuleMatch,
-    rules::{CascadeRank, Rule, cascade_rank, tied_best_rule_conflict},
+    rules::{CascadeRank, CustomVars, Rule, cascade_rank, tied_best_rule_conflict},
     selector_matching::MatchTarget,
     sheet::Sheet,
     style_trace::{self, ElementTrace, PropertyCounts},

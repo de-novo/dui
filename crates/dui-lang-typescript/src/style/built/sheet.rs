@@ -2,9 +2,8 @@
 
 use super::{
     super::P,
-    custom_properties::CustomVars,
     rule_index::RuleIndex,
-    rules::{RegisteredVar, Rule},
+    rules::{CustomVars, RegisteredVar, Rule},
     selector_subject::Selector,
 };
 use crate::style::cascade::CascadeTable;

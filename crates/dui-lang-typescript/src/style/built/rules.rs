@@ -1,7 +1,8 @@
-//! Owns one parsed declaration with its cascade rank.
+//! Owns one parsed declaration with its cascade rank, and the custom properties it can read.
 
 use super::super::V;
 use dui_core::source_model as m;
+use std::collections::BTreeMap;
 
 #[derive(Clone)]
 pub(super) struct Rule<'a> {
@@ -47,6 +48,9 @@ impl Rule<'_> {
         }
     }
 }
+
+/// Custom property values by name. `None` marks a value that cannot be proven.
+pub(super) type CustomVars<'a> = BTreeMap<&'a str, Option<&'a str>>;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct RegisteredVar<'a> {
