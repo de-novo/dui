@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22: 영어판에 CSS 2.2 부록 E의 그리기 순서(쌓임 맥락, `zIndex`, 잘림, `visibility`)와 Chrome 상자 비교 도구 `compare-chrome-boxes.mjs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 GPUI가 그룹 효과(마스크, 필터, 배경 혼합 모드, `background-clip: text`, 글자 테두리)를 정확한 경우에만 그리는 방식이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 알려진 구현 공백에 컨트롤 강조색·트랙 색 지원과 간격 장식이 아직 unsupported인 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 

@@ -32,6 +32,7 @@ mod emphasis;
 mod fill_layers;
 mod glyph_paint;
 mod gradient;
+mod paint_order;
 mod raster;
 mod shared;
 mod skip_ink;

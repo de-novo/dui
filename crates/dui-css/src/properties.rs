@@ -77,6 +77,7 @@ const DIRECT: &[(&str, P)] = &[
     ("bottom", P::Bottom),
     ("left", P::Left),
     ("z-index", P::ZIndex),
+    ("isolation", P::Isolation),
     ("background-image", P::FillLayers),
     ("mask-image", P::MaskLayers),
     ("filter", P::Filter),

@@ -1623,6 +1623,17 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     value: f64::from(n),
                 }),
             ),
+            // A plain `0` is an integer here, not a length.
+            "z-index" if raw.trim().parse::<i32>().is_ok() => (
+                vec![P::ZIndex],
+                raw.trim().parse::<i32>().ok().map(|n| V::Number {
+                    value: f64::from(n),
+                }),
+            ),
+            "isolation" => (
+                vec![P::Isolation],
+                keyword_value(raw, &[("auto", "auto"), ("isolate", "isolate")]),
+            ),
             "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
             "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
             "fill" => (vec![P::FillPaint], Some(crate::paint::paint_value(raw))),
@@ -2511,6 +2522,22 @@ mod tests {
             panic!("invalid position must keep a declaration")
         };
         assert!(matches!(value, V::Unresolved { .. }));
+    }
+
+    #[test]
+    fn stacking_values_are_typed() {
+        for (raw, expected) in [("0", 0.0), ("-1", -1.0), (" 7 ", 7.0)] {
+            assert_eq!(
+                declaration("z-index", raw),
+                Some((vec![P::ZIndex], V::Number { value: expected }))
+            );
+        }
+        for raw in ["auto", "isolate"] {
+            assert_eq!(
+                declaration("isolation", raw),
+                Some((vec![P::Isolation], V::Keyword { value: raw.into() }))
+            );
+        }
     }
 
     #[test]

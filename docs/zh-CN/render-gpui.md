@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22：英文版新增 CSS 2.2 附录 E 的绘制顺序（层叠上下文、`zIndex`、裁剪、`visibility`）以及 Chrome 盒子比较工具 `compare-chrome-boxes.mjs` 的说明。本译文尚未同步。
 > 2026-12-22：英文版新增 GPUI 仅在结果精确时绘制组效果（蒙版、滤镜、背景混合模式、`background-clip: text`、文字描边）的说明。本译文尚未同步。
 > 2026-12-22：英文版的已知实现缺口新增了控件强调色与轨道颜色的支持，以及间隙装饰仍为 unsupported 的原因。本译文尚未同步。
 

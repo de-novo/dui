@@ -5,6 +5,7 @@
 //! `textLines` fragments exactly at their given viewport coordinates. It performs no
 //! re-layout, re-wrapping or re-alignment of its own.
 
+use crate::paint_order::{Chain, Effect, Painted, Step, Styles};
 use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style, hsla, literal_prop,
     resolve_style_value, selected_option_text, serialized_inline_svg,
@@ -796,6 +797,8 @@ pub struct SharedPaintContext {
     clips: BTreeMap<String, Vec<sm::ClipShapeClip>>,
     opacities: BTreeMap<String, f32>,
     pub(crate) styles: BTreeMap<String, BTreeMap<String, crate::RValue>>,
+    /// The element that holds each element and text node.
+    parents: BTreeMap<String, String>,
     /// The boxes whose decoration lines cross each text node, outermost first.
     decorations: BTreeMap<String, Vec<Rc<Values>>>,
     pub(crate) nodes: BTreeMap<String, Value>,
@@ -817,6 +820,22 @@ fn paint_node(node: &Value) -> Value {
             .filter_map(|key| node.get(key).map(|value| (key.to_owned(), value.clone())))
             .collect(),
     )
+}
+
+fn collect_parents(child: &Value, parent: &str, context: &mut SharedPaintContext) {
+    if let Some(id) = child.get("id").and_then(Value::as_str) {
+        context.parents.insert(id.to_owned(), parent.to_owned());
+    }
+    if child.get("kind").and_then(Value::as_str) == Some("fragment") {
+        for child in child
+            .get("children")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            collect_parents(child, parent, context);
+        }
+    }
 }
 
 fn collect_shared_styles(
@@ -907,6 +926,9 @@ fn collect_shared_styles(
                     .is_some_and(is_control_tag),
             );
             for child in crate::drawn_children(node) {
+                if let Some(id) = node.get("id").and_then(Value::as_str) {
+                    collect_parents(child, id, context);
+                }
                 collect_shared_styles(
                     child,
                     opacity,
@@ -1319,6 +1341,10 @@ fn control_is_styled(node: &Value) -> bool {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
+        // The user-agent sheet gives every control a border; the native look replaces it.
+        .filter(|declaration| {
+            declaration.pointer("/from/syntax").and_then(Value::as_str) != Some("userAgent")
+        })
         .any(|declaration| {
             let property = declaration
                 .get("property")
@@ -2445,22 +2471,22 @@ fn paint_control_chrome(
         corner_radii: Corners::all(px(radius)),
         background: hsla(background).opacity(opacity).into(),
         border_widths: Edges::all(px(1.0)),
-        border_color: hsla(0x8e8e93ff).opacity(opacity),
+        border_color: hsla(0x767676ff).opacity(opacity),
         border_style: BorderStyle::Solid,
     };
     match tag {
         "button" | "select" => {
-            window.paint_quad(bordered(0xecececff, 6.0));
+            window.paint_quad(bordered(0xefefefff, 3.0));
         }
         "input" if input_type == "checkbox" => {
-            window.paint_quad(bordered(0xffffffff, 3.0));
+            window.paint_quad(bordered(0xffffffff, 2.5));
         }
         "input" if input_type == "radio" => {
             let radius = f32::from(rect.size.width.min(rect.size.height)) / 2.0;
             window.paint_quad(bordered(0xffffffff, radius));
         }
         "input" | "textarea" => {
-            window.paint_quad(bordered(0xffffffff, 5.0));
+            window.paint_quad(bordered(0xffffffff, 2.5));
         }
         "progress" | "meter" => {
             window.paint_quad(quad(
@@ -2618,13 +2644,7 @@ pub(crate) fn paint_card(
 ) {
     let mut root = context.scrolled_root(&layout.tree.root);
     project(&mut root, origin, scale.into());
-    SharedPainter {
-        context,
-        env,
-        scale,
-        coverage: &layout.coverage,
-    }
-    .paint_box(&root, 1., window, cx);
+    SharedPainter::new(context, env, &layout.coverage, scale).paint_tree(&root, window, cx);
 }
 
 // A flattened inline owner may have no independent box. Only propagate a clip
@@ -2917,45 +2937,211 @@ struct SharedPainter<'a> {
     context: &'a SharedPaintContext,
     env: &'a RenderEnv,
     coverage: &'a GlyphCoverage,
+    /// The styles of the boxes painted so far at another scale than 1.
+    scaled: RefCell<BTreeMap<String, Rc<Values>>>,
+    /// The inline boxes that are painted after the text around them.
+    raised: RefCell<BTreeSet<String>>,
+}
+
+fn collect_raised(steps: &[Step], out: &mut BTreeSet<String>) {
+    for step in steps {
+        match step {
+            Step::Raised(of, _, _) => {
+                out.insert(of.node.id.clone());
+            }
+            Step::Group(_, _, steps) => collect_raised(steps, out),
+            Step::Decoration(..) | Step::Content(..) | Step::Outline(..) => {}
+        }
+    }
+}
+
+fn paints_own_style(node: &BoxNode) -> bool {
+    node.kind != "text" && node.kind != "placeholder"
+}
+
+fn hidden(values: &Values) -> bool {
+    matches!(keyword(values, "visibility"), Some("hidden" | "collapse"))
+}
+
+impl<'a> Styles<'a> for SharedPainter<'a> {
+    fn style(&self, node: &'a BoxNode) -> Option<&'a Values> {
+        // A text run lists the values it inherits; none of them places a box.
+        paints_own_style(node)
+            .then(|| self.context.styles.get(&node.id))
+            .flatten()
+    }
+
+    fn opacity(&self, node: &'a BoxNode) -> Option<f32> {
+        self.context.opacities.get(&node.id).copied()
+    }
+
+    fn affects_descendants(&self, node: &'a BoxNode) -> bool {
+        self.style(node).is_some_and(|values| {
+            keyword(values, "backgroundClip") == Some("text")
+                || overflow_clip(node, values, frame(node)).is_some()
+        })
+    }
+
+    fn is_leaf(&self, node: &'a BoxNode) -> bool {
+        // The SVG image already includes its entire subtree, including text runs.
+        self.tag(node) == "svg"
+            || self
+                .context
+                .nodes
+                .get(&node.id)
+                .is_some_and(select_is_closed)
+            || self
+                .style(node)
+                .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
+    }
+
+    fn effect(&self, node: &'a BoxNode) -> Effect {
+        let Some(values) = self.style(node) else {
+            return Effect::default();
+        };
+        let mut effect = crate::effects::effect(values, self.env);
+        effect.group |= self.context.clips.contains_key(&node.id);
+        effect
+    }
 }
 
 impl<'a> SharedPainter<'a> {
-    fn paint_box(&self, node: &BoxNode, parent_opacity: f32, window: &mut Window, cx: &mut App) {
-        if let Some(area) = self
+    fn new(
+        context: &'a SharedPaintContext,
+        env: &'a RenderEnv,
+        coverage: &'a GlyphCoverage,
+        scale: f32,
+    ) -> Self {
+        Self {
+            scale,
+            context,
+            env,
+            coverage,
+            scaled: RefCell::default(),
+            raised: RefCell::default(),
+        }
+    }
+
+    fn tag(&self, node: &BoxNode) -> &'a str {
+        self.context
+            .nodes
+            .get(&node.id)
+            .and_then(|entry| entry.get("tag"))
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    }
+
+    fn paint_tree(&self, root: &'a BoxNode, window: &mut Window, cx: &mut App) {
+        let steps = crate::paint_order::order(self, root);
+        collect_raised(&steps, &mut self.raised.borrow_mut());
+        self.paint_steps(&steps, window, cx);
+    }
+
+    fn paint_steps(&self, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
+        for step in steps {
+            match step {
+                Step::Decoration(of, clips) => {
+                    if self.decorates(of) {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_decoration(of, window)
+                        });
+                    }
+                }
+                Step::Content(of, clips, inside) => {
+                    if of.opacity <= 0.0 {
+                        continue;
+                    }
+                    if matches!(self.tag(of.node), "svg" | "img") {
+                        self.within(clips, window, &mut |window| self.paint_image(of, window));
+                    }
+                    if self.has_content(of.node) {
+                        self.within(inside, window, &mut |window| {
+                            self.paint_content(of, window, cx)
+                        });
+                    }
+                }
+                Step::Raised(of, container, clips) => {
+                    if of.opacity > 0.0 {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_inline_box(of.node, of.opacity, window);
+                            self.paint_inline_boxes(of.node, of.opacity, window);
+                            self.paint_lines(container, Some(&of.node.id), of.opacity, window, cx);
+                        });
+                    }
+                }
+                Step::Outline(of, clips) => {
+                    if of.opacity > 0.0
+                        && self
+                            .style(of.node)
+                            .is_some_and(|values| values.contains_key("outlineStyle"))
+                    {
+                        self.within(clips, window, &mut |window| self.paint_outline(of, window));
+                    }
+                }
+                Step::Group(of, clips, steps) => {
+                    if of.opacity > 0.0 {
+                        self.within(clips, window, &mut |window| {
+                            self.paint_group(of, steps, window, cx)
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    /// Paints under the clips and glyph backgrounds of the boxes around a step.
+    fn within(&self, chain: &Chain<'a>, window: &mut Window, paint: &mut dyn FnMut(&mut Window)) {
+        let Some(link) = chain else {
+            return paint(window);
+        };
+        self.within(&link.outer, window, &mut |window| {
+            let node = link.of.node;
+            let values = self.values(node);
+            let _glyphs = crate::glyph_paint::enter(frame(node), &values, link.of.opacity);
+            match overflow_clip(node, &values, window.content_mask().bounds) {
+                Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
+                None => paint(window),
+            }
+        });
+    }
+
+    /// The effects of one box on everything it holds.
+    fn paint_group(&self, of: &Painted<'a>, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
+        let node = of.node;
+        // A colour filter that never clamps is exact per painted colour; see `color_filter`.
+        let matrix = self
+            .style(node)
+            .and_then(|values| crate::effects::matrix(values, self.env));
+        let mut filtered = |window: &mut Window| match matrix {
+            Some(matrix) => {
+                crate::color_filter::with(matrix, || self.paint_steps(steps, window, cx))
+            }
+            None => self.paint_steps(steps, window, cx),
+        };
+        let clip = self
             .context
             .clips
             .get(&node.id)
             .into_iter()
             .flatten()
             .filter_map(|clip| rectangular_clip(clip, node, self.scale))
-            .reduce(|a, b| a.intersect(&b))
-        {
-            with_clip(window, area, Default::default(), |window| {
-                self.paint_clipped_box(node, parent_opacity, window, cx)
-            });
-        } else {
-            self.paint_clipped_box(node, parent_opacity, window, cx);
+            .reduce(|a, b| a.intersect(&b));
+        match clip {
+            Some(area) => with_clip(window, area, Default::default(), filtered),
+            None => filtered(window),
         }
     }
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
     /// is sliced where it wraps: its side borders and rounded corners are only at its real
     /// ends (CSS Fragmentation 3 §box-decoration-break `slice`).
-    fn paint_inline_box(&self, node: &BoxNode, parent_opacity: f32, window: &mut Window) {
+    fn paint_inline_box(&self, node: &'a BoxNode, parent_opacity: f32, window: &mut Window) {
         let Some(last) = node.inline_fragments.len().checked_sub(1) else {
             return;
         };
-        let Some(values) = self.context.styles.get(&node.id) else {
-            return;
-        };
-        let values = self.scaled(values);
-        let opacity = self
-            .context
-            .opacities
-            .get(&node.id)
-            .copied()
-            .unwrap_or(parent_opacity);
-        if opacity <= 0. {
+        let values = self.values(node);
+        let opacity = self.opacity(node).unwrap_or(parent_opacity);
+        if opacity <= 0. || hidden(&values) {
             return;
         }
         for index in 0..=last {
@@ -3003,210 +3189,243 @@ impl<'a> SharedPainter<'a> {
         }
     }
 
-    fn scaled<'v>(&self, values: &'v Values) -> Cow<'v, Values> {
-        if self.scale == 1.0 {
-            return Cow::Borrowed(values);
+    /// The values of a box at the scale it is painted at.
+    fn values(&self, node: &BoxNode) -> Rc<Values> {
+        if let Some(values) = self.scaled.borrow().get(&node.id) {
+            return values.clone();
         }
-        let mut scaled = values.clone();
-        for value in scaled.values_mut() {
-            if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
-                *length *= self.scale;
-            }
-        }
-        Cow::Owned(scaled)
-    }
-
-    fn paint_clipped_box(
-        &self,
-        node: &BoxNode,
-        parent_opacity: f32,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        // A colour filter that never clamps is exact per painted colour; see `color_filter`.
-        match self
+        let mut values = self
             .context
             .styles
             .get(&node.id)
-            .and_then(|values| crate::effects::matrix(values, self.env))
-        {
-            Some(matrix) => crate::color_filter::with(matrix, || {
-                self.paint_unfiltered_box(node, parent_opacity, window, cx)
-            }),
-            None => self.paint_unfiltered_box(node, parent_opacity, window, cx),
+            .cloned()
+            .unwrap_or_default();
+        if self.scale != 1.0 {
+            for value in values.values_mut() {
+                if let crate::RValue::Length(crate::LengthValue::Px(length)) = value {
+                    *length *= self.scale;
+                }
+            }
         }
+        let values = Rc::new(values);
+        self.scaled
+            .borrow_mut()
+            .insert(node.id.clone(), values.clone());
+        values
     }
 
-    fn paint_unfiltered_box(
-        &self,
-        node: &BoxNode,
-        parent_opacity: f32,
-        window: &mut Window,
-        cx: &mut App,
-    ) {
-        // A zero-sized wrapper may have sized descendants outside its box.
-        // Keep traversal under the normal opacity and overflow clips.
-        if empty_paint_leaf(node) {
-            return;
-        }
-        let empty = BTreeMap::new();
-        let values = self.context.styles.get(&node.id).unwrap_or(&empty);
-        // Avoid submitting off-band leaves when a rounded clip has multiple bands.
-        if node.children.is_empty()
-            && node.text_lines.is_empty()
-            && node.inline_ellipses.is_empty()
-            && !values.contains_key("boxShadow")
-            && !values.contains_key("outlineStyle")
-            && !frame(node).intersects(&window.content_mask().bounds)
-        {
-            return;
-        }
-        let values = self.scaled(values);
-        let values = values.as_ref();
-        let opacity = self
-            .context
-            .opacities
+    fn native(&self, node: &BoxNode, values: &Values) -> Option<&'a Value> {
+        self.context
+            .nodes
             .get(&node.id)
-            .copied()
-            .unwrap_or(parent_opacity);
-        if opacity <= 0. {
-            return;
-        }
+            .filter(|entry| control_native_chrome(entry, values))
+    }
+
+    /// Whether the box itself draws anything around its content.
+    fn decorates(&self, of: &Painted<'a>) -> bool {
+        let node = of.node;
+        // The block container draws an inline box, line by line, under its text.
+        of.opacity > 0.0
+            && node.kind != "text"
+            && node.inline_fragments.is_empty()
+            && (node.width > 0.0 || node.height > 0.0)
+    }
+
+    fn paint_decoration(&self, of: &Painted<'a>, window: &mut Window) {
+        let Painted { node, opacity } = *of;
         let rect = frame(node);
-        let radii = elliptical_radii(values, rect);
-        let element = node.kind != "text" && node.kind != "placeholder";
-        // The block container already drew this box under its text.
-        let inline_box = !node.inline_fragments.is_empty();
-        let shadows = keyword(values, "boxShadow")
-            .filter(|_| element && !inline_box)
-            .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
-            .unwrap_or_default();
-        box_shadow::paint_outer(window, rect, radii, &shadows);
-        let model_node = self.context.nodes.get(&node.id);
-        let tag = model_node
-            .and_then(|entry| entry.get("tag"))
-            .and_then(Value::as_str)
-            .unwrap_or_default();
-        let native = model_node
-            .map(|entry| control_native_chrome(entry, values))
-            .unwrap_or(false);
         if node.kind == "placeholder" {
-            let rect = frame(node);
             let mut marker = gpui::outline(rect, hsla(0xd97706ff), BorderStyle::Dashed);
             marker.background = hsla(0xd9770622).into();
             window.paint_quad(marker);
-        } else if native {
-            if let Some(entry) = model_node {
-                paint_control_chrome(node, entry, values, opacity, window);
-            }
-        } else if node.kind != "text" && !inline_box {
-            let content = !node.children.is_empty()
-                || !node.text_lines.is_empty()
-                || !node.inline_ellipses.is_empty()
-                || matches!(tag, "svg" | "img");
-            if !crate::effects::paint_background(
-                node, values, self.env, opacity, self.scale, content, window,
-            ) {
-                paint_fill(node, values, self.env, opacity, window);
-            }
-            let (padding, padding_radii) = inset(rect, radii, edges(node.border));
-            box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+            return;
         }
-        if element && !native && !inline_box {
-            self.paint_border_lines(node, values, opacity, window);
+        let values = self.values(node);
+        let values = values.as_ref();
+        if hidden(values) {
+            return;
         }
-        if matches!(tag, "svg" | "img")
-            && let Some(entry) = model_node
+        // Avoid submitting off-band boxes when a rounded clip has multiple bands.
+        if !values.contains_key("boxShadow")
+            && !values.contains_key("filter")
+            && !values.contains_key("borderImage")
+            && !rect.intersects(&window.content_mask().bounds)
         {
-            paint_image_node(self, node, entry, values, opacity, window);
+            return;
         }
-        let mut children: Vec<_> = node.children.iter().collect();
-        // The SVG image already includes its entire subtree, including text runs.
-        if tag == "svg" || model_node.is_some_and(select_is_closed) {
-            children.clear();
+        let radii = elliptical_radii(values, rect);
+        let shadows = keyword(values, "boxShadow")
+            .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
+            .unwrap_or_default();
+        box_shadow::paint_outer(window, rect, radii, &shadows);
+        if let Some(entry) = self.native(node, values) {
+            paint_control_chrome(node, entry, values, opacity, window);
+            return;
         }
-        children.sort_by_key(|child| {
-            self.context
-                .styles
-                .get(&child.id)
-                .and_then(|v| number(v, "zIndex"))
-                .unwrap_or(0.) as i64
-        });
-        let skipped = keyword(values, "contentVisibility") == Some("hidden");
-        let _text_clip = crate::glyph_paint::enter(rect, values, opacity);
-        let mut contents = |window: &mut Window| {
-            if skipped {
-                return;
+        let content = !node.children.is_empty()
+            || !node.text_lines.is_empty()
+            || !node.inline_ellipses.is_empty()
+            || matches!(self.tag(node), "svg" | "img");
+        if !crate::effects::paint_background(
+            node, values, self.env, opacity, self.scale, content, window,
+        ) {
+            paint_fill(node, values, self.env, opacity, window);
+        }
+        let (padding, padding_radii) = inset(rect, radii, edges(node.border));
+        box_shadow::paint_inset(window, padding, padding_radii, &shadows);
+        self.paint_border_lines(node, values, opacity, window);
+    }
+
+    fn paint_image(&self, of: &Painted<'a>, window: &mut Window) {
+        let values = self.values(of.node);
+        if hidden(&values) || !frame(of.node).intersects(&window.content_mask().bounds) {
+            return;
+        }
+        if let Some(entry) = self.context.nodes.get(&of.node.id) {
+            paint_image_node(self, of.node, entry, &values, of.opacity, window);
+        }
+    }
+
+    fn has_content(&self, node: &'a BoxNode) -> bool {
+        if self
+            .style(node)
+            .is_some_and(|values| keyword(values, "contentVisibility") == Some("hidden"))
+        {
+            return false;
+        }
+        !node.text_lines.is_empty()
+            || !node.inline_ellipses.is_empty()
+            || node
+                .children
+                .iter()
+                .any(|child| !child.inline_fragments.is_empty())
+            || self
+                .context
+                .nodes
+                .get(&node.id)
+                .is_some_and(|entry| control_display_text(entry).is_some())
+    }
+
+    /// The inline boxes of a block container, outer ones first.
+    fn paint_inline_boxes(&self, parent: &'a BoxNode, opacity: f32, window: &mut Window) {
+        for child in &parent.children {
+            if child.inline_fragments.is_empty() || self.raised.borrow().contains(&child.id) {
+                continue;
             }
-            for child in &node.children {
-                self.paint_inline_box(child, opacity, window);
+            self.paint_inline_box(child, opacity, window);
+            let opacity = self.opacity(child).unwrap_or(opacity);
+            self.paint_inline_boxes(child, opacity, window);
+        }
+    }
+
+    /// The raised inline box of `container` that a text node is in.
+    fn raised_box(&self, container: &BoxNode, text: Option<&str>) -> Option<String> {
+        let raised = self.raised.borrow();
+        if raised.is_empty() {
+            return None;
+        }
+        let mut next = text;
+        while let Some(id) = next.filter(|id| *id != container.id) {
+            if raised.contains(id) {
+                return Some(id.to_owned());
             }
-            for fragment in &node.text_lines {
-                let mask = window.content_mask().bounds;
-                let baseline = px((node.y + fragment.baseline) as f32);
-                let extent = px((fragment.height + fragment.style.font.size) as f32);
-                if !fragment.list_marker
-                    && (baseline + extent < mask.top() || baseline - extent > mask.bottom())
-                {
-                    continue;
-                }
-                self.paint_fragment(node, fragment, opacity, window, cx);
-            }
-            // Current layouts emit the measured ellipsis in textLines too.
-            // Anchor-only trees still need a glyph, at the supplied baseline.
-            for anchor in &node.inline_ellipses {
-                if node.text_lines.iter().any(|f| {
-                    f.text == "…"
-                        && f.line == anchor.line
-                        && f.x == anchor.x
-                        && f.baseline == anchor.baseline
-                }) {
-                    continue;
-                }
-                let fragment = TextLineFragment {
-                    line: anchor.line,
-                    text: "…".into(),
-                    node_id: None,
-                    list_marker: false,
-                    marker_symbol: None,
-                    x: anchor.x,
-                    y: anchor.y,
-                    width: anchor.available,
-                    height: anchor.height,
-                    baseline: anchor.baseline,
-                    style: anchor.style.clone(),
-                };
-                self.paint_fragment(node, &fragment, opacity, window, cx);
-            }
-            let control_text_tag = matches!(tag, "input" | "textarea" | "select");
-            if node.text_lines.is_empty()
-                && (native || control_text_tag)
-                && let Some(entry) = model_node
-                && let Some(text) = control_display_text(entry)
-                && !text.is_empty()
+            next = self.context.parents.get(id).map(String::as_str);
+        }
+        None
+    }
+
+    /// The lines of a block container that belong to one raised inline box, or to none.
+    fn paint_lines(
+        &self,
+        container: &BoxNode,
+        raised: Option<&str>,
+        opacity: f32,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        for fragment in &container.text_lines {
+            let mask = window.content_mask().bounds;
+            let baseline = px((container.y + fragment.baseline) as f32);
+            let extent = px((fragment.height + fragment.style.font.size) as f32);
+            if !fragment.list_marker
+                && (baseline + extent < mask.top() || baseline - extent > mask.bottom())
             {
-                self.paint_control_text(node, text, values, opacity, window, cx);
+                continue;
             }
-            for &child in &children {
-                self.paint_box(child, opacity, window, cx);
+            if self
+                .raised_box(container, fragment.node_id.as_deref())
+                .as_deref()
+                == raised
+            {
+                self.paint_fragment(container, fragment, opacity, window, cx);
             }
-        };
-        if element
-            && let Some((area, radii)) = overflow_clip(node, values, window.content_mask().bounds)
-        {
-            with_clip(window, area, radii, contents);
-        } else {
-            contents(window);
         }
-        if element && let Some((outer, radii, stroke)) = outline(values, rect, radii) {
-            paint_ring(outer, radii, [stroke; 4], opacity, window);
+    }
+
+    fn paint_content(&self, of: &Painted<'a>, window: &mut Window, cx: &mut App) {
+        let Painted { node, opacity } = *of;
+        // An inline box is drawn with the block container that holds its text.
+        if node.inline_fragments.is_empty() {
+            self.paint_inline_boxes(node, opacity, window);
+        }
+        self.paint_lines(node, None, opacity, window, cx);
+        // Current layouts emit the measured ellipsis in textLines too.
+        // Anchor-only trees still need a glyph, at the supplied baseline.
+        for anchor in &node.inline_ellipses {
+            if node.text_lines.iter().any(|f| {
+                f.text == "…"
+                    && f.line == anchor.line
+                    && f.x == anchor.x
+                    && f.baseline == anchor.baseline
+            }) {
+                continue;
+            }
+            let fragment = TextLineFragment {
+                line: anchor.line,
+                text: "…".into(),
+                node_id: None,
+                list_marker: false,
+                marker_symbol: None,
+                x: anchor.x,
+                y: anchor.y,
+                width: anchor.available,
+                height: anchor.height,
+                baseline: anchor.baseline,
+                style: anchor.style.clone(),
+            };
+            self.paint_fragment(node, &fragment, opacity, window, cx);
+        }
+        let values = self.values(node);
+        let control = matches!(self.tag(node), "input" | "textarea" | "select")
+            || self.native(node, &values).is_some();
+        if node.text_lines.is_empty()
+            && control
+            && !hidden(&values)
+            && let Some(entry) = self.context.nodes.get(&node.id)
+            && let Some(text) = control_display_text(entry)
+            && !text.is_empty()
+        {
+            self.paint_control_text(node, text, &values, opacity, window, cx);
+        }
+    }
+
+    fn paint_outline(&self, of: &Painted<'a>, window: &mut Window) {
+        let values = self.values(of.node);
+        let rect = frame(of.node);
+        if hidden(&values) || empty_paint_leaf(of.node) {
+            return;
+        }
+        if let Some((outer, radii, stroke)) =
+            outline(&values, rect, elliptical_radii(&values, rect))
+        {
+            paint_ring(outer, radii, [stroke; 4], of.opacity, window);
         }
     }
 }
 
 /// Element painting the shared-layout box tree. The canvas fills the viewport; every box
-/// and text fragment is painted at its exact computed viewport coordinates in tree order
-/// with z-index sorting, matching the shared-engine contract.
+/// and text fragment is painted at its exact computed viewport coordinates, in the order
+/// [`crate::paint_order`] gives.
 pub fn render_shared_tree(
     tree: &BoxTree,
     context: &SharedPaintContext,
@@ -3222,13 +3441,7 @@ pub fn render_shared_tree(
         move |bounds, _, window, cx| {
             crate::raster::release(window);
             window.paint_quad(fill(bounds, hsla(background)));
-            let painter = SharedPainter {
-                scale: 1.0,
-                context: &styles,
-                env: &env,
-                coverage: &coverage,
-            };
-            painter.paint_box(&root, 1., window, cx);
+            SharedPainter::new(&styles, &env, &coverage, 1.0).paint_tree(&root, window, cx);
         },
     );
     canvas.size_full().into_any_element()
