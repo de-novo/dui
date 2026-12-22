@@ -15638,3 +15638,37 @@ fn a_border_image_source_alone_keeps_initial_parts_and_none_stays_a_keyword() {
     // Parts without a source draw nothing and add no value.
     assert_eq!(border_image_of(".panel { border-image-width: 3px }"), None);
 }
+
+fn corner_shape_of(css: &str, property: sm::StyleProperty) -> Option<sm::StyleValue> {
+    let panel = keyframe_var_panel(&keyframe_var_source(css));
+    style_value(&panel, property).cloned()
+}
+
+#[test]
+fn logical_corner_shapes_name_physical_corners_in_a_proven_writing_mode() {
+    // CSS Borders 4: in horizontal-tb, left-to-right, start-start is the top left.
+    assert_eq!(
+        corner_shape_of(
+            ".panel { corner-start-start-shape: bevel }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    assert_eq!(
+        corner_shape_of(
+            ".panel { corner-block-end-shape: scoop notch }",
+            sm::StyleProperty::CornerBottomRightShape
+        ),
+        Some(sm::StyleValue::Keyword {
+            value: "notch".into()
+        })
+    );
+    // The later declaration wins whichever name it uses.
+    assert_eq!(
+        corner_shape_of(
+            ".panel { corner-start-start-shape: bevel; corner-top-left-shape: squircle }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Number { value: 2.0 })
+    );
+}

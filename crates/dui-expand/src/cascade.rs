@@ -7096,6 +7096,13 @@ fn logical_competitors_uncached(css_property: &str) -> Option<BTreeSet<String>> 
             ]);
         }
     }
+    // CSS Borders 4 §corner-shape: each logical corner shape competes with the physical
+    // corner it names in a proven writing mode.
+    for (logical, physical) in dui_css::simple::LOGICAL_CORNER_SHAPES {
+        if css_property == physical || css_property == logical {
+            add(&[css_property, physical, logical, "corner-shape"]);
+        }
+    }
     if out.len() > 1 { Some(out) } else { None }
 }
 
@@ -9798,6 +9805,12 @@ pub(crate) fn model_properties_for_css_property(css_property: &str) -> Vec<sm::S
             P::ShadowSpread,
             P::ShadowColor,
         ],
+        // A logical corner shape is decided as the physical corner it competes with.
+        _ if let Some(physical) = dui_css::simple::logical_corner_shape(css_property) => {
+            model_property_for_css_property(physical)
+                .into_iter()
+                .collect()
+        }
         _ => model_property_for_css_property(css_property)
             .into_iter()
             .collect(),

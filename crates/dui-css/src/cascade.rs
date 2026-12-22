@@ -2765,7 +2765,9 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
     {
         return value;
     }
-    if let Some((_, value)) = crate::simple::declaration(css_property, raw) {
+    // A logical corner shape has the grammar of the physical corner it competes with.
+    let simple_property = crate::simple::logical_corner_shape(css_property).unwrap_or(css_property);
+    if let Some((_, value)) = crate::simple::declaration(simple_property, raw) {
         return value;
     }
     if matches!(
