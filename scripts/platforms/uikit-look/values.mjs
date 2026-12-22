@@ -1,7 +1,8 @@
 // Controls that show a value: the switch, the slider and the progress view. Their sizes are
 // UIKit's answers (the frame, `trackRect`, `thumbRect`); their colors and the knob come from
 // the host's pictures. A knob or thumb is a capsule: its corner is half its height.
-import { opacity, seen, text, unmeasured } from "./shared.mjs";
+import { minus, plus } from "../shapes.mjs";
+import { opacity, pair, seen, text, unmeasured } from "./shared.mjs";
 
 /// A switch: a capsule track with a capsule knob at the start, or at the end when it is on.
 /// A disabled switch is the same switch at the opacity its pictures show.
@@ -122,6 +123,55 @@ export function progress(facts) {
           only: ["has:value"],
           style: { ...bar, width: { times: "value", percent: 100 }, background: facts.color("progressFill", "progress-bar", "progress") },
         },
+      ],
+    },
+  };
+}
+
+/// A stepper: a capsule split by a divider, a minus on the left half and a plus on the right,
+/// each where the host measured it. The minus is dimmed at the minimum, where the host's case
+/// sits; elsewhere it takes the plus's color.
+export function stepper(facts) {
+  const id = "stepper";
+  const { width, height } = facts.frame(id);
+  const fill = pair(facts, id, "fill");
+  const mark = (name, draw) => {
+    const box = facts.probe(id, name);
+    facts.glyph(`stepper-${name}`, draw(box, "drawn"));
+    return { position: "absolute", left: box.x, top: box.y, width: box.width, height: box.height };
+  };
+  const divider = facts.probe(id, "divider");
+  const plusColor = facts.color("stepperSymbol", id, "plus", "color", fill);
+  return {
+    source: "stepper",
+    defaults: { value: 0 },
+    open: [
+      { what: "The minus and plus are our own drawing from plain geometry at the measured box and stroke; the symbols UIKit draws have their own ends" },
+      unmeasured("The plus at the maximum"),
+    ],
+    root: {
+      name: "bezel",
+      source: "measured",
+      style: { position: "relative", width, height, borderRadius: height / 2, background: facts.color("stepperFill", id, "fill") },
+      parts: [
+        {
+          name: "minus",
+          glyph: "stepper-minus",
+          style: { ...mark("minus", minus), color: plusColor },
+          when: [{ if: ["!above:0"], style: { color: facts.color("stepperSymbolDimmed", id, "minus", "color", fill) } }],
+        },
+        {
+          name: "divider",
+          style: {
+            position: "absolute",
+            left: divider.x,
+            top: divider.y,
+            width: divider.width,
+            height: divider.height,
+            background: facts.color("stepperDivider", id, "divider", "color", fill),
+          },
+        },
+        { name: "plus", glyph: "stepper-plus", style: { ...mark("plus", plus), color: plusColor } },
       ],
     },
   };

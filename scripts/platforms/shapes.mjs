@@ -88,3 +88,30 @@ export function magnifier(mark, source) {
   const d = `M${top}A${r} ${r} 0 1 1 ${bottom}A${r} ${r} 0 1 1 ${top}ZM${round(start[0])} ${round(start[1])}L${round(end[0])} ${round(end[1])}`;
   return glyph(mark, d, stroke, source);
 }
+
+/// A minus: one stroke across the middle of the box.
+export function minus(mark, source) {
+  const middle = mark.height / 2;
+  return polyline(
+    mark,
+    (stroke) => [
+      [stroke / 2, middle],
+      [mark.width - stroke / 2, middle],
+    ],
+    source,
+  );
+}
+
+/// A plus: a stroke across and a stroke down the middle of the box. The two overlap in a
+/// square of the stroke and add a second pair of round caps, which the length that
+/// `strokeFor` reads makes up for.
+export function plus(mark, source) {
+  const [cx, cy] = [mark.width / 2, mark.height / 2];
+  const shape = (stroke) => ({
+    length: mark.width + mark.height - 2 * stroke + (Math.PI * stroke) / 4 - stroke,
+  });
+  const stroke = strokeFor(mark.area, shape);
+  const across = `M${round(stroke / 2)} ${round(cy)}L${round(mark.width - stroke / 2)} ${round(cy)}`;
+  const down = `M${round(cx)} ${round(stroke / 2)}L${round(cx)} ${round(mark.height - stroke / 2)}`;
+  return glyph(mark, across + down, stroke, source);
+}

@@ -19,6 +19,8 @@
     "progress": "https://developer.apple.com/documentation/uikit/uiprogressview",
     "field": "https://developer.apple.com/documentation/uikit/uitextfield",
     "search": "https://developer.apple.com/documentation/uikit/uisearchtextfield",
+    "segmented": "https://developer.apple.com/documentation/uikit/uisegmentedcontrol",
+    "stepper": "https://developer.apple.com/documentation/uikit/uistepper",
     "labeled": "https://developer.apple.com/documentation/swiftui/labeledcontent",
     "iconLabel": "https://developer.apple.com/documentation/swiftui/label",
     "picker": "https://developer.apple.com/documentation/swiftui/picker",
@@ -387,6 +389,11 @@
       "dark": "#78788052",
       "source": "elementColors"
     },
+    "segmentSelected": {
+      "light": "#ffffff",
+      "dark": "#6a6a6f",
+      "source": "measured"
+    },
     "separator": {
       "light": "#00000019",
       "dark": "#ffffff19",
@@ -405,6 +412,11 @@
     "sliderThumb": {
       "light": "#ffffff",
       "dark": "#ffffff",
+      "source": "measured"
+    },
+    "stepperFill": {
+      "light": "#f3f3f3",
+      "dark": "#292929",
       "source": "measured"
     },
     "switchKnob": {
@@ -505,6 +517,18 @@
       "d": "M6.63 0.86A5.89 5.89 0 1 1 6.63 12.64A5.89 5.89 0 1 1 6.63 0.86ZM10.7 11L15.26 15.76",
       "source": "drawn",
       "stroke": 1.48
+    },
+    "stepper-minus": {
+      "viewBox": "0 0 14 2",
+      "d": "M0.92 1L13.08 1",
+      "source": "drawn",
+      "stroke": 1.83
+    },
+    "stepper-plus": {
+      "viewBox": "0 0 13 13",
+      "d": "M0.87 6.5L12.13 6.5M6.5 0.87L6.5 12.13",
+      "source": "drawn",
+      "stroke": 1.75
     }
   },
   "controls": {
@@ -1379,6 +1403,103 @@
         ]
       }
     },
+    "segment": {
+      "source": "segmented",
+      "open": [
+        {
+          "if": [
+            "slot:icon"
+          ],
+          "what": "The space between an image and the label, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "segment",
+        "source": "measured",
+        "style": {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "width": "fill",
+          "height": "fill",
+          "borderRadius": 14,
+          "fontSize": 13
+        },
+        "when": [
+          {
+            "if": [
+              "selected"
+            ],
+            "style": {
+              "background": "$segmentSelected",
+              "fontWeight": 600
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "icon",
+            "slot": "icon"
+          },
+          {
+            "name": "label",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "label"
+          },
+          {
+            "name": "content",
+            "style": {
+              "whiteSpace": "nowrap"
+            },
+            "slot": "content"
+          }
+        ]
+      }
+    },
+    "segmented-control": {
+      "source": "segmented",
+      "open": [
+        {
+          "what": "The selected capsule's shadow"
+        }
+      ],
+      "root": {
+        "name": "track",
+        "source": "measured",
+        "style": {
+          "height": 32,
+          "padding": 2,
+          "borderRadius": 16,
+          "background": "$tertiarySystemFill",
+          "color": "$label"
+        },
+        "when": [
+          {
+            "if": [
+              "disabled"
+            ],
+            "style": {
+              "opacity": 0.53
+            }
+          }
+        ],
+        "parts": [
+          {
+            "name": "segment",
+            "style": {
+              "grow": 1,
+              "shrink": 1,
+              "flexBasis": 0,
+              "minWidth": 0,
+              "direction": "column"
+            },
+            "repeat": "slot:content",
+            "slot": "item"
+          }
+        ]
+      }
+    },
     "slider": {
       "source": "slider",
       "defaults": {
@@ -1513,6 +1634,78 @@
               "shrink": 1
             },
             "slot": "content"
+          }
+        ]
+      }
+    },
+    "stepper": {
+      "source": "stepper",
+      "defaults": {
+        "value": 0
+      },
+      "open": [
+        {
+          "what": "The minus and plus are our own drawing from plain geometry at the measured box and stroke; the symbols UIKit draws have their own ends"
+        },
+        {
+          "what": "The plus at the maximum, which the UIKit host has not measured"
+        }
+      ],
+      "root": {
+        "name": "bezel",
+        "source": "measured",
+        "style": {
+          "position": "relative",
+          "width": 94,
+          "height": 32,
+          "borderRadius": 16,
+          "background": "$stepperFill"
+        },
+        "parts": [
+          {
+            "name": "minus",
+            "glyph": "stepper-minus",
+            "style": {
+              "position": "absolute",
+              "left": 17,
+              "top": 15,
+              "width": 14,
+              "height": 2,
+              "color": "$label"
+            },
+            "when": [
+              {
+                "if": [
+                  "!above:0"
+                ],
+                "style": {
+                  "color": "$tertiaryLabel"
+                }
+              }
+            ]
+          },
+          {
+            "name": "divider",
+            "style": {
+              "position": "absolute",
+              "left": 46.5,
+              "top": 4.5,
+              "width": 1,
+              "height": 23,
+              "background": "$tertiaryLabel"
+            }
+          },
+          {
+            "name": "plus",
+            "glyph": "stepper-plus",
+            "style": {
+              "position": "absolute",
+              "left": 63.5,
+              "top": 10,
+              "width": 13,
+              "height": 13,
+              "color": "$label"
+            }
           }
         ]
       }

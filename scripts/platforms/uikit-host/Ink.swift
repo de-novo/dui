@@ -87,7 +87,8 @@ func extent(_ pixels: Pixels, at point: CGPoint) -> Facts {
   while bottom < pixels.height - 1 && same(x, bottom + 1) { bottom += 1 }
   return ["x": pixels.point(left), "y": pixels.point(top),
           "width": number(CGFloat(right - left + 1) / pixels.scale),
-          "height": number(CGFloat(bottom - top + 1) / pixels.scale), "color": hex(color)]
+          "height": number(CGFloat(bottom - top + 1) / pixels.scale), "color": hex(color),
+          "at": ["x": number(point.x), "y": number(point.y)]]
 }
 
 /// What to read from a picture, in points from the view's top left.
@@ -102,6 +103,8 @@ enum Probe {
   case fill(CGRect, background: CGPoint)
   /// A mark on a filled shape inside a rect, on the rect's most frequent color.
   case markOnFill(CGRect)
+  /// The system font weight of a text of this size drawn inside a rect.
+  case weight(CGRect, text: String, size: CGFloat)
 }
 
 func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
@@ -118,6 +121,8 @@ func measure(_ probes: [String: Probe], in pixels: Pixels) -> Facts {
       facts[name] = mark(pixels, in: rect, on: (background.x, background.y), filled: true)
     case .markOnFill(let rect):
       facts[name] = mark(pixels, in: rect, on: (rect.minX, rect.minY), onFill: true)
+    case .weight(let rect, let text, let size):
+      facts[name] = textWeight(pixels, in: rect, text: text, size: size)
     }
   }
   return facts

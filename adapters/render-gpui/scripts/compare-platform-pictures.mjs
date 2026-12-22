@@ -48,11 +48,14 @@ const SCENES = ["light", "dark", "light-inactive", "dark-inactive"];
 /// Where each recorded text of the host goes in the control, by kind.
 const SLOTS = {
   title: { "group-box": "title", default: "label" },
-  segments: { default: "content" },
   string: { "text-label": "content", default: "text" },
   placeholder: { default: "placeholder" },
   content: { default: "content" },
 };
+
+/// Texts the host records as items, each one a control of its own in the content, selected
+/// when it is the item the host's `index` names.
+const ITEMS = { segments: "segment" };
 
 const look = option("--host", "appkit");
 const host = HOSTS[look];
@@ -78,6 +81,10 @@ function model(id, one, scene, width, height) {
   const children = [];
   const slots = {};
   for (const [name, value] of Object.entries(one.texts ?? {})) {
+    if (ITEMS[name]) {
+      children.push(...value.map((text, at) => item(ITEMS[name], text, at === one.numbers?.index, { ...control, state })));
+      continue;
+    }
     const slot = SLOTS[name]?.[one.kind] ?? SLOTS[name]?.default;
     if (!slot) continue;
     for (const text of [value].flat()) {
@@ -120,14 +127,28 @@ function model(id, one, scene, width, height) {
   };
 }
 
-/// The rect where the toolkit draws the title, one pixel wider on each side.
-function textRect(one) {
+/// One item of a control: a control of `kind` whose label is `text`, in the scheme, look and
+/// state of its parent, and selected when `selected` holds.
+function item(kind, text, selected, parent) {
+  const id = `${kind}.${text}`;
+  const state = [...parent.state.filter((one) => one !== "selected"), ...(selected ? ["selected"] : [])];
+  const control = { kind, look: parent.look, scheme: parent.scheme, slots: { label: [`${id}/label`] } };
+  if (state.length) control.state = state;
+  const label = { kind: "text", id: `${id}/label`, location, parts: [{ kind: "literal", value: text }] };
+  return { kind: "element", id, tag: "Control", location, control, children: [label] };
+}
+
+/// The rects where the toolkit draws the title or the labels, one pixel wider on each side.
+function textRects(one) {
   const title = one.cell?.titleRect ?? one.parts?.titleFrame ?? one.parts?.textRect;
-  if (!title || !one.texts) return;
+  const rects = [title, ...(one.parts?.labels ?? []).map((label) => label.frame)].filter(Boolean);
+  if (!one.texts) return [];
   const inset = one.geometry?.alignmentRectInsets ?? {};
-  const left = Math.floor(host.margin + title.x - (inset.left ?? 0)) - 1;
-  const top = Math.floor(host.margin + title.y - (inset.top ?? 0)) - 1;
-  return { left, top, right: Math.ceil(left + title.width) + 2, bottom: Math.ceil(top + title.height) + 2 };
+  return rects.map((rect) => {
+    const left = Math.floor(host.margin + rect.x - (inset.left ?? 0)) - 1;
+    const top = Math.floor(host.margin + rect.y - (inset.top ?? 0)) - 1;
+    return { left, top, right: Math.ceil(left + rect.width) + 2, bottom: Math.ceil(top + rect.height) + 2 };
+  });
 }
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -159,12 +180,12 @@ function compare(job, limit) {
   const dui = readPng(job.dui);
   const platform = readPng(job.host);
   const mark = marks(dui, platform, limit);
-  const rect = textRect(job.case);
+  const rects = textRects(job.case);
   let [pixels, text] = [0, 0];
   mark.forEach((set, at) => {
     if (!set) return;
     const [x, y] = [at % dui.width, Math.floor(at / dui.width)];
-    if (rect && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) text += 1;
+    if (rects.some((rect) => x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom)) text += 1;
     else pixels += 1;
   });
   const faint = faintEdges(job, dui, platform, limit);
