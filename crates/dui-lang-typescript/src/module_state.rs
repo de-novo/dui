@@ -6,9 +6,15 @@
 //! Assignments inside project functions are not followed: by the product definition of
 //! the first-visit layer they can happen only after that render. A top-level write to a
 //! binding makes its value unproven.
-use super::{Ast, File, Files, children, field, first, m, render, symbol, unwrap_expr};
+use super::{
+    render,
+    symbols::{Files, symbol},
+};
+use crate::syntax::{File, children, field, first, unwrap_expr};
+use dui_core::source_model as m;
 use serde_json::{Map as JsonMap, Value as Json};
 use std::collections::BTreeMap;
+use tree_sitter::Node as Ast;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Value {

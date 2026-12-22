@@ -12,7 +12,7 @@
 //! keeps its ordinary placeholder or unstyled state.
 
 use crate::syntax::{File, children, field, first, unwrap_expr};
-use crate::{Files, render};
+use crate::{render, symbols::Files};
 use dui_core::source_model as m;
 use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
@@ -179,7 +179,7 @@ fn project_function<'f>(file: &'f File, name: &str) -> Option<Ast<'f>> {
             return Some(node);
         }
     }
-    let declarator = crate::find_value_declarator(file, file.tree.root_node(), name)?;
+    let declarator = crate::symbols::find_value_declarator(file, file.tree.root_node(), name)?;
     let value = unwrap_expr(field(declarator, "value")?);
     matches!(
         value.kind(),

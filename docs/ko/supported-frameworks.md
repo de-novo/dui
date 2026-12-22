@@ -32,7 +32,7 @@
 
 ## 컴파일러와 호스트 요구 사항
 
-설계 기준은 공식 TypeScript 7이다. 현재 CLI에는 공식 안정판 6.x 프로젝트용 호환 경로도 있다. `dui check-ts PROJECT`로 프로젝트의 컴파일러를 확인한다. TypeScript 스캔은 설치된 React·React DOM의 안정판 18+와 Vite 7+를 검사하고, Next 호스트에서 Next.js가 설치되어 있으면 16+를 검사한다. 라이브러리 규칙은 버전에 따라 진단 메모를 남기고 스캔을 계속할 수 있다. [컴파일러 검사](../../crates/dui/src/main.rs) · [스캔 버전 검사](../../adapters/typescript/facts.mts)
+설계 기준은 공식 TypeScript 7이다. 현재 CLI에는 공식 안정판 6.x 프로젝트용 호환 경로도 있다. `dui check-ts PROJECT`로 프로젝트의 컴파일러를 확인한다. TypeScript 스캔은 설치된 React·React DOM의 안정판 18+와 Vite 7+를 검사하고, Next 호스트에서 Next.js가 설치되어 있으면 16+를 검사한다. 라이브러리 규칙은 버전에 따라 진단 메모를 남기고 스캔을 계속할 수 있다. [컴파일러 검사](../../crates/dui/src/cli.rs) · [스캔 버전 검사](../../adapters/typescript/facts.mts)
 
 `dui toolchains`는 설치된 `tsc`, `rustc`, `go`, `swiftc`, `kotlinc`, `dart`의 버전을 확인한다. 이 검사에 성공하면 해당 도구를 사용할 수 있다는 뜻이다. 타입 정보 추출, 화면 탐색, 렌더링의 검증 근거는 위 표에서 각각 확인할 수 있다. 예정된 작업은 로드맵에서 관리한다. [도구 설치 검사](../../crates/dui-app/src/compiler_oracle.rs) · [로드맵](roadmap.md)
 

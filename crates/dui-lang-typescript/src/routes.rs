@@ -4,7 +4,7 @@
 //! subset (literals, templates, object properties, and simple arrow functions) so route
 //! configuration files can be read without running project code.
 use crate::{
-    Files, literal, symbol,
+    symbols::{Files, literal, symbol},
     syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model as m;
@@ -2485,25 +2485,25 @@ export default function Jump({ searchParams }: { searchParams: { next: string } 
 
         assert!(matches!(
             defaults.get("src/app/page.tsx"),
-            Some(crate::ModuleDefaultExport::Resolved {
+            Some(crate::module_exports::ModuleDefaultExport::Resolved {
                 renderable: false,
-                redirect: Some(crate::ModuleDefaultRedirect::Route { route, evidence, .. }),
+                redirect: Some(crate::module_exports::ModuleDefaultRedirect::Route { route, evidence, .. }),
                 ..
             }) if route == "/dashboard" && evidence == "next/navigation:redirect"
         ));
         assert!(matches!(
             defaults.get("src/app/legacy/page.ts"),
-            Some(crate::ModuleDefaultExport::Resolved {
+            Some(crate::module_exports::ModuleDefaultExport::Resolved {
                 renderable: false,
-                redirect: Some(crate::ModuleDefaultRedirect::Route { route, evidence, .. }),
+                redirect: Some(crate::module_exports::ModuleDefaultRedirect::Route { route, evidence, .. }),
                 ..
             }) if route == "/pricing" && evidence == "next/navigation:permanentRedirect"
         ));
         assert!(matches!(
             defaults.get("src/app/jump/page.tsx"),
-            Some(crate::ModuleDefaultExport::Resolved {
+            Some(crate::module_exports::ModuleDefaultExport::Resolved {
                 renderable: false,
-                redirect: Some(crate::ModuleDefaultRedirect::Unresolved { evidence, .. }),
+                redirect: Some(crate::module_exports::ModuleDefaultRedirect::Unresolved { evidence, .. }),
                 ..
             }) if evidence == "next/navigation:redirect"
         ));

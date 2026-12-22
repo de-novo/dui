@@ -6,7 +6,8 @@
 //! project code or tracing async/IIFE/`.then` chains. Dynamic or ambiguous mount targets
 //! stay explicitly unknown.
 use crate::{
-    Files, literal, module_exports, query_views, symbol,
+    module_exports, query_views,
+    symbols::{Files, literal, symbol},
     syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model as m;
@@ -1194,7 +1195,7 @@ fn forwards_children(files: &Files, id: &str) -> bool {
     else {
         return false;
     };
-    let mut value = match crate::returned(function) {
+    let mut value = match crate::symbols::returned(function) {
         Some(node) => node,
         None => return false,
     };

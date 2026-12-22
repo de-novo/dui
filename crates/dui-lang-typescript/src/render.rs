@@ -1,12 +1,12 @@
 //! Lower syntax into the model's node tree without running expressions or handlers.
 use crate::{
-    Files, literal,
+    declared_types::unknown,
     registry_package::{
         ClassHelperRule, ComponentStateRule, RegistryPackages, component_state_rules,
     },
-    style, symbol,
+    style,
+    symbols::{Files, literal, symbol},
     syntax::{File, children, field, first, unwrap_expr},
-    unknown,
 };
 use dui_core::source_model as m;
 use std::collections::BTreeMap;
@@ -279,7 +279,7 @@ pub(crate) fn object_key(file: &File, key: Ast<'_>) -> Option<String> {
 /// follow JavaScript's last-write-wins object semantics. No calls, arithmetic or references run.
 pub(crate) fn static_literal(file: &File, node: Ast<'_>) -> Option<serde_json::Value> {
     let n = unwrap_expr(node);
-    if let Some(value) = crate::literal(file, n) {
+    if let Some(value) = crate::symbols::literal(file, n) {
         return Some(value);
     }
     match n.kind() {
@@ -1583,7 +1583,7 @@ fn registry_export_target(
         let Some(source) = field(statement, "source") else {
             continue;
         };
-        let target = crate::export_text(file.text(source));
+        let target = crate::symbols::export_text(file.text(source));
         let next = file.reexports.get(target).map_or(target, String::as_str);
         let Some(clause) = children(statement)
             .into_iter()
@@ -3472,8 +3472,8 @@ impl Context<'_> {
         let Some(pattern) = field(param, "pattern").filter(|p| p.kind() == "object_pattern") else {
             return false;
         };
-        let props = crate::destructured_props(file, pattern);
-        if props.len() != children(pattern).len() || props.iter().any(|(name, ..)| name == key) {
+        let props = crate::slots::destructured_props(file, pattern);
+        if props.len() != children(pattern).len() || props.iter().any(|prop| prop.key == key) {
             return false;
         }
         let Some(mut ty) = field(param, "type").map(unwrap_expr) else {
@@ -4467,7 +4467,7 @@ impl Context<'_> {
                 .and_then(first)
                 .map(|p| self.pattern_node(p))
         });
-        let Some((param, body)) = first_parameter.zip(crate::returned(callback)) else {
+        let Some((param, body)) = first_parameter.zip(crate::symbols::returned(callback)) else {
             return self.placeholder(n, id, "Unsupported map template");
         };
         let source = self.expr(source);
@@ -4662,7 +4662,7 @@ impl Context<'_> {
                 }
             })
             .collect::<std::collections::BTreeSet<_>>();
-        let Some(body) = crate::returned(n) else {
+        let Some(body) = crate::symbols::returned(n) else {
             return self.placeholder(n, id, "Unsupported render function body");
         };
         self.bindings.push(names);

@@ -3,7 +3,7 @@
 //! The resolver reads only syntax facts already present in the parsed module graph. It never
 //! scans source text and never treats an external or missing module as a component.
 use crate::{
-    Files, export_text,
+    symbols::{Files, export_text},
     syntax::{File, children, field, first, unwrap_expr},
 };
 use dui_core::source_model::Location;
