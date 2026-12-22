@@ -5,6 +5,7 @@ use super::{
     ComputedStyle, InlineLine, InlineLineEntry, InlineToken, LayoutEnvironment, keyword,
     specified_font_size_of, value_length_px,
 };
+use crate::measure::{TextMeasurer, TextStyle};
 use dui_core::source_model as sm;
 use std::sync::Arc;
 use unicode_linebreak::{BreakClass, break_property};
@@ -267,6 +268,74 @@ pub(super) fn end_line_at_hyphen(
             .fold(fallback_line_height, f64::max);
     }
     carried
+}
+
+/// CSS Inline 3 §3 `text-box-trim` of a block container: how far above and below the
+/// baseline its first and last lines keep their box. `None` keeps that side.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(super) struct BoxTrim {
+    /// The over edge above the first baseline.
+    pub start: Option<f64>,
+    /// The under edge below the last baseline.
+    pub end: Option<f64>,
+}
+
+impl BoxTrim {
+    /// The trim of a block from its first available font. `text` is that font's ascent and
+    /// descent as line layout rounds them, `cap` its cap height, `ex` its x-height and
+    /// `alphabetic` the baseline itself. Ideographic edges need the font's ideographic
+    /// baselines, which the measurer does not give, so they stay untrimmed.
+    pub fn of(style: &ComputedStyle, text: &TextStyle, measurer: &mut dyn TextMeasurer) -> Self {
+        let sides = keyword(&style.values, sm::StyleProperty::TextBoxTrim).unwrap_or("none");
+        let (start, end) = match sides {
+            "start" => (true, false),
+            "end" => (false, true),
+            "both" => (true, true),
+            _ => return Self::default(),
+        };
+        let edge = keyword(&style.values, sm::StyleProperty::TextBoxEdge).unwrap_or("auto");
+        let (over, under) = match edge {
+            "auto" => ("text", "text"),
+            pair => pair.split_once(' ').unwrap_or((pair, pair)),
+        };
+        let natural = TextStyle {
+            line_height: None,
+            ..text.clone()
+        };
+        let text_metrics = measurer
+            .first_available_font_metrics(&natural)
+            .map(|(ascent, descent)| (ascent.round(), descent.round()));
+        let font = measurer.font_metrics(&natural);
+        let over = match over {
+            "text" => text_metrics.map(|(ascent, _)| ascent),
+            "cap" => font.cap_height,
+            "ex" => font.x_height,
+            _ => None,
+        };
+        let under = match under {
+            "text" => text_metrics.map(|(_, descent)| descent),
+            "alphabetic" => Some(0.0),
+            _ => None,
+        };
+        Self {
+            start: over.filter(|_| start),
+            end: under.filter(|_| end),
+        }
+    }
+
+    /// Remove the space above the first line's over edge and below the last line's under
+    /// edge.
+    pub fn apply(self, lines: &mut [InlineLine]) {
+        if let (Some(over), Some(first)) = (self.start, lines.first()) {
+            let trimmed = first.y + first.baseline - over;
+            for line in lines.iter_mut() {
+                line.y -= trimmed;
+            }
+        }
+        if let (Some(under), Some(last)) = (self.end, lines.last_mut()) {
+            last.line_height = (last.baseline + under).max(0.0);
+        }
+    }
 }
 
 /// Move the line boxes apart: `line` between every two lines and `paragraph` more after a

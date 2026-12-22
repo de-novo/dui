@@ -231,6 +231,7 @@ pub fn layout_pending(property: StyleProperty) -> bool {
                 | P::LineBreakStrictness
                 | P::LeadingDistribution
                 | P::ParagraphSpacing
+                | P::TextBoxTrim
         )
         // Vector drawings apply these. They do not reach a box or its text.
         && !matches!(
@@ -265,6 +266,8 @@ pub fn layout_pending_style(style: &StyleDeclaration) -> bool {
         P::ContentVisibility => value == "auto",
         // Soft hyphens are applied; automatic hyphenation needs a dictionary.
         P::Hyphenation => value == "auto",
+        // Ideographic edges need ideographic baselines.
+        P::TextBoxEdge => value.contains("ideographic"),
         _ => true,
     }
 }
@@ -783,6 +786,7 @@ mod tests {
             P::LineBreakStrictness,
             P::LeadingDistribution,
             P::ParagraphSpacing,
+            P::TextBoxTrim,
         ] {
             assert!(!layout_pending(property), "{property:?}");
         }

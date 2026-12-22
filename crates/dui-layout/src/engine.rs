@@ -8228,7 +8228,7 @@ impl<'a> Builder<'a> {
         } else {
             None
         };
-        let container_strut = if inline_tokens.iter().any(inline_token_has_outside_marker) {
+        let mut container_strut = if inline_tokens.iter().any(inline_token_has_outside_marker) {
             inline_strut_metrics(
                 &text_style,
                 container_normal_line_height,
@@ -8241,6 +8241,7 @@ impl<'a> Builder<'a> {
                 container_normal_line_height,
             ))
         };
+        container_strut.trim = text_rules::BoxTrim::of(style, &text_style, self.measurer);
         let mut text_indent = style
             .values
             .get(&sm::StyleProperty::TextIndent)
@@ -9849,12 +9850,15 @@ impl<'a> Builder<'a> {
 struct InlineStrut {
     ascent: f64,
     descent: f64,
+    /// The block's `text-box-trim` edges, in its first available font.
+    trim: text_rules::BoxTrim,
 }
 
 fn fallback_inline_strut(line_height: f64) -> InlineStrut {
     InlineStrut {
         ascent: line_height * 0.8,
         descent: line_height * 0.2,
+        trim: text_rules::BoxTrim::default(),
     }
 }
 
@@ -9885,7 +9889,11 @@ fn inline_strut_metrics(
         return fallback_inline_strut(line_height);
     }
     let (ascent, descent) = text_rules::leading(metrics.0, metrics.1, line_height, leading_share);
-    InlineStrut { ascent, descent }
+    InlineStrut {
+        ascent,
+        descent,
+        trim: text_rules::BoxTrim::default(),
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -10369,6 +10377,9 @@ fn layout_inline_tokens_with_indent(
     }
     let (line_spacing, paragraph_spacing) = tokens[0].spacing;
     text_rules::space_lines(&mut lines, line_spacing, paragraph_spacing);
+    if let Some(strut) = strut {
+        strut.trim.apply(&mut lines);
+    }
     lines
 }
 

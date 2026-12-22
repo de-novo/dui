@@ -169,3 +169,63 @@ fn line_and_paragraph_spacing_move_lines_apart() {
         (vec![0.0, 20.0, 47.0], 67.0)
     );
 }
+
+/// The deterministic advances with a font whose ascent is 0.8em, descent 0.2em, cap height
+/// 0.7em and x-height 0.5em.
+struct MetricMeasurer(DeterministicTextMeasurer);
+
+impl TextMeasurer for MetricMeasurer {
+    fn measure(&mut self, text: &str, style: &TextStyle, width: Option<f64>) -> TextMeasure {
+        self.0.measure(text, style, width)
+    }
+
+    fn first_available_font_metrics(&mut self, style: &TextStyle) -> Option<(f64, f64)> {
+        Some((style.font.size * 0.8, style.font.size * 0.2))
+    }
+
+    fn font_metrics(&mut self, style: &TextStyle) -> FontMetrics {
+        FontMetrics {
+            cap_height: Some(style.font.size * 0.7),
+            x_height: Some(style.font.size * 0.5),
+            ..self.0.font_metrics(style)
+        }
+    }
+}
+
+#[test]
+fn text_box_trim_removes_the_space_outside_the_chosen_edges() {
+    // 20px text in a 40px line: the baseline is 26px down, 10px of leading above the
+    // 16px ascent and 10px below the 4px descent.
+    let layout = |styles: &[(P, &str)]| {
+        let mut root = sized_text_root("root", "a", 100.0);
+        root.style.push(declaration(P::FontSize, px(20.0)));
+        root.style.push(declaration(P::LineHeight, px(40.0)));
+        for (property, value) in styles {
+            root.style.push(declaration(*property, keyword(value)));
+        }
+        let mut measurer = MetricMeasurer(DeterministicTextMeasurer::default());
+        let tree = layout_test_tree_with_measurer(root, &mut measurer);
+        let node = box_by_id(&tree, "root");
+        (node.text_lines[0].baseline, node.height)
+    };
+    assert_eq!(layout(&[]), (26.0, 40.0));
+    assert_eq!(layout(&[(P::TextBoxTrim, "start")]), (16.0, 30.0));
+    assert_eq!(layout(&[(P::TextBoxTrim, "end")]), (26.0, 30.0));
+    assert_eq!(layout(&[(P::TextBoxTrim, "both")]), (16.0, 20.0));
+    assert_eq!(
+        layout(&[(P::TextBoxTrim, "both"), (P::TextBoxEdge, "cap alphabetic")]),
+        (14.0, 14.0)
+    );
+    assert_eq!(
+        layout(&[(P::TextBoxTrim, "start"), (P::TextBoxEdge, "ex text")]),
+        (10.0, 24.0)
+    );
+    // An ideographic edge needs baselines the measurer does not give.
+    assert_eq!(
+        layout(&[
+            (P::TextBoxTrim, "both"),
+            (P::TextBoxEdge, "ideographic ideographic")
+        ]),
+        (26.0, 40.0)
+    );
+}

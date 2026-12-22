@@ -1410,7 +1410,11 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         | "lineBreakStrictness"
         | "leadingDistribution"
         | "lineSpacing"
-        | "paragraphSpacing" => true,
+        | "paragraphSpacing"
+        | "textBoxTrim" => true,
+        "textBoxEdge" => {
+            !keyword(values, property).is_some_and(|edge| edge.contains("ideographic"))
+        }
         // Soft hyphens are placed; automatic hyphenation needs a dictionary.
         "hyphenation" => matches!(keyword(values, property), Some("none" | "manual")),
         "textJustify" => matches!(
