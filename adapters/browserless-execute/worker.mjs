@@ -3361,6 +3361,12 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     if (size > snapshotDecodedLimit) return null;
     if (size > 524288 && rectangleLayouts.size >= 6) full = true;
     const digest = createHash('sha256').update(bytes).digest('hex');
+    // A queued observer for this exact element can share its live request.
+    // Delivery still rechecks the document digest and registration identity.
+    if (purpose === 'clientSize' && compactLayouts && !sampling && !rectangleLayouts.has(digest)) {
+      const shared = deliveryRectangle(element, key, snapshot, digest, true);
+      if (shared?.sizeOnly && Number.isFinite(shared.clientWidth)) return shared;
+    }
     // Resize delivery may already have measured this exact document.
     // Check both the digest and element identity before spending a layout.
     if (observation && !rectangleLayouts.has(digest)) {
@@ -3888,8 +3894,15 @@ function installMeasurementBridge() {
     saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
   const canRequestDelivery = () => !requested && !saved && previousDelivery.size && queued.size && queued.size <= 256;
   deliveryPossible = () => saved != null || canRequestDelivery();
-  deliveryRectangle = (node, key, snapshot, digest) => {
-    if (canRequestDelivery()) {
+  deliveryRectangle = (node, key, snapshot, digest, client = false) => {
+    if (client && !requested && !saved && queued.size === 1) {
+      const [ticket] = queued;
+      if (ticket.element === node && layoutMeasurements.lookups.some(row =>
+          row?.registration === ticket.id && row.xpath === key)) {
+        requestDelivery(snapshot, new Set([key]), digest);
+      }
+    }
+    if (!client && canRequestDelivery()) {
       const targets = connectedTargets(window.document);
       if (!targets.size || targets.size !== queued.size) return null;
       for (const [entry, path] of targets) {

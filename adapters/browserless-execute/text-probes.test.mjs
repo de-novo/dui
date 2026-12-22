@@ -169,3 +169,25 @@ test('live size snapshots preserve child index gaps and published indices', () =
   assert.deepEqual(indices(output.tree), [0, 2]);
   assert.equal(output.measurementReads.reads[0].answer, 73);
 });
+
+test('a queued observer shares client geometry only until its document changes', () => {
+  const xpath = '/html[1]/body[1]/div[1]';
+  const resize = { contentWidth: 77, contentHeight: 23, paddingLeft: 0, paddingTop: 0, borderWidth: 77, borderHeight: 23 };
+  for (const mutate of [false, true]) {
+    const feedback = { measurements: { round: 2, compactFeedback: true,
+      lookups: [{ xpath, settledXpath: xpath }, { xpath, settledXpath: xpath, registration: 1, deliveryTime: true }],
+      boxes: { [xpath]: { sizeOnly: true, clientWidth: 110 } } },
+      reply: { [xpath]: { sizeOnly: true, clientWidth: 77, resize } } };
+    const output = runWorker(`
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      new ResizeObserver(() => document.title = 'delivered').observe(el);
+      window.widthAtRead = el.clientWidth;
+      if (${mutate}) el.style.width = '88px';
+    `, feedback);
+    assert.deepEqual(feedback.request.targets, [xpath]);
+    const reads = output.measurementReads.reads;
+    assert.equal(reads.find(r => r.api === 'clientWidth').answer, 77);
+    assert.equal(reads.find(r => r.api === 'ResizeObserver').status, mutate ? 'unknown' : 'known');
+  }
+});
