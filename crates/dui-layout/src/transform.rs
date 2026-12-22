@@ -499,7 +499,12 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
 
 fn visit(node: &mut BoxNode, parent: Parent<'_>, styles: &BTreeMap<String, TransformStyle>) {
     let style = styles.get(&node.id);
-    let shares_depth = parent.style.is_some_and(|style| !style.flattens_children());
+    // A box laid out by a nested layout (an atomic inline box and its contents) arrives
+    // with the matrix that layout computed and no style here: its box-relative matrix is
+    // kept and composed again with this layout's ancestors.
+    let nested = style.is_none().then(|| node.transform.take()).flatten();
+    let shares_depth = parent.style.is_some_and(|style| !style.flattens_children())
+        || nested.as_ref().is_some_and(|nested| nested.shares_depth);
     let mut problems = Vec::new();
     let perspective = match parent.style.map(|style| {
         style.child_perspective(&BoxNode {
@@ -521,7 +526,7 @@ fn visit(node: &mut BoxNode, parent: Parent<'_>, styles: &BTreeMap<String, Trans
             problems.push(problem);
             None
         }
-        None => None,
+        None => nested.as_ref().map(|nested| nested.local),
     };
     let (dx, dy) = (node.x - parent.x, node.y - parent.y);
     // The parent's perspective, written in this box's coordinates, then its own transform.
@@ -552,7 +557,9 @@ fn visit(node: &mut BoxNode, parent: Parent<'_>, styles: &BTreeMap<String, Trans
     };
     let hides_back = style.is_some_and(|style| {
         style.keyword(sm::StyleProperty::BackFaceVisibility) == Some("hidden")
-    });
+    }) || nested
+        .as_ref()
+        .is_some_and(|nested| nested.back_face_hidden);
     let back_face_hidden = hides_back && back_face_visible(&context);
     if local.is_some() || back_face_hidden {
         node.transform = Some(BoxTransform {

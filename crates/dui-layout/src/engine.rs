@@ -11901,6 +11901,8 @@ fn absolute_box(
                             }
                         }
                         let placed = translate_box_node(root, x - root.x, y - root.y);
+                        // Composed again with this layout's ancestors in `transform::apply`.
+                        item_box.transform = placed.transform;
                         item_box.text_lines = placed.text_lines;
                         item_box.children = placed.children;
                     }
@@ -23018,6 +23020,80 @@ mod tests {
             assert_eq!(box_by_id(&tree, "holder").x, 40.0, "{name}");
             assert_eq!(box_by_id(&tree, "child").x, x, "{name}");
         }
+    }
+
+    #[test]
+    fn generated_boxes_take_and_inherit_transforms() {
+        use sm::StyleProperty as P;
+        let ops = |operations| sm::StyleValue::Transforms { operations };
+        let quarter = ops(vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+            rotate: sm::RotateDegrees { degrees: 90.0 },
+        })]);
+        let generated = |tag: &str, extra: Vec<sm::StyleDeclaration>| {
+            let mut node = element(&format!("host::{tag}"), tag, vec![]);
+            node.style = vec![
+                declaration(P::Display, keyword("block")),
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+            ];
+            node.style.extend(extra);
+            sm::Node::Element(node)
+        };
+        let host = |own: Vec<sm::StyleDeclaration>, before: Vec<sm::StyleDeclaration>| {
+            let mut host = element("host", "div", vec![]);
+            host.style = vec![declaration(P::Width, px(100.0))];
+            host.style.extend(own);
+            host.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
+                before: Some(generated(sm::GENERATED_BEFORE_TAG, before)),
+                after: Some(generated(sm::GENERATED_AFTER_TAG, vec![])),
+            }));
+            layout_test_tree(host)
+        };
+        // A transform on `::before` is its own.
+        let tree = host(vec![], vec![declaration(P::Transform, quarter.clone())]);
+        let before = box_by_id(&tree, "host::dui:before");
+        let transform = before.transform.as_ref().expect("before transform");
+        let (x, y, w, h) =
+            crate::transform::painted_bounds(before, &transform.page).expect("bounds");
+        assert!(
+            (w - 10.0).abs() < 1e-9 && (h - 20.0).abs() < 1e-9,
+            "{x} {y} {w} {h}"
+        );
+        assert!(box_by_id(&tree, "host::dui:after").transform.is_none());
+        // A transform on the host carries both generated boxes.
+        let tree = host(vec![declaration(P::Transform, quarter)], vec![]);
+        let host_box = box_by_id(&tree, "host");
+        let page = host_box.transform.as_ref().expect("host transform").page;
+        let after = box_by_id(&tree, "host::dui:after");
+        assert!(after.transform.is_none());
+        let (_, _, w, h) = crate::transform::painted_bounds(after, &page).expect("bounds");
+        assert!((w - 10.0).abs() < 1e-9 && (h - 20.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn non_replaced_inline_boxes_take_no_transform() {
+        use sm::StyleProperty as P;
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 30.0 },
+            })],
+        };
+        let span = |display: &str| {
+            let mut span = element("span", "span", vec![text("words", "Some words")]);
+            span.style = vec![
+                declaration(P::Display, keyword(display)),
+                declaration(P::Transform, turned.clone()),
+            ];
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(300.0))],
+                vec![sm::Node::Element(span)],
+            ));
+            tree_has_box(&tree, "span").then(|| box_by_id(&tree, "span").transform.is_some())
+        };
+        // CSS Transforms 1 §3: a non-replaced inline box is not transformable.
+        assert_ne!(span("inline"), Some(true));
+        assert_eq!(span("inline-block"), Some(true));
     }
 
     #[test]
