@@ -4,25 +4,42 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { verifyApps } from "./lib/pagesApps.ts";
-import { viewportExecution } from "./lib/pagesExecution.ts";
+import { expandViewports } from "./build-pages-demo.mts";
 
-test("Pages requires retained Next inputs or a compiled Vite entry for the selected build", (t) => {
-  const run = fs.mkdtempSync(path.join(os.tmpdir(), "dui-pages-build-"));
-  t.after(() => fs.rmSync(run, { recursive: true, force: true }));
-  const next = { kind: "next-dev" } as const;
-  const vite = { kind: "vite-preview", directory: path.join(run, "dist") } as const;
-  fs.mkdirSync(path.join(vite.directory, "assets"), { recursive: true });
-  fs.writeFileSync(path.join(vite.directory, "index.html"), "");
-  fs.writeFileSync(path.join(run, "source-inputs.json"), "{}");
-  assert.equal(viewportExecution(next, run), false);
-  fs.writeFileSync(path.join(run, "snapshot.json"), "{}");
-  assert.equal(viewportExecution(next, run), false);
-  fs.mkdirSync(path.join(run, "browserless-next"));
-  assert.equal(viewportExecution(next, run), true);
-  assert.equal(viewportExecution(vite, run), false);
-  fs.writeFileSync(path.join(vite.directory, "assets", "main.js"), "export {}");
-  assert.equal(viewportExecution(vite, run), true);
-  assert.equal(viewportExecution(undefined, run), false);
+test("an unknown project without retained inputs still requests both executions", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dui-pages-build-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const widths: string[] = [];
+  const input = path.join(dir, "source-model.json");
+  await expandViewports("future-project", input, dir, dir, 1, {}, async (_, args) => {
+    assert.ok(args.includes("--execute") && args.includes("--all-screens"));
+    widths.push(args[args.indexOf("--width") + 1]!);
+    fs.writeFileSync(
+      args[args.indexOf("--out") + 1]!,
+      JSON.stringify({
+        components: [],
+        screens: [],
+        environment: { scrollbar: { type: "overlay" } },
+      }),
+    );
+    return {
+      status: 0,
+      stderr: "",
+      stdout: JSON.stringify({
+        screens: 1,
+        execution: { executed: 0, unverified: 0, staticFallback: 1 },
+      }),
+    };
+  });
+  assert.deepEqual(widths, ["390", "1440"]);
+  await assert.rejects(
+    expandViewports("future-project", input, dir, dir, 1, {}, async () => ({
+      status: 0,
+      stderr: "",
+      stdout: '{"screens":1}',
+    })),
+    /Invalid Pages execution diagnostics/,
+  );
 });
 
 test("Pages checks every executed root and the integration list in its own route", () => {
