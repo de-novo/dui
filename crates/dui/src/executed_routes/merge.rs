@@ -2,7 +2,7 @@
 
 use super::{
     locations::{fallback_location, route_location},
-    route_table::{FlatScreen, VisitResult, visit_route},
+    route_table::{FlatScreen, Redirect, RouteTable, RouteWalk},
 };
 use dui_core::source_model as sm;
 use serde_json::Value;
@@ -27,53 +27,29 @@ fn unresolved_component(model: &mut sm::SourceModel, screen: &FlatScreen, reason
     id
 }
 
+/// How many routes of each kind the executed table added to the source model.
+pub(super) struct MergedRoutes {
+    pub(super) screens: usize,
+    pub(super) unresolved: usize,
+    pub(super) redirects: usize,
+}
+
 pub(super) fn merge_executed_routes(
     probe: &Value,
     model: &mut sm::SourceModel,
     project_root: &Path,
-) -> Result<(usize, usize, usize), String> {
+) -> Result<MergedRoutes, String> {
     let captures = probe
         .pointer("/result/captures")
         .and_then(Value::as_array)
         .ok_or("route probe produced no captured route table")?;
-    let mut visit = VisitResult {
-        screens: Vec::new(),
-        redirects: Vec::new(),
-        unsupported: Vec::new(),
-    };
-    for capture in captures {
-        let location = route_location(model, capture, project_root);
-        if let Some(routes) = capture.get("routes").and_then(Value::as_array) {
-            let nested_runtime_capture = capture
-                .get("base")
-                .and_then(Value::as_str)
-                .is_some_and(|base| base != "/");
-            for route in routes {
-                let nested = visit_route(
-                    route,
-                    "",
-                    &[],
-                    model,
-                    project_root,
-                    &location,
-                    nested_runtime_capture,
-                );
-                visit.screens.extend(nested.screens);
-                visit.redirects.extend(nested.redirects);
-                visit.unsupported.extend(nested.unsupported);
-            }
-        }
-    }
-    let unsupported_generators: Vec<_> = probe
+    let table = flatten_captures(captures, model, project_root);
+    let unsupported_generators = probe
         .pointer("/result/unsupportedGenerators")
         .and_then(Value::as_array)
-        .cloned()
+        .map(Vec::as_slice)
         .unwrap_or_default();
-    if visit.screens.is_empty()
-        && visit.redirects.is_empty()
-        && visit.unsupported.is_empty()
-        && unsupported_generators.is_empty()
-    {
+    if table.is_empty() && unsupported_generators.is_empty() {
         return Err(format!(
             "executed router modules did not declare routes: probe {}",
             serde_json::to_string(probe)
@@ -83,24 +59,70 @@ pub(super) fn merge_executed_routes(
                 .collect::<String>()
         ));
     }
-    // Executed evidence replaces only syntax facts for routes present in the executed table.
-    // JSX `<Route>` discovery and other routers keep their independent static facts.
-    let executed_paths: BTreeSet<String> = visit
+    drop_replaced_static_facts(model, &table);
+    let (screens, unresolved) = add_screens(model, table.screens);
+    add_redirects(model, &table.redirects);
+    for unsupported in table.unsupported {
+        model.diagnostics.push(sm::Diagnostic {
+            code: "unsupported-route".into(),
+            message: format!("{}: {}", unsupported.route, unsupported.reason),
+            location: Some(unsupported.location),
+        });
+    }
+    report_unsupported_generators(model, unsupported_generators);
+    model.components.sort_by(|a, b| a.id.cmp(&b.id));
+    model.screens.sort_by(|a, b| a.id.cmp(&b.id));
+    model.redirect_edges.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(MergedRoutes {
+        screens,
+        unresolved,
+        redirects: table.redirects.len(),
+    })
+}
+
+fn flatten_captures(
+    captures: &[Value],
+    model: &sm::SourceModel,
+    project_root: &Path,
+) -> RouteTable {
+    let mut table = RouteTable::default();
+    for capture in captures {
+        let Some(routes) = capture.get("routes").and_then(Value::as_array) else {
+            continue;
+        };
+        let walk = RouteWalk {
+            model,
+            project_root,
+            location: &route_location(model, capture, project_root),
+            nested_runtime_capture: capture
+                .get("base")
+                .and_then(Value::as_str)
+                .is_some_and(|base| base != "/"),
+        };
+        for route in routes {
+            table.append(walk.visit(route, "", &[]));
+        }
+    }
+    table
+}
+
+/// Executed evidence replaces only syntax facts for routes present in the executed table.
+/// JSX `<Route>` discovery and other routers keep their independent static facts.
+fn drop_replaced_static_facts(model: &mut sm::SourceModel, table: &RouteTable) {
+    let executed_paths: BTreeSet<&String> = table
         .screens
         .iter()
-        .map(|screen| screen.route.clone())
-        .chain(visit.redirects.iter().map(|(route, _, _)| route.clone()))
+        .map(|screen| &screen.route)
+        .chain(table.redirects.iter().map(|redirect| &redirect.from))
         .collect();
-    model.screens.retain(|screen| {
-        screen
-            .route
+    let kept = |route: &Option<String>| {
+        route
             .as_ref()
             .is_none_or(|route| !executed_paths.contains(route))
-            && screen
-                .route_template
-                .as_ref()
-                .is_none_or(|route| !executed_paths.contains(route))
-    });
+    };
+    model
+        .screens
+        .retain(|screen| kept(&screen.route) && kept(&screen.route_template));
     // These three diagnostic kinds are emitted only by object-route scanning. Once execution
     // succeeds, the executed table is the evidence for those object routes.
     model.diagnostics.retain(|diagnostic| {
@@ -109,15 +131,19 @@ pub(super) fn merge_executed_routes(
             "unresolved-route" | "unsupported-route" | "duplicate-route"
         )
     });
+}
+
+/// Returns the number of distinct routes and how many of them have no proven component.
+fn add_screens(model: &mut sm::SourceModel, screens: Vec<FlatScreen>) -> (usize, usize) {
     let mut seen = BTreeSet::new();
     let mut unresolved = 0;
-    for screen in visit.screens {
+    for screen in screens {
         if !seen.insert(screen.route.clone()) {
             continue;
         }
-        let (component, name) = if let Some(reason) = screen.reason.clone() {
+        let (component, name) = if let Some(reason) = &screen.reason {
             unresolved += 1;
-            let component = unresolved_component(model, &screen, &reason);
+            let component = unresolved_component(model, &screen, reason);
             model.diagnostics.push(sm::Diagnostic {
                 code: "unresolved-route".into(),
                 message: format!("{}: {reason}", screen.route),
@@ -125,7 +151,7 @@ pub(super) fn merge_executed_routes(
             });
             (component, format!("{} (unresolved)", screen.route))
         } else {
-            let Some(component) = screen.component.clone() else {
+            let Some(component) = screen.component else {
                 continue;
             };
             let name = model
@@ -142,50 +168,47 @@ pub(super) fn merge_executed_routes(
                 format!("route:{}", screen.route)
             },
             name,
-            route: (!screen.template).then(|| screen.route.clone()),
+            route: (!screen.template).then_some(screen.route),
             component,
-            layout_chain: screen.chain.clone(),
+            layout_chain: screen.chain,
             origin: sm::Origin::Syntax,
-            location: screen.location.clone(),
+            location: screen.location,
         });
     }
+    (seen.len(), unresolved)
+}
+
+fn is_concrete_route(route: &str) -> bool {
+    route.starts_with('/')
+        && !route.contains(['*', '#', '?'])
+        && !route.split('/').any(|segment| segment.starts_with(':'))
+}
+
+/// The executed table declares these records as redirect elements. A parameterized or
+/// duplicate source, or one a screen also declares, stays only a diagnostic.
+fn add_redirects(model: &mut sm::SourceModel, redirects: &[Redirect]) {
     let screen_routes: BTreeSet<String> = model
         .screens
         .iter()
         .filter_map(|screen| screen.route.as_deref())
         .map(|route| sm::normalize_route(route).to_owned())
         .collect();
-    let mut redirect_sources = BTreeSet::new();
-    for (from, target, location) in &visit.redirects {
+    let mut sources = BTreeSet::new();
+    for Redirect {
+        from,
+        target,
+        location,
+    } in redirects
+    {
         let source = sm::normalize_route(from).to_owned();
-        let concrete = |route: &str| {
-            route.starts_with('/')
-                && !route.contains(['*', '#', '?'])
-                && !route.split('/').any(|segment| segment.starts_with(':'))
-        };
-        // The executed table declares this record as a redirect element. A parameterized or
-        // duplicate source, or one a screen also declares, stays only a diagnostic.
-        if concrete(&source)
+        if is_concrete_route(&source)
             && !screen_routes.contains(&source)
-            && redirect_sources.insert(source.clone())
+            && sources.insert(source.clone())
         {
-            let to = match target.as_deref() {
-                Some(route) if concrete(route) => sm::RedirectTarget::Route {
-                    route: sm::normalize_route(route).to_owned(),
-                },
-                Some(route) if !route.is_empty() => sm::RedirectTarget::Unresolved {
-                    reason: format!(
-                        "declared target {route} is a route template; parameter values are not invented"
-                    ),
-                },
-                Some(_) | None => sm::RedirectTarget::Unresolved {
-                    reason: "the declared redirect target is computed at run time".into(),
-                },
-            };
             model.redirect_edges.push(sm::RedirectEdge {
                 id: format!("redirect:{source}"),
                 from: source,
-                to,
+                to: redirect_target(target),
                 origin: sm::Origin::Syntax,
                 evidence: "executed route table: the route element is the router's declared redirect element".into(),
                 location: location.clone(),
@@ -193,21 +216,36 @@ pub(super) fn merge_executed_routes(
         }
         model.diagnostics.push(sm::Diagnostic {
             code: "redirect-route".into(),
-            message: match target.as_deref() {
-                Some(target) if !target.is_empty() => format!("{from} redirects to {target}"),
-                _ => format!("{from} redirects to a runtime-computed target"),
+            message: if target.is_empty() {
+                format!("{from} redirects to a runtime-computed target")
+            } else {
+                format!("{from} redirects to {target}")
             },
             location: Some(location.clone()),
         });
     }
-    for (route, reason, location) in &visit.unsupported {
-        model.diagnostics.push(sm::Diagnostic {
-            code: "unsupported-route".into(),
-            message: format!("{route}: {reason}"),
-            location: Some(location.clone()),
-        });
+}
+
+fn redirect_target(target: &str) -> sm::RedirectTarget {
+    if is_concrete_route(target) {
+        sm::RedirectTarget::Route {
+            route: sm::normalize_route(target).to_owned(),
+        }
+    } else if target.is_empty() {
+        sm::RedirectTarget::Unresolved {
+            reason: "the declared redirect target is computed at run time".into(),
+        }
+    } else {
+        sm::RedirectTarget::Unresolved {
+            reason: format!(
+                "declared target {target} is a route template; parameter values are not invented"
+            ),
+        }
     }
-    for generator in &unsupported_generators {
+}
+
+fn report_unsupported_generators(model: &mut sm::SourceModel, generators: &[Value]) {
+    for generator in generators {
         let route = generator
             .get("route")
             .and_then(Value::as_str)
@@ -222,8 +260,4 @@ pub(super) fn merge_executed_routes(
             location: Some(fallback_location(model)),
         });
     }
-    model.components.sort_by(|a, b| a.id.cmp(&b.id));
-    model.screens.sort_by(|a, b| a.id.cmp(&b.id));
-    model.redirect_edges.sort_by(|a, b| a.id.cmp(&b.id));
-    Ok((seen.len(), unresolved, visit.redirects.len()))
 }
