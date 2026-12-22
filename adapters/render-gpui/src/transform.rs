@@ -32,7 +32,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+mod planes;
 mod warped_text;
+use planes::pass_clip;
+pub(crate) use planes::{
+    depth_order, enter_plane, front_to_back, holds_planes, in_plane, with_plane,
+};
 pub(crate) use warped_text::line;
 
 /// A convex clip polygon and the plane of the box that made it. A box inside a shared 3D
@@ -61,170 +66,10 @@ struct Warp {
 
 thread_local! {
     static WARP: RefCell<Option<Warp>> = const { RefCell::new(None) };
+}
+
+thread_local! {
     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
-    static ROUTES: RefCell<Vec<Route>> = const { RefCell::new(Vec::new()) };
-}
-
-/// One pass over a 3D rendering context that paints a single plane: the boxes from the
-/// context root down to it paint nothing of their own, and planes inside it are left for
-/// their own pass (CSS Transforms 2 §6).
-struct Route {
-    root: String,
-    /// The part of the page this pass paints in, in layout page coordinates, when its plane
-    /// crosses another and is painted in parts.
-    clip: Option<Vec<(f64, f64)>>,
-    planes: std::collections::BTreeSet<String>,
-    path: std::collections::BTreeSet<String>,
-    target: String,
-    at_target: bool,
-}
-
-/// The back-to-front plane order layout gave a 3D rendering context root, unless a pass
-/// over this root is already painting.
-pub(crate) fn depth_order(node: &BoxNode) -> Option<&[String]> {
-    let order = node.transform.as_ref()?.depth_order.as_slice();
-    let routing = ROUTES.with(|routes| {
-        routes
-            .borrow()
-            .last()
-            .is_some_and(|route| route.root == node.id)
-    });
-    (!order.is_empty() && !routing).then_some(order)
-}
-
-fn path_to(node: &BoxNode, target: &str, path: &mut Vec<String>) -> bool {
-    path.push(node.id.clone());
-    if node.id == target
-        || node
-            .children
-            .iter()
-            .any(|child| path_to(child, target, path))
-    {
-        return true;
-    }
-    path.pop();
-    false
-}
-
-/// Paint the pass `index` of the context rooted at `root` alone: its plane, inside the part
-/// of the page layout gave the pass.
-pub(crate) fn with_plane(root: &BoxNode, order: &[String], index: usize, paint: impl FnOnce()) {
-    let Some(target) = order.get(index) else {
-        return;
-    };
-    let clip = root
-        .transform
-        .as_ref()
-        .and_then(|transform| transform.depth_clips.get(index))
-        .filter(|clip| !clip.is_empty())
-        .map(|clip| clip.iter().map(|&[x, y]| (x, y)).collect());
-    let mut path = Vec::new();
-    if !path_to(root, target, &mut path) {
-        return;
-    }
-    ROUTES.with(|routes| {
-        routes.borrow_mut().push(Route {
-            root: root.id.clone(),
-            clip,
-            planes: order.iter().cloned().collect(),
-            path: path.into_iter().collect(),
-            target: target.to_owned(),
-            at_target: false,
-        });
-    });
-    paint();
-    ROUTES.with(|routes| {
-        routes.borrow_mut().pop();
-    });
-}
-
-/// The page part of the current pass over the context rooted at `node`, scaled to the
-/// painted pixels, as a clip of the screen.
-fn pass_clip(node: &BoxNode, scale: f64) -> Option<Clip> {
-    let polygon = ROUTES.with(|routes| {
-        let routes = routes.borrow();
-        let route = routes.last().filter(|route| route.root == node.id)?;
-        route.clip.clone()
-    })?;
-    Some(Clip {
-        plane: t::plane(&t::IDENTITY),
-        polygon: polygon
-            .into_iter()
-            .map(|(x, y)| (x * scale, y * scale))
-            .collect(),
-    })
-}
-
-/// Whether what is painted now lies on the plane being painted. Always true outside a pass.
-pub(crate) fn in_plane() -> bool {
-    ROUTES.with(|routes| routes.borrow().last().is_none_or(|route| route.at_target))
-}
-
-/// Paint the group of `node` if the current pass reaches it. `paint` learns whether the
-/// pass only goes through the box to a plane inside it.
-pub(crate) fn enter_plane(node: &BoxNode, paint: impl FnOnce(bool)) {
-    enum Way {
-        Skip,
-        Through,
-        Target,
-        Inside,
-    }
-    let way = ROUTES.with(|routes| {
-        let routes = routes.borrow();
-        match routes.last() {
-            None => Way::Inside,
-            // Planes inside the target have their own pass.
-            Some(route) if route.at_target => {
-                if route.planes.contains(&node.id) {
-                    Way::Skip
-                } else {
-                    Way::Inside
-                }
-            }
-            Some(route) if node.id == route.target => Way::Target,
-            Some(route) if route.path.contains(&node.id) => Way::Through,
-            Some(_) => Way::Skip,
-        }
-    });
-    let at_target = |on: bool| {
-        ROUTES.with(|routes| {
-            if let Some(route) = routes.borrow_mut().last_mut() {
-                route.at_target = on;
-            }
-        });
-    };
-    match way {
-        Way::Skip => {}
-        Way::Through => paint(true),
-        Way::Inside => paint(false),
-        Way::Target => {
-            at_target(true);
-            paint(false);
-            at_target(false);
-        }
-    }
-}
-
-/// Looks for something in a box and its subtree from front to back: the planes of a 3D
-/// scene one by one, nearest first, and anything else at once. `find` learns whether it only
-/// goes through the box to a plane inside it.
-pub(crate) fn front_to_back<T>(
-    node: &BoxNode,
-    mut find: impl FnMut(bool) -> Option<T>,
-) -> Option<T> {
-    let mut enter = || {
-        let mut found = None;
-        enter_plane(node, |through| found = find(through || !in_plane()));
-        found
-    };
-    let Some(order) = depth_order(node) else {
-        return enter();
-    };
-    (0..order.len()).rev().find_map(|index| {
-        let mut found = None;
-        with_plane(node, order, index, || found = enter());
-        found
-    })
 }
 
 fn current() -> Option<Warp> {
@@ -366,16 +211,6 @@ const FLATTEN: Matrix4 = [
     [0.0, 0.0, 0.0, 0.0],
     [0.0, 0.0, 0.0, 1.0],
 ];
-
-/// Whether a plane shares its 3D rendering context with planes inside it.
-pub(crate) fn holds_planes(node: &BoxNode) -> bool {
-    node.children.iter().any(|child| {
-        child
-            .transform
-            .as_ref()
-            .is_some_and(|transform| transform.shares_depth)
-    })
-}
 
 /// The matrix from the untransformed coordinates of `node` to the screen, before the depth
 /// is dropped. `base` is that of the box around it.
