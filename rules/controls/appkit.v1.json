@@ -398,6 +398,31 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "smallSquareDisabledEdge": {
+      "light": "#d9d9d9",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "smallSquareDisabledFill": {
+      "light": "#fbfbfb",
+      "dark": "#2d2d2d",
+      "source": "measured"
+    },
+    "smallSquareEdge": {
+      "light": "#b4b4b4",
+      "dark": "#565656",
+      "source": "measured"
+    },
+    "smallSquareFill": {
+      "light": "#f8f8f8",
+      "dark": "#3c3c3c",
+      "source": "measured"
+    },
+    "smallSquarePressedFill": {
+      "light": "#bababa",
+      "dark": "#515151",
+      "source": "measured"
+    },
     "switchKnob": {
       "light": "#ffffff",
       "dark": "#e1e1e1",
@@ -471,6 +496,16 @@
     "toggleOnInactive": {
       "light": "#dfdfdf",
       "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "toolbarEdge": {
+      "light": "#f2f2f2",
+      "dark": "#292929",
+      "source": "measured"
+    },
+    "toolbarPressedFill": {
+      "light": "#e5e5e5",
+      "dark": "#353535",
       "source": "measured"
     },
     "unemphasizedSelectedContent": {
@@ -1170,12 +1205,6 @@
         },
         {
           "what": "The push-disclosure chevron is our own drawing from plain geometry at the measured box and stroke; the symbol AppKit draws has its own curves"
-        },
-        {
-          "if": [
-            "variant:toolbar|small-square"
-          ],
-          "what": "The 1-point outline these bezels draw; they show the push button's fill"
         }
       ],
       "root": {
@@ -1674,9 +1703,108 @@
             "style": {
               "background": "$badgeDisabledInactive"
             }
+          },
+          {
+            "if": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "background": "#00000000"
+            }
+          },
+          {
+            "if": [
+              "variant:small-square"
+            ],
+            "style": {
+              "background": "#00000000"
+            }
           }
         ],
         "parts": [
+          {
+            "name": "outline",
+            "source": "measured",
+            "only": [
+              "variant:toolbar"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 1,
+              "top": 1,
+              "right": 1,
+              "bottom": 2,
+              "borderRadius": 4.92,
+              "borderWidth": 1,
+              "borderStyle": "solid",
+              "borderColor": "$toolbarEdge"
+            },
+            "when": [
+              {
+                "if": [
+                  "size:mini"
+                ],
+                "style": {
+                  "borderRadius": 2.67
+                }
+              },
+              {
+                "if": [
+                  "size:small"
+                ],
+                "style": {
+                  "borderRadius": 3.85
+                }
+              },
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$toolbarPressedFill",
+                  "borderColor": "$toolbarPressedFill"
+                }
+              }
+            ]
+          },
+          {
+            "name": "outline",
+            "source": "measured",
+            "only": [
+              "variant:small-square"
+            ],
+            "style": {
+              "position": "absolute",
+              "left": 0,
+              "top": 1,
+              "right": 0,
+              "bottom": 1,
+              "borderRadius": 0,
+              "borderWidth": 1,
+              "borderStyle": "solid",
+              "background": "$smallSquareFill",
+              "borderColor": "$smallSquareEdge"
+            },
+            "when": [
+              {
+                "if": [
+                  "pressed"
+                ],
+                "style": {
+                  "background": "$smallSquarePressedFill"
+                }
+              },
+              {
+                "if": [
+                  "disabled"
+                ],
+                "style": {
+                  "background": "$smallSquareDisabledFill",
+                  "borderColor": "$smallSquareDisabledEdge"
+                }
+              }
+            ]
+          },
           {
             "name": "content",
             "style": {

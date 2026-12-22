@@ -46,7 +46,22 @@ func bezel(_ view: NSView) -> [String: Probe] {
   if let button = view as? NSButton, button.title.isEmpty {
     probes["symbol"] = .markOnFill(view.bounds.insetBy(dx: 2, dy: 2))
   }
+  if let button = view as? NSButton, [.toolbar, .smallSquare].contains(button.bezelStyle) {
+    probes.merge(edges(view)) { $1 }
+  }
   return probes
+}
+
+/// The four edges of a bezel that outlines its box inside the frame, each read along the
+/// frame's middle row or column, clear of the title.
+func edges(_ view: NSView) -> [String: Probe] {
+  let size = view.frame.size
+  let title = (view as? NSControl)?.cell?.titleRect(forBounds: view.bounds).minX ?? size.width / 2
+  let column = max(2, min(title - 1.5, size.width / 2))
+  return [
+    "leftEdge": .edge(.left, along: size.height / 2), "rightEdge": .edge(.right, along: size.height / 2),
+    "topEdge": .edge(.top, along: column), "bottomEdge": .edge(.bottom, along: column),
+  ]
 }
 
 /// The box or circle of a checkbox or radio button, and the mark inside it.

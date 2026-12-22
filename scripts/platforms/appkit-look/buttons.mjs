@@ -61,6 +61,82 @@ function filledVariant(facts, name) {
   ];
 }
 
+/// Bezels that draw a box inside their frame: an outline around a fill, read from the
+/// picture's edges. A fill that is the window's own color is not drawn.
+const OUTLINED = ["toolbar", "small-square"];
+
+/// The corner of an outlined bezel, read from its fill in its own and its pressed picture:
+/// a bezel whose own fill is the window's shows its corner only once pressed. A light
+/// outline next to the fill leaves pixels half covered, so the smaller corner is the one to
+/// trust.
+function outlineRadius(facts, id) {
+  const seen = [id(), id("pressed")].flatMap((one) =>
+    ["light", "dark"].map((scheme) => facts.case(one).scenes[scheme].measured.corner),
+  );
+  return round(Math.min(...seen.filter((value) => value !== undefined)));
+}
+
+/// The box an outlined bezel draws, as one part: its inset from the frame on each side,
+/// outline and fill in each state, and corner in each size.
+function outlinedVariant(facts, name) {
+  const window = facts.colors.windowBackgroundColor;
+  const id = (size, ...states) => [`button.${name}`, size, ...states].join("-");
+  const variant = `variant:${name}`;
+  const edge = (side, size = "regular") => facts.probe(id(size), `${side}Edge`);
+  const { regular, entries } = sized((size) => ({
+    left: edge("left", size).inset,
+    top: edge("top", size).inset,
+    right: edge("right", size).inset,
+    bottom: edge("bottom", size).inset,
+    borderRadius: outlineRadius(facts, (...states) => id(size, ...states)),
+  }));
+  const token = camel(name);
+  // A state whose outline or fill shows as in the plain picture keeps the plain token.
+  const seen = (one, name, field) =>
+    ["light", "dark", "light-inactive", "dark-inactive"]
+      .map((scheme) => {
+        const value = facts.probe(one, name, scheme);
+        return field ? value[field] : value;
+      })
+      .join();
+  const paint = (suffix, ...states) => {
+    const one = id("regular", ...states);
+    const changed = (probe, field) => !states.length || seen(one, probe, field) !== seen(id("regular"), probe, field);
+    const own = (scheme) => facts.probe(one, "fill", scheme);
+    const style = states.length ? {} : { borderWidth: edge("left").width, borderStyle: "solid" };
+    if ((own("light") !== window.light || own("dark") !== window.dark) && changed("fill")) {
+      style.background = facts.color(`${token}${suffix}Fill`, one, "fill");
+    }
+    // An outline in the fill's own color, as a pressed toolbar bezel draws, is the fill.
+    if (changed("leftEdge", "color")) {
+      style.borderColor =
+        style.background && seen(one, "leftEdge", "color") === seen(one, "fill")
+          ? style.background
+          : facts.color(`${token}${suffix}Edge`, one, "leftEdge", "color");
+    }
+    return style;
+  };
+  const states = [
+    ["Pressed", "pressed"],
+    ["Disabled", "disabled"],
+  ].filter(([, state]) => facts.cases[id("regular", state)]);
+  return {
+    root: { if: [variant], style: { background: "#00000000" } },
+    part: {
+      name: "outline",
+      source: "measured",
+      only: [variant],
+      style: { position: "absolute", ...regular, ...paint("") },
+      when: [
+        ...entries,
+        ...states
+          .map(([suffix, state]) => ({ if: [state], style: paint(suffix, state) }))
+          .filter((entry) => Object.keys(entry.style).length),
+      ],
+    },
+  };
+}
+
 /// The chevron of a push-disclosure button: down, and up once expanded.
 function disclosure(facts) {
   const id = (size, ...states) => ["button.push-disclosure", size, ...states].join("-");
@@ -95,6 +171,7 @@ export function button(facts) {
   const corner = (scheme) => (size) => ({ borderRadius: facts.probe(`button.default-${size}`, "corner", scheme) });
   const defaultCorners = sized(corner("light"));
   const inactiveCorners = sized(corner("light-inactive"));
+  const outlined = OUTLINED.map((name) => outlinedVariant(facts, name));
   return {
     source: "button",
     plain: plain(entries),
@@ -102,10 +179,6 @@ export function button(facts) {
       inactiveTitle("variant:default"),
       { if: ["variant:help"], what: "The question mark, a symbol AppKit draws" },
       DRAWN("The push-disclosure chevron"),
-      {
-        if: ["variant:toolbar|small-square"],
-        what: "The 1-point outline these bezels draw; they show the push button's fill",
-      },
     ],
     root: {
       name: "bezel",
@@ -152,8 +225,14 @@ export function button(facts) {
           style: { background: "$buttonDisabled", color: "$disabledControlText" },
         },
         ...FILLED.flatMap((name) => filledVariant(facts, name)),
+        ...outlined.map((one) => one.root),
       ],
-      parts: [text("content", "content"), text("label", "label"), ...disclosure(facts)],
+      parts: [
+        ...outlined.map((one) => one.part),
+        text("content", "content"),
+        text("label", "label"),
+        ...disclosure(facts),
+      ],
     },
   };
 }
