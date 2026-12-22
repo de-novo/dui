@@ -19,7 +19,7 @@ A screen can name its own model. The loader tries the declared `expandedModel` f
 
 Pages expands the retained screens once for each card size with `dui expand --all-screens MODEL --width PX --height PX --out FILE --scrollbar overlay`. The command uses the sibling `source-inputs.json` default state. The optional `graph.json` array `viewportModels` associates each exact `width` and `height` with a relative `expandedModel` JSON file. The initial 390×844 model is `expanded-model.json`. The 1440×920 model is `expanded-model-1440x920.json`. The viewer loads both when opening the project. Switching sizes reuses the selected card and inputs offline. A missing size is unrenderable. Archives without the array retain the selection rules above.
 
-Only the demo requests overlay scrollbars. The CLI leaves the setting unspecified by default. Only the pinned admin demo adds `--execute` when local inputs are available. Execution stays sandboxed and preserves `unverified` results and static fallbacks. Private execution inputs stay outside the archive.
+Only the demo requests overlay scrollbars. The CLI leaves the setting unspecified by default. Pages requests sandboxed execution with `--execute` for every project, including new projects without a known build kind at both sizes. A page without scripts still runs the document lifecycle. A mapped dialog requires the original button to open it. Modal presentation stays `unverified`. Diagnostics count executed screens, unverified results and static fallbacks separately. Private execution inputs stay outside the archive.
 
 With Node 26, the repository dependencies, a built dui CLI, Chromium and Trunk 0.22.2 installed, run the following from the repository root. Omit `SHOWCASE_PROJECTS` for the full catalog.
 
