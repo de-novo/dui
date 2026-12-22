@@ -1,4 +1,7 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了 `scrollEdgeEffect: soft`（Android 渐隐边缘）及布局结果 `edgeFade` 的说明。本译文尚未同步。
+> 2026-12-23：英文版新增了布局与绘制如何应用 `subtreeFit`、`opacityCompositing`、`contentMirroring` 的段落。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。
 > 2026-12-23：英文版的绘图命令新增了由平台排版的段落 `textBox`、dui-layout 的断行规则，以及 Chrome 161 实测的画布文字基线落在整像素上的规则。本译文尚未同步。

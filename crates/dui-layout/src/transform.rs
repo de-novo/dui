@@ -762,11 +762,18 @@ struct Walk {
     ancestors: Vec<(String, crate::motion::Container)>,
     /// The 3D rendering contexts met so far, with the id of each root.
     scenes: Vec<(String, crate::depth::Scene)>,
+    /// The matrices that fit a box into its parent ([`crate::subtree_fit`]), applied after
+    /// the box's own transform.
+    fits: BTreeMap<String, Matrix4>,
 }
 
 /// Attach the paint transform of every transformed box. Content of an `svg` element is
 /// transformed by the vector renderer itself, so only the `svg` box takes part.
-pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle>) {
+pub(crate) fn apply(
+    root: &mut BoxNode,
+    styles: &BTreeMap<String, TransformStyle>,
+    fits: BTreeMap<String, Matrix4>,
+) {
     let parent = Parent {
         style: None,
         x: 0.0,
@@ -778,7 +785,10 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
         scene: None,
         plane: None,
     };
-    let mut walk = Walk::default();
+    let mut walk = Walk {
+        fits,
+        ..Walk::default()
+    };
     visit(root, parent, styles, &mut walk);
     let mut orders = BTreeMap::new();
     for (root_id, scene) in walk.scenes {
@@ -928,6 +938,11 @@ fn visit(
         }
         None => None,
     };
+    let own = match (walk.fits.get(&node.id), own) {
+        (Some(fit), Some(own)) => Some(multiply(fit, &own)),
+        (Some(fit), None) => Some(*fit),
+        (None, own) => own,
+    };
     let (dx, dy) = (node.x - parent.x, node.y - parent.y);
     // The parent's perspective, written in this box's coordinates, then its own transform.
     let local = match (perspective, own) {
@@ -1036,6 +1051,8 @@ fn empty_box() -> BoxNode {
         decoration_area: None,
         image_view_box: None,
         block_fragments: Vec::new(),
+        edge_fade: None,
+        edge_cutout: None,
         contains_positioned: Default::default(),
         scroll_offset: None,
         scroll_shift: None,

@@ -8586,6 +8586,11 @@
       "kind": "dp"
     },
     {
+      "input": "Flutter/material.BottomAppBar.notchMargin",
+      "property": "edgeCutoutMargin",
+      "kind": "dp"
+    },
+    {
       "input": "Flutter/material.ButtonStyle.alignment",
       "writes": [
         {

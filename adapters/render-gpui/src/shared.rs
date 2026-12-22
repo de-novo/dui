@@ -53,6 +53,8 @@ mod control_value;
 mod corner_shape;
 mod draw_composite;
 pub(crate) mod drawing;
+mod edge_cutout;
+pub(crate) mod edge_fade;
 mod elevation;
 mod first_line;
 mod focus_ring;
@@ -2001,6 +2003,7 @@ pub(super) fn support(
             .or_else(|| image_slice::support(values, property))
             .or_else(|| foreground::support(values, property, env))
             .or_else(|| box_shape::support(values, property, env))
+            .or_else(|| edge_cutout::support(values, property))
             .or_else(|| symbol_image::support(property))
             .or_else(|| native_paint::support(values, property))
             .or_else(|| box_extras::support(values, property))
@@ -2040,6 +2043,8 @@ pub(super) fn paints_property(values: &Values, property: &str) -> bool {
         // Layout orders the planes of a shared 3D context back to front, or reports the
         // intersecting ones, which keep tree order.
         "transformDepthMode" => true,
+        // Layout composes the fit of the one child into its box matrix, or reports the box.
+        "subtreeFit" => true,
         // Percentages count from the border box (CSS Backgrounds 3 §4.1).
         "borderRadius"
         | "borderTopLeftRadius"
@@ -4435,7 +4440,12 @@ impl<'a> SharedPainter<'a> {
             let parts = fragment_parts::background_areas(node, &values);
             let _glyphs = crate::glyph_paint::enter(&node.id, parts, &values, link.of.opacity);
             match overflow_clip(node, &values, crate::transform::local_mask(window)) {
-                Some((area, radii)) => with_clip(window, area, radii, &mut *paint),
+                Some((area, radii)) => match edge_cutout::clip(node, &values) {
+                    Some(cut) => with_clip(window, area, radii, &mut |window: &mut Window| {
+                        clip_path::with_all(window, std::slice::from_ref(&cut), &mut *paint)
+                    }),
+                    None => with_clip(window, area, radii, &mut *paint),
+                },
                 None => paint(window),
             }
         });
@@ -4806,7 +4816,9 @@ impl<'a> SharedPainter<'a> {
             self.paint_block_box(node, values, opacity, window);
             return;
         }
-        if box_shape::applies(values) && self.paint_box_shape(node, values, opacity, window) {
+        if (box_shape::applies(values) || node.edge_cutout.is_some())
+            && self.paint_box_shape(node, values, opacity, window)
+        {
             return;
         }
         let radii = elliptical_radii(values, rect);

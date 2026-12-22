@@ -48,6 +48,7 @@ mod tab_stops;
 mod table;
 mod text_fit;
 mod text_rules;
+mod text_width_basis;
 mod tightening;
 mod truncation;
 mod units;
@@ -68,7 +69,9 @@ use crate::style::{
     value_length_px,
 };
 use dui_core::source_model as sm;
-pub use scroll::{IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled};
+pub use scroll::{
+    EdgeFade, IndicatorRect, ScrollIndicator, ScrollIndicators, ScrollPosition, scrolled,
+};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
@@ -242,6 +245,14 @@ pub struct BoxNode {
     /// box from its layout position.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scroll_shift: Option<ScrollPosition>,
+    /// How far the content of this scroll container fades toward its edges
+    /// (`scrollEdgeEffect`), at its initial scroll position.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_fade: Option<EdgeFade>,
+    /// The notch cut into one of the box's edges (`edgeCutout`), which its background,
+    /// border, shadow and clip follow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub edge_cutout: Option<crate::edge_cutout::EdgeCutout>,
     /// `placementVisibility` hides this anchored box and everything in it (CSS Anchor
     /// Positioning 1 §5.1, strongly hidden), or its `fittingAlternative` container shows
     /// another child.
@@ -1076,6 +1087,10 @@ struct Record {
     inline_container_style: TextStyle,
     inline_truncations: BTreeMap<usize, InlineTruncationLine>,
     truncation_position: truncation::Position,
+    /// The box is as wide as its longest line (`textWidthBasis`).
+    longest_line: bool,
+    /// The notch cut into one of the box's edges (`edgeCutout`), resolved once it is sized.
+    edge_cutout: Option<crate::edge_cutout::Spec>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -9332,6 +9347,8 @@ impl<'a> Builder<'a> {
             inline_container_style: text_style.clone(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::of(style),
+            longest_line: text_width_basis::longest_line(style),
+            edge_cutout: crate::edge_cutout::spec(style, self.env, font_size),
         });
         node
     }
@@ -9855,6 +9872,8 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
+            edge_cutout: None,
         });
         Ok(node)
     }
@@ -10579,6 +10598,8 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
             truncation_position: truncation::Position::End,
+            longest_line: false,
+            edge_cutout: crate::edge_cutout::spec(&style, self.env, font_size),
         });
         if let Some(part) = part {
             self.table_parts.insert(u64::from(node), part);
@@ -12034,6 +12055,8 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             decoration_area: None,
             image_view_box: None,
             block_fragments: Vec::new(),
+            edge_fade: None,
+            edge_cutout: None,
             contains_positioned: PositionedContainer::default(),
             scroll_offset: None,
             scroll_shift: None,
@@ -12159,6 +12182,8 @@ fn absolute_box(
         decoration_area: None,
         image_view_box: record.image_view_box,
         block_fragments: Vec::new(),
+        edge_fade: None,
+        edge_cutout: None,
         contains_positioned: record.contains,
         scroll_offset: None,
         scroll_shift: None,
@@ -12338,6 +12363,8 @@ fn absolute_box(
                         decoration_area: None,
                         image_view_box: item.image_view_box,
                         block_fragments: Vec::new(),
+                        edge_fade: None,
+                        edge_cutout: None,
                         contains_positioned: item.contains,
                         scroll_offset: None,
                         scroll_shift: None,
@@ -12431,6 +12458,12 @@ fn absolute_box(
         .is_ok_and(|style| style.display == Display::None);
     if not_displayed {
         hide_box_content(&mut out);
+    }
+    if record.longest_line {
+        text_width_basis::narrow(&mut out);
+    }
+    if let Some(spec) = &record.edge_cutout {
+        crate::edge_cutout::place(&mut out, spec);
     }
     out
 }
@@ -17669,7 +17702,15 @@ impl Layout {
                 }
             }
         }
-        crate::transform::apply(&mut self.tree.root, &self.transforms);
+        let mut fits = std::collections::BTreeMap::new();
+        if let Some(component) = model
+            .components
+            .iter()
+            .find(|component| component.id == self.tree.component)
+        {
+            crate::subtree_fit::Fits::of(&component.root).place(&mut self.tree.root, &mut fits);
+        }
+        crate::transform::apply(&mut self.tree.root, &self.transforms, fits);
         (self.tree, self.facts)
     }
 }
@@ -18456,6 +18497,7 @@ mod tests {
     mod clone_edges_layout;
     mod containment_layout;
     mod edge_constraint_layout;
+    mod edge_fade_layout;
     mod first_letter_layout;
     mod fitting_alternative_layout;
     mod flexible_rows_layout;

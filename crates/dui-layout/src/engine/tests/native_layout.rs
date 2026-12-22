@@ -170,16 +170,10 @@ fn a_fitted_box_scales_its_content_into_its_own_size() {
     assert_eq!(shown("fit-width", square()).1, [0.0, 37.5, 100.0, 25.0]);
     assert_eq!(shown("fit-height", square()).1, [-150.0, 0.0, 400.0, 100.0]);
     assert_eq!(shown("none", square()).1, [-50.0, 25.0, 200.0, 50.0]);
-    // Without a height the box keeps the proportions of its content.
-    let (size, drawn) = shown("contain", Vec::new());
-    assert_eq!(size, (100.0, 25.0));
-    assert_eq!(drawn, [0.0, 0.0, 100.0, 25.0]);
-    let start = vec![
-        (P::Width, px(100.0)),
-        (P::Height, px(100.0)),
-        (P::AlignItems, keyword("flex-start")),
-    ];
-    assert_eq!(shown("contain", start).1, [0.0, 0.0, 100.0, 25.0]);
+    // Flutter lays the child out without constraints, so a box without a size of its own
+    // is reported, not fitted.
+    let (_, drawn) = shown("contain", Vec::new());
+    assert_eq!(drawn, [0.0, 0.0, 200.0, 50.0]);
 }
 
 /// SwiftUI `layoutPriority`: a stack of 100 points with three 60-point children that can

@@ -10,6 +10,11 @@ pub fn reason(property: &str) -> Option<&'static str> {
             "the step that moves and recolors each copy is not in the model, so the copies are \
              not drawn"
         }
+        // https://developer.apple.com/documentation/swiftui/view/backgroundextensioneffect()
+        "backgroundExtension" => {
+            "SwiftUI `backgroundExtensionEffect` documents mirrored copies under a blur, but no \
+             blur radius and no extent of the copies"
+        }
         _ => return None,
     })
 }
@@ -22,6 +27,7 @@ mod tests {
     fn drawn_platform_effects_name_their_cause() {
         assert!(reason("repeatedCopies").is_some_and(|text| text.contains("copy")));
         assert!(reason("wheelCurvature").is_some_and(|text| text.contains("wheel")));
+        assert!(reason("backgroundExtension").is_some_and(|text| text.contains("blur")));
         assert_eq!(reason("opacity"), None);
     }
 }

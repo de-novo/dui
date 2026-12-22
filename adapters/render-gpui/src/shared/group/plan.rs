@@ -3,7 +3,7 @@
 
 use super::super::{
     BoxNode, EllipticalRadii, Rect, SharedPainter, Values, border_sides, box_shadow, clip_coverage,
-    clip_path, color_value, decorated_box, edges, frame, number, outline, overflow_clip,
+    clip_path, color_value, decorated_box, edges, frame, keyword, number, outline, overflow_clip,
     paints_own_style, projected_layer,
 };
 use super::isolation;
@@ -66,6 +66,9 @@ pub(in crate::shared) fn own_effect(
     if reflection(values).is_some() {
         return Some("reflection");
     }
+    if node.edge_fade.is_some() {
+        return Some("scrollEdgeEffect");
+    }
     if effects::background_only(values, has_content(painter, node)) {
         // A box that paints only its background is drawn by `effects::paint_background`.
         return None;
@@ -77,8 +80,11 @@ pub(in crate::shared) fn own_effect(
     if !steps.is_empty() && crate::color_filter::exact(&steps).is_none() {
         return Some("filter");
     }
-    // The block container fades the text of an undecorated inline box by itself.
+    // The block container fades the text of an undecorated inline box by itself. Opacity
+    // composited per drawing step (Android `hasOverlappingRendering` false) is no group:
+    // the GPU path fades every step on its own.
     if number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
+        && keyword(values, "opacityCompositing") != Some("per-draw")
         && (node.inline_fragments.is_empty() || inline_decorated(node, values))
     {
         return Some("opacity");
