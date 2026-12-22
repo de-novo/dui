@@ -56,7 +56,7 @@ function source() {
 }
 
 /// One case per line, so a change shows as the lines of the cases it touches.
-function format(document) {
+export function format(document) {
   const { cases, ...head } = document;
   const lines = Object.entries(cases).map(([id, value]) => `    ${JSON.stringify(id)}: ${JSON.stringify(value)}`);
   const top = JSON.stringify(head, null, 2).replace(/\n}$/, "");
