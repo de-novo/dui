@@ -1421,7 +1421,8 @@ impl Card {
         {
             context.insert_image_asset(name.clone(), bytes.clone());
         }
-        let report = analyze_model(&model, &env);
+        let mut report = analyze_model(&model, &env);
+        crate::glyph_smoothing::report_in_shared_window(&model, &mut report);
         let background = canvas_background(&model, &env);
         Ok(Rc::new(Frame {
             layout,

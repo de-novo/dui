@@ -31,6 +31,7 @@ mod effects;
 mod emphasis;
 mod fill_layers;
 mod glyph_paint;
+pub mod glyph_smoothing;
 mod gradient;
 mod paint_order;
 mod raster;
@@ -4685,6 +4686,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
     if effective_env.color_scheme_unproven {
         report.push(unproven_color_scheme_issue());
     }
+    glyph_smoothing::enter_document(shared.then(|| model_root(model)).flatten());
     if let Some(root) = model_root(model) {
         let document_values = document_inherited_values(model, &tokens, &effective_env);
         collect_report_node(
@@ -4697,6 +4699,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
             &mut report,
         );
     }
+    glyph_smoothing::leave_document();
     report
 }
 
