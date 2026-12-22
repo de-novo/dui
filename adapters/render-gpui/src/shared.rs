@@ -2701,12 +2701,14 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn paint_card(
     layout: &SharedLayout,
     context: &SharedPaintContext,
     env: &RenderEnv,
     origin: Point<Pixels>,
     scale: f32,
+    background: u32,
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -2717,6 +2719,7 @@ pub(crate) fn paint_card(
         env,
         scale,
         coverage: &layout.coverage,
+        canvas: Some((&root.id, background)),
     }
     .paint_box(&root, 1., window, cx);
 }
@@ -3011,6 +3014,9 @@ struct SharedPainter<'a> {
     context: &'a SharedPaintContext,
     env: &'a RenderEnv,
     coverage: &'a GlyphCoverage,
+    /// The painted root's id and the colour painted below it: the backdrop of the page
+    /// group (see `group::paint_page`).
+    canvas: Option<(&'a str, u32)>,
 }
 
 impl<'a> SharedPainter<'a> {
@@ -3329,6 +3335,7 @@ pub fn render_shared_tree(
                 context: &styles,
                 env: &env,
                 coverage: &coverage,
+                canvas: Some((&root.id, background)),
             };
             painter.paint_box(&root, 1., window, cx);
             crate::raster::forward(cx);

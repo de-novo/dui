@@ -12,6 +12,8 @@
 //! them in place.
 
 use super::{Rect, Values};
+
+pub(super) mod cpu;
 use crate::{RValue, RenderEnv, fill_paint_image, gradient, image_with_opacity, pixels_f32};
 use gpui::{Bounds, ContentMask, Corners, Window, point, px, size};
 use serde_json::Value;

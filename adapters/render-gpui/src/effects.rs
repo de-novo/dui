@@ -18,8 +18,10 @@ const GROUP_REASON: &str = "this effect needs an offscreen group, and the CPU gr
      cannot draw every part of the subtree (text effects, controls, embedded content, \
      transforms, blend modes or patterned lines)";
 const FILTER_UNREAD: &str = "the filter list has a value the painter cannot read";
-const BLEND_REASON: &str =
-    "mixing with what is behind the element needs the backdrop pixels, which GPUI does not expose";
+const BLEND_REASON: &str = "mixing with what is behind the element needs the backdrop pixels, \
+     which GPUI does not expose; the CPU group raster cannot draw every part of the subtree";
+const BACKDROP_REASON: &str = "filtering what is behind the element needs the backdrop pixels, \
+     which GPUI does not expose; the CPU group raster cannot draw every part of the subtree";
 const TEXT_CLIP_REASON: &str = "background-clip: text paints the background in the background \
      phase; a descendant box with its own paint would be painted below it";
 
@@ -92,7 +94,6 @@ const GROUP_REFUSED: &[&str] = &[
     "translate",
     "rotate",
     "scale",
-    "backdropBlur",
     "borderImage",
     "clipShape",
 ];
@@ -106,7 +107,7 @@ fn refused_declaration(declaration: &Value) -> bool {
         .and_then(|value| value.get("value"))
         .and_then(Value::as_str);
     GROUP_REFUSED.contains(&property)
-        || (property == "blendMode" && word.is_some_and(|mode| mode != "normal"))
+        || (property == "blendMode" && word.is_some_and(|mode| !blend::known(mode)))
         || (property == "visibility" && word.is_some_and(|mode| mode != "visible"))
         || ((property.ends_with("Style") && property.starts_with("border")
             || property == "outlineStyle")
@@ -286,16 +287,36 @@ pub(crate) fn support(
                 Ok(())
             }
         }
+        // Drawn by the CPU group raster of `shared::group`.
+        "maskBorder" | "reflection" => {
+            if group_refusal(node, values) {
+                Err(GROUP_REASON)
+            } else {
+                Ok(())
+            }
+        }
         "textStrokeWidth" | "textStrokeColor" => Ok(()),
         // Nothing inside the box blends with its backdrop, so isolating it changes nothing.
         "isolation" => Ok(()),
-        "blendMode" => {
-            if keyword(values, property).is_none_or(|mode| mode == "normal") {
+        // Drawn inside the CPU group of the isolated ancestor or the page; the painter
+        // reports the ancestor groups it cannot draw.
+        "blendMode" => match keyword(values, property) {
+            None | Some("normal") => Ok(()),
+            Some(mode) if !blend::known(mode) => Err("unknown blend mode"),
+            Some(_) if group_refusal(node, values) => Err(BLEND_REASON),
+            Some(_) => Ok(()),
+        },
+        "backdropBlur" => match values.get(property) {
+            Some(RValue::Length(crate::LengthValue::Px(_))) | Some(RValue::Keyword(_))
+                if !group_refusal(node, values) =>
+            {
                 Ok(())
-            } else {
-                Err(BLEND_REASON)
             }
-        }
+            Some(RValue::Length(crate::LengthValue::Px(_))) | Some(RValue::Keyword(_)) => {
+                Err(BACKDROP_REASON)
+            }
+            _ => Err("the backdrop filter value cannot be read"),
+        },
         "fillLayers" if blend_modes(values).any(|mode| mode != "normal") => {
             // A layer the painter cannot read keeps the reason `fill_layers` reports.
             if let Some(RValue::FillLayers(value)) = values.get("fillLayers")
@@ -347,8 +368,6 @@ fn emoji_inside(node: &Value) -> bool {
 
 /// Whether filter, mask, blend mode or isolation make the box a stacking context
 /// (Filter Effects 1 §5, CSS Masking 1 §7, Compositing and Blending 1 §3.4).
-// Used by the effect groups of step 5 and the stacking-context painter.
-#[allow(dead_code)]
 pub(crate) fn forms_stacking_context(values: &Values) -> bool {
     matches!(values.get("filter"), Some(RValue::FillLayers(value))
         if value.get("operations").and_then(Value::as_array).is_some_and(|list| !list.is_empty()))
@@ -812,10 +831,24 @@ mod tests {
             ("borderStyle", RValue::Keyword("solid".into())),
         ]);
         assert_eq!(support(&leaf, &bordered, "filter", &env), Some(Ok(())));
+        // A blend mode is drawn by the group of its isolated ancestor, unless its own
+        // subtree cannot be drawn there.
         let multiply = values(&[("blendMode", RValue::Keyword("multiply".into()))]);
+        assert_eq!(support(&leaf, &multiply, "blendMode", &env), Some(Ok(())));
         assert_eq!(
-            support(&leaf, &multiply, "blendMode", &env),
+            support(&control, &multiply, "blendMode", &env),
             Some(Err(BLEND_REASON))
+        );
+        let unknown = values(&[("blendMode", RValue::Keyword("dodge".into()))]);
+        assert_eq!(
+            support(&leaf, &unknown, "blendMode", &env),
+            Some(Err("unknown blend mode"))
+        );
+        let frosted = values(&[("backdropBlur", RValue::Length(crate::LengthValue::Px(4.0)))]);
+        assert_eq!(support(&leaf, &frosted, "backdropBlur", &env), Some(Ok(())));
+        assert_eq!(
+            support(&control, &frosted, "backdropBlur", &env),
+            Some(Err(BACKDROP_REASON))
         );
         let clipped = values(&[("backgroundClip", RValue::Keyword("text".into()))]);
         let boxed = json!({"kind":"element","tag":"p","children":[

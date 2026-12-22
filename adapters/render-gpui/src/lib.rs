@@ -481,6 +481,8 @@ fn resolve_style_value(
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "nineSlice" => Ok(RValue::NineSlice(font_relative_px(value, font_size))),
+        // A reflection is a structured value like a filter list; `shared::group` reads it.
+        "reflection" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         "textShadows" if property == "textShadow" => {
             use serde::Deserialize;
             let layers = value
@@ -6433,8 +6435,10 @@ mod tests {
             )
             .is_empty()
         );
+        // Blend modes are drawn by the isolated ancestor's CPU group; the painter reports
+        // an ancestor it cannot draw.
         let blended = reasons(json!([decl("blendMode", keyword_value("multiply"))]), true);
-        assert!(blended[0].1.contains("backdrop"), "{blended:?}");
+        assert!(blended.is_empty(), "{blended:?}");
     }
 
     #[test]

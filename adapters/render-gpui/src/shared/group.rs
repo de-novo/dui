@@ -21,6 +21,8 @@ use gpui::{App, Bounds, Pixels, Point, SharedString, Window, point, px, size};
 use serde_json::Value;
 use std::hash::{Hash, Hasher};
 
+mod isolation;
+
 /// The deepest nesting of groups inside one group.
 const MAX_DEPTH: usize = 12;
 
@@ -29,7 +31,7 @@ const UNDRAWN: &str = "the effect group could not be drawn on the CPU raster";
 
 /// Why the subtree of `node` cannot be drawn by the CPU group raster, if it cannot.
 pub(super) fn refusal(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'static str> {
-    check(painter, node, true, 0)
+    check(painter, node, true, 0, None)
 }
 
 /// The effect a group is drawn for, as the model property it is reported under.
@@ -46,6 +48,12 @@ pub(super) fn effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'st
         || !node.text_lines.is_empty()
         || !node.inline_ellipses.is_empty()
         || matches!(tag, "svg" | "img");
+    if mask_border(values).is_some() {
+        return Some("maskBorder");
+    }
+    if reflection(values).is_some() {
+        return Some("reflection");
+    }
     if effects::background_only(values, content) {
         // A box that paints only its background is drawn by `effects::paint_background`.
         return None;
@@ -60,12 +68,102 @@ pub(super) fn effect(painter: &SharedPainter<'_>, node: &BoxNode) -> Option<&'st
     if number(values, "opacity").is_some_and(|opacity| opacity < 1.0) {
         return Some("opacity");
     }
+    // A stacking context that is not the page root holds the backdrop of the blend modes
+    // inside it, and a backdrop root the backdrop of the backdrop filters inside it.
+    let pending = isolation::Pending::of(painter, node);
+    if !pending.backdrop.is_empty() && isolation::backdrop_root(painter, node, values) {
+        return Some("backdropBlur");
+    }
+    if !pending.blend.is_empty() && isolation::isolates(painter, node, values, None) {
+        return Some("blendMode");
+    }
     None
+}
+
+/// The box's mask border, a nine-slice value.
+fn mask_border(values: &Values) -> Option<&Value> {
+    match values.get("maskBorder") {
+        Some(RValue::NineSlice(value)) => Some(value),
+        _ => None,
+    }
+}
+
+/// The box's reflection value.
+fn reflection(values: &Values) -> Option<&Value> {
+    match values.get("reflection") {
+        Some(RValue::FillLayers(value)) if value.get("direction").is_some() => Some(value),
+        _ => None,
+    }
+}
+
+/// The reflection of a border box `frame`: whether it flips vertically, and the sum of a
+/// point's coordinate and its mirror image along that axis. The reflection is the box
+/// flipped across its side and moved `offset` further out; a percentage offset is of the
+/// box's size along that axis. `scale` is screen pixels per model pixel.
+fn mirror(value: &Value, frame: Rect, env: &crate::RenderEnv, scale: f32) -> Option<(bool, f32)> {
+    let direction = value.get("direction")?.as_str()?;
+    let vertical = matches!(direction, "above" | "below");
+    let length = f32::from(if vertical {
+        frame.size.height
+    } else {
+        frame.size.width
+    });
+    let offset = crate::fill_length_px(value.get("offset"), length / scale, env) * scale;
+    let (top, bottom) = (f32::from(frame.top()), f32::from(frame.bottom()));
+    let (left, right) = (f32::from(frame.left()), f32::from(frame.right()));
+    Some(match direction {
+        "below" => (true, 2.0 * bottom + offset),
+        "above" => (true, 2.0 * top - offset),
+        "right" => (false, 2.0 * right + offset),
+        "left" => (false, 2.0 * left - offset),
+        _ => return None,
+    })
+}
+
+/// `rect` seen in the mirror.
+fn mirrored(rect: Rect, (vertical, sum): (bool, f32)) -> Rect {
+    if vertical {
+        Bounds {
+            origin: point(rect.origin.x, px(sum) - rect.bottom()),
+            size: rect.size,
+        }
+    } else {
+        Bounds {
+            origin: point(px(sum) - rect.right(), rect.origin.y),
+            size: rect.size,
+        }
+    }
+}
+
+/// `area` grown by the box's filter, then by its reflection.
+fn reach(painter: &SharedPainter<'_>, node: &BoxNode, values: &Values, area: Rect) -> Rect {
+    let area = effects::filter_reach(area, values, painter.env, painter.scale);
+    match reflection(values)
+        .and_then(|value| mirror(value, frame(node), painter.env, painter.scale))
+    {
+        Some(axis) => area.union(&mirrored(area, axis)),
+        None => area,
+    }
+}
+
+/// The border widths of a laid-out box, top, right, bottom, left.
+fn border_widths(node: &BoxNode) -> [f32; 4] {
+    [
+        node.border.top,
+        node.border.right,
+        node.border.bottom,
+        node.border.left,
+    ]
+    .map(|width| width as f32)
 }
 
 /// Whether the box needs a group of its own inside another group.
 fn grouped(values: &Values, env: &crate::RenderEnv) -> bool {
-    number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
+    isolation::blend_mode(values).is_some()
+        || isolation::backdrop_blur(values) != Ok(None)
+        || mask_border(values).is_some()
+        || reflection(values).is_some()
+        || number(values, "opacity").is_some_and(|opacity| opacity < 1.0)
         || !effects::layers(values, "maskLayers").is_empty()
         || effects::steps(values, env).is_some_and(|steps| !steps.is_empty())
 }
@@ -98,12 +196,18 @@ fn text_refusal(values: &Values) -> Option<&'static str> {
     None
 }
 
+/// Why the subtree cannot be drawn; boxes that paint nothing inside `area` are skipped,
+/// as the drawer limited to `area` skips them.
 fn check(
     painter: &SharedPainter<'_>,
     node: &BoxNode,
     root: bool,
     depth: usize,
+    area: Option<Rect>,
 ) -> Option<&'static str> {
+    if !root && area.is_some_and(|area| !extent(painter, node, false).intersects(&area)) {
+        return None;
+    }
     if depth > MAX_DEPTH {
         return Some("effect groups are nested too deeply for the CPU raster");
     }
@@ -127,21 +231,17 @@ fn check(
     if !root && context.clips.contains_key(&node.id) {
         return Some("clip paths inside an effect group are not drawn on the CPU");
     }
-    if [
-        "transform",
-        "transforms",
-        "translate",
-        "rotate",
-        "scale",
-        "backdropBlur",
-    ]
-    .iter()
-    .any(|name| values.contains_key(*name))
+    if ["transform", "transforms", "translate", "rotate", "scale"]
+        .iter()
+        .any(|name| values.contains_key(*name))
     {
-        return Some("transforms and backdrop filters inside an effect group are not drawn");
+        return Some("transforms inside an effect group are not drawn on the CPU");
     }
-    if keyword(values, "blendMode").is_some_and(|mode| mode != "normal") {
-        return Some("blend modes inside an effect group are not drawn on the CPU");
+    if isolation::blend_mode(values).is_some_and(|mode| !crate::blend::known(mode)) {
+        return Some("an unknown blend mode inside an effect group is not drawn");
+    }
+    if isolation::backdrop_blur(values).is_err() {
+        return Some("a backdrop filter inside an effect group cannot be read");
     }
     if matches!(keyword(values, "visibility"), Some("hidden" | "collapse")) {
         return Some("hidden boxes inside an effect group are not drawn on the CPU");
@@ -205,7 +305,7 @@ fn check(
     let nested = usize::from(!root && grouped(values, painter.env));
     node.children
         .iter()
-        .find_map(|child| check(painter, child, false, depth + nested))
+        .find_map(|child| check(painter, child, false, depth + nested, area))
 }
 
 /// The area the subtree paints into, before the root's own filter.
@@ -241,7 +341,7 @@ fn extent(painter: &SharedPainter<'_>, node: &BoxNode, root: bool) -> Rect {
         area = area.union(&extent(painter, child, false));
     }
     if !root {
-        area = effects::filter_reach(area, &values, painter.env, painter.scale);
+        area = reach(painter, node, &values, area);
     }
     area
 }
@@ -428,6 +528,11 @@ struct Drawer<'p, 'a> {
     painter: &'p SharedPainter<'a>,
     /// Added to layout geometry to reach the raster's coordinates.
     shift: Point<Pixels>,
+    /// Whether the group's root is the page root, painted over the canvas colour: the
+    /// backdrop of every backdrop filter inside it.
+    page: bool,
+    /// The layout area outside which boxes are not drawn.
+    cull: Option<Rect>,
 }
 
 impl Drawer<'_, '_> {
@@ -484,6 +589,23 @@ impl Drawer<'_, '_> {
         let Some(mut layer) = sub_raster(out, area) else {
             return Some(());
         };
+        let empty = Values::new();
+        let raw = self.painter.context.styles.get(&node.id).unwrap_or(&empty);
+        if !isolation::Pending::of(self.painter, node)
+            .backdrop
+            .is_empty()
+            && !(isolation::backdrop_root(self.painter, node, raw) || (root && self.page))
+        {
+            // A backdrop filter inside reads past this layer, which holds only the group.
+            return None;
+        }
+        if root && self.page {
+            // The page group starts from the canvas, which is part of every backdrop in it.
+            over_into(&mut layer, out, 1.0);
+        }
+        if !root && let Ok(Some(deviation)) = isolation::backdrop_blur(&values) {
+            backdrop(&mut layer, out, self.at(frame(node)), &values, deviation);
+        }
         self.contents(&mut layer, node, &values, base, glyphs)?;
         let steps = effects::steps(&values, self.painter.env)?;
         let current = color_value(&values, "color").unwrap_or(0x000000ff);
@@ -507,12 +629,63 @@ impl Drawer<'_, '_> {
                 *pixel = pixel.map(|value| value * coverage);
             }
         }
+        let border_box = self.at(frame(node));
+        if let Some(value) = mask_border(&values) {
+            let coverage = super::border_image::cpu::coverage(
+                &filtered,
+                value,
+                border_box,
+                border_widths(node),
+                self.painter.env,
+            )?;
+            for (pixel, coverage) in filtered.pixels.iter_mut().zip(coverage) {
+                *pixel = pixel.map(|value| value * coverage);
+            }
+        }
         let own = if root {
             1.0
         } else {
             number(&values, "opacity").map_or(1.0, |value| value.clamp(0.0, 1.0) as f32)
         };
-        over_into(out, &filtered, own);
+        let mode = isolation::blend_mode(&values).filter(|_| !root);
+        let Some(value) = reflection(&values) else {
+            blend_into(out, &filtered, own, mode);
+            return Some(());
+        };
+        // The reflection is painted below the box, and opacity applies to both together.
+        let axis = mirror(value, border_box, self.painter.env, self.painter.scale)?;
+        let image = mirrored(filtered.bounds(), axis);
+        let Some(mut both) = sub_raster(out, filtered.bounds().union(&image)) else {
+            return Some(());
+        };
+        if let Some(mut reflected) = sub_raster(out, image) {
+            // The mask lies over the unflipped border box; the masked box is then mirrored,
+            // so the mask's far edge ends up next to the box.
+            let masked = match value.get("mask") {
+                Some(mask) => {
+                    let mut masked = Raster {
+                        pixels: filtered.pixels.clone(),
+                        ..filtered
+                    };
+                    let coverage = super::border_image::cpu::coverage(
+                        &masked,
+                        mask,
+                        border_box,
+                        border_widths(node),
+                        self.painter.env,
+                    )?;
+                    for (pixel, coverage) in masked.pixels.iter_mut().zip(coverage) {
+                        *pixel = pixel.map(|value| value * coverage);
+                    }
+                    Some(masked)
+                }
+                None => None,
+            };
+            reflect_into(&mut reflected, masked.as_ref().unwrap_or(&filtered), axis);
+            over_into(&mut both, &reflected, 1.0);
+        }
+        over_into(&mut both, &filtered, 1.0);
+        blend_into(out, &both, own, mode);
         Some(())
     }
 
@@ -521,17 +694,30 @@ impl Drawer<'_, '_> {
         &self,
         out: &mut Raster,
         node: &BoxNode,
+        parent: &Values,
         base: f32,
         glyphs: &mut dyn Glyphs,
     ) -> Option<()> {
-        if empty_paint_leaf(node) {
+        if empty_paint_leaf(node) || self.culled(node) {
             return Some(());
         }
         let values = self.values(node);
-        if grouped(&values, self.painter.env) {
+        let empty = Values::new();
+        let raw = self.painter.context.styles.get(&node.id).unwrap_or(&empty);
+        // A stacking context isolates the blend modes inside it, so they mix only with
+        // what it paints itself.
+        let isolating = isolation::isolates(self.painter, node, raw, Some(parent))
+            && !isolation::Pending::of(self.painter, node).blend.is_empty();
+        if grouped(&values, self.painter.env) || isolating {
             return self.group(out, node, false, glyphs);
         }
         self.contents(out, node, &values, base, glyphs)
+    }
+
+    /// Whether `node` paints nothing inside the area the drawer is limited to.
+    fn culled(&self, node: &BoxNode) -> bool {
+        self.cull
+            .is_some_and(|area| !extent(self.painter, node, false).intersects(&area))
     }
 
     fn contents(
@@ -601,8 +787,10 @@ impl Drawer<'_, '_> {
                         .and_then(|v| number(v, "zIndex"))
                         .unwrap_or(0.) as i64
                 });
+                let empty = Values::new();
+                let raw = self.painter.context.styles.get(&node.id).unwrap_or(&empty);
                 for child in children {
-                    self.node(out, child, base, glyphs)?;
+                    self.node(out, child, raw, base, glyphs)?;
                 }
                 Some(())
             };
@@ -810,6 +998,26 @@ impl Drawer<'_, '_> {
     }
 }
 
+/// Fills `out` with `source` seen in the mirror `axis`.
+fn reflect_into(out: &mut Raster, source: &Raster, (vertical, sum): (bool, f32)) {
+    for row in 0..out.height {
+        for column in 0..out.width {
+            let (x, y) = out.centre(column, row);
+            let (x, y) = if vertical { (x, sum - y) } else { (sum - x, y) };
+            let from_column = (x * source.scale).floor() as i32 - source.left;
+            let from_row = (y * source.scale).floor() as i32 - source.top;
+            if from_column >= 0
+                && from_row >= 0
+                && from_column < source.width
+                && from_row < source.height
+            {
+                out.pixels[(row * out.width + column) as usize] =
+                    source.pixels[(from_row * source.width + from_column) as usize];
+            }
+        }
+    }
+}
+
 /// Copies the pixels of `source` inside `area` rounded by `radii` into `out`.
 fn clip_into(out: &mut Raster, source: &Raster, area: Rect, radii: EllipticalRadii) {
     let (left, top, width) = (source.left, source.top, source.width);
@@ -822,6 +1030,86 @@ fn clip_into(out: &mut Raster, source: &Raster, area: Rect, radii: EllipticalRad
     });
 }
 
+/// Composites `source` over `destination` times `alpha`, mixed by a blend mode
+/// (Compositing and Blending 1 §5.3, §10).
+fn blend_into(destination: &mut Raster, source: &Raster, alpha: f32, mode: Option<&str>) {
+    let Some(mode) = mode else {
+        over_into(destination, source, alpha);
+        return;
+    };
+    if alpha <= 0.0 {
+        return;
+    }
+    let left = source.left.max(destination.left);
+    let top = source.top.max(destination.top);
+    let right = (source.left + source.width).min(destination.left + destination.width);
+    let bottom = (source.top + source.height).min(destination.top + destination.height);
+    for row in top..bottom {
+        for column in left..right {
+            let from = ((row - source.top) * source.width + column - source.left) as usize;
+            let to =
+                ((row - destination.top) * destination.width + column - destination.left) as usize;
+            crate::blend::composite(
+                &mut destination.pixels[to],
+                source.pixels[from].map(|value| value * alpha),
+                mode,
+            );
+        }
+    }
+}
+
+/// Fills `layer` with the backdrop in `out` behind `border_box`, blurred by `deviation`
+/// pixels and clipped to the rounded border box (Filter Effects 2 §3). Only the backdrop
+/// inside the border box is read; its edges are mirrored outward for the blur, so no
+/// paint from beside the box bleeds in.
+fn backdrop(layer: &mut Raster, out: &Raster, border_box: Rect, values: &Values, deviation: f32) {
+    let Some(mut inside) = sub_raster(out, border_box) else {
+        return;
+    };
+    over_into(&mut inside, out, 1.0);
+    let pad = (3.0 * deviation * out.scale).ceil().max(0.0) as i32;
+    let (width, height) = (inside.width, inside.height);
+    let mirror = |index: i32, length: i32| -> i32 {
+        let index = if index < 0 { -index - 1 } else { index };
+        let index = if index >= length {
+            2 * length - index - 1
+        } else {
+            index
+        };
+        index.clamp(0, length - 1)
+    };
+    let mut padded = Raster {
+        left: inside.left - pad,
+        top: inside.top - pad,
+        width: width + 2 * pad,
+        height: height + 2 * pad,
+        scale: inside.scale,
+        pixels: Vec::new(),
+    };
+    padded.pixels = (0..padded.height)
+        .flat_map(|row| {
+            let from_row = mirror(row - pad, height);
+            let inside = &inside;
+            (0..padded.width).map(move |column| {
+                let from_column = mirror(column - pad, width);
+                inside.pixels[(from_row * width + from_column) as usize]
+            })
+        })
+        .collect();
+    crate::effect_group::apply(
+        &mut padded,
+        &[crate::color_filter::Step::Blur(deviation)],
+        out.scale,
+        0x000000ff,
+    );
+    clip_into(
+        layer,
+        &padded,
+        border_box,
+        elliptical_radii(values, border_box),
+    );
+}
+
 fn shadow_color(shadow: &gpui::BoxShadow) -> Pixel {
     let rgba = shadow.color.to_rgb();
     [rgba.r, rgba.g, rgba.b, rgba.a]
@@ -830,9 +1118,9 @@ fn shadow_color(shadow: &gpui::BoxShadow) -> Pixel {
 impl SharedPainter<'_> {
     /// Draws `node` as one CPU group when its opacity, filter or mask applies to content.
     /// Returns `false` when the normal path should paint it.
-    pub(super) fn paint_group(&self, node: &BoxNode, window: &mut Window, cx: &App) -> bool {
+    pub(super) fn paint_group(&self, node: &BoxNode, window: &mut Window, cx: &mut App) -> bool {
         let Some(property) = effect(self, node) else {
-            return false;
+            return self.paint_page(node, window, cx);
         };
         if let Some(reason) = refusal(self, node) {
             raster::report(property, reason);
@@ -844,13 +1132,13 @@ impl SharedPainter<'_> {
         }
         let empty = Values::new();
         let values = self.context.styles.get(&node.id).unwrap_or(&empty);
-        let area = effects::filter_reach(extent(self, node, true), values, self.env, self.scale);
+        let area = reach(self, node, values, extent(self, node, true));
         let device = window.scale_factor();
         let Some(scale) = raster::fitting_scale(area, device) else {
             raster::report(property, TOO_LARGE);
             return false;
         };
-        if property == "opacity" && scale < device {
+        if matches!(property, "opacity" | "blendMode" | "backdropBlur") && scale < device {
             // A coarser group would blur crisp content; the GPU path keeps it sharp.
             raster::report(property, TOO_LARGE);
             return false;
@@ -874,6 +1162,8 @@ impl SharedPainter<'_> {
             let drawer = Drawer {
                 painter: self,
                 shift: -offset,
+                page: false,
+                cull: None,
             };
             drawer.group(&mut out, node, true, &mut WindowGlyphs { window, cx })?;
             for pixel in &mut out.pixels {
@@ -887,6 +1177,98 @@ impl SharedPainter<'_> {
         }
         true
     }
+
+    /// Blend modes and backdrop filters whose backdrop is the page: the root element's
+    /// group over the canvas colour. The page is painted as usual, then the CPU group of
+    /// the page is drawn over the area those elements paint, where it differs.
+    fn paint_page(&self, node: &BoxNode, window: &mut Window, cx: &mut App) -> bool {
+        let Some((root, canvas)) = self.canvas else {
+            return false;
+        };
+        if node.id != root || PAGE.get() {
+            return false;
+        }
+        let pending = isolation::Pending::of(self, node);
+        let Some(property) = pending.property() else {
+            return false;
+        };
+        if canvas & 0xff != 0xff {
+            raster::report(property, "the canvas below the page is translucent");
+            return false;
+        }
+        // The area the result differs in, and the area it is drawn from: a backdrop blur
+        // reads the backdrop around the box.
+        let mut area: Option<Rect> = None;
+        for element in pending.blend.iter().chain(&pending.backdrop) {
+            let reach = extent(self, element, false);
+            area = Some(area.map_or(reach, |area| area.union(&reach)));
+        }
+        let Some(area) = area else {
+            return false;
+        };
+        let source = area.dilate(px(pending
+            .backdrop
+            .iter()
+            .filter_map(|element| {
+                let values = self.context.styles.get(&element.id)?;
+                isolation::backdrop_blur(&self.scaled(values))
+                    .ok()
+                    .flatten()
+            })
+            .fold(0.0, f32::max)
+            * 3.0));
+        if let Some(reason) = check(self, node, true, 0, Some(source)) {
+            raster::report(property, reason);
+            return false;
+        }
+        let device = window.scale_factor();
+        if raster::fitting_scale(source, device) != Some(device) {
+            raster::report(property, TOO_LARGE);
+            return false;
+        }
+        PAGE.set(true);
+        self.paint_clipped_box(node, 1.0, window, cx);
+        PAGE.set(false);
+        let (local, offset) = raster::local(area, device);
+        let mut description = format!("page:{canvas:08x}:{area:?}:{source:?}");
+        describe(self, node, offset, &mut description);
+        let mut hasher = std::hash::DefaultHasher::new();
+        description.hash(&mut hasher);
+        let key = format!(
+            "group:{:016x}:{}@{device}/{}x{}/{}/{}",
+            hasher.finish(),
+            description.len(),
+            self.env.width,
+            self.env.height,
+            self.env.root_font_size,
+            self.scale,
+        );
+        let painted = raster::paint_cached_with(key, offset, window, |window| {
+            let shift = -offset;
+            let mut page = Raster::new(source + shift, device)?;
+            let ink = raster::color_pixel(canvas);
+            page.pixels.fill(ink);
+            let drawer = Drawer {
+                painter: self,
+                shift,
+                page: true,
+                cull: Some(source),
+            };
+            drawer.group(&mut page, node, true, &mut WindowGlyphs { window, cx })?;
+            let mut out = Raster::new(local, device)?;
+            over_into(&mut out, &page, 1.0);
+            Some(out)
+        });
+        if painted.is_none() {
+            raster::report(property, UNDRAWN);
+        }
+        true
+    }
+}
+
+thread_local! {
+    /// Set while the page under a page group is painted as usual.
+    static PAGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[cfg(test)]
@@ -950,6 +1332,12 @@ pub(super) mod tests {
     /// Draws the scene's first box as a CPU group over `area` at `scale`, the way
     /// `paint_group` does, without a window.
     pub(in crate::shared) fn draw(specs: &[Spec<'_>], area: Rect, scale: f32) -> Raster {
+        draw_on(specs, area, scale, None)
+    }
+
+    /// `draw`, or with `canvas` the page group: the first box is the page root, drawn
+    /// over the canvas colour.
+    fn draw_on(specs: &[Spec<'_>], area: Rect, scale: f32, canvas: Option<u32>) -> Raster {
         let root = specs[0].0;
         let model = json!({"components":[{"root": model_node(specs, root)}]});
         let env = crate::RenderEnv::default();
@@ -961,12 +1349,18 @@ pub(super) mod tests {
             context: &context,
             env: &env,
             coverage: &coverage,
+            canvas: None,
         };
         assert_eq!(refusal(&painter, &node), None);
         let mut out = Raster::new(area, scale).expect("raster");
+        if let Some(canvas) = canvas {
+            out.pixels.fill(raster::color_pixel(canvas));
+        }
         let drawer = Drawer {
             painter: &painter,
             shift: point(px(0.0), px(0.0)),
+            page: canvas.is_some(),
+            cull: canvas.map(|_| area),
         };
         drawer
             .group(&mut out, &node, true, &mut Blocks)
@@ -1081,6 +1475,201 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn reflections_mirror_the_group_below_the_box() {
+        let specs = [
+            (
+                "g",
+                None,
+                [0.0, 0.0, 10.0, 10.0, 0.0],
+                json!({
+                "reflection":{"kind":"reflection","direction":"below",
+                    "offset":{"value":2,"unit":"px"}},
+                "backgroundColor":color("#0000ff")}),
+            ),
+            ("a", Some("g"), [0.0, 0.0, 10.0, 3.0, 0.0], red()),
+        ];
+        let out = draw(&specs, area(10.0, 30.0), 1.0);
+        // The box: red over blue at the top.
+        assert_eq!(at(&out, 5, 1), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(at(&out, 5, 8), [0.0, 0.0, 1.0, 1.0]);
+        // The gap, then the flipped box: blue first, red at its far end.
+        assert_eq!(at(&out, 5, 11)[3], 0.0);
+        assert_eq!(at(&out, 5, 13), [0.0, 0.0, 1.0, 1.0]);
+        assert_eq!(at(&out, 5, 20), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(at(&out, 5, 22)[3], 0.0);
+    }
+
+    #[test]
+    fn a_reflection_mask_lies_over_the_unflipped_box() {
+        // A mask transparent at the top and opaque at the bottom of the box: after the
+        // flip, the reflection is opaque next to the box and fades away from it.
+        let specs = [(
+            "g",
+            None,
+            [0.0, 0.0, 10.0, 10.0, 0.0],
+            json!({
+            "reflection":{"kind":"reflection","direction":"below",
+                "offset":{"value":0,"unit":"px"},
+                "mask":{"kind":"nineSlice",
+                    "source":{"kind":"linearGradient","angle":180,"stops":[
+                        {"color":"#00000000"},{"color":"#000000"}]},
+                    "slice":{"top":0,"right":0,"bottom":0,"left":0},"fill":true,
+                    "width":{"top":"auto","right":"auto","bottom":"auto","left":"auto"},
+                    "outset":{"top":0,"right":0,"bottom":0,"left":0},
+                    "repeat":{"x":"stretch","y":"stretch"}}},
+            "backgroundColor":color("#0000ff")}),
+        )];
+        let out = draw(&specs, area(10.0, 20.0), 1.0);
+        let near = at(&out, 5, 10)[3];
+        let far = at(&out, 5, 19)[3];
+        assert!(near > 0.9, "near {near}");
+        assert!(far < 0.1, "far {far}");
+    }
+
+    fn keyword(value: &str) -> Value {
+        json!({"kind":"keyword","value":value})
+    }
+
+    #[test]
+    fn blend_modes_mix_with_the_isolated_group_behind_them() {
+        let specs = [
+            (
+                "g",
+                None,
+                [0.0, 0.0, 10.0, 10.0, 0.0],
+                json!({"isolation":keyword("isolate"),"backgroundColor":color("#0000ff")}),
+            ),
+            (
+                "a",
+                Some("g"),
+                [0.0, 0.0, 5.0, 10.0, 0.0],
+                json!({"blendMode":keyword("screen"),"backgroundColor":color("#ff0000")}),
+            ),
+            (
+                "b",
+                Some("g"),
+                [5.0, 0.0, 5.0, 10.0, 0.0],
+                json!({"blendMode":keyword("multiply"),"backgroundColor":color("#ff00ff")}),
+            ),
+        ];
+        let out = draw(&specs, area(10.0, 10.0), 1.0);
+        // screen(blue, red) is magenta; multiply(blue, magenta) is blue.
+        assert_eq!(at(&out, 2, 5), [1.0, 0.0, 1.0, 1.0]);
+        assert_eq!(at(&out, 7, 5), [0.0, 0.0, 1.0, 1.0]);
+    }
+
+    #[test]
+    fn a_stacking_context_inside_isolates_the_blend_modes_in_it() {
+        let specs = [
+            (
+                "g",
+                None,
+                [0.0, 0.0, 10.0, 10.0, 0.0],
+                json!({"isolation":keyword("isolate"),"backgroundColor":color("#0000ff")}),
+            ),
+            (
+                "i",
+                Some("g"),
+                [0.0, 0.0, 10.0, 10.0, 0.0],
+                json!({"isolation":keyword("isolate")}),
+            ),
+            (
+                "a",
+                Some("i"),
+                [0.0, 0.0, 10.0, 10.0, 0.0],
+                json!({"blendMode":keyword("screen"),"backgroundColor":color("#ff0000")}),
+            ),
+        ];
+        let out = draw(&specs, area(10.0, 10.0), 1.0);
+        // The red box mixes with the empty isolated group, so it stays red.
+        assert_eq!(at(&out, 5, 5), [1.0, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn a_backdrop_blur_reads_only_the_backdrop_inside_the_box() {
+        let specs = [
+            ("g", None, [0.0, 0.0, 40.0, 10.0, 0.0], json!({})),
+            ("s", Some("g"), [0.0, 0.0, 10.0, 10.0, 0.0], red()),
+            ("t", Some("g"), [20.0, 0.0, 2.0, 10.0, 0.0], blue()),
+            (
+                "f",
+                Some("g"),
+                [10.0, 0.0, 30.0, 10.0, 0.0],
+                json!({"backdropBlur":{"kind":"length","value":2,"unit":"px"}}),
+            ),
+        ];
+        let out = draw_on(&specs, area(40.0, 10.0), 1.0, Some(0xffffffff));
+        // Beside the box the page is as painted.
+        assert_eq!(at(&out, 5, 5), [1.0, 0.0, 0.0, 1.0]);
+        // At the box edge, no red from beside the box bleeds in.
+        let edge = at(&out, 10, 5);
+        assert!(edge[1] > 0.99 && edge[2] > 0.99, "{edge:?}");
+        // The blue stripe inside is spread out.
+        let near = at(&out, 18, 5);
+        assert!(near[0] < 0.99 && near[0] > 0.5, "{near:?}");
+        let middle = at(&out, 20, 5);
+        assert!(middle[0] > 0.2, "{middle:?}");
+    }
+
+    #[test]
+    fn groups_start_where_the_backdrop_is_bounded() {
+        let model = |root: Value| json!({"components":[{"root": root}]});
+        let tree = json!({"id":"g","kind":"element","x":0.0,"y":0.0,"width":10.0,"height":10.0,
+            "children":[{"id":"a","kind":"element","x":0.0,"y":0.0,"width":5.0,"height":5.0,
+                "children":[]}]});
+        let node: BoxNode = serde_json::from_value(tree).expect("tree");
+        let env = crate::RenderEnv::default();
+        let coverage = super::super::GlyphCoverage::default();
+        let case = |outer: Value, inner: Value| {
+            let root = json!({"kind":"element","id":"g","tag":"div","style":outer,
+                "children":[{"kind":"element","id":"a","tag":"div","style":inner,
+                    "children":[]}]});
+            let context = super::super::shared_paint_context(&model(root), &env).expect("context");
+            let painter = SharedPainter {
+                scale: 1.0,
+                context: &context,
+                env: &env,
+                coverage: &coverage,
+                canvas: None,
+            };
+            effect(&painter, &node)
+        };
+        let blend = json!([{"property":"blendMode","value":keyword("multiply")}]);
+        let blur = json!([{"property":"backdropBlur",
+            "value":{"kind":"length","value":2,"unit":"px"}}]);
+        let isolate = json!([{"property":"isolation","value":keyword("isolate")}]);
+        let opacity = json!([{"property":"opacity","value":{"kind":"number","value":0.5}}]);
+        // A stacking context isolates a blend mode, but is no backdrop root.
+        assert_eq!(case(isolate.clone(), blend.clone()), Some("blendMode"));
+        assert_eq!(case(isolate, blur.clone()), None);
+        assert_eq!(case(json!([]), blend), None);
+        assert_eq!(case(opacity, blur), Some("opacity"));
+    }
+
+    #[test]
+    fn a_mask_border_masks_the_box_and_its_content() {
+        let specs = [
+            (
+                "g",
+                None,
+                [0.0, 0.0, 100.0, 10.0, 0.0],
+                json!({
+                "maskBorder":{"kind":"nineSlice",
+                    "source":{"kind":"linearGradient","angle":90,"stops":[
+                        {"color":"#000000"},{"color":"#00000000"}]},
+                    "slice":{"top":0,"right":0,"bottom":0,"left":0},"fill":true,
+                    "width":{"top":"auto","right":"auto","bottom":"auto","left":"auto"},
+                    "outset":{"top":0,"right":0,"bottom":0,"left":0},
+                    "repeat":{"x":"stretch","y":"stretch"}}}),
+            ),
+            ("a", Some("g"), [0.0, 0.0, 100.0, 10.0, 0.0], blue()),
+        ];
+        let out = draw(&specs, area(100.0, 10.0), 1.0);
+        assert!(at(&out, 1, 5)[3] > 0.95);
+        assert!(at(&out, 98, 5)[3] < 0.05);
+    }
+
+    #[test]
     fn controls_and_unread_paint_keep_the_gpu_path() {
         let model = json!({"components":[{"root":{"kind":"element","id":"g","tag":"div",
             "style":[{"property":"opacity","value":{"kind":"number","value":0.5}}],
@@ -1098,6 +1687,7 @@ pub(super) mod tests {
             context: &context,
             env: &env,
             coverage: &coverage,
+            canvas: None,
         };
         assert_eq!(effect(&painter, &node), Some("opacity"));
         assert!(refusal(&painter, &node).is_some());
@@ -1217,6 +1807,54 @@ pub(super) mod tests {
                 r#"<div style="position:absolute;left:30px;top:30px;width:140px;height:80px;filter:drop-shadow(6px 6px 3px rgba(0,0,0,.6))"><div style="position:absolute;left:0;top:0;width:60px;height:60px;background:#fa0;border-radius:30px"></div><div style="position:absolute;left:50px;top:20px;width:90px;height:40px;background:#00f"></div></div>"#,
             ),
             (
+                "mask-border",
+                vec![
+                    (
+                        "g",
+                        None,
+                        [20.0, 20.0, 160.0, 80.0, 0.0],
+                        json!({
+                        "maskBorder":{"kind":"nineSlice",
+                            "source":{"kind":"radialGradient","shape":"ellipse","extent":"farthestCorner","center":{"x":{"alignment":0.5},"y":{"alignment":0.5}},"stops":[
+                                {"color":"#000000"},{"color":"#00000000"}]},
+                            "slice":{"top":0,"right":0,"bottom":0,"left":0},"fill":true,
+                            "width":{"top":"auto","right":"auto","bottom":"auto","left":"auto"},
+                            "outset":{"top":0,"right":0,"bottom":0,"left":0},
+                            "repeat":{"x":"stretch","y":"stretch"}},
+                        "backgroundColor":color("#3355ff")}),
+                    ),
+                    ("a", Some("g"), [40.0, 40.0, 60.0, 40.0, 0.0], red()),
+                ],
+                200.0,
+                120.0,
+                r#"<div style="position:absolute;left:20px;top:20px;width:160px;height:80px;background:#3355ff;-webkit-mask-box-image:radial-gradient(#000,transparent)"><div style="position:absolute;left:20px;top:20px;width:60px;height:40px;background:#f00"></div></div>"#,
+            ),
+            (
+                "reflection",
+                vec![
+                    (
+                        "g",
+                        None,
+                        [20.0, 10.0, 160.0, 50.0, 0.0],
+                        json!({
+                        "reflection":{"kind":"reflection","direction":"below",
+                            "offset":{"value":4,"unit":"px"},
+                            "mask":{"kind":"nineSlice",
+                                "source":{"kind":"linearGradient","angle":180,"stops":[
+                                    {"color":"#00000000"},{"color":"#000000aa"}]},
+                                "slice":{"top":0,"right":0,"bottom":0,"left":0},"fill":true,
+                                "width":{"top":"auto","right":"auto","bottom":"auto","left":"auto"},
+                                "outset":{"top":0,"right":0,"bottom":0,"left":0},
+                                "repeat":{"x":"stretch","y":"stretch"}}},
+                        "backgroundColor":color("#22aa55")}),
+                    ),
+                    ("a", Some("g"), [30.0, 15.0, 60.0, 25.0, 0.0], red()),
+                ],
+                200.0,
+                120.0,
+                r#"<div style="position:absolute;left:20px;top:10px;width:160px;height:50px;background:#22aa55;-webkit-box-reflect:below 4px linear-gradient(transparent,#000000aa)"><div style="position:absolute;left:10px;top:5px;width:60px;height:25px;background:#f00"></div></div>"#,
+            ),
+            (
                 "mask-fade",
                 vec![
                     (
@@ -1234,6 +1872,55 @@ pub(super) mod tests {
                 80.0,
                 r#"<div style="position:absolute;left:10px;top:10px;width:180px;height:60px;mask-image:linear-gradient(90deg,#000,transparent)"><div style="height:30px;background:#f00"></div><div style="height:30px;background:#00f"></div></div>"#,
             ),
+            (
+                "blend-isolated",
+                vec![
+                    (
+                        "g",
+                        None,
+                        [10.0, 10.0, 180.0, 60.0, 0.0],
+                        json!({"isolation":{"kind":"keyword","value":"isolate"},
+                            "backgroundColor":color("#3366ff")}),
+                    ),
+                    (
+                        "a",
+                        Some("g"),
+                        [30.0, 20.0, 60.0, 40.0, 0.0],
+                        json!({"blendMode":{"kind":"keyword","value":"multiply"},
+                            "backgroundColor":color("#ffcc00")}),
+                    ),
+                    (
+                        "b",
+                        Some("g"),
+                        [110.0, 20.0, 60.0, 40.0, 0.0],
+                        json!({"blendMode":{"kind":"keyword","value":"screen"},
+                            "backgroundColor":color("#ff3300")}),
+                    ),
+                ],
+                200.0,
+                80.0,
+                r#"<div style="position:absolute;left:10px;top:10px;width:180px;height:60px;isolation:isolate;background:#3366ff"><div style="position:absolute;left:20px;top:10px;width:60px;height:40px;mix-blend-mode:multiply;background:#ffcc00"></div><div style="position:absolute;left:100px;top:10px;width:60px;height:40px;mix-blend-mode:screen;background:#ff3300"></div></div>"#,
+            ),
+            (
+                "page-backdrop-blur",
+                vec![
+                    ("g", None, [0.0, 0.0, 200.0, 80.0, 0.0], json!({})),
+                    ("s1", Some("g"), [20.0, 0.0, 12.0, 80.0, 0.0], red()),
+                    ("s2", Some("g"), [70.0, 0.0, 12.0, 80.0, 0.0], blue()),
+                    ("s3", Some("g"), [120.0, 0.0, 12.0, 80.0, 0.0], red()),
+                    (
+                        "f",
+                        Some("g"),
+                        [40.0, 15.0, 120.0, 50.0, 0.0],
+                        json!({"backdropBlur":{"kind":"length","value":6,"unit":"px"},
+                            "borderRadius":{"kind":"length","value":10,"unit":"px"},
+                            "backgroundColor":color("#ffffff33")}),
+                    ),
+                ],
+                200.0,
+                80.0,
+                r#"<div style="position:absolute;inset:0"><div style="position:absolute;left:20px;width:12px;height:80px;background:#f00"></div><div style="position:absolute;left:70px;width:12px;height:80px;background:#00f"></div><div style="position:absolute;left:120px;width:12px;height:80px;background:#f00"></div><div style="position:absolute;left:40px;top:15px;width:120px;height:50px;border-radius:10px;backdrop-filter:blur(6px);background:#ffffff33"></div></div>"#,
+            ),
         ]
     }
 
@@ -1248,7 +1935,9 @@ pub(super) mod tests {
         let dir = std::path::PathBuf::from(dir);
         let mut rows = String::new();
         for (name, specs, width, height, html) in scenes() {
-            let out = draw(&specs, area(width, height), 2.0);
+            // Page scenes draw the page root over a white canvas.
+            let canvas = name.starts_with("page-").then_some(0xffffffff);
+            let out = draw_on(&specs, area(width, height), 2.0, canvas);
             let mut bytes = Vec::new();
             for pixel in &out.pixels {
                 let alpha = pixel[3];

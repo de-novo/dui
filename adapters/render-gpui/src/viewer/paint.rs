@@ -226,6 +226,7 @@ impl Viewer {
                                 &frame.env,
                                 rect.origin,
                                 self.camera.zoom,
+                                frame.background,
                                 window,
                                 cx,
                             );
