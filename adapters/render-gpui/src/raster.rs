@@ -6,6 +6,7 @@
 //! of [`crate::gradient::sampler`], so a layer lands on the same device pixels the GPU path
 //! paints.
 use crate::vector_image::{Natural, Vector};
+use crate::warp_raster::Sampling;
 use crate::{RValue, RenderEnv, fill_layers, gradient, parse_color, pixels_f32, shared};
 use gpui::{Bounds, Pixels, RenderImage, Window, point, px, size};
 use serde_json::Value;
@@ -332,6 +333,27 @@ pub(crate) fn paint_cached_with(
     window: &mut Window,
     build: impl FnOnce(&mut Window) -> Option<Raster>,
 ) -> Option<()> {
+    paint_cached_sampled(key, (offset, Sampling::Supersampled), window, build)
+}
+
+/// [`paint_cached_with`] whose raster is resampled with `sampling` under a paint transform,
+/// such as the raster of a box drawn as one layer.
+pub(crate) fn paint_cached_sampled(
+    key: String,
+    (offset, sampling): (gpui::Point<Pixels>, Sampling),
+    window: &mut Window,
+    build: impl FnOnce(&mut Window) -> Option<Raster>,
+) -> Option<()> {
+    let image = cached_image(key, window, build)?;
+    paint_at(image, (offset, sampling), window)
+}
+
+/// The cached raster for `key`, built when missing; `None` inside when it paints nothing.
+fn cached_image(
+    key: String,
+    window: &mut Window,
+    build: impl FnOnce(&mut Window) -> Option<Raster>,
+) -> Option<Option<(Arc<RenderImage>, Bounds<Pixels>)>> {
     let cached = CACHE.with(|cache| {
         let mut cache = cache.borrow_mut();
         cache.tick += 1;
@@ -367,7 +389,16 @@ pub(crate) fn paint_cached_with(
             built
         }
     };
-    let Some((image, bounds, _)) = entry? else {
+    Some(entry?.map(|(image, bounds, _)| (image, bounds)))
+}
+
+/// Paints a cached raster moved by `offset`; under a paint transform it is resampled.
+fn paint_at(
+    image: Option<(Arc<RenderImage>, Bounds<Pixels>)>,
+    (offset, sampling): (gpui::Point<Pixels>, Sampling),
+    window: &mut Window,
+) -> Option<()> {
+    let Some((image, bounds)) = image else {
         return Some(());
     };
     let image = crate::color_filter::image(image);
@@ -376,8 +407,7 @@ pub(crate) fn paint_cached_with(
         size: bounds.size,
     };
     if crate::transform::active() {
-        // Under a paint transform the raster is resampled through it.
-        crate::transform::image(window, bounds, bounds, gpui::Corners::default(), image);
+        crate::transform::raster_image(window, bounds, image, sampling);
         return Some(());
     }
     window

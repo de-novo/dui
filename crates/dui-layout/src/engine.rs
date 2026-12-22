@@ -9223,6 +9223,7 @@ impl<'a> Builder<'a> {
                     generated_boxes: None,
                     marker: None,
                     omitted_component_ancestors: Vec::new(),
+                    drawing: None,
                     children: layer.children.clone(),
                     shadow_root: None,
                     location: layer.location.clone(),
@@ -12552,13 +12553,11 @@ fn atomic_containing_block_height_basis(
                     return Ok(AtomicOuterHeightBasis::Definite(used));
                 }
             }
-            Display::Grid => {
-                // CSS Grid 1 §11: after track sizing the grid area is definite for
-                // laying out the item, and a stretched item's resulting size is
-                // therefore definite for its contents.
-                if atomic_item_stretches_in_block_axis(style, parent_style) {
-                    return Ok(AtomicOuterHeightBasis::Definite(used));
-                }
+            // CSS Grid 1 §11: after track sizing the grid area is definite for laying out
+            // the item, and a stretched item's resulting size is therefore definite for its
+            // contents.
+            Display::Grid if atomic_item_stretches_in_block_axis(style, parent_style) => {
+                return Ok(AtomicOuterHeightBasis::Definite(used));
             }
             _ => {}
         }
@@ -14786,7 +14785,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
                 )
         })
         .collect();
-    for index in 0..builder.records.len() {
+    for (index, unknown) in type_unknown.iter().copied().enumerate() {
         let pending: Vec<_> = builder.records[index]
             .unresolved_values
             .iter()
@@ -14798,7 +14797,7 @@ fn mark_unproven_container_query_lengths(builder: &mut Builder<'_>) {
         if pending.is_empty() {
             continue;
         }
-        let suffix = if type_unknown[index] {
+        let suffix = if unknown {
             "an ancestor container-type is unresolved"
         } else {
             "the query-container geometry is not proven"
@@ -18375,6 +18374,7 @@ mod tests {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children,
             shadow_root: None,
             location: location(),

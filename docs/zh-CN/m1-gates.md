@@ -24,7 +24,7 @@ npm run check:m1
 | 直接与别名变体 | 由 `scripts/check-m1-gates.mts` 生成 | 将导入行替换为直接 `import { useState } from "react"` 与别名 `import { useState as useChoice } from "react"` |
 | 完整规划清单 | `fixtures/toggle/dui.json`（`widths: [375, 1280]`） | 在 CLI 与 MCP 中验证完整的成对规划耗尽 |
 | 收敛保护清单 | 同一清单设置 `maxNoImprovementRounds: 1` | 确认分支覆盖不再提升时以 `termination: "no-improvement"` 终止，并将未执行的规划格子完整保留在 `report.json`、`graph.json` 与兼容的计划可渲染 `renderable` 计数中，同时排除在 `capturedRenderable` 覆盖率分母之外 |
-| 核心与外壳单元测试 | `crates/dui-core/src/discovery.rs`、`crates/dui/src/analysis.rs` | 验证事实顺序不变性、带动态 ID 模式折叠的无环多跳 BFS、仅运行时分支（`runtimeOnlyInstrumentedBranches`）与渲染限制（`status: "unrenderable"`，`reason: "no-render-env"`） |
+| 核心与外壳单元测试 | `crates/dui-core/src/discovery.rs`、`crates/dui/src/analysis/capture_run.rs` | 验证事实顺序不变性、带动态 ID 模式折叠的无环多跳 BFS、仅运行时分支（`runtimeOnlyInstrumentedBranches`）与渲染限制（`status: "unrenderable"`，`reason: "no-render-env"`） |
 
 ## 3. 已验证的预期输出
 

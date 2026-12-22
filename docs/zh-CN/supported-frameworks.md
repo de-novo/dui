@@ -32,7 +32,7 @@
 
 ## 编译器与宿主要求
 
-设计以官方 TypeScript 7 为目标。当前 CLI 也为官方稳定版 6.x 项目提供兼容路径。运行 `dui check-ts PROJECT` 可检查项目的编译器。TypeScript 扫描会检查已安装的 React 和 React DOM 稳定版 18+、Vite 7+，在使用 Next 宿主且已安装 Next.js 时检查 16+。规则所用库的版本可能产生诊断提示，扫描会继续。[编译器检查](../../crates/dui/src/main.rs) · [扫描版本检查](../../adapters/typescript/facts.mts)
+设计以官方 TypeScript 7 为目标。当前 CLI 也为官方稳定版 6.x 项目提供兼容路径。运行 `dui check-ts PROJECT` 可检查项目的编译器。TypeScript 扫描会检查已安装的 React 和 React DOM 稳定版 18+、Vite 7+，在使用 Next 宿主且已安装 Next.js 时检查 16+。规则所用库的版本可能产生诊断提示，扫描会继续。[编译器检查](../../crates/dui/src/cli.rs) · [扫描版本检查](../../adapters/typescript/facts.mts)
 
 `dui toolchains` 报告已安装的 `tsc`、`rustc`、`go`、`swiftc`、`kotlinc`、`dart` 版本。探测成功说明工具可用。上表分别列出了事实提取、界面发现和渲染的验证依据。后续工作见路线图。[工具链探测](../../crates/dui-app/src/compiler_oracle.rs) · [路线图](roadmap.md)
 

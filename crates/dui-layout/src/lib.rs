@@ -12,6 +12,7 @@ mod measure;
 mod motion;
 mod popover_arrow;
 mod style;
+mod svg_instance;
 mod svg_style;
 pub mod transform;
 
@@ -31,8 +32,10 @@ pub use measure::{
 };
 pub use popover_arrow::{ARROW_BASE, ARROW_HEIGHT, ArrowEdge, PopoverArrow};
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
+pub use svg_instance::{SvgGroup, SvgInstanceIssue, SvgInstances};
 pub use svg_style::{
-    SvgStyle, activated_by, filters_in_linear_light, is_svg_content_tag, only_affects_vectors,
-    svg_attribute_name, svg_style,
+    SvgObjectBox, SvgStyle, SvgTransformInput, activated_by, filters_in_linear_light,
+    is_svg_content_tag, only_affects_vectors, svg_attribute_name, svg_object_box, svg_style,
+    svg_transform,
 };
 pub use transform::BoxTransform;

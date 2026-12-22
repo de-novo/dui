@@ -10,7 +10,7 @@ use crate::paint_order::{Chain, Effect, Painted, Step, Styles};
 use crate::vector_image::Vector;
 use crate::{
     ComputedStyle, LayoutBox, RenderEnv, apply_ua_defaults, compute_style_in, hsla, literal_prop,
-    resolve_style_value, selected_option_text, serialized_inline_svg,
+    resolve_style_value, selected_option_text, serialized_inline_svg_in_box,
 };
 use dui_core::source_model::{self as sm, SourceModel};
 use dui_layout::{
@@ -40,11 +40,14 @@ mod box_extras;
 mod box_shadow;
 #[cfg(test)]
 mod box_tests;
+mod clip_coverage;
 mod clip_path;
 pub(crate) mod content_limits;
 pub(crate) mod control_text;
 mod control_value;
 mod corner_shape;
+pub(crate) mod drawing;
+mod elevation;
 pub(crate) mod font_values;
 mod gap_rule;
 mod generic_family;
@@ -57,6 +60,7 @@ mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
 mod popover_arrow;
+mod projected_layer;
 mod text_font;
 
 pub(crate) mod vector_values;
@@ -117,6 +121,24 @@ fn shared_family_names(stack: &str, web: bool) -> Vec<String> {
         families.push(GENERIC_SANS_FAMILY.to_owned());
     }
     families
+}
+
+/// A family list as installed names for SVG text, the way the box painter's text reads it.
+fn svg_font_family(stack: &str) -> String {
+    shared_family_names(stack, true)
+        .iter()
+        .map(|name| format!("'{}'", name.replace('\'', "")))
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// The installed family a generic family name (or, for `""`, the browser's standard font)
+/// is drawn in, as the box painter's text draws it.
+pub(crate) fn generic_family(name: &str) -> String {
+    shared_family_names(name, true)
+        .into_iter()
+        .next()
+        .unwrap_or_else(|| GENERIC_SANS_FAMILY.to_owned())
 }
 
 #[cfg(target_family = "wasm")]
@@ -926,6 +948,9 @@ fn paint_node(node: &Value) -> Value {
 /// Whether the node shows an image instead of its children: an image element, or a node of
 /// another platform with the role of an image and a source.
 fn is_image(node: &Value) -> bool {
+    if drawing::has_drawing(node) {
+        return true;
+    }
     match node.get("tag").and_then(Value::as_str) {
         Some("svg" | "img") => true,
         Some(_) | None => {
@@ -1960,11 +1985,6 @@ pub(super) fn casts_shadow(values: &Values) -> bool {
     box_shadow::casts(values)
 }
 
-/// Whether the box draws an outline of a nonzero width.
-pub(super) fn has_outline(values: &Values) -> bool {
-    keyword(values, "outlineStyle").is_some_and(line_style::draws) && outline_width(values, 1.) > 0.
-}
-
 /// The used width of an outline: `medium` without a width of its own, and whole pixels from
 /// one pixel on, as border widths are (CSS UI 4 §3.2, CSS Backgrounds 3 §3.3). `scale` is
 /// the painted size of one CSS px.
@@ -2048,10 +2068,7 @@ fn outline(
         &mut radii.bottom_right,
         &mut radii.bottom_left,
     ] {
-        if r.horizontal > 0. && r.vertical > 0. && !corner_shape::notch(r.curve) {
-            r.horizontal = (r.horizontal + expansion).max(0.);
-            r.vertical = (r.vertical + expansion).max(0.);
-        }
+        *r = corner_shape::grown(*r, expansion);
     }
     Some((
         outer,
@@ -2103,14 +2120,31 @@ fn corner_points(
     if r.horizontal <= 0. || r.vertical <= 0. {
         return vec![corner];
     }
-    (0..=CORNER_STEPS)
+    let mut points: Vec<Point<Pixels>> = (0..=CORNER_STEPS)
         .map(|i| {
             let part = i as f32 / CORNER_STEPS as f32;
             let a = (225. + side as f32 * 90. + (end as f32 + part) * 45.).to_radians();
             let (x, y) = corner_shape::offset(a, r);
             corner + contour_point(sx * r.horizontal + x, sy * r.vertical + y)
         })
-        .collect()
+        .collect();
+    // A curve anchored inside the box (an outline's) meets its side in a straight step.
+    if r.beyond.0 < 0. || r.beyond.1 < 0. {
+        let on_side = |mut p: Point<Pixels>| {
+            if side.is_multiple_of(2) {
+                p.y = corner.y;
+            } else {
+                p.x = corner.x;
+            }
+            p
+        };
+        if end == 0 {
+            points.extend(points.last().copied().map(on_side));
+        } else if let Some(&first) = points.first() {
+            points.insert(0, on_side(first));
+        }
+    }
+    points
 }
 
 /// The steps of half a corner: as fine as `contour_points`, so a line and its background
@@ -2279,8 +2313,9 @@ fn paint_border(node: &BoxNode, values: &Values, opacity: f32, window: &mut Wind
 
 type Image = Arc<gpui::RenderImage>;
 
-/// The columns and rows of a drawing, and the bits of its unit and opacity.
-type DrawnSize = (u32, u32, u32, u32);
+/// The columns and rows of a drawing, the bits of its unit and opacity, and the bits of
+/// the content box it was laid out in.
+type DrawnSize = (u32, u32, u32, u32, (u32, u32));
 
 #[derive(Default)]
 struct Images {
@@ -2578,23 +2613,33 @@ impl SharedPaintContext {
         loaded
     }
 
+    /// The drawing rasterized into `columns` by `rows` pixels for a content box of `content`
+    /// CSS pixels.
     fn svg(
         &self,
         node: &Value,
         env: &RenderEnv,
         (columns, rows, unit): (u32, u32, f32),
-        color: Option<u32>,
+        content: (f32, f32),
+        (color, family): (Option<u32>, Option<String>),
         opacity: f32,
     ) -> Option<Image> {
         let mut images = self.images.borrow_mut();
         let id = node.get("id")?.as_str()?;
-        let size = (columns, rows, unit.to_bits(), opacity.to_bits());
+        let size = (
+            columns,
+            rows,
+            unit.to_bits(),
+            opacity.to_bits(),
+            (content.0.to_bits(), content.1.to_bits()),
+        );
         if let Some((drawn, image)) = images.svg.get(id)
             && *drawn == size
         {
             return image.clone();
         }
-        let loaded = serialized_inline_svg(node, color, env)
+        let root_box = Some((f64::from(content.0), f64::from(content.1)));
+        let loaded = serialized_inline_svg_in_box(node, color, env, (root_box, family))
             .ok()
             .and_then(|svg| Vector::read(svg.as_bytes())?.drawing(columns, rows, unit))
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -2693,7 +2738,13 @@ fn paint_image_node(
     if area.is_empty() {
         return;
     }
-    let (image, draw) = if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
+    let (image, draw) = if drawing::has_drawing(model_node) {
+        let Some(found) = drawing::image(painter, model_node, values, (area, opacity), window)
+        else {
+            return;
+        };
+        found
+    } else if model_node.get("tag").and_then(Value::as_str) == Some("svg") {
         // A browser puts the drawing on whole device pixels and scales it to them.
         let device = window.scale_factor();
         let snapped = if crate::transform::active() {
@@ -2714,7 +2765,14 @@ fn paint_image_node(
                 side(snapped.size.height),
                 stretch * painter.scale,
             ),
-            color_value(values, "color"),
+            (
+                f32::from(area.size.width) / painter.scale,
+                f32::from(area.size.height) / painter.scale,
+            ),
+            (
+                color_value(values, "color"),
+                keyword(values, "fontFamily").map(svg_font_family),
+            ),
             opacity,
         ) else {
             return;
@@ -3139,21 +3197,22 @@ impl SharedPainter<'_> {
         for lines in &lines {
             lines.paint(origin, false, &paint, window);
         }
-        crate::transform::line(&line, origin, ascent + descent, paint(fill), window, cx);
-        if let Some(crate::RValue::Length(crate::LengthValue::Px(width))) =
-            owner.get("textStrokeWidth")
-        {
-            let stroke = color_value(owner, "textStrokeColor").unwrap_or(color);
-            let alpha = (f32::from(stroke as u8) * opacity.clamp(0., 1.)).round() as u32;
-            crate::glyph_paint::paint_stroke(
-                &line,
-                origin,
-                width * self.scale,
-                (stroke & 0xffffff00) | alpha,
-                window,
-                cx,
-            );
-        }
+        let stroke = match owner.get("textStrokeWidth") {
+            Some(crate::RValue::Length(crate::LengthValue::Px(width))) => {
+                let stroke = color_value(owner, "textStrokeColor").unwrap_or(color);
+                let alpha = (f32::from(stroke as u8) * opacity.clamp(0., 1.)).round() as u32;
+                Some((width * self.scale, (stroke & 0xffffff00) | alpha))
+            }
+            _ => None,
+        };
+        crate::glyph_paint::fill_and_stroke(
+            &line,
+            (origin, ascent + descent),
+            paint(fill),
+            stroke.map(|stroke| (stroke, crate::effects::stroke_first(owner))),
+            window,
+            cx,
+        );
         for lines in &lines {
             lines.paint(origin, true, &paint, window);
         }
@@ -3605,11 +3664,7 @@ fn overflow_clip(node: &BoxNode, values: &Values, parent: Rect) -> Option<(Rect,
 }
 
 fn corner_inset(radius: EllipticalRadius, distance: f32) -> f32 {
-    if distance >= radius.vertical || radius.vertical <= 0. {
-        return 0.;
-    }
-    let t = 1. - distance.max(0.) / radius.vertical;
-    radius.horizontal * (1. - corner_shape::span(t, radius.curve))
+    corner_shape::inset_at(radius, distance)
 }
 
 /// The device columns `[start, end)` of one device row that `with_clip` shows for `area`
@@ -4042,13 +4097,23 @@ impl<'a> SharedPainter<'a> {
     /// The effects of one box on everything it holds.
     fn paint_group(&self, of: &Painted<'a>, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
         let node = of.node;
+        let areas = self
+            .context
+            .clips
+            .get(&node.id)
+            .map(|clips| group::clip_areas(self, node, clips));
+        // A clip shape drawn by the CPU group has its antialiased edge and no row clip.
+        if areas.is_some() && self.paint_cpu_group(of, steps, window, cx) {
+            return;
+        }
+        let tried = areas.is_some();
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
         let matrix = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
         let mut filtered = |window: &mut Window| {
             // Opacity, a filter or a mask over content may be drawn as one CPU group.
-            if self.paint_cpu_group(of, steps, window, cx) {
+            if !tried && self.paint_cpu_group(of, steps, window, cx) {
                 return;
             }
             match matrix {
@@ -4060,15 +4125,10 @@ impl<'a> SharedPainter<'a> {
                 None => self.paint_steps(steps, window, cx),
             }
         };
-        let Some(clips) = self.context.clips.get(&node.id) else {
-            return filtered(window);
-        };
-        let values = self.values(node);
-        let areas: Vec<_> = clips
-            .iter()
-            .filter_map(|clip| clip_path::area(clip, node, &values, self.env, self.scale))
-            .collect();
-        clip_path::with_all(window, &areas, &mut filtered);
+        match areas {
+            Some(areas) => clip_path::with_all(window, &areas, &mut filtered),
+            None => filtered(window),
+        }
     }
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
@@ -4315,7 +4375,12 @@ impl<'a> SharedPainter<'a> {
             || bar.is_some()
             || self.is_image(node);
         if !crate::effects::paint_background(
-            node, values, self.env, opacity, self.scale, content, window,
+            node,
+            values,
+            self.env,
+            (opacity, self.scale),
+            content,
+            window,
         ) {
             paint_fill(node, values, self.env, opacity, window);
         }
@@ -4563,6 +4628,29 @@ mod tests {
         );
         assert_eq!(shared_family_names("", true), ["Times New Roman"]);
         assert_eq!(shared_family_names("serif", true), ["Times New Roman"]);
+    }
+
+    /// SVG text in Chrome inherits the page's family: `Arial` text in an inline SVG measured
+    /// 80.06px wide where the standard Times measured 77.23px.
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn svg_text_takes_the_families_of_the_page() {
+        assert_eq!(svg_font_family("Arial"), "'Arial', 'Times New Roman'");
+        assert_eq!(generic_family("sans-serif"), "Arial");
+        assert_eq!(generic_family(""), "Times New Roman");
+        let node = serde_json::json!({"kind": "element", "id": "s", "tag": "svg",
+            "props": {}, "style": [], "children": [], "location": {}});
+        let svg = serialized_inline_svg_in_box(
+            &node,
+            None,
+            &RenderEnv::default(),
+            (None, Some(svg_font_family("Arial"))),
+        )
+        .expect("serialize");
+        assert!(
+            svg.contains(r#"font-family="'Arial', 'Times New Roman'""#),
+            "{svg}"
+        );
     }
 
     #[test]

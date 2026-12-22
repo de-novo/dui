@@ -38,6 +38,73 @@ pub enum AnimationFillMode {
     Both,
 }
 
+/// What an easing function proves at the two ends of an iteration (CSS Easing 1 §2).
+/// Every cubic Bézier and the `linear` keyword map 0 to 0 and 1 to 1. A step function
+/// maps 1 to 1, but one that jumps at the start maps 0 to its first step. A `linear()`
+/// function may map either end anywhere.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum EasingEndpoints {
+    Both,
+    EndOnly,
+    Unknown,
+}
+
+impl EasingEndpoints {
+    /// Whether the output equals the input at `progress`, which is 0 or 1.
+    pub fn keeps(self, progress: f64) -> bool {
+        match self {
+            EasingEndpoints::Both => progress == 0.0 || progress == 1.0,
+            EasingEndpoints::EndOnly => progress == 1.0,
+            EasingEndpoints::Unknown => false,
+        }
+    }
+}
+
+/// The endpoint evidence of one `<easing-function>` value.
+pub fn easing_endpoints(raw: &str) -> EasingEndpoints {
+    let lower = raw.trim().to_ascii_lowercase();
+    match lower.as_str() {
+        "linear" | "ease" | "ease-in" | "ease-out" | "ease-in-out" | "step-end" => {
+            return EasingEndpoints::Both;
+        }
+        "step-start" => return EasingEndpoints::EndOnly,
+        _ => {}
+    }
+    let arguments = |name: &str| {
+        lower
+            .strip_prefix(name)
+            .and_then(|rest| rest.trim_start().strip_prefix('('))
+            .and_then(|rest| rest.strip_suffix(')'))
+            .map(|inner| inner.split(',').map(str::trim).collect::<Vec<_>>())
+    };
+    if let Some(parts) = arguments("cubic-bezier") {
+        let numbers = parts
+            .iter()
+            .map(|part| part.parse::<f64>().ok().filter(|value| value.is_finite()))
+            .collect::<Option<Vec<_>>>();
+        // The x coordinates must lie in [0, 1]; otherwise the function is invalid.
+        return match numbers.as_deref() {
+            Some([x1, _, x2, _]) if (0.0..=1.0).contains(x1) && (0.0..=1.0).contains(x2) => {
+                EasingEndpoints::Both
+            }
+            _ => EasingEndpoints::Unknown,
+        };
+    }
+    if let Some(parts) = arguments("steps") {
+        let count = parts.first().and_then(|count| count.parse::<u32>().ok());
+        return match (count, parts.get(1).copied(), parts.len()) {
+            (Some(count), None, 1) if count > 0 => EasingEndpoints::Both,
+            (Some(count), Some("end" | "jump-end"), 2) if count > 0 => EasingEndpoints::Both,
+            (Some(count), Some("jump-none"), 2) if count > 1 => EasingEndpoints::Both,
+            (Some(count), Some("start" | "jump-start" | "jump-both"), 2) if count > 0 => {
+                EasingEndpoints::EndOnly
+            }
+            _ => EasingEndpoints::Unknown,
+        };
+    }
+    EasingEndpoints::Unknown
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AnimationPlayState {
     Running,
@@ -57,6 +124,8 @@ pub struct SingleAnimationTiming {
     pub fill_mode: AnimationFillMode,
     pub play_state: AnimationPlayState,
     pub document_timeline: bool,
+    /// The endpoint evidence of the item's easing function; `ease` when it is omitted.
+    pub easing: EasingEndpoints,
 }
 
 impl Default for SingleAnimationTiming {
@@ -70,6 +139,7 @@ impl Default for SingleAnimationTiming {
             fill_mode: AnimationFillMode::None,
             play_state: AnimationPlayState::Running,
             document_timeline: true,
+            easing: EasingEndpoints::Both,
         }
     }
 }
@@ -270,6 +340,7 @@ fn parse_single_animation_item(item: &str) -> Option<SingleAnimationTiming> {
         if timing_function_token(&lower) {
             if !timing_function {
                 timing_function = true;
+                timing.easing = easing_endpoints(&lower);
             } else if timing_function_keyword(&lower) {
                 claim_name(css_unescape(word), &mut timing, none, &mut invalid);
             } else {
@@ -576,6 +647,31 @@ pub fn animation_names(css_property: &str, raw: &str) -> AnimationNames {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn easing_endpoints_follow_css_easing() {
+        use super::{EasingEndpoints as E, easing_endpoints};
+        for (raw, expected) in [
+            ("ease", E::Both),
+            ("cubic-bezier(0.2, -2, 0.8, 3)", E::Both),
+            ("cubic-bezier(1.2, 0, 0.8, 1)", E::Unknown),
+            ("steps(3)", E::Both),
+            ("steps(3, jump-none)", E::Both),
+            ("steps(1, jump-none)", E::Unknown),
+            ("steps(2, start)", E::EndOnly),
+            ("step-start", E::EndOnly),
+            ("linear(0, 0.5, 1)", E::Unknown),
+        ] {
+            assert_eq!(easing_endpoints(raw), expected, "{raw}");
+        }
+        assert!(E::EndOnly.keeps(1.0) && !E::EndOnly.keeps(0.0));
+        let super::AnimationTimings::Items(items) =
+            super::animation_shorthand_timings("a 1s steps(2, jump-both) forwards")
+        else {
+            panic!("timings");
+        };
+        assert_eq!(items[0].easing, E::EndOnly);
+    }
     use super::*;
 
     #[test]

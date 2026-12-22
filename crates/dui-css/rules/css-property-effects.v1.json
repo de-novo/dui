@@ -634,6 +634,24 @@
       "category": "paint",
       "spec": "SVG 2 §13.5.2 (stroke-opacity): sets the alpha of the stroke without changing its extent without changing CSS box dimensions."
     },
+    "marker-start": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-start): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
+    "marker-mid": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-mid): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
+    "marker-end": {
+      "affectsPaint": true,
+      "affectsLayout": false,
+      "category": "paint",
+      "spec": "SVG 2 §13.7.2 (marker-end): draws a referenced marker at path vertices without changing CSS box dimensions."
+    },
     "paint-order": {
       "affectsPaint": true,
       "affectsLayout": false,

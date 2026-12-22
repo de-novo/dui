@@ -181,6 +181,13 @@ pub fn finish_concatenated_cascade(
                 .unwrap_or(keyframes.source_order);
         }
         remap(&mut keyframes.location);
+        for declaration in keyframes
+            .frames
+            .iter_mut()
+            .flat_map(|frame| &mut frame.declarations)
+        {
+            remap(&mut declaration.from.location);
+        }
     }
     let mut ids = BTreeMap::new();
     for ((file, start, end), rule_ids) in std::mem::take(&mut cascade.ids) {
@@ -274,5 +281,34 @@ mod tests {
         assert_eq!(location.start, 3);
         assert_eq!(location.end, 9);
         assert_eq!((location.line, location.column), (1, 4));
+    }
+
+    #[test]
+    fn keyframe_declarations_are_remapped_to_their_sheet() {
+        let combined = combine_sources(&[
+            StylesheetSource {
+                path: "a.css",
+                src: ".a{color:red}\n",
+                order_tied: false,
+                order_group: 0,
+            },
+            StylesheetSource {
+                path: "b.css",
+                src: "@keyframes fade{to{opacity:.5}}\n",
+                order_tied: false,
+                order_group: 1,
+            },
+        ])
+        .expect("combine");
+        let file =
+            crate::StylesheetFile::parse("<dui-runtime-css>.css", combined.src).expect("parse");
+        let starts: Vec<u32> = combined.segments.iter().map(|s| s.start).collect();
+        let mut parsed = crate::parse_concatenated_file(&file, &starts);
+        finish_concatenated_cascade(&mut parsed, &combined.segments, &combined.line_maps);
+        let keyframes = &parsed.model.keyframes[0];
+        let declaration = &keyframes.frames[0].declarations[0];
+        assert_eq!(keyframes.location.file, "b.css");
+        assert_eq!(declaration.from.location.file, "b.css");
+        assert_eq!(declaration.from.location.start, 19);
     }
 }

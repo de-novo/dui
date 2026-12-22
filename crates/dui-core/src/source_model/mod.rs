@@ -11,13 +11,14 @@
 //! placeholders (`opaque` expressions, `unknown` types, `placeholder` nodes, unresolved
 //! styles); the model never invents them.
 
+mod drawing;
 #[macro_use]
 mod simple;
 mod validate;
 
 pub use simple::{
     PLACEMENT_AREA, PLACEMENT_TACTICS, SIMPLE_STYLES, SNAP_ALIGNMENTS, SimpleInitial, SimpleStyle,
-    SimpleValue, WILL_CHANGE, layout_pending, layout_pending_style,
+    SimpleValue, WILL_CHANGE, element_reference_id, layout_pending, layout_pending_style,
 };
 
 /// Returns whether a typed style value is representable for a model property.
@@ -29,6 +30,11 @@ pub fn accepts_style_value(property: StyleProperty, value: &StyleValue) -> bool 
 #[cfg(test)]
 mod tests;
 
+pub use drawing::{
+    DrawBlend, DrawCommand, DrawFillRule, DrawFont, DrawImageSource, DrawLineCap, DrawLineJoin,
+    DrawPaint, DrawPaintSource, DrawPath, DrawSegment, DrawShadow, DrawStop, DrawStroke,
+    DrawTextAlign, DrawTextBaseline, Drawing, DrawingSource,
+};
 pub use validate::{ModelError, validate, validate_and_find_node};
 
 use serde::{Deserialize, Serialize};
@@ -1125,7 +1131,7 @@ pub struct Element {
     pub role: Option<ElementRole>,
     /// Provenance for `role` when assigned from compiler or syntax import facts and a rule pack.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub role_provenance: Option<ElementRoleProvenance>,
+    pub role_provenance: Option<Box<ElementRoleProvenance>>,
     /// Package that exports the tag, for components from libraries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub module: Option<String>,
@@ -1161,6 +1167,9 @@ pub struct Element {
     /// they produce no element in that initial document. Source extraction never writes it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub omitted_component_ancestors: Vec<OmittedComponentAncestor>,
+    /// What the app draws on the element itself with drawing commands, such as a canvas.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Box<Drawing>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Node>,
     /// Shadow-root evidence attached to this element at the documented observation time.
@@ -2308,7 +2317,30 @@ pub struct BuiltCssKeyframes {
     /// Complete, unconditional 100% transform endpoint, only for one px translation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unconditional_end_translation: Option<TranslateAxes>,
+    /// The keyframe blocks in source order, present only when the rule is unconditional,
+    /// parsed without error and every block selector is a proven offset list. Readers
+    /// that need a keyframe's own values, such as the final values of a finished
+    /// animation that fills forwards, read them here; an absent list proves nothing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub frames: Vec<BuiltCssKeyframe>,
+    /// The rule is `@-webkit-keyframes`, which a browser uses only when no `@keyframes`
+    /// rule has the name. Other vendor spellings are not recorded: browsers ignore them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub webkit_prefixed: bool,
     pub location: Location,
+}
+
+/// One keyframe block (CSS Animations 1 §3): its offsets as fractions of the iteration in
+/// selector order (`from` is 0, `to` is 1) and its declarations as the cascade parsed
+/// them. Declarations marked important are ignored by keyframes and kept only as evidence.
+/// A block at neither 0% nor 100% keeps only its `animation-timing-function` and
+/// `animation-composition` declarations.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct BuiltCssKeyframe {
+    pub offsets: Vec<f64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub declarations: Vec<BuiltCssDeclaration>,
 }
 
 /// One interned ordered set of rule ids. Identical sets are stored once so declaration
@@ -2703,6 +2735,11 @@ pub enum StyleDeclarationProvenance {
     /// The value was evaluated exactly from the modeled CSS environment. When viewport
     /// units also take part, this variant still records that environment substitution was required.
     Environment,
+    /// No declaration applies to the element; expansion copied the parent's value
+    /// (CSS Cascade 5 §7.2). Recorded for the inherited vector styles, so that a drawing
+    /// can leave them to its own inheritance: an element a `use` instantiates takes them
+    /// from the `use`, not from where it is defined (SVG 2 §5.6.2).
+    Inherited,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -3131,6 +3168,14 @@ pub enum StyleProperty {
     PathTrimEnd,
     /// A shift, in path lengths, applied to both trim fractions.
     PathTrimOffset,
+    /// SVG 2 §13.7.2 marker-start: the marker drawn at the first vertex of a path, line,
+    /// polyline or polygon, as a same-document reference to a `marker` element.
+    PathMarkerStart,
+    /// SVG 2 §13.7.2 marker-mid: the marker drawn at every vertex other than the first and
+    /// last.
+    PathMarkerMid,
+    /// SVG 2 §13.7.2 marker-end: the marker drawn at the last vertex.
+    PathMarkerEnd,
     /// CSS Fragmentation 4 box-decoration-break: whether borders, padding and background are
     /// cut at a fragment break or repeated on every fragment.
     BoxDecorationBreak,
@@ -5156,6 +5201,7 @@ pub enum ReaderFeature {
     GeneratedBoxes,
     ShadowRoot,
     DocumentAncestry,
+    Drawing,
     /// `anchor()` and `anchor-size()` nodes in length expressions.
     AnchorFunction,
 }
@@ -5288,6 +5334,7 @@ impl ReaderCapabilities {
             ReaderFeature::GeneratedBoxes,
             ReaderFeature::ShadowRoot,
             ReaderFeature::DocumentAncestry,
+            ReaderFeature::Drawing,
             ReaderFeature::AnchorFunction,
         ] {
             capabilities.features.insert(feature);

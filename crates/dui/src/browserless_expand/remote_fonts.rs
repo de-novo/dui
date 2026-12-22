@@ -1,6 +1,10 @@
 //! Bind remote font rules to the selected execution, including maps made offline.
 //! A preloaded response alone is never evidence that its owner applies here.
-use super::{FontSheetApplicability, font_family_norm, font_sheet_applicability, sha256_hex};
+use super::{
+    font_faces::font_family_norm,
+    hashing::sha256_hex,
+    sheet_media::{FontSheetApplicability, font_sheet_applicability},
+};
 use dui_built_css::remote;
 use dui_core::source_model::{self as sm, RemoteResource, RemoteResourceKind};
 use serde_json::{Map, Value};

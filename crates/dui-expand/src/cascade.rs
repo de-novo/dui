@@ -10,6 +10,8 @@ pub(crate) mod inline;
 mod line_clamp;
 mod marker;
 mod mask;
+mod settled_animation;
+mod vector_inheritance;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -171,6 +173,7 @@ struct ElementRecord {
     inline_display: bool,
     inline_style_possible: bool,
     inline_axis_possible: bool,
+    inline_animation_possible: bool,
     inline_logical_size_possible: bool,
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
@@ -308,6 +311,7 @@ struct ElementCascadeFingerprint<'a> {
     inline_display: bool,
     inline_style_possible: bool,
     inline_axis_possible: bool,
+    inline_animation_possible: bool,
     inline_logical_size_possible: bool,
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
@@ -354,6 +358,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             inline_display: element.inline_display,
             inline_style_possible: element.inline_style_possible,
             inline_axis_possible: element.inline_axis_possible,
+            inline_animation_possible: element.inline_animation_possible,
             inline_logical_size_possible: element.inline_logical_size_possible,
             inline_container_type_possible: element.inline_container_type_possible,
             inline_container_name_possible: element.inline_container_name_possible,
@@ -957,7 +962,23 @@ fn presentation_declaration(
                 from,
             };
         }
-        let mut declaration = dui_css::cascade::expand_declaration(property, raw, false, from);
+        // The attribute takes unitless numbers as user units, as `transform` does; Chrome
+        // draws `transform-origin="100 50"` around (100, 50).
+        let value = if property == "transform-origin" {
+            raw.split_whitespace()
+                .map(|token| {
+                    if token.parse::<f64>().is_ok_and(f64::is_finite) {
+                        format!("{token}px")
+                    } else {
+                        token.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        } else {
+            raw.to_owned()
+        };
+        let mut declaration = dui_css::cascade::expand_declaration(property, &value, false, from);
         finish_presentation_declaration(&mut declaration, raw);
         declaration
     } else {
@@ -1484,6 +1505,7 @@ fn add_synthetic(
         inline_display: false,
         inline_style_possible: true,
         inline_axis_possible: true,
+        inline_animation_possible: true,
         inline_logical_size_possible: true,
         inline_container_type_possible: true,
         inline_container_name_possible: true,
@@ -1563,6 +1585,7 @@ fn add_static_synthetic(
         inline_display: false,
         inline_style_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_axis_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_animation_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_logical_size_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_type_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_name_possible: !fact.closed || fact.attributes.contains_key("style"),
@@ -1641,6 +1664,7 @@ fn build_tree(
     elements[html].attrs_open = html_open;
     elements[html].inline_style_possible = html_inline_style_possible;
     elements[html].inline_axis_possible = html_inline_style_possible;
+    elements[html].inline_animation_possible = html_inline_style_possible;
     elements[html].inline_logical_size_possible = html_inline_style_possible;
     elements[html].inline_container_type_possible = html_inline_style_possible;
     elements[html].inline_container_name_possible = html_inline_style_possible;
@@ -1654,6 +1678,7 @@ fn build_tree(
     elements[body].attrs_open = body_open;
     elements[body].inline_style_possible = body_inline_style_possible;
     elements[body].inline_axis_possible = body_inline_style_possible;
+    elements[body].inline_animation_possible = body_inline_style_possible;
     elements[body].inline_logical_size_possible = body_inline_style_possible;
     elements[body].inline_container_type_possible = body_inline_style_possible;
     elements[body].inline_container_name_possible = body_inline_style_possible;
@@ -1747,6 +1772,8 @@ fn build_tree(
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
                     inline_axis_possible: inline_axis_override_possible(element)
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
+                    inline_animation_possible: settled_animation::inline_animation_possible(element)
+                        || matches!(style_source, Some(sm::Node::Element(source)) if settled_animation::inline_animation_possible(source)),
                     inline_logical_size_possible: inline_logical_size_override_possible(element)
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
                     inline_container_type_possible: inline_container_property_possible(element, true)
@@ -1904,6 +1931,8 @@ fn build_tree(
         by_id.insert(root_element.id.clone(), html);
         elements[html].inline_style_possible = inline_style_possible(root_element);
         elements[html].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[html].inline_animation_possible =
+            settled_animation::inline_animation_possible(root_element);
         elements[html].inline_logical_size_possible =
             inline_logical_size_override_possible(root_element);
         elements[html].inline_container_type_possible =
@@ -1945,6 +1974,8 @@ fn build_tree(
                 by_id.insert(body_element.id.clone(), body);
                 elements[body].inline_style_possible = inline_style_possible(body_element);
                 elements[body].inline_axis_possible = inline_axis_override_possible(body_element);
+                elements[body].inline_animation_possible =
+                    settled_animation::inline_animation_possible(body_element);
                 elements[body].inline_logical_size_possible =
                     inline_logical_size_override_possible(body_element);
                 elements[body].inline_container_type_possible =
@@ -1998,6 +2029,8 @@ fn build_tree(
         by_id.insert(root_element.id.clone(), body);
         elements[body].inline_style_possible = inline_style_possible(root_element);
         elements[body].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[body].inline_animation_possible =
+            settled_animation::inline_animation_possible(root_element);
         elements[body].inline_logical_size_possible =
             inline_logical_size_override_possible(root_element);
         elements[body].inline_container_type_possible =
@@ -3850,6 +3883,7 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        "marker" => matches!(css_property, "marker-start" | "marker-mid" | "marker-end"),
         "border-image" => dui_css::border_image::longhand(css_property),
         "-webkit-mask-box-image" => dui_css::mask_border::longhand(css_property),
         // CSS Backgrounds 3 §4.4: `border` resets the border image too.
@@ -10162,17 +10196,36 @@ fn current_color_value(
             None,
             None,
         );
-        let decision = resolve_custom_properties(
-            decision,
-            sm::StyleProperty::Color,
-            &singleton("color"),
-            ElementCascadeCtx {
+        let ctx = ElementCascadeCtx {
+            table,
+            tree,
+            element: index,
+            viewport,
+            color_scheme,
+        };
+        let decision =
+            resolve_custom_properties(decision, sm::StyleProperty::Color, &singleton("color"), ctx);
+        // An animated `color` is the color `currentcolor` uses: its settled keyframe value
+        // when proven, otherwise unknown (CSS Color 4 §4.2 uses the computed value).
+        let animated = (matches!(decision, Decision::Winner { .. })
+            || (matches!(decision, Decision::Absent)
+                && settled_animation::keyframes_may_set(table, "color")))
+            && css_animation_may_override(
                 table,
                 tree,
-                element: index,
+                index,
                 viewport,
                 color_scheme,
-            },
+                tree.execution_quiet_ms.is_some(),
+                "color",
+            );
+        let decision = settled_animation::settle_decision(
+            ctx,
+            sm::StyleProperty::Color,
+            "color",
+            decision,
+            animated,
+            animation_uncertainty_decision,
         );
         match decision {
             Decision::Winner { value, .. } => match value {
@@ -11914,6 +11967,37 @@ fn cascade_css_property_id(css_property: &str) -> usize {
     id
 }
 
+/// `translate(0px, 0px)`, the identity as a model transform list.
+fn identity_transform_value() -> sm::StyleValue {
+    let zero = sm::Length {
+        value: 0.0,
+        unit: sm::LengthUnit::Px,
+    };
+    sm::StyleValue::Transforms {
+        operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+            translate: sm::TranslateAxes {
+                x: zero.clone(),
+                y: zero,
+                z: None,
+            },
+        })],
+    }
+}
+
+/// Whether the element sits inside a drawing and has a transform attribute of its own.
+/// The outermost `svg` is a CSS box, where `none` is no transform at all.
+fn svg_child_with_transform_attribute(tree: &ElementTree, element: usize) -> bool {
+    let record = tree.element(element);
+    record.svg_namespace
+        && record
+            .parent
+            .is_some_and(|parent| tree.element(parent).svg_namespace)
+        && record.attrs.keys().any(|attr| {
+            svg_presentation_attribute_name(attr) == Some("transform")
+                && svg_presentation_attribute_applies(&record.tag, attr, "transform")
+        })
+}
+
 fn initial_transform_none_decision(decision: Decision) -> Decision {
     let Decision::Winner {
         value,
@@ -13245,8 +13329,11 @@ fn css_animation_overrides_without_axis_mapping(
     }
 }
 
+const ANIMATION_UNCERTAINTY: &str =
+    "CSS animation keyframe effects are not part of the cascade proof";
+
 fn animation_uncertainty_decision() -> Decision {
-    let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
+    let reason = ANIMATION_UNCERTAINTY.to_owned();
     unresolved_decision(reason.clone(), vec![reason])
 }
 
@@ -13763,6 +13850,16 @@ fn decide_declaration_uncached(
         color_scheme,
         0,
     );
+    // A `none` winner over the transform attribute of an element inside a drawing must
+    // still replace that attribute, so it stays an explicit identity.
+    let svg_none_over_attribute = (property == sm::StyleProperty::Transform
+        && matches!(
+            initial_transform_none_decision(decision.clone()),
+            Decision::Absent
+        )
+        && matches!(decision, Decision::Winner { .. })
+        && svg_child_with_transform_attribute(tree, element))
+    .then(|| decision.clone());
     let decision = initial_transform_none_decision(decision);
     let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, viewport);
@@ -13833,7 +13930,26 @@ fn decide_declaration_uncached(
             "offset-path",
         );
         let motion = motion_path_present(&motion);
-        compose_transform_decisions(decision, scale, translate, rotate, motion)
+        match (
+            compose_transform_decisions(decision, scale, translate, rotate, motion),
+            svg_none_over_attribute,
+        ) {
+            (
+                Decision::Absent,
+                Some(Decision::Winner {
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                    ..
+                }),
+            ) => Decision::Winner {
+                value: identity_transform_value(),
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            (decision, _) => decision,
+        }
     } else {
         decision
     };
@@ -13949,7 +14065,7 @@ fn decide_declaration_uncached(
         decision
     };
     // Every mask longhand shapes the composed mask layers, not only `mask-image`.
-    let animated = |css_property: &str| {
+    let may_override = |css_property: &str| {
         css_animation_may_override(
             table,
             tree,
@@ -13960,18 +14076,34 @@ fn decide_declaration_uncached(
             css_property,
         )
     };
-    let decision = if matches!(decision, Decision::Winner { .. })
-        && (animated(&reference.css_property)
+    // In a settled capture an absent base is animated too when a keyframes rule may set
+    // the property: the filled value then replaces the initial one. An absent transform
+    // keeps the layout reads' own keyframe proof (the retained translation).
+    let animated = (matches!(decision, Decision::Winner { .. })
+        || (settled_execution
+            && matches!(decision, Decision::Absent)
+            && property != sm::StyleProperty::Transform
+            && settled_animation::keyframes_may_set(table, &reference.css_property)))
+        && (may_override(&reference.css_property)
             || (property == sm::StyleProperty::MaskLayers
                 && dui_css::mask::LONGHANDS
                     .iter()
                     .chain(&["mask"])
-                    .any(|css_property| animated(css_property))))
-    {
-        animation_uncertainty_decision()
-    } else {
-        decision
-    };
+                    .any(|css_property| may_override(css_property))));
+    let decision = settled_animation::settle_decision(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+        property,
+        &reference.css_property,
+        decision,
+        animated,
+        animation_uncertainty_decision,
+    );
     // `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
     // both the same way (CSS Text 3 §7.1 match-parent).
     let decision = match decision {
@@ -14285,6 +14417,7 @@ fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'_>) {
                 && property != sm::StyleProperty::Transform
                 && property != sm::StyleProperty::ClipShape
                 && !element_presentation_properties.contains(&property)
+                && !(settled_execution && settled_animation::may_supply(table, &css_property))
             {
                 continue;
             }
@@ -15541,6 +15674,7 @@ mod tests {
             inline_display: false,
             inline_style_possible: true,
             inline_axis_possible: true,
+            inline_animation_possible: true,
             inline_logical_size_possible: true,
             inline_container_type_possible: true,
             inline_container_name_possible: true,
@@ -19717,7 +19851,8 @@ fn resolve_inherited_keywords_node(
                                 property,
                                 value: value.clone(),
                                 when: None,
-                                provenance: None,
+                                provenance: vector_inheritance::recorded(property)
+                                    .then_some(sm::StyleDeclarationProvenance::Inherited),
                                 cascade: None,
                                 font_size_evidence: (property == sm::StyleProperty::FontSize)
                                     .then(|| own_font_size.map(FontSizeState::evidence))
@@ -22485,6 +22620,32 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
             let Some((reference, css_property)) = inferred_reference(property) else {
                 continue;
             };
+            // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations.
+            if !inline_important
+                && css_animation_may_override(
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    &css_property,
+                )
+                && settled_animation::settle_inline(
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
+                    element,
+                    (property, &css_property),
+                    settled_execution,
+                )
+            {
+                continue;
+            }
             let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
             if rule_ids.is_empty() {
                 continue;
@@ -22818,6 +22979,9 @@ fn decide_with_merged_table(
     let mut residue = BTreeMap::new();
     let mut completion_properties = cascade_model_properties(table);
     completion_properties.extend(tree_presentation_properties(&tree));
+    if settled_execution {
+        completion_properties.extend(settled_animation::completion_properties(table));
+    }
     collect_decisions(
         root,
         &mut CollectDecisionsCtx {
@@ -23935,6 +24099,7 @@ mod cascade_determinism_tests {
                 inline_display: false,
                 inline_style_possible: true,
                 inline_axis_possible: true,
+                inline_animation_possible: true,
                 inline_logical_size_possible: true,
                 inline_container_type_possible: true,
                 inline_container_name_possible: true,

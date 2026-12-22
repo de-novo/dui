@@ -2,8 +2,8 @@
 //!
 //! The reader only accepts a URL already present as a literal in the model. It never guesses a
 //! runtime URL: remote, escaping, missing, oversized, or non-PNG/JPEG files contribute no fact.
-use super::m;
 use dui_core::image_header::{NaturalSize, natural_size};
+use dui_core::source_model as m;
 use serde_json::Value;
 use std::{collections::BTreeMap, fs, path::Path};
 

@@ -21,17 +21,19 @@
 //! width under a warp, which is exact for rotations and equal scales, and clip only to the
 //! bounds of a rotated clip; the analysis reports the other cases.
 
-use crate::warp_raster::{self, Extent, Layer, Outline, Region};
+use crate::warp_raster::{self, Extent, Layer, Outline, Region, Sampling};
 use dui_layout::BoxNode;
 use dui_layout::transform::{self as t, BoxTransform, Homography, Matrix4};
 use gpui::{
-    App, Bounds, ContentMask, Corners, Hsla, Pixels, Point, RenderGlyphParams, RenderImage,
-    ShapedLine, TextAlign, Window, point, px,
+    App, Bounds, ContentMask, Corners, Hsla, Pixels, Point, RenderImage, Window, point, px,
 };
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
+
+mod warped_text;
+pub(crate) use warped_text::line;
 
 /// A convex clip polygon and the plane of the box that made it. A box inside a shared 3D
 /// context lies on another plane, and its own step can be edge-on to its parent, so the
@@ -418,10 +420,15 @@ fn way(
     let turned_away = turned_away(transform, own, outer.is_some_and(|warp| warp.turned_away));
     let mut clips = outer.map_or_else(Vec::new, |warp| warp.clips.clone());
     clips.extend(pass_clip(node, scale));
+    // Moved coordinates keep GPUI's sharp primitives, which cover whole pixels; Chrome
+    // antialiases what a transform moves by part of a pixel, as the warp does.
+    let whole = |value: f64| (value - value.round()).abs() <= 1e-6;
     if let Some((k, x, y)) = similarity(&plane)
         && (planar(&total) || !holds_planes)
         && clips.is_empty()
         && !turned_away
+        && whole(x)
+        && whole(y)
     {
         return Way::Moved(k, x, y);
     }
@@ -782,6 +789,36 @@ pub(crate) fn image(
     corners: Corners<Pixels>,
     image: Arc<RenderImage>,
 ) {
+    sampled_image(
+        window,
+        (bounds, image_bounds, corners),
+        image,
+        Sampling::Supersampled,
+    );
+}
+
+/// Paints a raster, such as the raster of a box drawn as one layer, through the paint
+/// transform with `sampling`.
+pub(crate) fn raster_image(
+    window: &mut Window,
+    bounds: Bounds<Pixels>,
+    raster: Arc<RenderImage>,
+    sampling: Sampling,
+) {
+    sampled_image(
+        window,
+        (bounds, bounds, Corners::default()),
+        raster,
+        sampling,
+    );
+}
+
+fn sampled_image(
+    window: &mut Window,
+    (bounds, image_bounds, corners): (Bounds<Pixels>, Bounds<Pixels>, Corners<Pixels>),
+    image: Arc<RenderImage>,
+    sampling: Sampling,
+) {
     let Some(warp) = current() else {
         flat_image(window, bounds, image_bounds, corners, image, false);
         return;
@@ -797,7 +834,7 @@ pub(crate) fn image(
         Key(vec![Arc::as_ptr(&image) as usize as u64]),
         Some(image),
         &warp,
-        local_rect(image_bounds),
+        (local_rect(image_bounds), sampling),
         region,
         || {
             let size = source.size(0);
@@ -1094,7 +1131,7 @@ fn paint_warped<'a>(
     mut key: Key,
     source: Option<Arc<RenderImage>>,
     warp: &Warp,
-    rect: warp_raster::Rect,
+    (rect, sampling): (warp_raster::Rect, Sampling),
     mut region: Region,
     pixels: impl FnOnce() -> Option<(Cow<'a, [u8]>, u32, u32)>,
 ) {
@@ -1107,6 +1144,10 @@ fn paint_warped<'a>(
     };
     region.polygons.extend(warp.local_clips.iter().cloned());
     key.place(&warp.plane, rect, &region, extent, device);
+    key.0.push(match sampling {
+        Sampling::Supersampled => 0,
+        Sampling::Composited => 1,
+    });
     let (left, top) = (extent[0], extent[1]);
     let cached = CACHE.with(|cache| cache.borrow_mut().get(&key));
     let warped = cached.unwrap_or_else(|| {
@@ -1116,6 +1157,7 @@ fn paint_warped<'a>(
                 width,
                 height,
                 rect,
+                sampling,
             };
             warp_raster::tiles(extent)
                 .into_iter()
@@ -1150,218 +1192,18 @@ fn paint_warped<'a>(
     }
 }
 
-/// One glyph of a line: how to rasterize it and where its raster goes, in raster pixels
-/// from the start of the baseline.
-#[derive(Clone)]
-struct Glyph {
-    params: RenderGlyphParams,
-    raster: Bounds<gpui::DevicePixels>,
-    /// Left, top, right, bottom.
-    at: Extent,
-}
-
-/// Groups glyphs into runs that each fit in one raster.
-fn glyph_groups(glyphs: Vec<Glyph>) -> Vec<(Extent, Vec<Glyph>)> {
-    let fits = |[x0, y0, x1, y1]: Extent| {
-        let (w, h) = (x1 - x0, y1 - y0);
-        let side = i64::from(warp_raster::MAX_DIMENSION);
-        w <= side && h <= side && w * h <= warp_raster::MAX_PIXELS as i64
-    };
-    let mut groups: Vec<(Extent, Vec<Glyph>)> = Vec::new();
-    for glyph in glyphs {
-        let at = glyph.at;
-        if let Some((bounds, group)) = groups.last_mut() {
-            let joined = [
-                bounds[0].min(at[0]),
-                bounds[1].min(at[1]),
-                bounds[2].max(at[2]),
-                bounds[3].max(at[3]),
-            ];
-            if fits(joined) {
-                *bounds = joined;
-                group.push(glyph);
-                continue;
-            }
-        }
-        groups.push((at, vec![glyph]));
-    }
-    groups
-}
-
-/// Paint a shaped line of one color with its top-left at `origin`, as
-/// [`ShapedLine::paint`] does with left alignment.
-pub(crate) fn line(
-    line: &ShapedLine,
-    origin: Point<Pixels>,
-    line_height: Pixels,
-    color: Hsla,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let Some(warp) = current() else {
-        let _ = line.paint(origin, line_height, TextAlign::Left, None, window, cx);
-        return;
-    };
-    let Some(fonts) = crate::text_shadow::platform_fonts(cx) else {
-        return;
-    };
-    let ascent = f64::from(f32::from(line.ascent));
-    let descent = f64::from(f32::from(line.descent));
-    let baseline = f64::from(f32::from(origin.y))
-        + (f64::from(f32::from(line_height)) - ascent - descent) / 2.0
-        + ascent;
-    let left = f64::from(f32::from(origin.x));
-    let width = f64::from(f32::from(line.width));
-    let extent = (
-        left,
-        baseline - ascent,
-        width.max(1.0),
-        (ascent + descent).max(1.0),
-    );
-    let device = f64::from(window.scale_factor());
-    // Steps of the resolution, so that rounding noise does not make a new raster.
-    let sharpest = warp_raster::stretch(&warp.plane, extent, warp.screen) * device;
-    // A glyph is about one font size large and has to fit in one raster.
-    let most =
-        f64::from(warp_raster::MAX_DIMENSION) / 2.0 / f64::from(f32::from(line.font_size)).max(1.0);
-    let sharpest = sharpest.clamp(1.0, 16.0);
-    // The warp reads two by two texels at each of its two by two samples of a device pixel.
-    // Glyphs four times as fine turn that into their exact coverage of the pixel; at the
-    // resolution of the device they would be blurred. Large glyphs hardly show it, and
-    // Chrome itself resamples device resolution glyphs under a projection.
-    let affine = dui_layout::transform::affine(&warp.plane).is_some();
-    let detail = if affine && f64::from(f32::from(line.font_size)) * sharpest <= 200.0 {
-        4.0
-    } else {
-        1.0
-    };
-    let raster = (((sharpest * detail).min(most) * 64.0).ceil() / 64.0) as f32;
-    let k = f64::from(raster);
-    let shown = local_rect(local_mask(window));
-    let mut glyphs = Vec::new();
-    for run in &line.runs {
-        for glyph in &run.glyphs {
-            let params = RenderGlyphParams {
-                font_id: run.font_id,
-                glyph_id: glyph.id,
-                font_size: line.font_size,
-                subpixel_variant: point(0, 0),
-                scale_factor: raster,
-                is_emoji: glyph.is_emoji,
-                subpixel_rendering: false,
-                dilation: 0,
-            };
-            let Ok(rect) = fonts.glyph_raster_bounds(&params) else {
-                continue;
-            };
-            let (w, h) = (i64::from(rect.size.width.0), i64::from(rect.size.height.0));
-            if w <= 0 || h <= 0 {
-                continue;
-            }
-            let x = (f64::from(f32::from(glyph.position.x)) * k).round() as i64
-                + i64::from(rect.origin.x.0);
-            let y = (f64::from(f32::from(glyph.position.y)) * k).round() as i64
-                + i64::from(rect.origin.y.0);
-            let at = [x, y, x + w, y + h];
-            // A long line is mostly outside the window.
-            let [l, t, r, b] = at.map(|value| value as f64 / k);
-            if left + r < shown.0
-                || left + l > shown.0 + shown.2
-                || baseline + b < shown.1
-                || baseline + t > shown.1 + shown.3
-            {
-                continue;
-            }
-            glyphs.push(Glyph {
-                params,
-                raster: rect,
-                at,
-            });
-        }
-    }
-    let [r, g, b, a] = {
-        let rgba = color.to_rgb();
-        [rgba.r, rgba.g, rgba.b, rgba.a].map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8)
-    };
-    for (bounds, glyphs) in glyph_groups(glyphs) {
-        let (w, h) = (bounds[2] - bounds[0], bounds[3] - bounds[1]);
-        if w * h > warp_raster::MAX_PIXELS as i64 {
-            eprintln!("unrenderable transformed text: a glyph exceeds raster limits");
-            continue;
-        }
-        let rect = (
-            left + bounds[0] as f64 / k,
-            baseline + bounds[1] as f64 / k,
-            w as f64 / k,
-            h as f64 / k,
-        );
-        let mut key = Key(vec![0, u64::from(u32::from_be_bytes([r, g, b, a]))]);
-        key.exact([k, f64::from(f32::from(line.font_size))]);
-        for glyph in &glyphs {
-            key.0.extend([
-                glyph.params.font_id.0 as u64,
-                u64::from(glyph.params.glyph_id.0),
-                (glyph.at[0] - bounds[0]) as u64,
-                (glyph.at[1] - bounds[1]) as u64,
-            ]);
-        }
-        paint_warped(window, key, None, &warp, rect, Region::default(), || {
-            let mut pixels = vec![0u8; (w * h * 4) as usize];
-            for glyph in &glyphs {
-                let Ok((dimensions, bytes)) = fonts.rasterize_glyph(&glyph.params, glyph.raster)
-                else {
-                    continue;
-                };
-                let (gw, gh) = (
-                    i64::from(dimensions.width.0),
-                    i64::from(dimensions.height.0),
-                );
-                let color_glyph = bytes.len() as i64 == gw * gh * 4;
-                for row in 0..gh {
-                    for column in 0..gw {
-                        let dx = glyph.at[0] - bounds[0] + column;
-                        let dy = glyph.at[1] - bounds[1] + row;
-                        if dx < 0 || dy < 0 || dx >= w || dy >= h {
-                            continue;
-                        }
-                        let out = ((dy * w + dx) * 4) as usize;
-                        if color_glyph {
-                            let source = ((row * gw + column) * 4) as usize;
-                            if let Some(texel) = bytes.get(source..source + 4)
-                                && texel[3] > pixels[out + 3]
-                            {
-                                pixels[out..out + 4].copy_from_slice(texel);
-                            }
-                        } else if let Some(&coverage) = bytes.get((row * gw + column) as usize) {
-                            let alpha = ((u16::from(coverage) * u16::from(a) + 127) / 255) as u8;
-                            if alpha > pixels[out + 3] {
-                                pixels[out..out + 4].copy_from_slice(&[b, g, r, alpha]);
-                            }
-                        }
-                    }
-                }
-            }
-            Some((Cow::Owned(pixels), w as u32, h as u32))
-        });
-    }
-}
-
 /// One box shadow layer under the current warp (CSS Backgrounds 3 §7). The coverage is
 /// the `shape` blurred by a Gaussian of standard deviation half the blur radius, then cut:
 /// an outer shadow is painted only outside `cut` (the border box), an inset shadow is the
 /// inverse of its `shape` (the hole) painted only inside `cut` (the padding box). Radii are
 /// `(horizontal, vertical)` per corner, top-left first. Returns `false` without a warp.
 /// The cut is not blurred, so it is made when the raster is resampled for the screen.
-#[allow(clippy::too_many_arguments)]
 pub(crate) fn shadow(
     window: &mut Window,
-    shape: Bounds<Pixels>,
-    shape_radii: [(f32, f32); 4],
-    cut: Bounds<Pixels>,
-    cut_radii: [(f32, f32); 4],
+    (shape, shape_radii): (Bounds<Pixels>, [(f32, f32); 4]),
+    (cut, cut_radii): (Bounds<Pixels>, [(f32, f32); 4]),
     inset: bool,
-    blur: Pixels,
-    color: Hsla,
+    (blur, color): (Pixels, Hsla),
 ) -> bool {
     let outline = |bounds: Bounds<Pixels>, radii: [(f32, f32); 4]| {
         let rect = local_rect(bounds);
@@ -1455,9 +1297,15 @@ pub(crate) fn outlined_shadow(
             region.within = Some(shape);
         }
         let [r, g, b, a] = ink;
-        paint_warped(window, key, None, &warp, rect, region, || {
-            Some((Cow::Owned(vec![b, g, r, a]), 1, 1))
-        });
+        paint_warped(
+            window,
+            key,
+            None,
+            &warp,
+            (rect, Sampling::Supersampled),
+            region,
+            || Some((Cow::Owned(vec![b, g, r, a]), 1, 1)),
+        );
         return true;
     }
     let support = grown(if inset { cut.rect() } else { shape.rect() });
@@ -1473,20 +1321,28 @@ pub(crate) fn outlined_shadow(
     let (w, h) = ((rect.2 * k).ceil() as u32, (rect.3 * k).ceil() as u32);
     let layer_rect = (rect.0, rect.1, f64::from(w) / k, f64::from(h) / k);
     key.lengths(shape.numbers((rect.0, rect.1)));
-    paint_warped(window, key, None, &warp, layer_rect, region, || {
-        let mut mask = image::GrayImage::new(w, h);
-        for (column, row, value) in mask.enumerate_pixels_mut() {
-            let x = rect.0 + (f64::from(column) + 0.5) / k;
-            let y = rect.1 + (f64::from(row) + 0.5) / k;
-            value.0[0] = if shape.contains(x, y) != inset {
-                255
-            } else {
-                0
-            };
-        }
-        let mask = image::imageops::blur(&mask, (sigma * k) as f32);
-        Some((Cow::Owned(warp_raster::tint(mask.as_raw(), ink)), w, h))
-    });
+    paint_warped(
+        window,
+        key,
+        None,
+        &warp,
+        (layer_rect, Sampling::Supersampled),
+        region,
+        || {
+            let mut mask = image::GrayImage::new(w, h);
+            for (column, row, value) in mask.enumerate_pixels_mut() {
+                let x = rect.0 + (f64::from(column) + 0.5) / k;
+                let y = rect.1 + (f64::from(row) + 0.5) / k;
+                value.0[0] = if shape.contains(x, y) != inset {
+                    255
+                } else {
+                    0
+                };
+            }
+            let mask = image::imageops::blur(&mask, (sigma * k) as f32);
+            Some((Cow::Owned(warp_raster::tint(mask.as_raw(), ink)), w, h))
+        },
+    );
     true
 }
 
@@ -1963,6 +1819,20 @@ mod tests {
     }
 
     #[test]
+    fn a_move_by_part_of_a_pixel_is_antialiased() {
+        // Chrome antialiases the edges of a box a transform moves by 30.5px, so only whole
+        // pixels move GPUI's sharp primitives.
+        let place = (20.0, 20.0, 40.0, 20.0);
+        let way_of = |x: f64| {
+            let node = boxed("a", place, &t::translation(x, 0.0, 0.0), json!({}), vec![]);
+            let transform = node.transform.clone().expect("transform");
+            way(None, &node, &transform, true, 1.0, WINDOW)
+        };
+        assert!(matches!(way_of(30.0), Way::Moved(..)));
+        assert!(matches!(way_of(30.5), Way::Warped(_)));
+    }
+
+    #[test]
     fn a_collapsed_clip_hides_its_content() {
         // Chrome paints nothing of a `height: 0; overflow: hidden` box under `rotate(45deg)`.
         let node = boxed(
@@ -1996,33 +1866,6 @@ mod tests {
             (left - 129.3).abs() < 0.5 && (right - 284.9).abs() < 0.5,
             "{left} {right}"
         );
-    }
-
-    #[test]
-    fn a_long_line_is_split_into_rasters_that_fit() {
-        // `scale(2.2, 1)` at two device px: a 991px line needs 4360 px, over the limit.
-        let glyphs = (0..100)
-            .map(|index| Glyph {
-                params: RenderGlyphParams {
-                    font_id: gpui::FontId(0),
-                    glyph_id: gpui::GlyphId(index),
-                    font_size: px(20.0),
-                    subpixel_variant: point(0, 0),
-                    scale_factor: 4.4,
-                    is_emoji: false,
-                    subpixel_rendering: false,
-                    dilation: 0,
-                },
-                raster: Bounds::default(),
-                at: [i64::from(index) * 44, -60, i64::from(index) * 44 + 40, 10],
-            })
-            .collect();
-        let groups = glyph_groups(glyphs);
-        assert_eq!(groups.len(), 2);
-        assert_eq!(groups.iter().map(|group| group.1.len()).sum::<usize>(), 100);
-        for (bounds, _) in groups {
-            assert!(bounds[2] - bounds[0] <= i64::from(warp_raster::MAX_DIMENSION));
-        }
     }
 
     #[test]

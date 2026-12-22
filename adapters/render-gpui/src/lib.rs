@@ -35,6 +35,7 @@ mod fill_layers;
 mod glyph_paint;
 pub mod glyph_smoothing;
 mod gradient;
+mod inline_svg;
 mod nearest;
 mod paint_order;
 mod placement_limits;
@@ -3563,7 +3564,7 @@ fn proven_image_path(node: &Value, env: &RenderEnv) -> Option<PathBuf> {
     None
 }
 
-fn xml_escape(text: &str) -> String {
+pub(crate) fn xml_escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
@@ -3715,6 +3716,7 @@ fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn serialize_svg_node(
     node: &Value,
     out: &mut String,
@@ -3722,6 +3724,8 @@ fn serialize_svg_node(
     env: &RenderEnv,
     text_parent: bool,
     color: Option<u32>,
+    walk: &mut inline_svg::SvgWalk,
+    scope: inline_svg::SvgScope,
 ) -> Result<(), String> {
     if depth > 32 {
         return Err("inline SVG nesting is deeper than the renderer bound".to_owned());
@@ -3741,6 +3745,12 @@ fn serialize_svg_node(
         return Err("inline SVG contains a non-element node".to_owned());
     }
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if inline_svg::inert_node(node, tag) {
+        return Ok(());
+    }
+    if tag == "style" {
+        return Err("an SVG style sheet the cascade has not read is not drawn".to_owned());
+    }
     if !dui_layout::is_svg_content_tag(tag) {
         return Err(format!(
             "inline SVG element {tag} is not supported by the exact serializer"
@@ -3769,10 +3779,11 @@ fn serialize_svg_node(
     {
         return Ok(());
     }
-    out.push('<');
-    out.push_str(tag);
-    if depth == 0 {
-        out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+    let (declarations, font_size) = svg_declarations(node, env);
+    // Chrome treats a reference to a resource that is `display: none` as missing, while
+    // the rasterizer would still use it, so the resource is left out.
+    if depth > 0 && inline_svg::hidden_resource(tag, &declarations) {
+        return Ok(());
     }
     let mut attrs = BTreeMap::new();
     if let Some(props) = node.get("props").and_then(Value::as_object) {
@@ -3847,11 +3858,39 @@ fn serialize_svg_node(
             attrs.insert(name.into(), format!("url({id})"));
         }
     }
-    let (declarations, font_size) = svg_declarations(node, env);
-    for declaration in declarations {
-        // The box that holds the drawing already paints the root's opacity.
+    let dom_id = svg_dom_id(node);
+    inline_svg::apply_transform(
+        inline_svg::SvgElement {
+            tag,
+            depth,
+            declarations: &declarations,
+            font_size,
+            env,
+            scope,
+            dom_id: dom_id.as_deref(),
+        },
+        walk,
+        &mut attrs,
+    );
+    for declaration in declarations.iter().copied() {
+        // The box that holds the drawing already paints the root's opacity, and the
+        // layout box places and sizes the outermost drawing.
         if depth == 0 && declaration["property"] == "opacity" {
             attrs.remove("opacity");
+            continue;
+        }
+        if depth == 0
+            && [
+                "width",
+                "height",
+                "shapeX",
+                "shapeY",
+                "display",
+                "visibility",
+            ]
+            .iter()
+            .any(|property| declaration["property"] == *property)
+        {
             continue;
         }
         if declaration["value"]["value"] == "inherit"
@@ -3879,6 +3918,49 @@ fn serialize_svg_node(
                 format!("#{c:08x}")
             },
         );
+    }
+    if depth > 0 {
+        inline_svg::overflow_attribute(tag, &declarations, &mut attrs);
+    } else if let Some((width, height)) = walk.root_box {
+        // The layout box sizes the outermost viewport; the drawing is fitted into it with
+        // its `preserveAspectRatio`, as Chrome does (SVG 2 §8.2).
+        attrs.insert("width".into(), width.to_string());
+        attrs.insert("height".into(), height.to_string());
+    }
+    let anchor = inline_svg::text_anchor::resolve(tag, &mut attrs, scope.anchor);
+    inline_svg::trim_attributes(&declarations, &mut attrs, dom_id.as_deref(), walk);
+    let wrapper = if depth > 0 {
+        inline_svg::instance_group(tag, &mut attrs, walk)
+    } else {
+        None
+    };
+    // After the wrapper took what it draws: the sibling shares the element's own attributes.
+    let fixed_stroke = inline_svg::fixed_stroke::split(tag, &mut attrs, dom_id.as_deref(), walk);
+    let linear_light = inline_svg::linear_light::inherit(&attrs, scope.linear_light);
+    inline_svg::linear_light::record(tag, &attrs, walk);
+    if let Some(moved) = &wrapper {
+        out.push_str("<g");
+        for (attr, text) in moved {
+            out.push(' ');
+            out.push_str(attr);
+            out.push_str("=\"");
+            out.push_str(&xml_escape(text));
+            out.push('"');
+        }
+        out.push('>');
+    }
+    out.push('<');
+    out.push_str(tag);
+    if depth == 0 {
+        out.push_str(" xmlns=\"http://www.w3.org/2000/svg\"");
+        // SVG text inherits the page's font family (SVG 2 §11.2).
+        if let Some(family) = walk.root_font_family.as_deref()
+            && !attrs.contains_key("font-family")
+        {
+            out.push_str(" font-family=\"");
+            out.push_str(&xml_escape(family));
+            out.push('"');
+        }
     }
     for (attr, text) in attrs {
         if matches!(
@@ -3922,22 +4004,49 @@ fn serialize_svg_node(
         .unwrap_or_default();
     if children.is_empty() {
         out.push_str("/>");
+        out.push_str(fixed_stroke.as_deref().unwrap_or_default());
+        if wrapper.is_some() {
+            out.push_str("</g>");
+        }
         return Ok(());
     }
     out.push('>');
+    let mut child_scope = scope.child(node, tag);
+    child_scope.anchor = anchor;
+    child_scope.linear_light = linear_light;
+    let stops = inline_svg::linear_light::begin(tag, linear_light, walk, out);
+    if depth == 0 && svg_viewbox(node).is_none() {
+        child_scope.viewport = walk.root_box;
+    }
     for child in children {
-        serialize_svg_node(
+        let mut part = String::new();
+        match serialize_svg_node(
             child,
-            out,
+            &mut part,
             depth + 1,
             env,
             matches!(tag, "text" | "tspan" | "textPath" | "title" | "desc"),
             color,
-        )?;
+            walk,
+            child_scope,
+        ) {
+            Ok(()) => out.push_str(&part),
+            // Leaving the element out changes nothing else in the drawing.
+            Err(error) if inline_svg::may_drop(child_scope, child) => {
+                let name = child["tag"].as_str().unwrap_or("text");
+                walk.dropped.push(format!("{name}: {error}"));
+            }
+            Err(error) => return Err(error),
+        }
     }
+    inline_svg::linear_light::finish(stops, out, walk);
     out.push_str("</");
     out.push_str(tag);
     out.push('>');
+    out.push_str(fixed_stroke.as_deref().unwrap_or_default());
+    if wrapper.is_some() {
+        out.push_str("</g>");
+    }
     Ok(())
 }
 
@@ -3946,9 +4055,72 @@ fn serialized_inline_svg(
     color: Option<u32>,
     env: &RenderEnv,
 ) -> Result<String, String> {
+    serialized_inline_svg_in_box(node, color, env, (None, None))
+}
+
+/// The drawing serialized for a laid-out content box of `root_box` CSS pixels, inheriting
+/// the installed font families `root_font_family` from the page.
+fn serialized_inline_svg_in_box(
+    node: &Value,
+    color: Option<u32>,
+    env: &RenderEnv,
+    (root_box, root_font_family): (Option<(f64, f64)>, Option<String>),
+) -> Result<String, String> {
     let mut out = String::new();
-    serialize_svg_node(node, &mut out, 0, env, false, color)?;
+    serialize_svg_with(
+        node,
+        &mut out,
+        env,
+        color,
+        &mut inline_svg::SvgWalk {
+            root_box,
+            root_font_family,
+            ..inline_svg::SvgWalk::default()
+        },
+    )?;
     Ok(out)
+}
+
+/// Serialize a drawing, measuring trimmed outlines on a first pass when there are any.
+fn serialize_svg_with(
+    node: &Value,
+    out: &mut String,
+    env: &RenderEnv,
+    color: Option<u32>,
+    walk: &mut inline_svg::SvgWalk,
+) -> Result<(), String> {
+    let scope = inline_svg::SvgScope {
+        droppable: true,
+        viewport: None,
+        nested: false,
+        anchor: Default::default(),
+        linear_light: false,
+    };
+    serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
+    // A `use` came before the element it instantiates moved its transform.
+    if walk.instances.needs_second_pass() {
+        out.clear();
+        walk.issues.clear();
+        walk.dropped.clear();
+        walk.trims.clear();
+        walk.instances.restart();
+        serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
+    }
+    if !walk.needs_measuring() {
+        return Ok(());
+    }
+    // The second pass finds every issue of the first one again.
+    walk.issues.clear();
+    walk.dropped.clear();
+    inline_svg::measure(out, walk);
+    let measured = std::mem::take(&mut walk.issues);
+    out.clear();
+    serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
+    walk.issues.extend(measured);
+    walk.trims.clear();
+    walk.box_requests.clear();
+    walk.fixed_strokes.clear();
+    Ok(())
 }
 
 fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
@@ -4003,12 +4175,18 @@ fn svg_options(svg: &str) -> usvg::Options<'static> {
                 db.load_font_source(usvg::fontdb::Source::Binary(std::sync::Arc::new(
                     &include_bytes!("../fonts/DroidSansFallback.ttf")[..],
                 )));
-                db.set_serif_family("Roboto");
-                db.set_sans_serif_family("Roboto");
+                // The platform's own fonts, which the box painter's text uses too, give
+                // the glyphs of scripts the bundled fonts lack.
+                #[cfg(not(target_family = "wasm"))]
+                db.load_system_fonts();
+                // Generic families name the fonts the box painter's text uses for them.
+                db.set_serif_family(shared::generic_family("serif"));
+                db.set_sans_serif_family(shared::generic_family("sans-serif"));
+                db.set_monospace_family(shared::generic_family("monospace"));
                 std::sync::Arc::new(db)
             })
             .clone();
-        options.font_family = "Roboto".into();
+        options.font_family = shared::generic_family("");
     }
     options
 }
@@ -4698,6 +4876,9 @@ fn collect_report_node(
         if shared && let Some(item) = shared::content_limits::issue(node) {
             report.push(item);
         }
+        for (name, reason) in shared::drawing::issues(node) {
+            report.push(issue("drawing", &name, reason, true));
+        }
         for item in &computed.issues {
             if shared && shared::font_values::layout_resolves(node, &item.property) {
                 continue;
@@ -4717,25 +4898,18 @@ fn collect_report_node(
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
         let in_drawing = in_svg;
         let in_svg = in_svg || node["tag"] == "svg";
+        if !in_drawing && node["tag"] == "svg" {
+            inline_svg::report(node, env, report);
+        }
         let vector = (shared && in_svg).then(|| {
             let style =
                 shared::vector_values::style(node, &computed, tokens, env, units, !in_drawing);
             serde_json::json!({"tag": node["tag"], "style": style})
         });
         for item in unrenderable {
-            if shared && in_drawing && item.property == "transform" {
-                let moved = computed.declared.contains("transform")
-                    && matches!(
-                        computed.values.get("transform"),
-                        Some(RValue::Transforms(_))
-                    );
-                if moved {
-                    report.push(RenderIssue {
-                        reason: "a CSS transform on a shape inside an SVG drawing is not drawn"
-                            .to_owned(),
-                        ..item
-                    });
-                }
+            // Inside a drawing, not its root: the SVG serializer draws the transform and
+            // reports what it cannot draw.
+            if in_drawing && inline_svg::transform_property(&item.property) {
                 continue;
             }
             // Group effects the shared painter draws itself, or explains why it cannot.
@@ -4931,6 +5105,7 @@ pub fn analyze_for_layout(model: &Value, env: &RenderEnv, shared: bool) -> Rende
             &effective_env,
             &mut report,
         );
+        inline_svg::report_foreign_references(root, &mut report);
     }
     glyph_smoothing::leave_document();
     report
@@ -6236,7 +6411,9 @@ mod tests {
         node["children"][0]["children"][0]["children"][0]["tag"] = json!("feColorMatrix");
         node["children"][1]["props"]["style"]["value"]["filter"] =
             json!("url(https://example.org/other.svg#gray)");
-        assert!(serialized_inline_svg(&node, None, &env()).is_err());
+        // The rectangle with the external filter is left out; the definitions remain.
+        let serialized = serialized_inline_svg(&node, None, &env()).expect("drawing");
+        assert!(!serialized.contains("<rect width=\"16\""), "{serialized}");
     }
 
     /// Rasterize `children` in a 32 x 16 drawing at one pixel per unit.
@@ -6528,7 +6705,9 @@ mod tests {
         for property in ["fillRule", "fillPaint", "strokeLineCap", "strokeScaling"] {
             assert!(!clean.contains(property), "{clean}");
         }
-        assert!(report("fixed").contains("strokeScaling"));
+        // A fixed stroke is drawn apart from its fill (SVG 2 §13.1).
+        let fixed = report("fixed");
+        assert!(!fixed.contains("strokeScaling"), "{fixed}");
     }
 
     #[test]
@@ -6552,7 +6731,21 @@ mod tests {
                 "props":{"r":{"kind":"opaque","text":"radius"}}
             }]
         });
-        assert!(serialized_inline_svg(&svg, None, &env()).is_err());
+        // The circle alone is left out and reported; the rest of the drawing stays.
+        let serialized = serialized_inline_svg(&svg, None, &env()).expect("drawing");
+        assert!(!serialized.contains("circle"), "{serialized}");
+        let mut report = RenderReport::default();
+        inline_svg::report(&svg, &env(), &mut report);
+        assert!(
+            report.unrenderable[0]
+                .reason
+                .contains("attribute r is unproven"),
+            "{report:?}"
+        );
+        // At the root nothing is left to draw.
+        let root = json!({"kind":"element","tag":"svg",
+            "props":{"width":{"kind":"opaque","text":"size"}}});
+        assert!(serialized_inline_svg(&root, None, &env()).is_err());
     }
 
     #[test]

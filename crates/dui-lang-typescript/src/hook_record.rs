@@ -1,10 +1,14 @@
 //! Initial primitive React state returned by a source-resolved custom hook.
 //! Only the state's value is observable here. Effects, setters, and inputs are not run.
 use super::{
-    Ast, File, Files, binding_names, children, contains_return, field, literal, m, render,
-    return_expression, symbol, unwrap_expr,
+    component_body::{contains_return, return_expression},
+    render,
+    symbols::{Files, binding_names, literal, symbol},
 };
+use crate::syntax::{File, children, field, unwrap_expr};
+use dui_core::source_model as m;
 use std::collections::BTreeMap;
+use tree_sitter::Node as Ast;
 
 pub(super) fn initial(
     files: &Files,

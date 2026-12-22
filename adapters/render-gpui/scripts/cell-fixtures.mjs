@@ -1016,6 +1016,48 @@ function vectorCases() {
   ];
 }
 
+// Inline SVG styles that the serializer composes from several declarations or measures
+// on the parsed drawing.
+function vectorCompositionCases() {
+  const WHITE = "#ffffff";
+  const BLUE = "#0000ff";
+  const named = (property, variant, mapping, children, points) => {
+    const base = vectorCase(property, keyword(variant), mapping, children, points);
+    return { ...base, cell: `style.${property}=${variant}` };
+  };
+  const half = number(0.5);
+  return [
+    named("transform", "svg-origin", "a vector transform turns around its origin in the drawing's user space",
+      [vector("g", {}, { transform: { kind: "transforms", operations: [{ rotate: { degrees: 180 } }] },
+        transformOriginX: length(50, "percent"), transformOriginY: length(50, "percent") },
+      [vector("rect", { width: "120", height: "160", fill: BLUE })])],
+      [[60, 80, WHITE], [180, 80, BLUE]]),
+    named("pathMarkerEnd", "reference", "the referenced marker is drawn at the last vertex",
+      [
+        vector("marker", { id: "m", markerWidth: "16", markerHeight: "16", refX: "8", refY: "8", markerUnits: "userSpaceOnUse" }, {},
+          [vector("rect", { width: "16", height: "16", fill: "#008800" })]),
+        vector("path", { d: "M40 80H200", stroke: "#ff0000", strokeWidth: "4" }, { pathMarkerEnd: keyword("#m") }),
+      ],
+      [[205, 75, "#008800"], [120, 75, WHITE], [120, 80, "#ff0000"]]),
+    named("pathTrimEnd", "dash", "the trimmed part of an unfilled outline is drawn as one dash",
+      [vector("path", { d: "M20 80H220", fill: "none", stroke: BLUE, strokeWidth: "20" },
+        { pathTrimStart: number(0.25), pathTrimEnd: number(0.75) })],
+      [[40, 80, WHITE], [120, 80, BLUE], [200, 80, WHITE]]),
+    // Chrome sizes a nested svg by its attributes only and ignores CSS width and height.
+    named("width", "svg-nested", "a typed width and height leave a nested viewport at its attribute size",
+      [vector("svg", { width: "10", height: "10", viewBox: "0 0 3 2" },
+        { width: length(240, "px"), height: length(160, "px") },
+        [vector("rect", { width: "3", height: "2", fill: BLUE })])],
+      [[230, 150, WHITE], [5, 5, BLUE]]),
+    named("opacity", "svg-unknown-sibling", "an element the rasterizer lacks is left out while its siblings draw",
+      [
+        vector("foreignObject", { width: "240", height: "160" }),
+        vector("rect", { width: "240", height: "160", fill: BLUE }, { opacity: half }),
+      ],
+      [[120, 80, "#8080ff"]]),
+  ];
+}
+
 // Layout and painting details. The box or label starts 20px from the left and 24px
 // from the top. Every sample differs from what the model shows without the style.
 const variantOf = (value) =>
@@ -1817,6 +1859,7 @@ export function cellCases() {
     shadowCase(true),
     wordSpacingCase(),
     ...vectorCases(),
+    ...vectorCompositionCases(),
     ...detailCases(),
     fillLayersCase(),
     ...transformCases(),

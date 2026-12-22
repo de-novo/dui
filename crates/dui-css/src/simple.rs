@@ -108,6 +108,21 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("rx", P::ShapeRadiusX, CssInput::With(user_radius)),
     row("ry", P::ShapeRadiusY, CssInput::With(user_radius)),
     row(
+        "marker-start",
+        P::PathMarkerStart,
+        CssInput::With(marker_reference),
+    ),
+    row(
+        "marker-mid",
+        P::PathMarkerMid,
+        CssInput::With(marker_reference),
+    ),
+    row(
+        "marker-end",
+        P::PathMarkerEnd,
+        CssInput::With(marker_reference),
+    ),
+    row(
         "transform-box",
         P::TransformReferenceBox,
         CssInput::Keywords(&[
@@ -708,9 +723,10 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         return word_set(&lower, groups).map(|value| V::Keyword { value });
     }
     match shape {
-        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Sequence { .. } => {
-            None
-        }
+        SimpleValue::Keywords(_)
+        | SimpleValue::Groups { .. }
+        | SimpleValue::Sequence { .. }
+        | SimpleValue::Reference(_) => None,
         SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),
         SimpleValue::Color(_) => crate::value::color(raw),
@@ -1245,6 +1261,33 @@ fn user_length(raw: &str) -> Option<V> {
     crate::value::length(raw)
 }
 
+/// SVG 2 §13.7.2 `none | <url>`. Only a same-document fragment is a reference the model
+/// can hold; another document's marker stays unresolved.
+fn marker_reference(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("none") {
+        return Some(V::Keyword {
+            value: "none".into(),
+        });
+    }
+    let inner = raw
+        .get(..4)
+        .filter(|head| head.eq_ignore_ascii_case("url("))
+        .and_then(|_| raw[4..].strip_suffix(')'))?
+        .trim();
+    let unquoted = ['"', '\'']
+        .iter()
+        .find_map(|quote| {
+            inner
+                .strip_prefix(*quote)
+                .and_then(|rest| rest.strip_suffix(*quote))
+        })
+        .unwrap_or(inner);
+    dui_core::source_model::element_reference_id(unquoted).map(|_| V::Keyword {
+        value: unquoted.to_owned(),
+    })
+}
+
 fn user_radius(raw: &str) -> Option<V> {
     if raw.eq_ignore_ascii_case("auto") {
         return Some(auto());
@@ -1616,6 +1659,44 @@ mod tests {
     #[test]
     fn css_keywords_convert_to_on_screen_meanings() {
         assert_eq!(value("shape-rendering", "crispEdges"), keyword("crisp"));
+        // SVG 2 §13.7.2: the `marker` shorthand sets all three longhands; Chrome draws
+        // no marker for `marker:none` over `marker-end:url(#m)`.
+        for (raw, expected) in [("none", "none"), ("url(#m)", "#m")] {
+            let declaration = crate::cascade::expand_declaration(
+                "marker",
+                raw,
+                false,
+                dui_core::source_model::StyleSource {
+                    syntax: dui_core::source_model::StyleSyntax::Stylesheet,
+                    text: format!("marker:{raw}"),
+                    location: dui_core::source_model::Location {
+                        file: "a.css".into(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 1,
+                    },
+                },
+            );
+            assert_eq!(
+                declaration
+                    .longhands
+                    .iter()
+                    .map(|longhand| (longhand.css_property.as_str(), longhand.value.clone()))
+                    .collect::<Vec<_>>(),
+                ["marker-start", "marker-mid", "marker-end"]
+                    .map(|property| (property, keyword(expected)))
+                    .to_vec(),
+                "{raw}"
+            );
+        }
+        assert_eq!(value("marker-start", "url(#arrow)"), keyword("#arrow"));
+        assert_eq!(value("marker-end", "URL( '#a-1' )"), keyword("#a-1"));
+        assert_eq!(value("marker-mid", "none"), keyword("none"));
+        assert!(matches!(
+            value("marker-start", "url(other.svg#arrow)"),
+            V::Unresolved { .. }
+        ));
         assert_eq!(value("vector-effect", "none"), keyword("scaled"));
         assert_eq!(
             value("vector-effect", "non-scaling-stroke"),

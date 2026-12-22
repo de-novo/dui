@@ -12,6 +12,8 @@
 use dui_layout::transform::Homography;
 use std::sync::Arc;
 
+mod composite;
+
 /// The largest edge of a raster, in device pixels.
 pub(crate) const MAX_DIMENSION: u32 = 4096;
 /// The largest raster area, in device pixels.
@@ -199,6 +201,17 @@ pub(crate) struct Layer<'a> {
     pub width: u32,
     pub height: u32,
     pub rect: Rect,
+    pub sampling: Sampling,
+}
+
+/// How a layer's texels reach the device pixels it is warped onto.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Sampling {
+    /// Each pixel averages four bilinear samples, as one shape painted under the warp.
+    Supersampled,
+    /// One bilinear sample at the pixel centre, inside the layer's outline as a compositor
+    /// draws a rasterized layer through a projection: see `composite`.
+    Composited,
 }
 
 /// The local region that may receive paint: an optional rounded rectangle and convex
@@ -364,7 +377,7 @@ fn premultiplied(layer: &Layer<'_>, column: i64, row: i64) -> [f64; 4] {
 }
 
 /// Bilinear sample of the layer at a local point; transparent outside the layer.
-fn sample(layer: &Layer<'_>, x: f64, y: f64) -> [f64; 4] {
+pub(super) fn sample(layer: &Layer<'_>, x: f64, y: f64) -> [f64; 4] {
     let (left, top, width, height) = layer.rect;
     if width <= 0.0 || height <= 0.0 {
         return [0.0; 4];
@@ -453,37 +466,22 @@ pub(crate) fn warp(
     let from_screen = invert(to_screen)?;
     let (w, h) = (u32::try_from(x1 - x0).ok()?, u32::try_from(y1 - y0).ok()?);
     let (left, top) = (x0 as f64, y0 as f64);
+    let composited = match layer.sampling {
+        Sampling::Supersampled => None,
+        Sampling::Composited => Some(composite::outline(layer, to_screen, scale)),
+    };
     let mut pixels = vec![0u8; w as usize * h as usize * 4];
-    // Four samples per device pixel give the edges of the warped area their coverage.
-    const OFFSETS: [(f64, f64); 4] = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)];
     for row in 0..h {
         for column in 0..w {
-            let mut sum = [0.0; 4];
-            for (ox, oy) in OFFSETS {
-                let sx = (left + f64::from(column) + ox) / scale;
-                let sy = (top + f64::from(row) + oy) / scale;
-                let Some((lx, ly)) = apply(&from_screen, sx, sy) else {
-                    continue;
-                };
-                if !region.contains(lx, ly) {
-                    continue;
+            let pixel = (left + f64::from(column), top + f64::from(row));
+            let sum = match &composited {
+                None => supersampled(layer, &from_screen, region, pixel, scale),
+                Some(outline) => {
+                    composite::pixel(layer, (&from_screen, outline), region, pixel, scale)
                 }
-                let texel = sample(layer, lx, ly);
-                for channel in 0..4 {
-                    sum[channel] += texel[channel] / 4.0;
-                }
-            }
-            let alpha = sum[3];
-            if alpha <= 0.0 {
-                continue;
-            }
+            };
             let index = (row as usize * w as usize + column as usize) * 4;
-            let unpremultiply = 255.0 / alpha;
-            for channel in 0..3 {
-                pixels[index + channel] =
-                    (sum[channel] * unpremultiply).round().clamp(0.0, 255.0) as u8;
-            }
-            pixels[index + 3] = alpha.round().clamp(0.0, 255.0) as u8;
+            store(&mut pixels[index..index + 4], sum);
         }
     }
     Some(Warped {
@@ -491,6 +489,45 @@ pub(crate) fn warp(
         width: w,
         height: h,
     })
+}
+
+/// The premultiplied colour of the device pixel whose top-left corner is `(x, y)`: four
+/// samples per pixel give the edges of the warped area their coverage.
+fn supersampled(
+    layer: &Layer<'_>,
+    from_screen: &Homography,
+    region: &Region,
+    (x, y): Vertex,
+    scale: f64,
+) -> [f64; 4] {
+    const OFFSETS: [(f64, f64); 4] = [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)];
+    let mut sum = [0.0; 4];
+    for (ox, oy) in OFFSETS {
+        let Some((lx, ly)) = apply(from_screen, (x + ox) / scale, (y + oy) / scale) else {
+            continue;
+        };
+        if !region.contains(lx, ly) {
+            continue;
+        }
+        let texel = sample(layer, lx, ly);
+        for channel in 0..4 {
+            sum[channel] += texel[channel] / 4.0;
+        }
+    }
+    sum
+}
+
+/// Writes a premultiplied colour as straight BGRA bytes.
+fn store(out: &mut [u8], sum: [f64; 4]) {
+    let alpha = sum[3];
+    if alpha <= 0.0 {
+        return;
+    }
+    let unpremultiply = 255.0 / alpha;
+    for channel in 0..3 {
+        out[channel] = (sum[channel] * unpremultiply).round().clamp(0.0, 255.0) as u8;
+    }
+    out[3] = alpha.round().clamp(0.0, 255.0) as u8;
 }
 
 /// A coverage mask tinted with one straight-alpha color, as BGRA bytes.
@@ -528,6 +565,7 @@ mod tests {
             width: 2,
             height: 2,
             rect: (0.0, 0.0, 2.0, 2.0),
+            sampling: Sampling::Supersampled,
         };
         let area = extent(layer.rect, &IDENTITY, (0.0, 0.0, 10.0, 10.0), 1.0).expect("extent");
         let warped = warp(&layer, &IDENTITY, &Region::default(), area, 1.0).expect("warp");
@@ -545,6 +583,7 @@ mod tests {
             width: 8,
             height: 4,
             rect: (0.0, 0.0, 8.0, 4.0),
+            sampling: Sampling::Supersampled,
         };
         let area = extent(layer.rect, &turn, (-100.0, -100.0, 200.0, 200.0), 1.0).expect("extent");
         let warped = warp(&layer, &turn, &Region::default(), area, 1.0).expect("warp");

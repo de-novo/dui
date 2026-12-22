@@ -12,6 +12,9 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
+mod keyframes;
+use keyframes::{trim_intermediate_frame, unread_keyframes};
+
 pub struct CascadeTable {
     pub model: m::BuiltCssCascade,
     /// Declaration file and byte range -> every logical rule participant containing that declaration.
@@ -488,7 +491,15 @@ fn walk<S: Stylesheet + ?Sized>(
                 namespace_statement(text, context, state);
             } else if matches!(
                 keyword.to_ascii_lowercase().as_str(),
-                "@font-face" | "@keyframes" | "@property" | "@charset" | "@import"
+                "@keyframes" | "@-webkit-keyframes"
+            ) {
+                // At-keywords are ASCII case-insensitive (CSS Syntax 3 §5.4.2), but the
+                // grammar reads only the lower-case spelling. The rule still defines the
+                // name, so record it with unknown contents instead of dropping it.
+                unread_keyframes(file, node, keyword, state);
+            } else if matches!(
+                keyword.to_ascii_lowercase().as_str(),
+                "@font-face" | "@property" | "@charset" | "@import"
             ) {
                 // Resource or registration blocks do not participate in element style rules.
             } else if keyword.eq_ignore_ascii_case("@container") {
@@ -976,7 +987,6 @@ fn pending_substitution_unexpanded_targets(name: &str) -> bool {
             | "corner-shape"
             | "corner-top-shape"
             | "interest-delay"
-            | "marker"
             | "overflow-clip-margin"
             | "row-rule"
             | "row-rule-inset"
@@ -1044,6 +1054,19 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
         return;
     };
+    // Chrome reads `@keyframes` and `@-webkit-keyframes`, which ranks below it, and drops
+    // every other vendor spelling (CSS Animations 1 §3 defines only the first).
+    let keyword = file
+        .text(node)
+        .split(|c: char| c.is_whitespace() || c == '{')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let webkit_prefixed = match keyword.as_str() {
+        "@keyframes" => false,
+        "@-webkit-keyframes" => true,
+        _ => return,
+    };
     let valid_keyframe_offset = |part: Ast<'_>| match part.kind() {
         "from" | "to" => !part.is_missing(),
         "integer_value" | "percentage" => file
@@ -1067,6 +1090,15 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     let mut start_complete = true;
     let mut seen_start = false;
     let mut seen_end = false;
+    // Keyframe blocks are kept only when every block is proven; `complete` above is the
+    // narrower transform-endpoint proof.
+    let mut frames = Vec::new();
+    let mut frames_proven = context.when.is_empty()
+        && context.containers.is_empty()
+        && context.limits.is_empty()
+        && context.parent_selector.is_none()
+        && context.layer.is_none()
+        && !node.has_error();
     if let Some(list) = parts
         .iter()
         .find(|part| part.kind() == "keyframe_block_list")
@@ -1086,13 +1118,33 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                 seen_start = true;
             }
             seen_end |= end;
+            let mut frame_record = m::BuiltCssKeyframe {
+                offsets: Vec::new(),
+                declarations: Vec::new(),
+            };
+            frames_proven &= !frame.has_error();
             let mut frame_cursor = frame.walk();
             for part in frame.children(&mut frame_cursor) {
+                if valid_keyframe_offset(part) {
+                    frame_record.offsets.push(match part.kind() {
+                        "from" => 0.0,
+                        "to" => 1.0,
+                        _ => file
+                            .text(part)
+                            .strip_suffix('%')
+                            .and_then(|number| number.parse::<f64>().ok())
+                            .map_or(f64::NAN, |percent| percent / 100.0),
+                    });
+                } else if matches!(part.kind(), "from" | "to" | "integer_value" | "percentage") {
+                    frames_proven = false;
+                }
                 match part.kind() {
                     "block" => {
                         let (declarations, block_error) = collect_declarations(file, part, state);
                         properties_unknown |= block_error;
+                        frames_proven &= !block_error;
                         for (_, declaration) in declarations {
+                            frame_record.declarations.push(declaration.clone());
                             if !end && declaration.css_property == "transform" {
                                 start_complete &= start.is_none() && !declaration.important;
                                 if let [lh] = declaration.longhands.as_slice()
@@ -1173,6 +1225,9 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                     }
                 }
             }
+            frames_proven &= !frame_record.offsets.is_empty()
+                && frame_record.offsets.iter().all(|offset| offset.is_finite());
+            frames.push(frame_record);
         }
     } else {
         properties_unknown = true;
@@ -1198,6 +1253,12 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                     .all(|p| matches!(p.as_str(), "opacity" | "transform"))
         }),
         properties: properties.into_iter().collect(),
+        frames: if frames_proven && !properties_unknown {
+            frames.into_iter().map(trim_intermediate_frame).collect()
+        } else {
+            Vec::new()
+        },
+        webkit_prefixed,
         properties_unknown,
         location: file.loc(node),
     });
@@ -3339,6 +3400,8 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         ]),
         "container" => Some(vec!["container-name", "container-type"]),
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
+        // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
+        "marker" => Some(vec!["marker-start", "marker-mid", "marker-end"]),
         "border-radius" => Some(vec![
             "border-top-left-radius",
             "border-top-right-radius",
@@ -4935,6 +4998,11 @@ pub fn expand_declaration(
                 longhands.push(longhand("column-gap", column));
             } else {
                 push_shorthand_failure(&mut longhands, &["row-gap".into(), "column-gap".into()]);
+            }
+        }
+        "marker" => {
+            for property in ["marker-start", "marker-mid", "marker-end"] {
+                longhands.push(longhand(property, value.trim()));
             }
         }
         "overflow" => {

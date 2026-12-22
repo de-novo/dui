@@ -2,7 +2,9 @@ type Json = Record<string, any>;
 
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
+declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
+declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 
@@ -117,7 +119,8 @@ function unverifiedScreenMarker(model: Json): HTMLElement | undefined {
   );
   if (!diagnostic) return undefined;
   const reason = String(diagnostic.code);
-  const detail = typeof diagnostic.message === "string" ? diagnostic.message : "";
+  const detail =
+    typeof diagnostic.message === "string" ? diagnostic.message : "";
   const frame = document.createElement("div");
   frame.className = "dui-unverified-screen";
   frame.dataset.duiVerification = "unverified";
@@ -180,13 +183,19 @@ function documentRootScopedSelector(selector: string): string {
 }
 
 function builtCustomPropertyRuleCss(rule: Json): string {
-  const rawSelector = typeof rule.selector === "string" ? rule.selector.trim() : "";
+  const rawSelector =
+    typeof rule.selector === "string" ? rule.selector.trim() : "";
   const selector = documentRootScopedSelector(rawSelector);
   if (!selector || /[{}<>]/.test(selector)) return "";
   const declarations = (rule.declarations ?? [])
-    .filter((declaration: Json) => String(declaration.cssProperty ?? "").startsWith("--"))
+    .filter((declaration: Json) =>
+      String(declaration.cssProperty ?? "").startsWith("--"),
+    )
     .map((declaration: Json) => {
-      const text = typeof declaration.from?.text === "string" ? declaration.from.text.trim() : "";
+      const text =
+        typeof declaration.from?.text === "string"
+          ? declaration.from.text.trim()
+          : "";
       if (!text || /[{}<>]/.test(text)) return "";
       return text.endsWith(";") ? text : `${text};`;
     })
@@ -196,7 +205,8 @@ function builtCustomPropertyRuleCss(rule: Json): string {
   let css = `${selector}{${declarations}}`;
   if (validLayerName(rule.layer)) css = `@layer ${rule.layer}{${css}}`;
   for (const condition of [...(rule.when ?? [])].reverse()) {
-    const query = typeof condition?.query === "string" ? condition.query.trim() : "";
+    const query =
+      typeof condition?.query === "string" ? condition.query.trim() : "";
     if (!query || /[{}<>]/.test(query)) return "";
     css = `@media ${query}{${css}}`;
   }
@@ -218,10 +228,15 @@ function ensureBuiltCustomPropertyCss(model: Json): void {
   const cascade = model.builtCssCascade;
   const style = document.createElement("style");
   style.id = "dui-built-custom-properties";
-  const layers = (cascade?.layers ?? []).map((layer: Json) => layer.name).filter(validLayerName);
+  const layers = (cascade?.layers ?? [])
+    .map((layer: Json) => layer.name)
+    .filter(validLayerName);
   const layerOrder = layers.length ? `@layer ${layers.join(",")};\n` : "";
   const rules = [...(cascade?.rules ?? [])]
-    .sort((a: Json, b: Json) => Number(a.sourceOrder ?? 0) - Number(b.sourceOrder ?? 0))
+    .sort(
+      (a: Json, b: Json) =>
+        Number(a.sourceOrder ?? 0) - Number(b.sourceOrder ?? 0),
+    )
     .map(builtCustomPropertyRuleCss)
     .filter(Boolean)
     .join("\n");
@@ -313,7 +328,8 @@ const FONT_RELATIVE_UNITS = new Set([
 
 function isFontRelativeValue(value: Json | undefined): boolean {
   if (!value || typeof value !== "object") return false;
-  if (value.kind === "length") return FONT_RELATIVE_UNITS.has(String(value.unit));
+  if (value.kind === "length")
+    return FONT_RELATIVE_UNITS.has(String(value.unit));
   if (value.kind === "clamp") {
     return (
       FONT_RELATIVE_UNITS.has(String(value.min?.unit)) ||
@@ -419,7 +435,11 @@ function deepEqual(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function lengthInPx(length: Json, input: Required<RenderInput>, percentBase = 0): number {
+function lengthInPx(
+  length: Json,
+  input: Required<RenderInput>,
+  percentBase = 0,
+): number {
   const value = Number(length?.value ?? 0);
   switch (length?.unit) {
     case "px":
@@ -518,13 +538,17 @@ function lengthExpressionCss(
       const values = (expression.values ?? [])
         .map((value: Json) => lengthExpressionCss(value, input))
         .filter(Boolean);
-      return values.length ? `${expression.kind}(${values.join(", ")})` : undefined;
+      return values.length
+        ? `${expression.kind}(${values.join(", ")})`
+        : undefined;
     }
     case "clamp": {
       const min = lengthExpressionCss(expression.min, input);
       const preferred = lengthExpressionCss(expression.preferred, input);
       const max = lengthExpressionCss(expression.max, input);
-      return min && preferred && max ? `clamp(${min}, ${preferred}, ${max})` : undefined;
+      return min && preferred && max
+        ? `clamp(${min}, ${preferred}, ${max})`
+        : undefined;
     }
     default:
       return undefined;
@@ -542,10 +566,14 @@ function borderSpacingCss(
   return horizontal === vertical ? horizontal : `${horizontal} ${vertical}`;
 }
 
-function scalarCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+function scalarCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
   if (!value) return undefined;
   if (value.kind === "length") return lengthCss(value, input);
-  if (value.kind === "lengthExpression") return lengthExpressionCss(value.expression, input);
+  if (value.kind === "lengthExpression")
+    return lengthExpressionCss(value.expression, input);
   if (value.kind === "clamp") return clampCss(value, input);
   if (value.kind === "number") return String(value.value);
   if (value.kind === "color") return String(value.css ?? value.value);
@@ -566,9 +594,14 @@ function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
     case "undefined":
       return undefined;
     case "slot": {
-      const slot = scope.component.slots?.find((entry: Json) => entry.id === expr.slot);
-      const direct = scope.slots[expr.slot] ?? (slot?.name ? scope.slots[slot.name] : undefined);
-      const initial = direct !== undefined ? direct : evaluateExpr(slot?.initial, scope);
+      const slot = scope.component.slots?.find(
+        (entry: Json) => entry.id === expr.slot,
+      );
+      const direct =
+        scope.slots[expr.slot] ??
+        (slot?.name ? scope.slots[slot.name] : undefined);
+      const initial =
+        direct !== undefined ? direct : evaluateExpr(slot?.initial, scope);
       return lookupPath(initial, expr.path);
     }
     case "context": {
@@ -593,9 +626,13 @@ function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
     }
     case "index":
     case "optionalIndex": {
-      const object = evaluateExpr(expr.object, scope) as Record<string, unknown> | undefined;
+      const object = evaluateExpr(expr.object, scope) as
+        Record<string, unknown> | undefined;
       const key = evaluateExpr(expr.key, scope);
-      if ((object === null || object === undefined) && expr.kind === "optionalIndex")
+      if (
+        (object === null || object === undefined) &&
+        expr.kind === "optionalIndex"
+      )
         return undefined;
       return object?.[String(key)];
     }
@@ -651,9 +688,16 @@ function evaluateExpr(expr: Json | undefined, scope: RenderScope): unknown {
     }
     case "viewportMatches": {
       const width = window.innerWidth;
-      const min = expr.minWidth ? lengthInPx(expr.minWidth, scope.input, width) : undefined;
-      const max = expr.maxWidth ? lengthInPx(expr.maxWidth, scope.input, width) : undefined;
-      return (min === undefined || width >= min) && (max === undefined || width <= max);
+      const min = expr.minWidth
+        ? lengthInPx(expr.minWidth, scope.input, width)
+        : undefined;
+      const max = expr.maxWidth
+        ? lengthInPx(expr.maxWidth, scope.input, width)
+        : undefined;
+      return (
+        (min === undefined || width >= min) &&
+        (max === undefined || width <= max)
+      );
     }
     case "nodeValue":
     case "template":
@@ -680,8 +724,11 @@ const RESOLVABLE_EXPRESSION_KINDS = new Set([
   "viewportMatches",
 ]);
 
-function expressionProblem(expr: Json | undefined): ExpressionProblem | undefined {
-  if (!expr || RESOLVABLE_EXPRESSION_KINDS.has(String(expr.kind))) return undefined;
+function expressionProblem(
+  expr: Json | undefined,
+): ExpressionProblem | undefined {
+  if (!expr || RESOLVABLE_EXPRESSION_KINDS.has(String(expr.kind)))
+    return undefined;
   let subject = "expression";
   switch (expr.kind) {
     case "template":
@@ -719,7 +766,10 @@ function expressionProblem(expr: Json | undefined): ExpressionProblem | undefine
       subject = "value";
       break;
   }
-  const text = typeof expr.text === "string" && expr.text ? expr.text : `${subject} expression`;
+  const text =
+    typeof expr.text === "string" && expr.text
+      ? expr.text
+      : `${subject} expression`;
   return {
     text,
     reason: `${text} - unproven: the expression cannot be proven from the extracted facts`,
@@ -750,7 +800,8 @@ function textOnlyElement(element: HTMLElement): boolean {
 
 function interactionActive(kind: string, element: HTMLElement): boolean {
   if (kind === "hover") return element.matches(":hover");
-  if (kind === "focus") return element.matches(":focus") || element.matches(":focus-within");
+  if (kind === "focus")
+    return element.matches(":focus") || element.matches(":focus-within");
   if (kind === "pressed") return element.matches(":active");
   if (kind === "disabled") return element.matches(":disabled");
   return false;
@@ -763,11 +814,21 @@ function conditionActive(
 ): boolean {
   if (!condition) return true;
   const width = window.innerWidth;
-  if (condition.minWidth && width < lengthInPx(condition.minWidth, scope.input, width))
+  if (
+    condition.minWidth &&
+    width < lengthInPx(condition.minWidth, scope.input, width)
+  )
     return false;
-  if (condition.maxWidth && width > lengthInPx(condition.maxWidth, scope.input, width))
+  if (
+    condition.maxWidth &&
+    width > lengthInPx(condition.maxWidth, scope.input, width)
+  )
     return false;
-  if (condition.interaction && !interactionActive(condition.interaction, element)) return false;
+  if (
+    condition.interaction &&
+    !interactionActive(condition.interaction, element)
+  )
+    return false;
   if (condition.colorScheme) {
     const forced = (scope.input as { colorScheme?: string }).colorScheme;
     const dark = forced === "dark";
@@ -796,15 +857,25 @@ const LOCAL_EVALUATION_UNKNOWN_REASON =
 function browserSupportedLengthText(text: unknown): string | undefined {
   if (typeof text !== "string") return undefined;
   const trimmed = text.trim();
-  if (!trimmed || trimmed.length > 1000 || /[:;{}<>]/.test(trimmed)) return undefined;
+  if (!trimmed || trimmed.length > 1000 || /[:;{}<>]/.test(trimmed))
+    return undefined;
   return CSS.supports("width", trimmed) ? trimmed : undefined;
 }
 
-function cssCustomPropertyText(text: unknown, customProperties: Set<string>): string | undefined {
-  if (typeof text !== "string" || !text.includes("var(") || text.length > 1000) return undefined;
+function cssCustomPropertyText(
+  text: unknown,
+  customProperties: Set<string>,
+): string | undefined {
+  if (typeof text !== "string" || !text.includes("var(") || text.length > 1000)
+    return undefined;
   if (/[:;{}<>]/.test(text)) return undefined;
-  const references = [...text.matchAll(/var\(\s*(--[-A-Za-z0-9_]+)/g)].map((match) => match[1]);
-  if (!references.length || references.some((name) => !customProperties.has(name)))
+  const references = [...text.matchAll(/var\(\s*(--[-A-Za-z0-9_]+)/g)].map(
+    (match) => match[1],
+  );
+  if (
+    !references.length ||
+    references.some((name) => !customProperties.has(name))
+  )
     return undefined;
   return text;
 }
@@ -844,24 +915,45 @@ function sourceCssPropertyName(text: unknown): string | undefined {
 
 function sourceCssValueText(text: unknown): string | undefined {
   if (typeof text !== "string") return undefined;
-  const match = /^\s*(?:--[-A-Za-z0-9_]+|[-A-Za-z]+)\s*:\s*([\s\S]*?)\s*;?\s*$/.exec(text);
+  const match =
+    /^\s*(?:--[-A-Za-z0-9_]+|[-A-Za-z]+)\s*:\s*([\s\S]*?)\s*;?\s*$/.exec(text);
   const value = match?.[1];
   return value && !value.includes(";") ? value : undefined;
 }
 
-function shorthandCssTextForProperty(property: string, text: string, sourceText: unknown): string {
+function shorthandCssTextForProperty(
+  property: string,
+  text: string,
+  sourceText: unknown,
+): string {
   const source = sourceCssPropertyName(sourceText);
   const parts = splitCssComponents(text);
   if (!source || parts.length < 2) return text;
   const second = parts[1] ?? parts[0];
-  if (source === "margin-inline" || source === "padding-inline" || source === "inset-inline") {
+  if (
+    source === "margin-inline" ||
+    source === "padding-inline" ||
+    source === "inset-inline"
+  ) {
     if (property.endsWith("Start") || property === "left") return parts[0];
     if (property.endsWith("End") || property === "right") return second;
   }
-  if (source === "margin-block" || source === "padding-block" || source === "inset-block") {
-    if (property === "marginTop" || property === "paddingTop" || property === "top")
+  if (
+    source === "margin-block" ||
+    source === "padding-block" ||
+    source === "inset-block"
+  ) {
+    if (
+      property === "marginTop" ||
+      property === "paddingTop" ||
+      property === "top"
+    )
       return parts[0];
-    if (property === "marginBottom" || property === "paddingBottom" || property === "bottom")
+    if (
+      property === "marginBottom" ||
+      property === "paddingBottom" ||
+      property === "bottom"
+    )
       return second;
   }
   if (source === "overflow") {
@@ -886,27 +978,53 @@ function resolveStyleValue(
 ): { value?: Json; unresolved?: Json } {
   if (value.kind === "unresolved") {
     let text = cssCustomPropertyText(value.text, customProperties);
-    if (!text && typeof value.text === "string" && !sourceCssPropertyName(value.text)) {
-      text = cssCustomPropertyText(sourceCssValueText(sourceText), customProperties);
+    if (
+      !text &&
+      typeof value.text === "string" &&
+      !sourceCssPropertyName(value.text)
+    ) {
+      text = cssCustomPropertyText(
+        sourceCssValueText(sourceText),
+        customProperties,
+      );
     }
     if (!text && value.reason === LOCAL_EVALUATION_UNKNOWN_REASON) {
       text = browserSupportedLengthText(
-        shorthandCssTextForProperty(property, String(value.text ?? ""), sourceText),
+        shorthandCssTextForProperty(
+          property,
+          String(value.text ?? ""),
+          sourceText,
+        ),
       );
     }
     if (text && LENGTH_PROPERTIES.has(property))
       return {
-        value: { kind: "cssText", value: shorthandCssTextForProperty(property, text, sourceText) },
+        value: {
+          kind: "cssText",
+          value: shorthandCssTextForProperty(property, text, sourceText),
+        },
         unresolved: value,
       };
     return { unresolved: value };
   }
   if (depth > 8)
-    return { unresolved: { kind: "unresolved", text: property, reason: "token recursion" } };
+    return {
+      unresolved: {
+        kind: "unresolved",
+        text: property,
+        reason: "token recursion",
+      },
+    };
   if (value.kind === "token") {
     const resolved = value.resolved ?? tokens.get(value.token)?.value;
     if (!resolved)
-      return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
+      return {
+        unresolved: {
+          kind: "unresolved",
+          text: value.token,
+          reason: "missing token",
+        },
+      };
     return resolveStyleValue(
       resolved,
       property,
@@ -920,7 +1038,10 @@ function resolveStyleValue(
   if (value.kind === "keyword" && value.value === "inherit") {
     const inherited = parentValues[property];
     if (inherited) {
-      if (FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(inherited)) {
+      if (
+        FONT_RELATIVE_INHERITED_PROPERTIES.has(property) &&
+        isFontRelativeValue(inherited)
+      ) {
         return { value };
       }
       return { value: inherited };
@@ -959,7 +1080,10 @@ function computeStyleValues(
   for (const property of INHERITED_PROPERTIES) {
     const inherited = parentValues[property];
     if (!inherited) continue;
-    if (FONT_RELATIVE_INHERITED_PROPERTIES.has(property) && isFontRelativeValue(inherited)) {
+    if (
+      FONT_RELATIVE_INHERITED_PROPERTIES.has(property) &&
+      isFontRelativeValue(inherited)
+    ) {
       continue;
     }
     values[property] = inherited;
@@ -967,7 +1091,8 @@ function computeStyleValues(
   const unresolved: UnresolvedIssue[] = [];
   const positioningUnknown = new Map<string, UnresolvedIssue>();
   for (const declaration of node.style ?? []) {
-    if (MODELED_LIST_MARKER_PROPERTIES.has(String(declaration.property))) continue;
+    if (MODELED_LIST_MARKER_PROPERTIES.has(String(declaration.property)))
+      continue;
     if (!conditionActive(declaration.when, element, scope)) continue;
     const resolved = resolveStyleValue(
       declaration.value,
@@ -1032,7 +1157,8 @@ function cssFontFamilyNames(raw: string): string[] {
     let part = current.trim();
     if (
       part.length >= 2 &&
-      ((part.startsWith('"') && part.endsWith('"')) || (part.startsWith("'") && part.endsWith("'")))
+      ((part.startsWith('"') && part.endsWith('"')) ||
+        (part.startsWith("'") && part.endsWith("'")))
     )
       part = part.slice(1, -1);
     part = part.replace(/\\(["'\\])/g, "$1").trim();
@@ -1085,12 +1211,16 @@ function addUnprovenFontFamilyEvidence(
   unprovenFamilies: Set<string>,
 ): void {
   if (!unprovenFamilies.size || values.fontFamily?.kind !== "keyword") return;
-  const used = cssFontFamilyNames(String(values.fontFamily.value)).filter((family) =>
-    unprovenFamilies.has(family),
+  const used = cssFontFamilyNames(String(values.fontFamily.value)).filter(
+    (family) => unprovenFamilies.has(family),
   );
   if (!used.length) return;
   const reason = `font face screen applicability is unknown for ${used.join(", ")}`;
-  if (!unresolved.some((issue) => issue.property === "fontFamily" && issue.reason === reason))
+  if (
+    !unresolved.some(
+      (issue) => issue.property === "fontFamily" && issue.reason === reason,
+    )
+  )
     unresolved.push({
       property: "fontFamily",
       text: String(values.fontFamily.value),
@@ -1100,10 +1230,15 @@ function addUnprovenFontFamilyEvidence(
 }
 
 function unresolvedDataset(unresolved: UnresolvedIssue[]): string {
-  return [...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle"))].join(" ");
+  return [
+    ...new Set(unresolved.map((issue) => issue.property ?? "unmappedStyle")),
+  ].join(" ");
 }
 
-function setFontEvidenceDataset(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+function setFontEvidenceDataset(
+  element: HTMLElement,
+  unresolved: UnresolvedIssue[],
+): void {
   if (unresolved.some((issue) => issue.fontEvidence === "unknown")) {
     element.dataset.duiFontEvidence = "unknown";
   } else {
@@ -1111,7 +1246,10 @@ function setFontEvidenceDataset(element: HTMLElement, unresolved: UnresolvedIssu
   }
 }
 
-function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
+function transformPercentAxes(value: Json | undefined): {
+  x: boolean;
+  y: boolean;
+} {
   const axes = { x: false, y: false };
   if (value?.kind !== "transforms") return axes;
   for (const operation of value.operations ?? []) {
@@ -1174,9 +1312,15 @@ function containUncertainPercentTransform(
   if (!axes.x && !axes.y) return;
   const uncertain = new Set(unresolved.map((issue) => issue.property));
   const horizontal =
-    axes.x && [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+    axes.x &&
+    [...HORIZONTAL_SIZE_UNCERTAINTIES].some((property) =>
+      uncertain.has(property),
+    );
   const vertical =
-    axes.y && [...VERTICAL_SIZE_UNCERTAINTIES].some((property) => uncertain.has(property));
+    axes.y &&
+    [...VERTICAL_SIZE_UNCERTAINTIES].some((property) =>
+      uncertain.has(property),
+    );
   if (!horizontal && !vertical) return;
   delete values.transform;
   unresolved.push({
@@ -1207,7 +1351,10 @@ const POSITIONING_CSS_PROPERTIES = [
 function positioningUncertainty(
   values: StyleValues,
   unknownInputs: Map<string, UnresolvedIssue>,
-  inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
+  inlineOverrides: {
+    values: Map<string, string>;
+    unknown: Map<string, UnresolvedIssue>;
+  },
 ):
   | {
       inputs: string[];
@@ -1216,8 +1363,10 @@ function positioningUncertainty(
     }
   | undefined {
   const effectiveUnknown = new Map(unknownInputs);
-  for (const property of inlineOverrides.values.keys()) effectiveUnknown.delete(property);
-  for (const [property, issue] of inlineOverrides.unknown) effectiveUnknown.set(property, issue);
+  for (const property of inlineOverrides.values.keys())
+    effectiveUnknown.delete(property);
+  for (const [property, issue] of inlineOverrides.unknown)
+    effectiveUnknown.set(property, issue);
   const positionIssue = effectiveUnknown.get("position");
   const insetIssues = [...POSITION_INSET_PROPERTIES]
     .map((property) => effectiveUnknown.get(property))
@@ -1225,7 +1374,9 @@ function positioningUncertainty(
   if (positionIssue) {
     const inputs = [
       "position",
-      ...insetIssues.map((issue) => String(issue.property)).filter((property) => property),
+      ...insetIssues
+        .map((issue) => String(issue.property))
+        .filter((property) => property),
     ];
     const insetDetail = insetIssues.length
       ? `; inset input${insetIssues.length === 1 ? "" : "s"} ${insetIssues
@@ -1244,10 +1395,15 @@ function positioningUncertainty(
   // scheme the insets participate in the positioning constraint system, so an unresolved one
   // makes the used position unknown even when the positioning scheme itself is proven.
   const scheme =
-    inlineOverrides.values.get("position")?.trim().toLowerCase() ?? keywordCss(values.position);
+    inlineOverrides.values.get("position")?.trim().toLowerCase() ??
+    keywordCss(values.position);
   if (!scheme || scheme === "static") return undefined;
-  const inputs = [...new Set(insetIssues.map((issue) => String(issue.property)))];
-  const detail = insetIssues.map((issue) => `${issue.property} (${issue.reason})`).join(", ");
+  const inputs = [
+    ...new Set(insetIssues.map((issue) => String(issue.property))),
+  ];
+  const detail = insetIssues
+    .map((issue) => `${issue.property} (${issue.reason})`)
+    .join(", ");
   if (!POSITIONED_SCHEMES.has(scheme)) {
     return {
       inputs,
@@ -1272,9 +1428,16 @@ function neutralizeUncertainPosition(
   values: StyleValues,
   unresolved: UnresolvedIssue[],
   unknownInputs: Map<string, UnresolvedIssue>,
-  inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
+  inlineOverrides: {
+    values: Map<string, string>;
+    unknown: Map<string, UnresolvedIssue>;
+  },
 ): void {
-  const uncertainty = positioningUncertainty(values, unknownInputs, inlineOverrides);
+  const uncertainty = positioningUncertainty(
+    values,
+    unknownInputs,
+    inlineOverrides,
+  );
   if (!uncertainty) return;
   if (uncertainty.approximation === "normal-flow") {
     delete values.position;
@@ -1282,7 +1445,11 @@ function neutralizeUncertainPosition(
   } else {
     for (const property of uncertainty.inputs) delete values[property];
   }
-  if (!unresolved.some((issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY)) {
+  if (
+    !unresolved.some(
+      (issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY,
+    )
+  ) {
     unresolved.push({
       property: POSITIONING_UNRESOLVED_PROPERTY,
       text: uncertainty.inputs.join(" "),
@@ -1293,28 +1460,40 @@ function neutralizeUncertainPosition(
   }
 }
 
-function uncertainPositioningIssue(unresolved: UnresolvedIssue[]): UnresolvedIssue | undefined {
-  return unresolved.find((issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY);
+function uncertainPositioningIssue(
+  unresolved: UnresolvedIssue[],
+): UnresolvedIssue | undefined {
+  return unresolved.find(
+    (issue) => issue.property === POSITIONING_UNRESOLVED_PROPERTY,
+  );
 }
 
-function clearUncertainPositionStyles(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+function clearUncertainPositionStyles(
+  element: HTMLElement,
+  unresolved: UnresolvedIssue[],
+): void {
   const issue = uncertainPositioningIssue(unresolved);
   if (!issue) return;
   if (issue.positioningApproximation !== "proven-scheme") {
-    for (const property of POSITIONING_CSS_PROPERTIES) element.style.removeProperty(property);
+    for (const property of POSITIONING_CSS_PROPERTIES)
+      element.style.removeProperty(property);
     return;
   }
   // Keep the proven scheme and proven physical insets. Remove the unknown physical inputs,
   // plus shorthand/logical inset spellings because one of those spellings may have been the
   // source of the unresolved physical input in an inline style object.
-  for (const property of issue.positioningProperties ?? []) element.style.removeProperty(property);
+  for (const property of issue.positioningProperties ?? [])
+    element.style.removeProperty(property);
   for (const property of POSITIONING_CSS_PROPERTIES) {
     if (property !== "position" && !POSITION_INSET_PROPERTIES.has(property))
       element.style.removeProperty(property);
   }
 }
 
-function setPositioningDataset(element: HTMLElement, unresolved: UnresolvedIssue[]): void {
+function setPositioningDataset(
+  element: HTMLElement,
+  unresolved: UnresolvedIssue[],
+): void {
   const issue = uncertainPositioningIssue(unresolved);
   if (!issue) {
     delete element.dataset.duiPositioning;
@@ -1325,8 +1504,11 @@ function setPositioningDataset(element: HTMLElement, unresolved: UnresolvedIssue
   }
   element.dataset.duiPositioning = "unverified";
   element.dataset.duiPositioningReason = issue.reason;
-  element.dataset.duiPositioningApproximation = issue.positioningApproximation ?? "normal-flow";
-  element.dataset.duiPositioningProperties = (issue.positioningProperties ?? []).join(" ");
+  element.dataset.duiPositioningApproximation =
+    issue.positioningApproximation ?? "normal-flow";
+  element.dataset.duiPositioningProperties = (
+    issue.positioningProperties ?? []
+  ).join(" ");
 }
 
 function updateUnresolvedLabel(
@@ -1348,12 +1530,17 @@ function updateUnresolvedLabel(
     : `!${unresolved.length}`;
   label.dataset.duiUnresolved = unresolvedDataset(unresolved);
   label.title = unresolved
-    .map((issue) => `${issue.property ?? "unmapped style"}: ${issue.text} - ${issue.reason}`)
+    .map(
+      (issue) =>
+        `${issue.property ?? "unmapped style"}: ${issue.text} - ${issue.reason}`,
+    )
     .join("\n");
 }
 
 function clearPlaceholderBadgeReserves(root: ParentNode): void {
-  for (const placeholder of root.querySelectorAll<HTMLElement>(".dui-placeholder")) {
+  for (const placeholder of root.querySelectorAll<HTMLElement>(
+    ".dui-placeholder",
+  )) {
     placeholder.style.setProperty("--dui-placeholder-badge-start", "0px");
     placeholder.style.setProperty("--dui-placeholder-badge-end", "0px");
   }
@@ -1368,9 +1555,14 @@ function overlaps(left: DOMRect, right: DOMRect): boolean {
   );
 }
 
-function reservePlaceholderTextFromBadges(rendered: RenderedElement[], root: ParentNode): void {
+function reservePlaceholderTextFromBadges(
+  rendered: RenderedElement[],
+  root: ParentNode,
+): void {
   clearPlaceholderBadgeReserves(root);
-  const placeholders = [...root.querySelectorAll<HTMLElement>(".dui-placeholder")];
+  const placeholders = [
+    ...root.querySelectorAll<HTMLElement>(".dui-placeholder"),
+  ];
   if (!placeholders.length) return;
   for (const entry of rendered) {
     if (entry.label.hidden) continue;
@@ -1379,20 +1571,35 @@ function reservePlaceholderTextFromBadges(rendered: RenderedElement[], root: Par
     for (const placeholder of placeholders) {
       const rect = placeholder.getBoundingClientRect();
       if (!overlaps(badge, rect)) continue;
-      const side = badge.left + badge.width / 2 < rect.left + rect.width / 2 ? "start" : "end";
+      const side =
+        badge.left + badge.width / 2 < rect.left + rect.width / 2
+          ? "start"
+          : "end";
       const property = `--dui-placeholder-badge-${side}`;
-      const current = Number.parseFloat(placeholder.style.getPropertyValue(property)) || 0;
-      placeholder.style.setProperty(property, `${Math.max(current, Math.ceil(badge.width) + 4)}px`);
+      const current =
+        Number.parseFloat(placeholder.style.getPropertyValue(property)) || 0;
+      placeholder.style.setProperty(
+        property,
+        `${Math.max(current, Math.ceil(badge.width) + 4)}px`,
+      );
     }
   }
 }
 
 function markRegionPlaceholders(root: ParentNode): void {
-  for (const placeholder of root.querySelectorAll<HTMLElement>(".dui-placeholder")) {
+  for (const placeholder of root.querySelectorAll<HTMLElement>(
+    ".dui-placeholder",
+  )) {
     const rect = placeholder.getBoundingClientRect();
     const parent = placeholder.parentElement?.getBoundingClientRect();
-    const fillsWidth = parent !== undefined && parent.width > 0 && rect.width >= parent.width - 2;
-    const region = rect.width >= 120 && rect.height >= 24 && (fillsWidth || rect.height >= 48);
+    const fillsWidth =
+      parent !== undefined &&
+      parent.width > 0 &&
+      rect.width >= parent.width - 2;
+    const region =
+      rect.width >= 120 &&
+      rect.height >= 24 &&
+      (fillsWidth || rect.height >= 48);
     placeholder.classList.toggle("dui-placeholder-region", region);
   }
 }
@@ -1462,7 +1669,10 @@ function positionUnresolvedLabels(
   reservePlaceholderTextFromBadges(rendered, root);
 }
 
-function sizeCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+function sizeCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
   const keyword = keywordCss(value);
   if (keyword === "auto") return "auto";
   if (keyword === "fill") return "100%";
@@ -1471,7 +1681,10 @@ function sizeCss(value: Json | undefined, input: Required<RenderInput>): string 
   return scalarCss(value, input);
 }
 
-function flexBasisCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+function flexBasisCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
   const keyword = keywordCss(value);
   if (keyword) return keyword;
   return scalarCss(value, input);
@@ -1480,7 +1693,12 @@ function flexBasisCss(value: Json | undefined, input: Required<RenderInput>): st
 function gridAreasCss(value: Json | undefined): string | null {
   if (!value) return null;
   if (value.kind === "keyword" && value.value === "none") return "none";
-  if (value.kind !== "gridAreas" || !Array.isArray(value.rows) || !value.rows.length) return null;
+  if (
+    value.kind !== "gridAreas" ||
+    !Array.isArray(value.rows) ||
+    !value.rows.length
+  )
+    return null;
   return (value.rows as (string | null)[][])
     .map((row) => `"${row.map((cell) => cell ?? ".").join(" ")}"`)
     .join(" ");
@@ -1491,12 +1709,17 @@ function gridLineCss(value: Json | undefined): string | null {
   if (value.kind === "number") return String(value.value);
   if (value.kind !== "gridLine" || typeof value.name !== "string") return null;
   const index = typeof value.index === "number" ? value.index : undefined;
-  if (value.span) return index !== undefined ? `span ${index} ${value.name}` : `span ${value.name}`;
+  if (value.span)
+    return index !== undefined
+      ? `span ${index} ${value.name}`
+      : `span ${value.name}`;
   return index !== undefined ? `${index} ${value.name}` : value.name;
 }
 
 function isDefiniteGridLine(value: Json | undefined): boolean {
-  return value?.kind === "number" || (value?.kind === "gridLine" && !value.span);
+  return (
+    value?.kind === "number" || (value?.kind === "gridLine" && !value.span)
+  );
 }
 
 function trackCss(track: Json | string, input: Required<RenderInput>): string {
@@ -1507,20 +1730,30 @@ function trackCss(track: Json | string, input: Required<RenderInput>): string {
   return lengthCss(track, input);
 }
 
-function fillAxisCss(axis: Json | undefined, input: Required<RenderInput>): string {
+function fillAxisCss(
+  axis: Json | undefined,
+  input: Required<RenderInput>,
+): string {
   const alignment = Number(axis?.alignment ?? 0) * 100;
   const offset = axis?.offset ? lengthCss(axis.offset, input) : undefined;
   if (!offset) return `${alignment}%`;
   if (alignment === 0) return offset;
-  if (alignment === 100 && offset.startsWith("-")) return `calc(100% - ${offset.slice(1)})`;
+  if (alignment === 100 && offset.startsWith("-"))
+    return `calc(100% - ${offset.slice(1)})`;
   return `calc(${alignment}% + ${offset})`;
 }
 
-function fillPositionCss(position: Json | undefined, input: Required<RenderInput>): string {
+function fillPositionCss(
+  position: Json | undefined,
+  input: Required<RenderInput>,
+): string {
   return `${fillAxisCss(position?.x, input)} ${fillAxisCss(position?.y, input)}`;
 }
 
-function fillPaintCss(paint: Json, input: Required<RenderInput>): string | undefined {
+function fillPaintCss(
+  paint: Json,
+  input: Required<RenderInput>,
+): string | undefined {
   switch (paint.kind) {
     case "solid":
       return `linear-gradient(${paint.color}, ${paint.color})`;
@@ -1534,7 +1767,8 @@ function fillPaintCss(paint: Json, input: Required<RenderInput>): string | undef
       );
     case "image": {
       const reference = paint.reference;
-      if (reference?.kind === "external") return `url(${JSON.stringify(reference.url)})`;
+      if (reference?.kind === "external")
+        return `url(${JSON.stringify(reference.url)})`;
       if (reference?.kind === "asset" && input.assetBaseUrl)
         return `url(${JSON.stringify(new URL(reference.asset, input.assetBaseUrl).href)})`;
       // Project references are intentionally not fetched from source paths here.
@@ -1552,7 +1786,10 @@ function fillRepeatCss(repeat: Json | undefined): string {
   return `${mode(repeat.x)} ${mode(repeat.y)}`;
 }
 
-function fillSizeCss(size: Json | undefined, input: Required<RenderInput>): string {
+function fillSizeCss(
+  size: Json | undefined,
+  input: Required<RenderInput>,
+): string {
   if (!size) return "auto";
   switch (size.kind) {
     case "cover":
@@ -1569,7 +1806,10 @@ function fillSizeCss(size: Json | undefined, input: Required<RenderInput>): stri
 }
 
 function fillBoxCss(box: Json | string | undefined, fallback: string): string {
-  return String(box ?? fallback).replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+  return String(box ?? fallback).replace(
+    /[A-Z]/g,
+    (c) => `-${c.toLowerCase()}`,
+  );
 }
 
 type LayerListCss = Record<
@@ -1607,7 +1847,10 @@ function layerListCss(value: Json, input: Required<RenderInput>): LayerListCss {
     list.positions.push(fillPositionCss(layer.position, input));
     list.repeats.push(fillRepeatCss(layer.repeat));
     list.origins.push(
-      fillBoxCss(layer.origin, value.kind === "fillLayers" ? "padding-box" : "border-box"),
+      fillBoxCss(
+        layer.origin,
+        value.kind === "fillLayers" ? "padding-box" : "border-box",
+      ),
     );
     list.clips.push(fillBoxCss(layer.clip, "border-box"));
     list.blends.push(fillBoxCss(layer.blendMode, "normal"));
@@ -1617,7 +1860,11 @@ function layerListCss(value: Json, input: Required<RenderInput>): LayerListCss {
   return list;
 }
 
-function applyFillLayers(style: CSSStyleDeclaration, value: Json, input: Required<RenderInput>) {
+function applyFillLayers(
+  style: CSSStyleDeclaration,
+  value: Json,
+  input: Required<RenderInput>,
+) {
   if (value?.kind !== "fillLayers") return;
   const list = layerListCss(value, input);
   style.backgroundImage = list.images.length ? list.images.join(", ") : "none";
@@ -1657,7 +1904,10 @@ function applyMaskLayers(
 }
 
 /** Filter functions in the order they apply (Filter Effects 1 §6). */
-function filterCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+function filterCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
   if (value?.kind !== "filters") return undefined;
   const operations = (value.operations ?? []).map((operation: Json) => {
     switch (operation.kind) {
@@ -1783,7 +2033,9 @@ function applyOffsetPath(
   if (path?.kind === "clipShape") {
     const clip = path.clips?.[0] ?? {};
     const shape = clipShapeCss(clip.shape ?? {}, input);
-    const box = clip.referenceBox ? ` ${clipBoxCss(String(clip.referenceBox))}` : "";
+    const box = clip.referenceBox
+      ? ` ${clipBoxCss(String(clip.referenceBox))}`
+      : "";
     if (shape) style.offsetPath = `${shape}${box}`;
     else
       unresolved.push({
@@ -1826,7 +2078,10 @@ function pathDataCss(segments: Json[]): string {
         case "quadratic":
           return `Q${x1} ${y1} ${x} ${y}`;
         case "arc": {
-          const flags = [segment.large_arc ?? segment.largeArc, segment.sweep].map(Number);
+          const flags = [
+            segment.large_arc ?? segment.largeArc,
+            segment.sweep,
+          ].map(Number);
           return `A${segment.rx} ${segment.ry} ${segment.rotation} ${flags.join(" ")} ${x} ${y}`;
         }
         default:
@@ -1836,31 +2091,47 @@ function pathDataCss(segments: Json[]): string {
     .join(" ");
 }
 
-function transformCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+function transformCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
   if (!value || value.kind !== "transforms") return undefined;
-  const operations = [...(value.operations ?? [])].reverse().map((operation: Json) => {
-    const { translate, scale, rotate, skew, matrix, rotate3d, perspective, matrix3d } = operation;
-    if (translate) {
-      const axes = [translate.x, translate.y].map((axis) => lengthCss(axis, input)).join(", ");
-      return translate.z
-        ? `translate3d(${axes}, ${lengthCss(translate.z, input)})`
-        : `translate(${axes})`;
-    }
-    if (scale)
-      return scale.z === undefined
-        ? `scale(${scale.x}, ${scale.y})`
-        : `scale3d(${scale.x}, ${scale.y}, ${scale.z})`;
-    if (rotate) return `rotate(${rotate.degrees}deg)`;
-    if (skew) return `skew(${skew.x}deg, ${skew.y}deg)`;
-    if (matrix)
-      return `matrix(${[matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].join(", ")})`;
-    if (rotate3d)
-      return `rotate3d(${rotate3d.x}, ${rotate3d.y}, ${rotate3d.z}, ${rotate3d.degrees}deg)`;
-    if (perspective)
-      return `perspective(${perspective.distance ? lengthCss(perspective.distance, input) : "none"})`;
-    if (matrix3d) return `matrix3d(${matrix3d.join(", ")})`;
-    return "";
-  });
+  const operations = [...(value.operations ?? [])]
+    .reverse()
+    .map((operation: Json) => {
+      const {
+        translate,
+        scale,
+        rotate,
+        skew,
+        matrix,
+        rotate3d,
+        perspective,
+        matrix3d,
+      } = operation;
+      if (translate) {
+        const axes = [translate.x, translate.y]
+          .map((axis) => lengthCss(axis, input))
+          .join(", ");
+        return translate.z
+          ? `translate3d(${axes}, ${lengthCss(translate.z, input)})`
+          : `translate(${axes})`;
+      }
+      if (scale)
+        return scale.z === undefined
+          ? `scale(${scale.x}, ${scale.y})`
+          : `scale3d(${scale.x}, ${scale.y}, ${scale.z})`;
+      if (rotate) return `rotate(${rotate.degrees}deg)`;
+      if (skew) return `skew(${skew.x}deg, ${skew.y}deg)`;
+      if (matrix)
+        return `matrix(${[matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].join(", ")})`;
+      if (rotate3d)
+        return `rotate3d(${rotate3d.x}, ${rotate3d.y}, ${rotate3d.z}, ${rotate3d.degrees}deg)`;
+      if (perspective)
+        return `perspective(${perspective.distance ? lengthCss(perspective.distance, input) : "none"})`;
+      if (matrix3d) return `matrix3d(${matrix3d.join(", ")})`;
+      return "";
+    });
   return operations.filter(Boolean).join(" ") || undefined;
 }
 
@@ -1874,19 +2145,30 @@ function clipLengthCss(length: Json, input: Required<RenderInput>): string {
 
 function clipCornersCss(corners: Json, input: Required<RenderInput>): string {
   const names = ["topLeft", "topRight", "bottomRight", "bottomLeft"] as const;
-  const horizontal = names.map((name) => clipLengthCss(corners[name]?.x ?? {}, input));
-  const vertical = names.map((name) => clipLengthCss(corners[name]?.y ?? {}, input));
+  const horizontal = names.map((name) =>
+    clipLengthCss(corners[name]?.x ?? {}, input),
+  );
+  const vertical = names.map((name) =>
+    clipLengthCss(corners[name]?.y ?? {}, input),
+  );
   return horizontal.join(" ") === vertical.join(" ")
     ? horizontal.join(" ")
     : `${horizontal.join(" ")} / ${vertical.join(" ")}`;
 }
 
-function clipRoundCss(round: Json | undefined, input: Required<RenderInput>): string {
+function clipRoundCss(
+  round: Json | undefined,
+  input: Required<RenderInput>,
+): string {
   return round ? ` round ${clipCornersCss(round, input)}` : "";
 }
 
-function clipRadiusCss(radius: unknown, input: Required<RenderInput>): string | undefined {
-  if (typeof radius === "string") return radius.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+function clipRadiusCss(
+  radius: unknown,
+  input: Required<RenderInput>,
+): string | undefined {
+  if (typeof radius === "string")
+    return radius.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
   if (radius && typeof radius === "object" && (radius as Json).unit)
     return clipLengthCss(radius as Json, input);
   return undefined;
@@ -1899,7 +2181,10 @@ function clipCenterCss(center: Json, input: Required<RenderInput>): string {
 // Serialize one neutral clip shape back to the CSS basic-shape grammar it means
 // (CSS Masking 1 §5.1). Percentages stay symbolic: the browser resolves them against
 // the same reference box the model names, so no layout read is needed here.
-function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undefined {
+function clipShapeCss(
+  shape: Json,
+  input: Required<RenderInput>,
+): string | undefined {
   if (shape.inset) {
     const inset = shape.inset;
     const edges = [inset.top, inset.right, inset.bottom, inset.left]
@@ -1918,43 +2203,66 @@ function clipShapeCss(shape: Json, input: Required<RenderInput>): string | undef
     const rect = shape.rect;
     const edge = (value: Json | string) =>
       typeof value === "string" ? value : clipLengthCss(value as Json, input);
-    const parts = [rect.top, rect.right, rect.bottom, rect.left].map(edge).join(" ");
+    const parts = [rect.top, rect.right, rect.bottom, rect.left]
+      .map(edge)
+      .join(" ");
     return `rect(${parts}${clipRoundCss(rect.round, input)})`;
   }
   if (shape.circle) {
     const circle = shape.circle;
-    const radius = circle.radius !== undefined ? clipRadiusCss(circle.radius, input) : undefined;
+    const radius =
+      circle.radius !== undefined
+        ? clipRadiusCss(circle.radius, input)
+        : undefined;
     if (circle.radius !== undefined && radius === undefined) return undefined;
-    const center = circle.center ? ` ${clipCenterCss(circle.center, input)}` : "";
+    const center = circle.center
+      ? ` ${clipCenterCss(circle.center, input)}`
+      : "";
     return `circle(${`${radius ?? ""}${center}`.trim()})`;
   }
   if (shape.ellipse) {
     const ellipse = shape.ellipse;
     const radiusX =
-      ellipse.radiusX !== undefined ? clipRadiusCss(ellipse.radiusX, input) : undefined;
+      ellipse.radiusX !== undefined
+        ? clipRadiusCss(ellipse.radiusX, input)
+        : undefined;
     const radiusY =
-      ellipse.radiusY !== undefined ? clipRadiusCss(ellipse.radiusY, input) : undefined;
-    if (ellipse.radiusX !== undefined && radiusX === undefined) return undefined;
-    if (ellipse.radiusY !== undefined && radiusY === undefined) return undefined;
+      ellipse.radiusY !== undefined
+        ? clipRadiusCss(ellipse.radiusY, input)
+        : undefined;
+    if (ellipse.radiusX !== undefined && radiusX === undefined)
+      return undefined;
+    if (ellipse.radiusY !== undefined && radiusY === undefined)
+      return undefined;
     let radii: string | undefined;
-    if (radiusX !== undefined && radiusY !== undefined) radii = `${radiusX} ${radiusY}`;
+    if (radiusX !== undefined && radiusY !== undefined)
+      radii = `${radiusX} ${radiusY}`;
     // One radial-size keyword sizes both axes in the source grammar; the CSS ellipse()
     // function accepts keywords only as a pair, so the single keyword serializes twice.
-    else if (radiusX !== undefined && radiusX.includes("-side")) radii = `${radiusX} ${radiusX}`;
-    else if (radiusY !== undefined && radiusY.includes("-side")) radii = `${radiusY} ${radiusY}`;
+    else if (radiusX !== undefined && radiusX.includes("-side"))
+      radii = `${radiusX} ${radiusX}`;
+    else if (radiusY !== undefined && radiusY.includes("-side"))
+      radii = `${radiusY} ${radiusY}`;
     else if (radiusX !== undefined || radiusY !== undefined) return undefined;
-    const center = ellipse.center ? ` ${clipCenterCss(ellipse.center, input)}` : "";
+    const center = ellipse.center
+      ? ` ${clipCenterCss(ellipse.center, input)}`
+      : "";
     return `ellipse(${`${radii ?? ""}${center}`.trim()})`;
   }
   if (shape.polygon) {
     const polygon = shape.polygon;
     const points = (polygon.points ?? [])
-      .map((point: Json) => `${clipLengthCss(point.x, input)} ${clipLengthCss(point.y, input)}`)
+      .map(
+        (point: Json) =>
+          `${clipLengthCss(point.x, input)} ${clipLengthCss(point.y, input)}`,
+      )
       .join(", ");
     if (!points) return undefined;
     const prefix = [
       polygon.fillRule ? String(polygon.fillRule) : undefined,
-      polygon.round ? `round ${clipLengthCss(polygon.round, input)}` : undefined,
+      polygon.round
+        ? `round ${clipLengthCss(polygon.round, input)}`
+        : undefined,
     ]
       .filter(Boolean)
       .join(" ");
@@ -2026,7 +2334,8 @@ function vectorPaintEvidence(node: Json, cssProperty: string): boolean {
     if (declaration?.property === property) return true;
   for (const key of ["unmodeledStyle", "unresolvedStyle"] as const)
     for (const entry of (node[key] ?? []) as Json[])
-      if (String(entry?.cssProperty ?? "").toLowerCase() === cssProperty) return true;
+      if (String(entry?.cssProperty ?? "").toLowerCase() === cssProperty)
+        return true;
   return false;
 }
 
@@ -2050,7 +2359,10 @@ function paintCss(value: Json | undefined): string | undefined {
   return undefined;
 }
 
-function dashPatternCss(value: Json | undefined, input: Required<RenderInput>): string | undefined {
+function dashPatternCss(
+  value: Json | undefined,
+  input: Required<RenderInput>,
+): string | undefined {
   if (!value) return undefined;
   if (value.kind === "keyword") {
     const keyword = String(value.value).toLowerCase();
@@ -2071,27 +2383,42 @@ function applyVectorPaint(
   input: Required<RenderInput>,
   unresolved: UnresolvedIssue[],
 ): void {
-  const unsupported = (property: string, value: Json | undefined, reason: string) =>
+  const unsupported = (
+    property: string,
+    value: Json | undefined,
+    reason: string,
+  ) =>
     unresolved.push({
       property,
       text: `${property}: ${JSON.stringify(value?.value ?? value?.kind ?? "value")}`,
       reason,
     });
-  const paint = (cssProperty: "fill" | "stroke", property: "fillPaint" | "strokePaint") => {
+  const paint = (
+    cssProperty: "fill" | "stroke",
+    property: "fillPaint" | "strokePaint",
+  ) => {
     const value = values[property];
     if (value === undefined) return;
     const css = paintCss(value);
     if (css !== undefined) {
       style.setProperty(cssProperty, css);
     } else {
-      unsupported(property, value, `render-web cannot serialize this ${cssProperty} paint as CSS`);
+      unsupported(
+        property,
+        value,
+        `render-web cannot serialize this ${cssProperty} paint as CSS`,
+      );
     }
   };
   paint("fill", "fillPaint");
   paint("stroke", "strokePaint");
-  const opacity = (cssProperty: string, property: "fillOpacity" | "strokeOpacity") => {
+  const opacity = (
+    cssProperty: string,
+    property: "fillOpacity" | "strokeOpacity",
+  ) => {
     const value = values[property];
-    if (value?.kind !== "number" || !Number.isFinite(Number(value.value))) return;
+    if (value?.kind !== "number" || !Number.isFinite(Number(value.value)))
+      return;
     style.setProperty(cssProperty, String(value.value));
   };
   opacity("fill-opacity", "fillOpacity");
@@ -2123,7 +2450,8 @@ function applyVectorPaint(
     }
   }
   const dashOffset = scalarCss(values.strokeDashOffset, input);
-  if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
+  if (dashOffset !== undefined)
+    style.setProperty("stroke-dashoffset", dashOffset);
 }
 
 function applyClipShape(
@@ -2139,13 +2467,16 @@ function applyClipShape(
     unresolved.push({
       property: "clipShape",
       text: `${clips.length} clip shapes`,
-      reason: "the intersection of several clip shapes is not expressible as one CSS clip-path",
+      reason:
+        "the intersection of several clip shapes is not expressible as one CSS clip-path",
     });
     return;
   }
   const clip = clips[0];
   const css = clipShapeCss(clip.shape ?? {}, input);
-  const box = clip.referenceBox ? clipBoxCss(String(clip.referenceBox)) : undefined;
+  const box = clip.referenceBox
+    ? clipBoxCss(String(clip.referenceBox))
+    : undefined;
   if (css === undefined || (typeof clip.shape?.box === "string" && box)) {
     unresolved.push({
       property: "clipShape",
@@ -2154,7 +2485,10 @@ function applyClipShape(
     });
     return;
   }
-  style.clipPath = typeof clip.shape?.box === "string" ? css : [css, box].filter(Boolean).join(" ");
+  style.clipPath =
+    typeof clip.shape?.box === "string"
+      ? css
+      : [css, box].filter(Boolean).join(" ");
 }
 
 function fontOpticalSizeNumber(
@@ -2162,7 +2496,8 @@ function fontOpticalSizeNumber(
   input: Required<RenderInput>,
   element: HTMLElement,
 ): number {
-  if (value.kind === "clamp") return lengthInPx(value.preferred, input, elementFontSize(element));
+  if (value.kind === "clamp")
+    return lengthInPx(value.preferred, input, elementFontSize(element));
   return lengthInPx(value, input, elementFontSize(element));
 }
 
@@ -2192,9 +2527,14 @@ const REPLACED_SIZE_PROPERTIES = new Set([
   "maxHeight",
 ]);
 
-function missingReplacedDimension(values: StyleValues, property: "width" | "height"): boolean {
+function missingReplacedDimension(
+  values: StyleValues,
+  property: "width" | "height",
+): boolean {
   const value = values[property];
-  return value === undefined || (value.kind === "keyword" && value.value === "auto");
+  return (
+    value === undefined || (value.kind === "keyword" && value.value === "auto")
+  );
 }
 
 // A winning but unproven sizing declaration is not the same as no sizing declaration.
@@ -2215,16 +2555,15 @@ function unprovenReplacedSizeReason(
   }
   if (
     properties.has("aspectRatio") &&
-    (missingReplacedDimension(values, "width") || missingReplacedDimension(values, "height"))
+    (missingReplacedDimension(values, "width") ||
+      missingReplacedDimension(values, "height"))
   )
     return "aspect-ratio is not proven";
   return undefined;
 }
 
 type HtmlNonNegativeInteger =
-  | { kind: "value"; value: number }
-  | { kind: "invalid" }
-  | { kind: "unproven" };
+  { kind: "value"; value: number } | { kind: "invalid" } | { kind: "unproven" };
 
 // HTML reflects canvas dimensions as `unsigned long`; reflection uses the inclusive
 // range 0..=2^31-1. Larger attribute integers are syntactically valid, but finite
@@ -2244,7 +2583,8 @@ function htmlNonNegativeInteger(value: unknown): HtmlNonNegativeInteger {
     index += 1;
   }
   const firstDigit = index;
-  while (index < text.length && text[index] >= "0" && text[index] <= "9") index += 1;
+  while (index < text.length && text[index] >= "0" && text[index] <= "9")
+    index += 1;
   if (index === firstDigit) return { kind: "invalid" };
   let parsed = 0;
   let outsideProvenRange = false;
@@ -2255,9 +2595,13 @@ function htmlNonNegativeInteger(value: unknown): HtmlNonNegativeInteger {
     else parsed = next;
   }
   if (negative) {
-    return parsed === 0 && !outsideProvenRange ? { kind: "value", value: 0 } : { kind: "invalid" };
+    return parsed === 0 && !outsideProvenRange
+      ? { kind: "value", value: 0 }
+      : { kind: "invalid" };
   }
-  return outsideProvenRange ? { kind: "unproven" } : { kind: "value", value: parsed };
+  return outsideProvenRange
+    ? { kind: "unproven" }
+    : { kind: "value", value: parsed };
 }
 
 function canvasBitmapDimension(
@@ -2287,8 +2631,12 @@ function provenReplacedNaturalDimensions(
     return width && height ? { width, height } : undefined;
   }
   if (tag !== "img" && tag !== "video") return undefined;
-  const width = positiveLengthValue(evaluateExpr(node.props?.intrinsicWidth as Json, scope));
-  const height = positiveLengthValue(evaluateExpr(node.props?.intrinsicHeight as Json, scope));
+  const width = positiveLengthValue(
+    evaluateExpr(node.props?.intrinsicWidth as Json, scope),
+  );
+  const height = positiveLengthValue(
+    evaluateExpr(node.props?.intrinsicHeight as Json, scope),
+  );
   return width && height ? { width, height } : undefined;
 }
 
@@ -2318,10 +2666,16 @@ function applyReplacedContentFit(
   // Positioning depends on the concrete object size chosen by the fit. When a declared
   // fit itself is unresolved or outside the closed vocabulary, do not fall back to the
   // initial fill silently and paint half of the dependent placement.
-  if (fitDeclared && (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit)))
+  if (
+    fitDeclared &&
+    (!fit || !["fill", "contain", "cover", "none", "scale-down"].includes(fit))
+  )
     return;
   const effectiveFit = fit ?? "fill";
-  if (effectiveFit !== "fill" && !provenReplacedNaturalDimensions(node, scope)) {
+  if (
+    effectiveFit !== "fill" &&
+    !provenReplacedNaturalDimensions(node, scope)
+  ) {
     unresolved.push({
       property: "replacedContentFit",
       text: effectiveFit,
@@ -2400,13 +2754,20 @@ function cssPixels(css: string | undefined): number {
   return Number.parseFloat(css ?? "0") || 0;
 }
 
-function inlineStyles(element: HTMLElement, properties: string[]): Record<string, string> {
+function inlineStyles(
+  element: HTMLElement,
+  properties: string[],
+): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const property of properties) out[property] = element.style.getPropertyValue(property);
+  for (const property of properties)
+    out[property] = element.style.getPropertyValue(property);
   return out;
 }
 
-function restoreInlineStyles(element: HTMLElement, values: Record<string, string>): void {
+function restoreInlineStyles(
+  element: HTMLElement,
+  values: Record<string, string>,
+): void {
   for (const [property, value] of Object.entries(values))
     element.style.setProperty(property, value);
 }
@@ -2415,7 +2776,8 @@ function resetMulticolContainer(container: HTMLElement): void {
   const state = MULTICOL_STATES.get(container);
   if (!state) return;
   restoreInlineStyles(container, state.container);
-  for (const [child, values] of state.children) restoreInlineStyles(child, values);
+  for (const [child, values] of state.children)
+    restoreInlineStyles(child, values);
   MULTICOL_STATES.delete(container);
 }
 
@@ -2427,7 +2789,10 @@ function multicolColumnCountWidth(
 ): [number, number] | undefined {
   if (count === undefined && width === undefined) return undefined;
   const denominator = Math.max(0, (width ?? 0) + gap);
-  const fit = denominator <= 0 ? 1 : Math.max(1, Math.floor((availableWidth + gap) / denominator));
+  const fit =
+    denominator <= 0
+      ? 1
+      : Math.max(1, Math.floor((availableWidth + gap) / denominator));
   const usedCount =
     count !== undefined && width !== undefined
       ? Math.max(1, Math.min(Math.round(count), fit))
@@ -2438,7 +2803,9 @@ function multicolColumnCountWidth(
 }
 
 function appendDatasetReason(element: HTMLElement, reason: string): void {
-  const parts = (element.dataset.duiUnresolved ?? "").split(" | ").filter(Boolean);
+  const parts = (element.dataset.duiUnresolved ?? "")
+    .split(" | ")
+    .filter(Boolean);
   if (!parts.includes(reason)) parts.push(reason);
   element.dataset.duiUnresolved = parts.join(" | ");
   element.classList.add("dui-unresolved");
@@ -2455,7 +2822,11 @@ function markMulticolUnsupported(
 }
 
 function nonIdentityZoomInChain(element: HTMLElement): boolean {
-  for (let current: HTMLElement | null = element; current; current = current.parentElement) {
+  for (
+    let current: HTMLElement | null = element;
+    current;
+    current = current.parentElement
+  ) {
     const zoom = Number.parseFloat(getComputedStyle(current).zoom);
     if (!Number.isFinite(zoom) || Math.abs(zoom - 1) > 1e-6) return true;
   }
@@ -2469,24 +2840,42 @@ function nonIdentityZoomInChain(element: HTMLElement): boolean {
  */
 function layoutMulticolContainers(root: ParentNode): void {
   const containers = [
-    ...root.querySelectorAll<HTMLElement>("[data-dui-multicol-count], [data-dui-multicol-width]"),
+    ...root.querySelectorAll<HTMLElement>(
+      "[data-dui-multicol-count], [data-dui-multicol-width]",
+    ),
   ];
   for (const container of containers) resetMulticolContainer(container);
   for (const container of containers) {
     delete container.dataset.duiMulticolUnresolved;
     const count = Number.parseFloat(container.dataset.duiMulticolCount ?? "");
-    const width = resolveMulticolLength(container, container.dataset.duiMulticolWidth);
-    if (container.dataset.duiMulticolWidth !== undefined && width === undefined) {
-      markMulticolUnsupported(container, "multi-column width could not be resolved");
+    const width = resolveMulticolLength(
+      container,
+      container.dataset.duiMulticolWidth,
+    );
+    if (
+      container.dataset.duiMulticolWidth !== undefined &&
+      width === undefined
+    ) {
+      markMulticolUnsupported(
+        container,
+        "multi-column width could not be resolved",
+      );
       continue;
     }
     const fill = container.dataset.duiMulticolFill || "balance";
     if (!(fill === "balance" || fill === "balance-all")) {
-      markMulticolUnsupported(container, "column-fill auto requires sequential fragmentation");
+      markMulticolUnsupported(
+        container,
+        "column-fill auto requires sequential fragmentation",
+      );
       continue;
     }
     const computed = getComputedStyle(container);
-    if (!["block", "inline-block", "list-item", "flow-root"].includes(computed.display)) {
+    if (
+      !["block", "inline-block", "list-item", "flow-root"].includes(
+        computed.display,
+      )
+    ) {
       markMulticolUnsupported(
         container,
         "multi-column layout applies only to block containers here",
@@ -2494,7 +2883,10 @@ function layoutMulticolContainers(root: ParentNode): void {
       continue;
     }
     if (container.style.getPropertyValue("height")) {
-      markMulticolUnsupported(container, "a definite multicol height constrains fragmentation");
+      markMulticolUnsupported(
+        container,
+        "a definite multicol height constrains fragmentation",
+      );
       continue;
     }
     const borderLeft = cssPixels(computed.borderLeftWidth);
@@ -2504,11 +2896,17 @@ function layoutMulticolContainers(root: ParentNode): void {
     const paddingRight = cssPixels(computed.paddingRight);
     const paddingTop = cssPixels(computed.paddingTop);
     const paddingBottom = cssPixels(computed.paddingBottom);
-    const contentWidth = Math.max(0, container.clientWidth - paddingLeft - paddingRight);
+    const contentWidth = Math.max(
+      0,
+      container.clientWidth - paddingLeft - paddingRight,
+    );
     const gapValue = container.dataset.duiMulticolGap;
     const resolvedGap = resolveMulticolLength(container, gapValue);
     if (gapValue !== undefined && resolvedGap === undefined) {
-      markMulticolUnsupported(container, "multi-column gap could not be resolved");
+      markMulticolUnsupported(
+        container,
+        "multi-column gap could not be resolved",
+      );
       continue;
     }
     const gap = resolvedGap ?? (cssPixels(computed.fontSize) || 16);
@@ -2523,17 +2921,25 @@ function layoutMulticolContainers(root: ParentNode): void {
     if (columnCount <= 1) continue;
     const childElements = [...container.children].filter(
       (child): child is HTMLElement =>
-        child instanceof HTMLElement && !child.classList.contains("dui-unresolved-label"),
+        child instanceof HTMLElement &&
+        !child.classList.contains("dui-unresolved-label"),
     );
     const whitespaceOnlyText = [...container.childNodes].every(
-      (node) => node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? "").trim(),
+      (node) =>
+        node.nodeType !== Node.TEXT_NODE || !(node.textContent ?? "").trim(),
     );
     if (!whitespaceOnlyText || childElements.length === 0) {
-      markMulticolUnsupported(container, "text or anonymous content would fragment across columns");
+      markMulticolUnsupported(
+        container,
+        "text or anonymous content would fragment across columns",
+      );
       continue;
     }
     if (childElements.some(nonIdentityZoomInChain)) {
-      markMulticolUnsupported(container, "multi-column measurement under zoom is not proven");
+      markMulticolUnsupported(
+        container,
+        "multi-column measurement under zoom is not proven",
+      );
       continue;
     }
     let unsupported = false;
@@ -2557,7 +2963,9 @@ function layoutMulticolContainers(root: ParentNode): void {
       const monolithic =
         monolithicTags.includes(child.tagName) ||
         monolithicTags.includes(child.dataset.duiReplacedTag ?? "");
-      const avoid = ["avoid", "avoid-column"].includes(child.dataset.duiBreakInside ?? "");
+      const avoid = ["avoid", "avoid-column"].includes(
+        child.dataset.duiBreakInside ?? "",
+      );
       if (child.dataset.duiColumnSpan === "all") {
         markMulticolUnsupported(
           container,
@@ -2592,14 +3000,23 @@ function layoutMulticolContainers(root: ParentNode): void {
         cssPixels(childComputedStyle.marginTop) < 0 ||
         cssPixels(childComputedStyle.marginBottom) < 0
       ) {
-        markMulticolUnsupported(container, "negative vertical child margins are not proven", child);
+        markMulticolUnsupported(
+          container,
+          "negative vertical child margins are not proven",
+          child,
+        );
         unsupported = true;
       }
     }
     if (unsupported) continue;
 
     const state: MulticolState = {
-      container: inlineStyles(container, ["height", "overflow", "column-count", "column-width"]),
+      container: inlineStyles(container, [
+        "height",
+        "overflow",
+        "column-count",
+        "column-width",
+      ]),
       children: new Map(),
     };
     MULTICOL_STATES.set(container, state);
@@ -2608,12 +3025,16 @@ function layoutMulticolContainers(root: ParentNode): void {
     void container.offsetHeight;
     const originalContentWidth = contentWidth;
     for (const child of childElements) {
-      state.children.set(child, inlineStyles(child, ["position", "left", "top", "width"]));
+      state.children.set(
+        child,
+        inlineStyles(child, ["position", "left", "top", "width"]),
+      );
       const childComputed = getComputedStyle(child);
       const marginLeft = cssPixels(childComputed.marginLeft);
       const marginRight = cssPixels(childComputed.marginRight);
       const automatic =
-        !child.style.getPropertyValue("width") && child.offsetWidth >= originalContentWidth - 1;
+        !child.style.getPropertyValue("width") &&
+        child.offsetWidth >= originalContentWidth - 1;
       if (automatic) {
         const borderBox = Math.max(0, columnWidth - marginLeft - marginRight);
         const inset =
@@ -2682,12 +3103,18 @@ function layoutMulticolContainers(root: ParentNode): void {
       const margin =
         item.index === 0
           ? Math.max(0, item.marginTop)
-          : verticalGap(measurements[item.index - 1].marginBottom, item.marginTop);
+          : verticalGap(
+              measurements[item.index - 1].marginBottom,
+              item.marginTop,
+            );
       return sum + margin + item.height;
     }, 0);
     let low = measurements.reduce(
       (maximum, item) =>
-        Math.max(maximum, item.height + (item.index === 0 ? Math.max(0, item.marginTop) : 0)),
+        Math.max(
+          maximum,
+          item.height + (item.index === 0 ? Math.max(0, item.marginTop) : 0),
+        ),
       0,
     );
     let high = Math.max(singleColumnHeight, low);
@@ -2700,7 +3127,8 @@ function layoutMulticolContainers(root: ParentNode): void {
     for (const item of measurements) {
       const assignment = assignments.get(item.child);
       if (!assignment) continue;
-      const targetX = contentX + assignment.column * (columnWidth + gap) + item.marginLeft;
+      const targetX =
+        contentX + assignment.column * (columnWidth + gap) + item.marginLeft;
       const targetY = contentY + assignment.y;
       item.child.style.position = "relative";
       item.child.style.left = `${targetX - item.rect.left}px`;
@@ -2728,8 +3156,16 @@ const MARKER_FONT_PROPERTIES = [
   ["variantNumeric", "--dui-marker-variant-numeric", "font-variant-numeric"],
 ] as const;
 
-function listMarkerIssue(unresolved: UnresolvedIssue[], text: string, reason: string): void {
-  if (!unresolved.some((issue) => issue.property === "listMarker" && issue.reason === reason))
+function listMarkerIssue(
+  unresolved: UnresolvedIssue[],
+  text: string,
+  reason: string,
+): void {
+  if (
+    !unresolved.some(
+      (issue) => issue.property === "listMarker" && issue.reason === reason,
+    )
+  )
     unresolved.push({ property: "listMarker", text, reason });
 }
 
@@ -2737,7 +3173,8 @@ function listMarkerFontVariables(
   font: Json | undefined,
   input: Required<RenderInput>,
 ): { variables?: [string, string][]; reason?: string } {
-  if (!font || typeof font !== "object") return { reason: "marker font evidence is missing" };
+  if (!font || typeof font !== "object")
+    return { reason: "marker font evidence is missing" };
   if (font.kind === "unresolved")
     return { reason: String(font.reason ?? "marker font is unresolved") };
   if (font.kind !== "resolved")
@@ -2747,7 +3184,9 @@ function listMarkerFontVariables(
     const value = font[field] as Json | undefined;
     const css = scalarCss(value, input);
     if (!css || !CSS.supports(cssProperty, css))
-      return { reason: `marker ${cssProperty} is unsupported by this renderer` };
+      return {
+        reason: `marker ${cssProperty} is unsupported by this renderer`,
+      };
     variables.push([variable, css]);
   }
   return { variables };
@@ -2775,7 +3214,11 @@ function applyListMarker(
 
   const content = marker.content as Json | undefined;
   if (!content || typeof content !== "object") {
-    listMarkerIssue(unresolved, "list marker content", "list marker content evidence is missing");
+    listMarkerIssue(
+      unresolved,
+      "list marker content",
+      "list marker content evidence is missing",
+    );
     return;
   }
   if (content.kind === "none") return;
@@ -2794,7 +3237,9 @@ function applyListMarker(
       element.style.setProperty("list-style-image", css);
       element.style.setProperty(
         "list-style-position",
-        (marker.position as Json | undefined)?.kind === "inside" ? "inside" : "outside",
+        (marker.position as Json | undefined)?.kind === "inside"
+          ? "inside"
+          : "outside",
       );
       return;
     }
@@ -2817,7 +3262,9 @@ function applyListMarker(
 
   const position = marker.position as Json | undefined;
   const positionKeyword =
-    position?.kind === "inside" || position?.kind === "outside" ? String(position.kind) : undefined;
+    position?.kind === "inside" || position?.kind === "outside"
+      ? String(position.kind)
+      : undefined;
   if (!positionKeyword) {
     listMarkerIssue(
       unresolved,
@@ -2847,7 +3294,8 @@ function applyListMarker(
   }
 
   element.setAttribute("data-dui-marker-font", "resolved");
-  for (const [variable, css] of font.variables) element.style.setProperty(variable, css);
+  for (const [variable, css] of font.variables)
+    element.style.setProperty(variable, css);
   if (color) element.style.setProperty("--dui-marker-color", color);
 
   const symbolicTexts: Record<string, string> = {
@@ -2855,7 +3303,8 @@ function applyListMarker(
     circle: "\u25e6 ",
     square: "\u25aa ",
   };
-  const counterStyle = typeof content.counterStyle === "string" ? content.counterStyle : undefined;
+  const counterStyle =
+    typeof content.counterStyle === "string" ? content.counterStyle : undefined;
   if (counterStyle && symbolicTexts[counterStyle] === content.text) {
     // Symbolic predefined styles intentionally have UA-chosen glyph geometry. The
     // expanded model supplies the identity; the browser supplies that UA geometry.
@@ -2893,18 +3342,26 @@ function clearSolidPaint(element: HTMLElement): void {
  * The model's line spacing lies between two lines only. A taller CSS line also adds half of it
  * above the first line and below the last one, so a block of text takes those halves back.
  */
-function applyLineSpacing(element: HTMLElement, base: string, spacing: string): void {
+function applyLineSpacing(
+  element: HTMLElement,
+  base: string,
+  spacing: string,
+): void {
   const { style } = element;
   const computed = getComputedStyle(element);
   style.lineHeight = base;
   const lineHeight = Number.parseFloat(computed.lineHeight);
   style.lineHeight = `calc(${base} + ${spacing})`;
   const half = (Number.parseFloat(computed.lineHeight) - lineHeight) / 2;
-  const text = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE);
+  const text = [...element.childNodes].some(
+    (node) => node.nodeType === Node.TEXT_NODE,
+  );
   if (
     !half ||
     !text ||
-    !["block", "inline-block", "list-item", "flow-root"].includes(computed.display)
+    !["block", "inline-block", "list-item", "flow-root"].includes(
+      computed.display,
+    )
   )
     return;
   element.dataset.duiLineSpacing = "";
@@ -2925,7 +3382,8 @@ function applyResolvedStyle(
 
   const setLength = (cssProperty: string, property: string) => {
     const css = scalarCss(values[property], input);
-    if (css !== undefined && LENGTH_PROPERTIES.has(property)) style.setProperty(cssProperty, css);
+    if (css !== undefined && LENGTH_PROPERTIES.has(property))
+      style.setProperty(cssProperty, css);
   };
   const setSize = (cssProperty: string, property: string) => {
     const css = sizeCss(values[property], input);
@@ -2933,12 +3391,15 @@ function applyResolvedStyle(
   };
   const setNumber = (cssProperty: string, property: string) => {
     const value = values[property];
-    if (value?.kind === "number") style.setProperty(cssProperty, String(value.value));
+    if (value?.kind === "number")
+      style.setProperty(cssProperty, String(value.value));
   };
   const setColor = (cssProperty: string, property: string) => {
     const value = values[property];
-    if (value?.kind === "color") style.setProperty(cssProperty, String(value.css ?? value.value));
-    else if (value?.kind === "cssText") style.setProperty(cssProperty, value.value);
+    if (value?.kind === "color")
+      style.setProperty(cssProperty, String(value.css ?? value.value));
+    else if (value?.kind === "cssText")
+      style.setProperty(cssProperty, value.value);
     else if (value?.kind === "keyword" && value.value === "inherit")
       style.setProperty(cssProperty, "inherit");
   };
@@ -2968,7 +3429,8 @@ function applyResolvedStyle(
 
   if (values.gridColumnMinimum) {
     const keyword = keywordCss(values.gridColumnMinimum);
-    const minimum = keyword === "single" ? "0px" : scalarCss(values.gridColumnMinimum, input);
+    const minimum =
+      keyword === "single" ? "0px" : scalarCss(values.gridColumnMinimum, input);
     if (minimum) {
       const maximum = keyword === "single" ? "1fr" : "1fr";
       style.gridTemplateColumns = `repeat(${keyword === "single" ? "1" : "auto-fit"}, minmax(${minimum}, ${maximum}))`;
@@ -2992,7 +3454,8 @@ function applyResolvedStyle(
 
   const align = keywordCss(values.alignItems);
   if (align)
-    style.alignItems = align === "start" ? "flex-start" : align === "end" ? "flex-end" : align;
+    style.alignItems =
+      align === "start" ? "flex-start" : align === "end" ? "flex-end" : align;
   const justify = keywordCss(values.justifyContent);
   if (justify) {
     const css = justify
@@ -3002,7 +3465,10 @@ function applyResolvedStyle(
       .toLowerCase();
     style.justifyContent = css;
   }
-  const alignmentCss = (property: string, flexEdges: boolean): string | undefined => {
+  const alignmentCss = (
+    property: string,
+    flexEdges: boolean,
+  ): string | undefined => {
     const keyword = keywordCss(values[property]);
     if (!keyword) return undefined;
     const edges = flexEdges
@@ -3057,13 +3523,16 @@ function applyResolvedStyle(
   setNumber("opacity", "opacity");
   setNumber("zoom", "zoom");
   if (values.zoom?.kind === "keyword") setKeyword("zoom", "zoom");
-  const unknownVisibility = unresolved.some((issue) => issue.property === "visibility");
+  const unknownVisibility = unresolved.some(
+    (issue) => issue.property === "visibility",
+  );
   if (!unknownVisibility) setKeyword("visibility", "visibility");
   if (values.tabSize?.kind === "number")
     style.setProperty("tab-size", String(values.tabSize.value));
   else setLength("tab-size", "tabSize");
 
-  if (values.fontFamily?.kind === "keyword") style.fontFamily = String(values.fontFamily.value);
+  if (values.fontFamily?.kind === "keyword")
+    style.fontFamily = String(values.fontFamily.value);
   setLength("font-size", "fontSize");
   setNumber("font-weight", "fontWeight");
   setKeyword("font-style", "fontStyle");
@@ -3111,7 +3580,10 @@ function applyResolvedStyle(
     // because `text-wrap-style` is inherited: an element whose winner is greedy
     // must reset a balance/pretty value it would otherwise inherit.
     const strategy = String(values.lineBreakStrategy.value);
-    style.setProperty("text-wrap-style", strategy === "greedy" ? "auto" : strategy);
+    style.setProperty(
+      "text-wrap-style",
+      strategy === "greedy" ? "auto" : strategy,
+    );
   }
   if (values.fieldSizing?.kind === "keyword") {
     style.setProperty("field-sizing", String(values.fieldSizing.value));
@@ -3145,7 +3617,9 @@ function applyResolvedStyle(
   }
   const features = values.fontFeatures;
   if (features?.kind === "fontFeatures" && Array.isArray(features.settings)) {
-    const list = (features.settings as { tag?: unknown; value?: unknown }[]).filter(
+    const list = (
+      features.settings as { tag?: unknown; value?: unknown }[]
+    ).filter(
       (setting) =>
         typeof setting?.tag === "string" &&
         setting.tag.length === 4 &&
@@ -3182,7 +3656,8 @@ function applyResolvedStyle(
     const css = keyword ?? scalarCss(values[property], input);
     if (css !== undefined) style.setProperty(cssProperty, css);
   }
-  if (values.zIndex?.kind === "number") style.zIndex = String(values.zIndex.value);
+  if (values.zIndex?.kind === "number")
+    style.zIndex = String(values.zIndex.value);
   else setKeyword("z-index", "zIndex");
 
   const radius = scalarCss(values.borderRadius, input);
@@ -3218,13 +3693,28 @@ function applyResolvedStyle(
   if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
   setKeyword("background-clip", "backgroundClip");
 
-  const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
+  const dotRadius = values.dotRadius ?? {
+    kind: "length",
+    value: 1,
+    unit: "px",
+  };
   const dotColor = values.dotColor ?? { kind: "color", value: "#000000" };
-  const tileWidth = values.tileWidth ?? { kind: "length", value: 8, unit: "px" };
-  const tileHeight = values.tileHeight ?? { kind: "length", value: 8, unit: "px" };
+  const tileWidth = values.tileWidth ?? {
+    kind: "length",
+    value: 8,
+    unit: "px",
+  };
+  const tileHeight = values.tileHeight ?? {
+    kind: "length",
+    value: 8,
+    unit: "px",
+  };
   if (
     !values.fillLayers &&
-    (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight)
+    (values.dotRadius ||
+      values.dotColor ||
+      values.tileWidth ||
+      values.tileHeight)
   ) {
     const radiusCss = scalarCss(dotRadius, input) ?? "1px";
     const colorCss = scalarCss(dotColor, input) ?? "#000000";
@@ -3241,9 +3731,18 @@ function applyResolvedStyle(
     values.shadowSpread ||
     values.shadowColor
   ) {
-    const part = (value: Json | undefined, fallback: string) => scalarCss(value, input) ?? fallback;
+    const part = (value: Json | undefined, fallback: string) =>
+      scalarCss(value, input) ?? fallback;
     style.boxShadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
   }
+  // The elevation's shadows lie under the box's own.
+  const raised = elevationCss(
+    values.elevation,
+    scalarCss(values.elevationSpotColor, input) ?? "#000000",
+    scalarCss(values.elevationAmbientColor, input) ?? "#000000",
+  );
+  const own = style.boxShadow && style.boxShadow !== "none" ? `${style.boxShadow}, ` : "";
+  if (raised) style.boxShadow = `${own}${raised}`;
 
   setKeyword("direction", "writingDirection");
   setKeyword("color-scheme", "colorScheme");
@@ -3296,20 +3795,29 @@ function applyResolvedStyle(
     const startPresent = values[axis.start] !== undefined;
     const endPresent = values[axis.end] !== undefined;
     if (axis.span === "gridColumnSpan") {
-      if (endLine && !startLine && !startPresent) style.gridColumnStart = `span ${span.value}`;
-      else if (!endLine && !endPresent) style.gridColumnEnd = `span ${span.value}`;
+      if (endLine && !startLine && !startPresent)
+        style.gridColumnStart = `span ${span.value}`;
+      else if (!endLine && !endPresent)
+        style.gridColumnEnd = `span ${span.value}`;
     } else {
-      if (endLine && !startLine && !startPresent) style.gridRowStart = `span ${span.value}`;
+      if (endLine && !startLine && !startPresent)
+        style.gridRowStart = `span ${span.value}`;
       else if (!endLine && !endPresent) style.gridRowEnd = `span ${span.value}`;
     }
   }
 
   const transform = transformCss(values.transform, input);
   const unknownOrigin = unresolved.some(
-    (issue) => issue.property === "transformOriginX" || issue.property === "transformOriginY",
+    (issue) =>
+      issue.property === "transformOriginX" ||
+      issue.property === "transformOriginY",
   );
-  const x = values.transformOriginX ? scalarCss(values.transformOriginX, input) : "center";
-  const y = values.transformOriginY ? scalarCss(values.transformOriginY, input) : "center";
+  const x = values.transformOriginX
+    ? scalarCss(values.transformOriginX, input)
+    : "center";
+  const y = values.transformOriginY
+    ? scalarCss(values.transformOriginY, input)
+    : "center";
   // CSS's center initial is valid only when that axis is absent. An unresolved
   // axis must not silently acquire it, because a center origin is a concrete guess.
   // Nor may the transform itself paint around the host's center default.
@@ -3328,12 +3836,15 @@ function applyResolvedStyle(
   }
   const columnCount = numericStyleNumber(values.columnCount);
   const columnWidth = multicolLengthCss(values.columnWidth, input);
-  if (columnCount !== undefined) element.dataset.duiMulticolCount = String(columnCount);
+  if (columnCount !== undefined)
+    element.dataset.duiMulticolCount = String(columnCount);
   else delete element.dataset.duiMulticolCount;
-  if (columnWidth !== undefined) element.dataset.duiMulticolWidth = String(columnWidth);
+  if (columnWidth !== undefined)
+    element.dataset.duiMulticolWidth = String(columnWidth);
   else delete element.dataset.duiMulticolWidth;
   const columnGap = multicolLengthCss(values.columnGap ?? values.gap, input);
-  if (columnGap !== undefined) element.dataset.duiMulticolGap = String(columnGap);
+  if (columnGap !== undefined)
+    element.dataset.duiMulticolGap = String(columnGap);
   else delete element.dataset.duiMulticolGap;
   const columnFill = keywordCss(values.columnFill);
   if (columnFill) element.dataset.duiMulticolFill = columnFill;
@@ -3354,9 +3865,12 @@ function applyResolvedStyle(
     setKeyword("column-span", "columnSpan");
   }
   setKeyword("isolation", "isolation");
-  for (const declaration of simpleCss(values, (value) => scalarCss(value, input))) {
+  for (const declaration of simpleCss(values, (value) =>
+    scalarCss(value, input),
+  )) {
     const { property, css, value } = declaration;
-    if (value !== undefined && CSS.supports(css, value)) style.setProperty(css, value);
+    if (value !== undefined && CSS.supports(css, value))
+      style.setProperty(css, value);
     else
       unresolved.push({
         property,
@@ -3371,7 +3885,8 @@ function applyResolvedStyle(
   applyOffsetPath(style, values, input, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
-  if (values.clipShape) applyClipShape(style, values.clipShape, input, unresolved);
+  if (values.clipShape)
+    applyClipShape(style, values.clipShape, input, unresolved);
   applyVectorPaint(style, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
@@ -3395,25 +3910,42 @@ function applyLineClamp(
   const lines = Number(value.value);
   const display = keywordCss(values.display);
   // `max-lines` applies to block containers only.
-  if (display && !["block", "flow-root", "inline-block", "list-item"].includes(display)) return;
+  if (
+    display &&
+    !["block", "flow-root", "inline-block", "list-item"].includes(display)
+  )
+    return;
   const unsupported = (reason: string) =>
-    unresolved.push({ property: "maxLines", text: `maxLines: ${lines}`, reason });
+    unresolved.push({
+      property: "maxLines",
+      text: `maxLines: ${lines}`,
+      reason,
+    });
   if (display === undefined || display === "list-item") {
-    unsupported("render-web draws maxLines only on a declared block or inline-block display");
+    unsupported(
+      "render-web draws maxLines only on a declared block or inline-block display",
+    );
     return;
   }
   if (keywordCss(values.blockEllipsis) !== "ellipsis") {
-    unsupported("render-web draws maxLines only with an ellipsis (blockEllipsis: ellipsis)");
+    unsupported(
+      "render-web draws maxLines only with an ellipsis (blockEllipsis: ellipsis)",
+    );
     return;
   }
-  style.display = display === "inline-block" ? "-webkit-inline-box" : "-webkit-box";
+  style.display =
+    display === "inline-block" ? "-webkit-inline-box" : "-webkit-box";
   style.setProperty("-webkit-box-orient", "vertical");
   style.setProperty("-webkit-line-clamp", String(lines));
   const overflowY = keywordCss(values.overflowY);
   if (overflowY !== "hidden" && overflowY !== "clip") style.overflowY = "clip";
 }
 
-function placeholder(reason: string, locationText: string, subject = "placeholder"): HTMLElement {
+function placeholder(
+  reason: string,
+  locationText: string,
+  subject = "placeholder",
+): HTMLElement {
   const element = document.createElement("div");
   element.className = "dui-placeholder";
   element.dataset.location = locationText;
@@ -3516,9 +4048,15 @@ const SVG_ATTRIBUTE_NAMES: Record<string, string> = {
   xHeight: "x-height",
 };
 
-function createElementForTag(tag: string, parentNamespace: NamespaceContext): HTMLElement {
+function createElementForTag(
+  tag: string,
+  parentNamespace: NamespaceContext,
+): HTMLElement {
   if (parentNamespace === "svg" || tag === "svg") {
-    return document.createElementNS(SVG_NAMESPACE, tag) as unknown as HTMLElement;
+    return document.createElementNS(
+      SVG_NAMESPACE,
+      tag,
+    ) as unknown as HTMLElement;
   }
   return document.createElement(tag);
 }
@@ -3566,13 +4104,20 @@ function propExpressionProblems(node: Json): UnresolvedIssue[] {
       continue;
     const problem = expressionProblem(expression as Json);
     if (problem) {
-      issues.push({ property: name, text: problem.text, reason: problem.reason });
+      issues.push({
+        property: name,
+        text: problem.text,
+        reason: problem.reason,
+      });
     }
   }
   return issues;
 }
 
-function elementUnresolvedIssues(node: Json, styleIssues: UnresolvedIssue[]): UnresolvedIssue[] {
+function elementUnresolvedIssues(
+  node: Json,
+  styleIssues: UnresolvedIssue[],
+): UnresolvedIssue[] {
   return [...styleIssues, ...propExpressionProblems(node)];
 }
 
@@ -3628,7 +4173,10 @@ function reactStylePropertyName(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
-function evaluatedInlineStyle(node: Json, scope: RenderScope): [string, unknown][] {
+function evaluatedInlineStyle(
+  node: Json,
+  scope: RenderScope,
+): [string, unknown][] {
   const expression = node.props?.style as Json | undefined;
   if (!expression || expressionProblem(expression)) return [];
   const value = evaluateExpr(expression, scope);
@@ -3639,7 +4187,9 @@ function evaluatedInlineStyle(node: Json, scope: RenderScope): [string, unknown]
 function inlineStyleCss(name: string, entry: unknown): string | undefined {
   if (entry === undefined || entry === null) return undefined;
   if (typeof entry === "number" && Number.isFinite(entry)) {
-    return REACT_UNITLESS_STYLE_PROPERTIES.has(name) ? String(entry) : `${entry}px`;
+    return REACT_UNITLESS_STYLE_PROPERTIES.has(name)
+      ? String(entry)
+      : `${entry}px`;
   }
   if (typeof entry === "string") return entry;
   return undefined;
@@ -3671,7 +4221,8 @@ function inlinePositioningOverrides(
         unknown.set(property, {
           property,
           text: `inline ${name}: ${css}`,
-          reason: "inline positioning value depends on an unresolved CSS variable input",
+          reason:
+            "inline positioning value depends on an unresolved CSS variable input",
         });
       } else {
         unknown.delete(property);
@@ -3688,9 +4239,16 @@ const MODELED_LIST_MARKER_INLINE_PROPERTIES = new Set([
   "listStylePosition",
   "listStyleImage",
 ]);
-const MODEL_GATED_INLINE_STYLE_PROPERTIES = new Set(["object-fit", "object-position"]);
+const MODEL_GATED_INLINE_STYLE_PROPERTIES = new Set([
+  "object-fit",
+  "object-position",
+]);
 
-function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderScope): void {
+function applyInlineStyleProp(
+  element: HTMLElement,
+  node: Json,
+  scope: RenderScope,
+): void {
   for (const [name, entry] of evaluatedInlineStyle(node, scope)) {
     if (MODELED_LIST_MARKER_INLINE_PROPERTIES.has(name)) continue;
     const css = inlineStyleCss(name, entry);
@@ -3716,7 +4274,8 @@ function applyInlineStyleProp(element: HTMLElement, node: Json, scope: RenderSco
 function remoteCopyUrls(model: Json): Set<string> {
   const urls = new Set<string>();
   for (const entry of model.executedDocument?.remoteResources ?? []) {
-    if (typeof entry?.url !== "string" || typeof entry?.asset !== "string") continue;
+    if (typeof entry?.url !== "string" || typeof entry?.asset !== "string")
+      continue;
     try {
       const url = new URL(entry.url);
       url.hash = "";
@@ -3728,7 +4287,10 @@ function remoteCopyUrls(model: Json): Set<string> {
   return urls;
 }
 
-function recordedRemoteImageUrl(node: Json, scope: RenderScope): string | undefined {
+function recordedRemoteImageUrl(
+  node: Json,
+  scope: RenderScope,
+): string | undefined {
   const source = evaluateExpr(node.props?.src as Json, scope);
   if (typeof source !== "string" || !source) return undefined;
   try {
@@ -3740,17 +4302,23 @@ function recordedRemoteImageUrl(node: Json, scope: RenderScope): string | undefi
   }
 }
 
-function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
+function applyProps(
+  element: HTMLElement,
+  node: Json,
+  scope: RenderScope,
+): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
     if (
+      // The bitmap size of a drawn canvas comes from its drawing; setting it again clears it.
       (node.tag === "canvas" &&
         /^(width|height|data-dui-canvas-frame)$/i.test(name) &&
-        node.props?.["data-dui-canvas-status"]?.value === "recorded") ||
+        (node.drawing || node.props?.["data-dui-canvas-status"]?.value === "recorded")) ||
       name.startsWith("on") ||
       name === "assetSrc" ||
       name === "intrinsicWidth" ||
       name === "intrinsicHeight" ||
-      ((name === "src" || name === "srcset") && (node.tag === "img" || node.role === "image"))
+      ((name === "src" || name === "srcset") &&
+        (node.tag === "img" || node.role === "image"))
     )
       continue;
     if (expressionProblem(expression as Json)) continue;
@@ -3799,12 +4367,17 @@ function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void 
     // browser the same natural size; an image without bytes uses them for its placeholder.
     if (!element.getAttribute("alt")) element.alt = "";
   }
-  if (element instanceof HTMLAnchorElement && !element.getAttribute("href")) element.href = "#";
+  if (element instanceof HTMLAnchorElement && !element.getAttribute("href"))
+    element.href = "#";
 }
 
 function positiveLengthValue(value: unknown): number | undefined {
   const number =
-    typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+    typeof value === "number"
+      ? value
+      : typeof value === "string"
+        ? Number(value)
+        : NaN;
   return Number.isFinite(number) && number > 0 ? number : undefined;
 }
 
@@ -3818,14 +4391,25 @@ function imageFallbackDimensions(
   const intrinsicHeight = positiveLengthValue(
     evaluateExpr(node.props?.intrinsicHeight as Json, scope),
   );
-  const attributeWidth = positiveLengthValue(evaluateExpr(node.props?.width as Json, scope));
-  const attributeHeight = positiveLengthValue(evaluateExpr(node.props?.height as Json, scope));
-  if (attributeWidth && attributeHeight) return { width: attributeWidth, height: attributeHeight };
+  const attributeWidth = positiveLengthValue(
+    evaluateExpr(node.props?.width as Json, scope),
+  );
+  const attributeHeight = positiveLengthValue(
+    evaluateExpr(node.props?.height as Json, scope),
+  );
+  if (attributeWidth && attributeHeight)
+    return { width: attributeWidth, height: attributeHeight };
   if (!intrinsicWidth || !intrinsicHeight) return undefined;
   if (attributeWidth)
-    return { width: attributeWidth, height: (attributeWidth * intrinsicHeight) / intrinsicWidth };
+    return {
+      width: attributeWidth,
+      height: (attributeWidth * intrinsicHeight) / intrinsicWidth,
+    };
   if (attributeHeight)
-    return { width: (attributeHeight * intrinsicWidth) / intrinsicHeight, height: attributeHeight };
+    return {
+      width: (attributeHeight * intrinsicWidth) / intrinsicHeight,
+      height: attributeHeight,
+    };
   return { width: intrinsicWidth, height: intrinsicHeight };
 }
 
@@ -3835,12 +4419,23 @@ const CANVAS_UNRENDERABLE_REASON = "canvas drawing not rasterized";
 // `data-dui-canvas-status="unrenderable"`. It is drawn as a labelled placeholder of the
 // canvas's own box: cascade styles first, then the size proven by dui-layout, then the
 // HTML width/height attributes (default 300x150). Pixels are never guessed.
-function unrenderableCanvasReason(node: Json, scope: RenderScope): string | undefined {
+function unrenderableCanvasReason(
+  node: Json,
+  scope: RenderScope,
+): string | undefined {
   if (node.tag !== "canvas") return undefined;
-  if (evaluateExpr(node.props?.["data-dui-canvas-status"] as Json, scope) !== "unrenderable")
+  if (
+    evaluateExpr(node.props?.["data-dui-canvas-status"] as Json, scope) !==
+    "unrenderable"
+  )
     return undefined;
-  const reason = evaluateExpr(node.props?.["data-dui-canvas-reason"] as Json, scope);
-  return typeof reason === "string" && reason ? reason : CANVAS_UNRENDERABLE_REASON;
+  const reason = evaluateExpr(
+    node.props?.["data-dui-canvas-reason"] as Json,
+    scope,
+  );
+  return typeof reason === "string" && reason
+    ? reason
+    : CANVAS_UNRENDERABLE_REASON;
 }
 
 function canvasFallbackDimensions(
@@ -3853,7 +4448,8 @@ function canvasFallbackDimensions(
   const laidOutHeight = positiveLengthValue(
     evaluateExpr(node.props?.["data-dui-canvas-height"] as Json, scope),
   );
-  if (laidOutWidth && laidOutHeight) return { width: laidOutWidth, height: laidOutHeight };
+  if (laidOutWidth && laidOutHeight)
+    return { width: laidOutWidth, height: laidOutHeight };
   const attributeWidth = nonNegativeIntegerAttribute(
     evaluateExpr(node.props?.width as Json, scope),
   );
@@ -3865,11 +4461,18 @@ function canvasFallbackDimensions(
 
 function nonNegativeIntegerAttribute(value: unknown): number | undefined {
   const number =
-    typeof value === "number" ? value : typeof value === "string" ? Number(value.trim()) : NaN;
+    typeof value === "number"
+      ? value
+      : typeof value === "string"
+        ? Number(value.trim())
+        : NaN;
   return Number.isInteger(number) && number >= 0 ? number : undefined;
 }
 
-function applyImageFallbackDimensions(entry: RenderedElement, values: StyleValues): void {
+function applyImageFallbackDimensions(
+  entry: RenderedElement,
+  values: StyleValues,
+): void {
   const { element, node } = entry;
   if (!element.classList.contains("dui-placeholder")) return;
   // A missing asset can still have a known zero axis. Only remove the diagnostic's
@@ -3879,11 +4482,17 @@ function applyImageFallbackDimensions(entry: RenderedElement, values: StyleValue
       const size = values[axis];
       element.classList.toggle(
         `dui-zero-image-${axis}`,
-        size?.kind === "length" && size.value === 0 && Number.parseFloat(element.style[axis]) === 0,
+        size?.kind === "length" &&
+          size.value === 0 &&
+          Number.parseFloat(element.style[axis]) === 0,
       );
     }
   }
-  if (entry.imageFallbackWidth === undefined || entry.imageFallbackHeight === undefined) return;
+  if (
+    entry.imageFallbackWidth === undefined ||
+    entry.imageFallbackHeight === undefined
+  )
+    return;
   if (!entry.element.style.aspectRatio)
     entry.element.style.aspectRatio = `${entry.imageFallbackWidth} / ${entry.imageFallbackHeight}`;
   if (!entry.element.style.width && !entry.element.style.height) {
@@ -3892,14 +4501,26 @@ function applyImageFallbackDimensions(entry: RenderedElement, values: StyleValue
   }
 }
 
-function copyImageLayoutToPlaceholder(image: HTMLImageElement, replacement: HTMLElement): void {
+function copyImageLayoutToPlaceholder(
+  image: HTMLImageElement,
+  replacement: HTMLElement,
+): void {
   for (const className of image.classList) replacement.classList.add(className);
-  if (image.dataset.duiNode) replacement.dataset.duiNode = image.dataset.duiNode;
-  if (image.dataset.duiUnresolved) replacement.dataset.duiUnresolved = image.dataset.duiUnresolved;
+  if (image.dataset.duiNode)
+    replacement.dataset.duiNode = image.dataset.duiNode;
+  if (image.dataset.duiUnresolved)
+    replacement.dataset.duiUnresolved = image.dataset.duiUnresolved;
 }
 
-function observedControlProp(node: Json, scope: RenderScope, name: string): string | undefined {
-  const value = evaluateExpr(node.props?.[`data-dui-control-${name}`] as Json, scope);
+function observedControlProp(
+  node: Json,
+  scope: RenderScope,
+  name: string,
+): string | undefined {
+  const value = evaluateExpr(
+    node.props?.[`data-dui-control-${name}`] as Json,
+    scope,
+  );
   return typeof value === "string" ? value : undefined;
 }
 
@@ -3907,18 +4528,24 @@ function observedControlProp(node: Json, scope: RenderScope, name: string): stri
 // facts (value, checkedness, indeterminate, selectedness). Chrome paints that live state, not
 // the content attributes, so the renderer sets the same IDL properties. It runs after the
 // children are appended: a textarea's child text and a select's options must exist first.
-function applyObservedControlState(element: HTMLElement, node: Json, scope: RenderScope): void {
+function applyObservedControlState(
+  element: HTMLElement,
+  node: Json,
+  scope: RenderScope,
+): void {
   const value = observedControlProp(node, scope, "value");
   if (
     value !== undefined &&
-    (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)
+    (element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement)
   )
     element.value = value;
   if (element instanceof HTMLInputElement) {
     const checked = observedControlProp(node, scope, "checked");
     if (checked !== undefined) element.checked = checked === "true";
     const indeterminate = observedControlProp(node, scope, "indeterminate");
-    if (indeterminate !== undefined) element.indeterminate = indeterminate === "true";
+    if (indeterminate !== undefined)
+      element.indeterminate = indeterminate === "true";
   }
   if (element instanceof HTMLOptionElement) {
     const selected = observedControlProp(node, scope, "selected");
@@ -3926,12 +4553,19 @@ function applyObservedControlState(element: HTMLElement, node: Json, scope: Rend
   }
   if (element instanceof HTMLSelectElement && !element.multiple) {
     const index = Number(observedControlProp(node, scope, "selected-index"));
-    if (Number.isInteger(index) && index >= -1 && index < element.options.length)
+    if (
+      Number.isInteger(index) &&
+      index >= -1 &&
+      index < element.options.length
+    )
       element.selectedIndex = index;
   }
 }
 
-function applyUnresolvedPropDiagnostics(element: HTMLElement, node: Json): void {
+function applyUnresolvedPropDiagnostics(
+  element: HTMLElement,
+  node: Json,
+): void {
   for (const issue of propExpressionProblems(node))
     addPlaceholderDiagnostics(element, issue.reason);
 }
@@ -3952,7 +4586,8 @@ function applyUnresolvedSelectValue(element: HTMLElement, node: Json): void {
 }
 
 function easingCss(easing: Json): string {
-  if (easing.kind === "cubicBezier") return `cubic-bezier(${easing.points.join(",")})`;
+  if (easing.kind === "cubicBezier")
+    return `cubic-bezier(${easing.points.join(",")})`;
   return String(easing.kind);
 }
 
@@ -3965,12 +4600,21 @@ function motionCssValue(
     const css = transformCss(value, input);
     return css ? ["transform", css] : undefined;
   }
-  if (["background", "borderColor", "color", "dotColor", "shadowColor"].includes(property)) {
+  if (
+    ["background", "borderColor", "color", "dotColor", "shadowColor"].includes(
+      property,
+    )
+  ) {
     const css = scalarCss(value, input);
-    const cssProperty = property === "background" ? "backgroundColor" : property;
+    const cssProperty =
+      property === "background" ? "backgroundColor" : property;
     return css ? [cssProperty, css] : undefined;
   }
-  if (["opacity", "grow", "shrink", "order", "fontWeight", "zIndex"].includes(property)) {
+  if (
+    ["opacity", "grow", "shrink", "order", "fontWeight", "zIndex"].includes(
+      property,
+    )
+  ) {
     const cssProperty =
       property === "grow"
         ? "flexGrow"
@@ -3985,8 +4629,14 @@ function motionCssValue(
   if (LENGTH_PROPERTIES.has(property)) {
     const css = scalarCss(value, input);
     if (!css) return undefined;
-    const camel = property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-    return [camel.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()), css];
+    const camel = property.replace(
+      /[A-Z]/g,
+      (letter) => `-${letter.toLowerCase()}`,
+    );
+    return [
+      camel.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+      css,
+    ];
   }
   const keyword = scalarCss(value, input);
   return keyword ? [property, keyword] : undefined;
@@ -4001,15 +4651,24 @@ function createMotion(
   const from = motionCssValue(motion.property, motion.from, scope.input);
   const to = motionCssValue(motion.property, motion.to, scope.input);
   if (!from || !to) return undefined;
-  const animation = element.animate([{ [from[0]]: from[1] }, { [to[0]]: to[1] }], {
-    duration: Number(motion.durationMs ?? 0),
-    delay: Number(motion.delayMs ?? 0),
-    easing: easingCss(motion.easing),
-    iterations: Number(motion.iterations ?? 1),
-    fill: "both",
-  });
+  const animation = element.animate(
+    [{ [from[0]]: from[1] }, { [to[0]]: to[1] }],
+    {
+      duration: Number(motion.durationMs ?? 0),
+      delay: Number(motion.delayMs ?? 0),
+      easing: easingCss(motion.easing),
+      iterations: Number(motion.iterations ?? 1),
+      fill: "both",
+    },
+  );
   animation.pause();
-  const record: MotionRecord = { motion, element, animation, started: false, scope };
+  const record: MotionRecord = {
+    motion,
+    element,
+    animation,
+    started: false,
+    scope,
+  };
   const start = () => {
     if (!record.started) {
       record.started = true;
@@ -4051,7 +4710,10 @@ function createMotion(
 }
 
 const stateMotionUpdaters = new WeakMap<MotionRecord, () => void>();
-function recordStartedStateUpdater(record: MotionRecord, update: () => void): void {
+function recordStartedStateUpdater(
+  record: MotionRecord,
+  update: () => void,
+): void {
   stateMotionUpdaters.set(record, update);
 }
 
@@ -4074,7 +4736,12 @@ function documentBackground(
   for (const declaration of declarations ?? []) {
     if (declaration.property !== "background") continue;
     if (!conditionActive(declaration.when, element, scope)) continue;
-    const resolved = resolveStyleValue(declaration.value, "background", {}, tokens);
+    const resolved = resolveStyleValue(
+      declaration.value,
+      "background",
+      {},
+      tokens,
+    );
     if (resolved.value?.kind === "color") background = resolved.value;
   }
   return background ? String(background.value) : undefined;
@@ -4088,13 +4755,31 @@ function propagateCanvasBackground(
 ): void {
   const htmlStyle = model.documentStyle?.root?.style as Json[] | undefined;
   const bodyStyle = model.documentStyle?.body?.style as Json[] | undefined;
-  const htmlBackground = documentBackground(htmlStyle, document.documentElement, scope, tokens);
-  const bodyBackground = documentBackground(bodyStyle, document.body, scope, tokens);
+  const htmlBackground = documentBackground(
+    htmlStyle,
+    document.documentElement,
+    scope,
+    tokens,
+  );
+  const bodyBackground = documentBackground(
+    bodyStyle,
+    document.body,
+    scope,
+    tokens,
+  );
   const componentBackground =
-    rootElement instanceof HTMLElement ? getComputedStyle(rootElement).backgroundColor : undefined;
-  const htmlCanvas = transparentColor(htmlBackground) ? undefined : htmlBackground;
-  const bodyCanvas = transparentColor(bodyBackground) ? undefined : bodyBackground;
-  const componentCanvas = transparentColor(componentBackground) ? undefined : componentBackground;
+    rootElement instanceof HTMLElement
+      ? getComputedStyle(rootElement).backgroundColor
+      : undefined;
+  const htmlCanvas = transparentColor(htmlBackground)
+    ? undefined
+    : htmlBackground;
+  const bodyCanvas = transparentColor(bodyBackground)
+    ? undefined
+    : bodyBackground;
+  const componentCanvas = transparentColor(componentBackground)
+    ? undefined
+    : componentBackground;
   if (htmlCanvas) {
     document.documentElement.style.backgroundColor = htmlCanvas;
     document.body.style.backgroundColor = "";
@@ -4111,7 +4796,10 @@ function expandedRootFontSize(model: Json): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-function archivedFontSources(face: Json, input: Required<RenderInput>): string[] {
+function archivedFontSources(
+  face: Json,
+  input: Required<RenderInput>,
+): string[] {
   if (!input.assetBaseUrl) return [];
   const urls: string[] = [];
   for (const source of face.sources ?? []) {
@@ -4119,13 +4807,18 @@ function archivedFontSources(face: Json, input: Required<RenderInput>): string[]
     if (!asset) continue;
     const url = new URL(asset, input.assetBaseUrl).href;
     const format =
-      typeof source.format === "string" && source.format ? ` format("${source.format}")` : "";
+      typeof source.format === "string" && source.format
+        ? ` format("${source.format}")`
+        : "";
     urls.push(`url("${url}")${format}`);
   }
   return urls;
 }
 
-function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Promise<void> {
+function installDocumentFontFaces(
+  model: Json,
+  input: Required<RenderInput>,
+): Promise<void> {
   // A font-face declaration is not by itself proof that its sheet applies to this medium.
   // Only faces execution proved screen-applicable may be installed; unknown and absent
   // evidence stays unused rather than being force-loaded.
@@ -4140,7 +4833,8 @@ function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Pr
         display: typeof face.display === "string" ? face.display : undefined,
         stretch: typeof face.stretch === "string" ? face.stretch : undefined,
         style: typeof face.style === "string" ? face.style : undefined,
-        unicodeRange: typeof face.unicodeRange === "string" ? face.unicodeRange : undefined,
+        unicodeRange:
+          typeof face.unicodeRange === "string" ? face.unicodeRange : undefined,
         weight: typeof face.weight === "string" ? face.weight : undefined,
       });
       document.fonts.add(font);
@@ -4156,10 +4850,13 @@ function installDocumentFontFaces(model: Json, input: Required<RenderInput>): Pr
 // An executed model records the URL of the document the executor ran. Its same-origin
 // resources exist only where a renderer serves that origin from the recorded build output;
 // anywhere else they stay unresolved instead of being looked up by a guessed path.
-function executedDocumentUrl(model: Json): URL | { problem: string } | undefined {
+function executedDocumentUrl(
+  model: Json,
+): URL | { problem: string } | undefined {
   const record = model.executedDocument;
   if (record === undefined || record === null) return undefined;
-  if (!isObject(record)) return { problem: "executed document record is malformed" };
+  if (!isObject(record))
+    return { problem: "executed document record is malformed" };
   try {
     return new URL(String(record.url));
   } catch {
@@ -4175,7 +4872,12 @@ function markResourceUnresolved(
 ): void {
   element.dataset.duiResource = "unresolved";
   element.dataset.duiResourceReason = `${href}: ${reason}`;
-  setDocumentFallbackMarker(`resource ${href}`, `resource ${href}: ${reason}`, true, showMarker);
+  setDocumentFallbackMarker(
+    `resource ${href}`,
+    `resource ${href}: ${reason}`,
+    true,
+    showMarker,
+  );
 }
 
 function expandedColorScheme(model: Json): "light" | "dark" | undefined {
@@ -4199,14 +4901,21 @@ function setDocumentFallbackMarker(
   root.classList.toggle("dui-unresolved", showMarker && parts.length > 0);
 }
 
-function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): void {
-  const explicit = input.colorScheme === "light" || input.colorScheme === "dark";
+function applyDocumentColorScheme(
+  model: Json,
+  input: Required<RenderInput>,
+): void {
+  const explicit =
+    input.colorScheme === "light" || input.colorScheme === "dark";
   const proven = expandedColorScheme(model);
   input.colorScheme = explicit ? input.colorScheme : (proven ?? "light");
   const dark = input.colorScheme === "dark";
   const rootStyle = document.documentElement.style;
   rootStyle.setProperty("--dui-placeholder-ink", dark ? "#d4d4d4" : "#525252");
-  rootStyle.setProperty("--dui-placeholder-border", dark ? "#707070" : "#737373");
+  rootStyle.setProperty(
+    "--dui-placeholder-border",
+    dark ? "#707070" : "#737373",
+  );
   rootStyle.setProperty("--dui-placeholder-fill", dark ? "#242424" : "#f5f5f5");
   rootStyle.setProperty(
     "--dui-placeholder-hatch",
@@ -4220,7 +4929,10 @@ function applyDocumentColorScheme(model: Json, input: Required<RenderInput>): vo
   );
 }
 
-function applyDocumentRootFontSize(model: Json, input: Required<RenderInput>): void {
+function applyDocumentRootFontSize(
+  model: Json,
+  input: Required<RenderInput>,
+): void {
   const proven = expandedRootFontSize(model);
   input.rootFontSize = proven ?? 16;
   document.documentElement.style.fontSize = `${input.rootFontSize}px`;
@@ -4258,7 +4970,11 @@ function bodyStyleForInheritance(model: Json): Json[] {
   return (model.documentStyle?.body?.style as Json[] | undefined) ?? [];
 }
 
-function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): void {
+function renderModel(
+  model: Json,
+  mount: HTMLElement,
+  rawInput?: RenderInput,
+): void {
   ensureRendererCss();
   ensureBuiltCustomPropertyCss(model);
   const input = normalizeInput(rawInput);
@@ -4287,7 +5003,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       slots[slot.id] = evaluateExpr(slot.initial, { component, slots, input });
     if (!(slot.name in slots)) slots[slot.name] = slots[slot.id];
   }
-  const scope: RenderScope = { component, slots, input, remoteResourceUrls: remoteCopyUrls(model) };
+  const scope: RenderScope = {
+    component,
+    slots,
+    input,
+    remoteResourceUrls: remoteCopyUrls(model),
+  };
   const rendered: RenderedElement[] = [];
   const canvasBudget = { remaining: 8 };
   const targets = new Map<string, HTMLElement>();
@@ -4320,7 +5041,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         customProperties,
         layoutReadUnknown,
       );
-      addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
+      addUnprovenFontFamilyEvidence(
+        computed.values,
+        computed.unresolved,
+        unprovenFonts,
+      );
       containUncertainPercentTransform(computed.values, computed.unresolved);
       neutralizeUncertainPosition(
         computed.values,
@@ -4356,15 +5081,21 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         computed.unresolved,
       );
       applyImageFallbackDimensions(entry, computed.values);
-      const unresolved = elementUnresolvedIssues(entry.node, computed.unresolved);
+      const unresolved = elementUnresolvedIssues(
+        entry.node,
+        computed.unresolved,
+      );
       entry.unresolved = unresolved;
-      const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
+      const hasUnresolvedVisibility = unresolved.some(
+        (issue) => issue.property === "visibility",
+      );
       entry.element.dataset.duiUnresolved = unresolvedDataset(unresolved);
       setFontEvidenceDataset(entry.element, unresolved);
       setPositioningDataset(entry.element, unresolved);
       entry.element.classList.toggle(
         "dui-unresolved",
-        (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
+        (input.unresolvedLabels && unresolved.length > 0) ||
+          hasUnresolvedVisibility,
       );
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
@@ -4378,7 +5109,10 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
   };
 
-  const replaceImageWithPlaceholder = (image: HTMLImageElement, node: Json): void => {
+  const replaceImageWithPlaceholder = (
+    image: HTMLImageElement,
+    node: Json,
+  ): void => {
     if (!image.parentNode) return;
     const replacement = placeholder(
       "image asset failed to load",
@@ -4512,10 +5246,16 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
           flushText();
           if (textOnlyHost) {
             addPlaceholderDiagnostics(textOnlyHost, problem.reason);
-            fragment.append(document.createTextNode(placeholderLabel(problem.subject)));
+            fragment.append(
+              document.createTextNode(placeholderLabel(problem.subject)),
+            );
           } else {
             fragment.append(
-              placeholder(problem.reason, String(node.location?.file ?? ""), problem.subject),
+              placeholder(
+                problem.reason,
+                String(node.location?.file ?? ""),
+                problem.subject,
+              ),
             );
           }
           continue;
@@ -4529,7 +5269,9 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     }
     if (node.kind === "placeholder") {
       const subject =
-        typeof node.subject === "string" && node.subject ? node.subject : "placeholder";
+        typeof node.subject === "string" && node.subject
+          ? node.subject
+          : "placeholder";
       const reason = String(node.reason ?? "placeholder");
       if (textOnlyHost) {
         addPlaceholderDiagnostics(textOnlyHost, reason);
@@ -4540,11 +5282,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     if (node.kind === "fragment") {
       const fragment = document.createDocumentFragment();
       for (const child of node.children ?? [])
-        fragment.append(renderNode(child, parentValues, textOnlyHost, parentNamespace));
+        fragment.append(
+          renderNode(child, parentValues, textOnlyHost, parentNamespace),
+        );
       return fragment;
     }
     const imageNode = node.tag === "img" || node.role === "image";
-    const imageAsset = imageNode ? evaluateExpr(node.props?.assetSrc as Json, scope) : undefined;
+    const imageAsset = imageNode
+      ? evaluateExpr(node.props?.assetSrc as Json, scope)
+      : undefined;
     const missingImageBytes =
       imageNode &&
       !(
@@ -4554,10 +5300,22 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         recordedRemoteImageUrl(node, scope) !== undefined
       );
     const recorded =
-      node.tag === "canvas" && node.props?.["data-dui-canvas-status"]?.value === "recorded";
-    const frame = recorded ? replayCanvasFrame(document, node.props, canvasBudget) : undefined;
-    const canvasReason =
-      recorded && !frame ? CANVAS_UNRENDERABLE_REASON : unrenderableCanvasReason(node, scope);
+      node.tag === "canvas" &&
+      node.props?.["data-dui-canvas-status"]?.value === "recorded";
+    // A drawing in the model is drawn from the model; the recorded frame is the fallback.
+    const drawn = node.drawing
+      ? paintDrawing(document, node.drawing)
+      : undefined;
+    const frame =
+      drawn ??
+      (recorded
+        ? replayCanvasFrame(document, node.props, canvasBudget)
+        : undefined);
+    const canvasReason = drawn
+      ? undefined
+      : recorded && !frame
+        ? CANVAS_UNRENDERABLE_REASON
+        : unrenderableCanvasReason(node, scope);
     const childlessPackageBoundary =
       typeof node.module === "string" &&
       node.module.length > 0 &&
@@ -4582,14 +5340,17 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
             ? placeholder(
                 "package component implementation is not described",
                 String(node.location?.file ?? ""),
-                typeof node.tag === "string" && node.tag ? node.tag : "component",
+                typeof node.tag === "string" && node.tag
+                  ? node.tag
+                  : "component",
               )
             : createElementForTag(
                 node.kind === "layer" ? "div" : roleTag(node, parentNamespace),
                 parentNamespace,
               ));
     element.dataset.duiNode = node.id;
-    if (typeof node.module === "string" && node.module) element.dataset.duiModule = node.module;
+    if (typeof node.module === "string" && node.module)
+      element.dataset.duiModule = node.module;
     if (missingImageBytes && typeof node.tag === "string")
       element.dataset.duiReplacedTag = node.tag.toUpperCase();
     if (node.id) targets.set(node.id, element);
@@ -4597,12 +5358,16 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     // Generated strings are data. Never interpolate them into a style sheet.
     for (const side of ["before", "after"] as const) {
       // A generated box is drawn as a child below; its text must not appear twice.
-      const text = node.generatedBoxes ? undefined : node.generatedText?.[side]?.text;
-      if (typeof text === "string" && text) element.setAttribute("data-dui-" + side, text);
+      const text = node.generatedBoxes
+        ? undefined
+        : node.generatedText?.[side]?.text;
+      if (typeof text === "string" && text)
+        element.setAttribute("data-dui-" + side, text);
     }
     if (missingImageBytes || canvasReason || childlessPackageBoundary)
       element.classList.add("dui-placeholder");
-    if (!missingImageBytes && element instanceof HTMLImageElement) watchImageAsset(element, node);
+    if (!missingImageBytes && element instanceof HTMLImageElement)
+      watchImageAsset(element, node);
     if (element instanceof HTMLLinkElement) watchExecutedResource(element);
     applyUnresolvedPropDiagnostics(element, node);
     applyUnresolvedSelectValue(element, node);
@@ -4616,7 +5381,11 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       customProperties,
       layoutReadUnknown,
     );
-    addUnprovenFontFamilyEvidence(computed.values, computed.unresolved, unprovenFonts);
+    addUnprovenFontFamilyEvidence(
+      computed.values,
+      computed.unresolved,
+      unprovenFonts,
+    );
     containUncertainPercentTransform(computed.values, computed.unresolved);
     neutralizeUncertainPosition(
       computed.values,
@@ -4633,7 +5402,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       : canvasReason
         ? canvasFallbackDimensions(node, scope)
         : undefined;
-    const renderedEntry: RenderedElement = { element, node, parentValues, scope, label };
+    const renderedEntry: RenderedElement = {
+      element,
+      node,
+      parentValues,
+      scope,
+      label,
+    };
     if (imageFallback) {
       renderedEntry.imageFallbackWidth = imageFallback.width;
       renderedEntry.imageFallbackHeight = imageFallback.height;
@@ -4648,24 +5423,40 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       computed.unresolved,
       node.marker as Json | undefined,
     );
-    applyReplacedContentFit(element, node, computed.values, input, scope, computed.unresolved);
+    applyReplacedContentFit(
+      element,
+      node,
+      computed.values,
+      input,
+      scope,
+      computed.unresolved,
+    );
     applyInlineStyleProp(element, node, scope);
     clearUncertainPositionStyles(element, computed.unresolved);
     if (renderedEntry.presenceUnproven) {
       clearSolidPaint(element);
     }
-    neutralizeUnprovenReplacedSize(element, node, computed.values, computed.unresolved);
+    neutralizeUnprovenReplacedSize(
+      element,
+      node,
+      computed.values,
+      computed.unresolved,
+    );
     applyImageFallbackDimensions(renderedEntry, computed.values);
     const unresolved = elementUnresolvedIssues(node, computed.unresolved);
-    const hasUnresolvedVisibility = unresolved.some((issue) => issue.property === "visibility");
+    const hasUnresolvedVisibility = unresolved.some(
+      (issue) => issue.property === "visibility",
+    );
     element.dataset.duiUnresolved = unresolvedDataset(unresolved);
     setFontEvidenceDataset(element, unresolved);
     setPositioningDataset(element, unresolved);
     element.classList.toggle(
       "dui-unresolved",
-      (input.unresolvedLabels && unresolved.length > 0) || hasUnresolvedVisibility,
+      (input.unresolvedLabels && unresolved.length > 0) ||
+        hasUnresolvedVisibility,
     );
-    const childTextOnlyHost = textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
+    const childTextOnlyHost =
+      textOnlyHost ?? (textOnlyElement(element) ? element : undefined);
     const childNamespace = childNamespaceContext(element);
     // Canvas children are fallback content that a browser with canvas support never paints.
     if (!canvasReason && !frame)
@@ -4674,10 +5465,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
         ...(node.children ?? []),
         node.generatedBoxes?.after,
       ].filter(Boolean))
-        element.append(renderNode(child, childValues, childTextOnlyHost, childNamespace));
+        element.append(
+          renderNode(child, childValues, childTextOnlyHost, childNamespace),
+        );
     if (element instanceof HTMLSelectElement) {
       const value = evaluateExpr(node.props?.value as Json, scope);
-      if (typeof value === "string" || typeof value === "number") element.value = String(value);
+      if (typeof value === "string" || typeof value === "number")
+        element.value = String(value);
     }
     applyObservedControlState(element, node, scope);
     updateUnresolvedLabel(label, unresolved, input.unresolvedLabels);
@@ -4687,16 +5481,25 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
 
   const documentValues: StyleValues = {};
   const tokensForDocument = tokens;
-  for (const declarations of [htmlStyleForInheritance(model), bodyStyleForInheritance(model)]) {
+  for (const declarations of [
+    htmlStyleForInheritance(model),
+    bodyStyleForInheritance(model),
+  ]) {
     for (const declaration of declarations) {
       if (declaration.property !== "color") continue;
       if (!conditionActive(declaration.when, document.body, scope)) continue;
-      const resolved = resolveStyleValue(declaration.value, "color", {}, tokensForDocument);
+      const resolved = resolveStyleValue(
+        declaration.value,
+        "color",
+        {},
+        tokensForDocument,
+      );
       if (resolved.value) documentValues.color = resolved.value;
     }
   }
   const renderedRoot = renderNode(component.root, documentValues);
-  const documentRootScope = renderedRoot instanceof Element ? renderedRoot : mount;
+  const documentRootScope =
+    renderedRoot instanceof Element ? renderedRoot : mount;
   documentRootScope.setAttribute(MODEL_ROOT_ATTRIBUTE, "");
   mount.append(renderedRoot, labelLayer);
   const unverifiedMarker = unverifiedScreenMarker(model);
@@ -4721,13 +5524,17 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
     "resize",
   ];
   for (const name of events) window.addEventListener(name, reapply, true);
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", reapply);
+  window
+    .matchMedia("(prefers-color-scheme: dark)")
+    .addEventListener("change", reapply);
   (window as any).__duiRenderWeb = {
     reapply,
     /** The reasons for everything this renderer left out. */
     unresolvedReasons(): string[] {
       const reasons = rendered.flatMap((entry) =>
-        (entry.unresolved ?? []).map((issue) => `${issue.property ?? issue.text}: ${issue.reason}`),
+        (entry.unresolved ?? []).map(
+          (issue) => `${issue.property ?? issue.text}: ${issue.reason}`,
+        ),
       );
       return [...new Set(reasons)];
     },
@@ -4788,6 +5595,10 @@ function renderEmbedded(): void {
 }
 
 if (typeof window !== "undefined") {
-  (window as any).DuiRenderWeb = { renderModel, installDocument, renderEmbedded };
+  (window as any).DuiRenderWeb = {
+    renderModel,
+    installDocument,
+    renderEmbedded,
+  };
   if (document.getElementById("dui-model")) renderEmbedded();
 }

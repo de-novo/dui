@@ -422,6 +422,26 @@ fn join_pieces(pieces: &[Piece], ink: raster::Pixel, device: f32) -> Option<Rast
     })
 }
 
+/// Paints the line's fill and, when it has one, its stroke `(width, color)` in the order
+/// `paint-order` names: below the fill when the stroke comes first (CSS Fill and Stroke 3
+/// §5 applies SVG 2 §13.8 to text).
+pub(crate) fn fill_and_stroke(
+    line: &ShapedLine,
+    (origin, line_height): (Point<Pixels>, Pixels),
+    fill: gpui::Hsla,
+    stroke: Option<((f32, u32), bool)>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    if let Some(((width, color), true)) = stroke {
+        paint_stroke(line, origin, width, color, window, cx);
+    }
+    crate::transform::line(line, origin, line_height, fill, window, cx);
+    if let Some(((width, color), false)) = stroke {
+        paint_stroke(line, origin, width, color, window, cx);
+    }
+}
+
 /// Strokes the glyph outlines of this line `width` CSS pixels wide, centred on the outline,
 /// in `color`. Joins are round: the stroke is every point within half the width of the
 /// outline.

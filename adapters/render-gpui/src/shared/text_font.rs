@@ -256,7 +256,7 @@ pub(super) fn face(
 /// The part of the em box below the baseline, from the typographic metrics of the font's
 /// `OS/2` table scaled to one em (CSS Inline 3 §A.1). GPUI does not give these metrics.
 #[cfg(not(target_family = "wasm"))]
-fn em_box(font: &Font) -> Option<f32> {
+pub(super) fn em_box(font: &Font) -> Option<f32> {
     use usvg::fontdb::{Database, Family, Query, Style, Weight};
     static FONTS: std::sync::OnceLock<Database> = std::sync::OnceLock::new();
     thread_local! {
@@ -288,7 +288,7 @@ fn em_box(font: &Font) -> Option<f32> {
 }
 
 #[cfg(target_family = "wasm")]
-fn em_box(_: &Font) -> Option<f32> {
+pub(super) fn em_box(_: &Font) -> Option<f32> {
     None
 }
 
