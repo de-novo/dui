@@ -26,6 +26,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 use std::sync::Arc;
+use unicode_segmentation::UnicodeSegmentation;
 
 #[cfg(target_family = "wasm")]
 const PLATFORM_SANS_FAMILY: &str = "Roboto";
@@ -262,6 +263,67 @@ fn fallback_text_runs(
         .collect()
 }
 
+fn styled_runs(system: &WindowTextSystem, text: &str, style: &TextStyle) -> Vec<TextRun> {
+    let font = &style.font;
+    let mut runs = fallback_text_runs(
+        system,
+        text,
+        &font.family,
+        font.weight,
+        font.italic,
+        font.variant_numeric.as_deref(),
+    );
+    if !font.features.is_empty() {
+        let features = FontFeatures(Arc::new(
+            font.features
+                .iter()
+                .map(|f| (f.tag.clone(), f.value))
+                .collect(),
+        ));
+        for run in &mut runs {
+            run.font.features = features.clone();
+        }
+    }
+    runs
+}
+
+fn tracked_width(width: Pixels, text: &str, spacing: f64) -> f64 {
+    let width = f64::from(f32::from(width));
+    if spacing == 0.0 {
+        return width;
+    }
+    (width + spacing * text.graphemes(true).count() as f64).max(0.0)
+}
+
+// GPUI caches untracked layouts. Preserve their shaping and move whole clusters
+// in paint order, even when the shaper returns descending source indices.
+fn tracked_layout(layout: &gpui::LineLayout, text: &str, spacing: f64) -> gpui::LineLayout {
+    let starts: Vec<_> = text.grapheme_indices(true).map(|(i, _)| i).collect();
+    let mut previous = None;
+    let mut offset = 0.0;
+    let mut runs = layout.runs.clone();
+    for run in &mut runs {
+        let mut glyphs = std::mem::take(&mut run.glyphs).into_vec();
+        for glyph in &mut glyphs {
+            let cluster = starts.partition_point(|&i| i <= glyph.index);
+            if previous.is_some_and(|last| last != cluster) {
+                offset += spacing;
+            }
+            previous = Some(cluster);
+            glyph.position.x += px(offset as f32);
+        }
+        run.glyphs = gpui::ShapedGlyphs::from_vec(glyphs);
+    }
+    gpui::LineLayout {
+        width: px(tracked_width(layout.width, text, spacing) as f32),
+        runs,
+        font_size: layout.font_size,
+        ascent: layout.ascent,
+        descent: layout.descent,
+        len: layout.len,
+    }
+}
+
 /// Glyph-coverage evidence collected while shaping text for measurement or painting.
 /// GPUI does not expose glyph ids publicly, so the check reads the debug representation
 /// of the shaped glyph id; the zero id is the font's missing-glyph (.notdef) entry.
@@ -317,21 +379,13 @@ impl GpuiTextMeasurer {
             return (0.0, 0.0, 0.0);
         }
         let size = style.font.size.max(0.0) as f32;
-        let runs = fallback_text_runs(
-            &self.text_system,
-            text,
-            &style.font.family,
-            style.font.weight,
-            style.font.italic,
-            style.font.variant_numeric.as_deref(),
-        );
+        let runs = styled_runs(&self.text_system, text, style);
         let line =
             self.text_system
                 .shape_line(SharedString::from(text.to_owned()), px(size), &runs, None);
         self.coverage.count_line(&line);
         // CSS letter-spacing applies after every typographic character, including the last.
-        let width =
-            f32::from(line.width) as f64 + style.font.letter_spacing * text.chars().count() as f64;
+        let width = tracked_width(line.width, text, style.font.letter_spacing);
         (
             width,
             f32::from(line.ascent) as f64,
@@ -1975,14 +2029,7 @@ fn paint_fragment(
     let decoration_ink = color_value(owner, "textDecorationColor")
         .map_or(ink, |color| with_opacity(hsla(color), opacity));
     let has = |name| decoration.split_whitespace().any(|word| word == name);
-    let mut runs = fallback_text_runs(
-        window.text_system(),
-        &fragment.text,
-        &fragment.style.font.family,
-        fragment.style.font.weight,
-        fragment.style.font.italic,
-        fragment.style.font.variant_numeric.as_deref(),
-    );
+    let mut runs = styled_runs(window.text_system(), &fragment.text, &fragment.style);
     for run in &mut runs {
         run.color = ink;
         if has("underline") {
@@ -2000,13 +2047,17 @@ fn paint_fragment(
         }
     }
     let size = fragment.style.font.size.max(0.0) as f32;
-    let line = window.text_system().shape_line(
+    let mut line = window.text_system().shape_line(
         SharedString::from(fragment.text.clone()),
         px(size),
         &runs,
         None,
     );
     coverage.count_line(&line);
+    let spacing = fragment.style.font.letter_spacing;
+    if spacing != 0.0 {
+        *line = Arc::new(tracked_layout(&line, &fragment.text, spacing));
+    }
     // The fragment baseline is exact shared-layout output. Painting with a line height of
     // ascent + descent gives zero padding inside GPUI's line painter, so the glyph
     // baseline lands exactly at origin.y + ascent; choosing origin.y = baseline - ascent
@@ -2211,6 +2262,7 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         anchor.baseline *= scale;
         anchor.available *= scale;
         anchor.style.font.size *= scale;
+        anchor.style.font.letter_spacing *= scale;
     }
     for line in &mut node.text_lines {
         line.x *= scale;
@@ -2219,6 +2271,7 @@ fn project(node: &mut BoxNode, origin: Point<Pixels>, scale: f64) {
         line.height *= scale;
         line.baseline *= scale;
         line.style.font.size *= scale;
+        line.style.font.letter_spacing *= scale;
         if let Some(marker) = &mut line.marker_symbol {
             marker.x *= scale;
             marker.y *= scale;
@@ -2680,6 +2733,49 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn glyph_run(indices: &[usize]) -> gpui::ShapedRun {
+        gpui::ShapedRun {
+            font_id: gpui::FontId(0),
+            glyphs: indices
+                .iter()
+                .map(|&index| gpui::ShapedGlyph {
+                    id: gpui::GlyphId(1),
+                    index,
+                    position: point(px(0.), px(0.)),
+                    is_emoji: false,
+                })
+                .collect(),
+        }
+    }
+
+    #[test]
+    fn negative_tracking_moves_glyphs_across_runs_and_keeps_cached_positions() {
+        let layout = gpui::LineLayout {
+            width: px(140.),
+            runs: vec![glyph_run(&[0, 1, 2]), glyph_run(&[3, 4, 5, 6, 7, 8])],
+            ..Default::default()
+        };
+        let tracked = tracked_layout(&layout, "123456789", -0.75);
+        assert_eq!(tracked.width, px(133.25));
+        assert_eq!(tracked.runs[1].glyphs[0].position.x, px(-2.25));
+        assert_eq!(tracked.runs[1].glyphs[5].position.x, px(-6.));
+        assert_eq!(layout.runs[1].glyphs[5].position.x, px(0.));
+    }
+
+    #[test]
+    fn tracking_preserves_combining_marks_and_follows_visual_order() {
+        let layout = gpui::LineLayout {
+            width: px(20.),
+            runs: vec![glyph_run(&[3, 0, 1])],
+            ..Default::default()
+        };
+        let tracked = tracked_layout(&layout, "a\u{301}b", 2.);
+        assert_eq!(tracked.width, px(24.));
+        assert_eq!(tracked.runs[0].glyphs[0].position.x, px(0.));
+        assert_eq!(tracked.runs[0].glyphs[1].position.x, px(2.));
+        assert_eq!(tracked.runs[0].glyphs[2].position.x, px(2.));
+    }
 
     fn rect(width: f32, height: f32) -> Bounds<Pixels> {
         Bounds {
