@@ -9438,7 +9438,7 @@ fn outline_shorthand_never_writes_outline_offset() {
 fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_not() {
     let sheet = dui_css::StylesheetFile::parse(
         "styles/app.css",
-        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { filter: blur(4px); }".into(),
+        ".interactive { cursor: pointer; pointer-events: none; user-select: none; will-change: transform; transition-duration: 150ms; } .painted { background-blend-mode: multiply; }".into(),
     )
     .expect("parse stylesheet");
     let cascade = dui_css::parse_file(&sheet).model;
@@ -9493,17 +9493,17 @@ fn unmodeled_winning_property_records_and_degrades_while_interaction_only_does_n
         exp_painted
             .unmodeled_style
             .iter()
-            .any(|u| u.css_property == "filter"
+            .any(|u| u.css_property == "background-blend-mode"
                 && u.affects_paint
                 && !u.affects_layout
                 && u.location.file == "styles/app.css"),
-        "filter must leave a typed degrading record with source location: {exp_painted:#?}"
+        "background-blend-mode must leave a typed degrading record with source location: {exp_painted:#?}"
     );
     assert!(
         exp_painted
             .unresolved_style
             .iter()
-            .any(|u| u.reason == "unmodeled property filter"),
+            .any(|u| u.reason == "unmodeled property background-blend-mode"),
         "unmodeled paint/layout property must degrade unresolved_style: {exp_painted:#?}"
     );
     assert_eq!(
@@ -16249,5 +16249,121 @@ fn box_reflect_reaches_the_reflection() {
     assert!(matches!(
         *mask,
         sm::StyleValue::NineSlice { fill: true, .. }
+    ));
+}
+
+#[test]
+fn the_border_shorthand_resets_the_border_image() {
+    // CSS Backgrounds 3 §4.4: `border` resets all five border-image longhands.
+    assert!(matches!(
+        border_image_of(
+            ".panel { border-image: url(f.png) 30 } .panel[data-state=closed] { border: 1px solid red }"
+        ),
+        Some(sm::StyleValue::Keyword { value }) if value == "none"
+    ));
+    // A side shorthand does not.
+    assert!(matches!(
+        border_image_of(
+            ".panel { border-image: url(f.png) 30 } .panel[data-state=closed] { border-top: 1px solid red }"
+        ),
+        Some(sm::StyleValue::NineSlice { .. })
+    ));
+}
+
+#[test]
+fn substituted_border_image_parts_keep_their_values() {
+    // A part that comes through var() is typed against its own grammar, never dropped.
+    let value = border_image_of(
+        ".panel { --a: red; --b: blue; --s: 30; --w: 4px; \
+         border-image: linear-gradient(var(--a), var(--b)) 1; \
+         border-image-width: var(--w) }",
+    );
+    let Some(sm::StyleValue::NineSlice { slice, width, .. }) = &value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(1.0));
+    assert_eq!(
+        width.top,
+        sm::NineSliceAmount::Length(sm::Length {
+            value: 4.0,
+            unit: sm::LengthUnit::Px
+        })
+    );
+    let value = border_image_of(
+        ".panel { --s: 30; border-image: url(f.png); border-image-slice: var(--s) }",
+    );
+    let Some(sm::StyleValue::NineSlice { slice, .. }) = &value else {
+        panic!("nine slice: {value:#?}");
+    };
+    assert_eq!(slice.left, sm::NineSliceAmount::Number(30.0));
+    // An invalid substitution leaves the whole value unresolved with a reason.
+    assert!(matches!(
+        border_image_of(
+            ".panel { --s: -3; border-image: url(f.png); border-image-slice: var(--s) }"
+        ),
+        Some(sm::StyleValue::Unresolved { .. })
+    ));
+}
+
+#[test]
+fn an_inherited_border_image_source_never_inherits_the_other_parts() {
+    // CSS Backgrounds 3 §6: only the source is inherited; the parts are the child's own.
+    let value = border_image_of(
+        "main { border-image: url(f.png) 30 / 10px round } \
+         .panel { border-image-source: inherit; border-image-slice: 5 }",
+    );
+    match &value {
+        Some(sm::StyleValue::NineSlice {
+            slice,
+            width,
+            repeat,
+            ..
+        }) => {
+            assert_eq!(slice.top, sm::NineSliceAmount::Number(5.0));
+            assert_eq!(width.top, sm::NineSliceAmount::Number(1.0));
+            assert_eq!(repeat.x, sm::NineSliceRepeat::Stretch);
+        }
+        Some(sm::StyleValue::Unresolved { .. }) => {}
+        other => panic!("the parent's parts leaked: {other:#?}"),
+    }
+    // `border-image: inherit` inherits the whole value.
+    let whole = border_image_of(
+        "main { border-image: url(f.png) 30 / 10px round } .panel { border-image: inherit }",
+    );
+    let Some(sm::StyleValue::NineSlice { slice, .. }) = &whole else {
+        panic!("inherited nine slice: {whole:#?}");
+    };
+    assert_eq!(slice.top, sm::NineSliceAmount::Number(30.0));
+}
+
+#[test]
+fn an_animated_border_image_part_invalidates_the_composed_value() {
+    let value = border_image_of(
+        "@keyframes grow { to { border-image-width: 20px } } \
+         .panel { border-image: url(f.png) 30 / 4px; animation: grow 1s forwards }",
+    );
+    assert!(
+        matches!(&value, Some(sm::StyleValue::Unresolved { reason, .. })
+            if reason == "CSS animation keyframe effects are not part of the cascade proof"),
+        "{value:#?}"
+    );
+}
+
+#[test]
+fn a_physical_corner_shape_needs_no_writing_mode_without_logical_competitors() {
+    assert_eq!(
+        corner_shape_of(
+            "main { direction: rtl } .panel { corner-top-left-shape: bevel }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Number { value: 0.0 })
+    );
+    // With a logical competitor the right-to-left corner is not proven.
+    assert!(matches!(
+        corner_shape_of(
+            "main { direction: rtl } .panel { corner-top-left-shape: bevel; corner-start-start-shape: scoop }",
+            sm::StyleProperty::CornerTopLeftShape
+        ),
+        Some(sm::StyleValue::Unresolved { .. })
     ));
 }

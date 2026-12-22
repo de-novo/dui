@@ -403,6 +403,16 @@ impl Shadows<'_> {
                     px(sprite.height as f32 / device),
                 ),
             };
+            if crate::transform::active() {
+                crate::transform::image(
+                    window,
+                    bounds,
+                    bounds,
+                    Corners::default(),
+                    sprite.image.clone(),
+                );
+                continue;
+            }
             window
                 .paint_image(
                     bounds,

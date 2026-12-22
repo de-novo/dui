@@ -1,5 +1,13 @@
 // Share the GPUI text-mask painter across the desktop and WASM toolkit versions.
 extern crate gpui_kit as gpui;
+/// `text_shadow` asks for the color inside a filtered group. Desktop cards have none yet.
+mod color_filter {
+    pub(crate) fn apply_u32(color: u32) -> u32 {
+        color
+    }
+}
+// The viewer paints more kinds of text with it than desktop cards do.
+#[allow(dead_code)]
 #[path = "../../../adapters/render-gpui/src/text_shadow.rs"]
 mod text_shadow;
 

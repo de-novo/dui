@@ -1623,6 +1623,17 @@ pub fn declaration(name: &str, raw: &str) -> Option<(Vec<P>, V)> {
                     value: f64::from(n),
                 }),
             ),
+            // A plain `0` is an integer here, not a length.
+            "z-index" if raw.trim().parse::<i32>().is_ok() => (
+                vec![P::ZIndex],
+                raw.trim().parse::<i32>().ok().map(|n| V::Number {
+                    value: f64::from(n),
+                }),
+            ),
+            "isolation" => (
+                vec![P::Isolation],
+                keyword_value(raw, &[("auto", "auto"), ("isolate", "isolate")]),
+            ),
             "clip-path" => (vec![P::ClipShape], crate::clip::clip_path_value(raw)),
             "clip" => (vec![P::ClipShape], crate::clip::legacy_clip_value(raw)),
             "fill" => (vec![P::FillPaint], Some(crate::paint::paint_value(raw))),
@@ -2540,6 +2551,22 @@ mod tests {
     }
 
     #[test]
+    fn stacking_values_are_typed() {
+        for (raw, expected) in [("0", 0.0), ("-1", -1.0), (" 7 ", 7.0)] {
+            assert_eq!(
+                declaration("z-index", raw),
+                Some((vec![P::ZIndex], V::Number { value: expected }))
+            );
+        }
+        for raw in ["auto", "isolate"] {
+            assert_eq!(
+                declaration("isolation", raw),
+                Some((vec![P::Isolation], V::Keyword { value: raw.into() }))
+            );
+        }
+    }
+
+    #[test]
     fn visibility_parses_css_keywords_and_leaves_invalid_values_unresolved() {
         for raw in ["visible", "hidden", "collapse", "HIDDEN"] {
             let Some((props, V::Keyword { value })) = declaration("visibility", raw) else {
@@ -2588,14 +2615,21 @@ mod tests {
     }
 
     #[test]
-    fn scale_leaves_3d_and_invalid_values_unresolved() {
-        for raw in ["none", "2 3 0.5", "2 3 4 5", "abc", "2px", ""] {
+    fn scale_leaves_invalid_values_unresolved() {
+        for raw in ["none", "2 3 4 5", "abc", "2px", ""] {
             let Some((props, value)) = declaration("scale", raw) else {
                 panic!("scale must keep a declaration: {raw}")
             };
             assert_eq!(props, vec![P::Transform]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
         }
+        let Some((_, V::Transforms { operations })) = declaration("scale", "2 3 0.5") else {
+            panic!("a 3D scale parses")
+        };
+        let [m::TransformOperation::Scale(operation)] = operations.as_slice() else {
+            panic!("expected one scale operation: {operations:?}")
+        };
+        assert_eq!(operation.scale.z, Some(0.5));
     }
 
     #[test]
@@ -2624,23 +2658,22 @@ mod tests {
     }
 
     #[test]
-    fn rotate_leaves_3d_none_and_invalid_values_unresolved() {
-        for raw in [
-            "none",
-            "0",
-            "x 45deg",
-            "y 45deg",
-            "1 0 0 45deg",
-            "0 0 0 45deg",
-            "45px",
-            "abc",
-            "",
-        ] {
+    fn rotate_leaves_none_and_invalid_values_unresolved() {
+        for raw in ["none", "0", "0 0 0 45deg", "45px", "abc", ""] {
             let Some((props, value)) = declaration("rotate", raw) else {
                 panic!("rotate must keep a declaration: {raw}")
             };
             assert_eq!(props, vec![P::Transform]);
             assert!(matches!(value, V::Unresolved { .. }), "{raw}: {value:?}");
+        }
+        for raw in ["x 45deg", "y 45deg", "1 0 0 45deg"] {
+            let Some((_, V::Transforms { operations })) = declaration("rotate", raw) else {
+                panic!("a 3D rotation parses: {raw}")
+            };
+            assert!(
+                matches!(operations.as_slice(), [m::TransformOperation::Rotate3d(_)]),
+                "{raw}: {operations:?}"
+            );
         }
     }
 

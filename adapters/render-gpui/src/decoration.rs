@@ -10,7 +10,7 @@ use crate::{
     LengthValue, RValue,
     skip_ink::{Skip, kept},
 };
-use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, fill, point, px, size};
+use gpui::{Bounds, Hsla, PathBuilder, Pixels, Point, Window, point, px, size};
 use std::{collections::BTreeMap, rc::Rc};
 
 type Values = BTreeMap<String, RValue>;
@@ -341,9 +341,10 @@ impl Lines {
                             origin: at(top) + point(px(start), -reach),
                             size: size(px(end - start), reach * 2.0),
                         };
-                        let mask = Some(gpui::ContentMask { bounds });
-                        window.with_content_mask(mask, |window| {
-                            if let Ok(path) = self.path(at(top), line).build() {
+                        crate::transform::with_mask(window, bounds, &mut |window| {
+                            if let Some(path) =
+                                crate::transform::path(self.path(at(top), line), bounds)
+                            {
                                 window.paint_path(path, color);
                             }
                         });
@@ -359,7 +360,7 @@ impl Lines {
                 origin: origin + point(px(start), px(0.0)),
                 size: size(px(end - start), px(self.thickness)),
             };
-            window.paint_quad(fill(bounds, color));
+            crate::transform::fill_rect(window, bounds, gpui::Corners::default(), color);
         }
     }
 

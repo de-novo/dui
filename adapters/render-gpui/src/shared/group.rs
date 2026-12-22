@@ -312,7 +312,7 @@ fn check(
 fn extent(painter: &SharedPainter<'_>, node: &BoxNode, root: bool) -> Rect {
     let empty = Values::new();
     let values = painter.context.styles.get(&node.id).unwrap_or(&empty);
-    let values = painter.scaled(values);
+    let values = painter.scaled_values(values);
     let mut area = frame(node);
     if let Some(list) = keyword(&values, "boxShadow") {
         for shadow in crate::parse_box_shadow(list, painter.scale, 1.0).0 {
@@ -545,7 +545,7 @@ impl Drawer<'_, '_> {
             .context
             .styles
             .get(&node.id)
-            .map(|values| self.painter.scaled(values).into_owned())
+            .map(|values| self.painter.scaled_values(values).into_owned())
             .unwrap_or_default()
     }
 
@@ -918,7 +918,8 @@ impl Drawer<'_, '_> {
             )?;
             (image, area)
         } else {
-            let image = context.image(entry, env, 1.0)?;
+            let adjust = super::image_content::adjust(values);
+            let image = context.adjusted_image(entry, env, 1.0, adjust)?;
             let pixels = image.size(0);
             let draw = fitted_rect(
                 area,
@@ -1116,11 +1117,30 @@ fn shadow_color(shadow: &gpui::BoxShadow) -> Pixel {
 }
 
 impl SharedPainter<'_> {
+    /// `values` with every pixel length at the painted scale.
+    pub(super) fn scaled_values<'v>(&self, values: &'v Values) -> std::borrow::Cow<'v, Values> {
+        if self.scale == 1.0 {
+            return std::borrow::Cow::Borrowed(values);
+        }
+        let mut scaled = values.clone();
+        for value in scaled.values_mut() {
+            if let RValue::Length(crate::LengthValue::Px(length)) = value {
+                *length *= self.scale;
+            }
+        }
+        std::borrow::Cow::Owned(scaled)
+    }
+
     /// Draws `node` as one CPU group when its opacity, filter or mask applies to content.
     /// Returns `false` when the normal path should paint it.
-    pub(super) fn paint_group(&self, node: &BoxNode, window: &mut Window, cx: &mut App) -> bool {
+    pub(super) fn paint_cpu_group(
+        &self,
+        node: &BoxNode,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> bool {
         let Some(property) = effect(self, node) else {
-            return self.paint_page(node, window, cx);
+            return false;
         };
         if let Some(reason) = refusal(self, node) {
             raster::report(property, reason);
@@ -1181,11 +1201,11 @@ impl SharedPainter<'_> {
     /// Blend modes and backdrop filters whose backdrop is the page: the root element's
     /// group over the canvas colour. The page is painted as usual, then the CPU group of
     /// the page is drawn over the area those elements paint, where it differs.
-    fn paint_page(&self, node: &BoxNode, window: &mut Window, cx: &mut App) -> bool {
+    pub(super) fn paint_page(&self, node: &BoxNode, window: &mut Window, cx: &mut App) -> bool {
         let Some((root, canvas)) = self.canvas else {
             return false;
         };
-        if node.id != root || PAGE.get() {
+        if node.id != root {
             return false;
         }
         let pending = isolation::Pending::of(self, node);
@@ -1211,7 +1231,7 @@ impl SharedPainter<'_> {
             .iter()
             .filter_map(|element| {
                 let values = self.context.styles.get(&element.id)?;
-                isolation::backdrop_blur(&self.scaled(values))
+                isolation::backdrop_blur(&self.scaled_values(values))
                     .ok()
                     .flatten()
             })
@@ -1226,9 +1246,6 @@ impl SharedPainter<'_> {
             raster::report(property, TOO_LARGE);
             return false;
         }
-        PAGE.set(true);
-        self.paint_clipped_box(node, 1.0, window, cx);
-        PAGE.set(false);
         let (local, offset) = raster::local(area, device);
         let mut description = format!("page:{canvas:08x}:{area:?}:{source:?}");
         describe(self, node, offset, &mut description);
@@ -1264,11 +1281,6 @@ impl SharedPainter<'_> {
         }
         true
     }
-}
-
-thread_local! {
-    /// Set while the page under a page group is painted as usual.
-    static PAGE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 #[cfg(test)]
@@ -1344,13 +1356,7 @@ pub(super) mod tests {
         let context = super::super::shared_paint_context(&model, &env).expect("context");
         let node: BoxNode = serde_json::from_value(layout_node(specs, root)).expect("tree");
         let coverage = super::super::GlyphCoverage::default();
-        let painter = SharedPainter {
-            scale: 1.0,
-            context: &context,
-            env: &env,
-            coverage: &coverage,
-            canvas: None,
-        };
+        let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
         assert_eq!(refusal(&painter, &node), None);
         let mut out = Raster::new(area, scale).expect("raster");
         if let Some(canvas) = canvas {
@@ -1625,13 +1631,7 @@ pub(super) mod tests {
                 "children":[{"kind":"element","id":"a","tag":"div","style":inner,
                     "children":[]}]});
             let context = super::super::shared_paint_context(&model(root), &env).expect("context");
-            let painter = SharedPainter {
-                scale: 1.0,
-                context: &context,
-                env: &env,
-                coverage: &coverage,
-                canvas: None,
-            };
+            let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
             effect(&painter, &node)
         };
         let blend = json!([{"property":"blendMode","value":keyword("multiply")}]);
@@ -1682,13 +1682,7 @@ pub(super) mod tests {
         ]}))
         .expect("tree");
         let coverage = super::super::GlyphCoverage::default();
-        let painter = SharedPainter {
-            scale: 1.0,
-            context: &context,
-            env: &env,
-            coverage: &coverage,
-            canvas: None,
-        };
+        let painter = SharedPainter::new(&context, &env, &coverage, 1.0);
         assert_eq!(effect(&painter, &node), Some("opacity"));
         assert!(refusal(&painter, &node).is_some());
         let leaf: BoxNode = serde_json::from_value(json!({"id":"i","kind":"element",

@@ -32,12 +32,15 @@ mod emphasis;
 mod fill_layers;
 mod glyph_paint;
 mod gradient;
+mod paint_order;
 mod raster;
 mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
 pub use raster::EffectFailureHandler;
+mod transform;
+mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
 /// Register the rasterizer from the same platform that creates the window.
@@ -477,6 +480,9 @@ fn resolve_style_value(
             .ok_or_else(|| unresolved(property.to_owned(), "invalid color".to_owned())),
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
+        // A motion path is a paint-transform input that layout turns into the box
+        // matrix; it is kept as JSON like a transform list.
+        "clipShape" if property == "offsetPath" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
@@ -1281,6 +1287,13 @@ fn image_with_opacity(
 }
 
 fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
+    decode_raster(bytes, true).map(render_image)
+}
+
+/// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
+/// orientation is applied (CSS Images 3 `image-orientation: from-image`).
+fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
+    use image::ImageDecoder;
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -1288,13 +1301,25 @@ fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     limits.max_image_width = Some(8192);
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(128 * 1024 * 1024);
-    reader.limits(limits);
-    let mut data = reader.decode().ok()?.into_rgba8();
+    reader.limits(limits.clone());
+    let mut decoder = reader.into_decoder().ok()?;
+    limits.reserve(decoder.total_bytes()).ok()?;
+    let orientation = decoder.orientation().ok();
+    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
+    if exif && let Some(orientation) = orientation {
+        image.apply_orientation(orientation);
+    }
+    let mut data = image.into_rgba8();
     for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(data), 1),
+    Some(data)
+}
+
+fn render_image(data: image::RgbaImage) -> Arc<gpui::RenderImage> {
+    Arc::new(gpui::RenderImage::new(smallvec::SmallVec::from_elem(
+        image::Frame::new(data),
+        1,
     )))
 }
 
@@ -2324,7 +2349,17 @@ fn apply_values(
         match value {
             RValue::Keyword(keyword) => {
                 let (shadows, unsupported) = parse_box_shadow(keyword, 1., 1.);
-                element.style().box_shadow = Some(shadows);
+                // GPUI blurs with the blur as the standard deviation, which CSS defines as
+                // half the blur radius (CSS Backgrounds 3 §7.1).
+                element.style().box_shadow = Some(
+                    shadows
+                        .into_iter()
+                        .map(|shadow| gpui::BoxShadow {
+                            blur_radius: shadow.blur_radius * 0.5,
+                            ..shadow
+                        })
+                        .collect(),
+                );
                 issues.extend(unsupported);
             }
             RValue::Length(_)
@@ -2389,7 +2424,7 @@ fn apply_values(
                     })
                     .unwrap_or_else(|| hsla(0x000000ff)),
                 offset: point(px(x), px(y)),
-                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0)),
+                blur_radius: px(length_or_zero("shadowBlur").unwrap_or(0.0) * 0.5),
                 spread_radius: px(length_or_zero("shadowSpread").unwrap_or(0.0)),
                 inset: false,
             }]);
@@ -4499,6 +4534,20 @@ fn collect_report_node(
                 }
                 None => {}
             }
+            match shared
+                .then(|| shared::support(&computed.values, &item.property, env))
+                .flatten()
+            {
+                Some(Ok(())) => continue,
+                Some(Err(reason)) => {
+                    report.push(RenderIssue {
+                        reason: reason.to_owned(),
+                        ..item
+                    });
+                    continue;
+                }
+                None => {}
+            }
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)
                 && !computed.declared.contains(item.property.as_str());
@@ -4509,8 +4558,13 @@ fn collect_report_node(
                 report.push(item);
             }
         }
+        // Paint transforms of ancestors reach this element's paint too.
+        let outer = shared.then(|| shared::enter_transform(&computed.values, report));
         for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
+        }
+        if let Some(outer) = outer {
+            shared::leave_transform(outer);
         }
     } else {
         for child in node
@@ -6464,7 +6518,6 @@ mod tests {
                 keyword_value("content-box"),
                 "no native GPUI API",
             ),
-            ("captionSide", keyword_value("bottom"), "no native GPUI API"),
             (
                 "listStyleImage",
                 json!({

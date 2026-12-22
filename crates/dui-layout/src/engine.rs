@@ -1,7 +1,8 @@
 mod balance;
 mod containment;
-mod fixed_table;
+mod intrinsic_limits;
 mod pretty;
+mod table;
 mod text_rules;
 
 use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
@@ -13,6 +14,7 @@ use dui_core::source_model as sm;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+pub use table::{BorderSide, BoxArea, CollapsedBorder};
 use taffy::prelude::*;
 use taffy::style_helpers::{flex, line, minmax, repeat, span};
 use taffy::{
@@ -132,8 +134,24 @@ pub struct BoxNode {
     /// so its background and borders are drawn, per line, before that text (CSS 2.1 §E.2).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inline_fragments: Vec<InlineBoxFragment>,
+    /// The borders of a table with `borderCollapse: collapse`, relative to the box and
+    /// weakest first. They are drawn over the backgrounds of the cells. The table and its
+    /// cells have this field and draw no borders of their own; a cell's list is empty.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collapsed_borders: Option<Vec<CollapsedBorder>>,
+    /// The part of the box that its background, borders and shadow cover, when that is not
+    /// the whole box: a table without its captions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decoration_area: Option<BoxArea>,
+    /// The gaps of a grid container, for gap decorations ([`crate::gaps`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gaps: Vec<crate::GapSegment>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
+    /// The paint transform of a transformed box. Its layout position above stays the
+    /// untransformed one (CSS Transforms 1 §2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<crate::transform::BoxTransform>,
 }
 
 /// The position of an overflow ellipsis, in the same coordinates as text fragments.
@@ -725,6 +743,7 @@ enum FlowChild<'n> {
 
 #[derive(Clone, Copy, Debug, Default)]
 struct StyleOverrideFacts {
+    grid_template_columns: bool,
     row_gap: bool,
     column_gap: bool,
     border_top_width: bool,
@@ -738,6 +757,7 @@ fn style_override_facts(style: &ComputedStyle) -> StyleOverrideFacts {
         style.values.contains_key(&property) || style.unresolved_values.contains_key(&property)
     };
     StyleOverrideFacts {
+        grid_template_columns: present(sm::StyleProperty::GridTemplateColumns),
         row_gap: present(sm::StyleProperty::RowGap),
         column_gap: present(sm::StyleProperty::ColumnGap),
         border_top_width: present(sm::StyleProperty::BorderTopWidth),
@@ -763,8 +783,7 @@ struct Record {
     inline_justify: bool,
     inline_vertical_align: Option<String>,
     inline_no_wrap: bool,
-    translate_x: Option<sm::Length>,
-    translate_y: Option<sm::Length>,
+    paint_transform: Option<crate::transform::TransformStyle>,
     order: i64,
     unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     font_size: f64,
@@ -840,63 +859,6 @@ impl ItemContext {
             (Display::Flex | Display::Grid, _) => Self::OtherItem,
             (Display::Block | Display::FlowRoot | Display::None, _) => Self::Flow,
         }
-    }
-
-    // CSS Sizing 3 and Flexbox 1 §4.5. For plain nowrap text the
-    // min-content and max-content widths coincide. A non-scrolling row
-    // item's automatic minimum is that same width when there is no
-    // preferred size, ratio transfer or maximum to clamp it.
-    fn resolve_fit_minimum(self, element: &sm::Element, style: &mut ComputedStyle) {
-        use sm::StyleProperty as P;
-        if self != Self::FlexRow || keyword(&style.values, P::MinWidth) != Some("fit") {
-            return;
-        }
-        let [sm::Node::Text(text)] = element.visual_children() else {
-            return;
-        };
-        if !matches!(
-            element.tag.as_str(),
-            "button" | "span" | "div" | "p" | "label"
-        ) || !matches!(
-            keyword(&style.values, P::Display),
-            Some("block" | "inline" | "inline-block" | "flex" | "inline-flex")
-        ) || keyword(&style.values, P::WhiteSpace) != Some("nowrap")
-            || !matches!(
-                keyword(&style.values, P::Position),
-                None | Some("static" | "relative")
-            )
-            || style.values.contains_key(&P::AspectRatio)
-            || !text.parts.iter().all(|part| {
-                matches!(
-                    part,
-                    sm::Expr::Literal {
-                        value: serde_json::Value::String(_)
-                    }
-                )
-            })
-            || style
-                .unresolved_values
-                .keys()
-                .copied()
-                .any(crate::style::property_affects_geometry)
-        {
-            return;
-        }
-        for (property, allowed) in [
-            (P::Width, "auto"),
-            (P::MaxWidth, "none"),
-            (P::OverflowX, "visible"),
-            (P::OverflowY, "visible"),
-        ] {
-            if style.values.contains_key(&property)
-                && keyword(&style.values, property) != Some(allowed)
-            {
-                return;
-            }
-        }
-        style
-            .unresolved
-            .retain(|entry| entry != crate::style::FIT_MINIMUM);
     }
 
     // In normal block flow the automatic minimum inline size is zero.
@@ -1014,8 +976,10 @@ struct Builder<'a> {
     tree: TaffyTree<LeafContext>,
     records: Vec<Record>,
     measurer: &'a mut dyn TextMeasurer,
-    table_columns: Option<TableBuildContext>,
-    tables: Vec<TableLayoutPlan>,
+    /// The tables, inner ones first.
+    tables: Vec<NodeId>,
+    table_parts: BTreeMap<u64, table::Part>,
+    table_grids: Vec<table::Table>,
     table_roles: BTreeMap<u64, TableRole>,
     table_caption_bottom: BTreeSet<u64>,
     child_item_context: ItemContext,
@@ -1028,6 +992,7 @@ struct Builder<'a> {
     size_contained: BTreeMap<u64, Size<Option<f64>>>,
     size_boundaries: Vec<containment::SizeBoundary>,
     capped_column_items: BTreeSet<u64>,
+    intrinsic_limits: Vec<intrinsic_limits::IntrinsicLimits>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
@@ -1163,8 +1128,15 @@ fn length_auto(
     font_size: f64,
     value: Option<&sm::StyleValue>,
 ) -> Option<LengthPercentageAuto> {
-    if matches!(value, Some(sm::StyleValue::Keyword { value }) if value == "auto") {
-        return Some(LengthPercentageAuto::auto());
+    match value {
+        Some(sm::StyleValue::Keyword { value }) if value == "auto" => {
+            return Some(LengthPercentageAuto::auto());
+        }
+        // The available size, as `dimension` reads it for `width` and `height`.
+        Some(sm::StyleValue::Keyword { value }) if value == "fill" => {
+            return Some(LengthPercentageAuto::percent(1.0));
+        }
+        _ => {}
     }
     match value {
         Some(sm::StyleValue::Length { value, unit }) => {
@@ -1597,7 +1569,63 @@ fn font_environment(
     let mut out = env;
     out.font =
         FontUnitMetrics::from_font_metrics(own_metrics, line_height, resolved_root_line_height);
+    use_border_widths(style, out);
     (out, line_height)
+}
+
+/// A border width as it is used: a whole number of pixels, at least one when there is any
+/// (CSS Values 4 §snap-a-length-as-a-border-width).
+fn border_width_px(width: f64) -> f64 {
+    if width > 0.0 {
+        width.floor().max(1.0)
+    } else {
+        0.0
+    }
+}
+
+/// Replaces the border widths of an element with the widths it uses. A side whose style is
+/// `none` or `hidden` has no width. Widths that depend on a query container stay as they are
+/// until its size is known.
+fn use_border_widths(style: &mut ComputedStyle, env: LayoutEnvironment) {
+    use sm::StyleProperty as P;
+    let font_size = specified_font_size_of(style, env.without_zoom(), env.root_font_size);
+    let sides = [
+        (P::BorderTopWidth, P::BorderTopStyle),
+        (P::BorderRightWidth, P::BorderRightStyle),
+        (P::BorderBottomWidth, P::BorderBottomStyle),
+        (P::BorderLeftWidth, P::BorderLeftStyle),
+    ];
+    let mut used = Vec::new();
+    for (width, line) in sides {
+        let drawn = !matches!(
+            keyword(&style.values, line).or_else(|| keyword(&style.values, P::BorderStyle)),
+            Some("none" | "hidden")
+        );
+        let Some(value) = style
+            .values
+            .get(&width)
+            .or_else(|| style.values.get(&P::BorderWidth))
+        else {
+            continue;
+        };
+        let pixels = if !drawn {
+            Some(0.0)
+        } else if length_contains_percentage(value) {
+            None
+        } else {
+            value_length_px(value, env, font_size, 0.0).filter(|pixels| pixels.is_finite())
+        };
+        let value = match pixels {
+            // The zoom is applied again when the length is used.
+            Some(pixels) if env.zoom > 0.0 => sm::StyleValue::Length {
+                value: border_width_px(pixels) / env.zoom,
+                unit: sm::LengthUnit::Px,
+            },
+            _ => value.clone(),
+        };
+        used.push((width, value));
+    }
+    style.values.extend(used);
 }
 
 fn length_metric_unknown(length: &sm::Length, font: FontUnitMetrics) -> bool {
@@ -1699,8 +1727,24 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 sm::TransformOperation::Translate(translate) => {
                     length_metric_unknown(&translate.translate.x, font)
                         || length_metric_unknown(&translate.translate.y, font)
+                        || translate
+                            .translate
+                            .z
+                            .as_ref()
+                            .is_some_and(|z| length_metric_unknown(z, font))
                 }
-                sm::TransformOperation::Scale(_) | sm::TransformOperation::Rotate(_) => false,
+                sm::TransformOperation::Perspective(perspective) => perspective
+                    .perspective
+                    .distance
+                    .as_ref()
+                    .is_some_and(|distance| length_metric_unknown(distance, font)),
+                sm::TransformOperation::Scale(_)
+                | sm::TransformOperation::Rotate(_)
+                | sm::TransformOperation::Skew(_)
+                | sm::TransformOperation::Matrix(_)
+                | sm::TransformOperation::Rotate3d(_)
+                | sm::TransformOperation::Matrix3d(_)
+                | sm::TransformOperation::Offset(_) => false,
             })
         }
         sm::StyleValue::ClipShape { clips } => clips
@@ -1866,7 +1910,12 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                     .as_ref()
                     .is_some_and(|round| clip_length_metric_unknown(round, font))
         }
-        sm::ClipShape::Box(_) => false,
+        sm::ClipShape::Box(_) | sm::ClipShape::Path(_) => false,
+        sm::ClipShape::Ray(ray) => ray
+            .ray
+            .center
+            .as_ref()
+            .is_some_and(|center| clip_center_has_unknown_font_metric(center, font)),
     }
 }
 
@@ -2024,6 +2073,7 @@ fn container_layout_property(property: sm::StyleProperty) -> bool {
             | P::BorderBottomWidth
             | P::BorderLeftWidth
             | P::GridTemplateColumns
+            | P::GridColumnMinimum
             | P::GridTemplateRows
             | P::GridAutoColumns
             | P::GridAutoRows
@@ -2714,7 +2764,18 @@ pub fn default_display(tag: &str) -> &'static str {
     ) {
         "inline-block"
     } else {
-        "block"
+        match tag {
+            "table" => "table",
+            "thead" => "table-header-group",
+            "tbody" => "table-row-group",
+            "tfoot" => "table-footer-group",
+            "tr" => "table-row",
+            "td" | "th" => "table-cell",
+            "caption" => "table-caption",
+            "col" => "table-column",
+            "colgroup" => "table-column-group",
+            _ => "block",
+        }
     }
 }
 
@@ -3136,30 +3197,16 @@ fn auto_fit_grid_tracks(
 ) -> Option<Vec<taffy::GridTemplateComponent<String>>> {
     match value? {
         sm::StyleValue::Keyword { value } if value == "single" => Some(vec![flex(1.0)]),
-        sm::StyleValue::Length { value, unit } => {
-            let minimum = if *unit == sm::LengthUnit::Percent {
-                LengthPercentage::percent((*value / 100.0) as f32)
-            } else {
-                LengthPercentage::length(value_length_px(
-                    &sm::StyleValue::Length {
-                        value: *value,
-                        unit: *unit,
-                    },
-                    env,
-                    font_size,
-                    0.0,
-                )? as f32)
-            };
-            Some(vec![repeat(
-                RepetitionCount::AutoFit,
-                vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
-            )])
-        }
-        sm::StyleValue::Token { resolved, .. } => {
-            auto_fit_grid_tracks(resolved.as_deref(), env, font_size)
-        }
-        _ => None,
+        minimum => length(env, font_size, Some(minimum)).map(auto_fit_columns),
     }
+}
+
+/// `repeat(auto-fit, minmax(<minimum>, 1fr))`.
+fn auto_fit_columns(minimum: LengthPercentage) -> Vec<taffy::GridTemplateComponent<String>> {
+    vec![repeat(
+        RepetitionCount::AutoFit,
+        vec![minmax(minimum.into(), MaxTrackSizingFunction::from_fr(1.0))],
+    )]
 }
 
 fn grid_template_areas_style(
@@ -3972,20 +4019,6 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
             )
         }) {
             out.grid_template_columns = columns;
-        } else if !implicit_grid
-            && out.grid_template_areas.is_none()
-            && out.grid_template_columns.is_empty()
-            // Only `normal` and `stretch` grow an automatic track to the container's width
-            // (CSS Grid 2 §12.8); any other alignment keeps it at its content's size.
-            && matches!(
-                keyword(&style.values, sm::StyleProperty::JustifyContent),
-                None | Some("normal" | "stretch")
-            )
-        {
-            // Keep the legacy single-column approximation only when no auto properties
-            // or grid-template-areas were supplied. A synthetic explicit column would skip
-            // the first auto size or override implicit area column tracks.
-            out.grid_template_columns = vec![flex(1.0)];
         }
         if let Some(rows) = grid_tracks(
             style.values.get(&sm::StyleProperty::GridTemplateRows),
@@ -4034,11 +4067,16 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if let Some(value) = number(&style.values, sm::StyleProperty::Shrink) {
         out.flex_shrink = value as f32;
     }
-    if let Some(value) = dimension(
-        env,
-        font_size,
-        style.values.get(&sm::StyleProperty::FlexBasis),
-    ) {
+    if let Some(value) = match keyword(&style.values, sm::StyleProperty::FlexBasis) {
+        // CSS Flexbox 1 §7.2.3: the size of the content, whatever `width` or `height` says.
+        Some("content") => Some(Dimension::content()),
+        Some("fit-content") => Some(Dimension::fit_content()),
+        _ => dimension(
+            env,
+            font_size,
+            style.values.get(&sm::StyleProperty::FlexBasis),
+        ),
+    } {
         out.flex_basis = value;
     }
     out.grid_column = grid_item_placement(
@@ -4329,7 +4367,7 @@ fn taffy_style(style: &ComputedStyle, env: LayoutEnvironment, tag: &str, leaf: b
     if leaf
         && matches!(
             display,
-            "inline" | "inline-block" | "inline-flex" | "inline-grid"
+            "inline" | "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
         )
     {
         out.item_is_table = true;
@@ -4364,6 +4402,7 @@ fn blockify_out_of_flow(element: &sm::Element, style: &mut ComputedStyle) {
         "inline" | "inline-block" => "block",
         "inline-flex" => "flex",
         "inline-grid" => "grid",
+        "inline-table" => "table",
         _ => return,
     };
     style.values.insert(
@@ -4377,12 +4416,15 @@ fn blockify_out_of_flow(element: &sm::Element, style: &mut ComputedStyle) {
 fn inline_display(display: &str) -> bool {
     matches!(
         display,
-        "inline" | "inline-block" | "inline-flex" | "inline-grid"
+        "inline" | "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
     )
 }
 
 fn atomic_inline_display(display: &str) -> bool {
-    matches!(display, "inline-block" | "inline-flex" | "inline-grid")
+    matches!(
+        display,
+        "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
+    )
 }
 
 /// Whether `display: contents` strips only the element's principal box. CSS Display 3
@@ -7186,7 +7228,7 @@ fn inline_content_for_parts(
                     let creates_item = containing_item.is_none_or(|item| !items[item].atomic)
                         || matches!(
                             element_display,
-                            "inline-block" | "inline-flex" | "inline-grid"
+                            "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
                         )
                         || element.tag.eq_ignore_ascii_case("select");
                     let item = containing_item.filter(|_| !creates_item).or_else(|| {
@@ -7237,9 +7279,10 @@ fn inline_content_for_parts(
                             } else {
                                 None
                             };
-                        let atomic =
-                            matches!(display, "inline-block" | "inline-flex" | "inline-grid")
-                                || element.tag.eq_ignore_ascii_case("select");
+                        let atomic = matches!(
+                            display,
+                            "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
+                        ) || element.tag.eq_ignore_ascii_case("select");
                         let horizontal_extras = horizontal_start + horizontal_end;
                         let (border_box_width, border_box_height, content_box) =
                             atomic_inline_border_sizes(
@@ -7252,12 +7295,6 @@ fn inline_content_for_parts(
                         let mut unresolved = style.unresolved.clone();
                         if !atomic && inline_padding_contains_percentage(&style.values) {
                             push_inline_percentage_padding_unknown(&mut unresolved);
-                        }
-                        if display == "inline-table" {
-                            push_unresolved_once(
-                                &mut unresolved,
-                                "display: inline-table layout is not proven",
-                            );
                         }
                         let mut border_box_height = border_box_height;
                         let mut resolved_percent_height = None;
@@ -7731,7 +7768,7 @@ fn inline_content_for_parts(
                 let display = items[item_index].display.clone();
                 if matches!(
                     display.as_str(),
-                    "inline-block" | "inline-flex" | "inline-grid"
+                    "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
                 ) {
                     let fallback_width = token.width.max(0.0);
                     let probe_input = items[item_index].subtree.as_ref().map(|subtree| {
@@ -8079,19 +8116,6 @@ fn horizontal_style_px(
     horizontal_style_px_with_base(values, property, env, font_size, 0.0)
 }
 
-fn cell_horizontal_extras(style: &ComputedStyle, env: LayoutEnvironment) -> f64 {
-    let font_size = specified_font_size_of(style, env, env.root_font_size);
-    [
-        sm::StyleProperty::PaddingStart,
-        sm::StyleProperty::PaddingEnd,
-        sm::StyleProperty::BorderLeftWidth,
-        sm::StyleProperty::BorderRightWidth,
-    ]
-    .iter()
-    .map(|property| horizontal_style_px(&style.values, *property, env, font_size))
-    .sum()
-}
-
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum TableRole {
     Table,
@@ -8140,18 +8164,6 @@ fn table_role(element: &sm::Element, style: &ComputedStyle) -> Option<TableRole>
 
 fn caption_side_bottom(style: &ComputedStyle) -> bool {
     keyword(&style.values, sm::StyleProperty::CaptionSide) == Some("bottom")
-}
-
-fn node_table_role(
-    node: &sm::Node,
-    inherited: &ComputedStyle,
-    env: LayoutEnvironment,
-) -> Option<TableRole> {
-    let sm::Node::Element(element) = node else {
-        return None;
-    };
-    let style = compute_element_style(element, inherited, env);
-    table_role(element, &style)
 }
 
 fn whitespace_only_text(node: &sm::Node) -> bool {
@@ -8206,7 +8218,7 @@ fn inline_node_has_content(
             if element.visual_children().is_empty() {
                 return matches!(
                     display.as_str(),
-                    "inline-block" | "inline-flex" | "inline-grid"
+                    "inline-block" | "inline-flex" | "inline-grid" | "inline-table"
                 );
             }
             element
@@ -8245,217 +8257,6 @@ fn flow_starts_with_inline_content(
         }
     }
     false
-}
-
-#[derive(Clone, Copy, Debug)]
-struct TableColumnMeasure {
-    min_content: f64,
-    max_content: f64,
-}
-
-#[derive(Clone, Debug)]
-struct TableBuildContext {
-    fixed: Option<fixed_table::Tracks>,
-    columns: Vec<TableColumnMeasure>,
-    rows: Vec<NodeId>,
-}
-
-#[derive(Clone, Debug)]
-struct TableLayoutPlan {
-    fixed: Option<fixed_table::Tracks>,
-    table: NodeId,
-    rows: Vec<NodeId>,
-    columns: Vec<TableColumnMeasure>,
-}
-
-fn measure_table_cell_column(
-    cell: &sm::Element,
-    cell_style: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> TableColumnMeasure {
-    use sm::StyleProperty as P;
-    let mut measured = measure_table_cell_content(cell, cell_style, env, measurer);
-    // CSS 2 §17.5.2.2: a definite cell width contributes to the minimum
-    // of the entire column. Percentages still depend on the table basis.
-    let font = specified_font_size_of(cell_style, env, env.root_font_size);
-    let length = |prop| non_percent_style_length_px(cell_style.values.get(&prop), env, font);
-    let width = length(P::Width)
-        .unwrap_or_default()
-        .min(length(P::MaxWidth).unwrap_or(f64::INFINITY))
-        .max(length(P::MinWidth).unwrap_or_default());
-    if width > 0. {
-        let extras = cell_horizontal_extras(cell_style, env);
-        let outer = if keyword(&cell_style.values, P::BoxSizing) == Some("border-box") {
-            width.max(extras)
-        } else {
-            width + extras
-        };
-        measured.min_content = measured.min_content.max(outer);
-        measured.max_content = measured.max_content.max(outer);
-    }
-    measured
-}
-
-fn measure_table_cell_content(
-    cell: &sm::Element,
-    cell_style: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> TableColumnMeasure {
-    // Block children need the built formatting context, including flex and grid.
-    if !inline_only(&cell.children, cell_style, env) {
-        return TableColumnMeasure {
-            min_content: 0.0,
-            max_content: 0.0,
-        };
-    }
-    let (_, tokens) = inline_content_for(&cell.children, cell_style, env, measurer);
-    let extras = cell_horizontal_extras(cell_style, env);
-    let no_wrap = matches!(
-        keyword(&cell_style.values, sm::StyleProperty::WhiteSpace),
-        Some("pre" | "nowrap")
-    );
-    if no_wrap || tokens.iter().any(|token| token.tab.is_some()) {
-        let column = |min| measure_inline_tokens(&tokens, None, min, no_wrap, 0.0, &[]).0 + extras;
-        return TableColumnMeasure {
-            min_content: column(true).max(1.0),
-            max_content: column(false).max(1.0),
-        };
-    }
-    let max_content = tokens.iter().map(|token| token.width).sum::<f64>() + extras;
-    let min_content = tokens
-        .iter()
-        .filter(|token| !token.space)
-        .map(|token| token.width)
-        .fold(0.0f64, f64::max)
-        + extras;
-    TableColumnMeasure {
-        min_content: min_content.max(1.0),
-        max_content: max_content.max(1.0),
-    }
-}
-
-fn measure_table_columns(
-    table: &sm::Element,
-    inherited: &ComputedStyle,
-    env: LayoutEnvironment,
-    measurer: &mut dyn TextMeasurer,
-) -> Vec<TableColumnMeasure> {
-    struct MeasuredRow<'n> {
-        cells: Vec<(&'n sm::Element, ComputedStyle)>,
-    }
-
-    fn row_cells<'n>(
-        row: &'n sm::Element,
-        row_style: &ComputedStyle,
-        env: LayoutEnvironment,
-    ) -> MeasuredRow<'n> {
-        let mut cells = Vec::new();
-        for child in &row.children {
-            let sm::Node::Element(cell) = child else {
-                continue;
-            };
-            let cell_style = compute_element_style(cell, row_style, env);
-            if table_role(cell, &cell_style) == Some(TableRole::Cell) {
-                cells.push((cell, cell_style));
-            }
-        }
-        MeasuredRow { cells }
-    }
-
-    fn collect_rows<'n>(
-        element: &'n sm::Element,
-        inherited: &ComputedStyle,
-        env: LayoutEnvironment,
-        rows: &mut Vec<MeasuredRow<'n>>,
-    ) {
-        let mut index = 0usize;
-        while index < element.visual_children().len() {
-            let child = &element.visual_children()[index];
-            if whitespace_only_text(child) {
-                index += 1;
-                continue;
-            }
-            let sm::Node::Element(child) = child else {
-                index += 1;
-                continue;
-            };
-            let child_style = compute_element_style(child, inherited, env);
-            match table_role(child, &child_style) {
-                Some(TableRole::Row) => {
-                    rows.push(row_cells(child, &child_style, env));
-                    index += 1;
-                }
-                Some(TableRole::HeaderGroup | TableRole::RowGroup | TableRole::FooterGroup) => {
-                    collect_rows(child, &child_style, env, rows);
-                    index += 1;
-                }
-                Some(TableRole::Cell) => {
-                    let mut cells = vec![(child, child_style)];
-                    let mut next = index + 1;
-                    while next < element.visual_children().len() {
-                        let sibling = &element.visual_children()[next];
-                        if whitespace_only_text(sibling) {
-                            next += 1;
-                            continue;
-                        }
-                        let sm::Node::Element(sibling) = sibling else {
-                            break;
-                        };
-                        let sibling_style = compute_element_style(sibling, inherited, env);
-                        if table_role(sibling, &sibling_style) != Some(TableRole::Cell) {
-                            break;
-                        }
-                        cells.push((sibling, sibling_style));
-                        next += 1;
-                    }
-                    rows.push(MeasuredRow { cells });
-                    index = next;
-                }
-                _ => index += 1,
-            }
-        }
-    }
-
-    let table_style = compute_element_style(table, inherited, env);
-    let mut rows = Vec::new();
-    collect_rows(table, &table_style, env, &mut rows);
-    let mut widths = Vec::<TableColumnMeasure>::new();
-    for row in rows {
-        for (column, (cell, cell_style)) in row.cells.into_iter().enumerate() {
-            let measured = measure_table_cell_column(cell, &cell_style, env, measurer);
-            if widths.len() <= column {
-                widths.resize(
-                    column + 1,
-                    TableColumnMeasure {
-                        min_content: 0.0,
-                        max_content: 0.0,
-                    },
-                );
-            }
-            widths[column].min_content = widths[column].min_content.max(measured.min_content);
-            widths[column].max_content = widths[column].max_content.max(measured.max_content);
-        }
-    }
-    widths
-}
-
-fn translation_lengths(style: &ComputedStyle) -> (Option<sm::Length>, Option<sm::Length>) {
-    let Some(sm::StyleValue::Transforms { operations }) =
-        style.values.get(&sm::StyleProperty::Transform)
-    else {
-        return (None, None);
-    };
-    let mut x = None;
-    let mut y = None;
-    for operation in operations {
-        if let sm::TransformOperation::Translate(translate) = operation {
-            x = Some(translate.translate.x.clone());
-            y = Some(translate.translate.y.clone());
-        }
-    }
-    (x, y)
 }
 
 fn css_size_auto(
@@ -8631,8 +8432,7 @@ impl<'a> Builder<'a> {
             display,
             tag.as_deref().unwrap_or("div"),
         );
-        let no_wrap = matches!(display, "inline-flex")
-            || matches!(text_style.white_space.as_str(), "nowrap" | "pre");
+        let no_wrap = matches!(text_style.white_space.as_str(), "nowrap" | "pre");
         let preserve_boundary_space = self.child_item_context != ItemContext::Flow
             && matches!(display, "inline" | "inline-block" | "inline-flex");
         let text =
@@ -8761,6 +8561,8 @@ impl<'a> Builder<'a> {
             .tree
             .new_leaf_with_context(taffy_style, context)
             .expect("allocate leaf");
+        self.intrinsic_limits
+            .extend(intrinsic_limits::IntrinsicLimits::of(node, style));
         if let Some(tag) = tag.as_deref()
             && let Some(role) =
                 table_role_from_display(keyword(&style.values, sm::StyleProperty::Display), tag)
@@ -8815,6 +8617,7 @@ impl<'a> Builder<'a> {
         if clamp_untokenized {
             unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }
+        let transformable = crate::transform::transformable(style, tag.as_deref());
         self.records.push(Record {
             model_id: id,
             kind,
@@ -8830,8 +8633,12 @@ impl<'a> Builder<'a> {
             inline_justify,
             inline_vertical_align,
             inline_no_wrap: no_wrap,
-            translate_x: translation_lengths(style).0,
-            translate_y: translation_lengths(style).1,
+            paint_transform: crate::transform::TransformStyle::of(
+                &style.values,
+                self.env,
+                font_size,
+            )
+            .filter(|_| transformable),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -8846,10 +8653,7 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(style),
-            transformed: matches!(
-                style.values.get(&sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-            ),
+            transformed: crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
@@ -9026,285 +8830,6 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn measure_anonymous_row_columns(
-        &mut self,
-        row_nodes: &[&sm::Node],
-        inherited: &ComputedStyle,
-    ) -> Vec<TableColumnMeasure> {
-        let mut columns = Vec::new();
-        for node in row_nodes {
-            let sm::Node::Element(cell) = node else {
-                continue;
-            };
-            let cell_style = compute_element_style(cell, inherited, self.env);
-            if table_role(cell, &cell_style) != Some(TableRole::Cell) {
-                continue;
-            }
-            columns.push(measure_table_cell_column(
-                cell,
-                &cell_style,
-                self.env,
-                self.measurer,
-            ));
-        }
-        columns
-    }
-
-    fn build_anonymous_table_row(
-        &mut self,
-        row_nodes: &[&sm::Node],
-        inherited: &ComputedStyle,
-        use_outer_table: bool,
-    ) -> NodeId {
-        let mut values = BTreeMap::new();
-        values.insert(
-            sm::StyleProperty::Display,
-            sm::StyleValue::Keyword {
-                value: "grid".to_owned(),
-            },
-        );
-        let anonymous_style = ComputedStyle {
-            values,
-            font_size_evidence: inherited.font_size_evidence,
-            unresolved: Vec::new(),
-            unresolved_values: BTreeMap::new(),
-            inherited_display: None,
-        };
-        let taffy_style = taffy_style(&anonymous_style, self.env, "div", false);
-        let mut children = Vec::new();
-        for child in row_nodes {
-            children.extend(self.build_node(child, inherited, None));
-        }
-        let node = self
-            .tree
-            .new_with_children(taffy_style, &children)
-            .expect("allocate anonymous table row");
-        for child in &children {
-            if let Some(record) = self
-                .records
-                .iter_mut()
-                .find(|record| record.taffy == *child && record.parent.is_none())
-            {
-                record.parent = Some(node);
-            }
-        }
-        self.table_roles.insert(u64::from(node), TableRole::Row);
-        self.records.push(Record {
-            model_id: format!("anonymous-table-row/{}", u64::from(node)),
-            kind: "anonymous-table-row".to_owned(),
-            tag: None,
-            taffy: node,
-            parent: None,
-            unresolved: Vec::new(),
-            inline_items: Vec::new(),
-            inline_tokens: Vec::new(),
-            list_marker: None,
-            inline_align: None,
-            inline_align_last: None,
-            inline_justify: false,
-            inline_vertical_align: None,
-            inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
-            order: 0,
-            unresolved_values: BTreeMap::new(),
-            font_size: 16.0,
-            font: self.env.font,
-            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
-            effective_zoom: self.env.zoom,
-            positioned: false,
-            position: None,
-            float: None,
-            transformed: false,
-            filtered: false,
-            display: None,
-            break_inside: None,
-            column_span: None,
-            column_count: None,
-            column_width: None,
-            column_fill: None,
-            column_gap: None,
-            width_auto: None,
-            height_auto: None,
-            percentage_height_basis: false,
-            border_box: false,
-            scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
-            scrollbar_inline_unknowns: Vec::new(),
-            scrollbar_block_unknowns: Vec::new(),
-            overflow_x: None,
-            overflow_y: None,
-            container_type: None,
-            container_type_unknown: false,
-            overrides: StyleOverrideFacts::default(),
-            max_lines: None,
-            block_ellipsis: false,
-            inline_truncation: false,
-            inline_truncation_overflow_x: None,
-            inline_truncation_overflow_y: None,
-            inline_rtl: false,
-            inline_container_style: TextStyle::default(),
-            inline_truncations: BTreeMap::new(),
-        });
-        if use_outer_table && let Some(table_context) = self.table_columns.as_mut() {
-            table_context.rows.push(node);
-        }
-        node
-    }
-
-    fn build_misparented_anonymous_table(
-        &mut self,
-        row_nodes: &[&sm::Node],
-        inherited: &ComputedStyle,
-    ) -> NodeId {
-        let columns = self.measure_anonymous_row_columns(row_nodes, inherited);
-        let row = self.build_anonymous_table_row(row_nodes, inherited, false);
-        let table_style = Style {
-            display: Display::Block,
-            item_is_table: true,
-            ..Default::default()
-        };
-        let table = self
-            .tree
-            .new_with_children(table_style, &[row])
-            .expect("allocate anonymous table");
-        if let Some(record) = self
-            .records
-            .iter_mut()
-            .find(|record| record.taffy == row && record.parent.is_none())
-        {
-            record.parent = Some(table);
-        }
-        self.table_roles.insert(u64::from(table), TableRole::Table);
-        self.records.push(Record {
-            model_id: format!("anonymous-table/{}", u64::from(table)),
-            kind: "anonymous-table".to_owned(),
-            tag: None,
-            taffy: table,
-            parent: None,
-            unresolved: Vec::new(),
-            inline_items: Vec::new(),
-            inline_tokens: Vec::new(),
-            list_marker: None,
-            inline_align: None,
-            inline_align_last: None,
-            inline_justify: false,
-            inline_vertical_align: None,
-            inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
-            order: 0,
-            unresolved_values: BTreeMap::new(),
-            font_size: 16.0,
-            font: self.env.font,
-            container_strut: fallback_inline_strut(self.env.font.lh.unwrap_or(19.2)),
-            effective_zoom: self.env.zoom,
-            positioned: false,
-            position: None,
-            float: None,
-            transformed: false,
-            filtered: false,
-            display: None,
-            break_inside: None,
-            column_span: None,
-            column_count: None,
-            column_width: None,
-            column_fill: None,
-            column_gap: None,
-            width_auto: None,
-            height_auto: None,
-            percentage_height_basis: false,
-            border_box: false,
-            scrollbar: EdgeSizes::default(),
-            scrollbar_content_shift: 0.0,
-            scrollbar_inline_unknowns: Vec::new(),
-            scrollbar_block_unknowns: Vec::new(),
-            overflow_x: None,
-            overflow_y: None,
-            container_type: None,
-            container_type_unknown: false,
-            overrides: StyleOverrideFacts::default(),
-            max_lines: None,
-            block_ellipsis: false,
-            inline_truncation: false,
-            inline_truncation_overflow_x: None,
-            inline_truncation_overflow_y: None,
-            inline_rtl: false,
-            inline_container_style: TextStyle::default(),
-            inline_truncations: BTreeMap::new(),
-        });
-        self.tables.push(TableLayoutPlan {
-            fixed: None,
-            table,
-            rows: vec![row],
-            columns,
-        });
-        table
-    }
-
-    fn consecutive_cell_row<'n>(
-        children: &'n [sm::Node],
-        start: usize,
-        inherited: &ComputedStyle,
-        env: LayoutEnvironment,
-    ) -> Option<(Vec<&'n sm::Node>, usize)> {
-        let refs: Vec<&'n sm::Node> = children.iter().collect();
-        Self::consecutive_cell_row_refs(&refs, start, inherited, env)
-    }
-
-    fn consecutive_cell_row_refs<'n>(
-        children: &[&'n sm::Node],
-        start: usize,
-        inherited: &ComputedStyle,
-        env: LayoutEnvironment,
-    ) -> Option<(Vec<&'n sm::Node>, usize)> {
-        let child = *children.get(start)?;
-        if node_table_role(child, inherited, env) != Some(TableRole::Cell) {
-            return None;
-        }
-        let mut row_nodes = vec![child];
-        let mut next = start + 1;
-        while next < children.len() {
-            let sibling = children[next];
-            if whitespace_only_text(sibling) {
-                next += 1;
-                continue;
-            }
-            if node_table_role(sibling, inherited, env) != Some(TableRole::Cell) {
-                break;
-            }
-            row_nodes.push(sibling);
-            next += 1;
-        }
-        Some((row_nodes, next))
-    }
-
-    fn build_table_children(
-        &mut self,
-        element: &sm::Element,
-        inherited: &ComputedStyle,
-    ) -> Vec<NodeId> {
-        let mut children = Vec::new();
-        let mut index = 0usize;
-        while index < element.visual_children().len() {
-            let child = &element.visual_children()[index];
-            if whitespace_only_text(child) {
-                index += 1;
-                continue;
-            }
-            if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row(element.visual_children(), index, inherited, self.env)
-            {
-                children.push(self.build_anonymous_table_row(&row_nodes, inherited, true));
-                index = next;
-            } else {
-                children.extend(self.build_node(child, inherited, None));
-                index += 1;
-            }
-        }
-        children
-    }
-
     fn build_anonymous_block(
         &mut self,
         parts: &[FlowInlineNode<'_>],
@@ -9452,8 +8977,8 @@ impl<'a> Builder<'a> {
         let mut index = 0usize;
         while index < nodes.len() {
             let child = nodes[index];
-            if let Some((row_nodes, next)) =
-                Self::consecutive_cell_row_refs(nodes, index, inherited, self.env)
+            if !child_items
+                && let Some((table, length)) = self.build_table_around(&nodes[index..], inherited)
             {
                 let marker_for_line = if !has_inflow_child {
                     pending_marker
@@ -9471,9 +8996,9 @@ impl<'a> Builder<'a> {
                     }
                     children.push(node);
                 }
-                children.push(self.build_misparented_anonymous_table(&row_nodes, inherited));
+                children.extend(table);
                 has_inflow_child = true;
-                index = next;
+                index += length;
                 continue;
             }
             if child_items {
@@ -9597,8 +9122,7 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
+            paint_transform: None,
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: self.env.root_font_size,
@@ -9711,8 +9235,6 @@ impl<'a> Builder<'a> {
         if element.shadow_tree_is_unresolved() {
             push_unresolved_once(&mut style.unresolved, SHADOW_ROOT_UNKNOWN);
         }
-        self.child_item_context
-            .resolve_fit_minimum(element, &mut style);
         let parent_env = self.env;
         let zoomed_env = apply_element_zoom(&mut style, parent_env);
         let is_root = !self.root_element_seen;
@@ -9729,6 +9251,21 @@ impl<'a> Builder<'a> {
             self.root_line_height = element_line_height;
         }
         blockify_out_of_flow(element, &mut style);
+        if table::internal(table_role(element, &style))
+            && (self.child_item_context != ItemContext::Flow
+                || physical_float_side(&style).is_some()
+                || matches!(
+                    keyword(&style.values, sm::StyleProperty::Position),
+                    Some("absolute" | "fixed")
+                ))
+        {
+            style.values.insert(
+                sm::StyleProperty::Display,
+                sm::StyleValue::Keyword {
+                    value: "block".to_owned(),
+                },
+            );
+        }
         self.env = element_env;
         mark_unknown_font_metrics(&mut style, self.env.font);
         mark_container_query_lengths(&mut style);
@@ -9764,8 +9301,10 @@ impl<'a> Builder<'a> {
         }
         let role = table_role(element, &style);
         if element.tag == "option" || role == Some(TableRole::Column) {
+            self.env = parent_env;
             return Vec::new();
         }
+        let part = role.map(|role| table::Part::of(element, &style, self.env, role, self.measurer));
         // CSS UI 4 § field-sizing: with `content`, the control's intrinsic size is
         // its content size rather than the fixed character-based UA size. Measure the
         // control text the way the populated content path already does: a textarea
@@ -9838,15 +9377,6 @@ impl<'a> Builder<'a> {
             });
             self.env = parent_env;
             return vec![node];
-        }
-        if keyword(&style.values, sm::StyleProperty::Display)
-            .unwrap_or_else(|| default_display(&element.tag))
-            == "inline-table"
-        {
-            push_unresolved_once(
-                &mut style.unresolved,
-                "display: inline-table layout is not proven",
-            );
         }
         let display = keyword(&style.values, sm::StyleProperty::Display)
             .unwrap_or_else(|| default_display(&element.tag));
@@ -9924,7 +9454,7 @@ impl<'a> Builder<'a> {
             replaced_intrinsic(element)
                 .map(|(width, height)| IntrinsicSize::full(width * zoom, height * zoom))
         };
-        if all_text || no_children || inline_group {
+        if (all_text || no_children || inline_group) && !table::holds_parts(role) {
             let mut text = subtree_text(element.visual_children());
             if let Some(marker) = list_marker.as_ref().filter(|marker| !marker.outside) {
                 text.insert_str(0, &marker.text);
@@ -10026,6 +9556,8 @@ impl<'a> Builder<'a> {
                         | "inline-block"
                         | "inline-flex"
                         | "inline-grid"
+                        | "table-cell"
+                        | "table-caption"
                 );
             let node = self.leaf(LeafSpec {
                 id: element.id.clone(),
@@ -10048,24 +9580,12 @@ impl<'a> Builder<'a> {
             if no_content && let Some(context) = self.tree.get_node_context_mut(node) {
                 context.no_content = true;
             }
+            if let Some(part) = part {
+                self.table_parts.insert(u64::from(node), part);
+            }
             self.env = parent_env;
             return vec![node];
         }
-        let previous_table = if role == Some(TableRole::Table) {
-            let fixed = fixed_table::tracks(element, &style, self.env);
-            let columns = if fixed.is_some() {
-                Vec::new()
-            } else {
-                measure_table_columns(element, &style, self.env, self.measurer)
-            };
-            Some(self.table_columns.replace(TableBuildContext {
-                fixed,
-                columns,
-                rows: Vec::new(),
-            }))
-        } else {
-            None
-        };
         let mut children = Vec::new();
         let mut taffy_style = taffy_style(&style, self.env, &element.tag, false);
         let orientation = self
@@ -10137,17 +9657,12 @@ impl<'a> Builder<'a> {
             .resolve_block_minimum(&mut taffy_style, display, &element.tag);
         let previous_context = self.child_item_context;
         self.child_item_context = ItemContext::children_of(&taffy_style);
-        if matches!(
-            role,
-            Some(
-                TableRole::Table
-                    | TableRole::HeaderGroup
-                    | TableRole::RowGroup
-                    | TableRole::FooterGroup
-            )
-        ) {
-            children.extend(self.build_table_children(element, &style));
-        } else if role == Some(TableRole::Row) || full_line {
+        if let Some(role) = role.filter(|role| table::holds_parts(Some(*role))) {
+            // The solver's rows are flex and grid boxes, but a cell is no item of them.
+            self.child_item_context = ItemContext::Flow;
+            let nodes: Vec<&sm::Node> = element.visual_children().iter().collect();
+            children.extend(self.build_table_children(&nodes, &style, role));
+        } else if full_line {
             for child in element.visual_children() {
                 children.extend(self.build_node(child, &style, child_parent_placeholder));
             }
@@ -10204,6 +9719,17 @@ impl<'a> Builder<'a> {
                     .chain(bottom_captions),
             );
         }
+        if keyword(&style.values, sm::StyleProperty::Direction) == Some("overlay") {
+            // Every child shares the one cell, whatever its own grid placement says.
+            for &child in &ordered_children {
+                let mut item = self.tree.style(child).expect("built overlay item").clone();
+                item.grid_column = taffy::style_helpers::line(1);
+                item.grid_row = taffy::style_helpers::line(1);
+                self.tree
+                    .set_style(child, item)
+                    .expect("place overlay item");
+            }
+        }
         if previous_context == ItemContext::Flow && taffy_style.display == Display::Flex {
             for &child in &ordered_children {
                 if let Some(height) = capped_column_minimum(&self.tree, &taffy_style, child) {
@@ -10220,6 +9746,8 @@ impl<'a> Builder<'a> {
             .tree
             .new_with_children(taffy_style, &ordered_children)
             .expect("allocate element");
+        self.intrinsic_limits
+            .extend(intrinsic_limits::IntrinsicLimits::of(node, &style));
         if let Some(role) = role {
             self.table_roles.insert(u64::from(node), role);
             if role == TableRole::Caption && caption_side_bottom(&style) {
@@ -10278,8 +9806,12 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: translation_lengths(&style).0,
-            translate_y: translation_lengths(&style).1,
+            paint_transform: crate::transform::TransformStyle::of(
+                &style.values,
+                self.env,
+                font_size,
+            )
+            .filter(|_| crate::transform::transformable(&style, Some(&element.tag))),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -10294,10 +9826,7 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(&style),
-            transformed: matches!(
-                style.values.get(&sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-            ),
+            transformed: crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
@@ -10349,23 +9878,11 @@ impl<'a> Builder<'a> {
             inline_container_style: TextStyle::default(),
             inline_truncations: BTreeMap::new(),
         });
-        if role == Some(TableRole::Row)
-            && let Some(table_context) = self.table_columns.as_mut()
-        {
-            table_context.rows.push(node);
+        if let Some(part) = part {
+            self.table_parts.insert(u64::from(node), part);
         }
-        if role == Some(TableRole::Table)
-            && let Some(context) = self.table_columns.take()
-        {
-            self.tables.push(TableLayoutPlan {
-                fixed: context.fixed,
-                table: node,
-                rows: context.rows,
-                columns: context.columns,
-            });
-        }
-        if let Some(previous) = previous_table {
-            self.table_columns = previous;
+        if role == Some(TableRole::Table) {
+            self.tables.push(node);
         }
         self.env = parent_env;
         vec![node]
@@ -11403,6 +10920,10 @@ fn translate_box_node(node: &BoxNode, dx: f64, dy: f64) -> BoxNode {
     let mut out = node.clone();
     out.x += dx;
     out.y += dy;
+    for gap in &mut out.gaps {
+        gap.x += dx;
+        gap.y += dy;
+    }
     out.children = out
         .children
         .iter()
@@ -11603,7 +11124,11 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             block_ellipsis: None,
             inline_ellipses: Vec::new(),
             inline_fragments: Vec::new(),
+            collapsed_borders: None,
+            decoration_area: None,
+            gaps: Vec::new(),
             children: Vec::new(),
+            transform: None,
         },
     );
 }
@@ -11686,18 +11211,9 @@ fn absolute_box(
         .expect("style of a recorded node")
         .position;
     let origin = origins.of(position);
-    let mut x = origin.0 + f64::from(layout.location.x);
-    let mut y = origin.1 + f64::from(layout.location.y);
-    if let Some(length) = &record.translate_x
-        && let Some(px) = crate::style::length_px_public(length, 16.0, width)
-    {
-        x += px;
-    }
-    if let Some(length) = &record.translate_y
-        && let Some(px) = crate::style::length_px_public(length, 16.0, height)
-    {
-        y += px;
-    }
+    // Transforms do not move the layout box; `BoxNode::transform` carries them.
+    let x = origin.0 + f64::from(layout.location.x);
+    let y = origin.1 + f64::from(layout.location.y);
     let mut out = BoxNode {
         id: record.model_id.clone(),
         kind: record.kind.clone(),
@@ -11724,7 +11240,11 @@ fn absolute_box(
         block_ellipsis: None,
         inline_ellipses: Vec::new(),
         inline_fragments: Vec::new(),
+        collapsed_borders: None,
+        decoration_area: None,
+        gaps: crate::gaps::grid_gaps(tree.detailed_layout_info(record.taffy), (x, y)),
         children: Vec::new(),
+        transform: None,
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
         let inside = origins.inside(position, (x, y));
@@ -11886,7 +11406,11 @@ fn absolute_box(
                         block_ellipsis: None,
                         inline_ellipses: Vec::new(),
                         inline_fragments: Vec::new(),
+                        collapsed_borders: None,
+                        decoration_area: None,
+                        gaps: Vec::new(),
                         children: Vec::new(),
+                        transform: None,
                     };
                     if let Some(subtree) = &item.subtree
                         && let Some(root) = &subtree.root
@@ -11915,6 +11439,8 @@ fn absolute_box(
                             }
                         }
                         let placed = translate_box_node(root, x - root.x, y - root.y);
+                        // Composed again with this layout's ancestors in `transform::apply`.
+                        item_box.transform = placed.transform;
                         item_box.text_lines = placed.text_lines;
                         item_box.children = placed.children;
                     }
@@ -11973,7 +11499,7 @@ fn measure_block_cell(
     tree: &mut TaffyTree<LeafContext>,
     cell: NodeId,
     measurer: &mut dyn TextMeasurer,
-) -> Result<TableColumnMeasure, LayoutError> {
+) -> Result<(f64, f64), LayoutError> {
     // Intrinsic flex sizing uses a scroll item's basis directly. A definite
     // minimum still constrains its contribution. Clamp only for the probes:
     // changing the basis during final layout would redistribute free space.
@@ -12022,152 +11548,7 @@ fn measure_block_cell(
     for (child, style) in restore {
         tree.set_style(child, style)?;
     }
-    Ok(TableColumnMeasure {
-        min_content,
-        max_content,
-    })
-}
-
-impl Builder<'_> {
-    fn prepare_table_columns(&mut self) -> Result<(), LayoutError> {
-        // Plans are recorded inside out. A nested table must have its tracks
-        // before it contributes to its containing cell.
-        for plan in &mut self.tables {
-            if let Some(fixed) = &plan.fixed {
-                fixed.prepare(&mut self.tree, &plan.rows)?;
-                continue;
-            }
-            if plan.columns.is_empty() {
-                continue;
-            }
-            for &row in &plan.rows {
-                let children = self.tree.children(row)?;
-                let cells = children
-                    .into_iter()
-                    .filter(|id| self.table_roles.get(&u64::from(*id)) == Some(&TableRole::Cell));
-                for (column, cell) in plan.columns.iter_mut().zip(cells) {
-                    if self.tree.child_count(cell) == 0 {
-                        continue;
-                    }
-                    let measured = measure_block_cell(&mut self.tree, cell, self.measurer)?;
-                    column.min_content = column.min_content.max(measured.min_content);
-                    column.max_content = column.max_content.max(measured.max_content);
-                }
-            }
-            let tracks: Vec<taffy::GridTemplateComponent<String>> = plan
-                .columns
-                .iter()
-                .map(|column| {
-                    minmax(
-                        MinTrackSizingFunction::length(column.min_content as f32),
-                        MaxTrackSizingFunction::fr(column.max_content as f32),
-                    )
-                })
-                .collect();
-            for &row in &plan.rows {
-                let mut style = self.tree.style(row)?.clone();
-                style.grid_template_columns.clone_from(&tracks);
-                self.tree.set_style(row, style)?;
-            }
-        }
-        Ok(())
-    }
-}
-
-fn automatic_table_column_widths(
-    columns: &[TableColumnMeasure],
-    assignable_width: f64,
-) -> Vec<f64> {
-    let minimum_sum: f64 = columns.iter().map(|column| column.min_content).sum();
-    let maximum_sum: f64 = columns.iter().map(|column| column.max_content).sum();
-    if maximum_sum == 0.0 && !columns.is_empty() {
-        return vec![assignable_width / columns.len() as f64; columns.len()];
-    }
-    if assignable_width <= minimum_sum {
-        return columns.iter().map(|column| column.min_content).collect();
-    }
-    if assignable_width < maximum_sum {
-        let interpolate = (assignable_width - minimum_sum) / (maximum_sum - minimum_sum);
-        return columns
-            .iter()
-            .map(|column| {
-                column.min_content + (column.max_content - column.min_content) * interpolate
-            })
-            .collect();
-    }
-    let excess = assignable_width - maximum_sum;
-    columns
-        .iter()
-        .map(|column| column.max_content + excess * column.max_content / maximum_sum)
-        .collect()
-}
-
-fn apply_table_widths(
-    tree: &mut TaffyTree<LeafContext>,
-    plans: &[TableLayoutPlan],
-    roles: &BTreeMap<u64, TableRole>,
-) -> Result<(), LayoutError> {
-    for plan in plans {
-        let table_layout = tree
-            .layout(plan.table)
-            .map_err(|error| LayoutError(error.to_string()))?;
-        let assignable_width = (f64::from(table_layout.size.width)
-            - f64::from(table_layout.border.left)
-            - f64::from(table_layout.border.right)
-            - f64::from(table_layout.padding.left)
-            - f64::from(table_layout.padding.right))
-        .max(0.0);
-        // Resolve the author's minimum (including percentages) in the first
-        // layout. Only raise a table that actually undershoots its grid.
-        let minimum: f64 = match &plan.fixed {
-            Some(fixed) => fixed.minimum(),
-            None => plan.columns.iter().map(|column| column.min_content).sum(),
-        };
-        if minimum > assignable_width {
-            let mut style = tree.style(plan.table)?.clone();
-            let insets = if style.box_sizing == BoxSizing::BorderBox {
-                f64::from(table_layout.size.width) - assignable_width
-            } else {
-                0.0
-            };
-            style.min_size.width = LengthPercentageAuto::length((minimum + insets) as f32);
-            tree.set_style(plan.table, style)?;
-        }
-        let widths = match &plan.fixed {
-            Some(fixed) => fixed.widths(assignable_width),
-            None => automatic_table_column_widths(&plan.columns, assignable_width),
-        };
-        for row in &plan.rows {
-            // Cell constraints participate in intrinsic sizing. Once the tracks
-            // are assigned, the cell occupies its column. Applying max-width
-            // again as a grid-item cap can clip content at the padding edge.
-            if plan.fixed.is_none() {
-                for cell in tree.children(*row)? {
-                    if roles.get(&u64::from(cell)) == Some(&TableRole::Cell) {
-                        let mut style = tree.style(cell)?.clone();
-                        if style.size.width.into_option().is_some() {
-                            style.size.width = Dimension::auto();
-                        }
-                        style.max_size.width = LengthPercentageAuto::auto();
-                        tree.set_style(cell, style)?;
-                    }
-                }
-            }
-            let mut style = tree
-                .style(*row)
-                .cloned()
-                .map_err(|error| LayoutError(error.to_string()))?;
-            style.grid_template_columns = widths
-                .iter()
-                .map(|width| {
-                    taffy::GridTemplateComponent::Single(taffy::style_helpers::length(*width))
-                })
-                .collect();
-            tree.set_style(*row, style)
-                .map_err(|error| LayoutError(error.to_string()))?;
-        }
-    }
-    Ok(())
+    Ok((min_content, max_content))
 }
 
 // Atomic inline containers are measured before the parent line's containing
@@ -14421,6 +13802,10 @@ fn set_resolved_container_length(
         P::MaxWidth => taffy_style.max_size.width = LengthPercentageAuto::length(positive),
         P::MaxHeight => taffy_style.max_size.height = LengthPercentageAuto::length(positive),
         P::FlexBasis => taffy_style.flex_basis = Dimension::length(positive),
+        P::GridColumnMinimum if !overrides.grid_template_columns => {
+            taffy_style.grid_template_columns =
+                auto_fit_columns(LengthPercentage::length(positive));
+        }
         P::Top => taffy_style.inset.top = LengthPercentageAuto::length(signed),
         P::Right => taffy_style.inset.right = LengthPercentageAuto::length(signed),
         P::Bottom => taffy_style.inset.bottom = LengthPercentageAuto::length(signed),
@@ -14469,22 +13854,38 @@ fn set_resolved_container_length(
         }
         P::BorderWidth => {
             if !overrides.border_top_width {
-                taffy_style.border.top = LengthPercentage::length(positive);
+                taffy_style.border.top =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_right_width {
-                taffy_style.border.right = LengthPercentage::length(positive);
+                taffy_style.border.right =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_bottom_width {
-                taffy_style.border.bottom = LengthPercentage::length(positive);
+                taffy_style.border.bottom =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
             if !overrides.border_left_width {
-                taffy_style.border.left = LengthPercentage::length(positive);
+                taffy_style.border.left =
+                    LengthPercentage::length(border_width_px(f64::from(positive)) as f32);
             }
         }
-        P::BorderTopWidth => taffy_style.border.top = LengthPercentage::length(positive),
-        P::BorderRightWidth => taffy_style.border.right = LengthPercentage::length(positive),
-        P::BorderBottomWidth => taffy_style.border.bottom = LengthPercentage::length(positive),
-        P::BorderLeftWidth => taffy_style.border.left = LengthPercentage::length(positive),
+        P::BorderTopWidth => {
+            taffy_style.border.top =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderRightWidth => {
+            taffy_style.border.right =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderBottomWidth => {
+            taffy_style.border.bottom =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
+        P::BorderLeftWidth => {
+            taffy_style.border.left =
+                LengthPercentage::length(border_width_px(f64::from(positive)) as f32)
+        }
         P::ColumnWidth => {}
         _ => {}
     }
@@ -14712,6 +14113,41 @@ fn resolve_container_query_lengths(
     }
     mark_unproven_container_query_lengths(builder);
     Ok(())
+}
+
+/// The element that establishes the containing block of a box with an offset path
+/// (CSS 2 §10.1). A static or relative box uses its parent's content box; an absolute box
+/// the padding box of its positioned or transformed ancestor; a fixed box that of its
+/// transformed ancestor, or the viewport.
+fn motion_container(records: &[Record], index: usize) -> crate::motion::ContainerRef {
+    let parent_index = |index: usize| {
+        let taffy = records[index].parent?;
+        records.iter().position(|record| record.taffy == taffy)
+    };
+    match records[index].position.as_deref() {
+        Some("absolute") => crate::motion::ContainerRef {
+            id: absolute_containing_block_index(records, index)
+                .map(|found| records[found].model_id.clone()),
+            padding_box: true,
+        },
+        Some("fixed") => {
+            let mut current = parent_index(index);
+            while let Some(candidate) = current {
+                if records[candidate].transformed || records[candidate].filtered {
+                    break;
+                }
+                current = parent_index(candidate);
+            }
+            crate::motion::ContainerRef {
+                id: current.map(|found| records[found].model_id.clone()),
+                padding_box: true,
+            }
+        }
+        _ => crate::motion::ContainerRef {
+            id: parent_index(index).map(|found| records[found].model_id.clone()),
+            padding_box: false,
+        },
+    }
 }
 
 fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
@@ -15336,13 +14772,15 @@ fn absolute_root_box(builder: &Builder<'_>, root: NodeId) -> Result<BoxNode, Lay
     let Some(root_record) = by_id.get(&u64::from(root)).copied() else {
         return Err(LayoutError("root layout record missing".to_owned()));
     };
-    Ok(absolute_box(
+    let mut out = absolute_box(
         &by_id,
         &builder.tree,
         root_record,
         Origins::default(),
         &children,
-    ))
+    );
+    table::finish(builder, &mut out)?;
+    Ok(out)
 }
 
 #[derive(Clone, Copy)]
@@ -15383,6 +14821,8 @@ fn box_establishes_bfc(
             Some(
                 "flow-root"
                     | "inline-block"
+                    | "table"
+                    | "inline-table"
                     | "table-cell"
                     | "table-caption"
                     | "flex"
@@ -17257,8 +16697,9 @@ fn layout_impl(
         tree: TaffyTree::new(),
         records: Vec::new(),
         measurer,
-        table_columns: None,
         tables: Vec::new(),
+        table_parts: BTreeMap::new(),
+        table_grids: Vec::new(),
         table_roles: BTreeMap::new(),
         table_caption_bottom: BTreeSet::new(),
         child_item_context: ItemContext::Flow,
@@ -17270,6 +16711,7 @@ fn layout_impl(
         size_contained: BTreeMap::new(),
         size_boundaries: Vec::new(),
         capped_column_items: BTreeSet::new(),
+        intrinsic_limits: Vec::new(),
         writing_mode_evidence,
         scrollbar_gutter_risks,
         scrollbar_environment: model
@@ -17312,12 +16754,11 @@ fn layout_impl(
     };
     builder.prepare_containment(ids)?;
     builder.prepare_size_containment(root)?;
-    builder.prepare_table_columns()?;
+    table::prepare(&mut builder)?;
     builder.compute_layout(root, available)?;
-    if !builder.tables.is_empty() {
-        let plans = builder.tables.clone();
-        apply_table_widths(&mut builder.tree, &plans, &builder.table_roles)?;
-        builder.compute_layout(root, available)?;
+    if !builder.table_grids.is_empty() {
+        table::apply_widths(&mut builder, root, available)?;
+        table::apply_heights(&mut builder, root, available)?;
     }
     resolve_container_query_lengths(&mut builder, root, available)?;
     resolve_percentage_length_expressions(
@@ -17330,6 +16771,7 @@ fn layout_impl(
         },
         root_percentage_bases,
     )?;
+    intrinsic_limits::resolve(&mut builder, root, available)?;
     let mut unconverged_float_lines = Vec::new();
     for pass in 0..8 {
         let preliminary = absolute_root_box(&builder, root)?;
@@ -17394,6 +16836,19 @@ fn layout_impl(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    let transform_styles = builder
+        .records
+        .iter()
+        .enumerate()
+        .filter_map(|(index, record)| {
+            let mut style = record.paint_transform.clone()?;
+            if style.has_motion() {
+                style.container = Some(motion_container(&builder.records, index));
+            }
+            Some((record.model_id.clone(), style))
+        })
+        .collect::<BTreeMap<_, _>>();
+    crate::transform::apply(&mut root_box, &transform_styles);
     let facts = layout_facts(&builder);
     Ok((
         BoxTree {
@@ -17741,9 +17196,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 float: record.float.clone(),
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
-                moved: record.transformed
-                    || record.translate_x.is_some()
-                    || record.translate_y.is_some(),
+                moved: record.transformed,
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
@@ -17823,6 +17276,8 @@ mod tests {
     use super::*;
     use crate::measure::{DeterministicTextMeasurer, FontMetrics};
 
+    mod box_sizes_layout;
+    mod table_layout;
     mod text_rules_layout;
 
     fn test_text_style() -> TextStyle {
@@ -23046,6 +22501,483 @@ mod tests {
     }
 
     #[test]
+    fn generated_boxes_take_and_inherit_transforms() {
+        use sm::StyleProperty as P;
+        let ops = |operations| sm::StyleValue::Transforms { operations };
+        let quarter = ops(vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+            rotate: sm::RotateDegrees { degrees: 90.0 },
+        })]);
+        let generated = |tag: &str, extra: Vec<sm::StyleDeclaration>| {
+            let mut node = element(&format!("host::{tag}"), tag, vec![]);
+            node.style = vec![
+                declaration(P::Display, keyword("block")),
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+            ];
+            node.style.extend(extra);
+            sm::Node::Element(node)
+        };
+        let host = |own: Vec<sm::StyleDeclaration>, before: Vec<sm::StyleDeclaration>| {
+            let mut host = element("host", "div", vec![]);
+            host.style = vec![declaration(P::Width, px(100.0))];
+            host.style.extend(own);
+            host.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
+                before: Some(generated(sm::GENERATED_BEFORE_TAG, before)),
+                after: Some(generated(sm::GENERATED_AFTER_TAG, vec![])),
+            }));
+            layout_test_tree(host)
+        };
+        // A transform on `::before` is its own.
+        let tree = host(vec![], vec![declaration(P::Transform, quarter.clone())]);
+        let before = box_by_id(&tree, "host::dui:before");
+        let transform = before.transform.as_ref().expect("before transform");
+        let (x, y, w, h) =
+            crate::transform::painted_bounds(before, &transform.page).expect("bounds");
+        assert!(
+            (w - 10.0).abs() < 1e-9 && (h - 20.0).abs() < 1e-9,
+            "{x} {y} {w} {h}"
+        );
+        assert!(box_by_id(&tree, "host::dui:after").transform.is_none());
+        // A transform on the host carries both generated boxes.
+        let tree = host(vec![declaration(P::Transform, quarter)], vec![]);
+        let host_box = box_by_id(&tree, "host");
+        let page = host_box.transform.as_ref().expect("host transform").page;
+        let after = box_by_id(&tree, "host::dui:after");
+        assert!(after.transform.is_none());
+        let (_, _, w, h) = crate::transform::painted_bounds(after, &page).expect("bounds");
+        assert!((w - 10.0).abs() < 1e-9 && (h - 20.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn non_replaced_inline_boxes_take_no_transform() {
+        use sm::StyleProperty as P;
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 30.0 },
+            })],
+        };
+        let span = |display: &str| {
+            let mut span = element("span", "span", vec![text("words", "Some words")]);
+            span.style = vec![
+                declaration(P::Display, keyword(display)),
+                declaration(P::Transform, turned.clone()),
+            ];
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(300.0))],
+                vec![sm::Node::Element(span)],
+            ));
+            tree_has_box(&tree, "span").then(|| box_by_id(&tree, "span").transform.is_some())
+        };
+        // CSS Transforms 1 §3: a non-replaced inline box is not transformable.
+        assert_ne!(span("inline"), Some(true));
+        assert_eq!(span("inline-block"), Some(true));
+    }
+
+    fn motion_bounds(
+        path: sm::ClipShape,
+        own: Vec<sm::StyleDeclaration>,
+        size: (f64, f64),
+    ) -> ((f64, f64, f64, f64), Vec<String>) {
+        use sm::StyleProperty as P;
+        let mut style = vec![
+            declaration(P::Width, px(size.0)),
+            declaration(P::Height, px(size.1)),
+            declaration(
+                P::OffsetPath,
+                sm::StyleValue::ClipShape {
+                    clips: vec![sm::ClipShapeClip {
+                        shape: path,
+                        reference_box: None,
+                    }],
+                },
+            ),
+        ];
+        style.extend(own);
+        let tree = laid_out(block(
+            "root",
+            vec![
+                declaration(P::Width, px(200.0)),
+                declaration(P::Height, px(200.0)),
+            ],
+            vec![block("mover", style, vec![])],
+        ));
+        let mover = box_by_id(&tree, "mover");
+        let Some(transform) = mover.transform.as_ref() else {
+            return (
+                (f64::NAN, f64::NAN, f64::NAN, f64::NAN),
+                mover.unresolved.clone(),
+            );
+        };
+        (
+            crate::transform::painted_bounds(mover, &transform.page).expect("bounds"),
+            mover.unresolved.clone(),
+        )
+    }
+
+    fn near(actual: (f64, f64, f64, f64), expected: (f64, f64, f64, f64)) -> bool {
+        [
+            (actual.0, expected.0),
+            (actual.1, expected.1),
+            (actual.2, expected.2),
+            (actual.3, expected.3),
+        ]
+        .iter()
+        .all(|(a, b)| (a - b).abs() < 1e-6)
+    }
+
+    fn motion_line(points: &[(f64, f64)]) -> sm::ClipShape {
+        let mut segments = Vec::new();
+        for (index, (x, y)) in points.iter().copied().enumerate() {
+            segments.push(if index == 0 {
+                sm::PathSegment::Move { x, y }
+            } else {
+                sm::PathSegment::Line { x, y }
+            });
+        }
+        sm::ClipShape::Path(sm::ClipShapePath {
+            path: sm::ClipShapePathShape {
+                segments,
+                fill_rule: None,
+            },
+        })
+    }
+
+    #[test]
+    fn a_ray_places_the_anchor_at_its_distance() {
+        use sm::StyleProperty as P;
+        let ray = sm::ClipShape::Ray(sm::ClipShapeRay {
+            ray: sm::ClipShapeRayShape {
+                angle: 90.0,
+                size: None,
+                contain: false,
+                center: None,
+            },
+        });
+        let percent = |value| sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        };
+        // Without an offset position the ray starts at the centre of the containing
+        // block; closest-side is 100px, and a 90° bearing points right with no rotation.
+        let (bounds, problems) = motion_bounds(
+            ray.clone(),
+            vec![declaration(P::OffsetDistance, percent(100.0))],
+            (20.0, 20.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (190.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        // `contain` shortens the ray by half the larger side of the box.
+        let contained = sm::ClipShape::Ray(sm::ClipShapeRay {
+            ray: sm::ClipShapeRayShape {
+                angle: 90.0,
+                size: None,
+                contain: true,
+                center: None,
+            },
+        });
+        let (bounds, _) = motion_bounds(
+            contained,
+            vec![declaration(P::OffsetDistance, percent(150.0))],
+            (20.0, 20.0),
+        );
+        assert!(near(bounds, (180.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn a_path_turns_the_box_with_its_direction() {
+        use sm::StyleProperty as P;
+        let path = motion_line(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+        // 150px along: the second segment, heading down, so the box turns 90°.
+        let (bounds, problems) = motion_bounds(
+            path.clone(),
+            vec![declaration(P::OffsetDistance, px(150.0))],
+            (20.0, 10.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (95.0, 40.0, 10.0, 20.0)), "{bounds:?}");
+        // An open path clamps the distance to its ends.
+        let (bounds, _) = motion_bounds(
+            path.clone(),
+            vec![declaration(P::OffsetDistance, px(-40.0))],
+            (20.0, 10.0),
+        );
+        assert!(near(bounds, (-10.0, -5.0, 20.0, 10.0)), "{bounds:?}");
+        // A fixed angle replaces the path direction; `reverse` adds a half turn.
+        let (bounds, _) = motion_bounds(
+            path.clone(),
+            vec![
+                declaration(P::OffsetDistance, px(150.0)),
+                declaration(P::OffsetRotateMode, keyword("fixed")),
+            ],
+            (20.0, 10.0),
+        );
+        assert!(near(bounds, (90.0, 45.0, 20.0, 10.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn a_circle_starts_at_its_rightmost_point() {
+        use sm::StyleProperty as P;
+        let circle = sm::ClipShape::Circle(sm::ClipShapeCircle {
+            circle: sm::ClipShapeCircleShape {
+                radius: Some(sm::ClipShapeRadius::Length(sm::Length {
+                    value: 50.0,
+                    unit: sm::LengthUnit::Px,
+                })),
+                center: None,
+            },
+        });
+        // The containing block is 200px square: the circle is centred at 100,100.
+        let (bounds, problems) = motion_bounds(
+            circle.clone(),
+            vec![declaration(P::OffsetRotateMode, keyword("fixed"))],
+            (20.0, 20.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (140.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        // A closed loop wraps: a full turn plus a quarter is the bottom point.
+        let quarter = 2.0 * std::f64::consts::PI * 50.0;
+        let (bounds, _) = motion_bounds(
+            circle,
+            vec![
+                declaration(P::OffsetRotateMode, keyword("fixed")),
+                declaration(P::OffsetDistance, px(quarter * 1.25)),
+            ],
+            (20.0, 20.0),
+        );
+        assert!(near(bounds, (90.0, 140.0, 20.0, 20.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn planes_of_a_3d_context_paint_back_to_front() {
+        use sm::StyleProperty as P;
+        let length = |value| sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        };
+        let moved = |y: f64, z: f64| sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: length(0.0),
+                    y: length(y),
+                    z: Some(length(z)),
+                },
+            })],
+        };
+        let square = |id: &str, transform: sm::StyleValue| {
+            block(
+                id,
+                vec![
+                    declaration(P::Width, px(100.0)),
+                    declaration(P::Height, px(100.0)),
+                    declaration(P::Transform, transform),
+                ],
+                vec![],
+            )
+        };
+        let scene = |children| {
+            laid_out(block(
+                "scene",
+                vec![
+                    declaration(P::Width, px(100.0)),
+                    declaration(P::TransformDepthMode, keyword("shared")),
+                ],
+                children,
+            ))
+        };
+        // The first child is in front of the scene and the second, moved over it, behind:
+        // tree order would paint them the other way round.
+        let tree = scene(vec![
+            square("near", moved(0.0, 20.0)),
+            square("far", moved(-100.0, -20.0)),
+        ]);
+        let root = box_by_id(&tree, "scene");
+        assert_eq!(
+            root.transform.as_ref().expect("scene").depth_order,
+            vec!["far".to_owned(), "scene".to_owned(), "near".to_owned()],
+            "{:?}",
+            root.unresolved
+        );
+        assert!(
+            box_by_id(&tree, "near")
+                .transform
+                .as_ref()
+                .is_some_and(|t| t.shares_depth)
+        );
+        // A plane turned through the scene plane crosses it: no order exists.
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
+                rotate3d: sm::RotateAxisDegrees {
+                    x: 0.0,
+                    y: 1.0,
+                    z: 0.0,
+                    degrees: 40.0,
+                },
+            })],
+        };
+        let tree = scene(vec![square("turned", turned)]);
+        let root = box_by_id(&tree, "scene");
+        assert!(
+            root.transform
+                .as_ref()
+                .is_some_and(|t| t.depth_order.is_empty())
+        );
+        assert!(
+            root.unresolved
+                .iter()
+                .any(|problem| problem.starts_with("transformDepthMode: two planes intersect")),
+            "{:?}",
+            root.unresolved
+        );
+    }
+
+    #[test]
+    fn a_plane_inside_a_hidden_back_face_has_a_pass_of_its_own() {
+        use sm::StyleProperty as P;
+        let face = |id: &str, children: Vec<sm::Node>| {
+            block(
+                id,
+                vec![
+                    declaration(P::Width, px(80.0)),
+                    declaration(P::Height, px(60.0)),
+                    declaration(P::TransformDepthMode, keyword("shared")),
+                    declaration(P::BackFaceVisibility, keyword("hidden")),
+                    declaration(
+                        P::Transform,
+                        sm::StyleValue::Transforms {
+                            operations: vec![sm::TransformOperation::Rotate3d(
+                                sm::Rotate3dOperation {
+                                    rotate3d: sm::RotateAxisDegrees {
+                                        x: 0.0,
+                                        y: 1.0,
+                                        z: 0.0,
+                                        degrees: 180.0,
+                                    },
+                                },
+                            )],
+                        },
+                    ),
+                ],
+                children,
+            )
+        };
+        // The outer box shows its back and is hidden; the inner one is turned to the front.
+        let tree = laid_out(face("outer", vec![face("inner", vec![])]));
+        let transform = |id: &str| box_by_id(&tree, id).transform.clone().expect("transform");
+        assert!(transform("outer").back_face_hidden);
+        assert!(!transform("inner").back_face_hidden);
+        assert_eq!(transform("outer").depth_order, ["inner"]);
+    }
+
+    #[test]
+    fn the_offset_transform_composes_between_transform_and_rotate() {
+        use sm::StyleProperty as P;
+        let path = motion_line(&[(100.0, 100.0), (200.0, 100.0)]);
+        let quarter = sm::TransformOperation::Rotate(sm::RotateOperation {
+            rotate: sm::RotateDegrees { degrees: 90.0 },
+        });
+        let offset = sm::TransformOperation::Offset(sm::OffsetOperation {
+            offset: sm::OffsetSlot::Path,
+        });
+        let fixed = declaration(P::OffsetRotateMode, keyword("fixed"));
+        let with = |operations| {
+            motion_bounds(
+                path.clone(),
+                vec![
+                    fixed.clone(),
+                    declaration(P::Transform, sm::StyleValue::Transforms { operations }),
+                ],
+                (40.0, 20.0),
+            )
+        };
+        // `transform: rotate(90deg)` turns the box about its own centre, then the offset
+        // places that centre on the path.
+        let (bounds, problems) = with(vec![quarter.clone(), offset.clone()]);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (90.0, 80.0, 20.0, 40.0)), "{bounds:?}");
+        // `rotate: 90deg` comes after the offset and turns about the untransformed origin.
+        let (bounds, _) = with(vec![offset, quarter.clone()]);
+        assert!(near(bounds, (-80.0, 70.0, 20.0, 40.0)), "{bounds:?}");
+        // Without its place in the list the order is unknown, which is reported.
+        let (_, problems) = with(vec![quarter]);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.starts_with("offsetPath:")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn transforms_reach_the_box_matrix_and_never_move_layout() {
+        use sm::StyleProperty as P;
+        let ops = |operations| sm::StyleValue::Transforms { operations };
+        let square = |id: &str, mut extra: Vec<sm::StyleDeclaration>, children| {
+            extra.extend([
+                declaration(P::Width, px(100.0)),
+                declaration(P::Height, px(100.0)),
+            ]);
+            block(id, extra, children)
+        };
+        let moved = ops(vec![sm::TransformOperation::Translate(
+            sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: sm::Length {
+                        value: 60.0,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    y: sm::Length {
+                        value: 20.0,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    z: None,
+                },
+            },
+        )]);
+        let turned = ops(vec![sm::TransformOperation::Rotate3d(
+            sm::Rotate3dOperation {
+                rotate3d: sm::RotateAxisDegrees {
+                    x: 0.0,
+                    y: 1.0,
+                    z: 0.0,
+                    degrees: 60.0,
+                },
+            },
+        )]);
+        let tree = laid_out(block(
+            "root",
+            vec![declaration(P::Width, px(400.0))],
+            vec![
+                square("moved", vec![declaration(P::Transform, moved)], vec![]),
+                square(
+                    "viewer",
+                    vec![declaration(P::PerspectiveDistance, px(200.0))],
+                    vec![square(
+                        "turned",
+                        vec![declaration(P::Transform, turned)],
+                        vec![],
+                    )],
+                ),
+            ],
+        ));
+        let moved = box_by_id(&tree, "moved");
+        // A translation paints the box elsewhere; its layout box stays put.
+        assert_eq!((moved.x, moved.y), (0.0, 0.0));
+        let transform = moved.transform.as_ref().expect("matrix");
+        let bounds = crate::transform::painted_bounds(moved, &transform.page).expect("bounds");
+        assert_eq!(bounds, (60.0, 20.0, 100.0, 100.0));
+        // rotateY(60deg) about the centre (50, 150) seen from 200px: the near left edge
+        // grows to x 18.1, y 86.2..213.8; the far right edge shrinks to x 70.5.
+        let turned = box_by_id(&tree, "turned");
+        let transform = turned.transform.as_ref().expect("matrix");
+        let (x, y, w, h) =
+            crate::transform::painted_bounds(turned, &transform.page).expect("bounds");
+        let near = |a: f64, b: f64| (a - b).abs() < 0.1;
+        assert!(near(x, 18.1) && near(x + w, 70.5), "{x} {w}");
+        assert!(near(y, 86.2) && near(y + h, 213.8), "{y} {h}");
+    }
+
+    #[test]
     fn positioned_boxes_count_from_the_box_that_holds_them() {
         use sm::StyleProperty as P;
         // The static wrapper sits 30px inside the relative card. It must not move the badge.
@@ -23695,8 +23627,10 @@ mod tests {
         inherited.values.insert(P::WhiteSpace, keyword("pre"));
         let cell = element("cell", "td", vec![text("data", "aa\tx\n\tx")]);
         // Without an author value the initial interval is eight space advances.
-        let columns = measure_table_cell_column(&cell, &inherited, env, &mut Advances);
-        assert_eq!((columns.min_content, columns.max_content), (29., 29.));
+        assert_eq!(
+            table::cell_content(&cell, &inherited, env, &mut Advances),
+            Some((29., 29.))
+        );
         inherited
             .values
             .insert(P::TabSize, sm::StyleValue::Number { value: 4. });
@@ -24874,13 +24808,13 @@ mod tests {
     }
 
     #[test]
-    fn fit_minimum_depends_on_row_context_and_winning_values() {
+    fn fit_minimum_is_measured_on_both_flex_axes() {
         use sm::StyleProperty as P;
-        for (direction, min, unknown) in [
-            ("row", "fit", false),
-            ("row-reverse", "fit", false),
-            ("column", "fit", true),
-            ("column", "auto", false),
+        for (direction, min) in [
+            ("row", "fit"),
+            ("row-reverse", "fit"),
+            ("column", "fit"),
+            ("column", "auto"),
         ] {
             let mut item = displayed(
                 element("label", "button", vec![text("copy", "Long label")]),
@@ -24900,14 +24834,12 @@ mod tests {
             ]);
             let tree = layout_test_tree(root);
             let label = box_by_id(&tree, "label");
+            assert!(label.unresolved.is_empty(), "{direction} {min} {label:?}");
             assert_eq!(
-                label.unresolved.iter().any(|s| s.starts_with("minWidth:")),
-                unknown,
+                label.width > 20.0,
+                min == "fit" || direction != "column",
                 "{direction} {min} {label:?}"
             );
-            if direction != "column" {
-                assert!(label.width > 20.0, "{label:?}");
-            }
         }
     }
 
@@ -25082,17 +25014,19 @@ mod tests {
         assert!((table.height - last.y - last.height - 4.0).abs() < 0.01);
     }
 
+    fn first_row(table: sm::Element, cells: &[&str]) -> Vec<(f64, f64)> {
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(table)]));
+        cells
+            .iter()
+            .map(|id| {
+                let cell = box_by_id(&tree, id);
+                (cell.x, cell.width)
+            })
+            .collect()
+    }
+
     #[test]
     fn fixed_table_evaluates_typed_spacing_calculations() {
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
         let table = fixed_test_table(
             math_sum(vec![
                 math_dimension(1.0, sm::LengthUnit::Em),
@@ -25100,22 +25034,14 @@ mod tests {
             ]),
             math_dimension(4.0, sm::LengthUnit::Px),
         );
-        let style = compute_style(&table.style, &ComputedStyle::default(), env);
-        let tracks = fixed_table::tracks(&table, &style, env).expect("fixed tracks");
-        assert_eq!(tracks.minimum(), 80.0 + 18.0 * 4.0);
+        assert_eq!(
+            first_row(table, &["a", "b", "c"]),
+            [(18.0, 80.0), (116.0, 74.0), (208.0, 74.0)]
+        );
     }
 
     #[test]
     fn fixed_table_clamps_negative_spacing_calculations() {
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
         let table = fixed_test_table(
             math_sum(vec![
                 math_dimension(2.0, sm::LengthUnit::Px),
@@ -25123,39 +25049,27 @@ mod tests {
             ]),
             math_dimension(4.0, sm::LengthUnit::Px),
         );
-        let style = compute_style(&table.style, &ComputedStyle::default(), env);
-        let tracks = fixed_table::tracks(&table, &style, env).expect("fixed tracks");
-        assert_eq!(tracks.minimum(), 80.0);
+        assert_eq!(
+            first_row(table, &["a", "b", "c"]),
+            [(0.0, 80.0), (80.0, 110.0), (190.0, 110.0)]
+        );
     }
 
     #[test]
-    fn fixed_table_does_not_use_invalid_spacing_or_expand_spans() {
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
-        let tracks = |table: &sm::Element| {
-            let style = compute_style(&table.style, &ComputedStyle::default(), env);
-            fixed_table::tracks(table, &style, env)
-        };
+    fn fixed_table_has_no_gaps_for_unknown_spacing_and_follows_spans() {
         for invalid in ["var(--missing)", "10%", "-1px", "1px 2px 3px", "auto"] {
-            assert!(
-                tracks(&fixed_test_table_with_spacing(unresolved_spacing(invalid))).is_none(),
+            assert_eq!(
+                first_row(
+                    fixed_test_table_with_spacing(unresolved_spacing(invalid)),
+                    &["a", "b", "c"]
+                ),
+                [(0.0, 80.0), (80.0, 110.0), (190.0, 110.0)],
                 "{invalid}"
             );
         }
         let mut table = fixed_test_table(
             math_dimension(0.0, sm::LengthUnit::Px),
             math_dimension(0.0, sm::LengthUnit::Px),
-        );
-        assert_eq!(
-            tracks(&table).expect("no spacing").widths(300.0),
-            vec![80.0, 110.0, 110.0]
         );
         let sm::Node::Element(head) = &mut table.children[0] else {
             panic!("head")
@@ -25172,7 +25086,18 @@ mod tests {
                 value: serde_json::json!(2),
             },
         );
-        assert!(tracks(&table).is_none());
+        // Four columns: the spanning cell gives each of its two half of its width.
+        assert_eq!(
+            first_row(table, &["a", "b", "c", "d", "e", "f"]),
+            [
+                (0.0, 80.0),
+                (80.0, 110.0),
+                (190.0, 110.0),
+                (0.0, 40.0),
+                (40.0, 40.0),
+                (80.0, 110.0)
+            ]
+        );
     }
 
     #[test]
@@ -25333,28 +25258,14 @@ mod tests {
                 ],
             ))],
         );
-        let inherited = ComputedStyle {
-            values: BTreeMap::new(),
-            font_size_evidence: None,
-            unresolved: Vec::new(),
-            unresolved_values: BTreeMap::new(),
-            inherited_display: None,
-        };
-        let env = LayoutEnvironment {
-            width: 500.0,
-            height: 500.0,
-            root_font_size: 16.0,
-            font_scale: 1.0,
-            zoom: 1.0,
-            dark: false,
-            font: FontUnitMetrics::default(),
-        };
-        let mut measurer = DeterministicTextMeasurer::default();
-        let columns = measure_table_columns(&table, &inherited, env, &mut measurer);
-        assert_eq!(columns.len(), 2);
-        assert!(columns[0].min_content < columns[0].max_content);
-        assert!(columns[1].min_content < columns[1].max_content);
-        assert_eq!(columns[0].max_content, columns[1].max_content);
+        let tree = layout_test_tree(element("root", "div", vec![sm::Node::Element(table)]));
+        let columns = ["c1", "c2", "c3", "c4"].map(|id| {
+            let cell = box_by_id(&tree, id);
+            (cell.x, cell.width)
+        });
+        assert_eq!(columns[0], columns[2]);
+        assert_eq!(columns[1], columns[3]);
+        assert_eq!(columns[0].1, columns[1].1);
     }
 
     #[test]
@@ -25483,11 +25394,12 @@ mod tests {
             let tree = layout_test_tree(table);
             let a = box_by_id(&tree, "a");
             let b = box_by_id(&tree, "b");
-            assert!(a.width >= 80. && b.width >= 96.);
+
             assert!(a.x + a.width <= b.x + 0.01);
             assert_eq!(a.width, box_by_id(&tree, "c").width);
             assert_eq!(b.width, box_by_id(&tree, "d").width);
-            assert!((a.width + b.width - width.max(176.)).abs() < 0.01);
+            // The widths of the cells are preferences: Chrome shrinks them to their content.
+            assert!((a.width + b.width - width).abs() < 0.01);
         }
     }
 
@@ -26030,22 +25942,6 @@ mod tests {
             font: FontUnitMetrics::default(),
         };
         assert!(inline_level(&sm::Node::Element(inner), &inherited, env));
-    }
-
-    #[test]
-    fn automatic_table_width_interpolates_between_min_and_max_content() {
-        let columns = vec![
-            TableColumnMeasure {
-                min_content: 50.0,
-                max_content: 100.0,
-            },
-            TableColumnMeasure {
-                min_content: 100.0,
-                max_content: 300.0,
-            },
-        ];
-        let widths = automatic_table_column_widths(&columns, 250.0);
-        assert_eq!(widths, vec![70.0, 180.0]);
     }
 
     fn sized_float(id: &str, side: &str, width: f64, height: f64) -> sm::Element {
@@ -27077,6 +26973,58 @@ mod tests {
                 MaxTrackSizingFunction::fr(2.0),
             )
         );
+    }
+
+    #[test]
+    fn a_grid_container_exports_its_gaps() {
+        use sm::StyleProperty as P;
+        let cells = (0..4)
+            .map(|index| {
+                let mut cell = element(&format!("cell-{index}"), "div", Vec::new());
+                cell.style.push(declaration(P::Height, px(20.0)));
+                sm::Node::Element(cell)
+            })
+            .collect();
+        let mut grid = displayed(element("grid", "div", cells), "grid");
+        grid.style.extend([
+            declaration(P::Width, px(200.0)),
+            declaration(P::GridTemplateColumns, fixed_grid_tracks(&[60.0, 60.0])),
+            declaration(P::ColumnGap, px(10.0)),
+            declaration(P::RowGap, px(6.0)),
+        ]);
+        let input = LayoutInput {
+            component: "component".to_owned(),
+            width: 500.0,
+            height: 500.0,
+            root_font_size: Some(16.0),
+            font_scale: None,
+            zoom: None,
+            color_scheme: None,
+        };
+        let tree = layout_model(
+            &test_model(grid),
+            &input,
+            &mut DeterministicTextMeasurer::default(),
+        )
+        .expect("grid layout");
+        let grid = box_by_id(&tree, "grid");
+        let column = crate::GapSegment {
+            axis: crate::GapAxis::Column,
+            x: grid.x + 60.0,
+            y: grid.y,
+            width: 10.0,
+            height: 46.0,
+        };
+        let row = crate::GapSegment {
+            axis: crate::GapAxis::Row,
+            x: grid.x,
+            y: grid.y + 20.0,
+            width: 130.0,
+            height: 6.0,
+        };
+        assert_eq!(grid.gaps, vec![column, row], "{grid:?}");
+        // A block box has no gaps.
+        assert!(box_by_id(&tree, "cell-0").gaps.is_empty());
     }
 
     fn fixed_grid_tracks(sizes: &[f64]) -> sm::StyleValue {
@@ -28545,18 +28493,10 @@ mod tests {
             declaration(P::Display, keyword("inline-block")),
             declaration(P::PaddingTop, length(10.0, sm::LengthUnit::Percent)),
         ]);
-        let mut table = element("table", "div", vec![text("table-text", "x")]);
-        table
-            .style
-            .push(declaration(P::Display, keyword("inline-table")));
         let root = element(
             "root",
             "div",
-            vec![
-                sm::Node::Element(span),
-                sm::Node::Element(icon),
-                sm::Node::Element(table),
-            ],
+            vec![sm::Node::Element(span), sm::Node::Element(icon)],
         );
         let tree = layout_test_tree(root);
         for id in ["span", "icon"] {
@@ -28568,14 +28508,6 @@ mod tests {
                 "{id}: {node:?}"
             );
         }
-        let table = box_by_id(&tree, "table");
-        assert!(
-            table
-                .unresolved
-                .iter()
-                .any(|entry| { entry == "display: inline-table layout is not proven" }),
-            "{table:?}"
-        );
     }
 
     fn atomic_input_line(container: sm::Element) -> sm::Element {

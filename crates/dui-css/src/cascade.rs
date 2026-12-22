@@ -3389,7 +3389,13 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
             "border-bottom-color",
             "border-left-color",
         ]),
-        "border" => Some(border_sides),
+        // CSS Backgrounds 3 §4.4: `border` also resets every border-image longhand.
+        "border" => Some(
+            border_sides
+                .into_iter()
+                .chain(crate::border_image::LONGHANDS.map(|(name, _)| name))
+                .collect(),
+        ),
         "border-top" => Some(vec![
             "border-top-width",
             "border-top-style",
@@ -4961,6 +4967,14 @@ pub fn expand_declaration(
                     }
                 }
             }
+            if name == "border" {
+                for (property, initial) in crate::border_image::LONGHANDS {
+                    resets.push(m::BuiltCssLonghand {
+                        css_property: property.into(),
+                        value: typed_value(property, initial),
+                    });
+                }
+            }
         }
         name if matches!(
             name,
@@ -5606,6 +5620,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::BackgroundClip => "background-clip",
         P::MaskLayers => "mask-image",
         P::Filter => "filter",
+        P::OffsetPath => "offset-path",
         P::TileWidth | P::TileHeight => "background-size",
         P::BoxSizing => "box-sizing",
         P::Appearance => "appearance",
@@ -5639,7 +5654,7 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::WritingDirection => "direction",
         P::Isolation => "isolation",
         P::Transform => "transform",
-        P::TransformOriginX | P::TransformOriginY => "transform-origin",
+        P::TransformOriginX | P::TransformOriginY | P::TransformOriginZ => "transform-origin",
         P::OutlineColor => "outline-color",
         P::OutlineStyle => "outline-style",
         P::OutlineWidth => "outline-width",
@@ -7002,7 +7017,14 @@ mod tests {
             false,
             source("border: 1px solid var(--glass-line);"),
         );
-        assert_eq!(declaration.longhands.len(), 12);
+        // Twelve side longhands and the five border-image longhands the shorthand resets.
+        assert_eq!(declaration.longhands.len(), 17);
+        assert!(
+            declaration
+                .longhands
+                .iter()
+                .any(|longhand| longhand.css_property == "border-image-source")
+        );
         assert!(declaration.longhands.iter().all(|longhand| matches!(
             &longhand.value,
             m::StyleValue::Unresolved { reason, .. }

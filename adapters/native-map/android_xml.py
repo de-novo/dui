@@ -67,8 +67,16 @@ def parse(data, file):
             location = dict(file=file, line=line, column=column, start=attr.start(), end=cursor)
             origin = dict(syntax="inline", text=attr[0].decode(), location=location)
             value = literal(raw)
-            if raw in fields[key].get("values", {}):
+            # A registry entry, or each property it writes, lists its named constants.
+            # An assessed gap has neither writes nor a kind; the converter reports its reason.
+            writes = fields[key].get("writes", [fields[key]])
+            inert = fields[key].get("noEffect", [])
+            if any(raw in write.get("values", {}) for write in writes) or (
+                    isinstance(inert, list) and raw in inert):
                 value = {"value": raw == "true" if raw in ("true", "false") else raw}
+            elif not value and any(write.get("kind") == "family" for write in writes):
+                # A family name. The converter rejects resource and theme references.
+                value = {"value": raw}
             if fields[key].get("part") in ("x", "y", "blur"):
                 # TextView.shadowDx/Dy/Radius use raw drawing coordinates.
                 # XML dimension suffixes are invalid for these float fields.
@@ -76,11 +84,14 @@ def parse(data, file):
                     value = {}
                 else:
                     value["unit"] = "px"
-            item["facts"].append(dict(platform="Android", path="R.attr." + key,
+            # The owning tag decides SDK defaults that differ by class, such as the tint mode.
+            item["facts"].append(dict(platform="Android", path="R.attr." + key, owner=tag,
                                       **value, **{"from": origin}))
 
-    registry = Path(__file__).resolve().parents[2] / "rules/input/native.v1.json"
-    fields = {r["input"].split(".")[-1]: r for r in json.loads(registry.read_text())["entries"]
+    registry = json.loads((Path(__file__).resolve().parents[2]
+                           / "rules/input/native.v1.json").read_text())
+    fields = {r["input"].split(".")[-1]: r
+              for r in registry["entries"] + registry.get("unconverted", [])
               if r["input"].startswith("Android/R.attr.")}
     parser.StartDoctypeDeclHandler = reject
     parser.StartElementHandler = begin

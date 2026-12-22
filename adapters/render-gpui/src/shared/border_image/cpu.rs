@@ -3,7 +3,7 @@
 //! `border_image::paint` draws; the coverage of a pixel is the alpha of the image at the
 //! point of its tile the pixel centre falls on. Outside the nine-slice area it is zero.
 
-use super::{Layout, Sides, across, amount, fit_widths, is_gradient, pieces, repeat, sides};
+use super::{Bases, Layout, Sides, across, amount, fit_widths, is_gradient, pieces, repeat, sides};
 use crate::RenderEnv;
 use crate::raster::{self, Raster};
 use gpui::{Bounds, Pixels};
@@ -11,6 +11,7 @@ use serde_json::Value;
 
 /// The alpha of the nine-slice `value` drawn around `border_box` with border widths
 /// `border`, for every pixel of `raster`, or `None` when its source cannot be read.
+/// Lengths are CSS pixels: `raster`, `border_box` and `border` are in model space.
 pub(in crate::shared) fn coverage(
     raster: &Raster,
     value: &Value,
@@ -25,9 +26,15 @@ pub(in crate::shared) fn coverage(
         f32::from(border_box.size.width),
         f32::from(border_box.size.height),
     ];
+    let bases = |number: f32, percent: f32, auto: f32| Bases {
+        number,
+        percent,
+        auto,
+        scale: 1.0,
+    };
     let outset = sides(value, "outset", |amount_value, side| {
-        amount(amount_value, border[side], 0.0, 0.0, env)
-    });
+        amount(amount_value, bases(border[side], 0.0, 0.0), env)
+    })?;
     let area = [
         frame[0] - outset[3],
         frame[1] - outset[0],
@@ -49,18 +56,21 @@ pub(in crate::shared) fn coverage(
     let sampler = raster::sampler(source, image.0, image.1, raster.scale, env)?;
     let slice = sides(value, "slice", |amount_value, side| {
         let length = across(side, image);
-        amount(amount_value, 1.0, length, 0.0, env).min(length)
-    });
+        amount(amount_value, bases(1.0, length, 0.0), env).map(|slice| slice.min(length))
+    })?;
     let widths = sides(value, "width", |amount_value, side| {
-        amount(
-            amount_value,
-            border[side],
-            across(side, (area[2], area[3])),
-            slice[side],
-            env,
-        )
-    });
+        let percent = across(side, (area[2], area[3]));
+        amount(amount_value, bases(border[side], percent, slice[side]), env)
+    })?;
+    let bounds = raster.bounds();
     let layout = Layout {
+        unit: 1.0,
+        visible: [
+            f32::from(bounds.origin.x),
+            f32::from(bounds.origin.y),
+            f32::from(bounds.size.width),
+            f32::from(bounds.size.height),
+        ],
         area,
         image,
         slice,

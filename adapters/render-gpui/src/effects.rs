@@ -6,6 +6,7 @@
 //! function are exact for it. Colour filters that never clamp are exact for any subtree
 //! (see `color_filter`). Everything else is reported with the reason it cannot be drawn.
 use crate::color_filter::{self, Matrix, Step};
+use crate::paint_order::Effect;
 use crate::raster::{self, Pixel, Raster};
 use crate::{RValue, RenderEnv, blend, shared};
 use gpui::{Bounds, Pixels, Window, point, px, size};
@@ -145,6 +146,16 @@ fn group_refusal(node: &Value, values: &Values) -> bool {
         })
     }
     own || inside(node)
+}
+
+/// What the filter and mask of a box mean for its descendants. A filter also contains every
+/// positioned descendant (Filter Effects 1 §FilterProperty).
+pub(crate) fn effect(values: &Values, env: &RenderEnv) -> Effect {
+    let filtered = steps(values, env).is_none_or(|steps| !steps.is_empty());
+    Effect {
+        group: filtered || !layers(values, "maskLayers").is_empty(),
+        holds_fixed: filtered,
+    }
 }
 
 /// Whether the box paints nothing but its own background.

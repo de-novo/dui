@@ -1369,6 +1369,117 @@ function detailCases() {
   ];
 }
 
+// A 100×100 navy box at (20, 24)..(120, 124), centre (70, 74), transformed in paint only.
+// Samples sit well inside or outside the transformed shape, so they are exact.
+function transformCases() {
+  const [WHITE, NAVY, RED] = ["#ffffff", "#123456", "#ff0000"];
+  const px = (value) => ({ value, unit: "px" });
+  const ops = (...operations) => ({ kind: "transforms", operations });
+  const square = (extra, children = []) =>
+    element("node:transformed", styles({
+      width: length(100, "px"), height: length(100, "px"), marginStart: length(20, "px"),
+      alignSelf: keyword("start"), shrink: number(0), background: color(NAVY), ...extra,
+    }), children);
+  const cell = (name, mapping, extra, points, children) => ({
+    cell: name,
+    mapping,
+    model: () => modelFor(rootShell([square(extra, children)], [decl("paddingTop", length(24, "px"))])),
+    assertions: Object.fromEntries(VIEWPORTS.map((viewport) => [
+      `${viewport.width}x${viewport.height}`,
+      assertion(viewport, points.map(([x, y, rgb]) => ({ x: x * SCALE, y: y * SCALE, rgb }))),
+    ])),
+  });
+  return [
+    cell("style.transform=transforms:translate", "the box paints moved by the translation; layout is unchanged",
+      { transform: ops({ translate: { x: px(60), y: px(20) } }) },
+      [[150, 134, NAVY], [100, 60, NAVY], [30, 34, WHITE], [190, 80, WHITE]]),
+    cell("style.transform=transforms:scale", "the box paints scaled around its centre",
+      { transform: ops({ scale: { x: 0.5, y: 0.5 } }) },
+      [[70, 74, NAVY], [50, 55, NAVY], [30, 34, WHITE], [110, 114, WHITE]]),
+    cell("style.transform=transforms:rotate", "the box paints turned around its centre",
+      { transform: ops({ rotate: { degrees: 45 } }) },
+      [[70, 14, NAVY], [135, 74, NAVY], [70, 74, NAVY], [26, 30, WHITE], [114, 118, WHITE]]),
+    cell("style.transform=transforms", "a skew shears the box around its centre",
+      { transform: ops({ skew: { x: 45, y: 0 } }) },
+      [[150, 120, NAVY], [25, 120, WHITE], [10, 28, NAVY], [110, 28, WHITE]]),
+    cell("style.transformOriginX=length:px", "the transform turns around the given horizontal origin",
+      { transform: ops({ rotate: { degrees: 180 } }), transformOriginX: length(0, "px") },
+      [[10, 74, NAVY], [30, 74, WHITE], [70, 74, WHITE]]),
+    cell("style.transformOriginY=length:px", "the transform scales from the given vertical origin",
+      { transform: ops({ scale: { x: 1, y: 0.5 } }), transformOriginY: length(0, "px") },
+      [[70, 30, NAVY], [70, 70, NAVY], [70, 80, WHITE], [70, 120, WHITE]]),
+    cell("style.backFaceVisibility=hidden", "a box turned to show its back face is not painted",
+      { transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 180 } }), backFaceVisibility: keyword("hidden") },
+      [[70, 74, WHITE], [30, 34, WHITE]]),
+    cell("style.perspectiveDistance=length:px", "children turned about the vertical axis are foreshortened by the perspective",
+      { background: color(WHITE), perspectiveDistance: length(200, "px") },
+      // The child turns 60° about its vertical centre line. Seen from 200px, its near (left)
+      // edge spans about x 38 and y 10..138, its far (right) edge x 90 and y 33..115.
+      [[70, 74, RED], [45, 20, RED], [88, 74, RED], [30, 74, WHITE], [88, 26, WHITE], [100, 74, WHITE]],
+      [element("node:turned", styles({
+        width: length(100, "px"), height: length(100, "px"), shrink: number(0), background: color(RED),
+        transform: ops({ rotate3d: { x: 0, y: 1, z: 0, degrees: 60 } }),
+      }))]),
+    ...motionPathCells(cell, square, px, ops, [WHITE, NAVY, RED]),
+  ];
+}
+
+// CSS Motion Path 1 and the depth order of a preserve-3d context (Transforms 2 §6).
+// Path coordinates are in the border box of the containing block, the root at (0, 0).
+function motionPathCells(cell, square, px, ops, [WHITE, NAVY, RED]) {
+  const path = (...segments) => ({ kind: "clipShape", clips: [{ shape: { path: { segments } } }] });
+  const at = (x, y) => ({ kind: "move", x, y });
+  const to = (x, y) => ({ kind: "line", x, y });
+  const across = path(at(200, 100), to(400, 100));
+  const down = path(at(200, 100), to(200, 300));
+  const len = (value) => length(value, "px");
+  const bar = { width: len(100), height: len(40) };
+  return [
+    // The box centre (offset-anchor auto) sits on the start of the path: x 150..250, y 50..150.
+    cell("style.offsetPath=clipShape:path", "the box centre is placed on the start of the path",
+      { offsetPath: across },
+      [[200, 100, NAVY], [160, 60, NAVY], [70, 74, WHITE], [140, 100, WHITE], [260, 100, WHITE]]),
+    cell("style.offsetDistance=length:px", "the box moves the given distance along the path",
+      { offsetPath: across, offsetDistance: len(100) },
+      [[300, 100, NAVY], [260, 60, NAVY], [240, 100, WHITE], [360, 100, WHITE]]),
+    // A 100x40 bar on a path heading down turns 90°: x 180..220, y 50..150.
+    cell("style.offsetRotateMode=auto", "the box turns with the direction of the path",
+      { ...bar, offsetPath: down },
+      [[200, 60, NAVY], [200, 140, NAVY], [235, 100, WHITE], [165, 100, WHITE]]),
+    cell("style.offsetRotateMode=fixed", "a fixed rotation ignores the direction of the path",
+      { ...bar, offsetPath: down, offsetRotateMode: keyword("fixed") },
+      [[160, 100, NAVY], [240, 100, NAVY], [200, 60, WHITE], [200, 140, WHITE]]),
+    // The anchor at the top-left corner: x 200..300, y 100..200.
+    cell("style.offsetAnchorX=length:px", "the given anchor point is placed on the path",
+      { offsetPath: across, offsetAnchorX: len(0), offsetAnchorY: len(0) },
+      [[210, 110, NAVY], [290, 190, NAVY], [190, 110, WHITE], [210, 90, WHITE]]),
+    // A ray bearing 90° (to the right), 100px along, from the offset position (200, 100)
+    // in the containing block's content box, which starts below the 24px padding: the box
+    // spans x 250..350, y 74..174.
+    cell("style.offsetPath=clipShape:ray", "the box is placed along a ray from its offset position",
+      {
+        offsetPath: { kind: "clipShape", clips: [{ shape: { ray: { angle: 90, contain: false } } }] },
+        offsetPositionX: len(200), offsetPositionY: len(100), offsetDistance: len(100),
+      },
+      [[300, 124, NAVY], [260, 84, NAVY], [240, 124, WHITE], [300, 64, WHITE], [70, 100, WHITE]]),
+    // The first child is 20px in front of the scene, the second, moved over it, 20px
+    // behind: tree order would paint the second on top, depth order paints the first.
+    cell("style.transformDepthMode=shared", "planes of a 3D rendering context paint back to front",
+      { background: color(WHITE), transformDepthMode: keyword("shared") },
+      [[70, 74, RED], [70, 174, WHITE]],
+      [
+        element("node:near", styles({
+          width: len(100), height: len(100), shrink: number(0), background: color(RED),
+          transform: ops({ translate: { x: px(0), y: px(0), z: px(20) } }),
+        })),
+        element("node:far", styles({
+          width: len(100), height: len(100), shrink: number(0), background: color(NAVY),
+          transform: ops({ translate: { x: px(0), y: px(-100), z: px(-20) } }),
+        })),
+      ]),
+  ];
+}
+
 // Text rules the shared layout applies, and the marks and cuts the painter adds to text.
 function textRuleCases() {
   const px = (value) => length(value, "px");
@@ -1473,7 +1584,9 @@ function lineBands(style, side) {
   }[style];
 }
 
-function linePoints(style, side, depthOf = (depth) => depth) {
+// `ring`: every side has a line, so the pattern runs between the middles of the corners;
+// otherwise the one drawn side runs from edge to edge of the box.
+function linePoints(style, side, depthOf = (depth) => depth, ring = true) {
   const line = BOX.line;
   if (style === "double") {
     // Two thirds of the width are lines; the middle third shows the background.
@@ -1484,12 +1597,15 @@ function linePoints(style, side, depthOf = (depth) => depth) {
     ];
   }
   if (style === "dashed" || style === "dotted") {
-    // Along the top line, the pattern starts at the line's start corner.
+    // Along the top line each side is fitted from corner to corner: 24px dashes with gaps
+    // near 12px, or 12px dots about 24px apart with one on the start corner.
     const y = BOX.top + depthOf(line / 2);
     const start = BOX.left + line / 2;
-    return style === "dashed"
-      ? [[start + 18, y, DECO_RED], [start + 48, y, DECO_BLUE]]
-      : [[start + 24, y, DECO_RED], [start + 12, y, DECO_BLUE]];
+    if (style === "dotted") return [[start, y, DECO_RED], [start + 25, y, DECO_RED], [start + 12, y, DECO_BLUE]];
+    // In a ring the gaps are 17.3px from x = start + 24; alone they are 10px from x = 44.
+    return ring
+      ? [[start + 12, y, DECO_RED], [start + 32, y, DECO_BLUE]]
+      : [[start + 12, y, DECO_RED], [start + 23, y, DECO_BLUE]];
   }
   const [outer, inner] = lineBands(style, side);
   return [
@@ -1525,7 +1641,7 @@ function borderStyleCases() {
           [property]: keyword(value) })],
         [
           // A pattern on another side starts at that side's clockwise start corner.
-          ...(own ? linePoints(value, side) : [[...patternStart(side), DECO_RED]]),
+          ...(own ? linePoints(value, side, (depth) => depth, false) : [[...patternStart(side), DECO_RED]]),
           // The opposite side draws nothing.
           [...sidePoint(sides[(sides.indexOf(side) + 2) % 4], BOX.line / 2), DECO_BLUE],
         ]));
@@ -1596,9 +1712,35 @@ function cornerShapeCases() {
     corner("cornerTopLeftShape", keyword("square"), "the corner fills its radius box", [[...near, DECO_BLUE]]),
     corner("cornerTopLeftShape", keyword("notch"), "the corner removes its radius box",
       [[...inside, DECO_WHITE], [BOX.left + 42, BOX.top + 30, DECO_BLUE], [BOX.left + 30, BOX.top + 42, DECO_BLUE]]),
+    // A 12px red border along a notch: the inner notch is the outer one moved 12px in, so
+    // both notch edges keep the whole line width.
+    { ...detailCase("cornerTopLeftShape", keyword("notch"), "a notch keeps the border's width along its edges",
+      [decoratedBox({ borderRadius: length(40, "px"), cornerTopLeftShape: keyword("notch"),
+        borderWidth: length(BOX.line, "px"), borderStyle: keyword("solid"), borderColor: color(DECO_RED) })],
+      [[BOX.left + 46, BOX.top + 26, DECO_RED], [BOX.left + 30, BOX.top + 46, DECO_RED],
+        [BOX.left + 20, BOX.top + 20, DECO_WHITE], [BOX.left + 70, BOX.top + 60, DECO_BLUE]]),
+    cell: "style.cornerTopLeftShape=notch:bordered" },
     // bevel: the straight line x + y = 40 from the corner box's outer corner.
     corner("cornerTopLeftShape", number(0), "the superellipse exponent shapes the curve; 0 is a straight bevel",
       [[...diagonal(17), DECO_WHITE], [...diagonal(23), DECO_BLUE], [...near, DECO_WHITE]]),
+  ];
+}
+
+function gapDecorationCases() {
+  // A grid of two 70px columns with a 20px gap in the 160×80 box: a 6px column divider is
+  // centred in the gap, 77–83px into the box, and runs the whole row.
+  const tracks = { kind: "tracks", tracks: [{ value: 70, unit: "px" }, { value: 70, unit: "px" }] };
+  const cell = (id) => element(`node:${id}`, styles({ height: length(BOX.height, "px") }));
+  const midY = BOX.top + BOX.height / 2;
+  return [
+    detailCase("columnDividerStyle", keyword("solid"),
+      "a grid column divider is centred in each gap and runs the whole gap",
+      [decoratedBox({ display: keyword("grid"), gridTemplateColumns: tracks, columnGap: length(20, "px"),
+        columnDividerStyle: keyword("solid"), columnDividerWidth: length(6, "px"),
+        columnDividerColor: color(DECO_RED), columnDividerBreak: keyword("none"),
+        columnDividerVisibility: keyword("all") }, [cell("left"), cell("right")])],
+      [[BOX.left + 80, midY, DECO_RED], [BOX.left + 80, BOX.top + 2, DECO_RED],
+        [BOX.left + 74, midY, DECO_BLUE], [BOX.left + 86, midY, DECO_BLUE]]),
   ];
 }
 
@@ -1677,6 +1819,7 @@ export function cellCases() {
     ...vectorCases(),
     ...detailCases(),
     fillLayersCase(),
+    ...transformCases(),
     ...textRuleCases(),
     ...effectCases(),
     ...borderStyleCases(),
@@ -1684,5 +1827,6 @@ export function cellCases() {
     ...boxShadowCases(),
     ...cornerShapeCases(),
     ...borderImageCases(),
+    ...gapDecorationCases(),
   ];
 }
