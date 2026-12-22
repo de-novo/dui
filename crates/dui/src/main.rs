@@ -329,13 +329,15 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 "expected --width PX --height PX --out FILE distinct from input",
             ));
         }
-        let mut execute = false;
+        let mut execute = None;
         let mut scrollbar = None;
         let mut rest = flags;
         while !rest.is_empty() {
             rest = match rest {
-                [flag, tail @ ..] if flag == "--execute" && !execute => {
-                    execute = true;
+                [flag, tail @ ..]
+                    if (flag == "--execute" || flag == "--no-execute") && execute.is_none() =>
+                {
+                    execute = Some(flag == "--execute");
                     tail
                 }
                 [flag, mode, tail @ ..]
@@ -351,7 +353,7 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
                 _ => {
                     return Err(failure(
                         2,
-                        "expected optional --scrollbar overlay and --execute once each",
+                        "expected optional --scrollbar overlay and one of --execute or --no-execute",
                     ));
                 }
             };
@@ -372,6 +374,17 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         };
         let path = Path::new(input);
         let text = fs::read_to_string(path).map_err(|e| failure(2, &e.to_string()))?;
+        let mut model = dui_core::source_model::SourceModel::from_json(&text)
+            .map_err(|errors| failure(2, &format!("invalid source model: {errors:?}")))?;
+        use dui_core::source_model::Language;
+        let execute = execute.unwrap_or_else(|| {
+            model.files.iter().any(|file| {
+                matches!(
+                    file.language,
+                    Language::Typescript | Language::Vue | Language::Svelte | Language::Html
+                )
+            })
+        });
         let mut execution = if execute {
             let absolute = std::path::absolute(path).map_err(|e| failure(2, &e.to_string()))?;
             Some(expanded_archive::ArchiveExecution::new(
@@ -382,8 +395,6 @@ fn expand_command(tail: &[std::ffi::OsString]) -> Reply {
         } else {
             None
         };
-        let mut model = dui_core::source_model::SourceModel::from_json(&text)
-            .map_err(|errors| failure(2, &format!("invalid source model: {errors:?}")))?;
         let sibling = path.with_file_name(source_inputs::ARCHIVE_FILE);
         let inputs = if sibling.is_file() {
             let mut inputs: Value = serde_json::from_slice(
@@ -1183,7 +1194,7 @@ dui — real UI state capture, screen map, and diff
   dui recheck RUN [PROJECT [MANIFEST]]    Re-render unsuccessful cells with current project conditions
   dui message-source PROJECT MODEL NODE --locale LOCALE [--preview TEXT]  Trace a mapped JSX message without writing
   dui model PROJECT ENTRY.tsx [--built-css FILE [--viewport-width PX] [--root-attribute NAME=VALUE]]  Print the TSX source model as JSON
-  dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay] [--execute]  Expand screens for one viewport
+  dui expand --all-screens MODEL --width PX --height PX --out FILE [--scrollbar overlay] [--execute | --no-execute]  Web screens execute offline by default, with labelled static fallback
   dui show FILE | RUN_DIR FILE            Print a stored JSON artifact in human-readable form
   dui scan [PROJECT] [MANIFEST]           Print compiler facts, controls, and auto-mocks (no browser)
   dui transitions PROJECT MANIFEST [RUN]  Replay actions and verify screen transitions
@@ -1333,7 +1344,7 @@ fn run_with(mut args: Vec<std::ffi::OsString>) -> Reply {
     // cached copies are replayed, and nothing is requested from the network (#935).
     if args.iter().any(|arg| arg == "--offline")
         || (args.iter().any(|arg| arg == "--all-screens")
-            && args.iter().any(|arg| arg == "--execute"))
+            && !args.iter().any(|arg| arg == "--no-execute"))
     {
         dui_built_css::remote::set_offline(true);
         args.retain(|arg| arg != "--offline");
@@ -2455,12 +2466,12 @@ export default function Screen({flag}: any) {
                 .expect("model")
         };
         assert_eq!(
-            run(&[]).expect("legacy"),
+            run(&["--no-execute"]).expect("static"),
             serde_json::json!({"status":"ok","screens":1})
         );
         assert!(read()["environment"]["scrollbar"].is_null());
         assert!(
-            run(&["--scrollbar", "overlay"])
+            run(&["--no-execute", "--scrollbar", "overlay"])
                 .expect("overlay")
                 .get("execution")
                 .is_none()
@@ -2472,6 +2483,39 @@ export default function Screen({flag}: any) {
         );
         assert!(read()["environment"]["scrollbar"].is_null());
         assert_eq!(read()["diagnostics"][0]["code"], "execution-failed");
+        assert_eq!(run(&[]).expect("default")["execution"]["staticFallback"], 1);
+        assert!(
+            read()["diagnostics"][0]["message"]
+                .as_str()
+                .is_some_and(|s| s.ends_with("(input-missing)"))
+        );
+        assert!(run(&["--no-execute", "--execute"]).is_err());
+        assert!(run(&["--execute", "--no-execute"]).is_err());
+        assert!(run(&["--no-execute", "--no-execute"]).is_err());
+        let mut shared = source["screens"][0].clone();
+        shared["id"] = serde_json::json!("other");
+        shared["route"] = serde_json::json!("/other");
+        source["screens"]
+            .as_array_mut()
+            .expect("screens")
+            .push(shared);
+        std::fs::write(&model, source.to_string()).expect("shared");
+        assert_eq!(
+            run(&[]).expect("shared fallback")["execution"]["staticFallback"],
+            2
+        );
+        assert!(
+            read()["diagnostics"][0]["message"]
+                .as_str()
+                .is_some_and(|s| s.ends_with("(shared-component)"))
+        );
+        source["screens"]
+            .as_array_mut()
+            .expect("screens")
+            .truncate(1);
+        source["files"][0]["language"] = serde_json::json!("swift");
+        std::fs::write(&model, source.to_string()).expect("native");
+        assert!(run(&[]).expect("native static").get("execution").is_none());
         assert!(run(&["--execute", "--execute"]).is_err());
         assert!(run(&["--scrollbar", "classic"]).is_err());
         assert!(run(&["--scrollbar", "overlay", "--scrollbar", "overlay"]).is_err());
