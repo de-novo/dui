@@ -2,12 +2,16 @@
 
 use super::{
     File, JsonModule,
-    aliases::{Alias, uses_alias},
+    aliases::{Alias, importer_aliases},
     children, field, first,
-    json_modules::read_json_module_with_compiler,
-    module_paths::{installed_javascript_extension, path_in_node_modules, relative},
-    package_exports::package_export_target,
-    resolution::{ResolveOutcome, resolve_module},
+    json_modules::read_json_module,
+    module_paths::{installed_javascript_extension, path_in_node_modules, relative, request_text},
+    package_exports::{ExportSearch, PackageModules},
+    resolution::{Importer, ResolveOutcome},
+};
+use crate::{
+    css_source::{BuildTimeFinding, CssImportResolution, import_request, resolve_css_import},
+    workspace_package::WorkspacePackages,
 };
 use dui_core::source_model::Diagnostic;
 use dui_ports::{CompilerFileFacts, CompilerModuleResolution};
@@ -16,21 +20,72 @@ use std::{
     path::{Path, PathBuf},
     sync::Arc,
 };
-use tree_sitter::{Node as Ast, Parser};
+use tree_sitter::Node as Ast;
 
-/// Read the import statements of an already parsed file against the current filesystem. This
-/// refreshes added and removed imports without re-parsing the file's source.
+/// What the import statements of one file say. `File` documents the parts.
+#[derive(Default)]
 pub(crate) struct ImportScan {
-    pub(crate) imports: BTreeSet<String>,
-    pub(crate) ordered_imports: Vec<String>,
-    pub(crate) bindings: BTreeMap<String, (String, String)>,
-    pub(crate) binding_resolutions: BTreeMap<String, (String, String)>,
-    pub(crate) diagnostics: Vec<Diagnostic>,
-    pub(crate) reexports: BTreeMap<String, String>,
-    pub(crate) dynamic_imports: BTreeMap<String, String>,
-    pub(crate) json_modules: BTreeMap<String, JsonModule>,
-    pub(crate) unresolved_json: bool,
-    pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
+    imports: BTreeSet<String>,
+    ordered_imports: Vec<String>,
+    bindings: BTreeMap<String, (String, String)>,
+    binding_resolutions: BTreeMap<String, (String, String)>,
+    diagnostics: Vec<Diagnostic>,
+    reexports: BTreeMap<String, String>,
+    dynamic_imports: BTreeMap<String, String>,
+    json_modules: BTreeMap<String, JsonModule>,
+    unresolved_json: bool,
+    build_time_imports: Vec<BuildTimeFinding>,
+}
+
+impl ImportScan {
+    pub(crate) fn differs_from(&self, file: &File) -> bool {
+        file.imports != self.imports
+            || file.ordered_imports != self.ordered_imports
+            || file.bindings != self.bindings
+            || file.binding_resolutions != self.binding_resolutions
+            || file.reexports != self.reexports
+            || file.dynamic_imports != self.dynamic_imports
+            || file.unresolved_json != self.unresolved_json
+            || file.json_modules != self.json_modules
+            || file.build_time_imports != self.build_time_imports
+            || file.import_diagnostics != self.diagnostics
+    }
+
+    pub(crate) fn store_in(self, file: &mut File) {
+        file.imports = self.imports;
+        file.ordered_imports = self.ordered_imports;
+        file.bindings = self.bindings;
+        file.binding_resolutions = self.binding_resolutions;
+        file.reexports = self.reexports;
+        file.dynamic_imports = self.dynamic_imports;
+        file.unresolved_json = self.unresolved_json;
+        file.json_modules = self.json_modules;
+        file.build_time_imports = self.build_time_imports;
+        file.import_diagnostics = self.diagnostics;
+    }
+
+    fn import(&mut self, module: String) {
+        self.imports.insert(module.clone());
+        self.ordered_imports.push(module);
+    }
+
+    fn unresolved(&mut self, file: &File, request: &str, node: Ast<'_>) {
+        self.diagnostics.push(Diagnostic {
+            code: "unresolved-import".into(),
+            message: request.into(),
+            location: Some(file.loc(node)),
+        });
+    }
+
+    fn needs_compiler(&mut self, file: &File, request: &str, node: Ast<'_>) {
+        self.diagnostics.push(Diagnostic {
+            code: "compiler-fallback-import".into(),
+            message: format!(
+                "Import `{request}` could not be resolved without an official TypeScript compiler"
+            ),
+            location: Some(file.loc(node)),
+        });
+    }
 }
 
 fn may_contain_dynamic_import(src: &str) -> bool {
@@ -84,399 +139,375 @@ fn is_non_module_css(path: &str) -> bool {
     path.ends_with(".css") && !path.ends_with(".module.css")
 }
 
-fn push_fallback_diagnostic(
-    diagnostics: &mut Vec<Diagnostic>,
-    file: &File,
-    request: &str,
-    node: Ast<'_>,
-) {
-    diagnostics.push(Diagnostic {
-        code: "compiler-fallback-import".into(),
-        message: format!(
-            "Import `{request}` could not be resolved without an official TypeScript compiler"
-        ),
-        location: Some(file.loc(node)),
-    });
+/// The value of every call that passes a string to a matching callee.
+fn string_arguments<'t>(file: &'t File, is_callee: impl Fn(Ast<'t>) -> bool) -> Vec<Ast<'t>> {
+    let mut arguments = Vec::new();
+    let mut pending = vec![file.tree.root_node()];
+    while let Some(node) = pending.pop() {
+        if node.kind() == "call_expression"
+            && field(node, "function").is_some_and(&is_callee)
+            && let Some(argument) = field(node, "arguments").and_then(first)
+            && argument.kind() == "string"
+        {
+            arguments.push(argument);
+        }
+        pending.extend(children(node));
+    }
+    arguments
 }
 
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn scan_imports(
-    root: &Path,
-    file: &File,
-    aliases: &[Alias],
-    packages: &mut crate::workspace_package::WorkspacePackages,
-    package_files: &mut BTreeMap<String, Option<Arc<File>>>,
-    parser: &mut Parser,
-    compiler_facts: Option<&CompilerFileFacts>,
-    declared_workspace: &mut Option<BTreeMap<String, Option<PathBuf>>>,
-    has_built_css: bool,
-    is_built: bool,
-    built_css: &[String],
-) -> ImportScan {
-    let mut imports = BTreeSet::new();
-    let mut ordered_imports = Vec::new();
-    let mut bindings = BTreeMap::new();
-    let mut binding_resolutions = BTreeMap::new();
-    let mut diagnostics = Vec::new();
-    let mut reexports = BTreeMap::new();
-    let mut dynamic_imports = BTreeMap::new();
-    let mut json_modules = BTreeMap::new();
-    let mut unresolved_json = false;
-    let mut build_time_imports = Vec::new();
-
-    if file.path.ends_with(".css") {
-        if !is_built {
-            for stmt in children(file.tree.root_node())
-                .into_iter()
-                .filter(|n| n.kind() == "import_statement")
-            {
-                let Some((request, node)) = crate::css_source::import_request(file, stmt) else {
-                    continue;
-                };
-                match crate::css_source::resolve_css_import(
-                    root,
-                    &file.path,
-                    &request,
-                    declared_workspace,
-                ) {
-                    crate::css_source::CssImportResolution::Css(resolved) => {
-                        if resolved != file.path {
-                            imports.insert(resolved.clone());
-                            ordered_imports.push(resolved);
-                        }
-                    }
-                    crate::css_source::CssImportResolution::NonCss(target) => {
-                        build_time_imports.push(crate::css_source::BuildTimeFinding {
-                            summary: format!("non-CSS stylesheet import {request} -> {target}"),
-                            location: file.loc(node),
-                        });
-                    }
-                    crate::css_source::CssImportResolution::UnresolvedBarePackage => {
-                        build_time_imports.push(crate::css_source::BuildTimeFinding {
-                            summary: format!("unresolved package stylesheet import {request}"),
-                            location: file.loc(node),
-                        });
-                    }
-                    crate::css_source::CssImportResolution::MissingLocal => {
-                        if request.starts_with('.') {
-                            diagnostics.push(Diagnostic {
-                                code: "unresolved-import".into(),
-                                message: request,
-                                location: Some(file.loc(node)),
-                            });
-                        }
-                    }
-                    crate::css_source::CssImportResolution::Remote => {}
+/// The local name and the exported name of everything an import statement binds.
+fn imported_names(file: &File, stmt: Ast<'_>) -> Vec<(String, String)> {
+    let mut names = Vec::new();
+    for clause in children(stmt)
+        .into_iter()
+        .filter(|n| n.kind() == "import_clause")
+        .flat_map(children)
+    {
+        match clause.kind() {
+            "identifier" => names.push((file.text(clause).to_owned(), "default".to_owned())),
+            "namespace_import" => {
+                if let Some(alias) = first(clause) {
+                    names.push((file.text(alias).into(), "*".into()));
                 }
             }
+            "named_imports" => {
+                for spec in children(clause) {
+                    if let Some(name) = file.name(spec, "name") {
+                        names.push((
+                            file.name(spec, "alias").unwrap_or(name).to_owned(),
+                            name.to_owned(),
+                        ));
+                    }
+                }
+            }
+            _ => {}
         }
-        return ImportScan {
-            imports,
-            ordered_imports,
-            bindings,
-            binding_resolutions,
-            diagnostics,
-            reexports,
-            dynamic_imports,
-            json_modules,
-            unresolved_json,
-            build_time_imports,
-        };
+    }
+    names
+}
+
+/// Reads the imports of the files of one project and keeps what they share.
+pub(crate) struct ImportScanner<'a> {
+    root: &'a Path,
+    built_css: &'a [String],
+    has_built_css: bool,
+    aliases: BTreeMap<PathBuf, Arc<[Alias]>>,
+    packages: WorkspacePackages,
+    package_modules: PackageModules,
+    declared_workspace: Option<BTreeMap<String, Option<PathBuf>>>,
+}
+
+impl<'a> ImportScanner<'a> {
+    pub(crate) fn new(
+        root: &'a Path,
+        built_css: &'a [String],
+        has_built_css: bool,
+        packages: WorkspacePackages,
+    ) -> Self {
+        Self {
+            root,
+            built_css,
+            has_built_css,
+            aliases: BTreeMap::new(),
+            packages,
+            package_modules: PackageModules::default(),
+            declared_workspace: None,
+        }
     }
 
-    for stmt in children(file.tree.root_node())
-        .into_iter()
-        .filter(|n| n.kind() == "import_statement")
-    {
+    /// Read the import statements of an already parsed file against the current filesystem. This
+    /// refreshes added and removed imports without re-parsing the file's source.
+    pub(crate) fn scan(
+        &mut self,
+        file: &File,
+        compiler_facts: Option<&CompilerFileFacts>,
+    ) -> ImportScan {
+        let aliases = importer_aliases(self.root, &file.path, &mut self.aliases);
+        let mut scan = FileScan {
+            importer: Importer {
+                root: self.root,
+                path: &file.path,
+                aliases: &aliases,
+            },
+            file,
+            compiler_facts,
+            project: self,
+            found: ImportScan::default(),
+        };
+        if !file.path.ends_with(".css") {
+            scan.script();
+        } else if !scan.project.built_css.contains(&file.path) {
+            scan.stylesheet();
+        }
+        scan.found
+    }
+}
+
+struct FileScan<'s, 'a> {
+    importer: Importer<'s>,
+    file: &'s File,
+    compiler_facts: Option<&'s CompilerFileFacts>,
+    project: &'s mut ImportScanner<'a>,
+    found: ImportScan,
+}
+
+impl<'s> FileScan<'s, '_> {
+    fn stylesheet(&mut self) {
+        for stmt in self.statements("import_statement") {
+            if let Some((request, node)) = import_request(self.file, stmt) {
+                self.stylesheet_import(request, node);
+            }
+        }
+    }
+
+    fn stylesheet_import(&mut self, request: String, node: Ast<'_>) {
+        let file = self.file;
+        let declared = &mut self.project.declared_workspace;
+        let build_time_import =
+            match resolve_css_import(self.importer.root, &file.path, &request, declared) {
+                CssImportResolution::Css(resolved) => return self.import_other(resolved),
+                CssImportResolution::NonCss(target) => {
+                    format!("non-CSS stylesheet import {request} -> {target}")
+                }
+                CssImportResolution::UnresolvedBarePackage => {
+                    format!("unresolved package stylesheet import {request}")
+                }
+                CssImportResolution::MissingLocal => {
+                    if request.starts_with('.') {
+                        self.found.unresolved(file, &request, node);
+                    }
+                    return;
+                }
+                CssImportResolution::Remote => return,
+            };
+        self.found.build_time_imports.push(BuildTimeFinding {
+            summary: build_time_import,
+            location: file.loc(node),
+        });
+    }
+
+    fn script(&mut self) {
+        for stmt in self.statements("import_statement") {
+            self.import_statement(stmt);
+        }
+        for stmt in self.statements("export_statement") {
+            self.reexport_statement(stmt);
+        }
+        if may_contain_dynamic_import(&self.file.src) {
+            for argument in string_arguments(self.file, |callee| callee.kind() == "import") {
+                self.dynamic_import(argument);
+            }
+        }
+        self.compiler_imports();
+        if self.file.src.contains("require(") {
+            let file = self.file;
+            for argument in string_arguments(file, |callee| {
+                callee.kind() == "identifier" && file.text(callee) == "require"
+            }) {
+                self.required_json(argument);
+            }
+        }
+    }
+
+    fn statements(&self, kind: &'static str) -> impl Iterator<Item = Ast<'s>> + use<'s> {
+        children(self.file.tree.root_node())
+            .into_iter()
+            .filter(move |n| n.kind() == kind)
+    }
+
+    fn import_other(&mut self, module: String) {
+        if module != self.file.path {
+            self.found.import(module);
+        }
+    }
+
+    /// The file a request names. A request that names none is reported unless it is external.
+    fn resolve(&mut self, request: &str, node: Ast<'_>) -> Option<String> {
+        match self
+            .importer
+            .resolve_module(request, &mut self.project.packages, self.compiler_facts)
+        {
+            ResolveOutcome::Resolved(module) => return Some(module),
+            ResolveOutcome::ExternalConfirmed => {}
+            ResolveOutcome::Unresolved => self.found.unresolved(self.file, request, node),
+            ResolveOutcome::FallbackUnhandled => {
+                self.found.needs_compiler(self.file, request, node);
+            }
+        }
+        None
+    }
+
+    fn import_statement(&mut self, stmt: Ast<'s>) {
         let Some(source) = field(stmt, "source").or_else(|| {
             children(stmt)
                 .into_iter()
                 .find(|node| matches!(node.kind(), "string" | "string_value"))
         }) else {
-            continue;
+            return;
         };
-        let raw = file.text(source);
-        let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
-            continue;
+        let Some(request) = request_text(self.file, source) else {
+            return;
         };
-        if has_built_css && is_non_module_css(request) {
-            continue;
+        if self.project.has_built_css && is_non_module_css(request) {
+            return;
         }
         if request.ends_with(".json") {
-            let loaded = read_json_module_with_compiler(
-                root,
-                &file.path,
-                request,
-                aliases,
-                packages,
-                compiler_facts,
-            );
-            unresolved_json |= loaded.is_none();
-            let mut imported = Vec::new();
-            for clause in children(stmt)
-                .into_iter()
-                .filter(|n| n.kind() == "import_clause")
-                .flat_map(children)
-            {
-                match clause.kind() {
-                    "identifier" => {
-                        imported.push((file.text(clause).to_owned(), "default".to_owned()))
-                    }
-                    "namespace_import" => {
-                        if let Some(alias) = first(clause) {
-                            imported.push((file.text(alias).into(), "*".into()));
-                        }
-                    }
-                    "named_imports" => {
-                        for spec in children(clause) {
-                            if let Some(name) = file.name(spec, "name") {
-                                imported.push((
-                                    file.name(spec, "alias").unwrap_or(name).to_owned(),
-                                    name.to_owned(),
-                                ));
-                            }
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            if let Some(module) = loaded {
-                for (alias, name) in imported {
-                    if name == "default" {
-                        bindings.insert(alias.clone(), (module.path.clone(), name));
-                        json_modules.insert(alias, module.clone());
-                    }
-                }
-            } else if request.starts_with('.') || uses_alias(request, aliases) {
-                diagnostics.push(Diagnostic {
-                    code: "unresolved-import".into(),
-                    message: request.into(),
-                    location: Some(file.loc(source)),
-                });
-            } else if compiler_facts.is_none_or(|facts| !facts.in_program)
-                && !file.path.contains("node_modules/")
-            {
-                push_fallback_diagnostic(&mut diagnostics, file, request, source);
-            }
-            continue;
+            return self.json_import(stmt, source, request);
         }
-        let mut module = request.to_owned();
-        match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
-            ResolveOutcome::Resolved(resolved) => {
-                if has_built_css
-                    && is_non_module_css(&resolved)
-                    && !built_css.iter().any(|built| built == &resolved)
-                {
-                    continue;
-                }
-                module = resolved;
-                if module != file.path {
-                    imports.insert(module.clone());
-                    ordered_imports.push(module.clone());
-                }
-            }
-            ResolveOutcome::ExternalConfirmed => {}
-            ResolveOutcome::Unresolved => {
-                diagnostics.push(Diagnostic {
-                    code: "unresolved-import".into(),
-                    message: request.into(),
-                    location: Some(file.loc(source)),
-                });
-            }
-            ResolveOutcome::FallbackUnhandled => {
-                push_fallback_diagnostic(&mut diagnostics, file, request, source);
-            }
-        }
-        let mut imported = Vec::new();
-        for clause in children(stmt)
-            .into_iter()
-            .filter(|n| n.kind() == "import_clause")
-            .flat_map(children)
+        let module = self.resolve(request, source);
+        if module
+            .as_ref()
+            .is_some_and(|module| self.is_unbuilt_stylesheet(module))
         {
-            match clause.kind() {
-                "identifier" => imported.push((file.text(clause).to_owned(), "default".to_owned())),
-                "namespace_import" => {
-                    if let Some(alias) = first(clause) {
-                        imported.push((file.text(alias).into(), "*".into()));
-                    }
-                }
-                "named_imports" => {
-                    for spec in children(clause) {
-                        if let Some(name) = file.name(spec, "name") {
-                            imported.push((
-                                file.name(spec, "alias").unwrap_or(name).to_owned(),
-                                name.to_owned(),
-                            ))
-                        }
-                    }
-                }
-                _ => {}
-            }
+            return;
         }
-        for (alias, name) in imported {
-            let installed_javascript = installed_javascript_extension(Path::new(&module));
-            let binding = if installed_javascript && name != "*" {
-                package_export_target(
-                    root,
-                    &module,
-                    &name,
-                    aliases,
-                    packages,
-                    package_files,
-                    parser,
-                    0,
-                    &mut BTreeSet::new(),
+        if let Some(module) = &module {
+            self.import_other(module.clone());
+        }
+        let module = module.as_deref().unwrap_or(request);
+        for (alias, name) in imported_names(self.file, stmt) {
+            self.bind(request, module, alias, name);
+        }
+    }
+
+    /// A build replaces the stylesheets it was made from.
+    fn is_unbuilt_stylesheet(&self, module: &String) -> bool {
+        self.project.has_built_css
+            && is_non_module_css(module)
+            && !self.project.built_css.contains(module)
+    }
+
+    fn bind(&mut self, request: &str, module: &str, alias: String, name: String) {
+        let is_installed = installed_javascript_extension(Path::new(module));
+        let declaration = (is_installed && name != "*")
+            .then(|| {
+                ExportSearch::new(
+                    self.importer,
+                    &mut self.project.packages,
+                    &mut self.project.package_modules,
                 )
-                .unwrap_or((module.clone(), name.clone()))
-            } else {
-                (module.clone(), name.clone())
-            };
-            if binding.0 != module && binding.0 != file.path {
-                imports.insert(binding.0.clone());
-                ordered_imports.push(binding.0.clone());
-            }
-            if installed_javascript && !request.starts_with('.') {
-                bindings.insert(alias.clone(), (request.to_owned(), name));
-                binding_resolutions.insert(alias, binding);
-            } else {
-                bindings.insert(alias, binding);
-            }
+                .declaration_of(module, &name)
+            })
+            .flatten()
+            .unwrap_or_else(|| (module.to_owned(), name.clone()));
+        if declaration.0 != module {
+            self.import_other(declaration.0.clone());
+        }
+        if is_installed && !request.starts_with('.') {
+            self.found
+                .bindings
+                .insert(alias.clone(), (request.to_owned(), name));
+            self.found.binding_resolutions.insert(alias, declaration);
+        } else {
+            self.found.bindings.insert(alias, declaration);
         }
     }
-    for stmt in children(file.tree.root_node())
-        .into_iter()
-        .filter(|n| n.kind() == "export_statement")
-    {
-        let Some(source) = field(stmt, "source") else {
-            continue;
-        };
-        let raw = file.text(source);
-        let Some(request) = raw.get(1..raw.len().saturating_sub(1)) else {
-            continue;
-        };
-        match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
-            ResolveOutcome::Resolved(resolved) => {
-                if resolved != file.path {
-                    reexports.insert(request.to_owned(), resolved.clone());
-                    if !installed_javascript_extension(Path::new(&file.path)) {
-                        imports.insert(resolved.clone());
-                        ordered_imports.push(resolved);
-                    }
+
+    fn json_module(&mut self, request: &str) -> Option<JsonModule> {
+        let module = read_json_module(
+            self.importer,
+            request,
+            &mut self.project.packages,
+            self.compiler_facts,
+        );
+        self.found.unresolved_json |= module.is_none();
+        module
+    }
+
+    fn json_import(&mut self, stmt: Ast<'_>, source: Ast<'_>, request: &str) {
+        if let Some(module) = self.json_module(request) {
+            for (alias, name) in imported_names(self.file, stmt) {
+                if name == "default" {
+                    self.found
+                        .bindings
+                        .insert(alias.clone(), (module.path.clone(), name));
+                    self.found.json_modules.insert(alias, module.clone());
                 }
             }
-            ResolveOutcome::ExternalConfirmed => {}
-            ResolveOutcome::Unresolved => {
-                diagnostics.push(Diagnostic {
-                    code: "unresolved-import".into(),
-                    message: request.into(),
-                    location: Some(file.loc(source)),
-                });
-            }
-            ResolveOutcome::FallbackUnhandled => {
-                push_fallback_diagnostic(&mut diagnostics, file, request, source);
-            }
-        }
-    }
-    let mut pending_nodes = if may_contain_dynamic_import(&file.src) {
-        vec![file.tree.root_node()]
-    } else {
-        Vec::new()
-    };
-    while let Some(node) = pending_nodes.pop() {
-        if node.kind() == "call_expression"
-            && field(node, "function").is_some_and(|f| f.kind() == "import")
-            && let Some(argument) = field(node, "arguments").and_then(first)
-            && argument.kind() == "string"
+        } else if self.importer.names_project_file(request) {
+            self.found.unresolved(self.file, request, source);
+        } else if self.compiler_facts.is_none_or(|facts| !facts.in_program)
+            && !self.importer.is_installed()
         {
-            let raw = file.text(argument);
-            if let Some(request) = raw.get(1..raw.len().saturating_sub(1)) {
-                match resolve_module(root, &file.path, request, aliases, packages, compiler_facts) {
-                    ResolveOutcome::Resolved(resolved) => {
-                        dynamic_imports.insert(request.to_owned(), resolved.clone());
-                        if resolved != file.path {
-                            imports.insert(resolved);
-                        }
-                    }
-                    ResolveOutcome::ExternalConfirmed => {}
-                    ResolveOutcome::Unresolved => {
-                        diagnostics.push(Diagnostic {
-                            code: "unresolved-import".into(),
-                            message: request.into(),
-                            location: Some(file.loc(argument)),
-                        });
-                    }
-                    ResolveOutcome::FallbackUnhandled => {
-                        push_fallback_diagnostic(&mut diagnostics, file, request, argument);
-                    }
-                }
+            self.found.needs_compiler(self.file, request, source);
+        }
+    }
+
+    fn required_json(&mut self, argument: Ast<'_>) {
+        if let Some(request) = request_text(self.file, argument)
+            && request.ends_with(".json")
+            && let Some(module) = self.json_module(request)
+        {
+            self.found
+                .json_modules
+                .insert(format!("require:{request}"), module);
+        }
+    }
+
+    fn reexport_statement(&mut self, stmt: Ast<'s>) {
+        let Some(source) = field(stmt, "source") else {
+            return;
+        };
+        let Some(request) = request_text(self.file, source) else {
+            return;
+        };
+        let Some(module) = self.resolve(request, source) else {
+            return;
+        };
+        if module == self.file.path {
+            return;
+        }
+        self.found
+            .reexports
+            .insert(request.to_owned(), module.clone());
+        if !installed_javascript_extension(Path::new(&self.file.path)) {
+            self.found.import(module);
+        }
+    }
+
+    fn dynamic_import(&mut self, argument: Ast<'_>) {
+        if let Some(request) = request_text(self.file, argument)
+            && let Some(module) = self.resolve(request, argument)
+        {
+            self.found
+                .dynamic_imports
+                .insert(request.to_owned(), module.clone());
+            if module != self.file.path {
+                self.found.imports.insert(module);
             }
         }
-        pending_nodes.extend(children(node));
     }
-    if let Some(facts) = compiler_facts.filter(|facts| facts.in_program)
-        && !file.path.ends_with(".css")
-        && !installed_javascript_extension(Path::new(&file.path))
-    {
+
+    /// The compiler also resolves requests that no statement above states, such as type imports.
+    fn compiler_imports(&mut self) {
+        let Some(facts) = self.compiler_facts.filter(|facts| facts.in_program) else {
+            return;
+        };
+        let Importer { root, path, .. } = self.importer;
+        if installed_javascript_extension(Path::new(path)) {
+            return;
+        }
         for (request, entry) in &facts.resolutions {
             if request.ends_with(".css") || request.ends_with(".json") {
                 continue;
             }
             if let CompilerModuleResolution::File {
-                path,
+                path: resolved,
                 is_declaration: _,
                 is_external_library: _,
             } = entry
-                && let Some(rel) = relative(root, path)
+                && let Some(rel) = relative(root, resolved)
                 && !path_in_node_modules(&rel)
-                && rel != file.path
-                && packages.allows_local(root, &file.path, &root.join(&rel))
-                && imports.insert(rel.clone())
+                && rel != path
+                && self
+                    .project
+                    .packages
+                    .allows_local(root, path, &root.join(&rel))
+                && self.found.imports.insert(rel.clone())
             {
-                ordered_imports.push(rel);
+                self.found.ordered_imports.push(rel);
             }
         }
-    }
-    if file.src.contains("require(") {
-        let mut pending = vec![file.tree.root_node()];
-        while let Some(node) = pending.pop() {
-            if node.kind() == "call_expression"
-                && field(node, "function").is_some_and(|function| {
-                    function.kind() == "identifier" && file.text(function) == "require"
-                })
-                && let Some(argument) = field(node, "arguments").and_then(first)
-                && argument.kind() == "string"
-            {
-                let raw = file.text(argument);
-                if let Some(request) = raw.get(1..raw.len().saturating_sub(1))
-                    && request.ends_with(".json")
-                {
-                    if let Some(module) = read_json_module_with_compiler(
-                        root,
-                        &file.path,
-                        request,
-                        aliases,
-                        packages,
-                        compiler_facts,
-                    ) {
-                        json_modules.insert(format!("require:{request}"), module);
-                    } else {
-                        unresolved_json = true;
-                    }
-                }
-            }
-            pending.extend(children(node));
-        }
-    }
-    ImportScan {
-        imports,
-        ordered_imports,
-        bindings,
-        binding_resolutions,
-        diagnostics,
-        reexports,
-        dynamic_imports,
-        unresolved_json,
-        json_modules,
-        build_time_imports,
     }
 }

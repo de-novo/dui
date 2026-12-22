@@ -7,9 +7,9 @@ use std::{
     sync::Arc,
 };
 
-pub(crate) struct Alias {
-    pub(super) pattern: String,
-    pub(super) replacements: Vec<PathBuf>,
+pub(super) struct Alias {
+    pattern: String,
+    replacements: Vec<PathBuf>,
 }
 
 fn jsonc_lenient(text: &str) -> String {
@@ -93,7 +93,7 @@ fn jsonc_lenient(text: &str) -> String {
 }
 
 /// Resolve direct path declarations in the nearest project configuration for this importer.
-pub(crate) fn importer_aliases(
+pub(super) fn importer_aliases(
     root: &Path,
     file: &str,
     cache: &mut BTreeMap<PathBuf, Arc<[Alias]>>,
@@ -166,7 +166,25 @@ fn path_aliases(dir: &Path, path: &Path) -> Vec<Alias> {
         .collect()
 }
 
-pub(super) fn alias_match<'a>(pattern: &str, request: &'a str) -> Option<&'a str> {
+/// The paths the matching declarations put a request at, in declaration order.
+pub(super) fn aliased_paths(request: &str, aliases: &[Alias]) -> Vec<PathBuf> {
+    aliases
+        .iter()
+        .filter_map(|alias| Some((alias, alias_match(&alias.pattern, request)?)))
+        .flat_map(|(alias, matched)| {
+            alias.replacements.iter().map(move |target| {
+                let text = target.to_string_lossy();
+                if text.contains('*') {
+                    PathBuf::from(text.replacen('*', matched, 1))
+                } else {
+                    target.clone()
+                }
+            })
+        })
+        .collect()
+}
+
+fn alias_match<'a>(pattern: &str, request: &'a str) -> Option<&'a str> {
     if let Some((prefix, suffix)) = pattern.split_once('*') {
         if request.len() >= prefix.len() + suffix.len()
             && request.starts_with(prefix)

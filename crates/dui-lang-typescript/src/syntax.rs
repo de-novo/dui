@@ -16,11 +16,10 @@ mod package_exports;
 mod parse;
 mod resolution;
 
-pub(crate) use aliases::importer_aliases;
 pub(crate) use compiler_facts::{apply_syntax_facts, localized_compiler_default};
 use dui_core::source_model::{Diagnostic, FetchRead, Location, SessionRead, SessionWrite};
 use dui_ports::CompilerExternalSymbol;
-pub(crate) use imports::scan_imports;
+pub(crate) use imports::ImportScanner;
 pub(crate) use json_modules::json_modules_current;
 pub(crate) use module_paths::{module_candidates, path_in_node_modules, relative};
 pub(crate) use parse::{location_from_byte_range, parse_file, tree_error_ranges};

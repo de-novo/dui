@@ -1,6 +1,14 @@
 //! Turns module requests into paths inside the project.
 
+use super::File;
 use std::path::{Path, PathBuf};
+use tree_sitter::Node as Ast;
+
+/// The text between the quotes of a module request.
+pub(super) fn request_text<'a>(file: &'a File, node: Ast<'_>) -> Option<&'a str> {
+    let raw = file.text(node);
+    raw.get(1..raw.len().saturating_sub(1))
+}
 
 pub(crate) fn relative(root: &Path, path: &Path) -> Option<String> {
     let full = path.canonicalize().ok()?;

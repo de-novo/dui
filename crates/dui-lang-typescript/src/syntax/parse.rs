@@ -80,15 +80,13 @@ pub(crate) fn tree_error_ranges(tree: &Tree) -> Vec<(u32, u32)> {
     ranges
 }
 
-pub(super) fn first_error_node(tree: &Tree) -> Option<Ast<'_>> {
+/// The first node the parser could not read, or the whole file when it read everything.
+pub(super) fn first_error_node(tree: &Tree) -> Ast<'_> {
     let root = tree.root_node();
-    if !root.has_error() {
-        return None;
-    }
     let mut stack = vec![root];
     while let Some(node) = stack.pop() {
         if node.is_error() || node.is_missing() {
-            return Some(node);
+            return node;
         }
         if !node.has_error() {
             continue;
@@ -98,7 +96,7 @@ pub(super) fn first_error_node(tree: &Tree) -> Option<Ast<'_>> {
         kids.reverse();
         stack.extend(kids);
     }
-    Some(root)
+    root
 }
 
 pub(crate) fn location_from_byte_range(path: &str, src: &str, start: u32, end: u32) -> Location {

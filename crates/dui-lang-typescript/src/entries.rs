@@ -2,7 +2,8 @@
 
 use super::{
     cascade_sets::{canonicalize_cascade_candidate_sets, for_each_cascade_reference_mut},
-    extraction::{ExtractionRequest, Refresh, discover_built_css_for_cache, extract_request},
+    extraction::{ExtractionRequest, discover_built_css_for_cache, extract_request},
+    source_loading::Refresh,
     validation::validate_or_degrade_components,
 };
 use crate::module_exports::ModuleDefaultExports;
