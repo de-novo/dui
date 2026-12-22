@@ -5,7 +5,9 @@ use super::super::animation::{
     StepPosition,
 };
 use super::super::{ReaderFeature, StyleProperty};
-use super::{Check, FeatureScan, Scope};
+use super::check::Check;
+use super::features::scan::FeatureScan;
+use super::scope::Scope;
 
 impl<'a> Check<'a> {
     fn finite(&mut self, pointer: String, value: Option<f64>, non_negative: bool) {
