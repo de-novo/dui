@@ -31,10 +31,12 @@ use std::sync::Arc;
 use unicode_segmentation::UnicodeSegmentation;
 
 mod border_image;
+mod box_extras;
 mod box_shadow;
 mod control_value;
 mod corner_shape;
 mod gap_rule;
+mod image_content;
 mod line_pattern;
 mod line_style;
 
@@ -1443,7 +1445,9 @@ pub(super) fn support(
 ) -> Option<Result<(), &'static str>> {
     match property {
         "borderImage" => Some(border_image::support(values, Some(env))),
-        _ => gap_rule::support(values, property),
+        _ => gap_rule::support(values, property)
+            .or_else(|| image_content::support(values, property))
+            .or_else(|| box_extras::support(values, property)),
     }
 }
 
@@ -2073,12 +2077,24 @@ impl SharedPaintContext {
         images.decoded.clear();
     }
 
+    #[cfg(test)]
     fn image(&self, node: &Value, env: &RenderEnv, opacity: f32) -> Option<Image> {
+        self.adjusted_image(node, env, opacity, image_content::FROM_IMAGE)
+    }
+
+    /// A content image with its orientation, tint and mirroring applied.
+    fn adjusted_image(
+        &self,
+        node: &Value,
+        env: &RenderEnv,
+        opacity: f32,
+        adjust: image_content::Adjust,
+    ) -> Option<Image> {
         let asset = crate::string_prop(node, "assetSrc");
         let src = crate::string_prop(node, "src");
         let mut images = self.images.borrow_mut();
         let key = asset.as_ref().or(src.as_ref())?;
-        let cache_key = (key.clone(), opacity.to_bits());
+        let cache_key = (format!("{key}\u{0}{}", adjust.key()), opacity.to_bits());
         if let Some(cached) = images.decoded.get(&cache_key) {
             return cached.clone();
         }
@@ -2103,9 +2119,10 @@ impl SharedPaintContext {
                         return None;
                     }
                     // The shared rasterizer produces two backing pixels per logical pixel.
-                    rasterize_svg(svg, width / 2.)
+                    rasterize_svg(svg, width / 2.).and_then(|image| adjusted(image, adjust))
                 } else {
-                    crate::decode_fill_image(&bytes)
+                    crate::decode_raster(&bytes, adjust.exif)
+                        .map(|pixels| crate::render_image(image_content::apply(pixels, adjust)))
                 }
             })
             .and_then(|image| crate::image_with_opacity(image, opacity));
@@ -2140,6 +2157,20 @@ impl SharedPaintContext {
 }
 
 const MAX_IMAGE_BYTES: usize = 32 * 1024 * 1024;
+
+/// A rasterized image with the content adjustments other than Exif applied.
+fn adjusted(image: Image, adjust: image_content::Adjust) -> Option<Image> {
+    if adjust == image_content::FROM_IMAGE {
+        return Some(image);
+    }
+    let size = image.size(0);
+    let pixels = image::RgbaImage::from_raw(
+        size.width.0 as u32,
+        size.height.0 as u32,
+        image.as_bytes(0)?.to_vec(),
+    )?;
+    Some(crate::render_image(image_content::apply(pixels, adjust)))
+}
 
 fn data_bytes(src: &str) -> Option<Arc<[u8]>> {
     let url = data_url::DataUrl::process(src).ok()?;
@@ -2239,7 +2270,11 @@ fn paint_image_node(
         };
         (image, area)
     } else {
-        let Some(image) = painter.context.image(model_node, painter.env, opacity) else {
+        let adjust = image_content::adjust(values);
+        let Some(image) = painter
+            .context
+            .adjusted_image(model_node, painter.env, opacity, adjust)
+        else {
             return;
         };
         let pixels = image.size(0);
@@ -3443,6 +3478,9 @@ impl<'a> SharedPainter<'a> {
             .map(|list| crate::parse_box_shadow(list, self.scale, opacity).0)
             .unwrap_or_default();
         box_shadow::paint_outer(window, rect, radii, &shadows);
+        if box_extras::hidden_empty_cell(node, values) {
+            return;
+        }
         if let Some(entry) = self.native(node, values) {
             paint_control_chrome(node, entry, values, opacity, window);
             return;

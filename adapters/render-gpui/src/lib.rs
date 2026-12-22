@@ -1279,6 +1279,13 @@ fn image_with_opacity(
 }
 
 fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
+    decode_raster(bytes, true).map(render_image)
+}
+
+/// Decodes raster bytes into straight-alpha BGRA pixels. With `exif` the image's own Exif
+/// orientation is applied (CSS Images 3 `image-orientation: from-image`).
+fn decode_raster(bytes: &[u8], exif: bool) -> Option<image::RgbaImage> {
+    use image::ImageDecoder;
     let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .ok()?;
@@ -1286,13 +1293,25 @@ fn decode_fill_image(bytes: &[u8]) -> Option<Arc<gpui::RenderImage>> {
     limits.max_image_width = Some(8192);
     limits.max_image_height = Some(8192);
     limits.max_alloc = Some(128 * 1024 * 1024);
-    reader.limits(limits);
-    let mut data = reader.decode().ok()?.into_rgba8();
+    reader.limits(limits.clone());
+    let mut decoder = reader.into_decoder().ok()?;
+    limits.reserve(decoder.total_bytes()).ok()?;
+    let orientation = decoder.orientation().ok();
+    let mut image = image::DynamicImage::from_decoder(decoder).ok()?;
+    if exif && let Some(orientation) = orientation {
+        image.apply_orientation(orientation);
+    }
+    let mut data = image.into_rgba8();
     for pixel in data.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
-    Some(Arc::new(gpui::RenderImage::new(
-        smallvec::SmallVec::from_elem(image::Frame::new(data), 1),
+    Some(data)
+}
+
+fn render_image(data: image::RgbaImage) -> Arc<gpui::RenderImage> {
+    Arc::new(gpui::RenderImage::new(smallvec::SmallVec::from_elem(
+        image::Frame::new(data),
+        1,
     )))
 }
 

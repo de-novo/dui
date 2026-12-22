@@ -2,6 +2,7 @@
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 
+> 2026-12-22: 영어판에 이미지 방향(Exif 포함)·틴트·미러링, 빈 표 칸 숨기기, elevation·resizeHandle·boxDecorationBreak: clone이 unsupported인 이유가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 간격 장식을 그리드 컨테이너에서 모든 초안이 합의하는 부분만 그리는 규칙이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 알려진 구현 공백에 점선·파선을 변마다 맞추는 방식, `double` 선의 장치 픽셀 규칙, 이음매 없는 같은 색 변, 흐림 반경, `scoop` 모서리, 테두리 이미지의 확대·보고 규칙, 진행 막대 모양이 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 CSS 2.2 부록 E의 그리기 순서(쌓임 맥락, `zIndex`, 잘림, `visibility`)와 Chrome 상자 비교 도구 `compare-chrome-boxes.mjs` 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.
