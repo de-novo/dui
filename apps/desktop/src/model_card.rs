@@ -20,6 +20,7 @@ use dui_render_gpui::{Card, card_env, screen_model};
 use gpui_kit::WindowTextSystem;
 use serde_json::Value;
 use std::{
+    collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
     rc::Rc,
@@ -31,10 +32,14 @@ pub const DEFAULT_MODEL_FILE: &str = "source-model.json";
 /// The additive expanded screen model `dui map` writes beside `source-model.json`.
 pub const DEFAULT_EXPANDED_MODEL_FILE: &str = "expanded-model.json";
 
-/// One archived model, validated, kept as the JSON the renderer reads.
+/// One archived model, validated, kept as the JSON the renderer reads. Each component is
+/// kept as compact text and read again only for the card that draws it, so a run of many
+/// screens holds little more than its files.
 #[derive(Debug)]
 pub struct RunDocument {
-    pub value: Value,
+    /// The document without its components.
+    head: Value,
+    components: BTreeMap<String, Box<str>>,
     pub screens: Vec<ScreenRef>,
 }
 
@@ -49,7 +54,18 @@ pub struct ScreenRef {
 
 impl RunDocument {
     fn read(model: &SourceModel, text: &str) -> Result<Self, String> {
-        let value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        let mut head: Value = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        let components = match head.get_mut("components").map(Value::take) {
+            Some(Value::Array(components)) => components,
+            _ => Vec::new(),
+        };
+        let components = components
+            .into_iter()
+            .filter_map(|component| {
+                let id = component["id"].as_str()?.to_owned();
+                Some((id, component.to_string().into_boxed_str()))
+            })
+            .collect();
         let screens = model
             .screens
             .iter()
@@ -60,16 +76,17 @@ impl RunDocument {
                 component: screen.component.clone(),
             })
             .collect();
-        Ok(Self { value, screens })
+        Ok(Self {
+            head,
+            components,
+            screens,
+        })
     }
 
     /// The model of one screen: the document with only that screen's component.
     fn screen_model(&self, component: &str) -> Option<Value> {
-        let component = self.value["components"]
-            .as_array()?
-            .iter()
-            .find(|entry| entry["id"] == component)?;
-        Some(screen_model(&self.value, component))
+        let component = serde_json::from_str(self.components.get(component)?).ok()?;
+        Some(screen_model(&self.head, &component))
     }
 }
 
