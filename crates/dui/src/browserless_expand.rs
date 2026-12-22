@@ -9584,7 +9584,11 @@ fn retry_document_rectangles(
             snapshot,
             context,
             model,
-            component,
+            &SnapshotRoutes {
+                request: &context.base_url,
+                source: (component, context.proof_url()),
+                destination: None,
+            },
             fonts,
             options,
             Some((&sites, &mut trace)),
@@ -11281,22 +11285,51 @@ fn initial_intersection_rem(
     Some(options.viewport?.initial_font_size)
 }
 
+// A live frame cannot attest to a navigation. Only a completed, validated
+// execution can authorize a second URL for the next replay. Match the entire
+// observed URL (including query and fragment), not just the model route.
+struct SnapshotRoutes<'a> {
+    request: &'a str,
+    source: (&'a str, String),
+    destination: Option<(String, &'a str, String)>,
+}
+
+impl SnapshotRoutes<'_> {
+    fn resolve(&self, snapshot: &Value) -> Option<(&str, &str)> {
+        let url = snapshot["settledUrl"].as_str()?;
+        if url == self.request {
+            return Some((self.source.0, &self.source.1));
+        }
+        let (observed, component, proof) = self.destination.as_ref()?;
+        (url == observed).then_some((*component, proof.as_str()))
+    }
+}
+
 fn snapshot_feedback(
     snapshot: &Value,
     mut reads: Value,
     context: &ProbeContext,
     model: &SourceModel,
-    component: &str,
+    routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
+    let (component, proof_url) = routes.resolve(snapshot)?;
+    let mut bound_options;
+    let options = if component == options.component {
+        options
+    } else {
+        bound_options = options.clone();
+        bound_options.component = component.to_owned();
+        &bound_options
+    };
     validate_shadow_boundaries(snapshot).ok()?;
     let mut converted = model_with_executed_root(
         model,
         component,
         snapshot,
         Some(&context.project_root),
-        &context.proof_url(),
+        proof_url,
         context.static_document,
     )
     .ok()?;
@@ -11460,16 +11493,13 @@ fn snapshot_boxes(
     snapshot: &Value,
     context: &ProbeContext,
     model: &SourceModel,
-    component: &str,
+    routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
     retry: Option<(&BTreeSet<String>, &mut RectangleTrace)>,
 ) -> Option<Value> {
     let paths = snapshot["targets"].as_array()?;
-    if (paths.is_empty() && snapshot["rectangle"] != true)
-        || paths.len() > 256
-        || snapshot["settledUrl"].as_str()? != context.base_url
-    {
+    if (paths.is_empty() && snapshot["rectangle"] != true) || paths.len() > 256 {
         return None;
     }
     let mut reads: Vec<_> = paths
@@ -11496,7 +11526,7 @@ fn snapshot_boxes(
         json!({"reads":reads,"probeTexts":snapshot.get("probeTexts"), "initialIntersection": snapshot["rectangle"] == true && snapshot["initialIntersection"] == true}),
         context,
         model,
-        component,
+        routes,
         fonts,
         options,
     )?;
@@ -11538,13 +11568,13 @@ fn measure_read_time(
     request: &Value,
     context: &ProbeContext,
     model: &SourceModel,
-    component: &str,
+    routes: &SnapshotRoutes<'_>,
     fonts: &mut crate::archive_text::FontSession<'_>,
     options: &dui_expand::ExpandOptions,
 ) -> Option<Value> {
     let path = request["xpath"].as_str()?;
     let reads = json!({"reads":[{"status":"unknown","xpath":path,"api":request["api"]}]});
-    let feedback = snapshot_feedback(snapshot, reads, context, model, component, fonts, options)?;
+    let feedback = snapshot_feedback(snapshot, reads, context, model, routes, fonts, options)?;
     let rect = feedback["boxes"].get(path)?;
     if rect["sizeOnly"] == true || rect["hidden"] == true {
         return None;
@@ -13074,6 +13104,23 @@ fn prepare_model_impl<'a>(
         let mut stop_reason = None;
         let mut final_canvas_sizes = std::collections::BTreeMap::new();
         for round in 1..=LAYOUT_BRIDGE_MAX_ROUNDS {
+            let routes = SnapshotRoutes {
+                request: &active_context.base_url,
+                source: (component, active_context.proof_url()),
+                destination: archive_navigation_target(
+                    model,
+                    component,
+                    &active_context,
+                    &execution_output,
+                )
+                .and_then(|(screen, proof)| {
+                    Some((
+                        execution_output["settledUrl"].as_str()?.to_owned(),
+                        screen.component.as_str(),
+                        proof,
+                    ))
+                }),
+            };
             let snapshot = execution_output
                 .as_object_mut()
                 .and_then(|obj| obj.remove("readTimeSnapshot"));
@@ -13252,7 +13299,7 @@ fn prepare_model_impl<'a>(
                         request,
                         &active_context,
                         model,
-                        component,
+                        &routes,
                         &mut fonts,
                         &execution_expand_options,
                     )
@@ -13332,6 +13379,8 @@ fn prepare_model_impl<'a>(
             input_lookups = lookups;
             input_round = round;
             let mut measure = |snapshot: &Value| {
+                // Recheck authorization even for an identical cached frame.
+                routes.resolve(snapshot)?;
                 let document = serde_json::to_vec(snapshot).ok()?;
                 let compact = document.len() <= 524_288;
                 let key: [u8; 32] = Sha256::digest(document).into();
@@ -13358,7 +13407,7 @@ fn prepare_model_impl<'a>(
                     snapshot,
                     &active_context,
                     model,
-                    component,
+                    &routes,
                     &mut fonts,
                     &execution_expand_options,
                     None,
@@ -13739,6 +13788,41 @@ pub fn label_success(expanded_model: &mut Value, evidence: Option<&Value>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn live_frames_require_exact_proven_navigation() {
+        let base = "https://example.test/start";
+        let target = "https://example.test/login?from=start";
+        let mut routes = SnapshotRoutes {
+            request: base,
+            source: ("start", base.to_owned()),
+            destination: None,
+        };
+        let after = json!({"settledUrl":target});
+        assert_eq!(routes.resolve(&after), None);
+        routes.destination = Some((
+            target.to_owned(),
+            "login",
+            "https://example.test/login".to_owned(),
+        ));
+        assert_eq!(
+            routes.resolve(&json!({"settledUrl":base})),
+            Some(("start", base))
+        );
+        assert_eq!(
+            routes.resolve(&after),
+            Some(("login", "https://example.test/login"))
+        );
+        for url in [
+            "https://example.test/login",
+            "https://other.test/login?from=start",
+            "https://example.test/login?from=start#next",
+            "https://example.test/other",
+        ] {
+            assert_eq!(routes.resolve(&json!({"settledUrl":url})), None);
+        }
+        assert_eq!(routes.resolve(&json!({})), None);
+    }
+
     #[test]
     fn archive_navigation_rejects_ambiguous_external_and_nondefault_destinations() {
         let screen: sm::Screen = serde_json::from_value(json!({
