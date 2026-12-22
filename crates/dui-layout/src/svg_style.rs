@@ -89,8 +89,18 @@ pub fn only_affects_vectors(property: P) -> bool {
             | P::ShapeRadius
             | P::ShapeRadiusX
             | P::ShapeRadiusY
+            | P::PathMarkerStart
+            | P::PathMarkerMid
+            | P::PathMarkerEnd
     )
 }
+
+/// SVG 2 §13.7: the elements that draw markers at their vertices.
+const MARKABLE: &[&str] = &["path", "line", "polyline", "polygon"];
+
+/// SVG 2 §9 geometry properties `x`, `y`, `width` and `height` apply to these elements. On
+/// the outermost `svg` they size the layout box instead, so callers skip that element.
+const POSITIONED: &[&str] = &["rect", "image", "svg", "foreignObject"];
 
 /// The attribute a style becomes on `tag`, or `None` when the property is not one of the
 /// vector styles this conversion covers. `length_px` resolves a non-percentage length
@@ -140,6 +150,13 @@ pub fn svg_style(
                 .to_owned(),
         ),
         _ => Unsupported("the vector keyword is unresolved"),
+    };
+    let reference = |name| match value {
+        V::Keyword { value } if value == "none" => Attribute(name, value.clone()),
+        V::Keyword { value } if sm::element_reference_id(value).is_some() => {
+            Attribute(name, format!("url({value})"))
+        }
+        _ => Unsupported("the element reference is unresolved"),
     };
     let is_default = |default: &str| matches!(value, V::Keyword { value } if value == default);
     let on = |tags: &[&str], style: SvgStyle| if tags.contains(&tag) { style } else { Inert };
@@ -206,8 +223,30 @@ pub fn svg_style(
             &["feDiffuseLighting", "feSpecularLighting"],
             color("lighting-color"),
         ),
-        P::ShapeX => on(&["rect", "image"], length("x")),
-        P::ShapeY => on(&["rect", "image"], length("y")),
+        P::ShapeX => on(POSITIONED, length("x")),
+        P::ShapeY => on(POSITIONED, length("y")),
+        // SVG 2 §9: `auto` is 0 on a rectangle, the whole viewport on a nested `svg` and the
+        // intrinsic size on an image.
+        P::Width | P::Height => {
+            let name = if property == P::Width {
+                "width"
+            } else {
+                "height"
+            };
+            match value {
+                V::Keyword { value } if value == "auto" => match tag {
+                    "rect" | "foreignObject" => Attribute(name, "0".into()),
+                    "svg" => Attribute(name, "100%".into()),
+                    "image" => Unsupported("an automatic image size needs its intrinsic size"),
+                    _ => Inert,
+                },
+                _ if POSITIONED.contains(&tag) => length(name),
+                _ => Inert,
+            }
+        }
+        P::PathMarkerStart => on(MARKABLE, reference("marker-start")),
+        P::PathMarkerMid => on(MARKABLE, reference("marker-mid")),
+        P::PathMarkerEnd => on(MARKABLE, reference("marker-end")),
         P::ShapeCenterX => on(&["circle", "ellipse"], length("cx")),
         P::ShapeCenterY => on(&["circle", "ellipse"], length("cy")),
         P::ShapeRadius => on(&["circle"], length("r")),
@@ -220,6 +259,134 @@ pub fn svg_style(
         }
         _ => return None,
     })
+}
+
+/// The typed transform inputs of one vector element.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SvgTransformInput<'a> {
+    pub transform: Option<&'a V>,
+    pub origin_x: Option<&'a V>,
+    pub origin_y: Option<&'a V>,
+    pub reference_box: Option<&'a V>,
+    /// The width and height of the nearest viewport's user space: its `viewBox` size, or
+    /// its size when it has no `viewBox`.
+    pub viewport: Option<(f64, f64)>,
+}
+
+/// The transform attribute of a vector element from its CSS transform, origin and
+/// reference box (CSS Transforms 1 §6-§8). `None` means no transform is declared. An SVG
+/// element has no CSS layout box, so its origin defaults to `0 0` and `content-box` and
+/// `border-box` mean `fill-box` and `stroke-box`. A view box is positioned at the user-space
+/// origin and has the viewport's size; a fill or stroke box needs the element's bounding
+/// box, which only origin-independent translations do without.
+pub fn svg_transform(
+    tag: &str,
+    input: SvgTransformInput<'_>,
+    length_px: impl Fn(&sm::Length) -> Option<f64>,
+) -> Option<SvgStyle> {
+    use SvgStyle::{Attribute, Inert, Unsupported};
+    let name = match tag {
+        "linearGradient" | "radialGradient" => "gradientTransform",
+        "pattern" => "patternTransform",
+        _ => "transform",
+    };
+    let operations = match input.transform? {
+        V::Transforms { operations } => operations,
+        _ => return Some(Unsupported("the vector transform is unresolved")),
+    };
+    let view_box = match input.reference_box {
+        None => true,
+        Some(V::Keyword { value }) if value == "viewBox" => true,
+        Some(V::Keyword { value })
+            if matches!(
+                value.as_str(),
+                "fillBox" | "strokeBox" | "contentBox" | "borderBox"
+            ) =>
+        {
+            false
+        }
+        Some(_) => return Some(Unsupported("the transform reference box is unresolved")),
+    };
+    // A length along one axis of the reference box, in user units.
+    let along = |length: &sm::Length, horizontal: bool| -> Option<f64> {
+        if length.unit == sm::LengthUnit::Percent {
+            let (width, height) = input.viewport.filter(|_| view_box)?;
+            Some(length.value / 100.0 * if horizontal { width } else { height })
+        } else {
+            length_px(length)
+        }
+    };
+    let number = |value: f64| {
+        let rounded = (value * 1e6).round() / 1e6;
+        if rounded == 0.0 {
+            "0".to_owned()
+        } else {
+            rounded.to_string()
+        }
+    };
+    let mut parts = Vec::new();
+    let mut origin_independent = true;
+    for operation in operations {
+        match operation {
+            sm::TransformOperation::Translate(op) => {
+                let (Some(x), Some(y)) =
+                    (along(&op.translate.x, true), along(&op.translate.y, false))
+                else {
+                    return Some(Unsupported(
+                        "a percentage translation needs the element's reference box",
+                    ));
+                };
+                parts.push(format!("translate({} {})", number(x), number(y)));
+            }
+            sm::TransformOperation::Scale(op) => {
+                origin_independent &= op.scale.x == 1.0 && op.scale.y == 1.0;
+                parts.push(format!(
+                    "scale({} {})",
+                    number(op.scale.x),
+                    number(op.scale.y)
+                ));
+            }
+            sm::TransformOperation::Rotate(op) => {
+                origin_independent &= op.rotate.degrees % 360.0 == 0.0;
+                parts.push(format!("rotate({})", number(op.rotate.degrees)));
+            }
+        }
+    }
+    let origin = |value: Option<&V>, horizontal: bool| match value {
+        None => Some(0.0),
+        Some(V::Length { value, unit }) => along(
+            &sm::Length {
+                value: *value,
+                unit: *unit,
+            },
+            horizontal,
+        ),
+        Some(_) => None,
+    };
+    let origin = if origin_independent {
+        Some((0.0, 0.0))
+    } else if !view_box {
+        return Some(Unsupported(
+            "a transform around a fill or stroke box origin needs the element's bounding box",
+        ));
+    } else if name != "transform" && (input.origin_x.is_some() || input.origin_y.is_some()) {
+        return Some(Unsupported(
+            "a paint server transform origin is not drawn by the SVG rasterizer",
+        ));
+    } else {
+        origin(input.origin_x, true).zip(origin(input.origin_y, false))
+    };
+    let Some((x, y)) = origin else {
+        return Some(Unsupported("the transform origin is unresolved"));
+    };
+    if parts.is_empty() {
+        return Some(Inert);
+    }
+    if x != 0.0 || y != 0.0 {
+        parts.insert(0, format!("translate({} {})", number(x), number(y)));
+        parts.push(format!("translate({} {})", number(-x), number(-y)));
+    }
+    Some(Attribute(name, parts.join(" ")))
 }
 
 /// The SVG spelling of an attribute that may use the JSX camel-case spelling. Attributes
@@ -299,6 +466,7 @@ pub fn is_svg_content_tag(tag: &str) -> bool {
         tag,
         "svg"
             | "g"
+            | "a"
             | "defs"
             | "symbol"
             | "switch"
@@ -339,6 +507,7 @@ pub fn is_svg_content_tag(tag: &str) -> bool {
             | "feFuncG"
             | "feFuncR"
             | "feGaussianBlur"
+            | "feImage"
             | "feMerge"
             | "feMergeNode"
             | "feMorphology"
@@ -443,6 +612,114 @@ mod tests {
         );
         assert_eq!(style("text", P::ShapeX, ten), Some(SvgStyle::Inert));
         assert_eq!(style("path", P::Display, keyword("block")), None);
+    }
+
+    #[test]
+    fn markers_and_nested_geometry_become_attributes() {
+        assert_eq!(
+            style("polyline", P::PathMarkerEnd, keyword("#arrow")),
+            Some(SvgStyle::Attribute("marker-end", "url(#arrow)".into()))
+        );
+        assert_eq!(
+            style("rect", P::PathMarkerStart, keyword("#arrow")),
+            Some(SvgStyle::Inert)
+        );
+        let px = V::Length {
+            value: 30.0,
+            unit: sm::LengthUnit::Px,
+        };
+        assert_eq!(
+            style("svg", P::Width, px.clone()),
+            Some(SvgStyle::Attribute("width", "30".into()))
+        );
+        assert_eq!(
+            style("svg", P::ShapeX, px.clone()),
+            Some(SvgStyle::Attribute("x", "30".into()))
+        );
+        assert_eq!(style("path", P::Width, px), Some(SvgStyle::Inert));
+        assert_eq!(
+            style("rect", P::Height, keyword("auto")),
+            Some(SvgStyle::Attribute("height", "0".into()))
+        );
+        assert!(matches!(
+            style("image", P::Width, keyword("auto")),
+            Some(SvgStyle::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn transforms_compose_with_their_origin_in_user_space() {
+        let px = |value| sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        };
+        let percent = |value| V::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        };
+        let rotate = V::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 90.0 },
+            })],
+        };
+        let shift = V::Transforms {
+            operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: px(4.0),
+                    y: sm::Length {
+                        value: 50.0,
+                        unit: sm::LengthUnit::Percent,
+                    },
+                },
+            })],
+        };
+        let transform = |tag: &str, input: SvgTransformInput<'_>| {
+            svg_transform(tag, input, |length| {
+                (length.unit == sm::LengthUnit::Px).then_some(length.value)
+            })
+        };
+        let center = (percent(50.0), percent(50.0));
+        let around_center = SvgTransformInput {
+            transform: Some(&rotate),
+            origin_x: Some(&center.0),
+            origin_y: Some(&center.1),
+            reference_box: None,
+            viewport: Some((24.0, 16.0)),
+        };
+        assert_eq!(
+            transform("g", around_center),
+            Some(SvgStyle::Attribute(
+                "transform",
+                "translate(12 8) rotate(90) translate(-12 -8)".into()
+            ))
+        );
+        // A fill box needs the bounding box unless the transform is a translation.
+        let fill_box = keyword("fillBox");
+        assert!(matches!(
+            transform(
+                "path",
+                SvgTransformInput {
+                    reference_box: Some(&fill_box),
+                    ..around_center
+                }
+            ),
+            Some(SvgStyle::Unsupported(_))
+        ));
+        assert_eq!(
+            transform(
+                "linearGradient",
+                SvgTransformInput {
+                    transform: Some(&shift),
+                    viewport: Some((24.0, 16.0)),
+                    ..SvgTransformInput::default()
+                }
+            ),
+            Some(SvgStyle::Attribute(
+                "gradientTransform",
+                "translate(4 8)".into()
+            ))
+        );
+        assert_eq!(transform("g", SvgTransformInput::default()), None);
     }
 
     #[test]

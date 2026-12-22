@@ -26,6 +26,7 @@ use std::sync::Arc;
 mod decoration;
 mod fill_layers;
 mod gradient;
+mod inline_svg;
 mod shared;
 mod text_shadow;
 pub use text_shadow::ShadowFailureHandler;
@@ -3458,6 +3459,7 @@ fn collect_svg_model_ids(node: &Value, out: &mut Vec<(String, String)>) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn serialize_svg_node(
     node: &Value,
     out: &mut String,
@@ -3465,6 +3467,8 @@ fn serialize_svg_node(
     env: &RenderEnv,
     text_parent: bool,
     color: Option<u32>,
+    walk: &mut inline_svg::SvgWalk,
+    scope: inline_svg::SvgScope,
 ) -> Result<(), String> {
     if depth > 32 {
         return Err("inline SVG nesting is deeper than the renderer bound".to_owned());
@@ -3484,6 +3488,9 @@ fn serialize_svg_node(
         return Err("inline SVG contains a non-element node".to_owned());
     }
     let tag = node.get("tag").and_then(Value::as_str).unwrap_or_default();
+    if inline_svg::inert_tag(tag) {
+        return Ok(());
+    }
     if !dui_layout::is_svg_content_tag(tag) {
         return Err(format!(
             "inline SVG element {tag} is not supported by the exact serializer"
@@ -3591,10 +3598,23 @@ fn serialize_svg_node(
         }
     }
     let (declarations, font_size) = svg_declarations(node, env);
-    for declaration in declarations {
-        // The box that holds the drawing already paints the root's opacity.
+    if let Some((name, text)) =
+        inline_svg::transform_attribute(node, tag, &declarations, font_size, env, scope, walk)
+    {
+        attrs.insert(name.into(), text);
+    }
+    for declaration in declarations.iter().copied() {
+        // The box that holds the drawing already paints the root's opacity, and the
+        // layout box places and sizes the outermost drawing.
         if depth == 0 && declaration["property"] == "opacity" {
             attrs.remove("opacity");
+            continue;
+        }
+        if depth == 0
+            && ["width", "height", "shapeX", "shapeY"]
+                .iter()
+                .any(|property| declaration["property"] == *property)
+        {
             continue;
         }
         if let Some(dui_layout::SvgStyle::Attribute(name, text)) =
@@ -3616,6 +3636,8 @@ fn serialize_svg_node(
             },
         );
     }
+    let dom_id = svg_dom_id(node);
+    inline_svg::trim_attributes(&declarations, &mut attrs, dom_id.as_deref(), walk);
     for (attr, text) in attrs {
         if matches!(
             attr.as_str(),
@@ -3661,15 +3683,27 @@ fn serialize_svg_node(
         return Ok(());
     }
     out.push('>');
+    let child_scope = scope.child(node, tag);
     for child in children {
-        serialize_svg_node(
+        let mut part = String::new();
+        match serialize_svg_node(
             child,
-            out,
+            &mut part,
             depth + 1,
             env,
             matches!(tag, "text" | "tspan" | "textPath" | "title" | "desc"),
             color,
-        )?;
+            walk,
+            child_scope,
+        ) {
+            Ok(()) => out.push_str(&part),
+            // Leaving the element out changes nothing else in the drawing.
+            Err(error) if inline_svg::may_drop(child_scope, child) => {
+                let name = child["tag"].as_str().unwrap_or("text");
+                walk.dropped.push(format!("{name}: {error}"));
+            }
+            Err(error) => return Err(error),
+        }
     }
     out.push_str("</");
     out.push_str(tag);
@@ -3683,8 +3717,43 @@ fn serialized_inline_svg(
     env: &RenderEnv,
 ) -> Result<String, String> {
     let mut out = String::new();
-    serialize_svg_node(node, &mut out, 0, env, false, color)?;
+    serialize_svg_with(
+        node,
+        &mut out,
+        env,
+        color,
+        &mut inline_svg::SvgWalk::default(),
+    )?;
     Ok(out)
+}
+
+/// Serialize a drawing, measuring trimmed outlines on a first pass when there are any.
+fn serialize_svg_with(
+    node: &Value,
+    out: &mut String,
+    env: &RenderEnv,
+    color: Option<u32>,
+    walk: &mut inline_svg::SvgWalk,
+) -> Result<(), String> {
+    let scope = inline_svg::SvgScope {
+        droppable: true,
+        viewport: None,
+    };
+    serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
+    if walk.trims.is_empty() {
+        return Ok(());
+    }
+    // The second pass finds every issue of the first one again.
+    let trims = std::mem::take(&mut walk.trims);
+    walk.issues.clear();
+    walk.dropped.clear();
+    inline_svg::outline_lengths(out, &trims, walk);
+    let measured = std::mem::take(&mut walk.issues);
+    out.clear();
+    serialize_svg_node(node, out, 0, env, false, color, walk, scope)?;
+    walk.issues.extend(measured);
+    walk.trims.clear();
+    Ok(())
 }
 
 fn svg_viewbox(node: &Value) -> Option<(f32, f32, f32, f32)> {
@@ -4420,13 +4489,19 @@ fn collect_report_node(
         report_list_marker(node, &computed.values, tokens, env, report);
         // The shared painter draws some features directly, outside Div's style API.
         let (_, unrenderable) = apply_values(div(), &computed.values, env);
+        // Inside a drawing, not its root: the SVG serializer draws the transform.
+        let nested = in_svg;
         let in_svg = in_svg || node["tag"] == "svg";
+        if !nested && node["tag"] == "svg" {
+            inline_svg::report(node, env, report);
+        }
         for item in unrenderable {
             // The element that declares an inherited style reports it once.
             let repeated = simple_inherited(&item.property)
                 && !computed.declared.contains(item.property.as_str());
             if !(repeated
                 || shared && shared::paints_property(&computed.values, &item.property)
+                || nested && inline_svg::transform_property(&item.property)
                 || vector_style_handled(node, &item.property, in_svg, env))
             {
                 report.push(item);
@@ -5841,7 +5916,9 @@ mod tests {
         node["children"][0]["children"][0]["children"][0]["tag"] = json!("feColorMatrix");
         node["children"][1]["props"]["style"]["value"]["filter"] =
             json!("url(https://example.org/other.svg#gray)");
-        assert!(serialized_inline_svg(&node, None, &env()).is_err());
+        // The rectangle with the external filter is left out; the definitions remain.
+        let serialized = serialized_inline_svg(&node, None, &env()).expect("drawing");
+        assert!(!serialized.contains("<rect width=\"16\""), "{serialized}");
     }
 
     /// Rasterize `children` in a 32 x 16 drawing at one pixel per unit.
@@ -6157,7 +6234,21 @@ mod tests {
                 "props":{"r":{"kind":"opaque","text":"radius"}}
             }]
         });
-        assert!(serialized_inline_svg(&svg, None, &env()).is_err());
+        // The circle alone is left out and reported; the rest of the drawing stays.
+        let serialized = serialized_inline_svg(&svg, None, &env()).expect("drawing");
+        assert!(!serialized.contains("circle"), "{serialized}");
+        let mut report = RenderReport::default();
+        inline_svg::report(&svg, &env(), &mut report);
+        assert!(
+            report.unrenderable[0]
+                .reason
+                .contains("attribute r is unproven"),
+            "{report:?}"
+        );
+        // At the root nothing is left to draw.
+        let root = json!({"kind":"element","tag":"svg",
+            "props":{"width":{"kind":"opaque","text":"size"}}});
+        assert!(serialized_inline_svg(&root, None, &env()).is_err());
     }
 
     #[test]

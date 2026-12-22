@@ -1,4 +1,5 @@
 # GPUI 渲染器
+> 2026-12-22：英文版新增了 `pathMarkerStart`/`pathMarkerMid`/`pathMarkerEnd` 属性，以及 GPUI 内联 SVG 的 CSS 变换原点组合、标记、嵌套 `svg` 几何、以虚线绘制的轮廓裁剪，和省略并报告无法表达的元素的规则。此译文尚未同步。
 
 [English](../en/render-gpui.md) | [简体中文](../zh-CN/render-gpui.md) | [한국어](../ko/render-gpui.md)
 

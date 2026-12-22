@@ -41,6 +41,9 @@ pub enum SimpleValue {
     /// One of the listed keywords, or a text in double quotes. The quotes keep a text such
     /// as `"none"` apart from the keyword.
     Text(&'static [&'static str]),
+    /// One of the listed keywords, or a same-document element reference written `#id`. The
+    /// leading `#` keeps a reference apart from every keyword.
+    Reference(&'static [&'static str]),
 }
 
 /// The value a simple style has when no source sets it.
@@ -77,6 +80,7 @@ impl SimpleValue {
             | SimpleValue::Number { keywords, .. }
             | SimpleValue::Length { keywords, .. }
             | SimpleValue::Text(keywords)
+            | SimpleValue::Reference(keywords)
             | SimpleValue::Groups {
                 single: keywords, ..
             } => keywords,
@@ -89,6 +93,18 @@ fn accepts_groups(value: &str, groups: &[&[&str]]) -> bool {
     value
         .split(' ')
         .all(|word| groups.any(|group| group.contains(&word)))
+}
+
+/// A same-document element reference `#id`. The id is one token: no white space, quotes
+/// or parentheses, so it can be written back as `url(#id)` unchanged.
+pub fn element_reference_id(value: &str) -> Option<&str> {
+    value.strip_prefix('#').filter(|id| {
+        !id.is_empty()
+            && id.len() <= MAX_TEXT_BYTES
+            && !id.contains(|c: char| {
+                c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '(' | ')' | '\\')
+            })
+    })
 }
 
 fn accepts_text(value: &str) -> bool {
@@ -130,6 +146,7 @@ impl SimpleStyle {
                 || match self.value {
                     SimpleValue::Groups { groups, .. } => accepts_groups(value, groups),
                     SimpleValue::Text(_) => accepts_text(value),
+                    SimpleValue::Reference(_) => element_reference_id(value).is_some(),
                     SimpleValue::Keywords(_)
                     | SimpleValue::Color(_)
                     | SimpleValue::Number { .. }
@@ -137,7 +154,10 @@ impl SimpleStyle {
                 };
         }
         match self.value {
-            SimpleValue::Keywords(_) | SimpleValue::Groups { .. } | SimpleValue::Text(_) => false,
+            SimpleValue::Keywords(_)
+            | SimpleValue::Groups { .. }
+            | SimpleValue::Text(_)
+            | SimpleValue::Reference(_) => false,
             SimpleValue::Color(_) => matches!(value, StyleValue::Color { .. }),
             SimpleValue::Number {
                 min, max, integer, ..
@@ -332,6 +352,12 @@ simple_styles! {
         SimpleValue::Number {
         min: f64::MIN, max: f64::MAX, integer: false, keywords: &[],
     };
+    PathMarkerStart, "pathMarkerStart", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Reference(&["none"]);
+    PathMarkerMid, "pathMarkerMid", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Reference(&["none"]);
+    PathMarkerEnd, "pathMarkerEnd", true, false, SimpleInitial::Keyword("none"),
+        SimpleValue::Reference(&["none"]);
     BoxDecorationBreak, "boxDecorationBreak", false, true, SimpleInitial::Keyword("slice"),
         SimpleValue::Keywords(&["slice", "clone"]);
     CornerTopLeftShape, "cornerTopLeftShape", false, false, SimpleInitial::Number(1.0),

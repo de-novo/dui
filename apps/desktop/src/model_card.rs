@@ -1419,6 +1419,18 @@ fn serialize_svg(root: &sm::Element, color: u32, viewport_width: f64) -> Result<
                 attrs.remove("opacity");
                 continue;
             }
+            // The layout box places and sizes the outermost drawing.
+            if depth == 0
+                && matches!(
+                    declaration.property,
+                    sm::StyleProperty::Width
+                        | sm::StyleProperty::Height
+                        | sm::StyleProperty::ShapeX
+                        | sm::StyleProperty::ShapeY
+                )
+            {
+                continue;
+            }
             if let Some(dui_layout::SvgStyle::Attribute(name, text)) =
                 dui_layout::svg_style(tag, declaration.property, &value, |length| {
                     length_px(&sm::StyleValue::Length {

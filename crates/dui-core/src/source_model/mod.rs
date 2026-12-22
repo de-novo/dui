@@ -16,7 +16,8 @@ mod simple;
 mod validate;
 
 pub use simple::{
-    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, layout_pending, layout_pending_style,
+    SIMPLE_STYLES, SimpleInitial, SimpleStyle, SimpleValue, element_reference_id, layout_pending,
+    layout_pending_style,
 };
 
 /// Returns whether a typed style value is representable for a model property.
@@ -3089,6 +3090,14 @@ pub enum StyleProperty {
     PathTrimEnd,
     /// A shift, in path lengths, applied to both trim fractions.
     PathTrimOffset,
+    /// SVG 2 §13.7.2 marker-start: the marker drawn at the first vertex of a path, line,
+    /// polyline or polygon, as a same-document reference to a `marker` element.
+    PathMarkerStart,
+    /// SVG 2 §13.7.2 marker-mid: the marker drawn at every vertex other than the first and
+    /// last.
+    PathMarkerMid,
+    /// SVG 2 §13.7.2 marker-end: the marker drawn at the last vertex.
+    PathMarkerEnd,
     /// CSS Fragmentation 4 box-decoration-break: whether borders, padding and background are
     /// cut at a fragment break or repeated on every fragment.
     BoxDecorationBreak,

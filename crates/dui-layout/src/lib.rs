@@ -21,5 +21,6 @@ pub use measure::{
 };
 pub use style::{inherited, paint_length_px, property_affects_geometry, unresolved_entry_property};
 pub use svg_style::{
-    SvgStyle, activated_by, is_svg_content_tag, only_affects_vectors, svg_attribute_name, svg_style,
+    SvgStyle, SvgTransformInput, activated_by, is_svg_content_tag, only_affects_vectors,
+    svg_attribute_name, svg_style, svg_transform,
 };
