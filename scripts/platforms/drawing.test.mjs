@@ -36,6 +36,7 @@ test("the rules name each API once, with a known operation", () => {
     "text",
     "image",
     "vectorImage",
+    "textBox",
   ]);
   for (const entry of rules.entries) assert(ops.has(entry.op), entry.input);
 });
@@ -308,4 +309,42 @@ test("recorded paths take path data nodes and strings", () => {
     { kind: "line", x: 10, y: 15 },
     { kind: "quad", x1: 10, y1: 15, x: 11, y: 16 },
   ]);
+});
+
+test("text the platform lays out becomes a text box at its rectangle or point", () => {
+  const font = { families: ["sans-serif"], size: 12 };
+  const drawing = convertDrawing(
+    [
+      fact("androidx.compose.ui.text.TextPainterKt.drawText-d8-rzKo", {
+        text: "Hello there",
+        rect,
+        font,
+        paint: red,
+        align: "center",
+        maxLines: 2,
+      }),
+      {
+        platform: "iOS",
+        path: "SwiftUICore.GraphicsContext.draw(_:in:)",
+        value: {
+          text: "Hi",
+          point: { x: 5, y: 6 },
+          anchor: { x: 0.5, y: 0.5 },
+          font,
+        },
+      },
+    ],
+    { width: 60, height: 60 },
+  );
+  const [box, point] = drawing.commands;
+  assert.equal(box.op, "textBox");
+  assert.deepEqual([box.x, box.y, box.width, box.height], [10, 20, 40, 20]);
+  assert.deepEqual(box.anchor, [0, 0]);
+  assert.equal(box.align, "center");
+  assert.equal(box.maxLines, 2);
+  assert.deepEqual(
+    [point.op, point.x, point.y, point.anchor],
+    ["textBox", 5, 6, [0.5, 0.5]],
+  );
+  assert.equal(point.width, undefined);
 });

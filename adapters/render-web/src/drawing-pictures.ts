@@ -322,6 +322,38 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       { op: "endLayer" },
     ],
   ],
+  // Text the platform lays out: lines broken inside a width, aligned and anchored.
+  ...(
+    [
+      ["wrapped", { width: 150 }],
+      ["centered", { width: 150, align: "center" }],
+      ["anchored-at-its-center", { anchor: [0.5, 0.5], x: 100, y: 60 }],
+      ["clipped-to-its-height", { width: 150, height: 30 }],
+      ["at-most-two-lines", { width: 120, maxLines: 2 }],
+      ["with-a-line-height", { width: 150, lineHeight: 30 }],
+    ] as const
+  ).map(([name, box]): [string, Json[]] => [
+    `text-box-${name}`,
+    [
+      {
+        op: "textBox",
+        text: "Lines that the platform lays out\nafter a hard break",
+        x: 20,
+        y: 10,
+        anchor: [0, 0],
+        align: "start",
+        rightToLeft: false,
+        font: {
+          families: ["sans-serif"],
+          size: 16,
+          weight: 400,
+          italic: false,
+        },
+        paint: color("#202020ff"),
+        ...box,
+      },
+    ],
+  ]),
   [
     "image",
     [

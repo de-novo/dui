@@ -13,6 +13,7 @@ use crate::{
     resolve_style_value, selected_option_text, serialized_inline_svg_in_box,
 };
 use dui_core::source_model::{self as sm, SourceModel};
+use dui_layout::drawing_text::DrawingTextLayouts;
 use dui_layout::{
     BorderSide, BoxNode, BoxTree, EdgeSizes, LayoutInput, LengthUnitsById, TextLineFragment,
     TextMeasure, TextMeasurer, TextStyle, layout_model_with_units,
@@ -693,13 +694,20 @@ pub struct SharedLayout {
     pub missing_by_probe: BTreeMap<&'static str, usize>,
     /// What the font, line and container units of each element are worth.
     units: Rc<LengthUnitsById>,
+    /// The text boxes of each element's drawing, broken into lines.
+    drawing_text: Rc<DrawingTextLayouts>,
 }
 
 impl SharedLayout {
     /// What painting this layout of the model needs. Unlike [`shared_paint_context`] it
     /// knows the lengths in units of fonts, lines and query containers.
     pub fn paint_context(&self, model: &Value, env: &RenderEnv) -> Option<SharedPaintContext> {
-        paint_context(model, env, Some(&self.tree.component), self.units.clone())
+        paint_context(
+            model,
+            env,
+            Some(&self.tree.component),
+            (self.units.clone(), self.drawing_text.clone()),
+        )
     }
 }
 
@@ -754,9 +762,16 @@ pub fn layout_shared(
     };
     let (tree, units) = layout_model_with_units(&source, &input, &mut measurer)
         .map_err(|error| error.to_string())?;
+    let drawing_text = source
+        .components
+        .iter()
+        .find(|entry| entry.id == tree.component)
+        .map(|entry| dui_layout::drawing_text::lay_out_drawings(&entry.root, &mut measurer))
+        .unwrap_or_default();
     Ok(SharedLayout {
         tree,
         units: Rc::new(units),
+        drawing_text: Rc::new(drawing_text),
         coverage,
         probe_missing,
         missing_by_probe,
@@ -917,6 +932,8 @@ pub struct SharedPaintContext {
     web: bool,
     pub(crate) nodes: BTreeMap<String, Value>,
     units: Rc<LengthUnitsById>,
+    /// The text boxes of each element's drawing, as layout broke them into lines.
+    pub(crate) drawing_text: Rc<DrawingTextLayouts>,
     pub(crate) marker_color_overrides: BTreeMap<String, u32>,
     pub(crate) unresolved_marker_colors: BTreeSet<String>,
     /// The elements around each text node whose text clip or colour filter applies to
@@ -1131,14 +1148,14 @@ pub fn shared_component_paint_context(
     env: &RenderEnv,
     component: Option<&str>,
 ) -> Option<SharedPaintContext> {
-    paint_context(model, env, component, Rc::default())
+    paint_context(model, env, component, (Rc::default(), Rc::default()))
 }
 
 fn paint_context(
     model: &Value,
     env: &RenderEnv,
     component: Option<&str>,
-    units: Rc<LengthUnitsById>,
+    (units, drawing_text): (Rc<LengthUnitsById>, Rc<DrawingTextLayouts>),
 ) -> Option<SharedPaintContext> {
     let tokens = crate::collect_tokens(model);
     let inherited = crate::document_inherited_values(model, &tokens, env);
@@ -1154,6 +1171,7 @@ fn paint_context(
     let mut context = SharedPaintContext {
         web: text_font::is_web(model),
         units,
+        drawing_text,
         ..Default::default()
     };
     collect_shared_styles(root, 1., &inherited, &[], &tokens, env, &mut context);

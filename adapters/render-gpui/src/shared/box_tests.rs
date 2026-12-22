@@ -271,8 +271,13 @@ fn units_of_fonts_and_containers_become_pixels_before_painting() {
         &mut dui_layout::DeterministicTextMeasurer::default(),
     )
     .expect("layout");
-    let context =
-        paint_context(&model, &RenderEnv::default(), Some("c"), Rc::new(units)).expect("context");
+    let context = paint_context(
+        &model,
+        &RenderEnv::default(),
+        Some("c"),
+        (Rc::new(units), Rc::default()),
+    )
+    .expect("context");
     let values = &context.styles["root"];
     assert_eq!(length_px_value(values, "borderRadius"), Some(36.));
     // Without a container the small viewport counts (CSS Contain 3 §6).

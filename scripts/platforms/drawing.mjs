@@ -13,6 +13,7 @@
 //   path      { fillType: nonzero|evenodd, segments: [{ op, ... }] } or
 //             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
+// Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
 // as the facts `save` and `restore` (`path` "save" or "restore") around their calls.
 // A call or value the model cannot express becomes an `unsupported` command with its name.
@@ -20,6 +21,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { newPen, nodeSegments, pathDataSegments } from "./path-data.mjs";
+import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
 const rules = JSON.parse(
@@ -408,6 +410,8 @@ function contentCommands(op, v, rule) {
   switch (op) {
     case "text":
       return text(v);
+    case "textBox":
+      return textBoxCommands(v, { source, unsupported });
     case "vectorImage":
       return vectorImageCommands(v, {
         painted,
@@ -415,6 +419,9 @@ function contentCommands(op, v, rule) {
         unsupported,
       });
     case "image":
+      // SwiftUI draws a `Text` and an image with the same `draw(_:in:)`.
+      if (typeof v.text === "string")
+        return textBoxCommands(v, { source, unsupported });
       return [
         {
           op: "image",

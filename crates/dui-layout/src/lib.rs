@@ -5,6 +5,7 @@
 
 pub mod containing_block;
 mod depth;
+pub mod drawing_text;
 mod effects;
 mod engine;
 mod gaps;

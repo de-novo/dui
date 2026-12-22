@@ -2558,7 +2558,7 @@ fn transformed_marker_text(text: &str, transform: &str) -> Result<String, String
 /// font metrics are independently rounded like the reference engine's integer metrics;
 /// shaped-run fallback values are already layout contributions and are not rounded a
 /// second time.
-fn first_font_layout_metrics(
+pub(crate) fn first_font_layout_metrics(
     measurer: &mut dyn TextMeasurer,
     style: &TextStyle,
     fallback: (f64, f64),
