@@ -121,3 +121,82 @@ test('aligned partial rectangles retain unknown coordinates and diagnostics', ()
     assert.equal(output.measurementReads.reads[0].status, 'unknown');
   }
 });
+
+test('a partial client width requires an aligned live measurement after mutation', () => {
+  const xpath = '/html[1]/body[1]/div[1]';
+  for (const [prior, reply, expected] of [
+    [xpath, { sizeOnly: true, clientWidth: 77 }, '77'],
+    [xpath, { sizeOnly: true }, 'NaN'],
+    ['/different', null, 'NaN'],
+  ]) {
+    const feedback = { measurements: { round: 1, lookups: [{ xpath: prior, settledXpath: xpath }],
+      boxes: { [xpath]: { sizeOnly: true, clientWidth: 110 } } }, reply: reply && { [xpath]: reply } };
+    const output = runWorker(`
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      el.style.width = '77px';
+      el.textContent = 'read=' + [el.clientWidth, el.clientHeight, el.getBoundingClientRect().width].join('/');
+    `, feedback);
+    assert.ok(JSON.stringify(output).includes('read=' + expected + '/NaN/NaN'));
+    if (reply) assert.equal(feedback.request.rectanglePath, xpath);
+  }
+});
+
+test('SVG bounds resolve axis commands locally and transform only descendants', () => {
+  const output = runWorker(`
+    document.body.innerHTML = '<svg><g transform="translate(100 90)"><path transform="translate(3 5)" d="M0.5,0 V0.5 H380.5 V0"/></g><path d="m10 20 h5 -12 v-4 10 z l1 -2"/></svg>';
+    const [group, axis, relative] = document.querySelectorAll('g,path');
+    const box = el => { const b = el.getBBox(); return [b.x,b.y,b.width,b.height].join('/'); };
+    document.body.setAttribute('data-bounds', [box(group),box(axis),box(relative)].join('|'));
+  `);
+  assert.ok(JSON.stringify(output).includes('3.5/5/380/0.5|0.5/0/380/0.5|3/16/12/10'));
+});
+
+test('live size snapshots preserve child index gaps and published indices', () => {
+  const xpath = '/html[1]/body[1]/div[1]';
+  const feedback = { measurements: { round: 1, lookups: [{ xpath, settledXpath: xpath }],
+    boxes: { [xpath]: { sizeOnly: true, clientHeight: 88 } } },
+    reply: { [xpath]: { sizeOnly: true, clientWidth: 60, clientHeight: 73 } } };
+  const output = runWorker(`
+    const el = document.createElement('div');
+    el.innerHTML = '<b>first</b><!--gap--><i>last</i>';
+    document.body.appendChild(el);
+    document.body.setAttribute('data-size', String(el.clientHeight));
+  `, feedback);
+  const indices = tree => tree.children.find(c => c.tag === 'body').children
+    .find(c => c.tag === 'div').children.map(c => c.childIndex);
+  assert.deepEqual(indices(feedback.request.tree), [undefined, 2]);
+  assert.deepEqual(indices(output.tree), [0, 2]);
+  assert.equal(output.measurementReads.reads[0].answer, 73);
+});
+
+test('a queued observer shares client geometry only until its document changes', () => {
+  const xpath = '/html[1]/body[1]/div[1]';
+  const resize = { contentWidth: 77, contentHeight: 23, paddingLeft: 0, paddingTop: 0, borderWidth: 77, borderHeight: 23 };
+  for (const mutate of [false, true]) {
+    const feedback = { measurements: { round: 2, compactFeedback: true,
+      lookups: [{ xpath, settledXpath: xpath }, { xpath, settledXpath: xpath, registration: 1, deliveryTime: true }],
+      boxes: { [xpath]: { sizeOnly: true, clientWidth: 110 } } },
+      reply: { [xpath]: { sizeOnly: true, clientWidth: 77, resize } } };
+    const output = runWorker(`
+      const el = document.createElement('div');
+      document.body.appendChild(el);
+      new ResizeObserver(() => document.title = 'delivered').observe(el);
+      window.widthAtRead = el.clientWidth;
+      if (${mutate}) el.style.width = '88px';
+    `, feedback);
+    assert.deepEqual(feedback.request.targets, [xpath]);
+    const reads = output.measurementReads.reads;
+    assert.equal(reads.find(r => r.api === 'clientWidth').answer, 77);
+    assert.equal(reads.find(r => r.api === 'ResizeObserver').status, mutate ? 'unknown' : 'known');
+  }
+});
+
+test('single SVG text runs retain nested span origin, font size and central baseline', () => {
+  const output = runWorker(`
+    document.body.innerHTML = '<svg><text x="1" y="3"><tspan y="20" font-size="10"><tspan x="7" dominant-baseline="central">Apr 1</tspan></tspan></text></svg>';
+    const b = document.querySelector('text').getBBox();
+    document.body.setAttribute('data-run', [b.x,b.y,b.height].join('/'));
+  `);
+  assert.ok(JSON.stringify(output).includes('7/14/12'));
+});

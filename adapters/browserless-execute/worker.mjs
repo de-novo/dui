@@ -3339,7 +3339,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     const sampling = needsPrewriteSample();
     // Preserve the four-frame sampling pass and six-frame retry. A failed
     // dimension write may need a longer chain of small exact documents.
-    const extended = compactLayouts && purpose === 'rectangle' && !sampling;
+    const extended = compactLayouts && (purpose === 'rectangle' || purpose === 'clientSize') && !sampling;
     let full = rectangleLayouts.size >= (sampling ? 4 : extended ? 12 : 6);
     const retryRead = layoutMeasurements.followRectangleReads && purpose === 'rectangle';
     if ((observation || retryRead) && full && !deliveryPossible() &&
@@ -3361,6 +3361,12 @@ function currentRectangle(element, key, purpose = 'rectangle') {
     if (size > snapshotDecodedLimit) return null;
     if (size > 524288 && rectangleLayouts.size >= 6) full = true;
     const digest = createHash('sha256').update(bytes).digest('hex');
+    // A queued observer for this exact element can share its live request.
+    // Delivery still rechecks the document digest and registration identity.
+    if (purpose === 'clientSize' && compactLayouts && !sampling && !rectangleLayouts.has(digest)) {
+      const shared = deliveryRectangle(element, key, snapshot, digest, true);
+      if (shared?.sizeOnly && Number.isFinite(shared.clientWidth)) return shared;
+    }
     // Resize delivery may already have measured this exact document.
     // Check both the digest and element identity before spending a layout.
     if (observation && !rectangleLayouts.has(digest)) {
@@ -3385,7 +3391,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       // A live answer may have unlocked a new call site. Carry its path as
       // reply priority only. It must not change the document digest, and
       // a repeated read of this document cannot spend a second layout.
-      const dependent = layoutMeasurements.followRectangleReads &&
+      const dependent = purpose === 'clientSize' || layoutMeasurements.followRectangleReads &&
         rectanglePaths.has(key) && !layoutMeasurements.rectanglePaths?.includes(key);
       // Timing is reply metadata only. It never earns another layout for a digest.
       const initialIntersection = observation && state.virtualClock === true && virtualNow === 0;
@@ -3404,6 +3410,7 @@ function currentRectangle(element, key, purpose = 'rectangle') {
       if (reply) rectangleMisses.missingBox++;
       else rectangleMisses.noReply++;
     }
+    if (purpose === 'clientSize' && box?.sizeOnly && Number.isFinite(box.clientWidth)) return box;
     if (extentOnly) return Number.isFinite(box?.pageExtent) ? box.pageExtent : null;
     return finiteMeasurement(box) && !box.sizeOnly ? box : null;
   } catch {
@@ -3663,8 +3670,16 @@ function liveMetric(element, found) {
 // reports them). A metric the box does not carry is unproven and answers NaN.
 function measuredNumber(element, api) {
   const sizeOnly = api === 'offsetWidth' || api === 'offsetHeight';
-  let found = measurementBoxFor(element, sizeOnly, api);
   const client = api === 'clientWidth' || api === 'clientHeight';
+  const sizeProbe = client && element !== window.document.documentElement;
+  let found = measurementBoxFor(element, sizeOnly || sizeProbe, api);
+  // A settled size schedules a live check only. Mutations can change the
+  // grid or its available space while the element keeps exactly the same path.
+  if (sizeProbe && found.box?.sizeOnly) {
+    const box = liveResizeEnabled && boxLookupsAligned && Number.isFinite(found.box[api])
+      ? currentRectangle(element, found.key, 'clientSize') : null;
+    found = { ...found, box, readTime: box ? true : undefined };
+  }
   const viewportClient = client && element === window.document.documentElement &&
     window.document.compatMode === 'CSS1Compat';
   if ((sizeOnly || client) && liveResizeEnabled && !capturingReadTime &&
@@ -3879,8 +3894,15 @@ function installMeasurementBridge() {
     saved?.digest === digest && sameElement(node) ? saved.boxes?.[key] : null;
   const canRequestDelivery = () => !requested && !saved && previousDelivery.size && queued.size && queued.size <= 256;
   deliveryPossible = () => saved != null || canRequestDelivery();
-  deliveryRectangle = (node, key, snapshot, digest) => {
-    if (canRequestDelivery()) {
+  deliveryRectangle = (node, key, snapshot, digest, client = false) => {
+    if (client && !requested && !saved && queued.size === 1) {
+      const [ticket] = queued;
+      if (ticket.element === node && layoutMeasurements.lookups.some(row =>
+          row?.registration === ticket.id && row.xpath === key)) {
+        requestDelivery(snapshot, new Set([key]), digest);
+      }
+    }
+    if (!client && canRequestDelivery()) {
       const targets = connectedTargets(window.document);
       if (!targets.size || targets.size !== queued.size) return null;
       for (const [entry, path] of targets) {
@@ -5494,15 +5516,69 @@ function svgNumber(element, name, fallback = 0) {
   return Number.isFinite(value) ? value : fallback;
 }
 function svgTextBBox(element) {
-  const fontSize = measurementFontSize(element);
-  const text = element.textContent ?? "";
-  const widthValue = deterministicTextWidth(text, fontSize);
-  const anchor = element.getAttribute("text-anchor") ?? "start";
-  const x =
-    svgNumber(element, "x") -
-    (anchor === "middle" ? widthValue / 2 : anchor === "end" ? widthValue : 0);
-  const y = svgNumber(element, "y") - fontSize;
-  return rectFrom(x, y, widthValue, fontSize * 1.2);
+  // A single text run may be wrapped in positioning tspans. Resolve its
+  // absolute origin from outer to inner before applying the baseline. Mixed
+  // inline runs still use the aggregate estimate, not independent origins.
+  let x = svgNumber(element, "x"), y = svgNumber(element, "y");
+  let fontSize = measurementFontSize(element);
+  let baseline = element.getAttribute("dominant-baseline");
+  let anchor = element.getAttribute("text-anchor");
+  let run = element;
+  for (let depth = 0; depth < 32 && run.childNodes.length === 1; depth++) {
+    const span = run.firstChild;
+    if (span.localName !== "tspan") break;
+    run = span;
+    x = svgNumber(span, "x", x);
+    y = svgNumber(span, "y", y);
+    if (span.hasAttribute("font-size")) fontSize = measurementFontSize(span);
+    baseline = span.getAttribute("dominant-baseline") ?? baseline;
+    anchor = span.getAttribute("text-anchor") ?? anchor;
+  }
+  const widthValue = deterministicTextWidth(element.textContent ?? "", fontSize);
+  const height = fontSize * 1.2;
+  x -= anchor === "middle" ? widthValue / 2 : anchor === "end" ? widthValue : 0;
+  y -= baseline === "central" ? height / 2 : fontSize;
+  return rectFrom(x, y, widthValue, height);
+}
+// SVG path data stores just one coordinate for H and V. Resolve endpoints
+// in the current user space, including repeated arguments and relative moves.
+function straightPathBounds(source) {
+  const token = /[MmLlHhVvZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/gy;
+  let offset = 0, command, x = 0, y = 0, startX = 0, startY = 0, bounds = null;
+  function next() {
+    while (offset < source.length && /[\s,]/.test(source[offset])) offset++;
+    token.lastIndex = offset;
+    const part = token.exec(source);
+    if (part) offset = token.lastIndex;
+    return part?.[0];
+  }
+  for (;;) {
+    let value = next();
+    if (value === undefined) return offset === source.length ? bounds : null;
+    if (/^[a-z]$/i.test(value)) {
+      command = value;
+      if (!bounds && !/^[Mm]$/.test(command)) return null;
+      if (command === 'z' || command === 'Z') {
+        x = startX;
+        y = startY;
+        command = undefined;
+        continue;
+      }
+      value = next();
+    }
+    if (!command || !Number.isFinite(Number(value))) return null;
+    const relative = command === command.toLowerCase();
+    const op = command.toUpperCase();
+    if (op !== 'V') x = (relative ? x : 0) + Number(value);
+    if (op !== 'H') y = (relative ? y : 0) + Number(op === 'V' ? value : next());
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (op === 'M') {
+      startX = x;
+      startY = y;
+      command = relative ? 'l' : 'L';
+    }
+    bounds = unionSvgRect(bounds, rectFrom(x, y, 0, 0));
+  }
 }
 function svgShapeBBox(element) {
   const tag = element.localName;
@@ -5541,6 +5617,10 @@ function svgShapeBBox(element) {
   if (tag === "path" || tag === "polygon" || tag === "polyline") {
     const source =
       tag === "path" ? (element.getAttribute("d") ?? "") : (element.getAttribute("points") ?? "");
+    if (tag === 'path') {
+      const bounds = straightPathBounds(source);
+      if (bounds) return bounds;
+    }
     const values = source.match(/-?(?:[0-9]*\.)?[0-9]+(?:e[-+]?[0-9]+)?/gi)?.map(Number) ?? [];
     let rect = null;
     for (let index = 0; index + 1 < values.length; index += 2) {
@@ -5570,7 +5650,7 @@ function installSvgMeasurementBridge() {
     configurable: true,
     writable: true,
     value() {
-      const rect = svgBBoxWithTransform(this);
+      const rect = svgBBoxLocal(this);
       recordDeterministicMeasurement(this, "getBBox", rect);
       return rectObject(rect.x, rect.y, rect.width, rect.height);
     },
@@ -10215,6 +10295,8 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
   // Index each sibling list once. Rewalking all previous siblings for
   // every child makes wide tables quadratic. Only elements consume ordinals.
   const ordinals = new Map();
+  const boundary = shadowBoundary(node, inserted, exactTimeState);
+  let emitted = 0;
   return {
     kind: 'element',
     tag: node.localName,
@@ -10223,7 +10305,7 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
     popover: popoverSupport.serializableState(node),
     scroll: snapshotScroll(node),
     xpath: nodePath,
-    shadowBoundary: shadowBoundary(node, inserted, exactTimeState),
+    shadowBoundary: boundary,
     shippedXpath: shippedPaths.get(node),
     measurement: measurementReadsForNode ? { status: 'unresolved', reads: measurementReadsForNode } : undefined,
     provenance: documentElementProvenance(node),
@@ -10238,7 +10320,12 @@ function serializeNode(node, insertedByTimer = false, exactTimeState = false, no
         ordinals.set(tag, index);
         serialized = serializeNode(child, inserted, exactTimeState, `${nodePath}/${tag}[${index}]`);
       }
-      if (serialized) serialized.childIndex = childIndex;
+      // Ordinary live layout already carries the child order in the array.
+      // Preserve gaps, all shadow projection indices and all published evidence.
+      if (serialized) {
+        if (!capturingReadTime || boundary || childIndex !== emitted) serialized.childIndex = childIndex;
+        emitted++;
+      }
       return serialized;
     }).filter(Boolean),
   };

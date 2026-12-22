@@ -176,6 +176,9 @@ pub struct NodeLayoutFacts {
     /// The inline contribution was isolated and the final grid contents were laid out.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub inline_size_contained: bool,
+    /// A full-height flex item reached its definite automatic minimum.
+    #[serde(skip)]
+    pub capped_column_minimum: bool,
     /// The node's inline-axis input is independent of its own contents in the layout
     /// engine's proven subset. This is not a whole-box proof: callers still have to
     /// rule out unresolved external boxes that participated in the allocation.
@@ -837,6 +840,80 @@ impl ItemContext {
     }
 }
 
+// Flexbox §4.5. A non-scrolling block with a definite preferred height
+// cannot shrink below that height when an in-flow child alone fills it.
+// Only resolve the case where the content minimum reaches the specified
+// cap, so no intrinsic measurement or estimate of sibling text is needed.
+fn capped_column_minimum(tree: &TaffyTree<LeafContext>, parent: &Style, id: NodeId) -> Option<f32> {
+    use taffy::style::ExpandedDimension;
+    if parent.display != Display::Flex
+        || parent.flex_direction != FlexDirection::Column
+        || parent.flex_wrap != FlexWrap::NoWrap
+        || !parent.min_size.height.is_auto()
+        || !parent.max_size.height.is_auto()
+        || parent.overflow.x.is_scroll_container()
+        || parent.overflow.y.is_scroll_container()
+        || parent.aspect_ratio.is_some()
+    {
+        return None;
+    }
+    let ExpandedDimension::Length(height) = parent.size.height.expand() else {
+        return None;
+    };
+    let item = tree.style(id).ok()?;
+    if !height.is_finite()
+        || height <= 0.
+        || item.display != Display::Block
+        || matches!(item.position, Position::Absolute | Position::Fixed)
+        || item.size.height != Dimension::percent(1.)
+        || !item.min_size.height.is_auto()
+        || !item.max_size.height.is_auto()
+        || item.aspect_ratio.is_some()
+        || item.item_is_compressible_replaced
+        || item.item_is_table
+        || item.overflow.x != Overflow::Visible
+        || item.overflow.y != Overflow::Visible
+        || !item.flex_basis.is_auto()
+        || item.flex_grow != 0.
+    {
+        return None;
+    }
+    for style in [parent, item] {
+        if [
+            style.padding.top,
+            style.padding.bottom,
+            style.border.top,
+            style.border.bottom,
+        ]
+        .iter()
+        .any(|v| *v != LengthPercentage::length(0.))
+        {
+            return None;
+        }
+    }
+    let mut fills = false;
+    for child in tree.children(id).ok()? {
+        let block = tree.style(child).ok()?;
+        if block.display == Display::None
+            || matches!(block.position, Position::Absolute | Position::Fixed)
+        {
+            continue;
+        }
+        if block.display != Display::Block
+            || block.margin.top != LengthPercentageAuto::length(0.)
+            || block.margin.bottom != LengthPercentageAuto::length(0.)
+        {
+            return None;
+        }
+        if matches!(block.size.height.expand(),ExpandedDimension::Length(h) if h.is_finite() && h>=height)
+            && block.max_size.height.is_auto()
+        {
+            fills = true;
+        }
+    }
+    fills.then_some(height)
+}
+
 struct Builder<'a> {
     env: LayoutEnvironment,
     tree: TaffyTree<LeafContext>,
@@ -852,6 +929,7 @@ struct Builder<'a> {
     inline_facts: LayoutFacts,
     boundaries: Vec<containment::Boundary>,
     contained: BTreeSet<String>,
+    capped_column_items: BTreeSet<u64>,
     writing_mode_evidence: BTreeMap<String, WritingModeOrientation>,
     scrollbar_gutter_risks: BTreeMap<String, ScrollbarGutterRisk>,
     scrollbar_environment: Option<sm::ScrollbarEnvironment>,
@@ -9265,6 +9343,18 @@ impl<'a> Builder<'a> {
                     .chain(bottom_captions),
             );
         }
+        if previous_context == ItemContext::Flow && taffy_style.display == Display::Flex {
+            for &child in &ordered_children {
+                if let Some(height) = capped_column_minimum(&self.tree, &taffy_style, child) {
+                    let mut item = self.tree.style(child).expect("built flex item").clone();
+                    item.min_size.height = LengthPercentageAuto::length(height);
+                    self.tree
+                        .set_style(child, item)
+                        .expect("set automatic minimum");
+                    self.capped_column_items.insert(u64::from(child));
+                }
+            }
+        }
         let node = self
             .tree
             .new_with_children(taffy_style, &ordered_children)
@@ -15945,6 +16035,7 @@ fn layout_impl(
         inline_facts: LayoutFacts::new(),
         boundaries: Vec::new(),
         contained: BTreeSet::new(),
+        capped_column_items: BTreeSet::new(),
         writing_mode_evidence,
         scrollbar_gutter_risks,
         scrollbar_environment: model
@@ -16432,6 +16523,9 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                         .tree
                         .get_node_context(record.taffy)
                         .is_some_and(|leaf| leaf.float_rects.is_empty()),
+                capped_column_minimum: builder
+                    .capped_column_items
+                    .contains(&u64::from(record.taffy)),
                 inline_size_contained: builder.contained.contains(&record.model_id),
                 inline_size_input_proven: container_type_establishes(
                     record.container_type.as_deref(),
@@ -16480,6 +16574,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                     max_lines: None,
                     pretty_wrapped: false,
                     inline_size_contained: false,
+                    capped_column_minimum: false,
                     inline_size_input_proven: false,
                     textarea_style: None,
                 });
@@ -25773,6 +25868,60 @@ mod tests {
     #[test]
     fn svg_path_bounds_follow_relative_lucide_commands() {
         assert_eq!(svg_path_bounds("m6 9 6 6 6-6"), Some((6.0, 9.0, 12.0, 6.0)));
+    }
+
+    #[test]
+    fn column_auto_minimum_caps_an_in_flow_child_at_the_specified_height() {
+        use sm::StyleProperty as P;
+        for (child_height, zero_min, positioned, proven) in [
+            (300., false, false, true),
+            (250., false, false, true),
+            (200., false, false, false),
+            (300., true, false, false),
+            (300., false, true, false),
+        ] {
+            let mut child = displayed(element("child", "div", vec![]), "block");
+            child.style.push(declaration(P::Height, px(child_height)));
+            if positioned {
+                child
+                    .style
+                    .push(declaration(P::Position, keyword("absolute")));
+            }
+            let mut item = displayed(
+                element("item", "div", vec![sm::Node::Element(child)]),
+                "block",
+            );
+            item.style.push(declaration(
+                P::Height,
+                length(100., sm::LengthUnit::Percent),
+            ));
+            if zero_min {
+                item.style.push(declaration(P::MinHeight, px(0.)));
+            }
+            let mut sibling = displayed(element("sibling", "div", vec![]), "block");
+            sibling.style.extend([
+                declaration(P::Height, px(28.)),
+                declaration(P::Shrink, sm::StyleValue::Number { value: 0. }),
+            ]);
+            let mut column = displayed(
+                element(
+                    "column",
+                    "div",
+                    vec![sm::Node::Element(item), sm::Node::Element(sibling)],
+                ),
+                "flex",
+            );
+            column.style.extend([
+                declaration(P::Direction, keyword("column")),
+                declaration(P::Height, px(250.)),
+            ]);
+            let (tree, facts) = layout_test_tree_facts(column);
+            assert_eq!(facts["item"].capped_column_minimum, proven);
+            assert_eq!(
+                box_by_id(&tree, "item").height,
+                if proven { 250. } else { 222. }
+            );
+        }
     }
 
     #[test]
