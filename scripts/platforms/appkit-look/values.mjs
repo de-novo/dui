@@ -1,6 +1,6 @@
 // Controls that show a value: sliders and progress indicators.
 import { round, sized } from "./facts.mjs";
-import { INACTIVE, plain, text, without } from "./shared.mjs";
+import { plain, text, without } from "./shared.mjs";
 
 /// The bar under the knob, the filled part up to the knob's center, and the knob at the
 /// value. `knobRect` and `barRect` are AppKit's.
@@ -23,7 +23,7 @@ export function slider(facts) {
     source: "slider",
     defaults: { minimum: 0, maximum: 1, value: 0 },
     plain: plain([...bar.entries, ...knob.entries, ...root.entries]),
-    open: [INACTIVE, { what: "The shadow of the knob" }],
+    open: [{ what: "The shadow of the knob" }],
     root: {
       name: "track",
       style: { position: "relative", width: "fill", ...root.regular },
@@ -65,7 +65,6 @@ export function progress(facts) {
     source: "progress",
     defaults: { minimum: 0, maximum: 100, value: 0 },
     plain: plain([...track.entries, ...root.entries]),
-    open: [INACTIVE],
     root: {
       name: "root",
       style: { position: "relative", width: "fill", ...root.regular },
@@ -108,7 +107,6 @@ export function ring(facts) {
     source: "progress",
     defaults: { minimum: 0, maximum: 100, value: 0 },
     plain: plain(entries),
-    open: [INACTIVE],
     root: {
       name: "ring",
       source: "measured",

@@ -11,7 +11,7 @@ const schema = read("schemas/source-model.v1.schema.json");
 const bindings = read("rules/controls/bindings.v1.json");
 const looks = Object.fromEntries(
   readdirSync(new URL("../../rules/controls/", import.meta.url))
-    .filter((name) => !name.startsWith("bindings"))
+    .filter((name) => name.endsWith(".v1.json") && !name.startsWith("bindings"))
     .map((name) => read("rules/controls/" + name))
     .map((table) => [table.look, table]),
 );

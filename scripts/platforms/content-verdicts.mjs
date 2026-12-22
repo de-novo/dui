@@ -13,7 +13,7 @@ const read = (path) => JSON.parse(readFileSync(new URL("../../" + path, import.m
 const { inputs } = read("rules/input/content.v1.json");
 const drawn = new Map(
   readdirSync(new URL("../../rules/controls/", import.meta.url))
-    .filter((name) => !name.startsWith("bindings"))
+    .filter((name) => name.endsWith(".v1.json") && !name.startsWith("bindings"))
     .map((name) => read("rules/controls/" + name))
     .map(({ look, controls }) => [look, new Set(Object.keys(controls))]),
 );

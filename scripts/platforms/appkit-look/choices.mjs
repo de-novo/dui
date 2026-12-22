@@ -1,6 +1,6 @@
 // Checkboxes, radio buttons and switches.
 import { round, sized } from "./facts.mjs";
-import { INACTIVE, plain, text, without } from "./shared.mjs";
+import { plain, text, without } from "./shared.mjs";
 
 /// A checkbox or radio button: a box or circle, then its title.
 function choice(facts, kind, token) {
@@ -32,7 +32,7 @@ function choiceLook(facts, kind, token, mark) {
   return {
     source: kind === "checkbox" ? "checkbox" : "radio",
     plain: plain([...box.entries, ...row.entries]),
-    open: [INACTIVE, ...mark.open],
+    open: [...mark.open],
     root: {
       name: "root",
       style: { alignItems: "start", color: "$controlText", ...row.regular },
@@ -66,7 +66,11 @@ export function checkbox(facts) {
         name: "dash",
         source: "measured",
         only: ["mixed"],
-        style: { width: dash.width, height: dash.height, background: "$onAccent" },
+        style: {
+          width: dash.width,
+          height: dash.height,
+          background: facts.color("checkMark", "checkbox-regular-mixed", "mark", "color"),
+        },
       },
     ],
   });
@@ -81,7 +85,11 @@ export function radio(facts) {
         name: "dot",
         source: "measured",
         only: ["checked"],
-        style: { square: dot.width, borderRadius: round(dot.width / 2), background: "$onAccent" },
+        style: {
+          square: dot.width,
+          borderRadius: round(dot.width / 2),
+          background: facts.color("radioMark", "radio-button-regular-checked", "mark", "color"),
+        },
       },
     ],
   });
@@ -112,7 +120,7 @@ export function toggle(facts) {
   return {
     source: "switch",
     plain: plain([...track.entries, ...knob.entries]),
-    open: [INACTIVE, { what: "The shadow and rim of the knob" }],
+    open: [{ what: "The shadow and rim of the knob" }],
     root: {
       name: "track",
       source: "measured",

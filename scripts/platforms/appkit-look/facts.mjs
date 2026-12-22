@@ -2,6 +2,9 @@
 
 export const SIZES = ["mini", "small", "regular", "large", "extraLarge"];
 
+/// The model's name of an `NSControl.ControlSize`: `extraLarge` is `extra-large`.
+export const sizeName = (size) => size.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+
 /// Two decimals: the pictures are read at two pixels per point.
 export const round = (value) => Math.round(value * 100) / 100;
 
@@ -10,6 +13,8 @@ export class Facts {
     this.cases = measured.cases;
     /// Colors read from pictures, by token, as the table's `colors` entries.
     this.tokens = {};
+    /// Token to the token that replaces it in an inactive window.
+    this.inactive = {};
   }
 
   case(id) {
@@ -41,19 +46,29 @@ export class Facts {
   }
 
   /// A color token read from the light and dark pictures of a case. `field` picks one
-  /// member of an extent probe.
+  /// member of an extent probe. When the pictures in an inactive window show another
+  /// color, a second token `<token>Inactive` holds it.
   color(token, id, name, field) {
     const read = (scheme) => {
       const value = this.probe(id, name, scheme);
       return field ? value[field] : value;
     };
-    const entry = { light: read("light"), dark: read("dark"), source: "measured" };
+    const entry = (suffix) => ({ light: read(`light${suffix}`), dark: read(`dark${suffix}`), source: "measured" });
+    this.add(token, entry(""));
+    const inactive = entry("-inactive");
+    if (inactive.light !== this.tokens[token].light || inactive.dark !== this.tokens[token].dark) {
+      this.add(`${token}Inactive`, inactive);
+      this.inactive[token] = `${token}Inactive`;
+    }
+    return `$${token}`;
+  }
+
+  add(token, entry) {
     const known = this.tokens[token];
     if (known && (known.light !== entry.light || known.dark !== entry.dark)) {
       throw new Error(`token ${token} has two values`);
     }
     this.tokens[token] = entry;
-    return `$${token}`;
   }
 }
 
@@ -66,7 +81,7 @@ export function sized(style) {
     const changed = Object.fromEntries(
       Object.entries(own).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(regular[key])),
     );
-    if (Object.keys(changed).length) entries.push({ if: [`size:${size}`], style: changed });
+    if (Object.keys(changed).length) entries.push({ if: [`size:${sizeName(size)}`], style: changed });
   }
   return { regular, entries };
 }

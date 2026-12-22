@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CONTROLS } from "./appkit-look/controls.mjs";
 import { Facts } from "./appkit-look/facts.mjs";
+import { withInactive } from "./appkit-look/shared.mjs";
 
 const path = (relative) => fileURLToPath(new URL(`../../${relative}`, import.meta.url));
 const MEASURED = path("rules/controls/measured/appkit.v1.json");
@@ -27,6 +28,9 @@ export const SOURCES = {
   progress: `${DOCS}nsprogressindicator`,
   field: `${DOCS}nstextfield`,
   popup: `${DOCS}nspopupbutton`,
+  stepper: `${DOCS}nsstepper`,
+  search: `${DOCS}nssearchfield`,
+  combo: `${DOCS}nscombobox`,
   box: `${DOCS}nsbox`,
   row: `${DOCS}nstablerowview`,
   window: `${DOCS}nswindow`,
@@ -41,6 +45,7 @@ const SYSTEM_COLORS = {
   window: "windowBackgroundColor",
   textBackground: "textBackgroundColor",
   selectedContent: "selectedContentBackgroundColor",
+  unemphasizedSelectedContent: "unemphasizedSelectedContentBackgroundColor",
   separator: "separatorColor",
   text: "textColor",
   placeholderText: "placeholderTextColor",
@@ -55,6 +60,10 @@ export function table(measured) {
   }
   const controls = {};
   for (const [kind, build] of Object.entries(CONTROLS)) controls[kind] = build(facts);
+  // The builders have read every color; AppKit fills a selected row with the
+  // unemphasized color while its window is inactive.
+  const twins = { ...facts.inactive, selectedContent: "unemphasizedSelectedContent" };
+  for (const look of Object.values(controls)) look.root = withInactive(look.root, twins);
   Object.assign(colors, facts.tokens);
   const font = measured.fonts.systemFontSize;
   return {

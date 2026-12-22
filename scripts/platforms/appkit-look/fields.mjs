@@ -1,6 +1,6 @@
 // Text fields and labels.
 import { round, sized } from "./facts.mjs";
-import { INACTIVE, plain, text, without } from "./shared.mjs";
+import { plain, text, without } from "./shared.mjs";
 
 /// The radius of a circle whose edge, half a point inside its top, lies `inset` points
 /// from where the circle's box begins: r − √(r − ¼) = inset.

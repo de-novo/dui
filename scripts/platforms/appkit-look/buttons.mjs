@@ -1,6 +1,6 @@
 // Buttons: a flat bezel around a title.
 import { round, sized } from "./facts.mjs";
-import { INACTIVE, plain, text, without } from "./shared.mjs";
+import { inactiveTitle, plain, text, without } from "./shared.mjs";
 
 /// A push button and the bezels that draw like it: a flat fill around a centered title.
 export function bezel(facts, kind, prefix = kind) {
@@ -23,7 +23,7 @@ export function button(facts) {
   return {
     source: "button",
     plain: plain(entries),
-    open: [INACTIVE],
+    open: [inactiveTitle("variant:default")],
     root: {
       name: "bezel",
       source: "measured",
@@ -48,6 +48,11 @@ export function button(facts) {
             color: "$onAccent",
             borderRadius: facts.probe("button.default-regular", "corner"),
           },
+        },
+        // An inactive window draws the default button with the push button's bezel.
+        {
+          if: ["variant:default", "inactive"],
+          style: { borderRadius: facts.probe("button.default-regular", "corner", "light-inactive") },
         },
         {
           if: ["variant:default", "pressed"],
@@ -75,7 +80,7 @@ export function popup(facts, kind = "drop-down-list") {
   return {
     source: "popup",
     plain: plain([...entries, ...ends.entries]),
-    open: [INACTIVE, { what: "The up and down arrows, a symbol AppKit draws, of which the table has no copy" }],
+    open: [{ what: "The up and down arrows, a symbol AppKit draws, of which the table has no copy" }],
     root: {
       name: "bezel",
       source: "measured",
@@ -104,7 +109,7 @@ export function toggleButton(facts) {
   return {
     source: "button",
     plain: plain(entries),
-    open: [INACTIVE],
+    open: [inactiveTitle("checked")],
     root: {
       name: "bezel",
       source: "measured",
@@ -125,7 +130,7 @@ export function toggleButton(facts) {
 /// A pull-down button draws like a pop-up button with its menu's first item as title.
 export function pullDown(facts) {
   const look = popup(facts, "menu-button");
-  look.open = [INACTIVE, { what: "The down arrow, a symbol AppKit draws, of which the table has no copy" }];
+  look.open = [{ what: "The down arrow, a symbol AppKit draws, of which the table has no copy" }];
   return look;
 }
 
@@ -140,7 +145,7 @@ export function stepper(facts) {
   return {
     source: "stepper",
     plain: plain(entries),
-    open: [INACTIVE, { what: "The up and down arrows, symbols AppKit draws, of which the table has no copy" }],
+    open: [{ what: "The up and down arrows, symbols AppKit draws, of which the table has no copy" }],
     root: {
       name: "bezel",
       source: "measured",

@@ -65,6 +65,7 @@ impl Looks {
                     include_str!("../../../rules/controls/adwaita.v1.json"),
                     include_str!("../../../rules/controls/cupertino.v1.json"),
                     include_str!("../../../rules/controls/qt-quick.v1.json"),
+                    include_str!("../../../rules/controls/appkit.v1.json"),
                 ])
             })
             .as_ref()

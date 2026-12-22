@@ -19,6 +19,9 @@
     "progress": "https://developer.apple.com/documentation/appkit/nsprogressindicator",
     "field": "https://developer.apple.com/documentation/appkit/nstextfield",
     "popup": "https://developer.apple.com/documentation/appkit/nspopupbutton",
+    "stepper": "https://developer.apple.com/documentation/appkit/nsstepper",
+    "search": "https://developer.apple.com/documentation/appkit/nssearchfield",
+    "combo": "https://developer.apple.com/documentation/appkit/nscombobox",
     "box": "https://developer.apple.com/documentation/appkit/nsbox",
     "row": "https://developer.apple.com/documentation/appkit/nstablerowview",
     "window": "https://developer.apple.com/documentation/appkit/nswindow"
@@ -54,6 +57,16 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "checkMark": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "checkMarkInactive": {
+      "light": "#212121",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
     "checkOn": {
       "light": "#0077f9",
       "dark": "#067dff",
@@ -62,6 +75,16 @@
     "checkOnDisabled": {
       "light": "#8fc2fb",
       "dark": "#154981",
+      "source": "measured"
+    },
+    "checkOnDisabledInactive": {
+      "light": "#ececec",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "checkOnInactive": {
+      "light": "#dbdbdb",
+      "dark": "#3e3e3e",
       "source": "measured"
     },
     "checkPressed": {
@@ -84,9 +107,19 @@
       "dark": "#007aff",
       "source": "measured"
     },
+    "defaultFillInactive": {
+      "light": "#ebebeb",
+      "dark": "#303030",
+      "source": "measured"
+    },
     "defaultPressed": {
       "light": "#006ee6",
       "dark": "#1987ff",
+      "source": "measured"
+    },
+    "defaultPressedInactive": {
+      "light": "#d4d4d4",
+      "dark": "#444444",
       "source": "measured"
     },
     "disabledControlText": {
@@ -119,6 +152,11 @@
       "dark": "#007aff",
       "source": "measured"
     },
+    "progressFilledInactive": {
+      "light": "#aaaaaa",
+      "dark": "#aaaaaa",
+      "source": "measured"
+    },
     "progressRest": {
       "light": "#f0f0f0",
       "dark": "#303030",
@@ -134,6 +172,16 @@
       "dark": "#343434",
       "source": "measured"
     },
+    "radioMark": {
+      "light": "#ffffff",
+      "dark": "#ffffff",
+      "source": "measured"
+    },
+    "radioMarkInactive": {
+      "light": "#212121",
+      "dark": "#e1e1e1",
+      "source": "measured"
+    },
     "radioOn": {
       "light": "#0077f9",
       "dark": "#067dff",
@@ -144,6 +192,16 @@
       "dark": "#154981",
       "source": "measured"
     },
+    "radioOnDisabledInactive": {
+      "light": "#ececec",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "radioOnInactive": {
+      "light": "#dbdbdb",
+      "dark": "#3e3e3e",
+      "source": "measured"
+    },
     "radioPressed": {
       "light": "#cfcfcf",
       "dark": "#484848",
@@ -152,6 +210,11 @@
     "ringFilled": {
       "light": "#0a81fd",
       "dark": "#1769e6",
+      "source": "measured"
+    },
+    "ringFilledInactive": {
+      "light": "#b8b8b8",
+      "dark": "#676767",
       "source": "measured"
     },
     "ringRest": {
@@ -177,6 +240,11 @@
     "sliderFilled": {
       "light": "#0077f9",
       "dark": "#067dff",
+      "source": "measured"
+    },
+    "sliderFilledInactive": {
+      "light": "#c5c5c5",
+      "dark": "#515151",
       "source": "measured"
     },
     "sliderKnob": {
@@ -214,6 +282,16 @@
       "dark": "#154981",
       "source": "measured"
     },
+    "switchOnDisabledInactive": {
+      "light": "#ececec",
+      "dark": "#2e2e2e",
+      "source": "measured"
+    },
+    "switchOnInactive": {
+      "light": "#dbdbdb",
+      "dark": "#3e3e3e",
+      "source": "measured"
+    },
     "text": {
       "light": "#000000",
       "dark": "#ffffff",
@@ -228,6 +306,16 @@
       "light": "#0077f9",
       "dark": "#067dff",
       "source": "measured"
+    },
+    "toggleOnInactive": {
+      "light": "#dfdfdf",
+      "dark": "#3a3a3a",
+      "source": "measured"
+    },
+    "unemphasizedSelectedContent": {
+      "light": "#dcdcdc",
+      "dark": "#464646",
+      "source": "colors"
     },
     "window": {
       "light": "#ffffff",
@@ -295,7 +383,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 36
@@ -343,7 +431,11 @@
       ],
       "open": [
         {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+          "if": [
+            "variant:default",
+            "inactive"
+          ],
+          "what": "The title color in an inactive window, which the host does not measure"
         }
       ],
       "root": {
@@ -394,7 +486,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 36,
@@ -432,10 +524,38 @@
           {
             "if": [
               "variant:default",
+              "inactive"
+            ],
+            "style": {
+              "background": "$defaultFillInactive"
+            }
+          },
+          {
+            "if": [
+              "variant:default",
+              "inactive"
+            ],
+            "style": {
+              "borderRadius": 6.14
+            }
+          },
+          {
+            "if": [
+              "variant:default",
               "pressed"
             ],
             "style": {
               "background": "$defaultPressed"
+            }
+          },
+          {
+            "if": [
+              "variant:default",
+              "pressed",
+              "inactive"
+            ],
+            "style": {
+              "background": "$defaultPressedInactive"
             }
           },
           {
@@ -473,9 +593,6 @@
         "regular"
       ],
       "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        },
         {
           "if": [
             "checked"
@@ -523,7 +640,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 18
@@ -581,7 +698,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge"
+                  "size:extra-large"
                 ],
                 "style": {
                   "square": 18,
@@ -594,6 +711,15 @@
                 ],
                 "style": {
                   "background": "$checkOn"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$checkOnInactive"
                 }
               },
               {
@@ -620,6 +746,16 @@
                 "style": {
                   "background": "$checkOnDisabled"
                 }
+              },
+              {
+                "if": [
+                  "checked",
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$checkOnDisabledInactive"
+                }
               }
             ],
             "parts": [
@@ -632,8 +768,18 @@
                 "style": {
                   "width": 6.38,
                   "height": 2,
-                  "background": "$onAccent"
-                }
+                  "background": "$checkMark"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$checkMarkInactive"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -685,9 +831,6 @@
       ],
       "open": [
         {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        },
-        {
           "what": "The up and down arrows, a symbol AppKit draws, of which the table has no copy"
         }
       ],
@@ -736,7 +879,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 36,
@@ -772,7 +915,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "paddingStart": 18,
@@ -851,11 +994,6 @@
     },
     "list-row": {
       "source": "row",
-      "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        }
-      ],
       "root": {
         "name": "row",
         "style": {
@@ -871,6 +1009,15 @@
             ],
             "style": {
               "background": "$selectedContent"
+            }
+          },
+          {
+            "if": [
+              "selected",
+              "inactive"
+            ],
+            "style": {
+              "background": "$unemphasizedSelectedContent"
             }
           }
         ],
@@ -891,9 +1038,6 @@
         "regular"
       ],
       "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        },
         {
           "what": "The down arrow, a symbol AppKit draws, of which the table has no copy"
         }
@@ -943,7 +1087,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 36,
@@ -979,7 +1123,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "paddingStart": 18,
@@ -1027,7 +1171,7 @@
       "plain": [
         "regular",
         "large",
-        "extraLarge"
+        "extra-large"
       ],
       "open": [
         {
@@ -1115,12 +1259,7 @@
       "plain": [
         "regular",
         "large",
-        "extraLarge"
-      ],
-      "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        }
+        "extra-large"
       ],
       "root": {
         "name": "root",
@@ -1201,6 +1340,14 @@
             "when": [
               {
                 "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$progressFilledInactive"
+                }
+              },
+              {
+                "if": [
                   "size:mini"
                 ],
                 "style": {
@@ -1234,12 +1381,7 @@
       "plain": [
         "regular",
         "large",
-        "extraLarge"
-      ],
-      "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        }
+        "extra-large"
       ],
       "root": {
         "name": "ring",
@@ -1304,7 +1446,17 @@
                 "times": "value",
                 "by": 1
               }
-            }
+            },
+            "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "color": "$ringFilledInactive"
+                }
+              }
+            ]
           }
         ]
       }
@@ -1314,11 +1466,7 @@
       "plain": [
         "regular"
       ],
-      "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        }
-      ],
+      "open": [],
       "root": {
         "name": "root",
         "style": {
@@ -1359,7 +1507,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 18
@@ -1417,7 +1565,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge"
+                  "size:extra-large"
                 ],
                 "style": {
                   "square": 18,
@@ -1430,6 +1578,15 @@
                 ],
                 "style": {
                   "background": "$radioOn"
+                }
+              },
+              {
+                "if": [
+                  "checked",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$radioOnInactive"
                 }
               },
               {
@@ -1456,6 +1613,16 @@
                 "style": {
                   "background": "$radioOnDisabled"
                 }
+              },
+              {
+                "if": [
+                  "checked",
+                  "disabled",
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$radioOnDisabledInactive"
+                }
               }
             ],
             "parts": [
@@ -1468,8 +1635,18 @@
                 "style": {
                   "square": 4.95,
                   "borderRadius": 2.48,
-                  "background": "$onAccent"
-                }
+                  "background": "$radioMark"
+                },
+                "when": [
+                  {
+                    "if": [
+                      "inactive"
+                    ],
+                    "style": {
+                      "background": "$radioMarkInactive"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -1553,7 +1730,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 36,
@@ -1597,7 +1774,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "paddingStart": 30,
@@ -1643,9 +1820,6 @@
       ],
       "open": [
         {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        },
-        {
           "what": "The shadow of the knob"
         }
       ],
@@ -1683,7 +1857,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 20
@@ -1733,7 +1907,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge"
+                  "size:extra-large"
                 ],
                 "style": {
                   "top": 7
@@ -1759,6 +1933,14 @@
               "borderRadius": 3
             },
             "when": [
+              {
+                "if": [
+                  "inactive"
+                ],
+                "style": {
+                  "background": "$sliderFilledInactive"
+                }
+              },
               {
                 "if": [
                   "size:mini"
@@ -1788,7 +1970,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge"
+                  "size:extra-large"
                 ],
                 "style": {
                   "top": 7
@@ -1846,7 +2028,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge"
+                  "size:extra-large"
                 ],
                 "style": {
                   "width": 24,
@@ -1865,9 +2047,6 @@
         "regular"
       ],
       "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        },
         {
           "what": "The up and down arrows, symbols AppKit draws, of which the table has no copy"
         }
@@ -1914,7 +2093,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "width": 30,
@@ -1939,9 +2118,6 @@
         "regular"
       ],
       "open": [
-        {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
-        },
         {
           "what": "The shadow and rim of the knob"
         }
@@ -1989,7 +2165,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "width": 80,
@@ -2007,6 +2183,15 @@
           },
           {
             "if": [
+              "checked",
+              "inactive"
+            ],
+            "style": {
+              "background": "$switchOnInactive"
+            }
+          },
+          {
+            "if": [
               "disabled"
             ],
             "style": {
@@ -2020,6 +2205,16 @@
             ],
             "style": {
               "background": "$switchOnDisabled"
+            }
+          },
+          {
+            "if": [
+              "checked",
+              "disabled",
+              "inactive"
+            ],
+            "style": {
+              "background": "$switchOnDisabledInactive"
             }
           }
         ],
@@ -2073,7 +2268,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge"
+                  "size:extra-large"
                 ],
                 "style": {
                   "top": 3.13,
@@ -2120,7 +2315,7 @@
               },
               {
                 "if": [
-                  "size:extraLarge",
+                  "size:extra-large",
                   "checked"
                 ],
                 "style": {
@@ -2137,7 +2332,7 @@
       "plain": [
         "regular",
         "large",
-        "extraLarge"
+        "extra-large"
       ],
       "open": [
         {
@@ -2220,7 +2415,7 @@
       "plain": [
         "regular",
         "large",
-        "extraLarge"
+        "extra-large"
       ],
       "root": {
         "name": "text",
@@ -2280,7 +2475,11 @@
       ],
       "open": [
         {
-          "what": "The look of a control in an inactive window, where AppKit draws accent colors in gray"
+          "if": [
+            "checked",
+            "inactive"
+          ],
+          "what": "The title color in an inactive window, which the host does not measure"
         }
       ],
       "root": {
@@ -2331,7 +2530,7 @@
           },
           {
             "if": [
-              "size:extraLarge"
+              "size:extra-large"
             ],
             "style": {
               "height": 36,
@@ -2346,6 +2545,15 @@
             "style": {
               "background": "$toggleOn",
               "color": "$onAccent"
+            }
+          },
+          {
+            "if": [
+              "checked",
+              "inactive"
+            ],
+            "style": {
+              "background": "$toggleOnInactive"
             }
           },
           {
