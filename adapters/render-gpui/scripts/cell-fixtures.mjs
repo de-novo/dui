@@ -1084,6 +1084,57 @@ function fillLayersCase() {
     ]);
 }
 
+// Four 160×80 boxes whose only paint is their background, so masks and every filter
+// function are drawn whole on the CPU. Box i spans 20..180 by 24 + 80i .. 104 + 80i.
+function effectCases() {
+  const [RED, BLUE, WHITE] = ["#ff0000", "#0000ff", "#ffffff"];
+  const bare = (value, unit = "px") => ({ value, unit });
+  const once = { x: "noRepeat", y: "noRepeat" };
+  const sized = (width, height) => ({ kind: "explicit", width: bare(width), height: bare(height) });
+  const right = { x: { alignment: 1 }, y: { alignment: 0 } };
+  const ink = (extra = {}) => ({ paint: { kind: "solid", color: "#000000ff" }, ...extra });
+  const box = (index, fill, extra) =>
+    element(`node:effect-${index}`, styles({
+      width: length(160, "px"), height: length(80, "px"), marginStart: length(20, "px"), shrink: number(0),
+      background: color(fill), ...extra,
+    }));
+  const masks = [
+    // A gradient mask with a hard stop shows the left half.
+    [{ paint: { kind: "linearGradient", angle: 90, stops: [
+      { color: "#000000ff", start: bare(0), end: bare(80) }, { color: "#00000000", start: bare(80) },
+    ] } }],
+    // The whole box minus a 40px tile in its corner.
+    [ink({ size: sized(40, 40), repeat: once }), ink({ composite: "subtract" })],
+    // White luminance over the right half.
+    [{ paint: { kind: "solid", color: "#ffffffff" }, mode: "luminance", size: sized(80, 80), position: right, repeat: once }],
+    // Where a left and a right 120px tile overlap.
+    [ink({ size: sized(120, 80), repeat: once }), ink({ size: sized(120, 80), position: right, repeat: once, composite: "intersect" })],
+  ];
+  const filters = (...operations) => ({ kind: "filters", operations });
+  return [
+    detailCase("maskLayers", { kind: "fillLayers" },
+      "mask layers composite by mode and operator and multiply the box's paint",
+      masks.map((layers, index) => box(index, BLUE, { maskLayers: { kind: "fillLayers", layers } })), [
+        [60, 64, BLUE], [140, 64, WHITE],
+        [40, 124, WHITE], [140, 164, BLUE],
+        [60, 224, WHITE], [140, 224, BLUE],
+        [40, 304, WHITE], [100, 304, BLUE], [160, 304, WHITE],
+      ]),
+    detailCase("filter", { kind: "filters" },
+      "filter functions apply in list order in sRGB, per painted colour or on the box's raster", [
+        box(0, RED, { filter: filters({ kind: "grayscale", amount: 1 }) }),
+        box(1, BLUE, { filter: filters({ kind: "invert", amount: 1 }) }),
+        box(2, RED, { filter: filters({ kind: "hueRotate", degrees: 180 }) }),
+        box(3, BLUE, { filter: filters({ kind: "dropShadow", x: bare(10), y: bare(10), blur: bare(0), color: RED }) }),
+      ], [
+        [100, 64, "#363636"],
+        [100, 144, "#ffff00"],
+        [100, 224, "#006d6d"],
+        [100, 304, BLUE], [185, 300, RED], [100, 350, RED], [25, 350, WHITE],
+      ]),
+  ];
+}
+
 function detailCases() {
   const px = (value) => length(value, "px");
   const [WHITE, BLUE, RED, NAVY] = ["#ffffff", "#0000ff", "#ff0000", "#123456"];
@@ -1183,6 +1234,12 @@ function detailCases() {
     detailCase("textFillColor", keyword("currentcolor"), "currentcolor fills the glyphs with the text color",
       [label("control", "M", {}), label("filled", "M", { textFillColor: keyword("currentcolor") })], [],
       { glyphTranslations: [same(16, 80, 96)] }),
+    // The background shows only through the glyphs of transparent text.
+    detailCase("backgroundClip", keyword("text"), "the background is painted through the glyph coverage",
+      [label("control", "M", {}), label("clipped", "M", {
+        background: color(BLUE), backgroundClip: keyword("text"), textFillColor: color("#00000000"),
+      })], [],
+      { glyphTranslations: [same(16, 80, 96, 0, BLUE)] }),
 
     decorated(under, "textDecorationLine", keyword("underline"), [[40, 153, BLUE], [40, 73, WHITE], [40, 40, WHITE]], "a line is drawn below the text"),
     decorated(under, "textDecorationLine", keyword("overline"), [[40, 153, WHITE], [40, 40, BLUE]], "a line is drawn at the top of the text"),
@@ -1291,5 +1348,6 @@ export function cellCases() {
     ...vectorCases(),
     ...detailCases(),
     fillLayersCase(),
+    ...effectCases(),
   ];
 }
