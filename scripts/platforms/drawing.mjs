@@ -11,7 +11,9 @@
 //   shader    { kind: linear, from, to, colors, stops } | { kind: radial, center, radius,
 //               colors, stops } | { kind: sweep, center, colors, stops }
 //   path      { fillType: nonzero|evenodd, segments: [{ op, ... }] } or
-//             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs
+//             { fillType, data: "<SVG path data>" }; segments follow path-data.mjs;
+//             paths computed from paths (boolean operations, reversed, trimmed, stroke
+//             outlines) follow path-operations.mjs
 // A vector image (ImageVector, VectorDrawable) is one `vectorImage` fact: vector-image.mjs.
 // Text the platform lays out (drawText, NSString draw(in:)) is a `textBox`: text-box.mjs.
 // Scopes (`withSave`, `withTransform`, SwiftUI context copies, layer closures) are written
@@ -21,6 +23,11 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import { newPen, nodeSegments, pathDataSegments } from "./path-data.mjs";
+import {
+  clipCommands as shapeClip,
+  shapeCommands as paintShape,
+  shapeOf,
+} from "./path-operations.mjs";
 import { textBoxCommands } from "./text-box.mjs";
 import { vectorImageCommands } from "./vector-image.mjs";
 
@@ -393,13 +400,18 @@ function clipCommands(op, v, rule) {
     case "clipPath": {
       if ((v.op ?? "intersect") !== "intersect")
         return [unsupported(op, "only intersecting clips are modeled")];
-      const shape =
-        op === "clipRect"
-          ? { path: { segments: rectSegments(v.rect) }, fillRule: "nonzero" }
-          : pathOf(v.path, rule);
+      if (op === "clipRect")
+        return [
+          {
+            op: "clip",
+            path: { segments: rectSegments(v.rect) },
+            fillRule: "nonzero",
+          },
+        ];
+      const shape = shapeOf(v.path, (value) => pathOf(value, rule));
       return typeof shape === "string"
         ? [unsupported(op, shape)]
-        : [{ op: "clip", ...shape }];
+        : shapeClip(shape, unsupported);
     }
     default:
       return undefined;
@@ -510,10 +522,10 @@ function shapeCommands(op, v, rule, layers, size) {
         true,
       );
     case "path": {
-      const shape = pathOf(v.path, rule);
+      const shape = shapeOf(v.path, (value) => pathOf(value, rule));
       return typeof shape === "string"
         ? [unsupported("path", shape)]
-        : painted(shape.path, v.paint, shape.fillRule);
+        : paintShape(shape, v.paint, { painted, unsupported });
     }
     case "color":
       return painted(

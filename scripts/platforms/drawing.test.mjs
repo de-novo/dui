@@ -274,11 +274,21 @@ test("what a vector image needs beyond the model is reported by name", () => {
   assert.deepEqual(
     reasons({
       path: { data: "M0 0h4" },
+      fill: red,
       stroke: red,
       trimEnd: 0.5,
       strokeWidth: 1,
     }),
-    ["a trimmed vector path needs path geometry"],
+    ["a filled trimmed vector path is not modeled"],
+  );
+  assert.deepEqual(
+    reasons({
+      path: { data: "M0 0h4M0 1h4" },
+      stroke: red,
+      trimEnd: 0.5,
+      strokeWidth: 1,
+    }),
+    ["a trimmed vector path of more than one contour is not modeled"],
   );
   assert.deepEqual(reasons({ path: { data: "M0 0h4" }, stroke: red }), [
     "a hairline stroke (width 0) is not modeled",
@@ -347,4 +357,129 @@ test("text the platform lays out becomes a text box at its rectangle or point", 
     ["textBox", 5, 6, [0.5, 0.5]],
   );
   assert.equal(point.width, undefined);
+});
+
+test("paths computed from paths paint from their operands or their computed outline", () => {
+  const draw = (path, paint = red, op = `${canvas}.drawPath`) =>
+    convertDrawing([fact(op, { path, paint })], { width: 60, height: 60 })
+      .commands;
+  const a = { segments: [{ op: "addRect", rect }] };
+  const b = {
+    segments: [
+      { op: "addOval", rect: { left: 30, top: 10, right: 70, bottom: 50 } },
+    ],
+  };
+  const ops = (commands) =>
+    commands.map((c) => (c.op === "fill" ? `fill:${c.paint.blend}` : c.op));
+  // A difference fills the first operand and removes the second in a layer.
+  assert.deepEqual(
+    ops(draw({ combine: { operation: "difference", first: a, second: b } })),
+    [
+      "save",
+      "beginLayer",
+      "fill:source-over",
+      "fill:destination-out",
+      "endLayer",
+      "restore",
+    ],
+  );
+  // The layer carries the paint's alpha; the operands are painted opaque inside it.
+  const half = draw(
+    { combine: { operation: "intersect", first: a, second: b } },
+    { ...red, alpha: 0.5 },
+  );
+  assert.equal(half[1].opacity, 0.5);
+  assert.deepEqual(ops(half).slice(2, 4), [
+    "fill:source-over",
+    "fill:destination-in",
+  ]);
+  assert.equal(half[2].paint.opacity, 1);
+  // xor is both differences.
+  assert.equal(
+    ops(draw({ combine: { operation: "xor", first: a, second: b } })).filter(
+      (o) => o === "fill:destination-out",
+    ).length,
+    2,
+  );
+  // A stroke of a combination is reported; a stroke outline filled is the stroke.
+  assert.equal(
+    draw(
+      { combine: { operation: "union", first: a, second: b } },
+      { ...red, style: "stroke" },
+    )[0].reason,
+    "the stroke of a boolean path combination is not modeled",
+  );
+  const outline = draw({
+    strokeOutline: { path: a, stroke: { strokeWidth: 3, cap: "round" } },
+  });
+  assert.equal(outline[0].op, "stroke");
+  assert.equal(outline[0].stroke.width, 3);
+  assert.equal(outline[0].stroke.cap, "round");
+  // Reversed and trimmed paths are computed.
+  const reversed = draw(
+    { reverse: a },
+    { ...red, style: "stroke", strokeWidth: 1 },
+  )[0];
+  assert.deepEqual(reversed.path.segments[0], { kind: "move", x: 10, y: 40 });
+  const trimmed = draw(
+    { trim: { path: a, from: 0, to: 0.25 } },
+    { ...red, style: "stroke", strokeWidth: 1 },
+  )[0];
+  assert.deepEqual(trimmed.path.segments, [
+    { kind: "move", x: 10, y: 20 },
+    { kind: "line", x: 40, y: 20 },
+  ]);
+  // The lines of a path inside another are its stroke clipped to it.
+  const lines = draw(
+    { lineClip: { path: a, by: b, inside: true } },
+    { ...red, style: "stroke", strokeWidth: 1 },
+  );
+  assert.deepEqual(ops(lines), ["save", "clip", "stroke", "restore"]);
+  // A clip to an intersection is two clips; to a union it is reported.
+  const clip = (path) =>
+    convertDrawing([fact(`${canvas}.clipPath`, { path })], {
+      width: 60,
+      height: 60,
+    }).commands;
+  assert.deepEqual(
+    ops(clip({ combine: { operation: "intersect", first: a, second: b } })),
+    ["clip", "clip"],
+  );
+  assert.equal(
+    clip({ combine: { operation: "union", first: a, second: b } })[0].op,
+    "unsupported",
+  );
+});
+
+test("a trimmed vector path strokes the kept part, past the end from the start", () => {
+  const stroke = (trim) =>
+    convertDrawing(
+      [
+        fact(vnode, {
+          rect: { left: 0, top: 0, right: 40, bottom: 40 },
+          viewport: { width: 40, height: 40 },
+          root: {
+            children: [
+              {
+                path: {
+                  path: { data: "M0 0H40V40H0Z" },
+                  stroke: red,
+                  strokeWidth: 2,
+                  ...trim,
+                },
+              },
+            ],
+          },
+        }),
+      ],
+      { width: 40, height: 40 },
+    ).commands.find((command) => command.op === "stroke").path.segments;
+  assert.deepEqual(stroke({ trimEnd: 0.25 }), [
+    { kind: "move", x: 0, y: 0 },
+    { kind: "line", x: 40, y: 0 },
+  ]);
+  // Shifted by 0.875, the quarter runs over the closing edge into the first one.
+  const wrapped = stroke({ trimEnd: 0.25, trimOffset: 0.875 });
+  assert.deepEqual(wrapped[0], { kind: "move", x: 0, y: 20 });
+  assert.deepEqual(wrapped.at(-1), { kind: "line", x: 20, y: 0 });
 });

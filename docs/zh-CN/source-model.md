@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版的绘图（Drawings）一节新增了由路径计算出的路径（布尔组合、反向、裁剪、展平、描边轮廓、另一区域内外的线条）的绘制规则，以及矢量图像路径裁剪的规则。本译文尚未同步。
 > 2026-12-23：英文版的 `textStrokeWidth` 行新增了 GPUI 按字体文件中的字形轮廓以尖角描边的规则，GPUI 行新增了网页参考渲染器以纯 SVG 写出单侧描边与波浪描边的说明。本译文尚未同步。
 > 2026-12-23：英文版的绘图命令新增了由平台排版的段落 `textBox`、dui-layout 的断行规则，以及 Chrome 161 实测的画布文字基线落在整像素上的规则。本译文尚未同步。
 > 2026-12-23：英文版的绘图（Drawings）一节新增了 SVG 2 路径数据（路径字符串与 Compose `PathNode`）、矢量图像 `vectorImage`（Compose `ImageVector`、Android `VectorDrawable`），以及 GPUI 用 alpha 蒙版绘制的 Porter-Duff 运算符规则。本译文尚未同步。

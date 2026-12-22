@@ -69,6 +69,13 @@ const arc = (
   end,
   counterclockwise: ccw,
 });
+const layer = (opacity: number, commands: Json[]): Json[] => [
+  { op: "save" },
+  { op: "beginLayer", opacity, blend: "source-over" },
+  ...commands,
+  { op: "endLayer" },
+  { op: "restore" },
+];
 const star = {
   segments: [
     move(60, 10),
@@ -321,6 +328,52 @@ export const drawingPictures: [name: string, commands: Json[]][] = [
       fill(rect(0, 0, 200, 120), color("#008000ff", 1, "source-in")),
       { op: "endLayer" },
     ],
+  ],
+  // Paths computed from paths, as the native converter paints them
+  // (scripts/platforms/path-operations.mjs): boolean combinations as their operands in a
+  // layer with the operator that keeps or removes the overlap, and the lines of a path
+  // inside or outside an area as its stroke clipped to it or removed by it.
+  ...(
+    [
+      ["union-at-half-alpha", 0.5, ["source-over"]],
+      ["intersection", 1, ["destination-in"]],
+      ["difference", 1, ["destination-out"]],
+    ] as const
+  ).map(([name, opacity, [blend]]): [string, Json[]] => [
+    `path-${name}`,
+    layer(opacity, [
+      fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+      fill(rect(70, 30, 100, 60), color("#3070e0ff", 1, blend)),
+    ]),
+  ]),
+  [
+    "path-xor",
+    layer(1, [
+      ...layer(1, [
+        fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff")),
+        fill(rect(70, 30, 100, 60), color("#3070e0ff", 1, "destination-out")),
+      ]),
+      ...layer(1, [
+        fill(rect(70, 30, 100, 60), color("#3070e0ff")),
+        fill({ segments: [arc(80, 60, 45, 0, 6.2831853)] }, color("#3070e0ff", 1, "destination-out")),
+      ]),
+    ]),
+  ],
+  [
+    "path-lines-inside-an-area",
+    [
+      { op: "save" },
+      { op: "clip", path: { segments: [arc(60, 55, 35, 0, 6.2831853)] }, fillRule: "nonzero" },
+      stroke(star, color("#a02020ff"), line(4)),
+      { op: "restore" },
+    ],
+  ],
+  [
+    "path-lines-outside-an-area",
+    layer(0.75, [
+      stroke(star, color("#a02020ff"), line(4)),
+      fill({ segments: [arc(60, 55, 35, 0, 6.2831853)] }, color("#000000ff", 1, "destination-out")),
+    ]),
   ],
   // Text the platform lays out: lines broken inside a width, aligned and anchored.
   ...(
