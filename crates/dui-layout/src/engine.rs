@@ -17210,11 +17210,6 @@ pub fn layout_model_with_inline_containment(
     }
 }
 
-/// The source text dui-expand gives the direction a mounted component inherits from its
-/// document.
-const MOUNTED_DOCUMENT_DIRECTION: &str =
-    "direction inherited from the document the component is mounted in";
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RootWidthSpace {
     Definite,
@@ -17649,23 +17644,12 @@ fn layout_pass(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
-    // A direction the expansion wrote from the document the component is mounted in is the
-    // page's direction too.
-    let inherited_from_document = matches!(component_root, sm::Node::Element(element) if element
-        .style
-        .iter()
-        .rev()
-        .find(|declaration| declaration.property == sm::StyleProperty::WritingDirection)
-        .is_some_and(|declaration| declaration.from.syntax == sm::StyleSyntax::UserAgent
-            && declaration.from.text == MOUNTED_DOCUMENT_DIRECTION));
-    let page_rtl = if inherited_from_document {
-        builder
-            .tree
-            .style(root)
-            .is_ok_and(|style| style.direction == Direction::Rtl)
-    } else {
-        keyword(&document_values.values, sm::StyleProperty::WritingDirection) == Some("rtl")
-    };
+    let page_rtl = placement::page_rtl(
+        component_root,
+        &builder.tree,
+        root,
+        keyword(&document_values.values, sm::StyleProperty::WritingDirection),
+    );
     if !root_percentage_bases.atomic_probe {
         atomic_baseline::remove_line_marks(&mut root_box);
     }
