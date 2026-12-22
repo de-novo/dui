@@ -8,6 +8,7 @@ declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
+declare const drawStrokesApart: typeof import("./apart-strokes.js").drawStrokesApart;
 
 type RenderInput = {
   component?: string;
@@ -2288,6 +2289,44 @@ function applyVectorPaint(
   if (dashOffset !== undefined) style.setProperty("stroke-dashoffset", dashOffset);
 }
 
+/**
+ * Marks a stroke on one side of its outline or a wavy stroke for `drawStrokesApart`, which
+ * writes it as plain SVG once the page has laid out.
+ */
+function markStrokeApart(
+  element: HTMLElement,
+  values: StyleValues,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  const data = element.dataset;
+  delete data.duiStrokeAlign;
+  delete data.duiWaveAmplitude;
+  delete data.duiWaveLength;
+  const side = values.strokeAlignment;
+  if (side?.kind === "number") {
+    const number = Number(side.value);
+    if (number === -1) data.duiStrokeAlign = "inside";
+    else if (number === 1) data.duiStrokeAlign = "outside";
+    else if (number !== 0)
+      unresolved.push({
+        property: "strokeAlignment",
+        text: `strokeAlignment: ${number}`,
+        reason: "a stroke between centred and one side has no plain SVG equivalent",
+      });
+  }
+  const length = (value: Json | undefined): number | undefined => {
+    const css = scalarCss(value, input);
+    return css?.endsWith("px") ? Number.parseFloat(css) : undefined;
+  };
+  const amplitude = length(values.strokeWaveAmplitude);
+  const wavelength = length(values.strokeWaveLength);
+  if (amplitude && wavelength) {
+    data.duiWaveAmplitude = String(amplitude);
+    data.duiWaveLength = String(wavelength);
+  }
+}
+
 /** The generated boxes the browser draws as pseudo-elements of their element. */
 const PSEUDO_BOXES = [
   ["firstLetter", "first-letter"],
@@ -3653,6 +3692,7 @@ function applyResolvedStyle(
   )
     style.position = "relative";
   applyVectorPaint(style, values, input, unresolved);
+  markStrokeApart(element, values, input, unresolved);
   applyLineClamp(style, values, unresolved);
   applyListMarker(element, marker, input, unresolved);
 }
@@ -4684,6 +4724,7 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       updateUnresolvedLabel(entry.label, unresolved, input.unresolvedLabels);
     }
     if (!input.nativeColumns) layoutMulticolContainers(mount);
+    drawStrokesApart(mount);
     markRegionPlaceholders(mount);
     positionUnresolvedLabels(rendered, labelLayer, mount);
     propagateCanvasBackground(model, rootElement, scope, tokens);
