@@ -31,7 +31,8 @@ export function screenRecords(model: Model) {
     const fallback = model.diagnostics?.some(
       (d) =>
         d.code === "execution-failed" &&
-        d.message === s.id + ": execution unavailable or failed, static fallback",
+        d.message.replace(/ \([a-z][a-z0-9-]*\)$/, "") ===
+          s.id + ": execution unavailable or failed, static fallback",
     );
     const executed = model.diagnostics?.some(
       (d) => d.code === "browserless-execution" && d.message === s.id + ": executed",
@@ -125,4 +126,22 @@ export function hasBodyDetail(data: Uint8ClampedArray, width: number) {
       }
   }
   return false;
+}
+
+export function assertGraphScreens(
+  graph: { nodes?: unknown[] },
+  screens: { id: string }[],
+  label: string,
+) {
+  const ids = (graph.nodes ?? []).flatMap((node) => {
+    if (!node || typeof node !== "object" || !("kind" in node) || node.kind !== "screen") return [];
+    assert("id" in node && typeof node.id === "string", label + " missing graph screen ID");
+    return [node.id];
+  });
+  assert.equal(new Set(ids).size, ids.length, label + " duplicate graph screen ID");
+  assert.deepEqual(
+    ids.sort(),
+    screens.map((s) => s.id).sort(),
+    label + " graph/model screen ID mismatch",
+  );
 }

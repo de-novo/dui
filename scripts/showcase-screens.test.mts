@@ -140,3 +140,37 @@ test("a blank rounded shell with a two-pixel selection stroke fails the body che
   }
   assert(!hasBodyDetail(body, clip.width));
 });
+
+test("fallback reasons preserve exact screen identity", () => {
+  const screens = model.screens.map((s, i) => ({
+    ...s,
+    id: i ? "route:/#overlay:info" : "route:/",
+  }));
+  for (const suffix of ["", " (proof-failed)", " (input-missing)"]) {
+    const diagnostics = [
+      {
+        code: "execution-failed",
+        message: screens[1]!.id + ": execution unavailable or failed, static fallback" + suffix,
+      },
+    ];
+    const result = screenRecords({ ...model, screens, diagnostics });
+    assert.equal(result[0]!.provenance, "static or unverified");
+    assert.equal(result[1]!.provenance, "static fallback");
+  }
+});
+
+import { assertGraphScreens } from "./lib/pagesScreens.ts";
+test("a pruned graph must retain every exact screen ID including the root", () => {
+  const screens = [{ id: "route:/" }, { id: "route:/apps" }];
+  const nodes = screens.map((s) => ({ ...s, kind: "screen" }));
+  assertGraphScreens({ nodes: [...nodes].reverse() }, screens, "project");
+  assert.throws(() => assertGraphScreens({ nodes: nodes.slice(1) }, screens, "project"));
+  assert.throws(() => assertGraphScreens({ nodes: [nodes[1], nodes[1]] }, screens, "project"));
+  assert.throws(() =>
+    assertGraphScreens(
+      { nodes: [nodes[1], { kind: "screen", id: "other", label: "/" }] },
+      screens,
+      "project",
+    ),
+  );
+});
