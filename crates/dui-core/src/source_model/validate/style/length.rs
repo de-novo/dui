@@ -1,15 +1,16 @@
 //! Lengths, length expressions, grid tracks and slice edges.
 
+use crate::source_model::length::{LengthExpressionNode, LengthUnit};
 use crate::source_model::validate::check::Check;
-use crate::source_model::value::GridTrack;
+use crate::source_model::value::{GridTrack, NineSliceAmount, NineSliceEdges, NineSliceKeyword};
 
 impl<'a> Check<'a> {
     pub(in crate::source_model::validate) fn length_expression(
         &mut self,
         pointer: &str,
-        expression: &crate::source_model::LengthExpressionNode,
+        expression: &LengthExpressionNode,
     ) {
-        use crate::source_model::LengthExpressionNode as Node;
+        use LengthExpressionNode as Node;
         match expression {
             Node::Dimension { value, .. } | Node::Number { value } => {
                 if !value.is_finite() {
@@ -103,7 +104,7 @@ impl<'a> Check<'a> {
     pub(super) fn nine_slice_edges(
         &mut self,
         pointer: &str,
-        edges: &crate::source_model::NineSliceEdges,
+        edges: &NineSliceEdges,
         percent: bool,
         auto: bool,
         slice: bool,
@@ -111,23 +112,21 @@ impl<'a> Check<'a> {
         for (side, amount) in ["top", "right", "bottom", "left"].iter().zip(edges.iter()) {
             let at = format!("{pointer}/{side}");
             match amount {
-                crate::source_model::NineSliceAmount::Number(value) => {
+                NineSliceAmount::Number(value) => {
                     if !value.is_finite() || *value < 0.0 {
                         self.error(at, "must be a finite nonnegative number");
                     }
                 }
-                crate::source_model::NineSliceAmount::Length(length) => {
+                NineSliceAmount::Length(length) => {
                     self.clip_length(&at, length, true);
-                    let is_percent = length.unit == crate::source_model::LengthUnit::Percent;
+                    let is_percent = length.unit == LengthUnit::Percent;
                     if slice && !is_percent {
                         self.error(at, "a slice length must be a percentage");
                     } else if is_percent && !percent {
                         self.error(at, "must not be a percentage");
                     }
                 }
-                crate::source_model::NineSliceAmount::Keyword(
-                    crate::source_model::NineSliceKeyword::Auto,
-                ) => {
+                NineSliceAmount::Keyword(NineSliceKeyword::Auto) => {
                     if !auto {
                         self.error(at, "only a width may be auto");
                     }

@@ -1,14 +1,14 @@
 //! Clip shapes.
 
+use crate::source_model::clip_shape::{
+    ClipShape, ClipShapeCenter, ClipShapeClip, ClipShapeCorners, ClipShapeRadius,
+    ClipShapeRectEdge, PathSegment,
+};
+use crate::source_model::length::Length;
 use crate::source_model::validate::check::Check;
 
 impl<'a> Check<'a> {
-    pub(super) fn clip_length(
-        &mut self,
-        pointer: &str,
-        length: &crate::source_model::Length,
-        nonnegative: bool,
-    ) {
+    pub(super) fn clip_length(&mut self, pointer: &str, length: &Length, nonnegative: bool) {
         if !length.value.is_finite() {
             self.error(format!("{pointer}/value"), "must be a finite number");
         }
@@ -17,11 +17,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn clip_shape_corners(
-        &mut self,
-        pointer: &str,
-        corners: &crate::source_model::ClipShapeCorners,
-    ) {
+    fn clip_shape_corners(&mut self, pointer: &str, corners: &ClipShapeCorners) {
         for (name, corner) in [
             ("topLeft", &corners.top_left),
             ("topRight", &corners.top_right),
@@ -34,7 +30,7 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn clip_shape_center(&mut self, pointer: &str, center: &crate::source_model::ClipShapeCenter) {
+    fn clip_shape_center(&mut self, pointer: &str, center: &ClipShapeCenter) {
         for (axis, value) in [("x", &center.x), ("y", &center.y)] {
             if !value.alignment.is_finite() {
                 self.error(
@@ -48,8 +44,8 @@ impl<'a> Check<'a> {
         }
     }
 
-    fn clip_shape_radius(&mut self, pointer: &str, radius: &crate::source_model::ClipShapeRadius) {
-        if let crate::source_model::ClipShapeRadius::Length(length) = radius {
+    fn clip_shape_radius(&mut self, pointer: &str, radius: &ClipShapeRadius) {
+        if let ClipShapeRadius::Length(length) = radius {
             self.clip_length(pointer, length, true);
         }
     }
@@ -57,11 +53,11 @@ impl<'a> Check<'a> {
     pub(in crate::source_model::validate) fn clip_shape_clip(
         &mut self,
         pointer: &str,
-        clip: &crate::source_model::ClipShapeClip,
+        clip: &ClipShapeClip,
     ) {
         let shape_pointer = format!("{pointer}/shape");
         match &clip.shape {
-            crate::source_model::ClipShape::Inset(inset) => {
+            ClipShape::Inset(inset) => {
                 for (name, length) in [
                     ("top", &inset.inset.top),
                     ("right", &inset.inset.right),
@@ -74,7 +70,7 @@ impl<'a> Check<'a> {
                     self.clip_shape_corners(&format!("{shape_pointer}/inset/round"), round);
                 }
             }
-            crate::source_model::ClipShape::Xywh(xywh) => {
+            ClipShape::Xywh(xywh) => {
                 for (name, length, nonnegative) in [
                     ("x", &xywh.xywh.x, false),
                     ("y", &xywh.xywh.y, false),
@@ -87,14 +83,14 @@ impl<'a> Check<'a> {
                     self.clip_shape_corners(&format!("{shape_pointer}/xywh/round"), round);
                 }
             }
-            crate::source_model::ClipShape::Rect(rect) => {
+            ClipShape::Rect(rect) => {
                 for (name, edge) in [
                     ("top", &rect.rect.top),
                     ("right", &rect.rect.right),
                     ("bottom", &rect.rect.bottom),
                     ("left", &rect.rect.left),
                 ] {
-                    if let crate::source_model::ClipShapeRectEdge::Length(length) = edge {
+                    if let ClipShapeRectEdge::Length(length) = edge {
                         self.clip_length(&format!("{shape_pointer}/rect/{name}"), length, false);
                     }
                 }
@@ -102,7 +98,7 @@ impl<'a> Check<'a> {
                     self.clip_shape_corners(&format!("{shape_pointer}/rect/round"), round);
                 }
             }
-            crate::source_model::ClipShape::Circle(circle) => {
+            ClipShape::Circle(circle) => {
                 if let Some(radius) = &circle.circle.radius {
                     self.clip_shape_radius(&format!("{shape_pointer}/circle/radius"), radius);
                 }
@@ -110,7 +106,7 @@ impl<'a> Check<'a> {
                     self.clip_shape_center(&format!("{shape_pointer}/circle/center"), center);
                 }
             }
-            crate::source_model::ClipShape::Ellipse(ellipse) => {
+            ClipShape::Ellipse(ellipse) => {
                 for (name, radius) in [
                     ("radiusX", &ellipse.ellipse.radius_x),
                     ("radiusY", &ellipse.ellipse.radius_y),
@@ -123,8 +119,8 @@ impl<'a> Check<'a> {
                     self.clip_shape_center(&format!("{shape_pointer}/ellipse/center"), center);
                 }
             }
-            crate::source_model::ClipShape::Box(_) => {}
-            crate::source_model::ClipShape::Path(path) => {
+            ClipShape::Box(_) => {}
+            ClipShape::Path(path) => {
                 for (index, segment) in path.path.segments.iter().enumerate() {
                     let numbers = crate::source_model::path_segment_numbers(segment);
                     let named: Vec<(&str, f64)> = numbers.iter().map(|(n, v)| (*n, *v)).collect();
@@ -132,7 +128,7 @@ impl<'a> Check<'a> {
                 }
                 if !matches!(
                     path.path.segments.first(),
-                    None | Some(crate::source_model::PathSegment::Move { .. })
+                    None | Some(PathSegment::Move { .. })
                 ) {
                     self.error(
                         format!("{shape_pointer}/path/segments/0"),
@@ -140,13 +136,13 @@ impl<'a> Check<'a> {
                     );
                 }
             }
-            crate::source_model::ClipShape::Ray(ray) => {
+            ClipShape::Ray(ray) => {
                 self.finite_numbers(&format!("{shape_pointer}/ray"), &[("angle", ray.ray.angle)]);
                 if let Some(center) = &ray.ray.center {
                     self.clip_shape_center(&format!("{shape_pointer}/ray/center"), center);
                 }
             }
-            crate::source_model::ClipShape::Polygon(polygon) => {
+            ClipShape::Polygon(polygon) => {
                 if polygon.polygon.points.is_empty() {
                     self.error(
                         format!("{shape_pointer}/polygon/points"),

@@ -3,7 +3,7 @@
 
 use crate::source_model::component::Component;
 use crate::source_model::slot::Slot;
-use crate::source_model::tree::Node;
+use crate::source_model::tree::{Element, Node};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Where a node sits: its component and the lists around it, innermost last.
@@ -34,7 +34,7 @@ pub(super) enum StaticNodeKind {
 pub(super) struct StaticNodeInfo<'a> {
     pub(super) kind: StaticNodeKind,
     pub(super) parent: Option<&'a str>,
-    pub(super) element: Option<&'a crate::source_model::Element>,
+    pub(super) element: Option<&'a Element>,
 }
 
 pub(super) fn retain_static_node<'a>(

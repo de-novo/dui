@@ -1,9 +1,10 @@
 //! Features needed by nodes, expressions and motions.
 
 use super::scan::FeatureScan;
+use crate::source_model::list_marker::{ListMarker, ListMarkerContent, ListMarkerFont};
 use crate::source_model::motion::{Motion, MotionTrigger, ReducedMotion};
 use crate::source_model::reader::ReaderFeature;
-use crate::source_model::tree::{Expr, Node};
+use crate::source_model::tree::{Element, Expr, Node, ProgramStatement};
 
 impl FeatureScan {
     pub(in crate::source_model::validate) fn node(&mut self, pointer: &str, node: &Node) {
@@ -15,118 +16,7 @@ impl FeatureScan {
                 self.nodes(&format!("{pointer}/children"), &fragment.children);
             }
             Node::Element(element) => {
-                if element.role.is_some() {
-                    self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
-                }
-                if element.role_provenance.is_some() {
-                    self.mark(
-                        ReaderFeature::ElementRole,
-                        &format!("{pointer}/roleProvenance"),
-                    );
-                }
-                if let Some(index) = element
-                    .unmodeled_style
-                    .iter()
-                    .position(|s| s.substituted_value.is_some())
-                {
-                    self.mark(
-                        ReaderFeature::SubstitutedStyleValue,
-                        &format!("{pointer}/unmodeledStyle/{index}/substitutedValue"),
-                    );
-                }
-                if let Some(index) = element
-                    .unresolved_style
-                    .iter()
-                    .position(|s| s.css_property.is_some())
-                {
-                    self.mark(
-                        ReaderFeature::UnresolvedStyleProperty,
-                        &format!("{pointer}/unresolvedStyle/{index}/cssProperty"),
-                    );
-                }
-                if !element.prop_sources.is_empty() {
-                    self.mark(
-                        ReaderFeature::ElementPropSources,
-                        &format!("{pointer}/propSources"),
-                    );
-                }
-                if !element.omitted_component_ancestors.is_empty() {
-                    self.mark(
-                        ReaderFeature::DocumentAncestry,
-                        &format!("{pointer}/omittedComponentAncestors"),
-                    );
-                }
-                for (index, source) in element.prop_sources.iter().enumerate() {
-                    self.expr(&format!("{pointer}/propSources/{index}"), source);
-                }
-                for (name, value) in &element.props {
-                    self.expr(&format!("{pointer}/props/{name}"), value);
-                }
-                for (index, declaration) in element.style.iter().enumerate() {
-                    self.declaration(&format!("{pointer}/style/{index}"), declaration);
-                }
-                if let Some(boxes) = &element.generated_boxes {
-                    let path = format!("{pointer}/generatedBoxes");
-                    self.mark(ReaderFeature::GeneratedBoxes, &path);
-                    for (side, node) in [
-                        ("before", &boxes.before),
-                        ("after", &boxes.after),
-                        ("firstLetter", &boxes.first_letter),
-                        ("firstLine", &boxes.first_line),
-                    ] {
-                        if let Some(node) = node {
-                            self.node(&format!("{path}/{side}"), node);
-                        }
-                    }
-                }
-                if element.drawing.is_some() {
-                    self.mark(ReaderFeature::Drawing, &format!("{pointer}/drawing"));
-                }
-                if element.control.is_some() {
-                    self.mark(
-                        ReaderFeature::PlatformControl,
-                        &format!("{pointer}/control"),
-                    );
-                }
-                if element.symbol.is_some() {
-                    self.mark(ReaderFeature::Symbol, &format!("{pointer}/symbol"));
-                }
-                if element.particles.is_some() {
-                    self.mark(ReaderFeature::Particles, &format!("{pointer}/particles"));
-                }
-                if let Some(marker) = &element.marker {
-                    self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
-                    if let crate::source_model::ListMarkerContent::Image { image, .. } =
-                        &marker.content
-                    {
-                        self.style_value(&format!("{pointer}/marker/content/image"), image);
-                    }
-                    if let crate::source_model::ListMarkerFont::Resolved(font) = &marker.font {
-                        for (name, value) in [
-                            ("family", &font.family),
-                            ("size", &font.size),
-                            ("weight", &font.weight),
-                            ("style", &font.style),
-                            ("letterSpacing", &font.letter_spacing),
-                            ("lineHeight", &font.line_height),
-                            ("whiteSpace", &font.white_space),
-                            ("textTransform", &font.text_transform),
-                            ("variantNumeric", &font.variant_numeric),
-                        ] {
-                            self.style_value(&format!("{pointer}/marker/font/{name}"), value);
-                        }
-                    }
-                    if let Some(color) = &marker.color {
-                        self.style_value(&format!("{pointer}/marker/color"), color);
-                    }
-                }
-                self.nodes(&format!("{pointer}/children"), &element.children);
-                if let Some(shadow_root) = &element.shadow_root {
-                    self.mark(ReaderFeature::ShadowRoot, &format!("{pointer}/shadowRoot"));
-                    if let Some(children) = &shadow_root.children {
-                        self.nodes(&format!("{pointer}/shadowRoot/children"), children);
-                    }
-                }
+                self.element(pointer, element);
             }
             Node::Layer(layer) => {
                 self.mark(ReaderFeature::LayerNode, pointer);
@@ -187,6 +77,123 @@ impl FeatureScan {
                 }
                 self.nodes(&format!("{pointer}/children"), &create.children);
             }
+        }
+    }
+
+    fn element(&mut self, pointer: &str, element: &Element) {
+        if element.role.is_some() {
+            self.mark(ReaderFeature::ElementRole, &format!("{pointer}/role"));
+        }
+        if element.role_provenance.is_some() {
+            self.mark(
+                ReaderFeature::ElementRole,
+                &format!("{pointer}/roleProvenance"),
+            );
+        }
+        if let Some(index) = element
+            .unmodeled_style
+            .iter()
+            .position(|s| s.substituted_value.is_some())
+        {
+            self.mark(
+                ReaderFeature::SubstitutedStyleValue,
+                &format!("{pointer}/unmodeledStyle/{index}/substitutedValue"),
+            );
+        }
+        if let Some(index) = element
+            .unresolved_style
+            .iter()
+            .position(|s| s.css_property.is_some())
+        {
+            self.mark(
+                ReaderFeature::UnresolvedStyleProperty,
+                &format!("{pointer}/unresolvedStyle/{index}/cssProperty"),
+            );
+        }
+        if !element.prop_sources.is_empty() {
+            self.mark(
+                ReaderFeature::ElementPropSources,
+                &format!("{pointer}/propSources"),
+            );
+        }
+        if !element.omitted_component_ancestors.is_empty() {
+            self.mark(
+                ReaderFeature::DocumentAncestry,
+                &format!("{pointer}/omittedComponentAncestors"),
+            );
+        }
+        for (index, source) in element.prop_sources.iter().enumerate() {
+            self.expr(&format!("{pointer}/propSources/{index}"), source);
+        }
+        for (name, value) in &element.props {
+            self.expr(&format!("{pointer}/props/{name}"), value);
+        }
+        for (index, declaration) in element.style.iter().enumerate() {
+            self.declaration(&format!("{pointer}/style/{index}"), declaration);
+        }
+        if let Some(boxes) = &element.generated_boxes {
+            let path = format!("{pointer}/generatedBoxes");
+            self.mark(ReaderFeature::GeneratedBoxes, &path);
+            for (side, node) in [
+                ("before", &boxes.before),
+                ("after", &boxes.after),
+                ("firstLetter", &boxes.first_letter),
+                ("firstLine", &boxes.first_line),
+            ] {
+                if let Some(node) = node {
+                    self.node(&format!("{path}/{side}"), node);
+                }
+            }
+        }
+        if element.drawing.is_some() {
+            self.mark(ReaderFeature::Drawing, &format!("{pointer}/drawing"));
+        }
+        if element.control.is_some() {
+            self.mark(
+                ReaderFeature::PlatformControl,
+                &format!("{pointer}/control"),
+            );
+        }
+        if element.symbol.is_some() {
+            self.mark(ReaderFeature::Symbol, &format!("{pointer}/symbol"));
+        }
+        if element.particles.is_some() {
+            self.mark(ReaderFeature::Particles, &format!("{pointer}/particles"));
+        }
+        if let Some(marker) = &element.marker {
+            self.list_marker(&format!("{pointer}/marker"), marker);
+        }
+        self.nodes(&format!("{pointer}/children"), &element.children);
+        if let Some(shadow_root) = &element.shadow_root {
+            self.mark(ReaderFeature::ShadowRoot, &format!("{pointer}/shadowRoot"));
+            if let Some(children) = &shadow_root.children {
+                self.nodes(&format!("{pointer}/shadowRoot/children"), children);
+            }
+        }
+    }
+
+    fn list_marker(&mut self, pointer: &str, marker: &ListMarker) {
+        self.mark(ReaderFeature::ListMarker, pointer);
+        if let ListMarkerContent::Image { image, .. } = &marker.content {
+            self.style_value(&format!("{pointer}/content/image"), image);
+        }
+        if let ListMarkerFont::Resolved(font) = &marker.font {
+            for (name, value) in [
+                ("family", &font.family),
+                ("size", &font.size),
+                ("weight", &font.weight),
+                ("style", &font.style),
+                ("letterSpacing", &font.letter_spacing),
+                ("lineHeight", &font.line_height),
+                ("whiteSpace", &font.white_space),
+                ("textTransform", &font.text_transform),
+                ("variantNumeric", &font.variant_numeric),
+            ] {
+                self.style_value(&format!("{pointer}/font/{name}"), value);
+            }
+        }
+        if let Some(color) = &marker.color {
+            self.style_value(&format!("{pointer}/color"), color);
         }
     }
 
@@ -299,22 +306,22 @@ impl FeatureScan {
         }
     }
 
-    fn program(&mut self, pointer: &str, statements: &[crate::source_model::ProgramStatement]) {
+    fn program(&mut self, pointer: &str, statements: &[ProgramStatement]) {
         for (index, statement) in statements.iter().enumerate() {
             let statement_pointer = format!("{pointer}/{index}");
             match statement {
-                crate::source_model::ProgramStatement::Declare { value, .. } => {
+                ProgramStatement::Declare { value, .. } => {
                     if let Some(value) = value {
                         self.expr(&format!("{statement_pointer}/value"), value);
                     }
                 }
-                crate::source_model::ProgramStatement::Assign { value, .. } => {
+                ProgramStatement::Assign { value, .. } => {
                     self.expr(&format!("{statement_pointer}/value"), value)
                 }
-                crate::source_model::ProgramStatement::Evaluate { expression } => {
+                ProgramStatement::Evaluate { expression } => {
                     self.expr(&format!("{statement_pointer}/expression"), expression)
                 }
-                crate::source_model::ProgramStatement::If {
+                ProgramStatement::If {
                     condition,
                     consequent,
                     alternate,
@@ -323,11 +330,11 @@ impl FeatureScan {
                     self.program(&format!("{statement_pointer}/consequent"), consequent);
                     self.program(&format!("{statement_pointer}/alternate"), alternate);
                 }
-                crate::source_model::ProgramStatement::ForOf { source, body, .. } => {
+                ProgramStatement::ForOf { source, body, .. } => {
                     self.expr(&format!("{statement_pointer}/source"), source);
                     self.program(&format!("{statement_pointer}/body"), body);
                 }
-                crate::source_model::ProgramStatement::For {
+                ProgramStatement::For {
                     init,
                     condition,
                     update,
@@ -340,24 +347,23 @@ impl FeatureScan {
                     self.program(&format!("{statement_pointer}/update"), update);
                     self.program(&format!("{statement_pointer}/body"), body);
                 }
-                crate::source_model::ProgramStatement::Continue
-                | crate::source_model::ProgramStatement::Break => {}
-                crate::source_model::ProgramStatement::Return { value } => {
+                ProgramStatement::Continue | ProgramStatement::Break => {}
+                ProgramStatement::Return { value } => {
                     if let Some(value) = value {
                         self.expr(&format!("{statement_pointer}/value"), value);
                     }
                 }
-                crate::source_model::ProgramStatement::Push { target, values } => {
+                ProgramStatement::Push { target, values } => {
                     self.expr(&format!("{statement_pointer}/target"), target);
                     for (value_index, value) in values.iter().enumerate() {
                         self.expr(&format!("{statement_pointer}/values/{value_index}"), value);
                     }
                 }
-                crate::source_model::ProgramStatement::SetAdd { target, value } => {
+                ProgramStatement::SetAdd { target, value } => {
                     self.expr(&format!("{statement_pointer}/target"), target);
                     self.expr(&format!("{statement_pointer}/value"), value);
                 }
-                crate::source_model::ProgramStatement::MapSet { target, key, value } => {
+                ProgramStatement::MapSet { target, key, value } => {
                     self.expr(&format!("{statement_pointer}/target"), target);
                     self.expr(&format!("{statement_pointer}/key"), key);
                     self.expr(&format!("{statement_pointer}/value"), value);

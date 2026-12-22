@@ -3,7 +3,7 @@
 use super::accepts::{accepts, accepts_refinement};
 use super::check::Check;
 use super::scope::Scope;
-use crate::source_model::declaration::StyleSyntax;
+use crate::source_model::declaration::{BuiltCssCascadeReference, StyleSyntax};
 use crate::source_model::property::StyleProperty;
 use crate::source_model::tree::{Condition, StyleDeclaration};
 use crate::source_model::value::StyleValue;
@@ -79,43 +79,7 @@ impl<'a> Check<'a> {
             self.condition(&format!("{pointer}/when"), condition, scope);
         }
         if let Some(cascade) = &declaration.cascade {
-            let cascade_pointer = format!("{pointer}/cascade");
-            self.non_empty(
-                format!("{cascade_pointer}/cssProperty"),
-                &cascade.css_property,
-            );
-            self.non_empty(
-                format!("{cascade_pointer}/candidateSetId"),
-                &cascade.candidate_set_id,
-            );
-            let candidate_sets = self
-                .model
-                .built_css_cascade
-                .as_ref()
-                .map(|table| {
-                    table
-                        .candidate_sets
-                        .iter()
-                        .map(|set| set.id.as_str())
-                        .collect::<BTreeSet<_>>()
-                })
-                .unwrap_or_default();
-            if !candidate_sets.contains(cascade.candidate_set_id.as_str()) {
-                self.error(
-                    format!("{cascade_pointer}/candidateSetId"),
-                    format!(
-                        "unknown built-CSS cascade candidate set {:?}",
-                        cascade.candidate_set_id
-                    ),
-                );
-            }
-            if !matches!(&declaration.value, StyleValue::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade")
-            {
-                self.error(
-                    &cascade_pointer,
-                    "is only valid on the incomplete winning built-CSS cascade proof",
-                );
-            }
+            self.cascade_reference(&format!("{pointer}/cascade"), cascade, &declaration.value);
         }
         self.font_size_evidence(pointer, declaration);
         if declaration.important.is_some() && declaration.from.syntax != StyleSyntax::Inline {
@@ -129,6 +93,50 @@ impl<'a> Check<'a> {
             &format!("{pointer}/from/location"),
             &declaration.from.location,
         );
+    }
+
+    fn cascade_reference(
+        &mut self,
+        cascade_pointer: &str,
+        cascade: &BuiltCssCascadeReference,
+        value: &StyleValue,
+    ) {
+        self.non_empty(
+            format!("{cascade_pointer}/cssProperty"),
+            &cascade.css_property,
+        );
+        self.non_empty(
+            format!("{cascade_pointer}/candidateSetId"),
+            &cascade.candidate_set_id,
+        );
+        let candidate_sets = self
+            .model
+            .built_css_cascade
+            .as_ref()
+            .map(|table| {
+                table
+                    .candidate_sets
+                    .iter()
+                    .map(|set| set.id.as_str())
+                    .collect::<BTreeSet<_>>()
+            })
+            .unwrap_or_default();
+        if !candidate_sets.contains(cascade.candidate_set_id.as_str()) {
+            self.error(
+                format!("{cascade_pointer}/candidateSetId"),
+                format!(
+                    "unknown built-CSS cascade candidate set {:?}",
+                    cascade.candidate_set_id
+                ),
+            );
+        }
+        if !matches!(value, StyleValue::Unresolved { reason, .. } if reason == "Cannot prove the winning built CSS cascade")
+        {
+            self.error(
+                cascade_pointer,
+                "is only valid on the incomplete winning built-CSS cascade proof",
+            );
+        }
     }
 
     pub(super) fn font_size_evidence(&mut self, pointer: &str, declaration: &StyleDeclaration) {

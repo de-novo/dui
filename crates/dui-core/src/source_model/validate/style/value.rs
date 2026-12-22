@@ -1,5 +1,8 @@
 //! Any style value of a property.
 
+use crate::source_model::fill::{FillLayer, FillPaint, FillPosition};
+use crate::source_model::font::{FontFeatureSetting, FontVariationAxis};
+use crate::source_model::length::{LengthUnit, TextShadowLayer};
 use crate::source_model::validate::check::Check;
 use crate::source_model::validate::text::{is_hex_color, is_opentype_tag};
 use crate::source_model::value::StyleValue;
@@ -46,32 +49,7 @@ impl<'a> Check<'a> {
                 }
             }
             StyleValue::TextShadows { layers } => {
-                if layers.len() > crate::source_model::MAX_TEXT_SHADOWS {
-                    self.error(format!("{pointer}/layers"), "too many text shadows");
-                }
-                for (index, layer) in layers.iter().enumerate() {
-                    let at = format!("{pointer}/layers/{index}");
-                    for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
-                        if !length.value.is_finite()
-                            || length.unit == crate::source_model::LengthUnit::Percent
-                        {
-                            self.error(
-                                format!("{at}/{key}"),
-                                "expected a finite non-percentage length",
-                            );
-                        }
-                    }
-                    if layer.blur.value < 0. {
-                        self.error(format!("{at}/blur"), "blur cannot be negative");
-                    }
-                    if layer
-                        .color
-                        .as_ref()
-                        .is_some_and(|color| !is_hex_color(color))
-                    {
-                        self.error(format!("{at}/color"), "must be #rrggbb or #rrggbbaa");
-                    }
-                }
+                self.text_shadows(pointer, layers);
             }
             StyleValue::Color { value, css } => {
                 if !is_hex_color(value) {
@@ -96,27 +74,7 @@ impl<'a> Check<'a> {
                 }
             }
             StyleValue::GridLine { name, index, span } => {
-                if !crate::source_model::is_valid_grid_line_name(name) {
-                    self.error(
-                        format!("{pointer}/name"),
-                        "must be a valid CSS grid <custom-ident>",
-                    );
-                }
-                if let Some(index) = *index {
-                    if *span {
-                        if index < 1 {
-                            self.error(
-                                format!("{pointer}/index"),
-                                "named grid span count must be a positive integer",
-                            );
-                        }
-                    } else if index == 0 {
-                        self.error(
-                            format!("{pointer}/index"),
-                            "named grid line index must be a non-zero integer",
-                        );
-                    }
-                }
+                self.grid_line(pointer, name, *index, *span);
             }
             StyleValue::Transforms { operations } => {
                 if operations.is_empty() {
@@ -145,44 +103,12 @@ impl<'a> Check<'a> {
                 intrinsic_height,
                 intrinsic_ratio,
             } => {
-                if matches!(paint, crate::source_model::FillPaint::Solid { .. }) {
-                    self.error(format!("{pointer}/paint"), "must be an image paint");
-                }
-                self.fill_layer(
-                    &format!("{pointer}/paint"),
-                    &crate::source_model::FillLayer {
-                        paint: paint.clone(),
-                        size: None,
-                        position: None,
-                        repeat: None,
-                        clip: None,
-                        origin: None,
-                        mode: None,
-                        composite: None,
-                        blend_mode: None,
-                    },
+                self.image_paint(&format!("{pointer}/paint"), paint);
+                self.intrinsic_size(
+                    pointer,
+                    [*intrinsic_width, *intrinsic_height],
+                    *intrinsic_ratio,
                 );
-                for (name, value) in [
-                    ("intrinsicWidth", intrinsic_width),
-                    ("intrinsicHeight", intrinsic_height),
-                ] {
-                    if let Some(value) = value
-                        && (!value.is_finite() || *value < 0.0)
-                    {
-                        self.error(
-                            format!("{pointer}/{name}"),
-                            "must be a finite non-negative number",
-                        );
-                    }
-                }
-                if let Some(ratio) = intrinsic_ratio
-                    && (!ratio.is_finite() || *ratio <= 0.0)
-                {
-                    self.error(
-                        format!("{pointer}/intrinsicRatio"),
-                        "must be a finite positive number",
-                    );
-                }
             }
             StyleValue::ScrollbarColor {
                 thumb,
@@ -213,50 +139,10 @@ impl<'a> Check<'a> {
                 }
             }
             StyleValue::FontFeatures { settings } => {
-                if settings.is_empty() {
-                    self.error(
-                        format!("{pointer}/settings"),
-                        "must list at least one feature setting",
-                    );
-                }
-                for (index, setting) in settings.iter().enumerate() {
-                    let setting_pointer = format!("{pointer}/settings/{index}");
-                    if !is_opentype_tag(&setting.tag) {
-                        self.error(
-                            format!("{setting_pointer}/tag"),
-                            "must be exactly four printable ASCII characters",
-                        );
-                    }
-                    if index > 0 && settings[index - 1].tag >= setting.tag {
-                        self.error(setting_pointer, "feature tags must be sorted and unique");
-                    }
-                }
+                self.font_features(pointer, settings);
             }
             StyleValue::FontVariationAxes { axes } => {
-                if axes.is_empty() {
-                    self.error(
-                        format!("{pointer}/axes"),
-                        "must list at least one variation axis",
-                    );
-                }
-                for (index, axis) in axes.iter().enumerate() {
-                    let axis_pointer = format!("{pointer}/axes/{index}");
-                    if !is_opentype_tag(&axis.tag) {
-                        self.error(
-                            format!("{axis_pointer}/tag"),
-                            "must be exactly four printable ASCII characters",
-                        );
-                    }
-                    if !axis.value.is_finite() {
-                        self.error(format!("{axis_pointer}/value"), "must be a finite number");
-                    }
-                    if index > 0 && axes[index - 1].tag >= axis.tag {
-                        self.error(
-                            axis_pointer,
-                            "variation axis tags must be sorted and unique",
-                        );
-                    }
-                }
+                self.font_variation_axes(pointer, axes);
             }
             StyleValue::DashPattern { dashes } => {
                 if dashes.is_empty() {
@@ -287,23 +173,7 @@ impl<'a> Check<'a> {
                 outset,
                 ..
             } => {
-                if matches!(source, crate::source_model::FillPaint::Solid { .. }) {
-                    self.error(format!("{pointer}/source"), "must be an image paint");
-                }
-                self.fill_layer(
-                    &format!("{pointer}/source"),
-                    &crate::source_model::FillLayer {
-                        paint: source.clone(),
-                        size: None,
-                        position: None,
-                        repeat: None,
-                        clip: None,
-                        origin: None,
-                        mode: None,
-                        composite: None,
-                        blend_mode: None,
-                    },
-                );
+                self.image_paint(&format!("{pointer}/source"), source);
                 // CSS Backgrounds 3 §5.2-§5.4: no amount is negative; slices are numbers or
                 // percentages, outsets are numbers or absolute lengths, and only a width may
                 // be `auto`.
@@ -322,7 +192,7 @@ impl<'a> Check<'a> {
             StyleValue::Position { x, y } => {
                 self.fill_position(
                     &format!("{pointer}/position"),
-                    &crate::source_model::FillPosition {
+                    &FillPosition {
                         x: x.clone(),
                         y: y.clone(),
                     },
@@ -358,5 +228,150 @@ impl<'a> Check<'a> {
                 }
             }
         }
+    }
+
+    fn text_shadows(&mut self, pointer: &str, layers: &[TextShadowLayer]) {
+        if layers.len() > crate::source_model::MAX_TEXT_SHADOWS {
+            self.error(format!("{pointer}/layers"), "too many text shadows");
+        }
+        for (index, layer) in layers.iter().enumerate() {
+            let at = format!("{pointer}/layers/{index}");
+            for (key, length) in [("x", &layer.x), ("y", &layer.y), ("blur", &layer.blur)] {
+                if !length.value.is_finite() || length.unit == LengthUnit::Percent {
+                    self.error(
+                        format!("{at}/{key}"),
+                        "expected a finite non-percentage length",
+                    );
+                }
+            }
+            if layer.blur.value < 0. {
+                self.error(format!("{at}/blur"), "blur cannot be negative");
+            }
+            if layer
+                .color
+                .as_ref()
+                .is_some_and(|color| !is_hex_color(color))
+            {
+                self.error(format!("{at}/color"), "must be #rrggbb or #rrggbbaa");
+            }
+        }
+    }
+
+    fn grid_line(&mut self, pointer: &str, name: &str, index: Option<i32>, span: bool) {
+        if !crate::source_model::is_valid_grid_line_name(name) {
+            self.error(
+                format!("{pointer}/name"),
+                "must be a valid CSS grid <custom-ident>",
+            );
+        }
+        if let Some(index) = index {
+            if span {
+                if index < 1 {
+                    self.error(
+                        format!("{pointer}/index"),
+                        "named grid span count must be a positive integer",
+                    );
+                }
+            } else if index == 0 {
+                self.error(
+                    format!("{pointer}/index"),
+                    "named grid line index must be a non-zero integer",
+                );
+            }
+        }
+    }
+
+    fn intrinsic_size(
+        &mut self,
+        pointer: &str,
+        [width, height]: [Option<f64>; 2],
+        ratio: Option<f64>,
+    ) {
+        for (name, value) in [("intrinsicWidth", width), ("intrinsicHeight", height)] {
+            if let Some(value) = value
+                && (!value.is_finite() || value < 0.0)
+            {
+                self.error(
+                    format!("{pointer}/{name}"),
+                    "must be a finite non-negative number",
+                );
+            }
+        }
+        if let Some(ratio) = ratio
+            && (!ratio.is_finite() || ratio <= 0.0)
+        {
+            self.error(
+                format!("{pointer}/intrinsicRatio"),
+                "must be a finite positive number",
+            );
+        }
+    }
+
+    fn font_features(&mut self, pointer: &str, settings: &[FontFeatureSetting]) {
+        if settings.is_empty() {
+            self.error(
+                format!("{pointer}/settings"),
+                "must list at least one feature setting",
+            );
+        }
+        for (index, setting) in settings.iter().enumerate() {
+            let setting_pointer = format!("{pointer}/settings/{index}");
+            if !is_opentype_tag(&setting.tag) {
+                self.error(
+                    format!("{setting_pointer}/tag"),
+                    "must be exactly four printable ASCII characters",
+                );
+            }
+            if index > 0 && settings[index - 1].tag >= setting.tag {
+                self.error(setting_pointer, "feature tags must be sorted and unique");
+            }
+        }
+    }
+
+    fn font_variation_axes(&mut self, pointer: &str, axes: &[FontVariationAxis]) {
+        if axes.is_empty() {
+            self.error(
+                format!("{pointer}/axes"),
+                "must list at least one variation axis",
+            );
+        }
+        for (index, axis) in axes.iter().enumerate() {
+            let axis_pointer = format!("{pointer}/axes/{index}");
+            if !is_opentype_tag(&axis.tag) {
+                self.error(
+                    format!("{axis_pointer}/tag"),
+                    "must be exactly four printable ASCII characters",
+                );
+            }
+            if !axis.value.is_finite() {
+                self.error(format!("{axis_pointer}/value"), "must be a finite number");
+            }
+            if index > 0 && axes[index - 1].tag >= axis.tag {
+                self.error(
+                    axis_pointer,
+                    "variation axis tags must be sorted and unique",
+                );
+            }
+        }
+    }
+
+    fn image_paint(&mut self, pointer: &str, paint: &FillPaint) {
+        if matches!(paint, FillPaint::Solid { .. }) {
+            self.error(pointer, "must be an image paint");
+        }
+        self.fill_layer(
+            pointer,
+            &FillLayer {
+                paint: paint.clone(),
+                size: None,
+                position: None,
+                repeat: None,
+                clip: None,
+                origin: None,
+                mode: None,
+                composite: None,
+                blend_mode: None,
+            },
+        );
     }
 }

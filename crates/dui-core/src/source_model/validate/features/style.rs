@@ -1,11 +1,15 @@
 //! Features needed by style declarations and values.
 
 use super::scan::{FeatureScan, added_keyword};
+use crate::source_model::clip_shape::{
+    ClipShape, ClipShapeCenter, ClipShapeClip, ClipShapeCorners, ClipShapeRadius, ClipShapeRectEdge,
+};
+use crate::source_model::length::{Length, LengthExpressionNode, LengthUnit};
 use crate::source_model::property::StyleProperty;
 use crate::source_model::reader::ReaderFeature;
 use crate::source_model::transform::TransformOperation;
 use crate::source_model::tree::{Condition, StyleDeclaration};
-use crate::source_model::value::{GridTrack, StyleValue};
+use crate::source_model::value::{GridTrack, NineSliceAmount, StyleValue};
 
 impl FeatureScan {
     pub(in crate::source_model::validate) fn property(
@@ -92,33 +96,33 @@ impl FeatureScan {
         }
     }
 
-    pub(super) fn length(&mut self, pointer: &str, length: &crate::source_model::Length) {
-        if length.unit == crate::source_model::LengthUnit::Sp {
+    pub(super) fn length(&mut self, pointer: &str, length: &Length) {
+        if length.unit == LengthUnit::Sp {
             self.mark(ReaderFeature::SpLength, pointer);
         }
         if matches!(
             length.unit,
-            crate::source_model::LengthUnit::Ch
-                | crate::source_model::LengthUnit::Ex
-                | crate::source_model::LengthUnit::Cap
-                | crate::source_model::LengthUnit::Ic
-                | crate::source_model::LengthUnit::Lh
-                | crate::source_model::LengthUnit::Rlh
-                | crate::source_model::LengthUnit::Rex
-                | crate::source_model::LengthUnit::Rch
-                | crate::source_model::LengthUnit::Rcap
-                | crate::source_model::LengthUnit::Ric
+            LengthUnit::Ch
+                | LengthUnit::Ex
+                | LengthUnit::Cap
+                | LengthUnit::Ic
+                | LengthUnit::Lh
+                | LengthUnit::Rlh
+                | LengthUnit::Rex
+                | LengthUnit::Rch
+                | LengthUnit::Rcap
+                | LengthUnit::Ric
         ) {
             self.mark(ReaderFeature::FontRelativeLength, pointer);
         }
         if matches!(
             length.unit,
-            crate::source_model::LengthUnit::Cqw
-                | crate::source_model::LengthUnit::Cqh
-                | crate::source_model::LengthUnit::Cqi
-                | crate::source_model::LengthUnit::Cqb
-                | crate::source_model::LengthUnit::Cqmin
-                | crate::source_model::LengthUnit::Cqmax
+            LengthUnit::Cqw
+                | LengthUnit::Cqh
+                | LengthUnit::Cqi
+                | LengthUnit::Cqb
+                | LengthUnit::Cqmin
+                | LengthUnit::Cqmax
         ) {
             self.mark(ReaderFeature::ContainerQueryLength, pointer);
         }
@@ -167,14 +171,14 @@ impl FeatureScan {
     pub(in crate::source_model::validate) fn length_expression(
         &mut self,
         pointer: &str,
-        expression: &crate::source_model::LengthExpressionNode,
+        expression: &LengthExpressionNode,
     ) {
-        use crate::source_model::LengthExpressionNode as Node;
+        use LengthExpressionNode as Node;
         match expression {
             Node::Dimension { value, unit } => {
                 self.length(
                     pointer,
-                    &crate::source_model::Length {
+                    &Length {
                         value: *value,
                         unit: *unit,
                     },
@@ -226,7 +230,7 @@ impl FeatureScan {
             StyleValue::Length { value, unit } => {
                 self.length(
                     pointer,
-                    &crate::source_model::Length {
+                    &Length {
                         value: *value,
                         unit: *unit,
                     },
@@ -304,7 +308,7 @@ impl FeatureScan {
                     for (side, amount) in
                         ["top", "right", "bottom", "left"].iter().zip(edges.iter())
                     {
-                        if let crate::source_model::NineSliceAmount::Length(length) = amount {
+                        if let NineSliceAmount::Length(length) = amount {
                             self.length(&format!("{pointer}/{name}/{side}"), length);
                         }
                     }
@@ -335,34 +339,33 @@ impl FeatureScan {
     pub(in crate::source_model::validate) fn clip_shape_clip(
         &mut self,
         pointer: &str,
-        clip: &crate::source_model::ClipShapeClip,
+        clip: &ClipShapeClip,
     ) {
-        let scan_corners =
-            |scan: &mut Self, pointer: &str, corners: &crate::source_model::ClipShapeCorners| {
-                for corner in [
-                    &corners.top_left,
-                    &corners.top_right,
-                    &corners.bottom_right,
-                    &corners.bottom_left,
-                ] {
-                    scan.length(pointer, &corner.x);
-                    scan.length(pointer, &corner.y);
-                }
-            };
-        let scan_center = |scan: &mut Self, center: &crate::source_model::ClipShapeCenter| {
+        let scan_corners = |scan: &mut Self, pointer: &str, corners: &ClipShapeCorners| {
+            for corner in [
+                &corners.top_left,
+                &corners.top_right,
+                &corners.bottom_right,
+                &corners.bottom_left,
+            ] {
+                scan.length(pointer, &corner.x);
+                scan.length(pointer, &corner.y);
+            }
+        };
+        let scan_center = |scan: &mut Self, center: &ClipShapeCenter| {
             for axis in [&center.x, &center.y] {
                 if let Some(offset) = &axis.offset {
                     scan.length(pointer, offset);
                 }
             }
         };
-        let scan_radius = |scan: &mut Self, radius: &crate::source_model::ClipShapeRadius| {
-            if let crate::source_model::ClipShapeRadius::Length(length) = radius {
+        let scan_radius = |scan: &mut Self, radius: &ClipShapeRadius| {
+            if let ClipShapeRadius::Length(length) = radius {
                 scan.length(pointer, length);
             }
         };
         match &clip.shape {
-            crate::source_model::ClipShape::Inset(inset) => {
+            ClipShape::Inset(inset) => {
                 for length in [
                     &inset.inset.top,
                     &inset.inset.right,
@@ -375,7 +378,7 @@ impl FeatureScan {
                     scan_corners(self, pointer, round);
                 }
             }
-            crate::source_model::ClipShape::Xywh(xywh) => {
+            ClipShape::Xywh(xywh) => {
                 for length in [
                     &xywh.xywh.x,
                     &xywh.xywh.y,
@@ -388,14 +391,14 @@ impl FeatureScan {
                     scan_corners(self, pointer, round);
                 }
             }
-            crate::source_model::ClipShape::Rect(rect) => {
+            ClipShape::Rect(rect) => {
                 for edge in [
                     &rect.rect.top,
                     &rect.rect.right,
                     &rect.rect.bottom,
                     &rect.rect.left,
                 ] {
-                    if let crate::source_model::ClipShapeRectEdge::Length(length) = edge {
+                    if let ClipShapeRectEdge::Length(length) = edge {
                         self.length(pointer, length);
                     }
                 }
@@ -403,7 +406,7 @@ impl FeatureScan {
                     scan_corners(self, pointer, round);
                 }
             }
-            crate::source_model::ClipShape::Circle(circle) => {
+            ClipShape::Circle(circle) => {
                 if let Some(radius) = &circle.circle.radius {
                     scan_radius(self, radius);
                 }
@@ -411,7 +414,7 @@ impl FeatureScan {
                     scan_center(self, center);
                 }
             }
-            crate::source_model::ClipShape::Ellipse(ellipse) => {
+            ClipShape::Ellipse(ellipse) => {
                 for radius in [&ellipse.ellipse.radius_x, &ellipse.ellipse.radius_y]
                     .into_iter()
                     .flatten()
@@ -422,13 +425,13 @@ impl FeatureScan {
                     scan_center(self, center);
                 }
             }
-            crate::source_model::ClipShape::Box(_) | crate::source_model::ClipShape::Path(_) => {}
-            crate::source_model::ClipShape::Ray(ray) => {
+            ClipShape::Box(_) | ClipShape::Path(_) => {}
+            ClipShape::Ray(ray) => {
                 if let Some(center) = &ray.ray.center {
                     scan_center(self, center);
                 }
             }
-            crate::source_model::ClipShape::Polygon(polygon) => {
+            ClipShape::Polygon(polygon) => {
                 for point in &polygon.polygon.points {
                     self.length(pointer, &point.x);
                     self.length(pointer, &point.y);

@@ -3,28 +3,112 @@
 use super::check::Check;
 use super::program::binding_names;
 use super::scope::Scope;
-use crate::source_model::tree::{Expr, Node};
+use crate::source_model::environment::EnvironmentFact;
+use crate::source_model::length::LengthUnit;
+use crate::source_model::tree::{
+    BindingPattern, Expr, Node, RegistryClass, RegistryClassConfig, RegistryClassHelper,
+};
+use std::collections::BTreeSet;
+
+/// The built-in functions an expression may call because their result depends only on their
+/// arguments.
+fn is_pure_builtin(name: &str) -> bool {
+    matches!(
+        name,
+        "encodeURIComponent"
+            | "replace"
+            | "regexTest"
+            | "trim"
+            | "toLowerCase"
+            | "toUpperCase"
+            | "startsWith"
+            | "endsWith"
+            | "slice"
+            | "find"
+            | "findIndex"
+            | "map"
+            | "filter"
+            | "some"
+            | "every"
+            | "flatMap"
+            | "reduce"
+            | "toSorted"
+            | "sort"
+            | "array"
+            | "spread"
+            | "object"
+            | "objectHas"
+            | "objectEntry"
+            | "objectSet"
+            | "react.createElement"
+            | "react.jsx"
+            | "set"
+            | "setAdd"
+            | "setHas"
+            | "map.create"
+            | "url.create"
+            | "get"
+            | "urlSearchParams"
+            | "urlSearchParams.get"
+            | "nan"
+            | "infinity"
+            | "number"
+            | "number.isInteger"
+            | "number.toFixed"
+            | "number.isFinite"
+            | "array.isArray"
+            | "includes"
+            | "indexOf"
+            | "split"
+            | "at"
+            | "join"
+            | "json.stringify"
+            | "reverse"
+            | "match"
+            | "keys"
+            | "size"
+            | "math.round"
+            | "round"
+            | "math.abs"
+            | "math.ceil"
+            | "math.floor"
+            | "math.sqrt"
+            | "math.min"
+            | "math.max"
+            | "math.hypot"
+            | "boolean"
+            | "string"
+    )
+}
+
+fn is_binary_operator(operator: &str) -> bool {
+    matches!(
+        operator,
+        "+" | "-"
+            | "*"
+            | "/"
+            | "%"
+            | "&&"
+            | "||"
+            | "??"
+            | "in"
+            | "==="
+            | "!=="
+            | "=="
+            | "!="
+            | ">"
+            | ">="
+            | "<"
+            | "<="
+    )
+}
 
 impl<'a> Check<'a> {
     pub(super) fn expr(&mut self, pointer: &str, expr: &'a Expr, scope: &Scope<'a>) {
         match expr {
-            Expr::Environment { fact, resource } => match fact {
-                crate::source_model::EnvironmentFact::ResourceAvailability => {
-                    self.non_empty(
-                        format!("{pointer}/resource"),
-                        resource.as_deref().unwrap_or(""),
-                    );
-                }
-                crate::source_model::EnvironmentFact::Language
-                | crate::source_model::EnvironmentFact::Languages => {
-                    if resource.is_some() {
-                        self.error(
-                            format!("{pointer}/resource"),
-                            "is only valid for resourceAvailability",
-                        );
-                    }
-                }
-            },
+            Expr::Environment { fact, resource } => {
+                self.environment_fact(pointer, *fact, resource.as_deref())
+            }
             Expr::ViewportMatches {
                 min_width,
                 max_width,
@@ -33,9 +117,7 @@ impl<'a> Check<'a> {
                     || min_width.iter().chain(max_width).any(|length| {
                         !matches!(
                             length.unit,
-                            crate::source_model::LengthUnit::Px
-                                | crate::source_model::LengthUnit::Em
-                                | crate::source_model::LengthUnit::Rem
+                            LengthUnit::Px | LengthUnit::Em | LengthUnit::Rem
                         ) || !length.value.is_finite()
                             || length.value < 0.
                     })
@@ -48,24 +130,7 @@ impl<'a> Check<'a> {
             }
             Expr::ViewportWidth | Expr::ViewportHeight | Expr::Literal { .. } => {}
             Expr::StaticAsset { path, sha256 } => {
-                self.non_empty(format!("{pointer}/path"), path);
-                if path.starts_with('/')
-                    || path.contains('\\')
-                    || path
-                        .split('/')
-                        .any(|part| part.is_empty() || part == "." || part == "..")
-                {
-                    self.error(
-                        format!("{pointer}/path"),
-                        "expected a project-relative asset path",
-                    );
-                }
-                if sha256.len() != 64 || !sha256.chars().all(|c| c.is_ascii_hexdigit()) {
-                    self.error(
-                        format!("{pointer}/sha256"),
-                        "expected a lowercase sha256 hex digest",
-                    );
-                }
+                self.static_asset(pointer, path, sha256);
             }
             Expr::Context {
                 context,
@@ -133,51 +198,7 @@ impl<'a> Check<'a> {
             }
             Expr::Function { parameters, body } => {
                 let mut inner = scope.clone();
-                let mut parameter_names = std::collections::BTreeSet::new();
-                for (parameter_index, parameter) in parameters.iter().enumerate() {
-                    let parameter_pointer = format!("{pointer}/parameters/{parameter_index}");
-                    let names: Vec<&str> = match parameter {
-                        crate::source_model::BindingPattern::Identifier { name } => {
-                            vec![name.as_str()]
-                        }
-                        crate::source_model::BindingPattern::Rest { name } => vec![name.as_str()],
-                        crate::source_model::BindingPattern::Object {
-                            properties, rest, ..
-                        } => {
-                            for key in properties.keys() {
-                                self.non_empty(&parameter_pointer, key);
-                            }
-                            properties
-                                .values()
-                                .map(String::as_str)
-                                .chain(rest.iter().map(String::as_str))
-                                .collect()
-                        }
-                        crate::source_model::BindingPattern::Array { items, rest } => items
-                            .iter()
-                            .map(String::as_str)
-                            .chain(rest.iter().map(String::as_str))
-                            .collect(),
-                        crate::source_model::BindingPattern::Default { pattern, .. } => {
-                            binding_names(pattern)
-                        }
-                    };
-                    if matches!(parameter, crate::source_model::BindingPattern::Rest { .. })
-                        && parameter_index + 1 != parameters.len()
-                    {
-                        self.error(&parameter_pointer, "rest parameter must be final");
-                    }
-                    for name in names {
-                        self.non_empty(&parameter_pointer, name);
-                        if !parameter_names.insert(name.to_owned()) {
-                            self.error(
-                                &parameter_pointer,
-                                format!("duplicate parameter binding {name:?}"),
-                            );
-                        }
-                        inner.bindings.insert(name);
-                    }
-                }
+                self.function_parameters(&format!("{pointer}/parameters"), parameters, &mut inner);
                 self.expr(&format!("{pointer}/body"), body, &inner);
             }
             Expr::Call { callee, arguments } => {
@@ -187,72 +208,7 @@ impl<'a> Check<'a> {
                 }
             }
             Expr::Builtin { name, arguments } => {
-                if !matches!(
-                    name.as_str(),
-                    "encodeURIComponent"
-                        | "replace"
-                        | "regexTest"
-                        | "trim"
-                        | "toLowerCase"
-                        | "toUpperCase"
-                        | "startsWith"
-                        | "endsWith"
-                        | "slice"
-                        | "find"
-                        | "findIndex"
-                        | "map"
-                        | "filter"
-                        | "some"
-                        | "every"
-                        | "flatMap"
-                        | "reduce"
-                        | "toSorted"
-                        | "sort"
-                        | "array"
-                        | "spread"
-                        | "object"
-                        | "objectHas"
-                        | "objectEntry"
-                        | "objectSet"
-                        | "react.createElement"
-                        | "react.jsx"
-                        | "set"
-                        | "setAdd"
-                        | "setHas"
-                        | "map.create"
-                        | "url.create"
-                        | "get"
-                        | "urlSearchParams"
-                        | "urlSearchParams.get"
-                        | "nan"
-                        | "infinity"
-                        | "number"
-                        | "number.isInteger"
-                        | "number.toFixed"
-                        | "number.isFinite"
-                        | "array.isArray"
-                        | "includes"
-                        | "indexOf"
-                        | "split"
-                        | "at"
-                        | "join"
-                        | "json.stringify"
-                        | "reverse"
-                        | "match"
-                        | "keys"
-                        | "size"
-                        | "math.round"
-                        | "round"
-                        | "math.abs"
-                        | "math.ceil"
-                        | "math.floor"
-                        | "math.sqrt"
-                        | "math.min"
-                        | "math.max"
-                        | "math.hypot"
-                        | "boolean"
-                        | "string"
-                ) {
+                if !is_pure_builtin(name) {
                     self.error(format!("{pointer}/name"), "unsupported pure built-in");
                 }
                 for (index, argument) in arguments.iter().enumerate() {
@@ -315,53 +271,14 @@ impl<'a> Check<'a> {
                 left,
                 right,
             } => {
-                if !matches!(
-                    operator.as_str(),
-                    "+" | "-"
-                        | "*"
-                        | "/"
-                        | "%"
-                        | "&&"
-                        | "||"
-                        | "??"
-                        | "in"
-                        | "==="
-                        | "!=="
-                        | "=="
-                        | "!="
-                        | ">"
-                        | ">="
-                        | "<"
-                        | "<="
-                ) {
+                if !is_binary_operator(operator) {
                     self.error(format!("{pointer}/operator"), "unsupported binary operator");
                 }
                 self.expr(&format!("{pointer}/left"), left, scope);
                 self.expr(&format!("{pointer}/right"), right, scope);
             }
             Expr::RegistryClass { registry_class } => {
-                self.non_empty(format!("{pointer}/rule"), &registry_class.rule);
-                self.non_empty(format!("{pointer}/package"), &registry_class.package);
-                for (index, argument) in registry_class.arguments.iter().enumerate() {
-                    self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
-                }
-                match (&registry_class.helper, &registry_class.config) {
-                    (
-                        crate::source_model::RegistryClassHelper::Cva,
-                        Some(crate::source_model::RegistryClassConfig::Cva { .. }),
-                    )
-                    | (crate::source_model::RegistryClassHelper::Cva, None)
-                    | (
-                        crate::source_model::RegistryClassHelper::TailwindMerge
-                        | crate::source_model::RegistryClassHelper::Cn,
-                        Some(crate::source_model::RegistryClassConfig::TailwindMerge { .. }) | None,
-                    )
-                    | (crate::source_model::RegistryClassHelper::Clsx, None) => {}
-                    _ => self.error(
-                        format!("{pointer}/config"),
-                        "does not match the registry class helper",
-                    ),
-                }
+                self.registry_class(pointer, registry_class, scope);
             }
             Expr::Program { statements } => {
                 self.program_statements(&format!("{pointer}/statements"), statements, scope);
@@ -369,44 +286,162 @@ impl<'a> Check<'a> {
             Expr::Undefined => {}
             Expr::Opaque { text, reads } => {
                 self.non_empty(format!("{pointer}/text"), text);
-                for (index, read) in reads.iter().enumerate() {
-                    let read_pointer = format!("{pointer}/reads/{index}");
-                    match read {
-                        Expr::Slot { .. } | Expr::Item { .. } | Expr::Binding { .. } => {
-                            self.expr(&read_pointer, read, scope);
-                        }
-                        Expr::Literal { .. }
-                        | Expr::Environment { .. }
-                        | Expr::StaticAsset { .. }
-                        | Expr::ViewportMatches { .. }
-                        | Expr::ViewportMedia { .. }
-                        | Expr::ViewportWidth
-                        | Expr::ViewportHeight
-                        | Expr::Project { .. }
-                        | Expr::Entries { .. }
-                        | Expr::MapPairs { .. }
-                        | Expr::SelectRows { .. }
-                        | Expr::Array { .. }
-                        | Expr::Template { .. }
-                        | Expr::NodeValue { .. }
-                        | Expr::Object { .. }
-                        | Expr::Index { .. }
-                        | Expr::OptionalIndex { .. }
-                        | Expr::Opaque { .. }
-                        | Expr::Context { .. }
-                        | Expr::Record { .. }
-                        | Expr::Conditional { .. }
-                        | Expr::Unary { .. }
-                        | Expr::Binary { .. }
-                        | Expr::RegistryClass { .. }
-                        | Expr::Function { .. }
-                        | Expr::Call { .. }
-                        | Expr::Program { .. }
-                        | Expr::Builtin { .. }
-                        | Expr::Undefined => {
-                            self.error(read_pointer, "must be a slot or item read");
-                        }
+                self.opaque_reads(&format!("{pointer}/reads"), reads, scope);
+            }
+        }
+    }
+
+    fn environment_fact(&mut self, pointer: &str, fact: EnvironmentFact, resource: Option<&str>) {
+        match fact {
+            EnvironmentFact::ResourceAvailability => {
+                self.non_empty(format!("{pointer}/resource"), resource.unwrap_or(""));
+            }
+            EnvironmentFact::Language | EnvironmentFact::Languages => {
+                if resource.is_some() {
+                    self.error(
+                        format!("{pointer}/resource"),
+                        "is only valid for resourceAvailability",
+                    );
+                }
+            }
+        }
+    }
+
+    fn static_asset(&mut self, pointer: &str, path: &str, sha256: &str) {
+        self.non_empty(format!("{pointer}/path"), path);
+        if path.starts_with('/')
+            || path.contains('\\')
+            || path
+                .split('/')
+                .any(|part| part.is_empty() || part == "." || part == "..")
+        {
+            self.error(
+                format!("{pointer}/path"),
+                "expected a project-relative asset path",
+            );
+        }
+        if sha256.len() != 64 || !sha256.chars().all(|c| c.is_ascii_hexdigit()) {
+            self.error(
+                format!("{pointer}/sha256"),
+                "expected a lowercase sha256 hex digest",
+            );
+        }
+    }
+
+    fn function_parameters(
+        &mut self,
+        pointer: &str,
+        parameters: &'a [BindingPattern],
+        inner: &mut Scope<'a>,
+    ) {
+        let mut parameter_names = BTreeSet::new();
+        for (parameter_index, parameter) in parameters.iter().enumerate() {
+            let parameter_pointer = format!("{pointer}/{parameter_index}");
+            let names: Vec<&str> = match parameter {
+                BindingPattern::Identifier { name } => {
+                    vec![name.as_str()]
+                }
+                BindingPattern::Rest { name } => vec![name.as_str()],
+                BindingPattern::Object {
+                    properties, rest, ..
+                } => {
+                    for key in properties.keys() {
+                        self.non_empty(&parameter_pointer, key);
                     }
+                    properties
+                        .values()
+                        .map(String::as_str)
+                        .chain(rest.iter().map(String::as_str))
+                        .collect()
+                }
+                BindingPattern::Array { items, rest } => items
+                    .iter()
+                    .map(String::as_str)
+                    .chain(rest.iter().map(String::as_str))
+                    .collect(),
+                BindingPattern::Default { pattern, .. } => binding_names(pattern),
+            };
+            if matches!(parameter, BindingPattern::Rest { .. })
+                && parameter_index + 1 != parameters.len()
+            {
+                self.error(&parameter_pointer, "rest parameter must be final");
+            }
+            for name in names {
+                self.non_empty(&parameter_pointer, name);
+                if !parameter_names.insert(name.to_owned()) {
+                    self.error(
+                        &parameter_pointer,
+                        format!("duplicate parameter binding {name:?}"),
+                    );
+                }
+                inner.bindings.insert(name);
+            }
+        }
+    }
+
+    fn registry_class(
+        &mut self,
+        pointer: &str,
+        registry_class: &'a RegistryClass,
+        scope: &Scope<'a>,
+    ) {
+        self.non_empty(format!("{pointer}/rule"), &registry_class.rule);
+        self.non_empty(format!("{pointer}/package"), &registry_class.package);
+        for (index, argument) in registry_class.arguments.iter().enumerate() {
+            self.expr(&format!("{pointer}/arguments/{index}"), argument, scope);
+        }
+        match (&registry_class.helper, &registry_class.config) {
+            (RegistryClassHelper::Cva, Some(RegistryClassConfig::Cva { .. }))
+            | (RegistryClassHelper::Cva, None)
+            | (
+                RegistryClassHelper::TailwindMerge | RegistryClassHelper::Cn,
+                Some(RegistryClassConfig::TailwindMerge { .. }) | None,
+            )
+            | (RegistryClassHelper::Clsx, None) => {}
+            _ => self.error(
+                format!("{pointer}/config"),
+                "does not match the registry class helper",
+            ),
+        }
+    }
+
+    fn opaque_reads(&mut self, pointer: &str, reads: &'a [Expr], scope: &Scope<'a>) {
+        for (index, read) in reads.iter().enumerate() {
+            let read_pointer = format!("{pointer}/{index}");
+            match read {
+                Expr::Slot { .. } | Expr::Item { .. } | Expr::Binding { .. } => {
+                    self.expr(&read_pointer, read, scope);
+                }
+                Expr::Literal { .. }
+                | Expr::Environment { .. }
+                | Expr::StaticAsset { .. }
+                | Expr::ViewportMatches { .. }
+                | Expr::ViewportMedia { .. }
+                | Expr::ViewportWidth
+                | Expr::ViewportHeight
+                | Expr::Project { .. }
+                | Expr::Entries { .. }
+                | Expr::MapPairs { .. }
+                | Expr::SelectRows { .. }
+                | Expr::Array { .. }
+                | Expr::Template { .. }
+                | Expr::NodeValue { .. }
+                | Expr::Object { .. }
+                | Expr::Index { .. }
+                | Expr::OptionalIndex { .. }
+                | Expr::Opaque { .. }
+                | Expr::Context { .. }
+                | Expr::Record { .. }
+                | Expr::Conditional { .. }
+                | Expr::Unary { .. }
+                | Expr::Binary { .. }
+                | Expr::RegistryClass { .. }
+                | Expr::Function { .. }
+                | Expr::Call { .. }
+                | Expr::Program { .. }
+                | Expr::Builtin { .. }
+                | Expr::Undefined => {
+                    self.error(read_pointer, "must be a slot or item read");
                 }
             }
         }

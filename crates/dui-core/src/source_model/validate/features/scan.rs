@@ -1,5 +1,7 @@
 //! Walks a model and marks the features it needs.
 
+use crate::source_model::built_css::cascade::BuiltCssCascade;
+use crate::source_model::document_style::DocumentStyle;
 use crate::source_model::edge::EdgeTarget;
 use crate::source_model::model::SourceModel;
 use crate::source_model::property::StyleProperty;
@@ -88,26 +90,7 @@ impl FeatureScan {
         }
         if let Some(cascade) = &model.built_css_cascade {
             self.mark(ReaderFeature::BuiltCssCascade, "/builtCssCascade");
-            for longhand in cascade
-                .rules
-                .iter()
-                .flat_map(|rule| &rule.declarations)
-                .flat_map(|declaration| {
-                    declaration
-                        .longhands
-                        .iter()
-                        .chain(&declaration.omitted_longhand_resets)
-                })
-            {
-                let property = match longhand.css_property.as_str() {
-                    "justify-content" => StyleProperty::JustifyContent,
-                    "flex-wrap" => StyleProperty::Wrap,
-                    _ => continue,
-                };
-                if let Some(feature) = added_keyword(property, &longhand.value) {
-                    self.mark(feature, "/builtCssCascade/rules");
-                }
-            }
+            self.added_keywords(cascade);
         }
         for (index, screen) in model.screens.iter().enumerate() {
             if !screen.layout_chain.is_empty() {
@@ -133,24 +116,7 @@ impl FeatureScan {
             self.node(&format!("{pointer}/root"), &component.root);
         }
         if let Some(document) = &model.document_style {
-            for (component, classes) in &document.display_classes {
-                for (index, class) in classes.iter().enumerate() {
-                    self.declaration(
-                        &format!("/documentStyle/displayClasses/{component}/{index}/declaration"),
-                        &class.declaration,
-                    );
-                }
-            }
-            for (name, part) in [("root", &document.root), ("body", &document.body)] {
-                if let Some(part) = part {
-                    for (index, declaration) in part.style.iter().enumerate() {
-                        self.declaration(
-                            &format!("/documentStyle/{name}/style/{index}"),
-                            declaration,
-                        );
-                    }
-                }
-            }
+            self.document_style(document);
         }
         for (index, token) in model.tokens.iter().enumerate() {
             self.style_value(&format!("/tokens/{index}/value"), &token.value);
@@ -168,6 +134,47 @@ impl FeatureScan {
         }
         for (index, animation) in model.animations.iter().enumerate() {
             self.animation(&format!("/animations/{index}"), animation);
+        }
+    }
+
+    fn added_keywords(&mut self, cascade: &BuiltCssCascade) {
+        for longhand in cascade
+            .rules
+            .iter()
+            .flat_map(|rule| &rule.declarations)
+            .flat_map(|declaration| {
+                declaration
+                    .longhands
+                    .iter()
+                    .chain(&declaration.omitted_longhand_resets)
+            })
+        {
+            let property = match longhand.css_property.as_str() {
+                "justify-content" => StyleProperty::JustifyContent,
+                "flex-wrap" => StyleProperty::Wrap,
+                _ => continue,
+            };
+            if let Some(feature) = added_keyword(property, &longhand.value) {
+                self.mark(feature, "/builtCssCascade/rules");
+            }
+        }
+    }
+
+    fn document_style(&mut self, document: &DocumentStyle) {
+        for (component, classes) in &document.display_classes {
+            for (index, class) in classes.iter().enumerate() {
+                self.declaration(
+                    &format!("/documentStyle/displayClasses/{component}/{index}/declaration"),
+                    &class.declaration,
+                );
+            }
+        }
+        for (name, part) in [("root", &document.root), ("body", &document.body)] {
+            if let Some(part) = part {
+                for (index, declaration) in part.style.iter().enumerate() {
+                    self.declaration(&format!("/documentStyle/{name}/style/{index}"), declaration);
+                }
+            }
         }
     }
 }

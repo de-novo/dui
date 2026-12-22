@@ -1,5 +1,6 @@
 //! Transform operations.
 
+use crate::source_model::length::LengthUnit;
 use crate::source_model::transform::TransformOperation;
 use crate::source_model::validate::check::Check;
 
@@ -82,7 +83,7 @@ impl<'a> Check<'a> {
         }
         if let TransformOperation::Translate(translate) = operation
             && let Some(z) = &translate.translate.z
-            && (!z.value.is_finite() || z.unit == crate::source_model::LengthUnit::Percent)
+            && (!z.value.is_finite() || z.unit == LengthUnit::Percent)
         {
             self.error(
                 format!("{pointer}/translate/z"),
