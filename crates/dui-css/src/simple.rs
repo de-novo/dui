@@ -108,6 +108,21 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("rx", P::ShapeRadiusX, CssInput::With(user_radius)),
     row("ry", P::ShapeRadiusY, CssInput::With(user_radius)),
     row(
+        "marker-start",
+        P::PathMarkerStart,
+        CssInput::With(marker_reference),
+    ),
+    row(
+        "marker-mid",
+        P::PathMarkerMid,
+        CssInput::With(marker_reference),
+    ),
+    row(
+        "marker-end",
+        P::PathMarkerEnd,
+        CssInput::With(marker_reference),
+    ),
+    row(
         "transform-box",
         P::TransformReferenceBox,
         CssInput::Keywords(&[
@@ -272,6 +287,64 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
         P::PlacementVisibility,
         CssInput::Set(&[&["anchor-valid"], &["anchor-visible"], &["no-overflow"]]),
     ),
+    row("will-change", P::WillChange, CssInput::With(will_change)),
+    row("anchor-name", P::AnchorName, CssInput::Same),
+    row("anchor-scope", P::AnchorScope, CssInput::Same),
+    row("position-anchor", P::PlacementAnchor, CssInput::Same),
+    row(
+        "position-area",
+        P::PlacementArea,
+        CssInput::With(placement_area),
+    ),
+    row(
+        "position-try-fallbacks",
+        P::PlacementFallbacks,
+        CssInput::With(placement_fallbacks),
+    ),
+    row(
+        "position-try-order",
+        P::PlacementFallbackOrder,
+        CssInput::Same,
+    ),
+    row("overlay", P::TopLayer, CssInput::Same),
+    row(
+        "scroll-initial-target",
+        P::InitialScrollTarget,
+        CssInput::Same,
+    ),
+    row(
+        "scroll-snap-type",
+        P::ScrollSnapType,
+        CssInput::With(snap_type),
+    ),
+    row(
+        "scroll-snap-align",
+        P::ScrollSnapAlign,
+        CssInput::With(snap_align),
+    ),
+    row("scroll-padding-top", P::ScrollPaddingTop, CssInput::Same),
+    row(
+        "scroll-padding-right",
+        P::ScrollPaddingRight,
+        CssInput::Same,
+    ),
+    row(
+        "scroll-padding-bottom",
+        P::ScrollPaddingBottom,
+        CssInput::Same,
+    ),
+    row("scroll-padding-left", P::ScrollPaddingLeft, CssInput::Same),
+    row("scroll-margin-top", P::ScrollMarginTop, CssInput::Same),
+    row("scroll-margin-right", P::ScrollMarginRight, CssInput::Same),
+    row(
+        "scroll-margin-bottom",
+        P::ScrollMarginBottom,
+        CssInput::Same,
+    ),
+    row("scroll-margin-left", P::ScrollMarginLeft, CssInput::Same),
+    row("scroll-marker-group", P::ScrollMarkerGroup, CssInput::Same),
+    row("scroll-target-group", P::ScrollMarkers, CssInput::Same),
+    row("fit-tolerance", P::MasonryTolerance, CssInput::Same),
     row(
         "mix-blend-mode",
         P::BlendMode,
@@ -650,7 +723,11 @@ fn typed(row: &SimpleCss, raw: &str) -> Option<V> {
         return word_set(&lower, groups).map(|value| V::Keyword { value });
     }
     match shape {
-        SimpleValue::Keywords(_) | SimpleValue::Groups { .. } => None,
+        SimpleValue::Keywords(_)
+        | SimpleValue::Groups { .. }
+        | SimpleValue::Sequence { .. }
+        | SimpleValue::Reference(_) => None,
+        SimpleValue::Names { list, .. } => names(raw, list),
         SimpleValue::Text(_) => quoted_text(raw),
         SimpleValue::Color(_) => crate::value::color(raw),
         // `<number> | <percentage>` clamped to the unit interval is one CSS grammar,
@@ -695,6 +772,135 @@ fn word_set(lower: &str, groups: &[&[&str]]) -> Option<String> {
     }
     let words: Vec<&str> = chosen.into_iter().flatten().collect();
     (!words.is_empty()).then(|| words.join(" "))
+}
+
+/// `<dashed-ident>#` or one `<dashed-ident>`. Names are case-sensitive (CSS Values 4 §4.2).
+fn names(raw: &str, list: bool) -> Option<V> {
+    let names: Vec<&str> = raw.split(',').map(str::trim).collect();
+    if (!list && names.len() != 1) || names.iter().any(|name| !name.starts_with("--")) {
+        return None;
+    }
+    words(names.join(", "))
+}
+
+/// CSS Anchor Positioning 1 §3.1 `<position-area>`, as the vertical then the horizontal
+/// word, or the block then the inline word. One word spans the whole other axis, or repeats
+/// when its own axis is ambiguous; generic `start`/`end` words name the block axis first. The
+/// `x-*`, `y-*` and `self-*` words depend on the writing mode of the containing block and stay
+/// unresolved.
+fn area(lower: &str) -> Option<String> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        Vertical,
+        Horizontal,
+        Block,
+        Inline,
+        Generic,
+        Either,
+    }
+    let kind = |word: &str| {
+        Some(match word {
+            "top" | "bottom" | "span-top" | "span-bottom" => Kind::Vertical,
+            "left" | "right" | "span-left" | "span-right" => Kind::Horizontal,
+            "block-start" | "block-end" | "span-block-start" | "span-block-end" => Kind::Block,
+            "inline-start" | "inline-end" | "span-inline-start" | "span-inline-end" => Kind::Inline,
+            "start" | "end" | "span-start" | "span-end" => Kind::Generic,
+            "center" | "span-all" => Kind::Either,
+            _ => return None,
+        })
+    };
+    let logical = |word: &str, axis: &str| match word.strip_prefix("span-") {
+        Some(edge) => format!("span-{axis}-{edge}"),
+        None => format!("{axis}-{word}"),
+    };
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let pair = match parts.as_slice() {
+        [word] => match kind(word)? {
+            Kind::Vertical | Kind::Block => (word.to_string(), "span-all".to_string()),
+            Kind::Horizontal | Kind::Inline => ("span-all".to_string(), word.to_string()),
+            Kind::Generic => (logical(word, "block"), logical(word, "inline")),
+            Kind::Either => (word.to_string(), word.to_string()),
+        },
+        [first, second] => {
+            let (a, b) = (kind(first)?, kind(second)?);
+            let row = |kind: Kind| matches!(kind, Kind::Vertical | Kind::Block);
+            let column = |kind: Kind| matches!(kind, Kind::Horizontal | Kind::Inline);
+            let physical = |kind: Kind| matches!(kind, Kind::Vertical | Kind::Horizontal);
+            let logical_word = |kind: Kind| matches!(kind, Kind::Block | Kind::Inline);
+            let generic = |kind: Kind| matches!(kind, Kind::Generic | Kind::Either);
+            if a == Kind::Generic || b == Kind::Generic {
+                if !generic(a) || !generic(b) {
+                    return None;
+                }
+                let side = |word: &str, kind: Kind, axis: &str| {
+                    if kind == Kind::Generic {
+                        logical(word, axis)
+                    } else {
+                        word.to_string()
+                    }
+                };
+                (side(first, a, "block"), side(second, b, "inline"))
+            } else if (physical(a) && logical_word(b)) || (logical_word(a) && physical(b)) {
+                return None;
+            } else if (row(a) || a == Kind::Either) && !row(b) {
+                (first.to_string(), second.to_string())
+            } else if (row(b) && !row(a)) || (column(a) && b == Kind::Either) {
+                (second.to_string(), first.to_string())
+            } else {
+                return None;
+            }
+        }
+        _ => return None,
+    };
+    Some(format!("{} {}", pair.0, pair.1))
+}
+
+fn placement_area(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return words(lower);
+    }
+    words(area(&lower)?)
+}
+
+/// CSS Anchor Positioning 1 §5.1 `none | [ [ <dashed-ident> || <try-tactic> ] |
+/// <position-area> ]#`. Names of `@position-try` rules stay unresolved: the model has no such
+/// rules.
+fn placement_fallbacks(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower == "none" {
+        return words(lower);
+    }
+    let mut entries = Vec::new();
+    for entry in lower.split(',').map(str::trim) {
+        let tactics = entry
+            .split_ascii_whitespace()
+            .all(|word| word.starts_with("flip-"));
+        entries.push(if tactics {
+            // `||` takes each tactic once, in any order; the order is kept.
+            let words: Vec<&str> = entry.split_ascii_whitespace().collect();
+            let known = [
+                "flip-block",
+                "flip-inline",
+                "flip-start",
+                "flip-x",
+                "flip-y",
+            ];
+            if words.is_empty()
+                || words.iter().any(|word| !known.contains(word))
+                || words
+                    .iter()
+                    .enumerate()
+                    .any(|(index, word)| words[..index].contains(word))
+            {
+                return None;
+            }
+            words.join(" ")
+        } else {
+            area(entry)?
+        });
+    }
+    words(entries.join(", "))
 }
 
 fn words(value: String) -> Option<V> {
@@ -795,6 +1001,98 @@ fn containment(raw: &str) -> Option<V> {
             ],
         )?,
     })
+}
+
+/// CSS Will Change 1 §2: `auto | <animateable-feature>#`. Entries that change no frame,
+/// such as `scroll-position`, `contents` or a property without a containing block or stacking
+/// effect, are dropped; a list left empty is `auto`.
+fn will_change(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let groups = dui_core::source_model::WILL_CHANGE;
+    let mut chosen = vec![false; groups.len()];
+    for entry in lower.split(',').map(str::trim) {
+        if entry.is_empty() || entry.contains(char::is_whitespace) {
+            return None;
+        }
+        // `auto` and the CSS-wide keywords are not list entries (CSS Will Change 1 §2).
+        if matches!(entry, "auto" | "will-change" | "none" | "all") {
+            if entry == "auto" && !lower.contains(',') {
+                return words("auto".into());
+            }
+            return None;
+        }
+        let entry = will_change_alias(entry);
+        if let Some(index) = groups.iter().position(|group| group.contains(&entry)) {
+            chosen[index] = true;
+        }
+    }
+    let kept: Vec<&str> = groups
+        .iter()
+        .zip(chosen)
+        .filter_map(|(group, on)| on.then_some(group[0]))
+        .collect();
+    words(if kept.is_empty() {
+        "auto".into()
+    } else {
+        kept.join(" ")
+    })
+}
+
+/// Prefixed and shorthand names that Chrome 159 treats as the property they set: on a static
+/// box each makes the same containing block or stacking context as the name it maps to.
+/// `-webkit-backdrop-filter`, `mask-border`, `offset-distance` and the other mask and offset
+/// longhands make neither there, so they are not mapped and are dropped.
+fn will_change_alias(entry: &str) -> &str {
+    match entry {
+        "-webkit-transform" => "transform",
+        "-webkit-transform-style" => "transform-style",
+        "-webkit-perspective" => "perspective",
+        "-webkit-filter" => "filter",
+        "offset" | "offset-position" => "offset-path",
+        "mask-image"
+        | "-webkit-mask"
+        | "-webkit-mask-image"
+        | "-webkit-mask-box-image"
+        | "-webkit-mask-box-image-source" => "mask",
+        "-webkit-clip-path" => "clip-path",
+        "-webkit-opacity" => "opacity",
+        other => other,
+    }
+}
+
+/// CSS Scroll Snap 1 §5.1: `none | [ x | y | block | inline | both ] [ mandatory |
+/// proximity ]?`. A missing strictness is `proximity`.
+fn snap_type(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    if lower.trim() == "none" {
+        return words(lower.trim().into());
+    }
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let (axis, strictness) = match parts.as_slice() {
+        [axis] => (*axis, "proximity"),
+        [axis, strictness] => (*axis, *strictness),
+        _ => return None,
+    };
+    let axis_ok = matches!(axis, "x" | "y" | "block" | "inline" | "both");
+    let strict_ok = matches!(strictness, "mandatory" | "proximity");
+    (axis_ok && strict_ok).then(|| V::Keyword {
+        value: format!("{axis} {strictness}"),
+    })
+}
+
+/// CSS Scroll Snap 1 §6.3: `[ none | start | end | center ]{1,2}`, block axis first. One value
+/// sets both axes.
+fn snap_align(raw: &str) -> Option<V> {
+    let lower = raw.to_ascii_lowercase();
+    let parts: Vec<&str> = lower.split_ascii_whitespace().collect();
+    let value = match parts.as_slice() {
+        [both] => format!("{both} {both}"),
+        [block, inline] => format!("{block} {inline}"),
+        _ => return None,
+    };
+    dui_core::source_model::SNAP_ALIGNMENTS
+        .contains(&value.as_str())
+        .then_some(V::Keyword { value })
 }
 
 /// `auto? [ none | <length> ]`: a first frame has no remembered size.
@@ -963,6 +1261,33 @@ fn user_length(raw: &str) -> Option<V> {
     crate::value::length(raw)
 }
 
+/// SVG 2 §13.7.2 `none | <url>`. Only a same-document fragment is a reference the model
+/// can hold; another document's marker stays unresolved.
+fn marker_reference(raw: &str) -> Option<V> {
+    let raw = raw.trim();
+    if raw.eq_ignore_ascii_case("none") {
+        return Some(V::Keyword {
+            value: "none".into(),
+        });
+    }
+    let inner = raw
+        .get(..4)
+        .filter(|head| head.eq_ignore_ascii_case("url("))
+        .and_then(|_| raw[4..].strip_suffix(')'))?
+        .trim();
+    let unquoted = ['"', '\'']
+        .iter()
+        .find_map(|quote| {
+            inner
+                .strip_prefix(*quote)
+                .and_then(|rest| rest.strip_suffix(*quote))
+        })
+        .unwrap_or(inner);
+    dui_core::source_model::element_reference_id(unquoted).map(|_| V::Keyword {
+        value: unquoted.to_owned(),
+    })
+}
+
 fn user_radius(raw: &str) -> Option<V> {
     if raw.eq_ignore_ascii_case("auto") {
         return Some(auto());
@@ -1023,6 +1348,136 @@ mod tests {
 
     fn value(css: &str, raw: &str) -> V {
         crate::cascade::typed_value(css, raw)
+    }
+
+    /// CSS Overflow 5 `scroll-target-group` and CSS Grid 3 `fit-tolerance`.
+    #[test]
+    fn scroll_target_groups_and_masonry_tolerances_are_read() {
+        assert_eq!(value("scroll-target-group", "auto"), keyword("auto"));
+        assert_eq!(value("fit-tolerance", "infinite"), keyword("infinite"));
+        assert!(matches!(
+            value("fit-tolerance", "12px"),
+            V::Length { value, .. } if value == 12.0
+        ));
+        for (css, raw) in [("scroll-target-group", "all"), ("fit-tolerance", "-1px")] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw}"
+            );
+        }
+    }
+
+    /// The values Chrome 159 accepts and rejects in `CSS.supports`.
+    #[test]
+    fn anchor_placement_values_keep_their_grid_cells_and_names() {
+        for (css, raw, expected) in [
+            ("anchor-name", "--a, --B", "--a, --B"),
+            ("anchor-name", "none", "none"),
+            ("anchor-scope", "all", "all"),
+            ("anchor-scope", "--a,--b", "--a, --b"),
+            ("position-anchor", "--Tip", "--Tip"),
+            ("position-anchor", "normal", "normal"),
+            ("position-area", "top", "top span-all"),
+            ("position-area", "left", "span-all left"),
+            ("position-area", "left top", "top left"),
+            ("position-area", "center top", "top center"),
+            ("position-area", "left center", "center left"),
+            ("position-area", "center", "center center"),
+            ("position-area", "span-all", "span-all span-all"),
+            ("position-area", "start", "block-start inline-start"),
+            (
+                "position-area",
+                "span-start end",
+                "span-block-start inline-end",
+            ),
+            (
+                "position-area",
+                "inline-end block-start",
+                "block-start inline-end",
+            ),
+            ("position-area", "center span-all", "center span-all"),
+            (
+                "position-try-fallbacks",
+                "flip-block, flip-inline flip-block",
+                "flip-block, flip-inline flip-block",
+            ),
+            (
+                "position-try-fallbacks",
+                "top, left bottom",
+                "top span-all, bottom left",
+            ),
+            ("position-try-fallbacks", "flip-x", "flip-x"),
+            ("position-try-fallbacks", "none", "none"),
+            ("position-try-order", "most-width", "most-width"),
+        ] {
+            assert_eq!(value(css, raw), keyword(expected), "{css}: {raw}");
+        }
+        for (css, raw) in [
+            ("position-anchor", "--a, --b"),
+            ("anchor-name", "a"),
+            ("position-area", "top inline-start"),
+            ("position-area", "top bottom"),
+            ("position-area", "start left"),
+            // Valid CSS whose axes depend on the writing mode of the containing block.
+            ("position-area", "x-start"),
+            ("position-try-fallbacks", "flip-start top"),
+            ("position-try-fallbacks", "flip-block flip-block"),
+            // `@position-try` rules are not in the model.
+            ("position-try-fallbacks", "--t flip-block"),
+        ] {
+            assert!(
+                matches!(value(css, raw), V::Unresolved { .. }),
+                "{css}: {raw} {:?}",
+                value(css, raw)
+            );
+        }
+        assert_eq!(
+            value("align-self", "anchor-center"),
+            keyword("anchorCenter")
+        );
+        assert_eq!(
+            value("justify-self", "anchor-center"),
+            keyword("anchorCenter")
+        );
+    }
+
+    #[test]
+    fn will_change_keeps_the_entries_that_change_a_frame() {
+        for (raw, expected) in [
+            ("auto", "auto"),
+            ("transform, opacity", "transform opacity"),
+            ("Opacity,TRANSFORM", "transform opacity"),
+            ("scroll-position, contents", "auto"),
+            ("left, position", "position"),
+            ("backdrop-filter", "backdrop-filter"),
+            // Chrome 159 aliases: each acts as the property it maps to.
+            ("-webkit-transform", "transform"),
+            ("-webkit-transform-style", "transform-style"),
+            ("-webkit-perspective", "perspective"),
+            ("-webkit-filter", "filter"),
+            ("offset", "offset-path"),
+            ("offset-position", "offset-path"),
+            ("mask-image, -webkit-mask", "mask"),
+            ("-webkit-mask-image", "mask"),
+            ("-webkit-mask-box-image-source", "mask"),
+            ("-webkit-clip-path", "clip-path"),
+            ("-webkit-opacity", "opacity"),
+            ("view-transition-name", "view-transition-name"),
+            ("-webkit-box-reflect", "-webkit-box-reflect"),
+            // These make neither a containing block nor a stacking context in Chrome 159.
+            (
+                "-webkit-backdrop-filter, mask-border, offset-distance",
+                "auto",
+            ),
+        ] {
+            assert_eq!(value("will-change", raw), keyword(expected), "{raw}");
+        }
+        for raw in ["none", "all", "auto, transform", "transform opacity", ""] {
+            assert!(
+                matches!(value("will-change", raw), V::Unresolved { .. }),
+                "{raw}"
+            );
+        }
     }
 
     #[test]
@@ -1204,6 +1659,44 @@ mod tests {
     #[test]
     fn css_keywords_convert_to_on_screen_meanings() {
         assert_eq!(value("shape-rendering", "crispEdges"), keyword("crisp"));
+        // SVG 2 §13.7.2: the `marker` shorthand sets all three longhands; Chrome draws
+        // no marker for `marker:none` over `marker-end:url(#m)`.
+        for (raw, expected) in [("none", "none"), ("url(#m)", "#m")] {
+            let declaration = crate::cascade::expand_declaration(
+                "marker",
+                raw,
+                false,
+                dui_core::source_model::StyleSource {
+                    syntax: dui_core::source_model::StyleSyntax::Stylesheet,
+                    text: format!("marker:{raw}"),
+                    location: dui_core::source_model::Location {
+                        file: "a.css".into(),
+                        line: 1,
+                        column: 1,
+                        start: 0,
+                        end: 1,
+                    },
+                },
+            );
+            assert_eq!(
+                declaration
+                    .longhands
+                    .iter()
+                    .map(|longhand| (longhand.css_property.as_str(), longhand.value.clone()))
+                    .collect::<Vec<_>>(),
+                ["marker-start", "marker-mid", "marker-end"]
+                    .map(|property| (property, keyword(expected)))
+                    .to_vec(),
+                "{raw}"
+            );
+        }
+        assert_eq!(value("marker-start", "url(#arrow)"), keyword("#arrow"));
+        assert_eq!(value("marker-end", "URL( '#a-1' )"), keyword("#a-1"));
+        assert_eq!(value("marker-mid", "none"), keyword("none"));
+        assert!(matches!(
+            value("marker-start", "url(other.svg#arrow)"),
+            V::Unresolved { .. }
+        ));
         assert_eq!(value("vector-effect", "none"), keyword("scaled"));
         assert_eq!(
             value("vector-effect", "non-scaling-stroke"),

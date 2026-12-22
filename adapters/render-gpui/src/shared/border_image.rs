@@ -23,6 +23,8 @@
 //! border styles are drawn instead.
 
 use super::{Rect, Values};
+
+pub(super) mod cpu;
 use crate::{RValue, RenderEnv, fill_paint_image, gradient, pixels_f32};
 use gpui::{Bounds, Corners, RenderImage, Window, point, px, size};
 use serde_json::Value;
@@ -54,7 +56,8 @@ fn value(values: &Values) -> Option<&Value> {
             | RValue::Transforms(_)
             | RValue::FillLayers(_)
             | RValue::TextShadows(_)
-            | RValue::Position(_),
+            | RValue::Position(_)
+            | RValue::Image(_),
         )
         | None => None,
     }

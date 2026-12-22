@@ -1,5 +1,13 @@
 //! Bounded syntax projection for initial provider state. No application or library code runs.
-use super::*;
+use crate::{
+    derived_values::derived_append_key,
+    render,
+    symbols::{Files, literal, symbol},
+    syntax::{File, children, field, first, unwrap_expr},
+};
+use dui_core::source_model as m;
+use std::collections::BTreeMap;
+use tree_sitter::Node as Ast;
 
 #[derive(Clone)]
 enum Input {

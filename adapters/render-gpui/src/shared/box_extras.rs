@@ -5,8 +5,7 @@
 //!   Whether it has content is a question to the model, as layout makes no box for an empty
 //!   inline element. Whether a row of such cells keeps its height is layout's decision; the
 //!   painter only leaves them blank.
-//! - `elevation` and its colors: the platform shadow comes from the platform's light
-//!   source and shadow renderer, which no specification gives as formulas.
+//! - `elevation` and its colors: drawn as the published Material scale (`elevation.rs`).
 //! - `resizeHandle`: every box that scrolls or hides its overflow shows the handle
 //!   (CSS UI 4 §4.1). The specification leaves its look open; the painter draws the two
 //!   diagonal lines browsers draw.
@@ -18,18 +17,12 @@ use super::{SharedPaintContext, Values, edges, frame, inset, keyword};
 use dui_layout::BoxNode;
 use gpui::{Bounds, Corners, Hsla, Window, point, px, rgba};
 
-pub(super) const ELEVATION: &str = "the elevation shadow comes from the platform's light source and shadow renderer, which are not specified as formulas";
-
 /// Whether one of these properties is drawn, and why not. `None` for other properties.
 pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     Some(match property {
         "emptyCells" => Ok(()),
         "elevation" | "elevationAmbientColor" | "elevationSpotColor" => {
-            let raised = values
-                .get("elevation")
-                .and_then(crate::px_length_value)
-                .is_some_and(|elevation| elevation > 0.0);
-            if raised { Err(ELEVATION) } else { Ok(()) }
+            super::elevation::support(values)
         }
         "resizeHandle" => Ok(()),
         "boxDecorationBreak" => Ok(()),
@@ -333,7 +326,10 @@ mod tests {
             "elevation".into(),
             RValue::Length(crate::LengthValue::Px(4.0)),
         );
-        assert_eq!(support(&values, "elevationSpotColor"), Some(Err(ELEVATION)));
+        assert_eq!(
+            support(&values, "elevationSpotColor"),
+            Some(Err(super::super::elevation::BETWEEN))
+        );
         values.insert("resizeHandle".into(), RValue::Keyword("both".into()));
         assert_eq!(support(&values, "resizeHandle"), Some(Ok(())));
         // `resize` does not apply to a box that shows its overflow.

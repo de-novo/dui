@@ -1,8 +1,12 @@
 //! Exact substitution of CSS environment variables in the modeled expansion environment.
 //!
-//! dui expansion models a single rectangular viewport without a display cutout. CSS
-//! Environment Variables Level 1 therefore defines the safe-area inset variables as zero;
-//! variables outside the modeled environment are never guessed.
+//! The safe-area inset variables read the safe-area insets of the expansion environment
+//! (`environment.safeArea`); without them the screen is rectangular and CSS Environment
+//! Variables Level 1 defines them as zero. The `safe-area-max-inset-*` variables are the
+//! same, because one still state shows the insets at their largest. Variables outside the
+//! modeled environment are never guessed.
+
+use dui_core::source_model as sm;
 
 use dui_css::syntax::{
     consume_css_escape, is_css_ident_char, is_css_ident_start, is_css_ident_with_escapes,
@@ -180,30 +184,62 @@ fn non_negative_integer(token: &str) -> bool {
     !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 enum EnvironmentVariable {
-    Value(&'static str),
+    Value(String),
     Missing,
     Unknown,
 }
 
-fn environment_variable(name: &str, dimensions: usize) -> EnvironmentVariable {
-    let safe_area = matches!(
-        name,
-        "safe-area-inset-top"
-            | "safe-area-inset-right"
-            | "safe-area-inset-bottom"
-            | "safe-area-inset-left"
-            | "safe-area-max-inset-top"
-            | "safe-area-max-inset-right"
-            | "safe-area-max-inset-bottom"
-            | "safe-area-max-inset-left"
-    );
-    if safe_area {
+/// The inset a safe-area variable names, if `name` is one.
+fn safe_area_inset(name: &str, insets: sm::SafeAreaInsets) -> Option<f64> {
+    let side = name
+        .strip_prefix("safe-area-inset-")
+        .or_else(|| name.strip_prefix("safe-area-max-inset-"))?;
+    Some(match side {
+        "top" => insets.top,
+        "right" => insets.right,
+        "bottom" => insets.bottom,
+        "left" => insets.left,
+        _ => return None,
+    })
+}
+
+/// A CSS pixel count without float noise.
+fn canonical(px: f64) -> f64 {
+    (px * 1e6).round() / 1e6
+}
+
+/// Read `environment.safeArea` of a state: four nonnegative finite CSS-pixel insets.
+pub fn safe_area_input(raw: &serde_json::Value) -> Result<sm::SafeAreaInsets, String> {
+    let object = raw.as_object().ok_or("must be an object")?;
+    let sides = ["top", "right", "bottom", "left"];
+    if let Some(key) = object.keys().find(|key| !sides.contains(&key.as_str())) {
+        return Err(format!("has unknown field {key:?}"));
+    }
+    let side = |key: &str| {
+        object
+            .get(key)
+            .and_then(serde_json::Value::as_f64)
+            .filter(|value| value.is_finite() && *value >= 0.0)
+            .ok_or_else(|| format!(".{key} must be a nonnegative finite number"))
+    };
+    Ok(sm::SafeAreaInsets {
+        top: side("top")?,
+        right: side("right")?,
+        bottom: side("bottom")?,
+        left: side("left")?,
+    })
+}
+
+fn environment_variable(
+    name: &str,
+    dimensions: usize,
+    safe_area: sm::SafeAreaInsets,
+) -> EnvironmentVariable {
+    if let Some(inset) = safe_area_inset(name, safe_area) {
         return if dimensions == 0 {
-            // The expansion viewport is rectangular and has no display cutout, so css-env-1
-            // defines every safe-area inset as zero in this capture environment.
-            EnvironmentVariable::Value("0px")
+            EnvironmentVariable::Value(format!("{}px", canonical(inset)))
         } else {
             EnvironmentVariable::Missing
         };
@@ -222,7 +258,7 @@ fn environment_variable(name: &str, dimensions: usize) -> EnvironmentVariable {
             // The reference engine recognizes the Virtual Keyboard insets, so their fallback is
             // never used. The capture environment shows no virtual keyboard, and Chrome 158
             // measured each inset as `0px` with a non-zero fallback present.
-            EnvironmentVariable::Value("0px")
+            EnvironmentVariable::Value("0px".to_owned())
         } else {
             EnvironmentVariable::Missing
         };
@@ -255,7 +291,11 @@ fn environment_variable(name: &str, dimensions: usize) -> EnvironmentVariable {
     EnvironmentVariable::Missing
 }
 
-fn env_replacement(inner: &str, depth: usize) -> Result<Option<String>, EnvironmentSubstitution> {
+fn env_replacement(
+    inner: &str,
+    depth: usize,
+    safe_area: sm::SafeAreaInsets,
+) -> Result<Option<String>, EnvironmentSubstitution> {
     let (target, fallback) = split_fallback(inner);
     let Some(parts) = target_tokens(target) else {
         return Err(EnvironmentSubstitution::Unknown);
@@ -275,14 +315,14 @@ fn env_replacement(inner: &str, depth: usize) -> Result<Option<String>, Environm
         dimensions += 1;
     }
     let name = unescape_css(raw_name);
-    match environment_variable(&name, dimensions) {
-        EnvironmentVariable::Value(value) => Ok(Some(value.to_owned())),
+    match environment_variable(&name, dimensions, safe_area) {
+        EnvironmentVariable::Value(value) => Ok(Some(value)),
         EnvironmentVariable::Unknown => Err(EnvironmentSubstitution::Unknown),
         EnvironmentVariable::Missing => {
             let Some(fallback) = fallback else {
                 return Err(EnvironmentSubstitution::Invalid);
             };
-            match substitute_environment_variables_at(fallback, depth + 1) {
+            match substitute_environment_variables_at(fallback, depth + 1, safe_area) {
                 EnvironmentSubstitution::Value { text, .. } => Ok(Some(text)),
                 other => Err(other),
             }
@@ -290,7 +330,11 @@ fn env_replacement(inner: &str, depth: usize) -> Result<Option<String>, Environm
     }
 }
 
-fn substitute_environment_variables_at(input: &str, depth: usize) -> EnvironmentSubstitution {
+fn substitute_environment_variables_at(
+    input: &str,
+    depth: usize,
+    safe_area: sm::SafeAreaInsets,
+) -> EnvironmentSubstitution {
     if depth > MAX_ENV_DEPTH {
         return EnvironmentSubstitution::Unknown;
     }
@@ -306,7 +350,7 @@ fn substitute_environment_variables_at(input: &str, depth: usize) -> Environment
             return EnvironmentSubstitution::Unknown;
         };
         let inner = &text[content_start..end];
-        match env_replacement(inner, depth) {
+        match env_replacement(inner, depth, safe_area) {
             Ok(Some(replacement)) => {
                 output.push_str(&replacement);
                 used_environment = true;
@@ -331,8 +375,11 @@ fn substitute_environment_variables_at(input: &str, depth: usize) -> Environment
 /// Substitute every syntactically valid `env()` whose existence is known in the expansion
 /// environment. `Invalid` is the specified no-fallback invalid-at-computed-value-time case;
 /// `Unknown` means the environment does not prove whether substitution is correct.
-pub(crate) fn substitute_environment_variables(input: &str) -> EnvironmentSubstitution {
-    substitute_environment_variables_at(input, 0)
+pub(crate) fn substitute_environment_variables(
+    input: &str,
+    safe_area: sm::SafeAreaInsets,
+) -> EnvironmentSubstitution {
+    substitute_environment_variables_at(input, 0, safe_area)
 }
 
 #[cfg(test)]
@@ -340,7 +387,7 @@ mod tests {
     use super::*;
 
     fn substituted(text: &str) -> EnvironmentSubstitution {
-        substitute_environment_variables(text)
+        substitute_environment_variables(text, sm::SafeAreaInsets::default())
     }
 
     fn value(text: &str) -> Option<String> {
@@ -351,6 +398,40 @@ mod tests {
             } => Some(text),
             _ => None,
         }
+    }
+
+    #[test]
+    fn safe_area_variables_read_the_insets_of_the_environment() {
+        let notch = sm::SafeAreaInsets {
+            top: 47.0,
+            right: 0.0,
+            bottom: 34.0,
+            left: 0.0,
+        };
+        let value = |text: &str| match substitute_environment_variables(text, notch) {
+            EnvironmentSubstitution::Value { text, .. } => Some(text),
+            EnvironmentSubstitution::Invalid | EnvironmentSubstitution::Unknown => None,
+        };
+        assert_eq!(value("env(safe-area-inset-top)").as_deref(), Some("47px"));
+        assert_eq!(
+            value("calc(env(safe-area-max-inset-bottom) + 8px)").as_deref(),
+            Some("calc(34px + 8px)")
+        );
+        assert_eq!(
+            value("env(safe-area-inset-left, 9px)").as_deref(),
+            Some("0px")
+        );
+        let input = |raw: serde_json::Value| safe_area_input(&raw);
+        assert_eq!(
+            input(serde_json::json!({"top": 47, "right": 0, "bottom": 34, "left": 0})),
+            Ok(notch)
+        );
+        assert!(input(serde_json::json!({"top": -1, "right": 0, "bottom": 0, "left": 0})).is_err());
+        assert!(input(serde_json::json!({"top": 1, "right": 0, "bottom": 0})).is_err());
+        assert!(
+            input(serde_json::json!({"top": 1, "right": 0, "bottom": 0, "left": 0, "x": 1}))
+                .is_err()
+        );
     }
 
     #[test]

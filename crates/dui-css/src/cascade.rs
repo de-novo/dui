@@ -12,6 +12,9 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
+mod keyframes;
+use keyframes::{trim_intermediate_frame, unread_keyframes};
+
 pub struct CascadeTable {
     pub model: m::BuiltCssCascade,
     /// Declaration file and byte range -> every logical rule participant containing that declaration.
@@ -488,7 +491,15 @@ fn walk<S: Stylesheet + ?Sized>(
                 namespace_statement(text, context, state);
             } else if matches!(
                 keyword.to_ascii_lowercase().as_str(),
-                "@font-face" | "@keyframes" | "@property" | "@charset" | "@import"
+                "@keyframes" | "@-webkit-keyframes"
+            ) {
+                // At-keywords are ASCII case-insensitive (CSS Syntax 3 §5.4.2), but the
+                // grammar reads only the lower-case spelling. The rule still defines the
+                // name, so record it with unknown contents instead of dropping it.
+                unread_keyframes(file, node, keyword, state);
+            } else if matches!(
+                keyword.to_ascii_lowercase().as_str(),
+                "@font-face" | "@property" | "@charset" | "@import"
             ) {
                 // Resource or registration blocks do not participate in element style rules.
             } else if keyword.eq_ignore_ascii_case("@container") {
@@ -976,7 +987,6 @@ fn pending_substitution_unexpanded_targets(name: &str) -> bool {
             | "corner-shape"
             | "corner-top-shape"
             | "interest-delay"
-            | "marker"
             | "overflow-clip-margin"
             | "row-rule"
             | "row-rule-inset"
@@ -1044,6 +1054,19 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     let Some(name_node) = parts.iter().find(|part| part.kind() == "keyframes_name") else {
         return;
     };
+    // Chrome reads `@keyframes` and `@-webkit-keyframes`, which ranks below it, and drops
+    // every other vendor spelling (CSS Animations 1 §3 defines only the first).
+    let keyword = file
+        .text(node)
+        .split(|c: char| c.is_whitespace() || c == '{')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let webkit_prefixed = match keyword.as_str() {
+        "@keyframes" => false,
+        "@-webkit-keyframes" => true,
+        _ => return,
+    };
     let valid_keyframe_offset = |part: Ast<'_>| match part.kind() {
         "from" | "to" => !part.is_missing(),
         "integer_value" | "percentage" => file
@@ -1067,6 +1090,15 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
     let mut start_complete = true;
     let mut seen_start = false;
     let mut seen_end = false;
+    // Keyframe blocks are kept only when every block is proven; `complete` above is the
+    // narrower transform-endpoint proof.
+    let mut frames = Vec::new();
+    let mut frames_proven = context.when.is_empty()
+        && context.containers.is_empty()
+        && context.limits.is_empty()
+        && context.parent_selector.is_none()
+        && context.layer.is_none()
+        && !node.has_error();
     if let Some(list) = parts
         .iter()
         .find(|part| part.kind() == "keyframe_block_list")
@@ -1086,13 +1118,33 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                 seen_start = true;
             }
             seen_end |= end;
+            let mut frame_record = m::BuiltCssKeyframe {
+                offsets: Vec::new(),
+                declarations: Vec::new(),
+            };
+            frames_proven &= !frame.has_error();
             let mut frame_cursor = frame.walk();
             for part in frame.children(&mut frame_cursor) {
+                if valid_keyframe_offset(part) {
+                    frame_record.offsets.push(match part.kind() {
+                        "from" => 0.0,
+                        "to" => 1.0,
+                        _ => file
+                            .text(part)
+                            .strip_suffix('%')
+                            .and_then(|number| number.parse::<f64>().ok())
+                            .map_or(f64::NAN, |percent| percent / 100.0),
+                    });
+                } else if matches!(part.kind(), "from" | "to" | "integer_value" | "percentage") {
+                    frames_proven = false;
+                }
                 match part.kind() {
                     "block" => {
                         let (declarations, block_error) = collect_declarations(file, part, state);
                         properties_unknown |= block_error;
+                        frames_proven &= !block_error;
                         for (_, declaration) in declarations {
+                            frame_record.declarations.push(declaration.clone());
                             if !end && declaration.css_property == "transform" {
                                 start_complete &= start.is_none() && !declaration.important;
                                 if let [lh] = declaration.longhands.as_slice()
@@ -1173,6 +1225,9 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                     }
                 }
             }
+            frames_proven &= !frame_record.offsets.is_empty()
+                && frame_record.offsets.iter().all(|offset| offset.is_finite());
+            frames.push(frame_record);
         }
     } else {
         properties_unknown = true;
@@ -1198,6 +1253,12 @@ fn keyframes_statement<S: Stylesheet + ?Sized>(
                     .all(|p| matches!(p.as_str(), "opacity" | "transform"))
         }),
         properties: properties.into_iter().collect(),
+        frames: if frames_proven && !properties_unknown {
+            frames.into_iter().map(trim_intermediate_frame).collect()
+        } else {
+            Vec::new()
+        },
+        webkit_prefixed,
         properties_unknown,
         location: file.loc(node),
     });
@@ -2214,6 +2275,7 @@ impl IntoLength for Option<m::StyleValue> {
             | m::StyleValue::DashPattern { .. }
             | m::StyleValue::NineSlice { .. }
             | m::StyleValue::ImageSlice { .. }
+            | m::StyleValue::Reflection { .. }
             | m::StyleValue::TextShadows { .. }
             | m::StyleValue::BorderSpacing { .. }
             | m::StyleValue::Position { .. }
@@ -2915,6 +2977,29 @@ pub fn typed_value(css_property: &str, raw: &str) -> m::StyleValue {
             raw_unresolved(raw, &format!("Unsupported {css_property} value"))
         };
     }
+    if matches!(
+        css_property,
+        "-webkit-mask-box-image-slice"
+            | "-webkit-mask-box-image-width"
+            | "-webkit-mask-box-image-outset"
+            | "-webkit-mask-box-image-repeat"
+    ) {
+        use crate::border_image as b;
+        let valid = css_wide_keyword(raw).is_some()
+            || match css_property {
+                "-webkit-mask-box-image-slice" => b::parse_slice(raw).is_some(),
+                "-webkit-mask-box-image-width" => b::parse_width(raw).is_some(),
+                "-webkit-mask-box-image-outset" => b::parse_outset(raw).is_some(),
+                _ => b::parse_repeat(raw).is_some(),
+            };
+        return if valid {
+            m::StyleValue::Keyword {
+                value: raw.trim().to_ascii_lowercase(),
+            }
+        } else {
+            raw_unresolved(raw, &format!("Unsupported {css_property} value"))
+        };
+    }
     let implicit_grid = matches!(
         css_property,
         "grid-auto-flow" | "grid-auto-columns" | "grid-auto-rows"
@@ -3316,6 +3401,8 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
         ]),
         "container" => Some(vec!["container-name", "container-type"]),
         "overflow" => Some(vec!["overflow-x", "overflow-y"]),
+        // SVG 2 §13.7.2: `marker` sets the three marker longhands to one value.
+        "marker" => Some(vec!["marker-start", "marker-mid", "marker-end"]),
         "border-radius" => Some(vec![
             "border-top-left-radius",
             "border-top-right-radius",
@@ -3457,6 +3544,9 @@ fn shorthand_targets(name: &str) -> Option<Vec<&'static str>> {
                 .map(|(name, _)| name)
                 .to_vec(),
         ),
+        "-webkit-mask-box-image" => {
+            Some(crate::mask_border::LONGHANDS.map(|(name, _)| name).to_vec())
+        }
         "background" => Some(vec![
             "background-color",
             "background-image",
@@ -4304,6 +4394,8 @@ pub struct BackgroundInput<'a> {
     repeat: Option<Cow<'a, str>>,
     origin: Option<Cow<'a, str>>,
     clip: Option<Cow<'a, str>>,
+    // Not part of the `background` shorthand (Compositing and Blending 1 §3.2).
+    blend_mode: Option<Cow<'a, str>>,
 }
 
 impl<'a> BackgroundInput<'a> {
@@ -4338,6 +4430,7 @@ impl<'a> BackgroundInput<'a> {
             "background-repeat" => self.repeat = Some(raw),
             "background-origin" => self.origin = Some(raw),
             "background-clip" => self.clip = Some(raw),
+            "background-blend-mode" => self.blend_mode = Some(raw),
             _ => return false,
         }
         true
@@ -4353,6 +4446,32 @@ impl<'a> BackgroundInput<'a> {
             || self.repeat.is_some()
             || self.origin.is_some()
             || self.clip.is_some()
+            || self.blend_mode.is_some()
+    }
+}
+
+/// The reason of an inline background value whose block declares layer longhands but no
+/// image: the stylesheet still supplies the image layers and the undeclared longhands.
+pub const BACKGROUND_INLINE_PENDING: &str =
+    "inline background longhands compose with the stylesheet background layers";
+
+impl BackgroundInput<'_> {
+    /// The declared layer longhands as `name: value` text, in a fixed order.
+    fn geometry_text(&self) -> String {
+        [
+            ("background-size", &self.size),
+            ("background-position", &self.position),
+            ("background-position-x", &self.position_x),
+            ("background-position-y", &self.position_y),
+            ("background-repeat", &self.repeat),
+            ("background-origin", &self.origin),
+            ("background-clip", &self.clip),
+            ("background-blend-mode", &self.blend_mode),
+        ]
+        .iter()
+        .filter_map(|(name, value)| value.as_deref().map(|value| format!("{name}: {value}")))
+        .collect::<Vec<_>>()
+        .join("; ")
     }
 }
 
@@ -4368,6 +4487,7 @@ pub fn background_input_property(css_property: &str) -> bool {
             | "background-repeat"
             | "background-origin"
             | "background-clip"
+            | "background-blend-mode"
     )
 }
 
@@ -4467,6 +4587,7 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                     repeat: repeat.as_deref(),
                     origin: origin.as_deref(),
                     clip: clip.as_deref(),
+                    blend_mode: input.blend_mode.as_deref(),
                 };
                 match crate::fill::compose_layers(raw, geometry) {
                     Ok(layers) => out.push((P::FillLayers, m::StyleValue::FillLayers { layers })),
@@ -4489,6 +4610,9 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                             crate::fill::FillCompositionError::Clip => {
                                 clip.as_deref().unwrap_or_default()
                             }
+                            crate::fill::FillCompositionError::BlendMode => {
+                                input.blend_mode.as_deref().unwrap_or_default()
+                            }
                         };
                         let reason =
                             format!("{css_property} requires unsupported layered-fill evaluation");
@@ -4506,6 +4630,15 @@ pub fn compose_background(input: &BackgroundInput<'_>) -> Vec<(m::StyleProperty,
                 out.push((P::DotRadius, error.clone()));
                 out.push((P::DotColor, error));
             }
+        }
+    }
+    if image.is_none() {
+        let text = input.geometry_text();
+        if !text.is_empty() {
+            out.push((
+                P::FillLayers,
+                unresolved_background(&text, BACKGROUND_INLINE_PENDING),
+            ));
         }
     }
     if let Some(layers) = dot_layers.as_deref() {
@@ -4866,6 +4999,11 @@ pub fn expand_declaration(
                 longhands.push(longhand("column-gap", column));
             } else {
                 push_shorthand_failure(&mut longhands, &["row-gap".into(), "column-gap".into()]);
+            }
+        }
+        "marker" => {
+            for property in ["marker-start", "marker-mid", "marker-end"] {
+                longhands.push(longhand(property, value.trim()));
             }
         }
         "overflow" => {
@@ -5298,6 +5436,32 @@ pub fn expand_declaration(
                 );
             }
         }
+        "-webkit-mask-box-image" => {
+            if let Some(parts) = crate::border_image::split_shorthand(value) {
+                for (index, ((property, initial), part)) in
+                    crate::mask_border::LONGHANDS.iter().zip(parts).enumerate()
+                {
+                    match part {
+                        // The shorthand keeps the middle slice.
+                        Some(token)
+                            if index == 1 && !token.to_ascii_lowercase().contains("fill") =>
+                        {
+                            longhands.push(longhand(property, &format!("{token} fill")))
+                        }
+                        Some(token) => longhands.push(longhand(property, &token)),
+                        None => resets.push(m::BuiltCssLonghand {
+                            css_property: (*property).into(),
+                            value: typed_value(property, initial),
+                        }),
+                    }
+                }
+            } else {
+                push_shorthand_failure(
+                    &mut longhands,
+                    &crate::mask_border::LONGHANDS.map(|(name, _)| name.to_owned()),
+                );
+            }
+        }
         "background" => {
             if let Some(parts) = parse_background(value) {
                 let explicit: BTreeSet<String> = parts
@@ -5629,6 +5793,8 @@ pub fn css_property(property: m::StyleProperty) -> Option<&'static str> {
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
         P::BorderImage => "border-image-source",
+        P::MaskBorder => "-webkit-mask-box-image-source",
+        P::Reflection => "-webkit-box-reflect",
         // Line clamping comes only from the `-webkit-line-clamp` / `line-clamp` shorthands
         // together with the box's display (CSS Overflow 4 §line-clamp), never from one
         // CSS longhand of the reference engine.

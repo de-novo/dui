@@ -5,9 +5,12 @@
 //! painted later. The difference of their depths changes sign only across the projected
 //! line where the planes meet, so the overlap, a convex polygon, is on one side of that
 //! line exactly when every corner of it is: the corners decide. Planes that meet inside
-//! their overlap, and overlaps that form a cycle, have no back-to-front order; they are
-//! reported and keep the usual paint order. A plane seen edge-on, or one that hides the
-//! back face it shows, paints nothing and orders nothing.
+//! their overlap are cut along that line, as Chrome draws them (see [`crossing`]); the
+//! parts are ordered like planes. Overlaps that form a cycle have no back-to-front order;
+//! they are reported and keep the usual paint order. A plane seen edge-on, or one that
+//! hides the back face it shows, paints nothing and orders nothing.
+
+mod crossing;
 
 use crate::transform::{Matrix4, plane};
 
@@ -38,6 +41,9 @@ impl Plane {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Scene {
     pub planes: Vec<Plane>,
+    /// The map from the coordinates of the context onto the painted page: the page plane of
+    /// the root's parent. `None` is the identity.
+    pub page: Option<crate::transform::Homography>,
 }
 
 impl Scene {
@@ -63,12 +69,21 @@ impl Scene {
     }
 }
 
-type Point = (f64, f64);
+pub(crate) type Point = (f64, f64);
 
-/// The plane indices in back-to-front paint order. Planes that depth does not order keep
-/// the order they are given in. A plane that paints nothing has a place too, which nothing
-/// depends on.
-pub(crate) fn order(planes: &[&Plane]) -> Result<Vec<usize>, String> {
+/// One pass of a plane in back-to-front order: the plane, and the part of the screen it
+/// paints in when it was cut where it crosses another plane.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Part {
+    pub plane: usize,
+    /// A convex polygon in the coordinates of the context, or `None` for the whole plane.
+    pub clip: Option<Vec<Point>>,
+}
+
+/// The passes of the planes in back-to-front paint order. Planes that depth does not order
+/// keep the order they are given in. A plane that paints nothing has a place too, which
+/// nothing depends on.
+pub(crate) fn order(planes: &[&Plane]) -> Result<Vec<Part>, String> {
     let projected: Vec<Option<Projected>> = planes
         .iter()
         .map(|plane| match plane.paints() {
@@ -77,15 +92,39 @@ pub(crate) fn order(planes: &[&Plane]) -> Result<Vec<usize>, String> {
         })
         .collect::<Option<_>>()
         .ok_or("a plane reaches behind the viewer")?;
-    let count = planes.len();
-    // `before[i]` lists the planes that are painted before plane `i`.
+    let pieces = crossing::split(&projected)?;
+    let order = back_to_front(&pieces, &projected)?;
+    Ok(order
+        .into_iter()
+        .map(|index| {
+            let piece = &pieces[index];
+            Part {
+                plane: piece.plane,
+                clip: (!piece.whole).then(|| piece.polygon.clone()),
+            }
+        })
+        .collect())
+}
+
+/// The order of the pieces, back to front, from which of every two overlapping pieces is
+/// nearer.
+fn back_to_front(
+    pieces: &[crossing::Piece],
+    projected: &[Option<Projected>],
+) -> Result<Vec<usize>, String> {
+    let count = pieces.len();
+    // `before[i]` lists the pieces that are painted before piece `i`.
     let mut before = vec![Vec::new(); count];
     for i in 0..count {
         for j in i + 1..count {
-            let (Some(a), Some(b)) = (&projected[i], &projected[j]) else {
+            let (a, b) = (&pieces[i], &pieces[j]);
+            let (Some(pa), Some(pb)) = (&projected[a.plane], &projected[b.plane]) else {
                 continue;
             };
-            match nearer(a, b)? {
+            if a.plane == b.plane {
+                continue;
+            }
+            match nearer(pa, &a.polygon, pb, &b.polygon)? {
                 Some(true) => before[i].push(j),
                 Some(false) => before[j].push(i),
                 None => {}
@@ -159,31 +198,39 @@ impl Projected {
     }
 }
 
-/// Whether `a` is nearer the viewer than `b` where they overlap; `None` when they do not
-/// overlap or lie in one plane there.
-fn nearer(a: &Projected, b: &Projected) -> Result<Option<bool>, String> {
-    let overlap = clip(&a.quad, &b.quad);
+/// Whether the part `a_shown` of `a` is nearer the viewer than the part `b_shown` of `b`
+/// where they overlap; `None` when they do not overlap or lie in one plane there.
+fn nearer(
+    a: &Projected,
+    a_shown: &[Point],
+    b: &Projected,
+    b_shown: &[Point],
+) -> Result<Option<bool>, String> {
+    let overlap = clip(a_shown, b_shown);
     if area(&overlap).abs() <= 1e-6 {
         return Ok(None);
     }
-    let (mut front, mut behind) = (false, false);
-    for point in &overlap {
-        let (Some(da), Some(db)) = (a.depth(*point), b.depth(*point)) else {
-            return Err("a plane is seen edge-on".into());
-        };
-        let tolerance = 1e-6 * (1.0 + da.abs().max(db.abs()));
-        if da - db > tolerance {
-            front = true;
-        } else if db - da > tolerance {
-            behind = true;
-        }
-    }
+    let (front, behind) = sides(a, b, &overlap)?;
     match (front, behind) {
         (true, true) => Err("two planes intersect".into()),
         (true, false) => Ok(Some(true)),
         (false, true) => Ok(Some(false)),
         (false, false) => Ok(None),
     }
+}
+
+/// Whether `a` is in front of `b` at some corner of `overlap`, and whether behind it at
+/// some corner.
+fn sides(a: &Projected, b: &Projected, overlap: &[Point]) -> Result<(bool, bool), String> {
+    let (mut front, mut behind) = (false, false);
+    for point in overlap {
+        match crossing::depth_sign(a, b, *point)? {
+            Some(true) => front = true,
+            Some(false) => behind = true,
+            None => {}
+        }
+    }
+    Ok((front, behind))
 }
 
 fn area(polygon: &[Point]) -> f64 {
@@ -295,7 +342,7 @@ mod tests {
             plane_at("back", -20.0, (50.0, 50.0, 150.0, 150.0)),
             plane_at("apart", 50.0, (300.0, 0.0, 400.0, 100.0)),
         ];
-        assert_eq!(order(&planes.iter().collect::<Vec<_>>()), Ok(vec![1, 0, 2]));
+        assert_eq!(planes_of(&planes), Ok(vec![1, 0, 2]));
     }
 
     #[test]
@@ -304,12 +351,20 @@ mod tests {
             plane_at("a", 0.0, (0.0, 0.0, 100.0, 100.0)),
             plane_at("b", 0.0, (50.0, 50.0, 150.0, 150.0)),
         ];
-        assert_eq!(order(&planes.iter().collect::<Vec<_>>()), Ok(vec![0, 1]));
+        assert_eq!(planes_of(&planes), Ok(vec![0, 1]));
+    }
+
+    /// The planes of the passes, for scenes without crossings.
+    fn planes_of(planes: &[Plane]) -> Result<Vec<usize>, String> {
+        let parts = order(&planes.iter().collect::<Vec<_>>())?;
+        assert!(parts.iter().all(|part| part.clip.is_none()));
+        Ok(parts.into_iter().map(|part| part.plane).collect())
     }
 
     #[test]
-    fn intersecting_planes_are_reported() {
-        // A flat plane and one turned about a vertical line through its middle cross.
+    fn intersecting_planes_are_cut_where_they_cross() {
+        // A flat plane and one turned about a vertical line through its middle cross there:
+        // the turned plane's left half is in front (its left edge comes toward the viewer).
         let planes = [
             plane_at("flat", 0.0, (0.0, 0.0, 100.0, 100.0)),
             Plane {
@@ -321,10 +376,26 @@ mod tests {
                 z: 0.0,
             },
         ];
-        assert_eq!(
-            order(&planes.iter().collect::<Vec<_>>()),
-            Err("two planes intersect".into())
-        );
+        let parts = order(&planes.iter().collect::<Vec<_>>()).expect("order");
+        let passes: Vec<(usize, Option<f64>)> = parts
+            .iter()
+            .map(|part| {
+                let left = part
+                    .clip
+                    .as_ref()
+                    .map(|clip| clip.iter().map(|p| p.0).fold(f64::INFINITY, f64::min));
+                (part.plane, left)
+            })
+            .collect();
+        // Back to front: the turned plane's right half, the flat plane, then its left half.
+        assert_eq!(passes.len(), 3, "{passes:?}");
+        assert_eq!(passes[1], (0, None));
+        assert_eq!(passes[0].0, 1);
+        assert_eq!(passes[2].0, 1);
+        let (Some(back), Some(front)) = (passes[0].1, passes[2].1) else {
+            panic!("both halves are clipped: {passes:?}");
+        };
+        assert!((back - 50.0).abs() < 1e-6 && front < 50.0, "{passes:?}");
         // Turned about its own edge, the plane stays behind the flat one on one side.
         let planes = [
             plane_at("flat", 0.0, (0.0, 0.0, 100.0, 100.0)),
@@ -337,7 +408,7 @@ mod tests {
                 z: 0.0,
             },
         ];
-        assert_eq!(order(&planes.iter().collect::<Vec<_>>()), Ok(vec![1, 0]));
+        assert_eq!(planes_of(&planes), Ok(vec![1, 0]));
     }
 
     #[test]

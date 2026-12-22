@@ -126,18 +126,30 @@ fn content_marker(inside: bool, size: Option<(f64, f64)>, from_content: bool) ->
     layout_test_tree(root)
 }
 
+/// The rectangle of the marker image of `item` (x, y, width, height), from the marker box
+/// and its `image` symbol.
+fn marker_image_rect(tree: &BoxTree) -> (f64, f64, f64, f64) {
+    let marker = box_by_id(tree, "item::marker");
+    let line = &marker.text_lines[0];
+    let symbol = line.marker_symbol.as_ref().expect("symbol");
+    assert_eq!(symbol.kind, "image");
+    (
+        marker.x + line.x + symbol.x,
+        marker.y + line.y + symbol.y,
+        symbol.width,
+        symbol.height,
+    )
+}
+
 #[test]
 fn an_outside_image_marker_ends_seven_pixels_before_the_content_on_the_baseline() {
     let tree = image_marker(false, Some((20.0, 10.0)));
     let item = box_by_id(&tree, "item");
-    let marker = box_by_id(&tree, "item::marker");
+    let (x, y, width, height) = marker_image_rect(&tree);
     // Chrome: the 20x10 image spans x 33..53 before content at 60, bottom on the baseline.
-    assert!((marker.x - 33.0).abs() < 0.05, "{marker:?}");
-    assert!((marker.width - 20.0).abs() < 0.05, "{marker:?}");
-    assert!((marker.height - 10.0).abs() < 0.05, "{marker:?}");
-    let symbol = marker.text_lines[0].marker_symbol.as_ref().expect("symbol");
-    assert_eq!(symbol.kind, "image");
-    assert!((marker.y + marker.height - first_line_baseline(item)).abs() < 0.05);
+    assert!((x - 33.0).abs() < 0.05, "{x}");
+    assert!((width - 20.0).abs() < 0.05 && (height - 10.0).abs() < 0.05);
+    assert!((y + height - first_line_baseline(item)).abs() < 0.05, "{y}");
     assert!(
         (item.x + item.text_lines[0].x - 60.0).abs() < 0.05,
         "{item:?}"
@@ -148,15 +160,15 @@ fn an_outside_image_marker_ends_seven_pixels_before_the_content_on_the_baseline(
 fn an_inside_image_marker_advances_the_content_by_its_width_and_the_gap() {
     let tree = image_marker(true, Some((20.0, 10.0)));
     let item = box_by_id(&tree, "item");
-    let marker = box_by_id(&tree, "item::marker");
+    let (x, y, _, height) = marker_image_rect(&tree);
     // Chrome: the image spans x 60..80 and the text starts at 87.
-    assert!((marker.x - 60.0).abs() < 0.05, "{marker:?}");
+    assert!((x - 60.0).abs() < 0.05, "{x}");
     let text = item.text_lines.iter().find(|line| line.text == "ab");
     assert!(
         text.is_some_and(|line| (item.x + line.x - 87.0).abs() < 0.05),
         "{item:?}"
     );
-    assert!((marker.y + marker.height - first_line_baseline(item)).abs() < 0.05);
+    assert!((y + height - first_line_baseline(item)).abs() < 0.05, "{y}");
 }
 
 #[test]
@@ -177,12 +189,12 @@ fn a_marker_content_image_has_no_gap_like_marker_text() {
     // Chrome: `::marker { content: url() }` spans x 40..60 outside and 60..80 inside, with
     // the text right after the inside image at 80.
     let outside = content_marker(false, Some((20.0, 10.0)), true);
-    let marker = box_by_id(&outside, "item::marker");
-    assert!((marker.x - 40.0).abs() < 0.05, "{marker:?}");
+    let (x, ..) = marker_image_rect(&outside);
+    assert!((x - 40.0).abs() < 0.05, "{x}");
     let inside = content_marker(true, Some((20.0, 10.0)), true);
     let item = box_by_id(&inside, "item");
-    let marker = box_by_id(&inside, "item::marker");
-    assert!((marker.x - 60.0).abs() < 0.05, "{marker:?}");
+    let (x, ..) = marker_image_rect(&inside);
+    assert!((x - 60.0).abs() < 0.05, "{x}");
     let text = item.text_lines.iter().find(|line| line.text == "ab");
     assert!(
         text.is_some_and(|line| (item.x + line.x - 80.0).abs() < 0.05),

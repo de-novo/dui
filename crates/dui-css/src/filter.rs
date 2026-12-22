@@ -73,6 +73,7 @@ fn filter_length(raw: &str) -> Option<m::Length> {
         | V::GridLine { .. }
         | V::NineSlice { .. }
         | V::ImageSlice { .. }
+        | V::Reflection { .. }
         | V::Transforms { .. }
         | V::FillLayers { .. }
         | V::Filters { .. }
@@ -175,6 +176,7 @@ fn drop_shadow(argument: &str) -> Option<m::FilterOperation> {
             | V::GridLine { .. }
             | V::NineSlice { .. }
             | V::ImageSlice { .. }
+            | V::Reflection { .. }
             | V::Transforms { .. }
             | V::FillLayers { .. }
             | V::Filters { .. }

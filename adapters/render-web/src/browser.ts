@@ -2,7 +2,9 @@ type Json = Record<string, any>;
 
 declare const gradientCss: typeof import("./gradient-css.js").gradientCss;
 declare const simpleCss: typeof import("./simple-css.js").simpleCss;
+declare const elevationCss: typeof import("./elevation-css.js").elevationCss;
 declare const replayCanvasFrame: typeof import("./canvas-frame.js").replayCanvasFrame;
+declare const paintDrawing: typeof import("./canvas-drawing.js").paintDrawing;
 declare const readElementScroll: typeof import("./element-scroll.js").readElementScroll;
 declare const restoreElementScroll: typeof import("./element-scroll.js").restoreElementScroll;
 declare const pseudoRule: typeof import("./pseudo-rules.js").pseudoRule;
@@ -898,17 +900,32 @@ function resolveStyleValue(
     }
     if (text && LENGTH_PROPERTIES.has(property))
       return {
-        value: { kind: "cssText", value: shorthandCssTextForProperty(property, text, sourceText) },
+        value: {
+          kind: "cssText",
+          value: shorthandCssTextForProperty(property, text, sourceText),
+        },
         unresolved: value,
       };
     return { unresolved: value };
   }
   if (depth > 8)
-    return { unresolved: { kind: "unresolved", text: property, reason: "token recursion" } };
+    return {
+      unresolved: {
+        kind: "unresolved",
+        text: property,
+        reason: "token recursion",
+      },
+    };
   if (value.kind === "token") {
     const resolved = value.resolved ?? tokens.get(value.token)?.value;
     if (!resolved)
-      return { unresolved: { kind: "unresolved", text: value.token, reason: "missing token" } };
+      return {
+        unresolved: {
+          kind: "unresolved",
+          text: value.token,
+          reason: "missing token",
+        },
+      };
     return resolveStyleValue(
       resolved,
       property,
@@ -1113,7 +1130,10 @@ function setFontEvidenceDataset(element: HTMLElement, unresolved: UnresolvedIssu
   }
 }
 
-function transformPercentAxes(value: Json | undefined): { x: boolean; y: boolean } {
+function transformPercentAxes(value: Json | undefined): {
+  x: boolean;
+  y: boolean;
+} {
   const axes = { x: false, y: false };
   if (value?.kind !== "transforms") return axes;
   for (const operation of value.operations ?? []) {
@@ -1209,7 +1229,10 @@ const POSITIONING_CSS_PROPERTIES = [
 function positioningUncertainty(
   values: StyleValues,
   unknownInputs: Map<string, UnresolvedIssue>,
-  inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
+  inlineOverrides: {
+    values: Map<string, string>;
+    unknown: Map<string, UnresolvedIssue>;
+  },
 ):
   | {
       inputs: string[];
@@ -1274,7 +1297,10 @@ function neutralizeUncertainPosition(
   values: StyleValues,
   unresolved: UnresolvedIssue[],
   unknownInputs: Map<string, UnresolvedIssue>,
-  inlineOverrides: { values: Map<string, string>; unknown: Map<string, UnresolvedIssue> },
+  inlineOverrides: {
+    values: Map<string, string>;
+    unknown: Map<string, UnresolvedIssue>;
+  },
 ): void {
   const uncertainty = positioningUncertainty(values, unknownInputs, inlineOverrides);
   if (!uncertainty) return;
@@ -1741,6 +1767,28 @@ function filterCss(value: Json | undefined, input: Required<RenderInput>): strin
   return operations.join(" ") || "none";
 }
 
+/** The parts of a nine-slice image as CSS writes them; `undefined` without a source. */
+function nineSliceParts(
+  value: Json,
+  input: Required<RenderInput>,
+): { source: string; slice: string; width: string; outset: string; repeat: string } | undefined {
+  const source = fillPaintCss(value.source, input);
+  if (!source) return undefined;
+  const edges = (amounts: Json) =>
+    ["top", "right", "bottom", "left"]
+      .map((side) =>
+        typeof amounts[side] === "object" ? lengthCss(amounts[side], input) : amounts[side],
+      )
+      .join(" ");
+  return {
+    source,
+    slice: `${edges(value.slice)}${value.fill ? " fill" : ""}`,
+    width: edges(value.width),
+    outset: edges(value.outset),
+    repeat: `${value.repeat.x} ${value.repeat.y}`,
+  };
+}
+
 /** A nine-slice image is CSS `border-image` (CSS Backgrounds 3 §6). */
 function applyBorderImage(
   style: CSSStyleDeclaration,
@@ -1750,8 +1798,8 @@ function applyBorderImage(
 ): void {
   if (value?.kind === "keyword") style.borderImage = String(value.value);
   if (value?.kind !== "nineSlice") return;
-  const source = fillPaintCss(value.source, input);
-  if (!source) {
+  const parts = nineSliceParts(value, input);
+  if (!parts) {
     unresolved.push({
       property: "borderImage",
       text: "border image",
@@ -1759,17 +1807,59 @@ function applyBorderImage(
     });
     return;
   }
-  const edges = (amounts: Json) =>
-    ["top", "right", "bottom", "left"]
-      .map((side) =>
-        typeof amounts[side] === "object" ? lengthCss(amounts[side], input) : amounts[side],
-      )
-      .join(" ");
-  style.borderImageSource = source;
-  style.borderImageSlice = `${edges(value.slice)}${value.fill ? " fill" : ""}`;
-  style.borderImageWidth = edges(value.width);
-  style.borderImageOutset = edges(value.outset);
-  style.borderImageRepeat = `${value.repeat.x} ${value.repeat.y}`;
+  style.borderImageSource = parts.source;
+  style.borderImageSlice = parts.slice;
+  style.borderImageWidth = parts.width;
+  style.borderImageOutset = parts.outset;
+  style.borderImageRepeat = parts.repeat;
+}
+
+/** A nine-slice mask is `-webkit-mask-box-image`, the mask border syntax Chromium parses. */
+function applyMaskBorder(
+  style: CSSStyleDeclaration,
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind !== "nineSlice") return;
+  const parts = nineSliceParts(value, input);
+  if (!parts) {
+    unresolved.push({
+      property: "maskBorder",
+      text: "mask border",
+      reason: "the mask border image is not available to this renderer",
+    });
+    return;
+  }
+  style.setProperty("-webkit-mask-box-image-source", parts.source);
+  style.setProperty("-webkit-mask-box-image-slice", parts.slice);
+  style.setProperty("-webkit-mask-box-image-width", parts.width);
+  style.setProperty("-webkit-mask-box-image-outset", parts.outset);
+  style.setProperty("-webkit-mask-box-image-repeat", parts.repeat);
+}
+
+/** A reflection is `-webkit-box-reflect`, with its mask in the mask box image syntax. */
+function applyReflection(
+  style: CSSStyleDeclaration,
+  value: Json | undefined,
+  input: Required<RenderInput>,
+  unresolved: UnresolvedIssue[],
+): void {
+  if (value?.kind !== "reflection") return;
+  let css = `${value.direction} ${lengthCss(value.offset, input)}`;
+  if (value.mask?.kind === "nineSlice") {
+    const parts = nineSliceParts(value.mask, input);
+    if (!parts) {
+      unresolved.push({
+        property: "reflection",
+        text: "reflection mask",
+        reason: "the reflection mask image is not available to this renderer",
+      });
+      return;
+    }
+    css += ` ${parts.source} ${parts.slice} / ${parts.width} / ${parts.outset} ${parts.repeat}`;
+  }
+  style.setProperty("-webkit-box-reflect", css);
 }
 
 /**
@@ -2870,7 +2960,9 @@ function listMarkerFontVariables(
     const value = font[field] as Json | undefined;
     const css = scalarCss(value, input);
     if (!css || !CSS.supports(cssProperty, css))
-      return { reason: `marker ${cssProperty} is unsupported by this renderer` };
+      return {
+        reason: `marker ${cssProperty} is unsupported by this renderer`,
+      };
     variables.push([variable, css]);
   }
   return { variables };
@@ -3341,10 +3433,22 @@ function applyResolvedStyle(
   if (values.fillLayers) applyFillLayers(style, values.fillLayers, input);
   setKeyword("background-clip", "backgroundClip");
 
-  const dotRadius = values.dotRadius ?? { kind: "length", value: 1, unit: "px" };
+  const dotRadius = values.dotRadius ?? {
+    kind: "length",
+    value: 1,
+    unit: "px",
+  };
   const dotColor = values.dotColor ?? { kind: "color", value: "#000000" };
-  const tileWidth = values.tileWidth ?? { kind: "length", value: 8, unit: "px" };
-  const tileHeight = values.tileHeight ?? { kind: "length", value: 8, unit: "px" };
+  const tileWidth = values.tileWidth ?? {
+    kind: "length",
+    value: 8,
+    unit: "px",
+  };
+  const tileHeight = values.tileHeight ?? {
+    kind: "length",
+    value: 8,
+    unit: "px",
+  };
   if (
     !values.fillLayers &&
     (values.dotRadius || values.dotColor || values.tileWidth || values.tileHeight)
@@ -3367,6 +3471,14 @@ function applyResolvedStyle(
     const part = (value: Json | undefined, fallback: string) => scalarCss(value, input) ?? fallback;
     style.boxShadow = `${part(values.shadowX, "0px")} ${part(values.shadowY, "0px")} ${part(values.shadowBlur, "0px")} ${part(values.shadowSpread, "0px")} ${part(values.shadowColor, "#000000")}`;
   }
+  // The elevation's shadows lie under the box's own.
+  const raised = elevationCss(
+    values.elevation,
+    scalarCss(values.elevationSpotColor, input) ?? "#000000",
+    scalarCss(values.elevationAmbientColor, input) ?? "#000000",
+  );
+  const own = style.boxShadow && style.boxShadow !== "none" ? `${style.boxShadow}, ` : "";
+  if (raised) style.boxShadow = `${own}${raised}`;
 
   setKeyword("direction", "writingDirection");
   setKeyword("color-scheme", "colorScheme");
@@ -3489,6 +3601,8 @@ function applyResolvedStyle(
   }
   applyMaskLayers(style, values.maskLayers, input, unresolved);
   applyBorderImage(style, values.borderImage, input, unresolved);
+  applyMaskBorder(style, values.maskBorder, input, unresolved);
+  applyReflection(style, values.reflection, input, unresolved);
   applyOffsetPath(style, values, input, unresolved);
   const filter = filterCss(values.filter, input);
   if (filter) style.filter = filter;
@@ -3528,7 +3642,11 @@ function applyLineClamp(
   // `max-lines` applies to block containers only.
   if (display && !["block", "flow-root", "inline-block", "list-item"].includes(display)) return;
   const unsupported = (reason: string) =>
-    unresolved.push({ property: "maxLines", text: `maxLines: ${lines}`, reason });
+    unresolved.push({
+      property: "maxLines",
+      text: `maxLines: ${lines}`,
+      reason,
+    });
   if (display === undefined || display === "list-item") {
     unsupported("render-web draws maxLines only on a declared block or inline-block display");
     return;
@@ -3697,7 +3815,11 @@ function propExpressionProblems(node: Json): UnresolvedIssue[] {
       continue;
     const problem = expressionProblem(expression as Json);
     if (problem) {
-      issues.push({ property: name, text: problem.text, reason: problem.reason });
+      issues.push({
+        property: name,
+        text: problem.text,
+        reason: problem.reason,
+      });
     }
   }
   return issues;
@@ -3874,9 +3996,10 @@ function recordedRemoteImageUrl(node: Json, scope: RenderScope): string | undefi
 function applyProps(element: HTMLElement, node: Json, scope: RenderScope): void {
   for (const [name, expression] of Object.entries(node.props ?? {})) {
     if (
+      // The bitmap size of a drawn canvas comes from its drawing; setting it again clears it.
       (node.tag === "canvas" &&
         /^(width|height|data-dui-canvas-frame)$/i.test(name) &&
-        node.props?.["data-dui-canvas-status"]?.value === "recorded") ||
+        (node.drawing || node.props?.["data-dui-canvas-status"]?.value === "recorded")) ||
       name.startsWith("on") ||
       name === "assetSrc" ||
       name === "intrinsicWidth" ||
@@ -3963,9 +4086,15 @@ function imageFallbackDimensions(
   if (attributeWidth && attributeHeight) return { width: attributeWidth, height: attributeHeight };
   if (!intrinsicWidth || !intrinsicHeight) return undefined;
   if (attributeWidth)
-    return { width: attributeWidth, height: (attributeWidth * intrinsicHeight) / intrinsicWidth };
+    return {
+      width: attributeWidth,
+      height: (attributeWidth * intrinsicHeight) / intrinsicWidth,
+    };
   if (attributeHeight)
-    return { width: (attributeHeight * intrinsicWidth) / intrinsicHeight, height: attributeHeight };
+    return {
+      width: (attributeHeight * intrinsicWidth) / intrinsicHeight,
+      height: attributeHeight,
+    };
   return { width: intrinsicWidth, height: intrinsicHeight };
 }
 
@@ -4149,7 +4278,13 @@ function createMotion(
     fill: "both",
   });
   animation.pause();
-  const record: MotionRecord = { motion, element, animation, started: false, scope };
+  const record: MotionRecord = {
+    motion,
+    element,
+    animation,
+    started: false,
+    scope,
+  };
   const start = () => {
     if (!record.started) {
       record.started = true;
@@ -4427,7 +4562,12 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       slots[slot.id] = evaluateExpr(slot.initial, { component, slots, input });
     if (!(slot.name in slots)) slots[slot.name] = slots[slot.id];
   }
-  const scope: RenderScope = { component, slots, input, remoteResourceUrls: remoteCopyUrls(model) };
+  const scope: RenderScope = {
+    component,
+    slots,
+    input,
+    remoteResourceUrls: remoteCopyUrls(model),
+  };
   const rendered: RenderedElement[] = [];
   const canvasBudget = { remaining: 8 };
   const targets = new Map<string, HTMLElement>();
@@ -4695,9 +4835,15 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       );
     const recorded =
       node.tag === "canvas" && node.props?.["data-dui-canvas-status"]?.value === "recorded";
-    const frame = recorded ? replayCanvasFrame(document, node.props, canvasBudget) : undefined;
-    const canvasReason =
-      recorded && !frame ? CANVAS_UNRENDERABLE_REASON : unrenderableCanvasReason(node, scope);
+    // A drawing in the model is drawn from the model; the recorded frame is the fallback.
+    const drawn = node.drawing ? paintDrawing(document, node.drawing) : undefined;
+    const frame =
+      drawn ?? (recorded ? replayCanvasFrame(document, node.props, canvasBudget) : undefined);
+    const canvasReason = drawn
+      ? undefined
+      : recorded && !frame
+        ? CANVAS_UNRENDERABLE_REASON
+        : unrenderableCanvasReason(node, scope);
     const childlessPackageBoundary =
       typeof node.module === "string" &&
       node.module.length > 0 &&
@@ -4773,7 +4919,13 @@ function renderModel(model: Json, mount: HTMLElement, rawInput?: RenderInput): v
       : canvasReason
         ? canvasFallbackDimensions(node, scope)
         : undefined;
-    const renderedEntry: RenderedElement = { element, node, parentValues, scope, label };
+    const renderedEntry: RenderedElement = {
+      element,
+      node,
+      parentValues,
+      scope,
+      label,
+    };
     if (imageFallback) {
       renderedEntry.imageFallbackWidth = imageFallback.width;
       renderedEntry.imageFallbackHeight = imageFallback.height;
@@ -4964,6 +5116,10 @@ function renderEmbedded(): void {
 }
 
 if (typeof window !== "undefined") {
-  (window as any).DuiRenderWeb = { renderModel, installDocument, renderEmbedded };
+  (window as any).DuiRenderWeb = {
+    renderModel,
+    installDocument,
+    renderEmbedded,
+  };
   if (document.getElementById("dui-model")) renderEmbedded();
 }

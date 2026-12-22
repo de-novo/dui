@@ -1,5 +1,6 @@
 //! Pure per-instance evaluation of additive built-CSS cascade evidence.
 
+mod background;
 mod border_image;
 mod composed;
 mod counters;
@@ -9,6 +10,8 @@ pub(crate) mod inline;
 mod line_clamp;
 mod marker;
 mod mask;
+mod settled_animation;
+mod vector_inheritance;
 
 use crate::Viewport;
 use dui_core::source_model::{self as sm, accepts_style_value};
@@ -170,6 +173,7 @@ struct ElementRecord {
     inline_display: bool,
     inline_style_possible: bool,
     inline_axis_possible: bool,
+    inline_animation_possible: bool,
     inline_logical_size_possible: bool,
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
@@ -274,6 +278,7 @@ fn cascade_relevant_attribute_names(table: &sm::BuiltCssCascade) -> BTreeSet<Str
         "data-dui-control-selected-index".to_owned(),
         "data-dui-control-value".to_owned(),
         "data-dui-popover-open".to_owned(),
+        "data-dui-dialog-modal".to_owned(),
         "controls".to_owned(),
         "dir".to_owned(),
         "disabled".to_owned(),
@@ -306,6 +311,7 @@ struct ElementCascadeFingerprint<'a> {
     inline_display: bool,
     inline_style_possible: bool,
     inline_axis_possible: bool,
+    inline_animation_possible: bool,
     inline_logical_size_possible: bool,
     inline_container_type_possible: bool,
     inline_container_name_possible: bool,
@@ -352,6 +358,7 @@ fn tree_cascade_fingerprint(tree: &ElementTree, relevant_attrs: &BTreeSet<String
             inline_display: element.inline_display,
             inline_style_possible: element.inline_style_possible,
             inline_axis_possible: element.inline_axis_possible,
+            inline_animation_possible: element.inline_animation_possible,
             inline_logical_size_possible: element.inline_logical_size_possible,
             inline_container_type_possible: element.inline_container_type_possible,
             inline_container_name_possible: element.inline_container_name_possible,
@@ -955,7 +962,23 @@ fn presentation_declaration(
                 from,
             };
         }
-        let mut declaration = dui_css::cascade::expand_declaration(property, raw, false, from);
+        // The attribute takes unitless numbers as user units, as `transform` does; Chrome
+        // draws `transform-origin="100 50"` around (100, 50).
+        let value = if property == "transform-origin" {
+            raw.split_whitespace()
+                .map(|token| {
+                    if token.parse::<f64>().is_ok_and(f64::is_finite) {
+                        format!("{token}px")
+                    } else {
+                        token.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        } else {
+            raw.to_owned()
+        };
+        let mut declaration = dui_css::cascade::expand_declaration(property, &value, false, from);
         finish_presentation_declaration(&mut declaration, raw);
         declaration
     } else {
@@ -1482,6 +1505,7 @@ fn add_synthetic(
         inline_display: false,
         inline_style_possible: true,
         inline_axis_possible: true,
+        inline_animation_possible: true,
         inline_logical_size_possible: true,
         inline_container_type_possible: true,
         inline_container_name_possible: true,
@@ -1561,6 +1585,7 @@ fn add_static_synthetic(
         inline_display: false,
         inline_style_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_axis_possible: !fact.closed || fact.attributes.contains_key("style"),
+        inline_animation_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_logical_size_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_type_possible: !fact.closed || fact.attributes.contains_key("style"),
         inline_container_name_possible: !fact.closed || fact.attributes.contains_key("style"),
@@ -1639,6 +1664,7 @@ fn build_tree(
     elements[html].attrs_open = html_open;
     elements[html].inline_style_possible = html_inline_style_possible;
     elements[html].inline_axis_possible = html_inline_style_possible;
+    elements[html].inline_animation_possible = html_inline_style_possible;
     elements[html].inline_logical_size_possible = html_inline_style_possible;
     elements[html].inline_container_type_possible = html_inline_style_possible;
     elements[html].inline_container_name_possible = html_inline_style_possible;
@@ -1652,6 +1678,7 @@ fn build_tree(
     elements[body].attrs_open = body_open;
     elements[body].inline_style_possible = body_inline_style_possible;
     elements[body].inline_axis_possible = body_inline_style_possible;
+    elements[body].inline_animation_possible = body_inline_style_possible;
     elements[body].inline_logical_size_possible = body_inline_style_possible;
     elements[body].inline_container_type_possible = body_inline_style_possible;
     elements[body].inline_container_name_possible = body_inline_style_possible;
@@ -1745,6 +1772,8 @@ fn build_tree(
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_style_possible(source)),
                     inline_axis_possible: inline_axis_override_possible(element)
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_axis_override_possible(source)),
+                    inline_animation_possible: settled_animation::inline_animation_possible(element)
+                        || matches!(style_source, Some(sm::Node::Element(source)) if settled_animation::inline_animation_possible(source)),
                     inline_logical_size_possible: inline_logical_size_override_possible(element)
                         || matches!(style_source, Some(sm::Node::Element(source)) if inline_logical_size_override_possible(source)),
                     inline_container_type_possible: inline_container_property_possible(element, true)
@@ -1902,6 +1931,8 @@ fn build_tree(
         by_id.insert(root_element.id.clone(), html);
         elements[html].inline_style_possible = inline_style_possible(root_element);
         elements[html].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[html].inline_animation_possible =
+            settled_animation::inline_animation_possible(root_element);
         elements[html].inline_logical_size_possible =
             inline_logical_size_override_possible(root_element);
         elements[html].inline_container_type_possible =
@@ -1943,6 +1974,8 @@ fn build_tree(
                 by_id.insert(body_element.id.clone(), body);
                 elements[body].inline_style_possible = inline_style_possible(body_element);
                 elements[body].inline_axis_possible = inline_axis_override_possible(body_element);
+                elements[body].inline_animation_possible =
+                    settled_animation::inline_animation_possible(body_element);
                 elements[body].inline_logical_size_possible =
                     inline_logical_size_override_possible(body_element);
                 elements[body].inline_container_type_possible =
@@ -1996,6 +2029,8 @@ fn build_tree(
         by_id.insert(root_element.id.clone(), body);
         elements[body].inline_style_possible = inline_style_possible(root_element);
         elements[body].inline_axis_possible = inline_axis_override_possible(root_element);
+        elements[body].inline_animation_possible =
+            settled_animation::inline_animation_possible(root_element);
         elements[body].inline_logical_size_possible =
             inline_logical_size_override_possible(root_element);
         elements[body].inline_container_type_possible =
@@ -2656,6 +2691,16 @@ fn popover_open_state(element: &ElementRecord) -> Tri {
     .and(Tri::No)
 }
 
+/// HTML §4.16.3 `:modal`: a dialog that `showModal()` opened. Only that call makes one, so
+/// static markup never matches; execution marks the dialog it saw open as modal with
+/// `data-dui-dialog-modal`. Fullscreen elements are never shown.
+fn dialog_modal_state(element: &ElementRecord) -> Tri {
+    if element.tag != "dialog" {
+        return Tri::No;
+    }
+    observed_control_flag(element, "data-dui-dialog-modal").unwrap_or(Tri::No)
+}
+
 fn observed_placeholder_shown(element: &ElementRecord) -> Option<Tri> {
     if !element
         .attrs
@@ -2884,6 +2929,7 @@ fn match_pseudo(
         "autofill" | "-webkit-autofill" => Tri::No,
         "placeholder-shown" => observed_placeholder_shown(element).unwrap_or(Tri::Maybe),
         "popover-open" => popover_open_state(element),
+        "modal" => dialog_modal_state(element),
         "dir" => {
             let Some(argument) = pseudo.argument.as_deref() else {
                 return Tri::Maybe;
@@ -3837,7 +3883,9 @@ fn shorthand_covers(shorthand: &str, css_property: &str) -> bool {
         return true;
     }
     match shorthand {
+        "marker" => matches!(css_property, "marker-start" | "marker-mid" | "marker-end"),
         "border-image" => dui_css::border_image::longhand(css_property),
+        "-webkit-mask-box-image" => dui_css::mask_border::longhand(css_property),
         // CSS Backgrounds 3 §4.4: `border` resets the border image too.
         "border" if dui_css::border_image::longhand(css_property) => true,
         // CSS Cascading 5 §3.1: `all` resets every property except custom
@@ -7413,6 +7461,23 @@ fn length_expression_css_text(expression: &sm::LengthExpressionNode) -> String {
             length_expression_css_text(preferred),
             length_expression_css_text(max)
         ),
+        Node::Anchor {
+            size,
+            name,
+            side,
+            fallback,
+        } => {
+            let mut arguments: Vec<String> = name.iter().cloned().collect();
+            if !side.is_empty() {
+                arguments.push(side.clone());
+            }
+            let mut text = arguments.join(" ");
+            if let Some(fallback) = fallback {
+                text = format!("{text}, {}", length_expression_css_text(fallback));
+            }
+            let function = if *size { "anchor-size" } else { "anchor" };
+            format!("{function}({text})")
+        }
     }
 }
 
@@ -7558,6 +7623,7 @@ fn style_value_css_text(value: &sm::StyleValue) -> Option<String> {
         | sm::StyleValue::ClipShape { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Token { .. } => None,
     }
 }
@@ -9370,7 +9436,18 @@ fn resolve_custom_properties(
         0,
     );
     match substitution {
-        Substitution::Invalid => Decision::Absent,
+        Substitution::Invalid => match (property == sm::StyleProperty::MaskLayers)
+            .then(|| mask::invalid_substitution(css_properties))
+            .flatten()
+        {
+            Some(value) => Decision::Winner {
+                value,
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            None => Decision::Absent,
+        },
         Substitution::Unknown => Decision::Winner {
             value,
             from,
@@ -9384,7 +9461,25 @@ fn resolve_custom_properties(
             // (CSS Cascading 5 §4.3). Extraction can retain it in opaque shorthand text;
             // remove a trailing flag before substitution-time parsing.
             let text = declaration_value_without_importance(&text).to_owned();
-            if declaration_css_property == "background-size" {
+            if property == sm::StyleProperty::MaskLayers
+                && let Some(value) =
+                    mask::substituted(&declaration_css_property, &text, css_properties)
+            {
+                return Decision::Winner {
+                    value,
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+            // A layer-aligned longhand keeps its text: the fill layers apply it per layer,
+            // and one substituted keyword such as `screen` is no fill layer value.
+            if declaration_css_property == "background-size"
+                || property == sm::StyleProperty::FillLayers
+                    && FillGeometry::ALL
+                        .iter()
+                        .any(|geometry| geometry.css_property() == declaration_css_property)
+            {
                 return Decision::Winner {
                     value: sm::StyleValue::Unresolved {
                         text,
@@ -9410,6 +9505,18 @@ fn resolve_custom_properties(
                         text,
                         reason: "CSS custom property substitution makes the declaration invalid at computed-value time".into(),
                         refinement: None,
+                    },
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                };
+            }
+            // A substituted reflection without the declared shape is invalid at
+            // computed-value time and computes to the initial `none`.
+            if property == sm::StyleProperty::Reflection && dui_css::reflection::invalid(&text) {
+                return Decision::Winner {
+                    value: sm::StyleValue::Keyword {
+                        value: "none".into(),
                     },
                     from,
                     rule_id,
@@ -9524,11 +9631,17 @@ fn resolve_custom_properties(
                     sm::StyleProperty::Display | sm::StyleProperty::Zoom
                 ) && (css_wide_keyword_name(&typed).is_some()
                     || matches!(typed, sm::StyleValue::Unresolved { .. }));
-                // A border-image part is checked when it is written into the source winner.
+                // A border-image or mask-box-image part is checked when it is written
+                // into the source winner.
                 let border_image_part = property == sm::StyleProperty::BorderImage
                     && css_properties
                         .iter()
-                        .any(|name| border_image::is_part(name));
+                        .any(|name| border_image::is_part(name))
+                    || property == sm::StyleProperty::MaskBorder
+                        && css_properties.iter().any(|name| {
+                            dui_css::mask_border::longhand(name)
+                                && name != "-webkit-mask-box-image-source"
+                        });
                 if accepts_style_value(property, &typed)
                     || border_width_keyword_value(property, &typed)
                     || outline_width_keyword_value(property, &typed)
@@ -9748,6 +9861,8 @@ pub(crate) fn style_css_property(property: sm::StyleProperty) -> Option<&'static
         P::OutlineWidth => "outline-width",
         P::OutlineOffset => "outline-offset",
         P::BorderImage => "border-image-source",
+        P::MaskBorder => "-webkit-mask-box-image-source",
+        P::Reflection => "-webkit-box-reflect",
         _ => return dui_css::simple::css_property(property),
     })
 }
@@ -9895,6 +10010,8 @@ pub(crate) fn model_property_for_css_property(css_property: &str) -> Option<sm::
         "outline-width" => P::OutlineWidth,
         "outline-offset" => P::OutlineOffset,
         "border-image-source" => P::BorderImage,
+        "-webkit-mask-box-image-source" => P::MaskBorder,
+        "-webkit-box-reflect" => P::Reflection,
         "fill" => P::FillPaint,
         "fill-opacity" => P::FillOpacity,
         "stroke" => P::StrokePaint,
@@ -10086,17 +10203,36 @@ fn current_color_value(
             None,
             None,
         );
-        let decision = resolve_custom_properties(
-            decision,
-            sm::StyleProperty::Color,
-            &singleton("color"),
-            ElementCascadeCtx {
+        let ctx = ElementCascadeCtx {
+            table,
+            tree,
+            element: index,
+            viewport,
+            color_scheme,
+        };
+        let decision =
+            resolve_custom_properties(decision, sm::StyleProperty::Color, &singleton("color"), ctx);
+        // An animated `color` is the color `currentcolor` uses: its settled keyframe value
+        // when proven, otherwise unknown (CSS Color 4 §4.2 uses the computed value).
+        let animated = (matches!(decision, Decision::Winner { .. })
+            || (matches!(decision, Decision::Absent)
+                && settled_animation::keyframes_may_set(table, "color")))
+            && css_animation_may_override(
                 table,
                 tree,
-                element: index,
+                index,
                 viewport,
                 color_scheme,
-            },
+                tree.execution_quiet_ms.is_some(),
+                "color",
+            );
+        let decision = settled_animation::settle_decision(
+            ctx,
+            sm::StyleProperty::Color,
+            "color",
+            decision,
+            animated,
+            animation_uncertainty_decision,
         );
         match decision {
             Decision::Winner { value, .. } => match value {
@@ -10806,10 +10942,11 @@ enum FillGeometry {
     Repeat,
     Origin,
     Clip,
+    BlendMode,
 }
 
 impl FillGeometry {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Size,
         Self::Position,
         Self::PositionX,
@@ -10817,6 +10954,7 @@ impl FillGeometry {
         Self::Repeat,
         Self::Origin,
         Self::Clip,
+        Self::BlendMode,
     ];
 
     fn css_property(self) -> &'static str {
@@ -10828,6 +10966,7 @@ impl FillGeometry {
             Self::Repeat => "background-repeat",
             Self::Origin => "background-origin",
             Self::Clip => "background-clip",
+            Self::BlendMode => "background-blend-mode",
         }
     }
 
@@ -10839,6 +10978,7 @@ impl FillGeometry {
             Self::Repeat => "repeat",
             Self::Origin => "padding-box",
             Self::Clip => "border-box",
+            Self::BlendMode => "normal",
         }
     }
 
@@ -10852,6 +10992,7 @@ impl FillGeometry {
             Self::Repeat => fill::apply_repeat(layers, text),
             Self::Origin => fill::apply_origin(layers, text),
             Self::Clip => fill::apply_clip(layers, text),
+            Self::BlendMode => fill::apply_blend_mode(layers, text),
         }
     }
 
@@ -10877,6 +11018,7 @@ impl FillGeometry {
                 Self::Repeat => layer.repeat = source.repeat.clone(),
                 Self::Origin => layer.origin = source.origin,
                 Self::Clip => layer.clip = source.clip,
+                Self::BlendMode => layer.blend_mode = source.blend_mode,
             }
         }
     }
@@ -11041,6 +11183,7 @@ fn compose_fill_geometry_decision(
                     | sm::StyleValue::DashPattern { .. }
                     | sm::StyleValue::NineSlice { .. }
                     | sm::StyleValue::ImageSlice { .. }
+                    | sm::StyleValue::Reflection { .. }
                     | sm::StyleValue::TextShadows { .. }
                     | sm::StyleValue::BorderSpacing { .. }
                     | sm::StyleValue::Position { .. }
@@ -11830,6 +11973,37 @@ fn cascade_css_property_id(css_property: &str) -> usize {
         cache.borrow_mut().insert(css_property.to_owned(), id);
     });
     id
+}
+
+/// `translate(0px, 0px)`, the identity as a model transform list.
+fn identity_transform_value() -> sm::StyleValue {
+    let zero = sm::Length {
+        value: 0.0,
+        unit: sm::LengthUnit::Px,
+    };
+    sm::StyleValue::Transforms {
+        operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+            translate: sm::TranslateAxes {
+                x: zero.clone(),
+                y: zero,
+                z: None,
+            },
+        })],
+    }
+}
+
+/// Whether the element sits inside a drawing and has a transform attribute of its own.
+/// The outermost `svg` is a CSS box, where `none` is no transform at all.
+fn svg_child_with_transform_attribute(tree: &ElementTree, element: usize) -> bool {
+    let record = tree.element(element);
+    record.svg_namespace
+        && record
+            .parent
+            .is_some_and(|parent| tree.element(parent).svg_namespace)
+        && record.attrs.keys().any(|attr| {
+            svg_presentation_attribute_name(attr) == Some("transform")
+                && svg_presentation_attribute_applies(&record.tag, attr, "transform")
+        })
 }
 
 fn initial_transform_none_decision(decision: Decision) -> Decision {
@@ -13163,8 +13337,11 @@ fn css_animation_overrides_without_axis_mapping(
     }
 }
 
+const ANIMATION_UNCERTAINTY: &str =
+    "CSS animation keyframe effects are not part of the cascade proof";
+
 fn animation_uncertainty_decision() -> Decision {
-    let reason = "CSS animation keyframe effects are not part of the cascade proof".to_owned();
+    let reason = ANIMATION_UNCERTAINTY.to_owned();
     unresolved_decision(reason.clone(), vec![reason])
 }
 
@@ -13392,6 +13569,7 @@ fn union_model_rejection_reason(
                 sm::StyleValue::DashPattern { .. } => "dash pattern list",
                 sm::StyleValue::NineSlice { .. } => "nine-slice value",
                 sm::StyleValue::ImageSlice { .. } => "image slice value",
+                sm::StyleValue::Reflection { .. } => "reflection value",
                 sm::StyleValue::Image { .. } => "image value",
                 sm::StyleValue::ClipShape { .. } => "clip shape list",
                 sm::StyleValue::ScrollbarColor { .. } => "scrollbar color pair",
@@ -13681,6 +13859,16 @@ fn decide_declaration_uncached(
         color_scheme,
         0,
     );
+    // A `none` winner over the transform attribute of an element inside a drawing must
+    // still replace that attribute, so it stays an explicit identity.
+    let svg_none_over_attribute = (property == sm::StyleProperty::Transform
+        && matches!(
+            initial_transform_none_decision(decision.clone()),
+            Decision::Absent
+        )
+        && matches!(decision, Decision::Winner { .. })
+        && svg_child_with_transform_attribute(tree, element))
+    .then(|| decision.clone());
     let decision = initial_transform_none_decision(decision);
     let decision = initial_grid_template_none_decision(decision, property);
     let decision = project_shared_css_declaration(decision, property, viewport);
@@ -13751,7 +13939,26 @@ fn decide_declaration_uncached(
             "offset-path",
         );
         let motion = motion_path_present(&motion);
-        compose_transform_decisions(decision, scale, translate, rotate, motion)
+        match (
+            compose_transform_decisions(decision, scale, translate, rotate, motion),
+            svg_none_over_attribute,
+        ) {
+            (
+                Decision::Absent,
+                Some(Decision::Winner {
+                    from,
+                    rule_id,
+                    declaration_css_property,
+                    ..
+                }),
+            ) => Decision::Winner {
+                value: identity_transform_value(),
+                from,
+                rule_id,
+                declaration_css_property,
+            },
+            (decision, _) => decision,
+        }
     } else {
         decision
     };
@@ -13832,23 +14039,80 @@ fn decide_declaration_uncached(
         } else {
             decision
         }
+    } else if property == sm::StyleProperty::MaskBorder {
+        let decision = border_image::compose_mask_border(
+            decision,
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        );
+        // Each `-webkit-mask-box-image` part is an input of the composed value too.
+        if matches!(
+            decision,
+            Decision::Winner {
+                value: sm::StyleValue::NineSlice { .. },
+                ..
+            }
+        ) && dui_css::mask_border::LONGHANDS.iter().any(|(part, _)| {
+            css_animation_may_override(
+                table,
+                tree,
+                element,
+                viewport,
+                color_scheme,
+                settled_execution,
+                part,
+            )
+        }) {
+            animation_uncertainty_decision()
+        } else {
+            decision
+        }
     } else {
         decision
     };
-    let decision = if matches!(decision, Decision::Winner { .. })
-        && css_animation_may_override(
+    // Every mask longhand shapes the composed mask layers, not only `mask-image`.
+    let may_override = |css_property: &str| {
+        css_animation_may_override(
             table,
             tree,
             element,
             viewport,
             color_scheme,
             settled_execution,
-            &reference.css_property,
-        ) {
-        animation_uncertainty_decision()
-    } else {
-        decision
+            css_property,
+        )
     };
+    // In a settled capture an absent base is animated too when a keyframes rule may set
+    // the property: the filled value then replaces the initial one. An absent transform
+    // keeps the layout reads' own keyframe proof (the retained translation).
+    let animated = (matches!(decision, Decision::Winner { .. })
+        || (settled_execution
+            && matches!(decision, Decision::Absent)
+            && property != sm::StyleProperty::Transform
+            && settled_animation::keyframes_may_set(table, &reference.css_property)))
+        && (may_override(&reference.css_property)
+            || (property == sm::StyleProperty::MaskLayers
+                && dui_css::mask::LONGHANDS
+                    .iter()
+                    .chain(&["mask"])
+                    .any(|css_property| may_override(css_property))));
+    let decision = settled_animation::settle_decision(
+        ElementCascadeCtx {
+            table,
+            tree,
+            element,
+            viewport,
+            color_scheme,
+        },
+        property,
+        &reference.css_property,
+        decision,
+        animated,
+        animation_uncertainty_decision,
+    );
     // `-webkit-match-parent` is the prefixed spelling of `match-parent`; Chromium computes
     // both the same way (CSS Text 3 §7.1 match-parent).
     let decision = match decision {
@@ -14162,6 +14426,7 @@ fn collect_decisions(node: &sm::Node, ctx: &mut CollectDecisionsCtx<'_>) {
                 && property != sm::StyleProperty::Transform
                 && property != sm::StyleProperty::ClipShape
                 && !element_presentation_properties.contains(&property)
+                && !(settled_execution && settled_animation::may_supply(table, &css_property))
             {
                 continue;
             }
@@ -14533,12 +14798,14 @@ pub(crate) fn is_handled_css_property(css_property: &str) -> bool {
                 | "background-origin"
                 | "background-size"
                 | "background-clip"
+                | "background-blend-mode"
                 | "writing-mode"
                 | "grid-gap"
                 | "grid-row-gap"
                 | "grid-column-gap"
         )
         || dui_css::border_image::longhand(css_property)
+        || dui_css::mask_border::longhand(css_property)
 }
 
 /// Whether the layout already accounts for a CSS property: the model holds it, and it is not
@@ -15416,6 +15683,7 @@ mod tests {
             inline_display: false,
             inline_style_possible: true,
             inline_axis_possible: true,
+            inline_animation_possible: true,
             inline_logical_size_possible: true,
             inline_container_type_possible: true,
             inline_container_name_possible: true,
@@ -16126,6 +16394,9 @@ fn inherited_math_value(
                 length_power: min.length_power,
             }))
         }
+        Node::Anchor { .. } => {
+            Err("Cannot resolve inherited border-spacing from an anchor box".into())
+        }
     }
 }
 
@@ -16609,6 +16880,8 @@ fn eval_computed_math(
                 max: Box::new(max_node),
             })
         }
+        // An anchor is known only after in-flow layout, so the calculation stays symbolic.
+        Node::Anchor { .. } => ComputedMath::Symbolic(node.clone()),
     }
 }
 
@@ -16749,6 +17022,7 @@ fn evaluate_computed_math_value(value: &mut sm::StyleValue, context: &ComputedMa
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. }
         | sm::StyleValue::Unresolved { .. } => {}
     }
@@ -17268,6 +17542,7 @@ fn compute_font_size_inherited(
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => (value.clone(), None),
@@ -17414,6 +17689,7 @@ fn compute_text_indent_inherited(
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -17684,6 +17960,20 @@ fn compute_inherited_value(
             }
             (sm::StyleValue::DashPattern { dashes: computed }, first_px)
         }
+        sm::StyleValue::Reflection { .. } => {
+            if border_image::reflection_font_relative(value, length_unit_compounds_on_inheritance) {
+                (
+                    sm::StyleValue::Unresolved {
+                        text: from.text.clone(),
+                        reason: border_image::INHERITED_FONT_RELATIVE.into(),
+                        refinement: None,
+                    },
+                    None,
+                )
+            } else {
+                (value.clone(), None)
+            }
+        }
         sm::StyleValue::NineSlice { .. } => {
             if border_image::font_relative(value, length_unit_compounds_on_inheritance) {
                 (
@@ -17829,6 +18119,9 @@ fn value_compounds_on_inheritance(
         sm::StyleValue::DashPattern { dashes } => dashes.iter().any(|dash| compounds(dash.unit)),
         sm::StyleValue::NineSlice { .. } => border_image::font_relative(value, compounds),
         sm::StyleValue::ImageSlice { .. } => false,
+        sm::StyleValue::Reflection { .. } => {
+            border_image::reflection_font_relative(value, compounds)
+        }
         sm::StyleValue::LengthExpression { expression } => {
             let mut compounds_on_inheritance = false;
             expression.dimensions(&mut |_, unit| {
@@ -19573,7 +19866,8 @@ fn resolve_inherited_keywords_node(
                                 property,
                                 value: value.clone(),
                                 when: None,
-                                provenance: None,
+                                provenance: vector_inheritance::recorded(property)
+                                    .then_some(sm::StyleDeclarationProvenance::Inherited),
                                 cascade: None,
                                 font_size_evidence: (property == sm::StyleProperty::FontSize)
                                     .then(|| own_font_size.map(FontSizeState::evidence))
@@ -22068,6 +22362,88 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 settled_execution,
             );
         }
+        // An inline block that declares only some mask longhands takes the others from
+        // the stylesheet. An unknown sheet or an animation leaves it unresolved.
+        let mask_animated = || {
+            dui_css::mask::LONGHANDS
+                .iter()
+                .chain(&["mask"])
+                .any(|css_property| {
+                    css_animation_may_override(
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                        css_property,
+                    )
+                })
+        };
+        // Masks composed here took each longhand from whichever side wins it, so they skip
+        // the whole-property contest below.
+        let mut mask_composed = false;
+        for declaration in &mut element.style {
+            if declaration.property != sm::StyleProperty::MaskLayers
+                || declaration.when.is_some()
+                || !table.unknown_sheets.is_empty()
+                || declaration.from.syntax != sm::StyleSyntax::Inline
+                    && !matches!(
+                        &declaration.value,
+                        sm::StyleValue::Unresolved { reason, .. } if reason == dui_css::mask::INLINE_PENDING
+                    )
+            {
+                continue;
+            }
+            let important = declaration.important == Some(true);
+            let pending = if let sm::StyleValue::Unresolved { text, reason, .. } =
+                &declaration.value
+                && reason == dui_css::mask::INLINE_PENDING
+            {
+                Some(text.clone())
+            } else {
+                None
+            };
+            let text = match pending {
+                Some(text) => text,
+                // A fully declared inline mask still loses each longhand an important rule
+                // wins.
+                None if matches!(declaration.value, sm::StyleValue::FillLayers { .. })
+                    && mask::sheet_wins_a_longhand(
+                        important,
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                    ) =>
+                {
+                    let mut input = dui_css::mask::MaskInput::default();
+                    for piece in declaration.from.text.split(';') {
+                        if let Some((name, value)) = piece.split_once(':') {
+                            let value = value.trim();
+                            let value = value.strip_suffix("!important").unwrap_or(value).trim();
+                            input.push(name.trim(), value);
+                        }
+                    }
+                    input.css_text()
+                }
+                None => continue,
+            };
+            if mask_animated() {
+                continue;
+            }
+            declaration.value = mask::compose_inline(
+                &text,
+                important,
+                table,
+                tree,
+                element_index,
+                viewport,
+                color_scheme,
+            );
+            mask_composed = true;
+        }
         // The inline declaration uses the same inherited custom-property
         // environment as a stylesheet winner. Resolve supported values
         // before the existing !important competition and unknown-sheet checks.
@@ -22149,6 +22525,84 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
                 };
             }
         }
+        // Inline background longhands without an image take the stylesheet's image
+        // layers, and an inline background without a blend mode keeps the stylesheet's.
+        let background_animated = || {
+            FillGeometry::ALL
+                .iter()
+                .map(|geometry| geometry.css_property())
+                .chain(["background", "background-image"])
+                .any(|css_property| {
+                    css_animation_may_override(
+                        table,
+                        tree,
+                        element_index,
+                        viewport,
+                        color_scheme,
+                        settled_execution,
+                        css_property,
+                    )
+                })
+        };
+        for declaration in &mut element.style {
+            if declaration.property != sm::StyleProperty::FillLayers
+                || declaration.from.syntax != sm::StyleSyntax::Inline
+                || declaration.when.is_some()
+                || !table.unknown_sheets.is_empty()
+                || background_animated()
+            {
+                continue;
+            }
+            if let sm::StyleValue::Unresolved { text, reason, .. } = &declaration.value
+                && reason == dui_css::cascade::BACKGROUND_INLINE_PENDING
+            {
+                let Some((reference, css_property)) =
+                    inferred_reference(sm::StyleProperty::FillLayers)
+                else {
+                    continue;
+                };
+                let rule_ids =
+                    inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
+                let sheet = if rule_ids.is_empty() {
+                    Decision::Absent
+                } else {
+                    decide_declaration(
+                        ElementCascadeCtx {
+                            table,
+                            tree,
+                            element: element_index,
+                            viewport,
+                            color_scheme,
+                        },
+                        direction_rule_ids.clone(),
+                        writing_mode_rule_ids.clone(),
+                        sm::StyleProperty::FillLayers,
+                        &reference,
+                        Some(rule_ids),
+                        settled_execution,
+                    )
+                };
+                declaration.value = background::compose_inline(text, sheet);
+                continue;
+            }
+            if let sm::StyleValue::FillLayers { layers } = &mut declaration.value
+                && background::keep_sheet_blend_mode(
+                    layers,
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                )
+                .is_none()
+            {
+                declaration.value = sm::StyleValue::Unresolved {
+                    text: declaration.from.text.clone(),
+                    reason: "the stylesheet background-blend-mode cannot be applied to the inline background layers".into(),
+                    refinement: None,
+                };
+            }
+        }
         let inline_properties: Vec<(sm::StyleProperty, bool)> = element
             .style
             .iter()
@@ -22175,9 +22629,38 @@ fn apply_inline_cascade_competition(node: &mut sm::Node, ctx: &InlineCascadeComp
         );
         let mut additions = Vec::new();
         for (property, inline_important) in inline_properties {
+            if mask_composed && property == sm::StyleProperty::MaskLayers {
+                continue;
+            }
             let Some((reference, css_property)) = inferred_reference(property) else {
                 continue;
             };
+            // CSS Cascade 5 §6.1: the animation origin outranks normal inline declarations.
+            if !inline_important
+                && css_animation_may_override(
+                    table,
+                    tree,
+                    element_index,
+                    viewport,
+                    color_scheme,
+                    settled_execution,
+                    &css_property,
+                )
+                && settled_animation::settle_inline(
+                    ElementCascadeCtx {
+                        table,
+                        tree,
+                        element: element_index,
+                        viewport,
+                        color_scheme,
+                    },
+                    element,
+                    (property, &css_property),
+                    settled_execution,
+                )
+            {
+                continue;
+            }
             let rule_ids = inferred_candidate_rule_ids(table, tree.table_identity, &css_property);
             if rule_ids.is_empty() {
                 continue;
@@ -22511,6 +22994,9 @@ fn decide_with_merged_table(
     let mut residue = BTreeMap::new();
     let mut completion_properties = cascade_model_properties(table);
     completion_properties.extend(tree_presentation_properties(&tree));
+    if settled_execution {
+        completion_properties.extend(settled_animation::completion_properties(table));
+    }
     collect_decisions(
         root,
         &mut CollectDecisionsCtx {
@@ -23628,6 +24114,7 @@ mod cascade_determinism_tests {
                 inline_display: false,
                 inline_style_possible: true,
                 inline_axis_possible: true,
+                inline_animation_possible: true,
                 inline_logical_size_possible: true,
                 inline_container_type_possible: true,
                 inline_container_name_possible: true,

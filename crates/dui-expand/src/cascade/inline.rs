@@ -1,7 +1,8 @@
 //! Inline styles of the values the model composes from several CSS properties.
 //!
-//! `transform`, `translate`, `rotate` and `scale` are one model transform, and the five
-//! border-image longhands are one border image. Each of those CSS properties cascades on
+//! `transform`, `translate`, `rotate` and `scale` are one model transform, the five
+//! border-image longhands are one border image, and the five `-webkit-mask-box-image`
+//! longhands are one mask border. Each of those CSS properties cascades on
 //! its own: an inline style that sets one of them leaves the others to the stylesheet
 //! (CSS Cascade 5 §6). So the inline declarations and the rule winners meet here, one CSS
 //! property at a time, before the value is composed.
@@ -19,7 +20,7 @@ use super::{
 };
 use dui_core::source_model::{StyleProperty as P, StyleValue as V};
 
-const COMPOSED: [P; 2] = [P::Transform, P::BorderImage];
+const COMPOSED: [P; 3] = [P::Transform, P::BorderImage, P::MaskBorder];
 
 /// Whether this pass composes the declaration. An inline style keeps its CSS text, which
 /// ends in `;`, and knows its importance. The source text of an object literal is not CSS, a
@@ -202,6 +203,8 @@ fn sheet_decision(property: P, css_property: &str, ctx: ElementCascadeCtx<'_>) -
     } = ctx;
     if property == P::BorderImage {
         border_image::part_decision(css_property, table, tree, element, viewport, color_scheme)
+    } else if property == P::MaskBorder {
+        border_image::mask_part_decision(css_property, table, tree, element, viewport, color_scheme)
     } else {
         independent_transform_property_decision(
             table,
@@ -318,6 +321,24 @@ fn animated(sheets: Sheets<'_>, css_property: &str) -> bool {
     )
 }
 
+fn mask_border_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> Decision {
+    let decide = |css_property: &str| decide(Some(inline), P::MaskBorder, css_property, sheets);
+    let decision = border_image::compose_mask_parts(decide(border_image::MASK_SOURCE), &decide);
+    // A keyframe effect outranks an inline declaration (CSS Cascade 5 §6.1).
+    if matches!(decision, Decision::Winner { .. })
+        && sheets.is_some_and(|sheets| {
+            animated(sheets, border_image::MASK_SOURCE)
+                || border_image::reads_parts(&decision)
+                    && border_image::MASK_PARTS
+                        .iter()
+                        .any(|part| animated(sheets, part))
+        })
+    {
+        return animation_uncertainty_decision();
+    }
+    decision
+}
+
 fn border_image_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> Decision {
     let decide = |css_property: &str| decide(Some(inline), P::BorderImage, css_property, sheets);
     let decision = border_image::compose_parts(decide(border_image::SOURCE), &decide);
@@ -349,12 +370,14 @@ fn border_image_decision(inline: &InlineRules, sheets: Option<Sheets<'_>>) -> De
     }
 }
 
-/// Composes the element's inline transform and border image with the rule winners.
+/// Composes the element's inline transform, border image and mask border with the rule
+/// winners.
 pub(super) fn settle(element: &mut sm::Element, sheets: Option<Sheets<'_>>) {
     for property in COMPOSED {
         let inline = InlineRules::read(element, property);
         let decision = match (property, &inline) {
             (P::BorderImage, Some(inline)) => border_image_decision(inline, sheets),
+            (P::MaskBorder, Some(inline)) => mask_border_decision(inline, sheets),
             (P::Transform, Some(_)) => transform_decision(element, inline.as_ref(), sheets),
             // An inline motion path only gives the rule winner a place for its offset.
             (P::Transform, None)
@@ -379,7 +402,8 @@ pub(super) fn settle(element: &mut sm::Element, sheets: Option<Sheets<'_>>) {
             }
             Decision::Winner { value, from, .. } => {
                 let usable = accepts_style_value(property, &value)
-                    || property == P::BorderImage && css_wide_keyword_name(&value).is_some();
+                    || matches!(property, P::BorderImage | P::MaskBorder)
+                        && css_wide_keyword_name(&value).is_some();
                 let value = if usable {
                     value
                 } else {
@@ -405,6 +429,8 @@ pub(super) fn settle(element: &mut sm::Element, sheets: Option<Sheets<'_>>) {
                         "{}: unproven cascade winner",
                         if property == P::Transform {
                             "transform"
+                        } else if property == P::MaskBorder {
+                            "-webkit-mask-box-image"
                         } else {
                             "border-image"
                         }

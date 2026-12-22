@@ -240,6 +240,7 @@ pub(super) fn area_in(
                 horizontal: length(&radius.x, w)?.max(0.0) as f32,
                 vertical: length(&radius.y, h)?.max(0.0) as f32,
                 curve: None,
+                beyond: (0.0, 0.0),
             })
         };
         Some(EllipticalRadii {
@@ -277,6 +278,7 @@ pub(super) fn area_in(
             horizontal: rx as f32,
             vertical: ry as f32,
             curve: None,
+            beyond: (0.0, 0.0),
         };
         let radii = EllipticalRadii {
             top_left: radius,

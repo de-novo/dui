@@ -78,7 +78,7 @@ pub struct File {
     pub(crate) build_time_imports: Vec<crate::css_source::BuildTimeFinding>,
     pub(crate) assignment_cache: SyncCache<BTreeMap<String, bool>>,
     /// Scope node IDs are local to this parsed tree.
-    pub(crate) mutation_cache: SyncCache<BTreeMap<usize, Arc<crate::MutationSites>>>,
+    pub(crate) mutation_cache: SyncCache<BTreeMap<usize, Arc<crate::mutation::MutationSites>>>,
     pub sha256: String,
     /// Storage reads the compiler checked for this file; `None` when the compiler did not
     /// inspect it, so the syntax fallback applies. An empty list is an authoritative answer.
@@ -2834,13 +2834,16 @@ mod tests {
             .filter(|node| node.kind() == "function_declaration")
             .map(|node| field(node, "body").expect("body"))
             .collect::<Vec<_>>();
-        let writes = crate::mutated_locals(&file, outer);
+        let writes = crate::mutation::mutated_locals(&file, outer);
         for _ in 0..10 {
             assert!(!crate::local_is_mutated(&file, outer, "count"));
             assert!(!crate::local_is_mutated(&file, outer, "stable"));
             assert!(crate::local_is_mutated(&file, outer, "rows"));
         }
-        assert!(Arc::ptr_eq(&writes, &crate::mutated_locals(&file, outer)));
+        assert!(Arc::ptr_eq(
+            &writes,
+            &crate::mutation::mutated_locals(&file, outer)
+        ));
         assert_eq!(file.mutation_cache.lock().len(), 1);
         let first_write = &writes["rows"];
         assert_eq!(
@@ -2848,11 +2851,11 @@ mod tests {
             r#"rows.push("첫 번째")"#
         );
         assert!(crate::local_is_mutated(&file, functions[0], "count"));
-        let empty = crate::mutated_locals(&file, functions[1]);
+        let empty = crate::mutation::mutated_locals(&file, functions[1]);
         assert!(empty.is_empty());
         assert!(Arc::ptr_eq(
             &empty,
-            &crate::mutated_locals(&file, functions[1])
+            &crate::mutation::mutated_locals(&file, functions[1])
         ));
         assert_eq!(file.mutation_cache.lock().len(), 3);
 

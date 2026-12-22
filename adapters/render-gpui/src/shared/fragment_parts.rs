@@ -74,15 +74,23 @@ pub(super) fn inline_part(node: &BoxNode, index: usize, clone: bool) -> (BoxNode
 }
 
 /// The clip of the `index`th of `last + 1` parts of a sliced inline box: only the ends where
-/// the box wraps are cut, at the edges of the part that is `visible`.
-pub(super) fn inline_clip((index, last): (usize, usize), visible: Rect, mask: Rect) -> Rect {
+/// the box wraps are cut, at the edges of the part that is `visible`. Like Chrome, a cut
+/// lands on the nearest device pixel (`device` pixels per CSS px), so the next part's edge
+/// does not show in a pixel the fragment only touches.
+pub(super) fn inline_clip(
+    (index, last): (usize, usize),
+    visible: Rect,
+    mask: Rect,
+    device: f32,
+) -> Rect {
+    let snap = |at: gpui::Pixels| gpui::px((f32::from(at) * device).round() / device);
     let left = if index > 0 {
-        visible.left()
+        snap(visible.left())
     } else {
         mask.left()
     };
     let right = if index < last {
-        visible.right()
+        snap(visible.right())
     } else {
         mask.right()
     };

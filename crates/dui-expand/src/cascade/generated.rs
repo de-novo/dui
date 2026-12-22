@@ -241,6 +241,7 @@ fn empty_box(host: &sm::Element, slot: usize) -> sm::Node {
         generated_boxes: None,
         marker: None,
         omitted_component_ancestors: Vec::new(),
+        drawing: None,
         children: Vec::new(),
         shadow_root: None,
         location: host.location.clone(),
@@ -306,6 +307,7 @@ fn image_box(
         generated_boxes: None,
         marker: None,
         omitted_component_ancestors: Vec::new(),
+        drawing: None,
         children: Vec::new(),
         shadow_root: None,
         location: generated.location.clone(),
@@ -1100,6 +1102,7 @@ pub(super) fn raw_text(value: &sm::StyleValue) -> Option<&str> {
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::Position { .. } => None,
     }
 }

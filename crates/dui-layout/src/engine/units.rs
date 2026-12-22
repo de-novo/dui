@@ -93,6 +93,7 @@ impl LengthUnits {
             | sm::StyleValue::ImageSlice { .. }
             | sm::StyleValue::TextShadows { .. }
             | sm::StyleValue::BorderSpacing { .. }
+            | sm::StyleValue::Reflection { .. }
             | sm::StyleValue::Unresolved { .. }
             | sm::StyleValue::Position { .. } => None,
         }

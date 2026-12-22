@@ -9,6 +9,7 @@ import { resolve } from "node:path";
 import { deflateSync } from "node:zlib";
 import { adapterRoot, repoRoot, type Json } from "./cells.js";
 import { baseModel, type SceneNode } from "./fixturelib.js";
+import { drawingPictures } from "./drawing-pictures.js";
 
 type Style = Record<string, Json | string | number>;
 type Content = string | SceneNode[] | undefined;
@@ -49,7 +50,10 @@ function el(tag: string, style: Style = {}, content?: Content, props?: Json): Sc
     id: "",
     tag,
     ...(props ? { props } : {}),
-    style: Object.entries(style).map(([property, input]) => ({ property, value: value(input) })),
+    style: Object.entries(style).map(([property, input]) => ({
+      property,
+      value: value(input),
+    })),
     ...(typeof content === "string" ? { text: content } : { children: content ?? [] }),
   };
 }
@@ -195,12 +199,23 @@ const redSvgPaint = {
   type Shadow = [x: Json, y: Json, blur: Json, color?: string];
   const shadows = (...layers: Shadow[]): Json => ({
     kind: "textShadows",
-    layers: layers.map(([x, y, blur, color]) => ({ x, y, blur, ...(color ? { color } : {}) })),
+    layers: layers.map(([x, y, blur, color]) => ({
+      x,
+      y,
+      blur,
+      ...(color ? { color } : {}),
+    })),
   });
   const em = (amount: number): Json => ({ value: amount, unit: "em" });
   const text = (style: Style) => [
     div(
-      { fontSize: "36px", lineHeight: "48px", color: "#0000aa", paddingStart: "20px", ...style },
+      {
+        fontSize: "36px",
+        lineHeight: "48px",
+        color: "#0000aa",
+        paddingStart: "20px",
+        ...style,
+      },
       "Ag jy",
     ),
   ];
@@ -225,7 +240,11 @@ const redSvgPaint = {
   picture(
     "textShadow",
     "decoration",
-    text({ textShadow: red, textDecorationLine: "underline", textDecorationColor: "#0000aa" }),
+    text({
+      textShadow: red,
+      textDecorationLine: "underline",
+      textDecorationColor: "#0000aa",
+    }),
   );
   picture("textShadow", "inline", [
     div({ fontSize: "28px", lineHeight: "40px" }, [
@@ -247,7 +266,15 @@ pictures(
     "1ch",
     "1ex",
     "3vw",
-    ["clamp", { kind: "clamp", min: px(4), preferred: { value: 5, unit: "vw" }, max: px(16) }],
+    [
+      "clamp",
+      {
+        kind: "clamp",
+        min: px(4),
+        preferred: { value: 5, unit: "vw" },
+        max: px(16),
+      },
+    ],
   ],
   (style) => [
     div({ background: "#eeeeee", ...style }, "a bc def gh"),
@@ -286,7 +313,12 @@ pictures(
 {
   const text = (style: Style) => [
     div(
-      { width: "104px", background: "#eeeeee", contentLanguage: '"en"', ...style },
+      {
+        width: "104px",
+        background: "#eeeeee",
+        contentLanguage: '"en"',
+        ...style,
+      },
       "extra\u00adordinary docu\u00admentation",
       { lang: "en" },
     ),
@@ -294,7 +326,12 @@ pictures(
   pictures("hyphenation", ["none", "manual", "auto"], text);
   picture("hyphenation", "auto-words", [
     div(
-      { width: "104px", background: "#eeeeee", contentLanguage: '"en"', hyphenation: "auto" },
+      {
+        width: "104px",
+        background: "#eeeeee",
+        contentLanguage: '"en"',
+        hyphenation: "auto",
+      },
       "incomprehensible representation",
       { lang: "en" },
     ),
@@ -312,9 +349,19 @@ pictures("lineBreakStrictness", ["auto", "loose", "normal", "strict", "anywhere"
       width: "254px",
     },
     ["ああああーあ", "ああああ々あ", "ああああ、あ"].map((text) =>
-      div({ width: "82px", height: "80px", shrink: 0, background: "#eeeeee", ...style }, text, {
-        lang: "ja",
-      }),
+      div(
+        {
+          width: "82px",
+          height: "80px",
+          shrink: 0,
+          background: "#eeeeee",
+          ...style,
+        },
+        text,
+        {
+          lang: "ja",
+        },
+      ),
     ),
   ),
   div({ width: "82px", background: "#ddddff", ...style }, "abcdefghijkl"),
@@ -334,7 +381,15 @@ pictures(
       { width: "150px", background: "#ddddff", textAlign: "justify", ...style },
       "some text on two lines",
     ),
-    div({ width: "150px", background: "#eeeeee", writingDirection: "rtl", ...style }, "last"),
+    div(
+      {
+        width: "150px",
+        background: "#eeeeee",
+        writingDirection: "rtl",
+        ...style,
+      },
+      "last",
+    ),
   ],
 );
 
@@ -376,8 +431,24 @@ pictures(
     "text alphabetic",
   ],
   (style) => [
-    div({ lineHeight: "44px", background: "#ddddff", textBoxTrim: "both", ...style }, "Agx jy"),
-    div({ lineHeight: "44px", background: "#ffdddd", textBoxTrim: "start", ...style }, "Agx jy"),
+    div(
+      {
+        lineHeight: "44px",
+        background: "#ddddff",
+        textBoxTrim: "both",
+        ...style,
+      },
+      "Agx jy",
+    ),
+    div(
+      {
+        lineHeight: "44px",
+        background: "#ffdddd",
+        textBoxTrim: "start",
+        ...style,
+      },
+      "Agx jy",
+    ),
   ],
 );
 
@@ -416,7 +487,12 @@ pictures(
   pictures("textSpacingTrim", ["normal", "space-all", "space-first", "trim-start"], (style) => [
     div({ fontFamily: "Hiragino Sans", background: "#eeeeee", ...style }, "「国」「国」、（国）"),
     div(
-      { fontFamily: "Hiragino Sans", background: "#ddddff", width: "84px", ...style },
+      {
+        fontFamily: "Hiragino Sans",
+        background: "#ddddff",
+        width: "84px",
+        ...style,
+      },
       "国国国国「国」国",
     ),
   ]);
@@ -424,7 +500,11 @@ pictures(
 
 {
   // A family with one face only, so that bold and italic have to be made up.
-  const face = { fontFamily: "Arial Unicode MS", fontSize: "30px", lineHeight: "44px" };
+  const face = {
+    fontFamily: "Arial Unicode MS",
+    fontSize: "30px",
+    lineHeight: "44px",
+  };
   pictures("fontSynthesisWeight", ["auto", "none"], (style) => [
     div({ ...face, fontWeight: 700, ...style }, "Ag Moon"),
     div({ ...face, fontWeight: 400, ...style }, "Ag Moon"),
@@ -468,13 +548,25 @@ pictures(
       run("A "),
       el(
         "span",
-        { display: "inline-block", width: "50px", background: "#ddddff", ...style },
+        {
+          display: "inline-block",
+          width: "50px",
+          background: "#ddddff",
+          ...style,
+        },
         "one two",
       ),
       run(" B "),
-      el("span", { display: "inline-flex", width: "50px", background: "#ffdddd", ...style }, [
-        div({}, "one two"),
-      ]),
+      el(
+        "span",
+        {
+          display: "inline-flex",
+          width: "50px",
+          background: "#ffdddd",
+          ...style,
+        },
+        [div({}, "one two")],
+      ),
     ]),
   ],
   false,
@@ -497,9 +589,20 @@ pictures(
   ],
   (style) => [
     div(
-      { width: "110px", borderWidth: "2px", borderStyle: "solid", background: "#ddddff", ...style },
+      {
+        width: "110px",
+        borderWidth: "2px",
+        borderStyle: "solid",
+        background: "#ddddff",
+        ...style,
+      },
       [
-        div({ width: "140px", height: "30px", marginTop: "12px", background: "#8888cc" }),
+        div({
+          width: "140px",
+          height: "30px",
+          marginTop: "12px",
+          background: "#8888cc",
+        }),
         div({
           position: "absolute",
           top: "0px",
@@ -511,7 +614,15 @@ pictures(
       ],
     ),
     div({ width: "40px", height: "10px", background: "#00aa00" }),
-    div({ display: "inline-block", borderWidth: "1px", borderStyle: "solid", ...style }, "Ag"),
+    div(
+      {
+        display: "inline-block",
+        borderWidth: "1px",
+        borderStyle: "solid",
+        ...style,
+      },
+      "Ag",
+    ),
   ],
   false,
 );
@@ -543,12 +654,23 @@ pictures(
   ["visible", "auto", "hidden"],
   (style) => [
     div(
-      { width: "120px", borderWidth: "2px", borderStyle: "solid", background: "#ddddff", ...style },
+      {
+        width: "120px",
+        borderWidth: "2px",
+        borderStyle: "solid",
+        background: "#ddddff",
+        ...style,
+      },
       [div({ width: "160px", height: "20px", background: "#8888cc" }), div({}, "Ag Moon")],
     ),
     div({ width: "60px", height: "10px", background: "#00aa00" }),
     div(
-      { width: "80px", containedIntrinsicHeight: "24px", background: "#ffdddd", ...style },
+      {
+        width: "80px",
+        containedIntrinsicHeight: "24px",
+        background: "#ffdddd",
+        ...style,
+      },
       "two lines here",
     ),
   ],
@@ -663,29 +785,163 @@ for (const corner of ["TopLeft", "TopRight", "BottomRight", "BottomLeft"])
     false,
   );
 
+// The outer edge of an outline around concave corners, and an outline wider than a corner.
+for (const [name, style] of [
+  ["-1-outline", { borderRadius: "30px", outlineWidth: "8px" }],
+  ["-2-outline-offset", { borderRadius: "36px", outlineWidth: "6px", outlineOffset: "5px" }],
+  ["-1-outline-wide", { borderRadius: "8px", outlineWidth: "14px" }],
+] as const)
+  picture("cornerTopLeftShape", name, [
+    div({
+      position: "absolute",
+      left: "40px",
+      top: "34px",
+      width: "130px",
+      height: "80px",
+      background: "#ddddff",
+      outlineStyle: "solid",
+      outlineColor: "#aa0000",
+      cornerTopLeftShape: name.startsWith("-2") ? -2 : -1,
+      cornerBottomRightShape: -1,
+      ...style,
+    }),
+  ]);
+
+{
+  // A raised card: the published Material levels, one height between them, and colors.
+  const card = (style: Style) => [
+    div({
+      position: "absolute",
+      left: "50px",
+      top: "40px",
+      width: "120px",
+      height: "70px",
+      background: "#ffffff",
+      borderRadius: "12px",
+      ...style,
+    }),
+  ];
+  pictures("elevation", ["1px", "3px", "6px", "8px", "12px", "4px"], card, false);
+  pictures(
+    "elevationSpotColor",
+    ["#0000ff"],
+    (style) => card({ elevation: "8px", ...style }),
+    false,
+  );
+  pictures(
+    "elevationAmbientColor",
+    ["#ff0000"],
+    (style) => card({ elevation: "12px", boxShadow: "0 0 0 2px #00aa00", ...style }),
+    false,
+  );
+}
+
 pictures(
   "marginTrim",
   ["none", "block-start", "block-end", "block-start block-end"],
   (style) => [
     div(
-      { width: "120px", borderWidth: "2px", borderStyle: "solid", background: "#ddddff", ...style },
+      {
+        width: "120px",
+        borderWidth: "2px",
+        borderStyle: "solid",
+        background: "#ddddff",
+        ...style,
+      },
       [
-        div({ marginTop: "14px", marginBottom: "14px", height: "20px", background: "#8888cc" }),
-        div({ marginTop: "10px", marginBottom: "18px", height: "20px", background: "#8888cc" }),
+        div({
+          marginTop: "14px",
+          marginBottom: "14px",
+          height: "20px",
+          background: "#8888cc",
+        }),
+        div({
+          marginTop: "10px",
+          marginBottom: "18px",
+          height: "20px",
+          background: "#8888cc",
+        }),
       ],
     ),
   ],
   false,
 );
 
+{
+  // Three anchored boxes: one that overflows its containing block, one whose anchor a scroll
+  // container clips, and one whose default anchor is missing.
+  const anchor = (style: Style) =>
+    div({ width: "40px", height: "20px", background: "#8888cc", ...style });
+  const target = (background: string, style: Style) =>
+    div({ position: "absolute", width: "30px", height: "30px", background, ...style });
+  const clipper = { overflowX: "hidden", overflowY: "hidden", width: "50px", height: "50px" };
+  pictures(
+    "placementVisibility",
+    ["always", "anchor-valid", "anchor-visible", "no-overflow"],
+    (style) => [
+      div({ position: "relative", width: "200px", height: "120px", background: "#eeeeee" }, [
+        anchor({ anchorName: "--overflowing", marginStart: "150px" }),
+        div({ ...clipper, background: "#ddddff" }, [
+          anchor({ anchorName: "--clipped", marginTop: "60px" }),
+        ]),
+        target("#cc4444", {
+          placementAnchor: "--overflowing",
+          placementArea: "span-all right",
+          ...style,
+        }),
+        target("#44aa44", {
+          placementAnchor: "--clipped",
+          placementArea: "center right",
+          ...style,
+        }),
+        target("#4444cc", { placementAnchor: "--missing", top: "80px", left: "100px", ...style }),
+      ]),
+    ],
+    false,
+  );
+}
+
+{
+  // A row of links to the sections of a scroller. Without `:target-current` rules the group
+  // only decides which link is current; nothing is drawn differently.
+  const link = (target: string) =>
+    el("a", { display: "inline-block", width: "40px", height: "20px", background: "#8888cc" }, [], {
+      href: `#${target}`,
+    });
+  const section = (id: string, background: string) =>
+    div({ height: "60px", background }, [], { id });
+  pictures(
+    "scrollMarkers",
+    ["none", "auto"],
+    (style) => [
+      div({ width: "200px", ...style }, [link("one"), link("two")]),
+      div({ overflowY: "auto", width: "200px", height: "60px" }, [
+        section("one", "#ddddff"),
+        section("two", "#ffdddd"),
+      ]),
+    ],
+    false,
+  );
+}
+
 pictures(
   "balancedLineCount",
   [1, 2, 3],
   (style) => [
     div(
-      { display: "flex", wrap: "balance", width: "220px", background: "#eeeeee", ...style },
+      {
+        display: "flex",
+        wrap: "balance",
+        width: "220px",
+        background: "#eeeeee",
+        ...style,
+      },
       [60, 80, 40, 90, 50].map((width, index) =>
-        div({ width: `${width}px`, height: "20px", background: index % 2 ? "#8888cc" : "#cc8888" }),
+        div({
+          width: `${width}px`,
+          height: "20px",
+          background: index % 2 ? "#8888cc" : "#cc8888",
+        }),
       ),
     ),
   ],
@@ -755,7 +1011,10 @@ pictures(
     div(
       {
         display: "grid",
-        gridTemplateColumns: { kind: "tracks", tracks: [px(60), px(60), px(60)] },
+        gridTemplateColumns: {
+          kind: "tracks",
+          tracks: [px(60), px(60), px(60)],
+        },
         rowGap: "16px",
         columnGap: "16px",
         width: "212px",
@@ -794,7 +1053,10 @@ pictures(
       ["all", "around", "between", "normal"],
       (style) =>
         grid({
-          gridTemplateRows: { kind: "tracks", tracks: [px(26), px(26), px(26), px(26)] },
+          gridTemplateRows: {
+            kind: "tracks",
+            tracks: [px(26), px(26), px(26), px(26)],
+          },
           rowGap: "10px",
           ...style,
         }),
@@ -888,7 +1150,16 @@ pictures(
     ),
   ]);
   const rows = (style: Style) =>
-    columns({ width: "160px", columnFill: "auto", columnCount: 2, rowGap: "10px", ...style }, 7);
+    columns(
+      {
+        width: "160px",
+        columnFill: "auto",
+        columnCount: 2,
+        rowGap: "10px",
+        ...style,
+      },
+      7,
+    );
   pictures("columnHeight", ["auto", "40px", "3em"], (style) => rows(style), false);
   pictures(
     "columnWrap",
@@ -932,7 +1203,12 @@ pictures(
         },
         [
           div(
-            { width: "80px", height: "50px", background: "#8888ff", transform: [turn(0, 1, -60)] },
+            {
+              width: "80px",
+              height: "50px",
+              background: "#8888ff",
+              transform: [turn(0, 1, -60)],
+            },
             "Ag",
           ),
         ],
@@ -943,7 +1219,12 @@ pictures(
   // Planes that cross are drawn in parts.
   picture("transformDepthMode", "shared-crossing", [
     div(
-      { width: "120px", height: "90px", transformDepthMode: "shared", transform: [turn(1, 0, 20)] },
+      {
+        width: "120px",
+        height: "90px",
+        transformDepthMode: "shared",
+        transform: [turn(1, 0, 20)],
+      },
       [
         div({
           position: "absolute",
@@ -1034,7 +1315,13 @@ pictures(
       background: color,
     }),
   );
-  const over = { position: "absolute", left: "10px", top: "30px", width: "190px", height: "90px" };
+  const over = {
+    position: "absolute",
+    left: "10px",
+    top: "30px",
+    width: "190px",
+    height: "90px",
+  };
   const blend = (style: Style) => [
     ...stripes,
     div({ ...over, background: "#40c080", ...style }, "Ag Moon"),
@@ -1072,7 +1359,13 @@ pictures(
   picture("blendMode", "difference-text", [
     ...stripes,
     div(
-      { ...over, color: "#ffffff", fontSize: "40px", lineHeight: "50px", blendMode: "difference" },
+      {
+        ...over,
+        color: "#ffffff",
+        fontSize: "40px",
+        lineHeight: "50px",
+        blendMode: "difference",
+      },
       "Ag Moon",
     ),
   ]);
@@ -1127,7 +1420,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 {
   const controls = (style: Style) => [
     div(style, [
-      el("input", { marginStart: "4px" }, [], { type: "checkbox", checked: true }),
+      el("input", { marginStart: "4px" }, [], {
+        type: "checkbox",
+        checked: true,
+      }),
       el("input", { marginStart: "4px" }, [], { type: "checkbox" }),
       el("input", { marginStart: "4px" }, [], { type: "radio", checked: true }),
       el("input", { width: "100px" }, [], { type: "range", value: "40" }),
@@ -1361,7 +1657,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
           },
         ),
         shape(
-          { fillPaint: "#ffcc00", strokePaint: "#0000ff", strokeWidth: "12px", ...style },
+          {
+            fillPaint: "#ffcc00",
+            strokePaint: "#0000ff",
+            strokeWidth: "12px",
+            ...style,
+          },
           {
             d: "M20 20 L110 20 L70 70 Z",
             markerStart: "url(#dot)",
@@ -1405,7 +1706,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       svg(
         [
           shape(
-            { fillPaint: "#ffcc00", strokePaint: "#0000ff", strokeWidth: "4px", ...style },
+            {
+              fillPaint: "#ffcc00",
+              strokePaint: "#0000ff",
+              strokeWidth: "4px",
+              ...style,
+            },
             { d: "M5 5 L45 5 L25 30 Z" },
           ),
         ],
@@ -1429,13 +1735,29 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   pictures("textAnchor", ["start", "middle", "end"], (style) => [
     svg([
       guide({ x1: "90", y1: "0", x2: "90", y2: "120" }),
-      el("text", { fontSize: "20px", ...style }, "Ag Moon", { x: "90", y: "40" }),
+      el("text", { fontSize: "20px", ...style }, "Ag Moon", {
+        x: "90",
+        y: "40",
+      }),
       el("text", { fontSize: "20px", writingDirection: "rtl", ...style }, "אבג", {
         x: "90",
         y: "80",
       }),
     ]),
   ]);
+  // A drawing takes its text direction from the page around it (SVG 2 §11.10.1).
+  for (const anchor of ["start", "end"])
+    picture("writingDirection", `page-rtl-into-a-drawing-${anchor}`, [
+      div({ writingDirection: "rtl" }, [
+        svg([
+          guide({ x1: "90", y1: "0", x2: "90", y2: "120" }),
+          el("text", { fontSize: "20px", textAnchor: anchor }, "אבג", {
+            x: "90",
+            y: "60",
+          }),
+        ]),
+      ]),
+    ]);
   const baselines = [
     "alphabetic",
     "ideographic",
@@ -1475,14 +1797,23 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
 
 {
   type Layer = Json;
-  const layers = (...list: Layer[]): Json => ({ kind: "fillLayers", layers: list });
+  const layers = (...list: Layer[]): Json => ({
+    kind: "fillLayers",
+    layers: list,
+  });
   const stop = (color: string, start?: Json, end?: Json): Json => ({
     color,
     ...(start ? { start } : {}),
     ...(end ? { end } : {}),
   });
-  const percent = (amount: number): Json => ({ value: amount, unit: "percent" });
-  const at = (x: number, y: number): Json => ({ x: { alignment: x }, y: { alignment: y } });
+  const percent = (amount: number): Json => ({
+    value: amount,
+    unit: "percent",
+  });
+  const at = (x: number, y: number): Json => ({
+    x: { alignment: x },
+    y: { alignment: y },
+  });
   const linear = (angle: number, stops: Json[], more: Json = {}): Json => ({
     kind: "linearGradient",
     angle,
@@ -1507,11 +1838,16 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   const redBlue = [stop("#ff0000"), stop("#0000ff")];
   const once = { x: "noRepeat", y: "noRepeat" };
   const tile = { kind: "explicit", width: px(50), height: px(30) };
-  const dots = { paint: checkerPaint, size: { kind: "explicit", width: px(25), height: px(20) } };
+  const dots = {
+    paint: checkerPaint,
+    size: { kind: "explicit", width: px(25), height: px(20) },
+  };
   const paints: Record<string, Json> = {
     "linear-0": layers({ paint: linear(0, redBlue) }),
     "linear-45": layers({ paint: linear(45, redBlue) }),
-    "linear-to-corner": layers({ paint: linear(135, redBlue, { corner: "bottomRight" }) }),
+    "linear-to-corner": layers({
+      paint: linear(135, redBlue, { corner: "bottomRight" }),
+    }),
     "linear-stops": layers({
       paint: linear(90, [
         stop("#ff0000", percent(20)),
@@ -1528,7 +1864,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         stop("#0000ff", percent(50), percent(100)),
       ]),
     }),
-    "linear-to-transparent": layers({ paint: linear(90, [stop("#ff0000"), stop("#00000000")]) }),
+    "linear-to-transparent": layers({
+      paint: linear(90, [stop("#ff0000"), stop("#00000000")]),
+    }),
     "linear-repeating": layers({
       paint: linear(45, [stop("#ff0000", px(0), px(8)), stop("#ffff00", px(8), px(16))], {
         repeating: true,
@@ -1541,12 +1879,18 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       paint: linear(90, redBlue, { interpolation: { space: "oklab" } }),
     }),
     "linear-in-hsl-longer": layers({
-      paint: linear(90, redBlue, { interpolation: { space: "hsl", hue: "longer" } }),
+      paint: linear(90, redBlue, {
+        interpolation: { space: "hsl", hue: "longer" },
+      }),
     }),
     "radial-ellipse": layers({ paint: radial({}) }),
     "radial-circle": layers({ paint: radial({ shape: "circle" }) }),
     "radial-closest-side": layers({
-      paint: radial({ shape: "circle", extent: "closestSide", center: at(0.3, 0.5) }),
+      paint: radial({
+        shape: "circle",
+        extent: "closestSide",
+        center: at(0.3, 0.5),
+      }),
     }),
     "radial-closest-corner": layers({
       paint: radial({ extent: "closestCorner", center: at(0.3, 0.4) }),
@@ -1554,7 +1898,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     "radial-farthest-side": layers({
       paint: radial({ extent: "farthestSide", center: at(0.3, 0.4) }),
     }),
-    "radial-radius": layers({ paint: radial({ radius: { x: px(40), y: percent(25) } }) }),
+    "radial-radius": layers({
+      paint: radial({ radius: { x: px(40), y: percent(25) } }),
+    }),
     "radial-repeating": layers({
       paint: radial({ shape: "circle", repeating: true }, [
         stop("#ffcc00", px(0)),
@@ -1562,7 +1908,9 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       ]),
     }),
     conic: layers({ paint: conic({}) }),
-    "conic-from-45": layers({ paint: conic({ fromAngle: 45, center: at(0.25, 0.5) }) }),
+    "conic-from-45": layers({
+      paint: conic({ fromAngle: 45, center: at(0.25, 0.5) }),
+    }),
     "conic-hard-stops": layers({
       paint: conic({}, [
         stop("#ffcc00", percent(0), percent(30)),
@@ -1577,10 +1925,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     }),
     image: layers({ paint: checkerPaint }),
     "image-cover": layers({ paint: checkerPaint, size: { kind: "cover" } }),
-    "image-contain": layers({ paint: checkerPaint, size: { kind: "contain" }, repeat: once }),
+    "image-contain": layers({
+      paint: checkerPaint,
+      size: { kind: "contain" },
+      repeat: once,
+    }),
     "image-tiles": layers(dots),
-    "image-one-axis": layers({ paint: checkerPaint, size: { kind: "explicit", width: px(40) } }),
-    "repeat-no": layers({ paint: linear(45, redBlue), size: tile, repeat: once }),
+    "image-one-axis": layers({
+      paint: checkerPaint,
+      size: { kind: "explicit", width: px(40) },
+    }),
+    "repeat-no": layers({
+      paint: linear(45, redBlue),
+      size: tile,
+      repeat: once,
+    }),
     "repeat-x": layers({
       paint: linear(45, redBlue),
       size: tile,
@@ -1617,11 +1976,24 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       paint: linear(45, redBlue),
       size: tile,
       repeat: once,
-      position: { x: { alignment: 1, offset: px(-10) }, y: { alignment: 0, offset: px(14) } },
+      position: {
+        x: { alignment: 1, offset: px(-10) },
+        y: { alignment: 0, offset: px(14) },
+      },
     }),
-    "position-of-tiles": layers({ paint: linear(45, redBlue), size: tile, position: at(0.5, 0.5) }),
-    "clip-padding-box": layers({ paint: linear(45, redBlue), clip: "paddingBox" }),
-    "clip-content-box": layers({ paint: linear(45, redBlue), clip: "contentBox" }),
+    "position-of-tiles": layers({
+      paint: linear(45, redBlue),
+      size: tile,
+      position: at(0.5, 0.5),
+    }),
+    "clip-padding-box": layers({
+      paint: linear(45, redBlue),
+      clip: "paddingBox",
+    }),
+    "clip-content-box": layers({
+      paint: linear(45, redBlue),
+      clip: "contentBox",
+    }),
     "origin-border-box": layers({
       paint: linear(45, redBlue),
       size: tile,
@@ -1677,7 +2049,11 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   const fade = linear(90, [stop("#000000"), stop("#00000000")]);
   const grey = linear(90, [stop("#ffffff"), stop("#000000")]);
   const half = { kind: "explicit", width: percent(60), height: percent(100) };
-  const left = { paint: linear(90, [stop("#000000"), stop("#000000")]), size: half, repeat: once };
+  const left = {
+    paint: linear(90, [stop("#000000"), stop("#000000")]),
+    size: half,
+    repeat: once,
+  };
   const right = { ...left, position: at(1, 0) };
   const masks: Record<string, Json> = {
     none: layers(),
@@ -1687,12 +2063,20 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     }),
     luminance: layers({ paint: grey, mode: "luminance" }),
     alpha: layers({ paint: grey, mode: "alpha" }),
-    "image-tiles": layers({ paint: linear(45, [stop("#000000"), stop("#00000000")]), size: tile }),
+    "image-tiles": layers({
+      paint: linear(45, [stop("#000000"), stop("#00000000")]),
+      size: tile,
+    }),
     "content-box": layers({
       paint: linear(90, [stop("#000000"), stop("#000000")]),
       clip: "contentBox",
     }),
-    "no-repeat": layers({ paint: fade, size: tile, repeat: once, position: at(0.5, 0.5) }),
+    "no-repeat": layers({
+      paint: fade,
+      size: tile,
+      repeat: once,
+      position: at(0.5, 0.5),
+    }),
     ...Object.fromEntries(
       ["add", "subtract", "intersect", "exclude"].map((composite) => [
         composite,
@@ -1741,7 +2125,11 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ...Object.fromEntries(
       ["stretch", "repeat", "round", "space"].map((mode) => [
         `image-${mode}`,
-        slice({ source: checkerPaint, slice: edges(1), repeat: { x: mode, y: mode } }),
+        slice({
+          source: checkerPaint,
+          slice: edges(1),
+          repeat: { x: mode, y: mode },
+        }),
       ]),
     ),
   };
@@ -1764,6 +2152,45 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       ),
     ]);
 
+  // A mask border and a reflection: Chromium's `-webkit-mask-box-image` and
+  // `-webkit-box-reflect`.
+  const fadeOut = linear(180, [stop("#000000"), stop("#00000000")]);
+  const nineMasks: Record<string, Json> = {
+    gradient: slice({ source: fadeOut, slice: edges(percent(30)), fill: true }),
+    picture: slice({ source: checkerPaint, slice: edges(1), fill: true }),
+  };
+  const reflections: Record<string, Json> = {
+    below: { kind: "reflection", direction: "below", offset: px(4) },
+    right: { kind: "reflection", direction: "right", offset: px(0) },
+    "below-mask": {
+      kind: "reflection",
+      direction: "below",
+      offset: px(6),
+      mask: slice({ source: fadeOut, slice: edges(0), width: edges(0), fill: true }),
+    },
+  };
+  const effectBox = (style: Style) => [
+    div(
+      {
+        position: "absolute",
+        top: "15px",
+        left: "15px",
+        width: "100px",
+        height: "50px",
+        borderWidth: "6px",
+        borderStyle: "solid",
+        borderColor: "#aa0000",
+        background: "#ffcc00",
+        ...style,
+      },
+      "Ag",
+    ),
+  ];
+  for (const [name, maskBorder] of Object.entries(nineMasks))
+    picture("maskBorder", name, effectBox({ maskBorder }));
+  for (const [name, reflection] of Object.entries(reflections))
+    picture("reflection", name, effectBox({ reflection }));
+
   const filters = (...operations: Json[]): Json => ({ kind: "filters", operations });
   const effects: Record<string, Json> = {
     none: filters(),
@@ -1785,7 +2212,12 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
       blur: px(3),
       color: "#0000ff80",
     }),
-    "drop-shadow-currentcolor": filters({ kind: "dropShadow", x: px(6), y: px(6), blur: px(0) }),
+    "drop-shadow-currentcolor": filters({
+      kind: "dropShadow",
+      x: px(6),
+      y: px(6),
+      blur: px(0),
+    }),
     "in-order": filters({ kind: "invert", amount: 1 }, { kind: "brightness", amount: 0.5 }),
   };
   for (const [name, filter] of Object.entries(effects))
@@ -2016,7 +2448,15 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
     ],
   };
   picture("clipShape", "path", [
-    div({ width: "160px", height: "90px", background: "#4080ff", clipShape: path }, "Ag Moon"),
+    div(
+      {
+        width: "160px",
+        height: "90px",
+        background: "#4080ff",
+        clipShape: path,
+      },
+      "Ag Moon",
+    ),
   ]);
 }
 
@@ -2039,11 +2479,21 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   ]);
   pictures("textMask", ["none", "disc", "circle", "square"], (style) => [
     div({ ...style }, "Ag Moon"),
-    el("input", { width: "120px", ...style }, [], { type: "text", value: "secret" }),
+    el("input", { width: "120px", ...style }, [], {
+      type: "text",
+      value: "secret",
+    }),
   ]);
   for (const metric of ["ex-height", "cap-height", "ch-width", "ic-width", "ic-height"])
     picture("fontSizeAdjustMetric", metric, [
-      div({ fontSizeAdjust: 0.7, fontSizeAdjustMetric: metric, background: "#eeeeee" }, "Ag Moon"),
+      div(
+        {
+          fontSizeAdjust: 0.7,
+          fontSizeAdjustMetric: metric,
+          background: "#eeeeee",
+        },
+        "Ag Moon",
+      ),
     ]);
   pictures("fontSizeAdjust", ["none", "from-font", 0.4, 0.7], (style) => [
     div({ background: "#eeeeee", ...style }, "Ag Moon"),
@@ -2069,7 +2519,10 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
         // The keyword is the value of the whole property, so both ends carry it.
         underlined(
           style[`textDecorationInset${side}`] === "auto"
-            ? { textDecorationInsetStart: "auto", textDecorationInsetEnd: "auto" }
+            ? {
+                textDecorationInsetStart: "auto",
+                textDecorationInsetEnd: "auto",
+              }
             : style,
         ),
       false,
@@ -2115,6 +2568,18 @@ pictures("systemColorOverride", ["auto", "none", "preserve-parent-color"], (styl
   pictures("contentLanguage", ['"ja"', '"zh-Hans"', '"ko"'], (style) => [
     div({ fontSize: "48px", ...style }, "直骨"),
   ]);
+
+  // Drawings: a canvas bitmap of 200 by 120 pixels, in a box of its size and in a smaller one.
+  const canvas = (commands: Json[], box = { width: "200px", height: "120px" }): SceneNode => ({
+    ...el("canvas", { display: "block", ...box }, undefined, {
+      width: "200",
+      height: "120",
+    }),
+    drawing: { source: "canvas-2d", width: 200, height: 120, commands },
+  });
+  for (const [name, commands] of drawingPictures) picture("drawing", name, [canvas(commands)]);
+  const star = drawingPictures.find(([name]) => name === "fill-nonzero")?.[1] ?? [];
+  picture("drawing", "scaled-bitmap", [canvas(star, { width: "100px", height: "60px" })]);
 }
 
 // ---- Fragmentation, float shapes and generated boxes ----------------------------------

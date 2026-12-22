@@ -54,6 +54,12 @@ pub struct BoxTransform {
     /// too. Empty when the usual paint order by `zIndex` already is that order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub depth_order: Vec<String>,
+    /// Beside `depth_order`, the part of the page each pass paints in, as a convex polygon in
+    /// painted page coordinates: a plane that crosses another is painted in two passes, one
+    /// on each side of the line where they meet. An empty polygon is the whole plane. Empty
+    /// when no plane is cut.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depth_clips: Vec<Vec<[f64; 2]>>,
 }
 
 pub fn multiply(a: &Matrix4, b: &Matrix4) -> Matrix4 {
@@ -776,25 +782,8 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
     visit(root, parent, styles, &mut walk);
     let mut orders = BTreeMap::new();
     for (root_id, scene) in walk.scenes {
-        // A plane inside one that paints nothing still needs a pass of its own.
-        let all_paint = scene.planes.iter().all(|plane| plane.paints());
-        let planes = scene.in_paint_order();
-        if planes.len() < 2 {
-            continue;
-        }
-        match crate::depth::order(&planes) {
-            // The usual paint order already is back to front.
-            Ok(order)
-                if all_paint && order.iter().enumerate().all(|(slot, index)| slot == *index) => {}
-            order => {
-                let order = order.map(|order| {
-                    order
-                        .into_iter()
-                        .map(|index| planes[index].id.clone())
-                        .collect::<Vec<_>>()
-                });
-                orders.insert(root_id, order);
-            }
+        if let Some(order) = scene_passes(&scene) {
+            orders.insert(root_id, order);
         }
     }
     if !orders.is_empty() {
@@ -802,14 +791,56 @@ pub(crate) fn apply(root: &mut BoxNode, styles: &BTreeMap<String, TransformStyle
     }
 }
 
+/// The passes of a 3D rendering context: the plane ids back to front with the page part
+/// each paints in. `None` when the usual paint order already is that order.
+fn scene_passes(scene: &crate::depth::Scene) -> Option<Passes> {
+    // A plane inside one that paints nothing still needs a pass of its own.
+    let all_paint = scene.planes.iter().all(|plane| plane.paints());
+    let planes = scene.in_paint_order();
+    if planes.len() < 2 {
+        return None;
+    }
+    let parts = match crate::depth::order(&planes) {
+        Ok(parts) => parts,
+        Err(reason) => return Some(Err(reason)),
+    };
+    let usual = parts
+        .iter()
+        .enumerate()
+        .all(|(slot, part)| slot == part.plane && part.clip.is_none());
+    if all_paint && usual {
+        return None;
+    }
+    let on_page = |point: &crate::depth::Point| {
+        let (x, y) = match &scene.page {
+            Some(page) => map_point(page, point.0, point.1).unwrap_or(*point),
+            None => *point,
+        };
+        [x, y]
+    };
+    let ids = parts
+        .iter()
+        .map(|part| planes[part.plane].id.clone())
+        .collect();
+    let clips: Vec<Vec<[f64; 2]>> = parts
+        .iter()
+        .map(|part| part.clip.iter().flatten().map(on_page).collect())
+        .collect();
+    let cut = clips.iter().any(|clip| !clip.is_empty());
+    Some(Ok((ids, if cut { clips } else { Vec::new() })))
+}
+
+/// The plane ids of a context back to front, with the page part of each pass.
+type Passes = Result<(Vec<String>, Vec<Vec<[f64; 2]>>), String>;
+
 /// Give each 3D rendering context root its plane order, or report why it has none.
-fn place_depth_orders(
-    node: &mut BoxNode,
-    orders: &mut BTreeMap<String, Result<Vec<String>, String>>,
-) {
+fn place_depth_orders(node: &mut BoxNode, orders: &mut BTreeMap<String, Passes>) {
     if let Some(order) = orders.remove(&node.id) {
         match (order, node.transform.as_mut()) {
-            (Ok(order), Some(transform)) => transform.depth_order = order,
+            (Ok((order, clips)), Some(transform)) => {
+                transform.depth_order = order;
+                transform.depth_clips = clips;
+            }
             (Ok(_), None) => {}
             (Err(reason), _) => node.unresolved.push(format!(
                 "transformDepthMode: {reason}; its planes keep the order of zIndex"
@@ -935,8 +966,13 @@ fn visit(
     let scene = if shares_depth {
         parent.scene
     } else if !flattens {
-        walk.scenes
-            .push((node.id.clone(), crate::depth::Scene::default()));
+        walk.scenes.push((
+            node.id.clone(),
+            crate::depth::Scene {
+                planes: Vec::new(),
+                page: Some(plane(&parent.page)),
+            },
+        ));
         Some(walk.scenes.len() - 1)
     } else {
         None
@@ -962,6 +998,7 @@ fn visit(
             page: plane(&page),
             page_depth: page,
             depth_order: Vec::new(),
+            depth_clips: Vec::new(),
         });
     }
     node.unresolved.extend(problems);
@@ -999,6 +1036,10 @@ fn empty_box() -> BoxNode {
         decoration_area: None,
         image_view_box: None,
         block_fragments: Vec::new(),
+        contains_positioned: Default::default(),
+        scroll_offset: None,
+        scroll_shift: None,
+        placement_hidden: false,
         id: String::new(),
         kind: String::new(),
         tag: None,

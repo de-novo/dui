@@ -22,6 +22,7 @@ mod viewport;
 
 pub use cascade::{BuiltCssCascadeReport, BuiltCssUndecidedContainerRule};
 use dui_core::source_model as sm;
+pub use environment::safe_area_input;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::cell::{Cell, RefCell};
@@ -327,6 +328,8 @@ pub struct InputEnvironment {
     /// Proven scroll-indicator facts of the expansion environment. Absent means the
     /// scroll-indicator type itself is unknown.
     pub scrollbar: Option<sm::ScrollbarEnvironment>,
+    /// The safe-area insets of the screen. Absent means zero, a rectangular screen.
+    pub safe_area: Option<sm::SafeAreaInsets>,
 }
 
 impl Default for InputEnvironment {
@@ -337,6 +340,7 @@ impl Default for InputEnvironment {
             resources: BTreeMap::new(),
             font_minimums: None,
             scrollbar: None,
+            safe_area: None,
         }
     }
 }
@@ -801,7 +805,10 @@ fn layer_environment(
         ))
     })?;
     for key in object.keys() {
-        if key != "language" && key != "resources" && key != "fontMinimums" && key != "scrollbar" {
+        if !matches!(
+            key.as_str(),
+            "language" | "resources" | "fontMinimums" | "scrollbar" | "safeArea"
+        ) {
             return Err(error(format!(
                 "sourceInputs state {selected:?}.environment has unknown field {key:?}"
             )));
@@ -897,6 +904,13 @@ fn layer_environment(
             auto_thickness: thickness("autoThickness")?,
             thin_thickness: thickness("thinThickness")?,
         });
+    }
+    if let Some(raw) = object.get("safeArea") {
+        environment.safe_area = Some(environment::safe_area_input(raw).map_err(|problem| {
+            error(format!(
+                "sourceInputs state {selected:?}.environment.safeArea {problem}"
+            ))
+        })?);
     }
     if let Some(resources) = object.get("resources") {
         let resources = resources.as_object().ok_or_else(|| {
@@ -1353,9 +1367,12 @@ fn composed_inline(
     if unknown.is_none()
         && !ordered
         && declarations.len() > 1
-        && declarations
-            .iter()
-            .any(|(name, _)| matches!(name.as_str(), "border" | "border-image"))
+        && declarations.iter().any(|(name, _)| {
+            matches!(
+                name.as_str(),
+                "border" | "border-image" | "-webkit-mask-box-image"
+            )
+        })
     {
         unknown = Some(dui_css::border_image::UNORDERED_SHORTHAND);
     }
@@ -1385,6 +1402,47 @@ fn runtime_mask_input(object: &RuntimeObject) -> Option<dui_css::mask::MaskInput
             return None;
         }
         input.push(&css_key, raw_value);
+    }
+    // Object keys are stored sorted, so two mask keys may have been written in either
+    // order. Order matters only where two keys give one longhand different values, such
+    // as a shorthand that resets a longhand written before it.
+    let mut longhands: BTreeMap<&str, String> = BTreeMap::new();
+    let mut conflicts = BTreeSet::new();
+    for (key, value) in &object.fields {
+        let RuntimeValue::String(raw) = value else {
+            continue;
+        };
+        let css_key = runtime_style_css_key(key);
+        let mut own = dui_css::mask::MaskInput::default();
+        if !own.push(&css_key, raw.trim()) {
+            continue;
+        }
+        for longhand in dui_css::mask::LONGHANDS {
+            let Some(value) = own.declared(longhand) else {
+                continue;
+            };
+            match longhands.get(longhand) {
+                Some(earlier) if earlier != value => {
+                    conflicts.insert(key.as_str());
+                }
+                Some(_) => {}
+                None => {
+                    longhands.insert(longhand, value.to_owned());
+                }
+            }
+        }
+    }
+    if !conflicts.is_empty() {
+        let keys: Vec<String> = object
+            .fields
+            .keys()
+            .map(|key| runtime_style_css_key(key))
+            .filter(|key| dui_css::mask::input_property(key))
+            .collect();
+        input.fail(format!(
+            "{}: declaration order in the style object is unknown",
+            keys.join(", ")
+        ));
     }
     input.present().then_some(input)
 }
@@ -2786,6 +2844,7 @@ struct ElementInput<'a> {
     unmodeled_style: &'a [sm::UnmodeledStyle],
     children: &'a [sm::Node],
     shadow_root: Option<&'a sm::ShadowRoot>,
+    drawing: Option<&'a sm::Drawing>,
     location: &'a sm::Location,
 }
 
@@ -5929,13 +5988,17 @@ impl<'a> Expander<'a> {
         location: &sm::Location,
     ) {
         let (fields, ordered) = declared_fields(object, inline_css, style, unresolved);
-        let mut composed: Vec<_> = [sm::StyleProperty::Transform, sm::StyleProperty::BorderImage]
-            .into_iter()
-            .filter_map(|property| {
-                composed_inline(property, &fields, ordered, inline_css)
-                    .map(|inline| (property, Some(inline)))
-            })
-            .collect();
+        let mut composed: Vec<_> = [
+            sm::StyleProperty::Transform,
+            sm::StyleProperty::BorderImage,
+            sm::StyleProperty::MaskBorder,
+        ]
+        .into_iter()
+        .filter_map(|property| {
+            composed_inline(property, &fields, ordered, inline_css)
+                .map(|inline| (property, Some(inline)))
+        })
+        .collect();
         // Without an order, a logical corner can be the last one for any physical corner.
         let logical_corner_wins = !ordered
             && fields.iter().any(|(key, value)| {
@@ -6722,6 +6785,7 @@ impl<'a> Expander<'a> {
                 unmodeled_style: &[],
                 children: &children,
                 shadow_root: None,
+                drawing: None,
                 location: &runtime_location(scope),
             },
             scope,
@@ -6993,6 +7057,7 @@ impl<'a> Expander<'a> {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children,
             shadow_root: None,
             location: location.clone(),
@@ -7601,6 +7666,7 @@ impl<'a> Expander<'a> {
             unmodeled_style,
             children,
             shadow_root,
+            drawing,
             location,
         } = input;
         if Self::is_route_outlet_element(role, children)
@@ -7710,7 +7776,7 @@ impl<'a> Expander<'a> {
             id: instance_id,
             tag: tag.to_owned(),
             role,
-            role_provenance: role_provenance.cloned(),
+            role_provenance: role_provenance.cloned().map(Box::new),
             module,
             package,
             props: Self::props_model(resolved),
@@ -7722,6 +7788,7 @@ impl<'a> Expander<'a> {
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: drawing.cloned().map(Box::new),
             children: expanded_children,
             shadow_root: expanded_shadow_root,
             location: location.clone(),
@@ -7808,7 +7875,7 @@ impl<'a> Expander<'a> {
                     id: &element.id,
                     tag: &element.tag,
                     role: element.role,
-                    role_provenance: element.role_provenance.as_ref(),
+                    role_provenance: element.role_provenance.as_deref(),
                     module: element.module.clone(),
                     package: element.package.clone(),
                     prop_sources: &element.prop_sources,
@@ -7819,6 +7886,7 @@ impl<'a> Expander<'a> {
                     unmodeled_style: &element.unmodeled_style,
                     children: &element.children,
                     shadow_root: element.shadow_root.as_deref(),
+                    drawing: element.drawing.as_deref(),
                     location: &element.location,
                 },
                 scope,
@@ -8135,6 +8203,7 @@ impl<'a> Expander<'a> {
                         unmodeled_style: &[],
                         children: &create.children,
                         shadow_root: None,
+                        drawing: None,
                         location: &create.location,
                     },
                     scope,
@@ -8329,6 +8398,7 @@ fn count_style_value_refinements(value: &sm::StyleValue) -> u64 {
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => 0,
@@ -8366,6 +8436,7 @@ fn strip_style_value_refinements(value: &mut sm::StyleValue) -> u64 {
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. } => 0,
@@ -8617,6 +8688,7 @@ fn root_font_value_px(
         | sm::StyleValue::DashPattern { .. }
         | sm::StyleValue::NineSlice { .. }
         | sm::StyleValue::ImageSlice { .. }
+        | sm::StyleValue::Reflection { .. }
         | sm::StyleValue::TextShadows { .. }
         | sm::StyleValue::BorderSpacing { .. }
         | sm::StyleValue::Position { .. }
@@ -9168,6 +9240,7 @@ fn expand_model_inner(
             generated_boxes: None,
             marker: None,
             omitted_component_ancestors: Vec::new(),
+            drawing: None,
             children: expanded,
             shadow_root: None,
             location: target_location,
@@ -9356,7 +9429,11 @@ fn expand_model_inner(
             .files
             .sort_by(|left, right| left.path.cmp(&right.path));
     }
-    viewport::resolve_viewport_lengths(&mut output, options.viewport);
+    viewport::resolve_viewport_lengths(
+        &mut output,
+        options.viewport,
+        options.values.environment.safe_area.unwrap_or_default(),
+    );
     expander.report.refinement_values_removed = strip_model_refinements(&mut output);
     let (unresolved_declarations, unresolved_style_entries) = model_drawability_counts(&output);
     expander.report.unresolved_declarations_by_reason = unresolved_declarations;
@@ -9367,6 +9444,7 @@ fn expand_model_inner(
         language_source: options.values.environment.language_source,
         font_minimums: options.values.environment.font_minimums,
         scrollbar: options.values.environment.scrollbar,
+        safe_area: options.values.environment.safe_area,
     });
     expander.report.environment = output
         .environment
@@ -9421,6 +9499,52 @@ fn expand_model_inner(
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_mask_shorthand_beside_another_mask_key_has_no_known_order() {
+        let object = |entries: &[(&str, &str)]| RuntimeObject {
+            fields: entries
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), RuntimeValue::String((*value).into())))
+                .collect(),
+            closed: true,
+            excluded_keys: BTreeSet::new(),
+        };
+        let value = |entries: &[(&str, &str)]| {
+            runtime_mask_input(&object(entries))
+                .expect("mask input")
+                .inline_value()
+                .0
+        };
+        let mixed = value(&[("mask", "url(a.svg) no-repeat"), ("WebkitMaskSize", "20px")]);
+        assert!(
+            matches!(&mixed, sm::StyleValue::Unresolved { reason, .. } if reason.contains("mask-layer")),
+            "{mixed:?}"
+        );
+        let sm::StyleValue::Unresolved { text, .. } = &mixed else {
+            unreachable!()
+        };
+        assert!(text.contains("declaration order"), "{text}");
+        assert!(matches!(
+            value(&[("mask", "url(a.svg) no-repeat")]),
+            sm::StyleValue::FillLayers { .. }
+        ));
+        // css-5: keys that write the same longhand values compose in any order.
+        let pair = value(&[
+            ("WebkitMask", "url(a.svg) no-repeat center"),
+            ("mask", "url(a.svg) no-repeat center"),
+        ]);
+        assert!(
+            matches!(pair, sm::StyleValue::FillLayers { .. }),
+            "{pair:?}"
+        );
+        // Two keys with different values for one longhand have no known order.
+        let sizes = value(&[("WebkitMaskSize", "10px"), ("maskSize", "20px")]);
+        assert!(
+            matches!(&sizes, sm::StyleValue::Unresolved { text, .. } if text.contains("declaration order")),
+            "{sizes:?}"
+        );
+    }
 
     fn location() -> Value {
         json!({"file":"src/test.tsx","line":1,"column":1,"start":0,"end":1})
@@ -12247,6 +12371,37 @@ mod tests {
                 "borderImageWidth":{"kind":"literal","value":"2"}
             })),
             Some(sm::StyleValue::Unresolved { .. })
+        ));
+    }
+
+    #[test]
+    fn a_runtime_mask_box_image_composes_into_one_mask_border() {
+        let declarations = |object: serde_json::Value| {
+            let root = expand_inline_style_object(object);
+            root.style
+                .iter()
+                .filter(|declaration| declaration.property == sm::StyleProperty::MaskBorder)
+                .map(|declaration| declaration.value.clone())
+                .collect::<Vec<_>>()
+        };
+        let composed = declarations(json!({
+            "WebkitMaskBoxImage":{"kind":"literal","value":"url(a.png)"}
+        }));
+        let [sm::StyleValue::NineSlice { fill, width, .. }] = composed.as_slice() else {
+            panic!("one mask border: {composed:?}")
+        };
+        assert!(*fill);
+        assert_eq!(
+            width.top,
+            sm::NineSliceAmount::Keyword(sm::NineSliceKeyword::Auto)
+        );
+        // The part keywords of the expanded shorthand no longer overwrite the value.
+        assert!(matches!(
+            declarations(json!({
+                "WebkitMaskBoxImage":{"kind":"literal","value":"url(a.png) 10 / 4px round"}
+            }))
+            .as_slice(),
+            [sm::StyleValue::NineSlice { .. }]
         ));
     }
 

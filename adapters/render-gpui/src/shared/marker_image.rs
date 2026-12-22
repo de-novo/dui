@@ -1,9 +1,10 @@
-//! List-marker images (`list-style-image`, `::marker { content: url() }`), drawn at the
-//! rectangle dui-layout gave the marker and loaded like an `img`.
-use super::{SharedPainter, image_content};
-use dui_layout::BoxNode;
-use gpui::{Bounds, Corners, Pixels, Window, point, px, size};
+//! List-marker images (`list-style-image`, `::marker { content: url() }`): painted in the
+//! rectangle `dui-layout` gave the marker symbol, and checked for bytes like an `img`.
+
+use crate::RenderEnv;
+use gpui::{Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 /// A list-marker image as the props of an `img`, so it loads like one: an archive asset
 /// by `assetSrc`, a project path by `src`, and an SVG drawn at its natural width.
@@ -27,55 +28,42 @@ pub(super) fn of(owner: &Value) -> Option<Value> {
     owner.pointer("/marker/content/image").and_then(node)
 }
 
-/// Whether a style property is drawn through the list item's model marker, whose content
-/// is reported on its own (`listMarkerContent`), so the property itself needs no report.
-pub(crate) fn drawn_by_marker(property: &str) -> bool {
-    property == "listStyleImage"
+/// `listStyleImage` is drawn through the list item's model marker, whose content is
+/// reported on its own (`listMarkerContent`), so the property itself needs no report.
+pub(super) fn support(property: &str) -> Option<Result<(), &'static str>> {
+    (property == "listStyleImage").then_some(Ok(()))
 }
 
-impl SharedPainter<'_> {
-    /// An image marker at the rectangle dui-layout gave it. The image comes from the list
-    /// item's model marker. One whose bytes are missing or do not decode stays blank and is
-    /// reported by [`super::SharedPaintContext::report_unloaded_images`].
-    pub(super) fn paint_marker_image(
-        &self,
-        node: &BoxNode,
-        symbol: &dui_layout::ListMarkerSymbol,
-        owner_id: &str,
-        opacity: f32,
-        window: &mut Window,
-    ) {
-        if symbol.width <= 0.0 || symbol.height <= 0.0 {
-            return;
-        }
-        let Some(image) = self.context.nodes.get(owner_id).and_then(of) else {
-            return;
-        };
-        let rect = Bounds {
-            origin: point(
-                px((node.x + symbol.x) as f32),
-                px((node.y + symbol.y) as f32),
-            ),
-            size: size(px(symbol.width as f32), px(symbol.height as f32)),
-        };
-        let adjust = image_content::FROM_IMAGE;
-        let pixels = match self.context.vector_image(&image, self.env) {
-            // An SVG is drawn on the device pixels of the marker box, as Chrome does.
-            Some(vector) => {
-                let device = window.scale_factor() * crate::transform::raster_stretch(rect);
-                let side = |length: Pixels| crate::raster::svg_side(f32::from(length), device);
-                let sides = (side(rect.size.width), side(rect.size.height));
-                self.context.vector_pixels(vector, sides, opacity, adjust)
-            }
-            None => self
-                .context
-                .adjusted_image(&image, self.env, opacity, adjust),
-        };
-        let Some(pixels) = pixels else {
-            return;
-        };
-        let pixels = crate::color_filter::image(pixels);
-        crate::transform::image(window, rect, rect, Corners::default(), pixels);
+/// Whether a style property is drawn through the list item's model marker.
+pub(crate) fn drawn_by_marker(property: &str) -> bool {
+    support(property).is_some()
+}
+
+/// Draws the marker symbol's paint over its rectangle in the marker box `node`. `values`
+/// are the list item's, for its image filters and sampling.
+pub(super) fn paint(
+    node: &dui_layout::BoxNode,
+    symbol: &dui_layout::ListMarkerSymbol,
+    (opacity, values, env): (f32, &BTreeMap<String, crate::RValue>, &RenderEnv),
+    window: &mut Window,
+) {
+    let Some(paint) = symbol
+        .paint
+        .as_ref()
+        .and_then(|paint| serde_json::to_value(paint).ok())
+    else {
+        return;
+    };
+    let rect = Bounds {
+        origin: point(
+            px((node.x + symbol.x) as f32),
+            px((node.y + symbol.y) as f32),
+        ),
+        size: size(px(symbol.width as f32), px(symbol.height as f32)),
+    };
+    let tile = (rect, (symbol.width as f32, symbol.height as f32));
+    if let Some(image) = crate::fill_layers::sprite(&paint, tile, opacity, (values, env), window) {
+        crate::transform::image(window, rect, rect, Corners::default(), image);
     }
 }
 

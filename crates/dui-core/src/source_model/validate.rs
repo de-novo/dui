@@ -3,12 +3,13 @@
 //! aliases do not loop.
 
 use super::{
-    Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr, FontSource, GridTrack,
-    Location, Match, Motion, MotionEasing, MotionTrigger, Node, ReaderCapabilities, ReaderFeature,
-    RedirectEdge, RedirectTarget, ReducedMotion, RemoteResource, SCHEMA_VERSION,
-    ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission, ShadowRootProjection,
-    ShadowSlotAssignment, ShadowStyleSheetKind, ShadowStyleSheetStatus, Slot, SourceModel,
-    StyleDeclaration, StyleProperty, StyleSyntax, StyleValue, TransformOperation, TypeRef,
+    BuiltCssDeclaration, Component, Condition, DocumentAncestryProof, Edge, EdgeTarget, Expr,
+    FontSource, GridTrack, Location, Match, Motion, MotionEasing, MotionTrigger, Node,
+    ReaderCapabilities, ReaderFeature, RedirectEdge, RedirectTarget, ReducedMotion, RemoteResource,
+    SCHEMA_VERSION, ShadowAssignedNodeKind, ShadowRootMode, ShadowRootOmission,
+    ShadowRootProjection, ShadowSlotAssignment, ShadowStyleSheetKind, ShadowStyleSheetStatus, Slot,
+    SourceModel, StyleDeclaration, StyleProperty, StyleSyntax, StyleValue, TransformOperation,
+    TypeRef,
 };
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt;
@@ -1079,6 +1080,35 @@ impl<'a> Check<'a> {
         }
     }
 
+    /// The checks every built CSS declaration meets, in a rule or in a keyframe block.
+    fn built_declaration(&mut self, pointer: &str, declaration: &BuiltCssDeclaration) {
+        self.non_empty(format!("{pointer}/cssProperty"), &declaration.css_property);
+        if declaration.longhands.is_empty() {
+            self.error(format!("{pointer}/longhands"), "must not be empty");
+        }
+        for (kind, values) in [
+            ("longhands", &declaration.longhands),
+            (
+                "omittedLonghandResets",
+                &declaration.omitted_longhand_resets,
+            ),
+        ] {
+            for (at, longhand) in values.iter().enumerate() {
+                let longhand_pointer = format!("{pointer}/{kind}/{at}");
+                self.non_empty(
+                    format!("{longhand_pointer}/cssProperty"),
+                    &longhand.css_property,
+                );
+                self.style_value(&format!("{longhand_pointer}/value"), &longhand.value);
+            }
+        }
+        self.non_empty(format!("{pointer}/from/text"), &declaration.from.text);
+        self.location(
+            &format!("{pointer}/from/location"),
+            &declaration.from.location,
+        );
+    }
+
     fn location(&mut self, pointer: &str, location: &Location) {
         if !self.files.contains(location.file.as_str()) {
             self.error(
@@ -1193,6 +1223,22 @@ impl<'a> Check<'a> {
                 self.length_expression(&format!("{pointer}/min"), min);
                 self.length_expression(&format!("{pointer}/preferred"), preferred);
                 self.length_expression(&format!("{pointer}/max"), max);
+            }
+            Node::Anchor {
+                size,
+                name,
+                side,
+                fallback,
+            } => {
+                if name.as_ref().is_some_and(|name| !name.starts_with("--")) {
+                    self.error(format!("{pointer}/name"), "must be a dashed identifier");
+                }
+                if !super::anchor_side_valid(*size, side) {
+                    self.error(format!("{pointer}/side"), format!("unknown side {side:?}"));
+                }
+                if let Some(fallback) = fallback {
+                    self.length_expression(&format!("{pointer}/fallback"), fallback);
+                }
             }
         }
     }
@@ -1455,6 +1501,17 @@ impl<'a> Check<'a> {
                     self.clip_length(&format!("{pointer}/dashes/{index}"), dash, true);
                 }
             }
+            StyleValue::Reflection { offset, mask, .. } => {
+                if !offset.value.is_finite() {
+                    self.error(format!("{pointer}/offset/value"), "must be a finite number");
+                }
+                if let Some(mask) = mask {
+                    if !matches!(**mask, StyleValue::NineSlice { .. }) {
+                        self.error(format!("{pointer}/mask"), "must be a nine-slice value");
+                    }
+                    self.style_value(&format!("{pointer}/mask"), mask);
+                }
+            }
             StyleValue::NineSlice {
                 source,
                 slice,
@@ -1532,6 +1589,15 @@ impl<'a> Check<'a> {
                     }
                 }
             }
+        }
+    }
+
+    fn drawing(&mut self, pointer: &str, drawing: &super::Drawing) {
+        if let Some(at) = drawing.first_non_finite() {
+            self.error(format!("{pointer}{at}"), "a drawing number must be finite");
+        }
+        if let Some((at, message)) = drawing.first_invalid() {
+            self.error(format!("{pointer}{at}"), message);
         }
     }
 
@@ -2173,6 +2239,27 @@ impl<'a> Check<'a> {
                     "an endpoint requires known transform writes, finite px axes and no depth",
                 );
             }
+            for (at, frame) in keyframes.frames.iter().enumerate() {
+                if frame.offsets.is_empty()
+                    || frame
+                        .offsets
+                        .iter()
+                        .any(|offset| !(0.0..=1.0).contains(offset))
+                {
+                    self.error(
+                        format!("{pointer}/frames/{at}/offsets"),
+                        "keyframe offsets are fractions in [0, 1]",
+                    );
+                }
+                // Settled expansion copies these into element styles, so they meet the
+                // same rules as the declarations of a style rule.
+                for (index, declaration) in frame.declarations.iter().enumerate() {
+                    self.built_declaration(
+                        &format!("{pointer}/frames/{at}/declarations/{index}"),
+                        declaration,
+                    );
+                }
+            }
             for (at, property) in keyframes.properties.iter().enumerate() {
                 let property_pointer = format!("{pointer}/properties/{at}");
                 self.non_empty(&property_pointer, property);
@@ -2260,47 +2347,13 @@ impl<'a> Check<'a> {
             }
             for (at, declaration) in rule.declarations.iter().enumerate() {
                 let declaration_pointer = format!("{pointer}/declarations/{at}");
-                self.non_empty(
-                    format!("{declaration_pointer}/cssProperty"),
-                    &declaration.css_property,
-                );
                 if declaration.important != rule.important {
                     self.error(
                         format!("{declaration_pointer}/important"),
                         "must match the logical rule importance",
                     );
                 }
-                if declaration.longhands.is_empty() {
-                    self.error(
-                        format!("{declaration_pointer}/longhands"),
-                        "must not be empty",
-                    );
-                }
-                for (kind, values) in [
-                    ("longhands", &declaration.longhands),
-                    (
-                        "omittedLonghandResets",
-                        &declaration.omitted_longhand_resets,
-                    ),
-                ] {
-                    for (longhand_at, longhand) in values.iter().enumerate() {
-                        let longhand_pointer =
-                            format!("{declaration_pointer}/{kind}/{longhand_at}");
-                        self.non_empty(
-                            format!("{longhand_pointer}/cssProperty"),
-                            &longhand.css_property,
-                        );
-                        self.style_value(&format!("{longhand_pointer}/value"), &longhand.value);
-                    }
-                }
-                self.non_empty(
-                    format!("{declaration_pointer}/from/text"),
-                    &declaration.from.text,
-                );
-                self.location(
-                    &format!("{declaration_pointer}/from/location"),
-                    &declaration.from.location,
-                );
+                self.built_declaration(&declaration_pointer, declaration);
             }
         }
         for (index, registration) in cascade.registered_properties.iter().enumerate() {
@@ -3188,6 +3241,9 @@ impl<'a> Check<'a> {
                 if let Some(marker) = &element.marker {
                     self.list_marker(&format!("{pointer}/marker"), marker);
                 }
+                if let Some(drawing) = &element.drawing {
+                    self.drawing(&format!("{pointer}/drawing"), drawing);
+                }
                 for (index, omitted) in element.omitted_component_ancestors.iter().enumerate() {
                     let omitted_pointer = format!("{pointer}/omittedComponentAncestors/{index}");
                     self.non_empty(format!("{omitted_pointer}/id"), &omitted.id);
@@ -4040,6 +4096,7 @@ impl<'a> Check<'a> {
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
             | StyleValue::ImageSlice { .. }
+            | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4191,6 +4248,7 @@ impl<'a> Check<'a> {
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
             | StyleValue::ImageSlice { .. }
+            | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((value_pointer.clone(), other)),
         };
@@ -4314,6 +4372,7 @@ impl<'a> Check<'a> {
             | StyleValue::DashPattern { .. }
             | StyleValue::NineSlice { .. }
             | StyleValue::ImageSlice { .. }
+            | StyleValue::Reflection { .. }
             | StyleValue::Position { .. }
             | StyleValue::Unresolved { .. }) => Some((pointer.to_owned(), other)),
         };
@@ -4634,6 +4693,8 @@ impl FeatureScan {
                     | P::OutlineWidth
                     | P::OutlineOffset
                     | P::BorderImage
+                    | P::MaskBorder
+                    | P::Reflection
                     | P::OffsetPath
                     | P::WrapShape
                     | P::ImageCrop
@@ -4848,6 +4909,12 @@ impl FeatureScan {
                 self.length_expression(&format!("{pointer}/preferred"), preferred);
                 self.length_expression(&format!("{pointer}/max"), max);
             }
+            Node::Anchor { fallback, .. } => {
+                self.mark(ReaderFeature::AnchorFunction, pointer);
+                if let Some(fallback) = fallback {
+                    self.length_expression(&format!("{pointer}/fallback"), fallback);
+                }
+            }
         }
     }
 
@@ -4921,6 +4988,12 @@ impl FeatureScan {
             StyleValue::DashPattern { dashes } => {
                 for (index, dash) in dashes.iter().enumerate() {
                     self.length(&format!("{pointer}/dashes/{index}"), dash);
+                }
+            }
+            StyleValue::Reflection { offset, mask, .. } => {
+                self.length(&format!("{pointer}/offset"), offset);
+                if let Some(mask) = mask {
+                    self.style_value(&format!("{pointer}/mask"), mask);
                 }
             }
             StyleValue::NineSlice { width, outset, .. } => {
@@ -5171,6 +5244,9 @@ impl FeatureScan {
                             self.node(&format!("{path}/{side}"), node);
                         }
                     }
+                }
+                if element.drawing.is_some() {
+                    self.mark(ReaderFeature::Drawing, &format!("{pointer}/drawing"));
                 }
                 if let Some(marker) = &element.marker {
                     self.mark(ReaderFeature::ListMarker, &format!("{pointer}/marker"));
@@ -5503,6 +5579,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
                 | StyleValue::ImageSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5683,9 +5760,16 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 _ => false,
             };
         }
-        P::BorderImage => {
+        P::BorderImage | P::MaskBorder => {
             return match value {
                 StyleValue::NineSlice { .. } | StyleValue::Unresolved { .. } => true,
+                StyleValue::Keyword { value } => value == "none" || value == "inherit",
+                _ => false,
+            };
+        }
+        P::Reflection => {
+            return match value {
+                StyleValue::Reflection { .. } | StyleValue::Unresolved { .. } => true,
                 StyleValue::Keyword { value } => value == "none" || value == "inherit",
                 _ => false,
             };
@@ -5787,6 +5871,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
                 | StyleValue::ImageSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5827,6 +5912,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
                 | StyleValue::ImageSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -5858,6 +5944,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
                 | StyleValue::DashPattern { .. }
                 | StyleValue::NineSlice { .. }
                 | StyleValue::ImageSlice { .. }
+                | StyleValue::Reflection { .. }
                 | StyleValue::Position { .. }
                 | StyleValue::Token { .. } => false,
             };
@@ -6013,7 +6100,15 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
             false,
             false,
             false,
-            Some(&["auto", "start", "center", "end", "stretch", "baseline"]),
+            Some(&[
+                "auto",
+                "start",
+                "center",
+                "end",
+                "stretch",
+                "baseline",
+                "anchorCenter",
+            ]),
         ),
         P::AlignContent => (
             false,
@@ -6290,6 +6385,8 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | P::BackgroundClip
         | P::StrokeDashArray
         | P::BorderImage
+        | P::MaskBorder
+        | P::Reflection
         | simple_style_properties!() => {
             unreachable!(
                 "grid, transform, fill, clip, font-map, position and background-clip values return before the scalar table"
@@ -6375,6 +6472,7 @@ pub(crate) fn accepts(property: StyleProperty, value: &StyleValue) -> bool {
         | StyleValue::DashPattern { .. }
         | StyleValue::NineSlice { .. }
         | StyleValue::ImageSlice { .. }
+        | StyleValue::Reflection { .. }
         | StyleValue::Position { .. }
         | StyleValue::Token { .. } => false,
     }

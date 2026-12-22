@@ -1,6 +1,7 @@
 //! Static preview of an explicitly configured, single-namespace JSON translation project.
 use crate::{
-    Files, catalog,
+    catalog,
+    symbols::Files,
     syntax::{self, File, children, field, unwrap_expr},
 };
 use dui_core::source_model as m;
@@ -227,11 +228,11 @@ fn fixed_translator(file: &File, export: &str, namespace: &str) -> Option<Hook> 
             return Some(Hook::Unresolved);
         };
         let mut fixed = None;
-        if let Some(Value::String(declared)) = crate::literal(file, *ns) {
+        if let Some(Value::String(declared)) = crate::symbols::literal(file, *ns) {
             if declared != namespace {
                 return Some(Hook::Unresolved);
             }
-            match crate::literal(file, *lng) {
+            match crate::symbols::literal(file, *lng) {
                 Some(Value::String(value)) => fixed = Some(value),
                 Some(Value::Null) => {}
                 _ => return Some(Hook::Unresolved),
@@ -324,7 +325,7 @@ fn import_is(file: &File, local: &str, package: &str, export: &str) -> bool {
             .filter(|n| {
                 n.kind() == "import_statement"
                     && field(*n, "source")
-                        .and_then(|s| crate::literal(file, s))
+                        .and_then(|s| crate::symbols::literal(file, s))
                         .as_ref()
                         == Some(&Value::from(package))
             })
@@ -650,7 +651,7 @@ impl Preview {
         let hook_args = children(field(init, "arguments")?);
         if !(hook_args.is_empty()
             || hook_args.len() == 1
-                && crate::literal(file, hook_args[0]).as_ref()
+                && crate::symbols::literal(file, hook_args[0]).as_ref()
                     == Some(&Value::from(self.namespace.clone())))
         {
             return None;
@@ -658,7 +659,7 @@ impl Preview {
         let args = children(field(call, "arguments")?);
         let key = args
             .first()
-            .and_then(|s| crate::literal(file, *s))
+            .and_then(|s| crate::symbols::literal(file, *s))
             .and_then(|v| v.as_str().map(str::to_owned));
         if let Some(key) = &key {
             self.uses.borrow_mut().keys.insert(key.clone());

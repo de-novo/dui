@@ -7,9 +7,11 @@
 //! modeled value and does not fetch the manifest. Unreferenced JSON is not recorded.
 
 use super::{
-    Files, field, first, literal, m, symbol,
+    symbols::{Files, literal, symbol},
     syntax::{File, children, unwrap_expr},
 };
+use crate::syntax::{field, first};
+use dui_core::source_model as m;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
@@ -2271,7 +2273,7 @@ fn locally_shadowed(file: &File, node: Ast<'_>, name: &str) -> bool {
         {
             return true;
         }
-        if super::binding_names(
+        if super::symbols::binding_names(
             file,
             field(scope, "parameters").or_else(|| field(scope, "parameter")),
         )
@@ -2299,7 +2301,7 @@ fn scope_binds(file: &File, scope: Ast<'_>, name: &str) -> bool {
             | "method_definition"
             | "class" => {}
             "variable_declarator" => {
-                if super::binding_names(file, field(node, "name")).contains(name) {
+                if super::symbols::binding_names(file, field(node, "name")).contains(name) {
                     return true;
                 }
             }

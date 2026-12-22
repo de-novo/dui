@@ -2,7 +2,7 @@
 //! the root of a component in the page around it.
 
 use super::{
-    BoxNode, Builder, InlineMeasureOptions, LayoutError, LeafContext, Record,
+    BoxNode, Builder, InlineMeasureOptions, LayoutError, LeafContext, Origins, Record,
     measure_inline_tokens_with_indent, translate_tree,
 };
 use std::collections::BTreeMap;
@@ -161,7 +161,11 @@ fn is_html(record: &Record) -> bool {
 
 /// Whether the block margins of the children of a box can join its own at the `top` or bottom
 /// edge (CSS 2.1 §8.3.1).
-fn joins_children(builder: &Builder<'_>, node: NodeId, top: bool) -> Result<bool, LayoutError> {
+pub(super) fn joins_children(
+    builder: &Builder<'_>,
+    node: NodeId,
+    top: bool,
+) -> Result<bool, LayoutError> {
     let style = builder.tree.style(node)?;
     let layout = builder.tree.layout(node)?;
     let edge = if top {
@@ -227,6 +231,25 @@ fn joined_margins(
         parent = *child;
     }
     Ok(joined)
+}
+
+/// Where the boxes of the root count from. The solver places boxes whose containing block is
+/// the viewport or the initial containing block from the root's position, which a joined
+/// margin moves (see [`join_root_margins`]); in the page they count from its origin
+/// (CSS 2.1 §10.1; Chrome 159 puts `top: 10px` at 10 under a root moved down by 20).
+pub(super) fn root_origins(tree: &TaffyTree<LeafContext>, root: NodeId) -> Origins {
+    let (Ok(layout), Ok(style)) = (tree.layout(root), tree.style(root)) else {
+        return Origins::default();
+    };
+    if style.position.is_positioned() {
+        return Origins::default();
+    }
+    let at = (f64::from(layout.location.x), f64::from(layout.location.y));
+    Origins {
+        parent: (0.0, 0.0),
+        absolute: at,
+        fixed: at,
+    }
 }
 
 /// Gives the root the margins that its first and last blocks hand up to it. The solver lays a

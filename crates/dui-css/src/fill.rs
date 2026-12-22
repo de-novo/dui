@@ -26,6 +26,7 @@ pub(crate) fn fill_length(raw: &str) -> Option<m::Length> {
         | V::DashPattern { .. }
         | V::NineSlice { .. }
         | V::ImageSlice { .. }
+        | V::Reflection { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -175,6 +176,7 @@ fn parse_color(raw: &str) -> Option<String> {
         | V::DashPattern { .. }
         | V::NineSlice { .. }
         | V::ImageSlice { .. }
+        | V::Reflection { .. }
         | V::TextShadows { .. }
         | V::BorderSpacing { .. }
         | V::Position { .. }
@@ -296,7 +298,8 @@ fn percentage_and_length(raw: &str) -> Option<m::FillAxisPosition> {
                         | N::Invert { .. }
                         | N::Min { .. }
                         | N::Max { .. }
-                        | N::Clamp { .. } => {
+                        | N::Clamp { .. }
+                        | N::Anchor { .. } => {
                             if dimension.replace(node).is_some() {
                                 return None;
                             }
@@ -309,7 +312,8 @@ fn percentage_and_length(raw: &str) -> Option<m::FillAxisPosition> {
             | N::Invert { .. }
             | N::Min { .. }
             | N::Max { .. }
-            | N::Clamp { .. } => return None,
+            | N::Clamp { .. }
+            | N::Anchor { .. } => return None,
         }
         Some(())
     }
@@ -719,6 +723,37 @@ pub fn apply_repeat(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
     })
 }
 
+/// `background-blend-mode` (Compositing and Blending 1 §3.2): one `<blend-mode>` per
+/// layer, repeated from the top layer like the other layer-aligned longhands.
+pub fn apply_blend_mode(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
+    apply_layer_list(layers, raw, blend_mode, |layer, value| {
+        layer.blend_mode = Some(value);
+    })
+}
+
+fn blend_mode(raw: &str) -> Option<m::FillBlendMode> {
+    use m::FillBlendMode as B;
+    Some(match raw.to_ascii_lowercase().as_str() {
+        "normal" => B::Normal,
+        "multiply" => B::Multiply,
+        "screen" => B::Screen,
+        "overlay" => B::Overlay,
+        "darken" => B::Darken,
+        "lighten" => B::Lighten,
+        "color-dodge" => B::ColorDodge,
+        "color-burn" => B::ColorBurn,
+        "hard-light" => B::HardLight,
+        "soft-light" => B::SoftLight,
+        "difference" => B::Difference,
+        "exclusion" => B::Exclusion,
+        "hue" => B::Hue,
+        "saturation" => B::Saturation,
+        "color" => B::Color,
+        "luminosity" => B::Luminosity,
+        _ => return None,
+    })
+}
+
 pub fn apply_origin(layers: &mut [m::FillLayer], raw: &str) -> Option<()> {
     apply_layer_list(layers, raw, parse_box, |layer, value| {
         layer.origin = Some(value);
@@ -749,6 +784,7 @@ pub struct LayerGeometry<'a> {
     pub repeat: Option<&'a str>,
     pub origin: Option<&'a str>,
     pub clip: Option<&'a str>,
+    pub blend_mode: Option<&'a str>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -759,6 +795,7 @@ pub enum FillCompositionError {
     Repeat,
     Origin,
     Clip,
+    BlendMode,
 }
 
 impl FillCompositionError {
@@ -770,6 +807,7 @@ impl FillCompositionError {
             Self::Repeat => "background-repeat",
             Self::Origin => "background-origin",
             Self::Clip => "background-clip",
+            Self::BlendMode => "background-blend-mode",
         }
     }
 }
@@ -803,6 +841,9 @@ pub fn compose_layers(
     if let Some(value) = geometry.clip {
         apply_clip(&mut layers, value).ok_or(FillCompositionError::Clip)?;
     }
+    if let Some(value) = geometry.blend_mode {
+        apply_blend_mode(&mut layers, value).ok_or(FillCompositionError::BlendMode)?;
+    }
     Ok(layers)
 }
 
@@ -825,6 +866,7 @@ pub fn parse_context(raw: &str) -> Option<Vec<m::FillLayer>> {
             repeat: fields.get("repeat").copied(),
             origin: fields.get("origin").copied(),
             clip: fields.get("clip").copied(),
+            blend_mode: None,
         },
     )
     .ok()
@@ -931,6 +973,23 @@ pub fn scalar_from_layers(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blend_modes_repeat_from_the_top_layer_and_reject_unknown_names() {
+        let mut layers = parse_layers("url(a.png), url(b.png), url(c.png)").expect("layers");
+        apply_blend_mode(&mut layers, "multiply, color-dodge").expect("modes");
+        // Painter order: index 2 is the top (first listed) layer.
+        let modes: Vec<_> = layers.iter().map(|layer| layer.blend_mode).collect();
+        assert_eq!(
+            modes,
+            [
+                Some(m::FillBlendMode::Multiply),
+                Some(m::FillBlendMode::ColorDodge),
+                Some(m::FillBlendMode::Multiply)
+            ]
+        );
+        assert_eq!(apply_blend_mode(&mut layers, "plus-lighter"), None);
+    }
 
     #[test]
     fn image_urls_preserve_case_and_supported_layer_order() {

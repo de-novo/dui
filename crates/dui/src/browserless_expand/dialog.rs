@@ -1,6 +1,8 @@
 //! A mapped presentation edge identifies the source button and dialog.
 //! Neither the synthetic overlay route nor its static open attribute proves activation.
-use super::*;
+use super::mapped_page::static_document_component;
+use dui_core::source_model::{self as sm, Node, SourceModel};
+use serde_json::{Value, json};
 
 pub(super) fn binding(model: &SourceModel, component: &str) -> Option<Value> {
     let selected = model.components.iter().find(|c| c.id == component)?;
