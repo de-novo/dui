@@ -3826,6 +3826,8 @@ fn holds_positioned_descendants(style: &ComputedStyle, containment: BoxContainme
             style.values.get(&P::PerspectiveDistance),
             Some(sm::StyleValue::Length { .. })
         )
+        // Filter Effects 1 §5: a filter other than `none` makes a containing block.
+        || crate::effects::filtered(&style.values)
 }
 
 /// CSS Text 3 §text-justify: `auto` and `inter-word` expand word separators. `none`
@@ -22981,6 +22983,19 @@ mod tests {
             (declaration(P::ContentVisibility, keyword("auto")), 40.0),
             (declaration(P::PerspectiveDistance, px(300.0)), 40.0),
             (declaration(P::Transform, turned), 40.0),
+            (
+                declaration(
+                    P::Filter,
+                    sm::StyleValue::Filters {
+                        operations: vec![sm::FilterOperation::Grayscale { amount: 1.0 }],
+                    },
+                ),
+                40.0,
+            ),
+            (
+                declaration(P::Filter, sm::StyleValue::Filters { operations: vec![] }),
+                0.0,
+            ),
             (declaration(P::Containment, keyword("size style")), 0.0),
         ] {
             let name = format!("{:?}", holder.property);

@@ -9043,6 +9043,21 @@ mod tests {
     }
 
     #[test]
+    fn an_unresolved_filter_keeps_the_own_rectangle_proven() {
+        // A filter never moves or sizes its own box.
+        let card = element("card", "div", vec![]);
+        let mut node = test_box("card", "div", 0.0, 0.0, 200.0, 100.0, vec![]);
+        node.unresolved.push("filter: url(#goo)".to_owned());
+        let ignored = Default::default();
+        assert!(own_geometry_unknowns(&card, Some(&node), false, &ignored, false).is_empty());
+        node.unresolved.push("width: var(--w)".to_owned());
+        assert_eq!(
+            own_geometry_unknowns(&card, Some(&node), false, &ignored, false).len(),
+            1
+        );
+    }
+
+    #[test]
     fn absolute_box_with_definite_insets_follows_its_containing_block() {
         // <root block><frame relative flex><badge absolute top/right/> <late unknown/></frame>
         // <after unknown/></root>: the badge is placed against the frame, which the late

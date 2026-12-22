@@ -984,6 +984,9 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::FillLayers
         // CSS Masking 1 §7: masks hide painted output and never move a box.
         | sm::StyleProperty::MaskLayers
+        // A filter never moves or sizes its own box. The positioned descendants it holds
+        // are tracked by the containing-block checks.
+        | sm::StyleProperty::Filter
         | sm::StyleProperty::BackgroundClip
         | sm::StyleProperty::Visibility
         | sm::StyleProperty::ReplacedContentFit
@@ -1083,8 +1086,6 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::GridRowEnd
         | sm::StyleProperty::GridRowSpan
         | sm::StyleProperty::Transform
-        // Filter Effects 1 §5: a filter makes the box contain positioned descendants.
-        | sm::StyleProperty::Filter
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize
