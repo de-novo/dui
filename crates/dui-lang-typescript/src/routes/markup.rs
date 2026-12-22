@@ -5,6 +5,10 @@ use crate::syntax::{File, children, field, first};
 use dui_core::source_model as m;
 use tree_sitter::Node as Ast;
 
+pub(super) fn is_element(node: Ast<'_>) -> bool {
+    matches!(node.kind(), "jsx_element" | "jsx_self_closing_element")
+}
+
 pub(super) fn open_tag(node: Ast<'_>) -> Ast<'_> {
     field(node, "open_tag").unwrap_or(node)
 }
@@ -19,7 +23,7 @@ pub(super) fn jsx_attr<'a>(file: &File, open: Ast<'a>, key: &str) -> Option<Ast<
 
 pub(super) fn jsx_at<'a>(file: &'a File, location: &m::Location) -> Option<Ast<'a>> {
     descendants(file.tree.root_node()).into_iter().find(|node| {
-        matches!(node.kind(), "jsx_element" | "jsx_self_closing_element")
+        is_element(*node)
             && node.start_byte() == location.start as usize
             && node.end_byte() == location.end as usize
     })

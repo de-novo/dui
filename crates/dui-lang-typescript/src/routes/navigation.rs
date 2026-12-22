@@ -1,14 +1,13 @@
 //! Adds the edges of click handlers that navigate with React Router.
 
 use super::{
+    edges::{add_missing, call_edges},
     expressions::descendants,
     markup::{jsx_at, jsx_attr, open_tag},
-    paths::internal_route,
-    static_values::static_string,
 };
 use crate::{
-    symbols::{Files, literal},
-    syntax::{File, children, field, first, unwrap_expr},
+    symbols::Files,
+    syntax::{File, children, field, unwrap_expr},
 };
 use dui_core::source_model as m;
 use std::collections::BTreeSet;
@@ -37,37 +36,28 @@ fn declaration_list(body: Ast<'_>) -> Vec<Ast<'_>> {
         .collect()
 }
 
+/// The local names a component gives to what `useNavigate` returns.
 fn navigate_names(file: &File, function: Ast<'_>) -> BTreeSet<String> {
-    let mut names = BTreeSet::new();
-    let Some(body) = field(function, "body") else {
-        return names;
+    let Some(body) = field(function, "body").filter(|body| body.kind() == "statement_block") else {
+        return BTreeSet::new();
     };
-    if body.kind() != "statement_block" {
-        return names;
-    }
-    for variable in declaration_list(body) {
-        if variable.kind() != "variable_declarator" {
-            continue;
-        }
-        let Some(name) = file.name(variable, "name") else {
-            continue;
-        };
-        let Some(call) = field(variable, "value")
-            .map(unwrap_expr)
-            .filter(|value| value.kind() == "call_expression")
-        else {
-            continue;
-        };
-        let Some(callee) = field(call, "function").map(unwrap_expr) else {
-            continue;
-        };
-        if callee.kind() == "identifier"
-            && react_router_export(file, file.text(callee), "useNavigate")
-        {
-            names.insert(name.to_owned());
-        }
-    }
-    names
+    declaration_list(body)
+        .into_iter()
+        .filter(|variable| variable.kind() == "variable_declarator")
+        .filter(|variable| {
+            field(*variable, "value")
+                .map(unwrap_expr)
+                .filter(|value| value.kind() == "call_expression")
+                .and_then(|call| field(call, "function"))
+                .map(unwrap_expr)
+                .is_some_and(|callee| {
+                    callee.kind() == "identifier"
+                        && react_router_export(file, file.text(callee), "useNavigate")
+                })
+        })
+        .filter_map(|variable| file.name(variable, "name"))
+        .map(str::to_owned)
+        .collect()
 }
 
 fn handler_function<'a>(file: &'a File, component: Ast<'a>, name: &str) -> Option<Ast<'a>> {
@@ -103,93 +93,62 @@ fn navigate_calls<'a>(file: &File, root: Ast<'a>, names: &BTreeSet<String>) -> V
         .collect()
 }
 
-pub(super) fn edge_text(file: &File, expression: Option<Ast<'_>>) -> m::Expr {
-    expression
-        .and_then(|expression| literal(file, unwrap_expr(expression)))
-        .map(|value| m::Expr::Literal { value })
-        .unwrap_or_else(|| m::Expr::Opaque {
-            text: expression
-                .map(|expression| file.text(expression).into())
-                .unwrap_or_default(),
-            reads: vec![],
-        })
+pub(super) fn discover_navigate_edges(files: &Files, model: &mut m::SourceModel) {
+    let additions = model
+        .components
+        .iter()
+        .flat_map(|component| component_edges(files, component))
+        .collect();
+    add_missing(model, additions);
 }
 
-pub(super) fn discover_navigate_edges(files: &Files, model: &mut m::SourceModel) {
-    let mut additions = Vec::new();
-    for component in &model.components {
-        let Some((path, name)) = component.id.rsplit_once('#') else {
-            continue;
-        };
-        let Some(file) = files.get(path) else {
-            continue;
-        };
-        if !file.src.contains("useNavigate") {
-            continue;
-        }
-        let Some((_, function)) = file.functions().into_iter().find(|(n, _)| *n == name) else {
-            continue;
-        };
-        let navigate = navigate_names(file, function);
-        if navigate.is_empty() {
-            continue;
-        }
-        let mut nodes = vec![&component.root];
-        while let Some(node) = nodes.pop() {
-            nodes.extend(node.children());
-            if !matches!(
-                node,
-                m::Node::Element(_) | m::Node::Instance(_) | m::Node::Placeholder(_)
-            ) {
-                continue;
-            }
-            let location = node.location();
-            if location.file != file.path {
-                continue;
-            }
-            let Some(jsx) = jsx_at(file, location) else {
-                continue;
-            };
-            let open = open_tag(jsx);
-            let Some(trigger) = jsx_attr(file, open, "onClick").map(unwrap_expr) else {
-                continue;
-            };
-            let handler = match trigger.kind() {
-                "identifier" => handler_function(file, function, file.text(trigger)),
-                "arrow_function" | "function_expression" => Some(trigger),
-                _ => None,
-            };
-            let Some(handler) = handler else {
-                continue;
-            };
-            for (index, call) in navigate_calls(file, handler, &navigate)
-                .into_iter()
-                .enumerate()
-            {
-                let argument = field(call, "arguments").and_then(first);
-                let to = argument
-                    .and_then(|argument| static_string(files, file, argument))
-                    .filter(|route| internal_route(route))
-                    .map(|route| m::EdgeTarget::Route { route })
-                    .unwrap_or_else(|| m::EdgeTarget::Opaque {
-                        expr: edge_text(file, argument),
-                    });
-                additions.push(m::Edge {
-                    id: if index == 0 {
-                        format!("{}:navigate", node.id())
-                    } else {
-                        format!("{}:navigate.{}", node.id(), index + 1)
-                    },
-                    from: node.id().into(),
-                    kind: m::EdgeKind::Navigate,
-                    to,
-                    origin: m::Origin::Syntax,
-                    location: file.loc(call),
-                });
-            }
+fn component_edges(files: &Files, component: &m::Component) -> Vec<m::Edge> {
+    let Some((file, function)) = declaring_function(files, component) else {
+        return Vec::new();
+    };
+    let navigate = navigate_names(file, function);
+    if navigate.is_empty() {
+        return Vec::new();
+    }
+    let mut edges = Vec::new();
+    let mut nodes = vec![&component.root];
+    while let Some(node) = nodes.pop() {
+        nodes.extend(node.children());
+        if let Some(handler) = click_handler(file, function, node) {
+            let calls = navigate_calls(file, handler, &navigate);
+            edges.extend(call_edges(files, file, node.id(), "navigate", calls));
         }
     }
-    let existing: BTreeSet<String> = model.edges.iter().map(|edge| edge.id.clone()).collect();
-    additions.retain(|edge| !existing.contains(&edge.id));
-    model.edges.extend(additions);
+    edges
+}
+
+fn declaring_function<'a>(
+    files: &'a Files,
+    component: &m::Component,
+) -> Option<(&'a File, Ast<'a>)> {
+    let (path, name) = component.id.rsplit_once('#')?;
+    let file = files
+        .get(path)
+        .filter(|file| file.src.contains("useNavigate"))?;
+    let (_, function) = file.functions().into_iter().find(|(n, _)| *n == name)?;
+    Some((file, function))
+}
+
+/// The function that runs when the element of a model node is clicked.
+fn click_handler<'a>(file: &'a File, component: Ast<'a>, node: &m::Node) -> Option<Ast<'a>> {
+    let location = node.location();
+    let has_element = matches!(
+        node,
+        m::Node::Element(_) | m::Node::Instance(_) | m::Node::Placeholder(_)
+    );
+    if !has_element || location.file != file.path {
+        return None;
+    }
+    let open = open_tag(jsx_at(file, location)?);
+    let trigger = unwrap_expr(jsx_attr(file, open, "onClick")?);
+    match trigger.kind() {
+        "identifier" => handler_function(file, component, file.text(trigger)),
+        "arrow_function" | "function_expression" => Some(trigger),
+        _ => None,
+    }
 }

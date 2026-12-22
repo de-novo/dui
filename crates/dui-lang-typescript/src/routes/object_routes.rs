@@ -4,19 +4,20 @@ use super::{
     expressions::{
         MAX_STATIC_DEPTH, descendants, identifier_expression_located, object_value, unwrap_static,
     },
-    markup::open_tag,
+    markup::{is_element, open_tag},
     paths::{join_route, normalize_route, parameterized_route, wildcard_route},
+    screens::{Address, Components, has_screen, screen},
     static_values::{static_string, string_literal},
 };
 use crate::{
-    symbols::{Files, symbol},
+    symbols::Files,
     syntax::{File, children, field, first},
 };
 use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node as Ast;
 
-pub(super) struct RouteCandidate {
+struct RouteCandidate {
     route: String,
     component: String,
     location: m::Location,
@@ -24,53 +25,26 @@ pub(super) struct RouteCandidate {
     template: bool,
 }
 
-pub(super) struct RouteScan<'a> {
-    pub(super) files: &'a Files,
-    pub(super) components: &'a BTreeSet<String>,
-    pub(super) candidates: Vec<RouteCandidate>,
-    pub(super) diagnostics: Vec<m::Diagnostic>,
-    pub(super) scanned_arrays: BTreeSet<(String, usize)>,
+struct RouteScan<'a> {
+    files: &'a Files,
+    components: Components<'a>,
+    candidates: Vec<RouteCandidate>,
+    diagnostics: Vec<m::Diagnostic>,
+    scanned_arrays: BTreeSet<(String, usize)>,
 }
 
-fn pair_value<'a>(file: &File, object: Ast<'a>, key: &str) -> Option<Ast<'a>> {
-    object_value(file, object, key)
-}
-
-fn external_import(files: &Files, file: &File, local: &str) -> bool {
-    let Some((module, _)) = file.bindings.get(local) else {
-        return false;
+/// Whether a called or rendered name, or the object it is read from, is imported from a package.
+fn is_external(files: &Files, file: &File, name: Option<Ast<'_>>) -> bool {
+    let name = name.map(unwrap_static);
+    let base = match name.map(|name| name.kind()) {
+        Some("member_expression") => name
+            .and_then(|member| field(member, "object"))
+            .map(unwrap_static),
+        _ => name,
     };
-    module.contains("node_modules/") || !files.contains_key(module)
-}
-
-fn external_callee(files: &Files, file: &File, call: Ast<'_>) -> bool {
-    let Some(function) = field(call, "function").map(unwrap_static) else {
-        return false;
-    };
-    match function.kind() {
-        "identifier" => external_import(files, file, file.text(function)),
-        "member_expression" => field(function, "object")
-            .map(unwrap_static)
-            .is_some_and(|object| {
-                object.kind() == "identifier" && external_import(files, file, file.text(object))
-            }),
-        _ => false,
-    }
-}
-
-fn external_jsx_tag(files: &Files, file: &File, open: Ast<'_>) -> bool {
-    let Some(name) = field(open, "name") else {
-        return false;
-    };
-    match name.kind() {
-        "identifier" => external_import(files, file, file.text(name)),
-        "member_expression" => field(name, "object")
-            .map(unwrap_static)
-            .is_some_and(|object| {
-                object.kind() == "identifier" && external_import(files, file, file.text(object))
-            }),
-        _ => false,
-    }
+    base.filter(|base| base.kind() == "identifier")
+        .and_then(|base| file.bindings.get(file.text(base)))
+        .is_some_and(|(module, _)| module.contains("node_modules/") || !files.contains_key(module))
 }
 
 fn arrays_in_expression<'a>(
@@ -139,12 +113,6 @@ fn array_node<'a>(
 }
 
 impl<'a> RouteScan<'a> {
-    pub(super) fn component_id(&self, file: &File, name: &str) -> Option<String> {
-        let (target, exported) = symbol(self.files, file, name)?;
-        let id = format!("{}#{exported}", target.path);
-        self.components.contains(&id).then_some(id)
-    }
-
     fn lazy_component(
         &self,
         file: &'a File,
@@ -178,8 +146,7 @@ impl<'a> RouteScan<'a> {
             if target.renderable_component_declaration(exported).is_none() {
                 return Ok(None);
             }
-            let id = format!("{}#{exported}", target.path);
-            return Ok(self.components.contains(&id).then_some(id));
+            return Ok(self.components.exported(target, exported));
         }
         Ok(None)
     }
@@ -196,7 +163,7 @@ impl<'a> RouteScan<'a> {
         let expression = unwrap_static(expression);
         if expression.kind() == "identifier" {
             let name = file.text(expression);
-            if let Some(component) = self.component_id(file, name) {
+            if let Some(component) = self.components.named(file, name) {
                 return Some(component);
             }
             let (owner, resolved) =
@@ -209,10 +176,7 @@ impl<'a> RouteScan<'a> {
             }
             return self.lazy_component_checked(owner, resolved);
         }
-        if matches!(
-            expression.kind(),
-            "jsx_element" | "jsx_self_closing_element"
-        ) {
+        if is_element(expression) {
             return self.jsx_component(file, expression);
         }
         self.lazy_component_checked(file, expression)
@@ -230,32 +194,30 @@ impl<'a> RouteScan<'a> {
 
     fn jsx_component(&self, file: &'a File, jsx: Ast<'a>) -> Option<String> {
         let jsx = unwrap_static(jsx);
-        if !matches!(jsx.kind(), "jsx_element" | "jsx_self_closing_element") {
+        if !is_element(jsx) {
             return None;
         }
         descendants(jsx).into_iter().find_map(|node| {
-            if !matches!(node.kind(), "jsx_element" | "jsx_self_closing_element") {
-                return None;
-            }
-            let open = field(node, "open_tag").unwrap_or(node);
-            let name = file.name(open, "name")?;
-            self.component_id(file, name)
+            let name = is_element(node)
+                .then(|| file.name(open_tag(node), "name"))
+                .flatten()?;
+            self.components.named(file, name)
         })
     }
 
     fn object_component(&mut self, file: &'a File, object: Ast<'a>) -> Option<String> {
-        if let Some(lazy) = pair_value(file, object, "lazy")
+        if let Some(lazy) = object_value(file, object, "lazy")
             && let Some(component) = self.lazy_component_checked(file, lazy)
         {
             return Some(component);
         }
-        if let Some(element) = pair_value(file, object, "element")
+        if let Some(element) = object_value(file, object, "element")
             && let Some(component) = self.jsx_component(file, element)
         {
             return Some(component);
         }
         for key in ["Component", "component"] {
-            if let Some(component) = pair_value(file, object, key)
+            if let Some(component) = object_value(file, object, key)
                 && let Some(component) = self.expression_component(file, component, 0)
             {
                 return Some(component);
@@ -276,7 +238,7 @@ impl<'a> RouteScan<'a> {
     }
 
     fn scan_call(&mut self, file: &'a File, call: Ast<'a>) {
-        if !external_callee(self.files, file, call) {
+        if !is_external(self.files, file, field(call, "function")) {
             return;
         }
         let arrays = field(call, "arguments")
@@ -290,7 +252,7 @@ impl<'a> RouteScan<'a> {
 
     fn scan_jsx(&mut self, file: &'a File, jsx: Ast<'a>) {
         let open = open_tag(jsx);
-        if !external_jsx_tag(self.files, file, open) {
+        if !is_external(self.files, file, field(open, "name")) {
             return;
         }
         let arrays = children(open)
@@ -311,7 +273,7 @@ impl<'a> RouteScan<'a> {
     }
 
     fn visit_object(&mut self, file: &'a File, object: Ast<'a>, parent: &str, depth: usize) {
-        let path_node = pair_value(file, object, "path");
+        let path_node = object_value(file, object, "path");
         let path = path_node.and_then(|node| static_string(self.files, file, node));
         let location = path_node
             .map(|node| file.loc(node))
@@ -323,7 +285,7 @@ impl<'a> RouteScan<'a> {
                 location: Some(location.clone()),
             });
         }
-        let index = pair_value(file, object, "index")
+        let index = object_value(file, object, "index")
             .is_some_and(|node| unwrap_static(node).kind() == "true");
         let mut base = parent.to_owned();
         let mut declares_screen = false;
@@ -351,7 +313,7 @@ impl<'a> RouteScan<'a> {
                 depth,
             });
         }
-        if let Some(children_node) = pair_value(file, object, "children")
+        if let Some(children_node) = object_value(file, object, "children")
             && let Some((owner, children_array)) = array_node(self.files, file, children_node, 0)
         {
             self.visit_array(owner, children_array, &base, depth + 1);
@@ -378,24 +340,19 @@ fn renders_no_ui(model: &m::SourceModel, component: &str) -> bool {
 }
 
 pub(super) fn discover_object_routes(files: &Files, model: &mut m::SourceModel) {
-    let components: BTreeSet<String> = model
-        .components
-        .iter()
-        .map(|component| component.id.clone())
-        .collect();
     let mut scan = RouteScan {
         files,
-        components: &components,
+        components: Components::of(files, model),
         candidates: Vec::new(),
         diagnostics: Vec::new(),
         scanned_arrays: BTreeSet::new(),
     };
     for file in files.values().filter(|file| !file.path.ends_with(".css")) {
         for node in descendants(file.tree.root_node()) {
-            match node.kind() {
-                "call_expression" => scan.scan_call(file, node),
-                "jsx_element" | "jsx_self_closing_element" => scan.scan_jsx(file, node),
-                _ => {}
+            if node.kind() == "call_expression" {
+                scan.scan_call(file, node);
+            } else if is_element(node) {
+                scan.scan_jsx(file, node);
             }
         }
     }
@@ -406,60 +363,54 @@ pub(super) fn discover_object_routes(files: &Files, model: &mut m::SourceModel) 
             .or_default()
             .push(candidate);
     }
-    for (route, candidates) in by_route {
-        let mut chosen_index = 0;
-        for (index, candidate) in candidates.iter().enumerate() {
-            if candidate.depth > candidates[chosen_index].depth {
-                chosen_index = index;
-            }
-        }
-        let chosen = &candidates[chosen_index];
-        for (index, duplicate) in candidates.iter().enumerate() {
-            if index != chosen_index {
-                scan.diagnostics.push(m::Diagnostic {
-                    code: "duplicate-route".into(),
-                    message: format!(
-                        "{route}: using the deepest declaration; parent layout composition is not represented"
-                    ),
-                    location: Some(duplicate.location.clone()),
-                });
-            }
-        }
+    let mut diagnostics = scan.diagnostics;
+    for candidates in by_route.into_values() {
+        let Some(chosen) = deepest_candidate(candidates, &mut diagnostics) else {
+            continue;
+        };
         if renders_no_ui(model, &chosen.component) {
-            scan.diagnostics.push(m::Diagnostic {
+            diagnostics.push(m::Diagnostic {
                 code: "unresolved-route".into(),
                 message: format!(
-                    "{route}: route component renders no UI; redirect-only or behavior-only routes are not screens"
+                    "{}: route component renders no UI; redirect-only or behavior-only routes are not screens",
+                    chosen.route
                 ),
-                location: Some(chosen.location.clone()),
+                location: Some(chosen.location),
             });
             continue;
         }
-        let id = if chosen.template {
-            format!("route-template:{route}")
+        let address = if chosen.template {
+            Address::Template(chosen.route)
         } else {
-            format!("route:{route}")
+            Address::Route(chosen.route)
         };
-        if model.screens.iter().any(|screen| screen.id == id) {
-            continue;
+        let screen = screen(address, chosen.component, chosen.location);
+        if !has_screen(model, &screen.id) {
+            model.screens.push(screen);
         }
-        let name = chosen
-            .component
-            .rsplit_once('#')
-            .map(|(_, name)| name)
-            .unwrap_or(chosen.component.as_str());
-        model.screens.push(m::Screen {
-            route_template: chosen.template.then(|| route.clone()),
-            id,
-            name: name.into(),
-            route: (!chosen.template).then(|| route.clone()),
-            component: chosen.component.clone(),
-            layout_chain: Vec::new(),
-            origin: m::Origin::Syntax,
-            location: chosen.location.clone(),
-        });
     }
-    model.diagnostics.extend(scan.diagnostics);
+    model.diagnostics.extend(diagnostics);
+}
+
+/// The first of the deepest declarations of one route. The others are reported.
+fn deepest_candidate(
+    mut candidates: Vec<RouteCandidate>,
+    diagnostics: &mut Vec<m::Diagnostic>,
+) -> Option<RouteCandidate> {
+    let depth = candidates.iter().map(|candidate| candidate.depth).max()?;
+    let deepest = candidates
+        .iter()
+        .position(|candidate| candidate.depth == depth)?;
+    let chosen = candidates.remove(deepest);
+    diagnostics.extend(candidates.into_iter().map(|duplicate| m::Diagnostic {
+        code: "duplicate-route".into(),
+        message: format!(
+            "{}: using the deepest declaration; parent layout composition is not represented",
+            duplicate.route
+        ),
+        location: Some(duplicate.location),
+    }));
+    Some(chosen)
 }
 
 #[cfg(test)]

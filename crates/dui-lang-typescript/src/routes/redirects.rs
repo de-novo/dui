@@ -1,12 +1,11 @@
 //! Adds the edges of components that redirect with `next/navigation`.
 
-use super::{navigation::edge_text, paths::internal_route, static_values::static_string};
+use super::edges::{add_missing, call_edges};
 use crate::{
     symbols::Files,
-    syntax::{File, children, field, first},
+    syntax::{File, children, field},
 };
 use dui_core::source_model as m;
-use std::collections::BTreeSet;
 use tree_sitter::Node as Ast;
 
 fn collect_next_redirect_calls<'a>(file: &'a File, node: Ast<'a>, out: &mut Vec<Ast<'a>>) {
@@ -27,52 +26,32 @@ fn collect_next_redirect_calls<'a>(file: &'a File, node: Ast<'a>, out: &mut Vec<
 pub(super) fn discover_next_redirect_edges(files: &Files, model: &mut m::SourceModel) {
     let mut additions = Vec::new();
     for component in &model.components {
-        let Some((path, name)) = component.id.rsplit_once('#') else {
-            continue;
-        };
-        let Some(file) = files.get(path) else {
-            continue;
-        };
-        if !file
-            .bindings
-            .values()
-            .any(|(module, _)| module == "next/navigation")
-        {
-            continue;
-        }
-        let Some(function) = file.component_declaration(name) else {
-            continue;
-        };
-        let Some(body) = field(function, "body") else {
-            continue;
-        };
-        let mut calls = Vec::new();
-        collect_next_redirect_calls(file, body, &mut calls);
-        for (index, call) in calls.into_iter().enumerate() {
-            let argument = field(call, "arguments").and_then(first);
-            let to = argument
-                .and_then(|argument| static_string(files, file, argument))
-                .filter(|route| internal_route(route))
-                .map(|route| m::EdgeTarget::Route { route })
-                .unwrap_or_else(|| m::EdgeTarget::Opaque {
-                    expr: edge_text(file, argument),
-                });
-            let root_id = component.root.id();
-            additions.push(m::Edge {
-                id: if index == 0 {
-                    format!("{root_id}:redirect")
-                } else {
-                    format!("{root_id}:redirect.{}", index + 1)
-                },
-                from: root_id.into(),
-                kind: m::EdgeKind::Navigate,
-                to,
-                origin: m::Origin::Syntax,
-                location: file.loc(call),
-            });
+        if let Some((file, body)) = redirecting_body(files, component) {
+            let mut calls = Vec::new();
+            collect_next_redirect_calls(file, body, &mut calls);
+            additions.extend(call_edges(
+                files,
+                file,
+                component.root.id(),
+                "redirect",
+                calls,
+            ));
         }
     }
-    let existing: BTreeSet<String> = model.edges.iter().map(|edge| edge.id.clone()).collect();
-    additions.retain(|edge| !existing.contains(&edge.id));
-    model.edges.extend(additions);
+    add_missing(model, additions);
+}
+
+/// The body of a component in a file that can redirect.
+fn redirecting_body<'a>(files: &'a Files, component: &m::Component) -> Option<(&'a File, Ast<'a>)> {
+    let (path, name) = component.id.rsplit_once('#')?;
+    let file = files.get(path)?;
+    if !file
+        .bindings
+        .values()
+        .any(|(module, _)| module == "next/navigation")
+    {
+        return None;
+    }
+    let body = field(file.component_declaration(name)?, "body")?;
+    Some((file, body))
 }

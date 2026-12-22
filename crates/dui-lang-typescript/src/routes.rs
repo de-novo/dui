@@ -4,13 +4,16 @@
 //! subset, so route configuration files can be read without running project code. `object_routes`
 //! and `tanstack` add screens; `links`, `navigation` and `redirects` add or resolve edges.
 
+mod edges;
 mod expressions;
 mod links;
 mod markup;
 mod navigation;
 mod object_routes;
+mod parameter_values;
 mod paths;
 mod redirects;
+mod screens;
 mod static_values;
 mod tanstack;
 #[cfg(test)]
@@ -42,10 +45,7 @@ mod tests {
     use dui_core::source_model as m;
     use std::path::Path;
 
-    #[test]
-    fn object_routes_and_navigation_edges_use_statically_declared_syntax() {
-        let project = tempfile::tempdir().expect("tempdir");
-        let root = project.path();
+    fn write_router_project(root: &Path) {
         write(
             root,
             "tsconfig.json",
@@ -148,6 +148,13 @@ export default HomeRoute;
                 &format!("export default function {name}() {{ return <main />; }}\n"),
             );
         }
+    }
+
+    #[test]
+    fn object_routes_and_navigation_edges_use_statically_declared_syntax() {
+        let project = tempfile::tempdir().expect("tempdir");
+        let root = project.path();
+        write_router_project(root);
 
         let model = crate::extract(root, Path::new("src/main.tsx")).expect("extract");
         let routes: Vec<_> = model

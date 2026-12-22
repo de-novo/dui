@@ -117,22 +117,10 @@ pub(super) fn identifier_expression_located<'a>(
 }
 
 pub(super) fn object_value<'a>(file: &File, object: Ast<'a>, key: &str) -> Option<Ast<'a>> {
-    children(object).into_iter().find_map(|child| {
-        if child.kind() != "pair" {
-            return None;
-        }
-        let name = field(child, "key").map(|key_node| {
-            let text = file.text(key_node);
-            text.strip_prefix('"')
-                .and_then(|s| s.strip_suffix('"'))
-                .or_else(|| text.strip_prefix('\'').and_then(|s| s.strip_suffix('\'')))
-                .unwrap_or(text)
-                .to_owned()
-        })?;
-        (name == key)
-            .then_some(child)
-            .and_then(|pair| field(pair, "value"))
-    })
+    children(object)
+        .into_iter()
+        .find(|pair| pair_key(file, *pair).as_deref() == Some(key))
+        .and_then(|pair| field(pair, "value"))
 }
 
 pub(super) fn member_parts(file: &File, node: Ast<'_>) -> Option<(String, Vec<String>)> {

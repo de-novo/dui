@@ -1,18 +1,21 @@
 //! Turns a generated TanStack route tree into screens.
 
 use super::{
-    expressions::{descendants, object_value, pair_key, unwrap_static},
-    object_routes::RouteScan,
+    expressions::{descendants, object_value, unwrap_static},
+    parameter_values::finite_parameter_values,
     paths::normalize_route,
+    screens::{Address, Components, has_screen, screen},
     static_values::static_string,
 };
 use crate::{
     symbols::Files,
-    syntax::{children, field, first},
+    syntax::{File, field, first},
 };
 use dui_core::source_model as m;
 use std::collections::{BTreeMap, BTreeSet};
+use tree_sitter::Node as Ast;
 
+/// One `const Local = Source.update({ … })` of a generated route tree.
 struct TanstackRoute {
     local: String,
     module: String,
@@ -22,207 +25,76 @@ struct TanstackRoute {
 }
 
 fn tanstack_updates(files: &Files) -> Vec<TanstackRoute> {
-    let mut routes = Vec::new();
-    for file in files.values().filter(|file| !file.path.ends_with(".css")) {
-        for declaration in file.declarations() {
-            if declaration.kind() != "variable_declarator" {
-                continue;
-            }
-            let Some(local) = file
-                .name(declaration, "name")
-                .filter(|name| {
-                    !name.is_empty()
-                        && name
-                            .bytes()
-                            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-                })
-                .map(str::to_owned)
-            else {
-                continue;
-            };
-            let Some(call) = field(declaration, "value").map(unwrap_static) else {
-                continue;
-            };
-            if call.kind() != "call_expression" {
-                continue;
-            }
-            let Some(function) = field(call, "function").map(unwrap_static) else {
-                continue;
-            };
-            if function.kind() != "member_expression"
-                || file.name(function, "property") != Some("update")
-            {
-                continue;
-            }
-            let Some(receiver) = field(function, "object").map(unwrap_static) else {
-                continue;
-            };
-            if receiver.kind() != "identifier" {
-                continue;
-            }
-            let Some((module, exported)) = file.bindings.get(file.text(receiver)) else {
-                continue;
-            };
-            if exported != "Route" {
-                continue;
-            }
-            let Some(options) = field(call, "arguments")
-                .and_then(first)
-                .map(unwrap_static)
-                .filter(|node| node.kind() == "object")
-            else {
-                continue;
-            };
-            let Some(parent_node) = object_value(file, options, "getParentRoute") else {
-                continue;
-            };
-            // Pathless TanStack layout routes omit `path` but still participate in the
-            // generated parent chain. Keep them as zero-width segments rather than dropping
-            // the whole subtree; route nodes themselves are filtered out below.
-            let path = object_value(file, options, "path")
-                .and_then(|node| static_string(files, file, node))
-                .unwrap_or_default();
-            let parent = descendants(parent_node)
+    files
+        .values()
+        .filter(|file| !file.path.ends_with(".css"))
+        .flat_map(|file| {
+            file.declarations()
                 .into_iter()
-                .find(|node| node.kind() == "identifier" && file.text(*node) != "getParentRoute")
-                .map(|node| file.text(node).to_owned())
-                .unwrap_or_default();
-            routes.push(TanstackRoute {
-                local,
-                module: module.clone(),
-                path,
-                parent,
-                location: file.loc(options),
-            });
-        }
-    }
-    routes
-}
-
-/// Read a finite object map whose values are statically resolvable components. Dynamic
-/// routes often select their error/status body through such a closed map keyed by the one
-/// route parameter. Only maps with multiple component-valued entries are evidence; ordinary
-/// one-entry config objects are not treated as route values.
-fn finite_component_map_keys(
-    files: &Files,
-    scan: &RouteScan<'_>,
-    path: &str,
-    parameter: &str,
-) -> Vec<String> {
-    let Some(file) = files.get(path) else {
-        return Vec::new();
-    };
-    let Some(component) = tanstack_component(files, scan, path) else {
-        return Vec::new();
-    };
-    let Some((_, view)) = file
-        .functions()
-        .into_iter()
-        .find(|(name, _)| format!("{path}#{name}") == component)
-    else {
-        return Vec::new();
-    };
-    let Some(body) = field(view, "body") else {
-        return Vec::new();
-    };
-    let declarations: Vec<_> = children(body)
-        .into_iter()
-        .filter(|statement| {
-            statement.kind() == "lexical_declaration" && file.text(*statement).starts_with("const ")
+                .filter_map(|declaration| tanstack_update(files, file, declaration))
         })
-        .flat_map(children)
-        .filter(|n| n.kind() == "variable_declarator")
-        .collect();
-    let from_route = declarations.iter().any(|n| {
-        field(*n, "name")
-            .filter(|p| p.kind() == "object_pattern")
-            .is_some_and(|p| {
-                children(p).into_iter().any(|k| {
-                    k.kind() == "shorthand_property_identifier_pattern" && file.text(k) == parameter
-                })
-            })
-            && field(*n, "value")
-                .filter(|v| v.kind() == "call_expression")
-                .and_then(|call| field(call, "function"))
-                .is_some_and(|callee| {
-                    callee.kind() == "member_expression"
-                        && file.name(callee, "object") == Some("Route")
-                        && file.name(callee, "property") == Some("useParams")
-                })
-    });
-    if !from_route {
-        return Vec::new();
-    }
-    let returned_tags: BTreeSet<_> = children(body)
-        .into_iter()
-        .filter(|n| n.kind() == "return_statement")
-        .flat_map(descendants)
-        .filter(|n| matches!(n.kind(), "jsx_self_closing_element" | "jsx_opening_element"))
-        .filter_map(|n| file.name(n, "name"))
-        .collect();
-    for decl in &declarations {
-        if !file
-            .name(*decl, "name")
-            .is_some_and(|n| returned_tags.contains(n))
-        {
-            continue;
-        }
-        let Some(mut value) = field(*decl, "value").map(unwrap_static) else {
-            continue;
-        };
-        if value.kind() == "binary_expression"
-            && matches!(file.name(value, "operator"), Some("||" | "??"))
-        {
-            let Some(left) = field(value, "left").map(unwrap_static) else {
-                continue;
-            };
-            value = left;
-        }
-        if value.kind() != "subscript_expression" || file.name(value, "index") != Some(parameter) {
-            continue;
-        }
-        let Some(map_name) = file.name(value, "object") else {
-            continue;
-        };
-        let Some(map) = declarations
-            .iter()
-            .find(|n| file.name(**n, "name") == Some(map_name))
-            .and_then(|n| field(*n, "value"))
-            .map(unwrap_static)
-            .filter(|n| n.kind() == "object")
-        else {
-            continue;
-        };
-        let keys: Option<Vec<_>> = children(map)
-            .into_iter()
-            .filter(|n| n.kind() != "comment")
-            .map(|pair| {
-                let key = pair_key(file, pair)?;
-                if key.is_empty() || key.contains(['/', '$', '*', '?', '#']) {
-                    return None;
-                }
-                let value = field(pair, "value").map(unwrap_static)?;
-                if value.kind() != "identifier" {
-                    return None;
-                }
-                scan.component_id(file, file.text(value))?;
-                Some(key)
-            })
-            .collect();
-        if let Some(keys) = keys
-            && keys.len() >= 2
-        {
-            return keys;
-        }
-    }
-    Vec::new()
+        .collect()
 }
 
+fn tanstack_update(files: &Files, file: &File, declaration: Ast<'_>) -> Option<TanstackRoute> {
+    if declaration.kind() != "variable_declarator" {
+        return None;
+    }
+    let local = file.name(declaration, "name").filter(|name| {
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+    })?;
+    let call = field(declaration, "value")
+        .map(unwrap_static)
+        .filter(|call| call.kind() == "call_expression")?;
+    let module = updated_route_module(file, call)?;
+    let options = field(call, "arguments")
+        .and_then(first)
+        .map(unwrap_static)
+        .filter(|node| node.kind() == "object")?;
+    let parent = descendants(object_value(file, options, "getParentRoute")?)
+        .into_iter()
+        .find(|node| node.kind() == "identifier" && file.text(*node) != "getParentRoute")
+        .map(|node| file.text(node).to_owned())
+        .unwrap_or_default();
+    // Pathless TanStack layout routes omit `path` but still participate in the
+    // generated parent chain. Keep them as zero-width segments rather than dropping
+    // the whole subtree; route nodes themselves are filtered out below.
+    let path = object_value(file, options, "path")
+        .and_then(|node| static_string(files, file, node))
+        .unwrap_or_default();
+    Some(TanstackRoute {
+        local: local.to_owned(),
+        module: module.to_owned(),
+        path,
+        parent,
+        location: file.loc(options),
+    })
+}
+
+/// The module whose exported `Route` the call updates.
+fn updated_route_module<'a>(file: &'a File, call: Ast<'a>) -> Option<&'a str> {
+    let method = field(call, "function")
+        .map(unwrap_static)
+        .filter(|method| method.kind() == "member_expression")?;
+    if file.name(method, "property") != Some("update") {
+        return None;
+    }
+    let receiver = field(method, "object")
+        .map(unwrap_static)
+        .filter(|receiver| receiver.kind() == "identifier")?;
+    let (module, exported) = file.bindings.get(file.text(receiver))?;
+    (exported == "Route").then_some(module)
+}
+
+/// The routes a template stands for when its one parameter selects from a closed map.
 fn concrete_dynamic_paths(
-    files: &Files,
-    scan: &RouteScan<'_>,
-    route: &TanstackRoute,
+    file: &File,
+    component: &str,
     full: &str,
+    components: &Components<'_>,
 ) -> Vec<String> {
     let segments: Vec<&str> = full.split('/').filter(|part| !part.is_empty()).collect();
     let dynamic: Vec<usize> = segments
@@ -230,14 +102,14 @@ fn concrete_dynamic_paths(
         .enumerate()
         .filter_map(|(index, part)| part.starts_with('$').then_some(index))
         .collect();
-    if dynamic.len() != 1 || full.contains('*') {
+    let &[dynamic] = dynamic.as_slice() else {
         return Vec::new();
-    }
-    finite_component_map_keys(files, scan, &route.module, &segments[dynamic[0]][1..])
+    };
+    finite_parameter_values(file, component, &segments[dynamic][1..], components)
         .into_iter()
         .map(|key| {
             let mut parts = segments.clone();
-            parts[dynamic[0]] = key.as_str();
+            parts[dynamic] = key.as_str();
             format!("/{}", parts.join("/"))
         })
         .collect()
@@ -257,28 +129,18 @@ fn generated_layout_route(
         .any(|child| child.parent == route.local && (layout_module || child.path == "/"))
 }
 
-fn tanstack_component(files: &Files, scan: &RouteScan<'_>, path: &str) -> Option<String> {
-    let file = files.get(path)?;
-    for node in descendants(file.tree.root_node()) {
-        if node.kind() != "object" {
-            continue;
-        }
-        let Some(component) = object_value(file, node, "component").map(unwrap_static) else {
-            continue;
-        };
-        if component.kind() == "identifier"
-            && let Some(id) = scan.component_id(file, file.text(component))
-        {
-            return Some(id);
-        }
-        if matches!(component.kind(), "arrow_function" | "function_expression") {
-            let id = format!("{}#Route", file.path);
-            if scan.components.contains(&id) {
-                return Some(id);
-            }
-        }
-    }
-    None
+/// The component of the first object in the file that names one.
+fn tanstack_component(file: &File, components: &Components<'_>) -> Option<String> {
+    descendants(file.tree.root_node())
+        .into_iter()
+        .filter(|node| node.kind() == "object")
+        .filter_map(|options| object_value(file, options, "component"))
+        .map(unwrap_static)
+        .find_map(|component| match component.kind() {
+            "identifier" => components.named(file, file.text(component)),
+            "arrow_function" | "function_expression" => components.exported(file, "Route"),
+            _ => None,
+        })
 }
 
 fn tanstack_full_path(
@@ -319,99 +181,92 @@ fn tanstack_full_path(
 }
 
 pub(super) fn discover_tanstack_routes(files: &Files, model: &mut m::SourceModel) {
-    let updates = tanstack_updates(files);
-    if updates.is_empty() {
-        return;
-    }
-    let components: BTreeSet<String> = model
-        .components
-        .iter()
-        .map(|component| component.id.clone())
-        .collect();
-    let scan = RouteScan {
-        files,
-        components: &components,
-        candidates: Vec::new(),
-        diagnostics: Vec::new(),
-        scanned_arrays: BTreeSet::new(),
-    };
-    let by_local: BTreeMap<_, _> = updates
+    let by_local: BTreeMap<_, _> = tanstack_updates(files)
         .into_iter()
         .map(|route| (route.local.clone(), route))
         .collect();
+    if by_local.is_empty() {
+        return;
+    }
+    let components = Components::of(files, model);
     let mut memo = BTreeMap::new();
-    for local in by_local.keys().cloned().collect::<Vec<_>>() {
-        let mut active = BTreeSet::new();
-        tanstack_full_path(&local, &by_local, &mut memo, &mut active);
+    for local in by_local.keys() {
+        tanstack_full_path(local, &by_local, &mut memo, &mut BTreeSet::new());
     }
     for (local, route) in &by_local {
-        let Some(full) = memo.get(local).cloned().flatten() else {
+        let Some(full) = memo.remove(local).flatten() else {
             continue;
         };
         // Zero-width pathless layout segments exist only to join their children in the
         // generated parent chain. They are not independently addressable screens.
-        if route.path.is_empty() || full.contains('*') || generated_layout_route(route, &by_local) {
+        if route.path.is_empty()
+            || full.contains('*')
+            || generated_layout_route(route, &by_local)
+            || !parameters_are_named(&full)
+        {
             continue;
         }
-        let parameterized = full.contains('$');
-        let paths = if parameterized {
-            if full
-                .split('/')
-                .filter(|part| part.contains('$'))
-                .any(|part| {
-                    part.strip_prefix('$').is_none_or(|name| {
-                        name.is_empty()
-                            || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-                    })
-                })
-            {
-                continue;
-            }
-            concrete_dynamic_paths(files, &scan, route, &full)
+        let Some((file, component)) = files
+            .get(&route.module)
+            .and_then(|file| Some((file, tanstack_component(file, &components)?)))
+        else {
+            continue;
+        };
+        if !full.contains('$') {
+            add_route_screens(model, vec![full], &component, &route.location);
+            continue;
+        }
+        let paths = concrete_dynamic_paths(file, &component, &full, &components);
+        if paths.is_empty() {
+            add_template_screen(model, full, component, &route.location);
         } else {
-            vec![full.clone()]
-        };
-        let Some(component) = tanstack_component(files, &scan, &route.module) else {
-            continue;
-        };
-        if parameterized && paths.is_empty() {
-            let id = format!("route-template:{full}");
-            if !model.screens.iter().any(|screen| screen.id == id) {
-                model.screens.push(m::Screen {
-                    id,
-                    name: full.clone(),
-                    route_template: Some(full),
-                    route: None,
-                    component,
-                    layout_chain: Vec::new(),
-                    origin: m::Origin::Syntax,
-                    location: route.location.clone(),
-                });
-            }
-            continue;
+            add_route_screens(model, paths, &component, &route.location);
         }
-        for full in paths {
-            if model
-                .screens
-                .iter()
-                .any(|screen| screen.route.as_deref() == Some(full.as_str()))
-            {
-                continue;
-            }
-            let name = component
-                .rsplit_once('#')
-                .map(|(_, name)| name)
-                .unwrap_or(component.as_str());
-            model.screens.push(m::Screen {
-                route_template: None,
-                id: format!("route:{full}"),
-                name: name.into(),
-                route: Some(full),
-                component: component.clone(),
-                layout_chain: Vec::new(),
-                origin: m::Origin::Syntax,
-                location: route.location.clone(),
-            });
+    }
+}
+
+fn parameters_are_named(full: &str) -> bool {
+    full.split('/')
+        .filter(|part| part.contains('$'))
+        .all(|part| {
+            part.strip_prefix('$').is_some_and(|name| {
+                !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+            })
+        })
+}
+
+fn add_template_screen(
+    model: &mut m::SourceModel,
+    template: String,
+    component: String,
+    location: &m::Location,
+) {
+    let screen = m::Screen {
+        name: template.clone(),
+        ..screen(Address::Template(template), component, location.clone())
+    };
+    if !has_screen(model, &screen.id) {
+        model.screens.push(screen);
+    }
+}
+
+fn add_route_screens(
+    model: &mut m::SourceModel,
+    routes: Vec<String>,
+    component: &str,
+    location: &m::Location,
+) {
+    for route in routes {
+        let is_known = model
+            .screens
+            .iter()
+            .any(|screen| screen.route.as_deref() == Some(route.as_str()));
+        if !is_known {
+            model.screens.push(screen(
+                Address::Route(route),
+                component.to_owned(),
+                location.clone(),
+            ));
         }
     }
 }
@@ -421,24 +276,7 @@ mod tests {
     use crate::routes::test_support::write;
     use std::{fs, path::Path};
 
-    #[test]
-    fn tanstack_generated_pathless_inline_and_finite_dynamic_routes() {
-        let project = tempfile::tempdir().expect("tempdir");
-        let root = project.path();
-        write(
-            root,
-            "tsconfig.json",
-            r#"{"compilerOptions":{"baseUrl":".","paths":{"@/*":["./src/*"]}}}"#,
-        );
-        write(
-            root,
-            "src/main.tsx",
-            "import { routeTree } from './routeTree.gen';\nconsole.log(routeTree);\n",
-        );
-        write(
-            root,
-            "src/routeTree.gen.ts",
-            r#"import { Route as rootRouteImport } from './routes/__root'
+    const GENERATED_TREE: &str = r#"import { Route as rootRouteImport } from './routes/__root'
 import { Route as ClerkRouteRouteImport } from './routes/clerk/route'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as ClerkauthRouteRouteImport } from './routes/clerk/(auth)/route'
@@ -485,49 +323,46 @@ const AuthenticatedSettingsIndexRoute =
   } as any)
 
 export const routeTree = rootRouteImport
-"#,
+"#;
+
+    fn write_generated_routes(root: &Path) {
+        write(
+            root,
+            "tsconfig.json",
+            r#"{"compilerOptions":{"baseUrl":".","paths":{"@/*":["./src/*"]}}}"#,
         );
+        write(
+            root,
+            "src/main.tsx",
+            "import { routeTree } from './routeTree.gen';\nconsole.log(routeTree);\n",
+        );
+        write(root, "src/routeTree.gen.ts", GENERATED_TREE);
         write(
             root,
             "src/routes/__root.tsx",
             "export const Route = { component: () => <main /> };\n",
         );
-        write(
-            root,
-            "src/routes/clerk/route.tsx",
-            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
-export const Route = createFileRoute('/clerk')({
+        for (directory, route) in [
+            ("clerk", "/clerk"),
+            ("_authenticated", "/_authenticated"),
+            ("clerk/(auth)", "/clerk/(auth)"),
+            ("_authenticated/settings", "/_authenticated/settings"),
+        ] {
+            write(
+                root,
+                &format!("src/routes/{directory}/route.tsx"),
+                &format!(
+                    r#"import {{ createFileRoute, Outlet }} from '@tanstack/react-router'
+export const Route = createFileRoute('{route}')({{
   component: RouteComponent,
-})
-function RouteComponent() {
+}})
+function RouteComponent() {{
   return <Outlet />
-}
-"#,
-        );
-        write(
-            root,
-            "src/routes/_authenticated/route.tsx",
-            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
-export const Route = createFileRoute('/_authenticated')({
-  component: RouteComponent,
-})
-function RouteComponent() {
-  return <Outlet />
-}
-"#,
-        );
-        write(
-            root,
-            "src/routes/clerk/(auth)/route.tsx",
-            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
-export const Route = createFileRoute('/clerk/(auth)')({
-  component: RouteComponent,
-})
-function RouteComponent() {
-  return <Outlet />
-}
-"#,
-        );
+}}
+"#
+                ),
+            );
+        }
         write(
             root,
             "src/routes/clerk/(auth)/sign-in.tsx",
@@ -539,18 +374,6 @@ export const Route = createFileRoute('/clerk/(auth)/sign-in')({
         );
         write(
             root,
-            "src/routes/_authenticated/settings/route.tsx",
-            r#"import { createFileRoute, Outlet } from '@tanstack/react-router'
-export const Route = createFileRoute('/_authenticated/settings')({
-  component: RouteComponent,
-})
-function RouteComponent() {
-  return <Outlet />
-}
-"#,
-        );
-        write(
-            root,
             "src/routes/_authenticated/settings/index.tsx",
             r#"import { createFileRoute } from '@tanstack/react-router'
 export const Route = createFileRoute('/_authenticated/settings/')({
@@ -558,6 +381,10 @@ export const Route = createFileRoute('/_authenticated/settings/')({
 })
 "#,
         );
+    }
+
+    /// A route whose one parameter selects its component from a closed map.
+    fn write_error_route(root: &Path) {
         for (file, component) in [
             ("unauthorized-error", "UnauthorisedError"),
             ("forbidden", "ForbiddenError"),
@@ -600,6 +427,14 @@ function RouteComponent() {
 }
 "#,
         );
+    }
+
+    #[test]
+    fn tanstack_generated_pathless_inline_and_finite_dynamic_routes() {
+        let project = tempfile::tempdir().expect("tempdir");
+        let root = project.path();
+        write_generated_routes(root);
+        write_error_route(root);
         let model = crate::extract(root, Path::new("src/main.tsx")).expect("extract");
         let mut routes: Vec<_> = model
             .screens
