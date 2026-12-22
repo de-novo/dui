@@ -38,6 +38,9 @@ const FONT_SIZE_KEYWORDS: [&str; 11] = [
     "math",
 ];
 
+const IC_HEIGHT: &str =
+    "the text measurer gives no vertical ideographic advance for fontSizeAdjustMetric: ic-height";
+
 /// Whether one of these properties is drawn. `None` for other properties.
 pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'static str>> {
     match property {
@@ -48,6 +51,19 @@ pub(super) fn support(values: &Values, property: &str) -> Option<Result<(), &'st
                 Some(Ok(()))
             }
             Some(RValue::Length(_)) => Some(Ok(())),
+            Some(_) | None => None,
+        },
+        // dui-layout draws text at the adjusted used size (CSS Fonts 5 §2.6).
+        "fontSizeAdjust" => match values.get(property) {
+            Some(RValue::Number(_)) => Some(Ok(())),
+            Some(RValue::Keyword(keyword)) if matches!(keyword.as_str(), "none" | "from-font") => {
+                Some(Ok(()))
+            }
+            Some(_) | None => None,
+        },
+        "fontSizeAdjustMetric" => match values.get(property) {
+            Some(RValue::Keyword(keyword)) if keyword == "ic-height" => Some(Err(IC_HEIGHT)),
+            Some(RValue::Keyword(_)) => Some(Ok(())),
             Some(_) | None => None,
         },
         "letterSpacing" => match values.get(property) {

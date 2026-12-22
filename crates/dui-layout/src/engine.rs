@@ -1484,10 +1484,16 @@ fn font_environment(
     font_size::resolve_font_size(style, inherited, parent_env, parent_specified_size);
     let size_probe = text_style(style, parent_env);
     font_size::freeze_font_lengths(style, parent_env, &size_probe);
-    let size_probe = text_style(style, parent_env);
+    let mut size_probe = text_style(style, parent_env);
     let mut metrics_style = size_probe.clone();
     metrics_style.line_height = None;
-    let own_metrics = measurer.font_metrics(&metrics_style);
+    let mut own_metrics = measurer.font_metrics(&metrics_style);
+    if font_size::apply_size_adjust(style, own_metrics, size_probe.font.size) {
+        size_probe = text_style(style, parent_env);
+        metrics_style = size_probe.clone();
+        metrics_style.line_height = None;
+        own_metrics = measurer.font_metrics(&metrics_style);
+    }
 
     // Resolve line-height against the element's own font, except `lh`, which in
     // `line-height` is the parent's line height (CSS Values 4 §6.1.1).

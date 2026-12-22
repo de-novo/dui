@@ -189,3 +189,36 @@ fn root_font_units_keep_the_root_metrics_in_descendants() {
     assert!((root - 2.0 * own).abs() < 1e-9, "{own} {root}");
     assert!((measured(sm::LengthUnit::Ric) - 2.0 * measured(sm::LengthUnit::Ic)).abs() < 1e-9);
 }
+
+#[test]
+fn font_size_adjust_scales_the_used_size_and_keeps_em() {
+    // Chrome 159, 20px Arial (x-height 0.518555 em): `font-size-adjust: 0.6` draws at
+    // 20 × 0.6 / 0.518555 px while 1em stays 20px. The deterministic measurer's `0` is
+    // 0.6em, so `ch-width 0.3` halves the used size.
+    let tree = nested(
+        Vec::new(),
+        vec![
+            (P::FontSize, px(20.0)),
+            (P::FontSizeAdjust, sm::StyleValue::Number { value: 0.3 }),
+            (P::FontSizeAdjustMetric, keyword("ch-width")),
+            (P::Width, length(1.0, sm::LengthUnit::Em)),
+        ],
+    );
+    let child = box_by_id(&tree, "child");
+    let ratio = DeterministicTextMeasurer::default().glyph_width_ratio;
+    assert!((child.text_lines[0].style.font.size - 20.0 * 0.3 / ratio).abs() < 1e-9);
+    assert_eq!(child.width, 20.0);
+    // The deterministic measurer has no x-height, so the default metric stays unresolved.
+    let tree = nested(
+        Vec::new(),
+        vec![(P::FontSizeAdjust, sm::StyleValue::Number { value: 0.6 })],
+    );
+    let child = box_by_id(&tree, "child");
+    assert!(
+        child
+            .unresolved
+            .iter()
+            .any(|reason| reason.contains("no ex-height metric")),
+        "{child:?}"
+    );
+}

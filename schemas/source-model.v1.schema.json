@@ -2625,6 +2625,8 @@
         "fontSynthesisSmallCaps",
         "fontSynthesisPosition",
         "fontPalette",
+        "fontSizeAdjust",
+        "fontSizeAdjustMetric",
         "textSizeAdjust",
         "textAlignLast",
         "textJustify",

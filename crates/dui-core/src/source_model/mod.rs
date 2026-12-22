@@ -3286,6 +3286,12 @@ pub enum StyleProperty {
     /// CSS Fonts 4 font-palette: which palette of a color font is used. Named palettes stay
     /// unresolved.
     FontPalette,
+    /// CSS Fonts 5 font-size-adjust: the ratio of the chosen font metric to the used font
+    /// size. The used size becomes the computed size times this ratio divided by the first
+    /// available font's own ratio; `em` keeps the computed size.
+    FontSizeAdjust,
+    /// CSS Fonts 5 font-size-adjust: the font metric `fontSizeAdjust` is a ratio of.
+    FontSizeAdjustMetric,
     /// CSS Size Adjustment 1 text-size-adjust: the factor for text enlarged on small screens.
     TextSizeAdjust,
     /// CSS Text 4 text-align-last: the alignment of a last line or a line before a forced

@@ -5,7 +5,7 @@ use super::{
     ComputedStyle, LayoutEnvironment, container_property_name, resolve_container_value,
     value_has_container_query, value_length_px,
 };
-use crate::measure::TextStyle;
+use crate::measure::{FontMetrics, TextStyle};
 use crate::style::{ContainerUnitBases, QueryContainerAxis, QueryContainers};
 use dui_core::source_model as sm;
 
@@ -393,6 +393,77 @@ pub(super) fn freeze_font_lengths(
             );
         }
     }
+}
+
+/// Apply `fontSizeAdjust` (CSS Fonts 5 §2.6): the used font size becomes the base size
+/// times the adjust value divided by the first available font's own ratio of the chosen
+/// metric to its size. `from-font` computes to that ratio. The specified size, which `em`
+/// uses, is kept. Returns whether the used size changed.
+pub(super) fn apply_size_adjust(
+    style: &mut ComputedStyle,
+    metrics: FontMetrics,
+    probe_size: f64,
+) -> bool {
+    let adjust = match style.values.get(&sm::StyleProperty::FontSizeAdjust) {
+        Some(sm::StyleValue::Number { value }) => Some(*value),
+        Some(sm::StyleValue::Keyword { value }) if value == "from-font" => None,
+        Some(_) | None => return false,
+    };
+    let metric = match style.values.get(&sm::StyleProperty::FontSizeAdjustMetric) {
+        Some(sm::StyleValue::Keyword { value }) => value.as_str(),
+        Some(_) | None => "ex-height",
+    };
+    let measure = match metric {
+        "ex-height" => metrics.x_height,
+        "cap-height" => metrics.cap_height,
+        "ch-width" => metrics.zero_advance,
+        "ic-width" => metrics.water_advance,
+        _ => {
+            push_unresolved(
+                style,
+                "fontSizeAdjust: the text measurer gives no vertical ideographic advance for ic-height"
+                    .to_owned(),
+            );
+            return false;
+        }
+    };
+    let Some(ratio) = measure
+        .filter(|_| probe_size > 0.0)
+        .map(|measure| measure / probe_size)
+        .filter(|ratio| ratio.is_finite() && *ratio > 0.0)
+    else {
+        push_unresolved(
+            style,
+            format!("fontSizeAdjust: the first available font gives no {metric} metric"),
+        );
+        return false;
+    };
+    let Some(adjust) = adjust else {
+        style.values.insert(
+            sm::StyleProperty::FontSizeAdjust,
+            sm::StyleValue::Number { value: ratio },
+        );
+        return false;
+    };
+    let evidence = style.font_size_evidence;
+    let base = evidence.map_or(probe_size, |evidence| evidence.specified_px);
+    let used = base * adjust / ratio;
+    if !used.is_finite() || (used - probe_size).abs() <= 1e-9 {
+        return false;
+    }
+    style.values.insert(
+        sm::StyleProperty::FontSize,
+        sm::StyleValue::Length {
+            value: used,
+            unit: sm::LengthUnit::Px,
+        },
+    );
+    style.font_size_evidence = Some(sm::FontSizeEvidence {
+        specified_px: base,
+        computed_px: used,
+        absolutely_sized: evidence.is_some_and(|evidence| evidence.absolutely_sized),
+    });
+    true
 }
 
 #[cfg(test)]

@@ -419,6 +419,8 @@ pub const SPLIT_CSS: &[(&str, P)] = &[
     ("text-decoration-inset", P::TextDecorationInsetEnd),
     ("initial-letter", P::InitialLetterSize),
     ("initial-letter", P::InitialLetterSink),
+    ("font-size-adjust", P::FontSizeAdjust),
+    ("font-size-adjust", P::FontSizeAdjustMetric),
 ];
 
 fn css(css_property: &str) -> Option<&'static SimpleCss> {
@@ -516,6 +518,50 @@ pub fn split(css_property: &str, raw: &str) -> Option<Vec<(P, V)>> {
             vec![
                 (P::TextDecorationInsetStart, start),
                 (P::TextDecorationInsetEnd, end),
+            ]
+        }
+        "font-size-adjust" => {
+            // CSS Fonts 5 §2.6: `none` or an optional metric followed by a number or
+            // `from-font`. `from-font` stays a keyword: only the font gives its value.
+            let words: Vec<String> = raw
+                .split_ascii_whitespace()
+                .map(str::to_ascii_lowercase)
+                .collect();
+            let words: Vec<&str> = words.iter().map(String::as_str).collect();
+            let metric = |word: &str| {
+                matches!(
+                    word,
+                    "ex-height" | "cap-height" | "ch-width" | "ic-width" | "ic-height"
+                )
+                .then(|| V::Keyword {
+                    value: word.to_owned(),
+                })
+            };
+            let ratio = |word: &str| match word {
+                "from-font" => Some(V::Keyword {
+                    value: "from-font".into(),
+                }),
+                _ => number(word)
+                    .filter(|value| *value >= 0.0)
+                    .map(|value| V::Number { value }),
+            };
+            let ex = || V::Keyword {
+                value: "ex-height".into(),
+            };
+            let (adjust, metric) = match words.as_slice() {
+                ["none"] => (
+                    V::Keyword {
+                        value: "none".into(),
+                    },
+                    ex(),
+                ),
+                [value] => (ratio(value)?, ex()),
+                [kind, value] => (ratio(value)?, metric(kind)?),
+                _ => return None,
+            };
+            vec![
+                (P::FontSizeAdjust, adjust),
+                (P::FontSizeAdjustMetric, metric),
             ]
         }
         "initial-letter" => {
@@ -1119,7 +1165,20 @@ mod tests {
             split("text-decoration-inset", "2px").unwrap()[1],
             (P::TextDecorationInsetEnd, px(2.0))
         );
+        assert_eq!(
+            split("font-size-adjust", "cap-height 0.8"),
+            Some(vec![
+                (P::FontSizeAdjust, V::Number { value: 0.8 }),
+                (P::FontSizeAdjustMetric, keyword("cap-height")),
+            ])
+        );
+        assert_eq!(
+            split("font-size-adjust", "from-font").unwrap()[0],
+            (P::FontSizeAdjust, keyword("from-font"))
+        );
         for (css, raw) in [
+            ("font-size-adjust", "-1"),
+            ("font-size-adjust", "ex-height"),
             ("initial-letter", "2 1.5"),
             ("overflow-clip-margin", "4px 5px"),
             ("text-decoration-inset", "inherit"),
