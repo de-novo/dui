@@ -5,7 +5,7 @@ mod pretty;
 mod text_rules;
 pub use text_rules::mask_text;
 
-use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle, inline_leading_metrics};
+use crate::measure::{TextFont, TextMeasure, TextMeasurer, TextStyle};
 use crate::style::{
     ComputedStyle, ContainerUnitBases, FontUnitMetrics, LayoutEnvironment, compute_style,
     container_query_unit, font_relative_unit, length_expression_px, value_length_px,
@@ -18205,7 +18205,7 @@ mod tests {
 
         fn shaped(size: f64) -> (f64, f64) {
             let (ascent, descent, normal) = Self::vertical(size);
-            inline_leading_metrics(ascent, descent, normal)
+            crate::inline_leading_metrics(ascent, descent, normal)
         }
     }
 

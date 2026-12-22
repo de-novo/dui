@@ -461,6 +461,36 @@ fn normalized_text(text: &str, white_space: &str) -> String {
     output
 }
 
+impl GpuiTextMeasurer {
+    /// The first available font's line gap, rounded on its own. On macOS Chrome rounds the
+    /// ascent, descent and line gap separately and adds them for `line-height: normal`.
+    /// Without the platform's font tables the gap is unknown and stays zero.
+    fn line_gap(&self, style: &TextStyle) -> f64 {
+        let Some(fonts) = crate::text_shadow::installed_fonts() else {
+            return 0.0;
+        };
+        let Some(run) = styled_runs(&self.text_system, "x", style)
+            .into_iter()
+            .next()
+        else {
+            return 0.0;
+        };
+        let metrics = fonts.font_metrics(self.text_system.resolve_font(&run.font));
+        if metrics.units_per_em == 0 {
+            return 0.0;
+        }
+        let gap = f64::from(metrics.line_gap) / f64::from(metrics.units_per_em)
+            * style.font.size.max(0.0);
+        if gap.is_finite() { gap.max(0.0) } else { 0.0 }
+    }
+}
+
+/// `line-height: normal` from a font's ascent, descent and line gap, each rounded to a
+/// whole pixel before they are added, as Chrome does on macOS.
+fn normal_line_height(ascent: f64, descent: f64, gap: f64) -> f64 {
+    ascent.round() + descent.round() + gap.round()
+}
+
 impl TextMeasurer for GpuiTextMeasurer {
     fn shaped_font_metrics(&mut self, text: &str, style: &TextStyle) -> Option<(f64, f64)> {
         let (_, ascent, descent) = self.shape(text, style);
@@ -488,7 +518,7 @@ impl TextMeasurer for GpuiTextMeasurer {
         dui_layout::FontMetrics {
             normal_line_height: self
                 .first_available_font_metrics(style)
-                .map(|(ascent, descent)| ascent.round() + descent.round()),
+                .map(|(ascent, descent)| normal_line_height(ascent, descent, self.line_gap(style))),
             cap_height: first.and_then(|id| metric(self.text_system.cap_height(id, size))),
             x_height: first.and_then(|id| metric(self.text_system.x_height(id, size))),
             ..dui_layout::FontMetrics::default()
@@ -509,10 +539,15 @@ impl TextMeasurer for GpuiTextMeasurer {
             };
         }
         let size = style.font.size.max(0.0);
+        let gap = if style.line_height.is_none() {
+            self.line_gap(style)
+        } else {
+            0.0
+        };
         let line_height_of = |ascent: f64, descent: f64| -> f64 {
             match style.line_height {
                 None => {
-                    let normal = ascent.round() + descent.round();
+                    let normal = normal_line_height(ascent, descent, gap);
                     if normal > 0.0 {
                         normal
                     } else {
@@ -3283,6 +3318,19 @@ pub fn render_shared_tree(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn normal_line_height_rounds_ascent_descent_and_line_gap_apart() {
+        // Arial's hhea metrics per pixel of font size, and Chrome's recorded normal line
+        // heights in crates/dui-layout/tests/fixtures/list-markers/chrome-reference.json.
+        let arial = |size: f64| {
+            let per = size / 16.0;
+            normal_line_height(14.484375 * per, 3.390625 * per, 0.5234375 * per)
+        };
+        assert_eq!(arial(16.0), 18.0);
+        assert_eq!(arial(32.0), 37.0);
+        assert_eq!(arial(13.0), 15.0);
+    }
 
     #[test]
     fn insets_apply_at_the_edges_of_the_decorating_box_not_of_each_text_node() {
