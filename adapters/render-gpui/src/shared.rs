@@ -40,6 +40,7 @@ mod box_extras;
 mod box_shadow;
 #[cfg(test)]
 mod box_tests;
+mod clip_coverage;
 mod clip_path;
 pub(crate) mod content_limits;
 pub(crate) mod control_text;
@@ -57,6 +58,7 @@ mod line_style;
 mod marker_image;
 pub(crate) mod paint_units;
 mod platform_effects;
+mod projected_layer;
 mod text_font;
 
 pub(crate) mod vector_values;
@@ -4074,13 +4076,23 @@ impl<'a> SharedPainter<'a> {
     /// The effects of one box on everything it holds.
     fn paint_group(&self, of: &Painted<'a>, steps: &[Step<'a>], window: &mut Window, cx: &mut App) {
         let node = of.node;
+        let areas = self
+            .context
+            .clips
+            .get(&node.id)
+            .map(|clips| group::clip_areas(self, node, clips));
+        // A clip shape drawn by the CPU group has its antialiased edge and no row clip.
+        if areas.is_some() && self.paint_cpu_group(of, steps, window, cx) {
+            return;
+        }
+        let tried = areas.is_some();
         // A colour filter that never clamps is exact per painted colour; see `color_filter`.
         let matrix = self
             .style(node)
             .and_then(|values| crate::effects::matrix(values, self.env));
         let mut filtered = |window: &mut Window| {
             // Opacity, a filter or a mask over content may be drawn as one CPU group.
-            if self.paint_cpu_group(of, steps, window, cx) {
+            if !tried && self.paint_cpu_group(of, steps, window, cx) {
                 return;
             }
             match matrix {
@@ -4092,15 +4104,10 @@ impl<'a> SharedPainter<'a> {
                 None => self.paint_steps(steps, window, cx),
             }
         };
-        let Some(clips) = self.context.clips.get(&node.id) else {
-            return filtered(window);
-        };
-        let values = self.values(node);
-        let areas: Vec<_> = clips
-            .iter()
-            .filter_map(|clip| clip_path::area(clip, node, &values, self.env, self.scale))
-            .collect();
-        clip_path::with_all(window, &areas, &mut filtered);
+        match areas {
+            Some(areas) => clip_path::with_all(window, &areas, &mut filtered),
+            None => filtered(window),
+        }
     }
 
     /// Draw the shadow, background and borders of an inline box, one line at a time. The box
