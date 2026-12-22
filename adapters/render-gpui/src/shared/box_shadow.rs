@@ -59,6 +59,17 @@ fn spread_radii(radii: EllipticalRadii, spread: f32, shape: Rect) -> EllipticalR
     )
 }
 
+/// Per-corner `(horizontal, vertical)` radii, top-left first, for the transform path.
+fn pairs(radii: EllipticalRadii) -> [(f32, f32); 4] {
+    let pair = |r: EllipticalRadius| (r.horizontal, r.vertical);
+    [
+        pair(radii.top_left),
+        pair(radii.top_right),
+        pair(radii.bottom_right),
+        pair(radii.bottom_left),
+    ]
+}
+
 fn circular(radii: EllipticalRadii) -> Corners<Pixels> {
     let radius = |r: EllipticalRadius| px(r.horizontal.min(r.vertical));
     Corners {
@@ -155,6 +166,18 @@ pub(super) fn paint_outer(
             continue;
         }
         let shape_radii = spread_radii(radii, shadow.spread_radius.into(), shape);
+        if crate::transform::shadow(
+            window,
+            shape,
+            pairs(shape_radii),
+            border_box,
+            pairs(radii),
+            false,
+            shadow.blur_radius,
+            shadow.color,
+        ) {
+            continue;
+        }
         outside(window, border_box, radii, |window| {
             if shadow.blur_radius <= px(0.0) {
                 if let Some(path) = rounded_rectangle_path(shape, shape_radii) {
@@ -183,6 +206,19 @@ pub(super) fn paint_inset(
     }
     for shadow in shadows.iter().filter(|shadow| shadow.inset) {
         let hole = (padding_box + shadow.offset).dilate(-shadow.spread_radius);
+        let hole_radii = spread_radii(radii, -f32::from(shadow.spread_radius), hole);
+        if crate::transform::shadow(
+            window,
+            hole,
+            pairs(hole_radii),
+            padding_box,
+            pairs(radii),
+            true,
+            shadow.blur_radius,
+            shadow.color,
+        ) {
+            continue;
+        }
         inside(window, padding_box, radii, |window| {
             if shadow.blur_radius <= px(0.0) {
                 // Everything inside the padding box but outside the hole.

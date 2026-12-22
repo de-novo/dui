@@ -48,6 +48,11 @@ pub(crate) fn apply(node: &mut sm::Node, writing_mode_unproven: bool) {
 
 /// The value of one declaration text in lower case, without `!important`.
 pub(crate) fn declaration_value(text: &str) -> String {
+    declaration_text(text).to_ascii_lowercase()
+}
+
+/// The value of a declaration's source text without `!important`, in its own case.
+pub(crate) fn declaration_text(text: &str) -> &str {
     let value = text
         .split_once(':')
         .map(|(_, value)| value)
@@ -55,15 +60,14 @@ pub(crate) fn declaration_value(text: &str) -> String {
         .trim()
         .trim_end_matches(';')
         .trim();
-    let value = if value
+    if value
         .get(value.len().saturating_sub(10)..)
         .is_some_and(|suffix| suffix.eq_ignore_ascii_case("!important"))
     {
         value[..value.len() - 10].trim_end()
     } else {
         value
-    };
-    value.to_ascii_lowercase()
+    }
 }
 
 /// The single stylesheet winner of an unmodeled legacy property, if there is exactly one.

@@ -38,6 +38,8 @@ mod shared;
 mod skip_ink;
 mod text_limits;
 mod text_shadow;
+mod transform;
+mod warp_raster;
 pub use text_shadow::ShadowFailureHandler;
 
 /// Register the rasterizer from the same platform that creates the window.
@@ -477,6 +479,9 @@ fn resolve_style_value(
             .ok_or_else(|| unresolved(property.to_owned(), "invalid color".to_owned())),
         "tracks" => Ok(RValue::Tracks(value.clone())),
         "transforms" => Ok(RValue::Transforms(value.clone())),
+        // A motion path is a paint-transform input that layout turns into the box
+        // matrix; it is kept as JSON like a transform list.
+        "clipShape" if property == "offsetPath" => Ok(RValue::Transforms(value.clone())),
         "fillLayers" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
         // A filter list is a structured value like fill layers; `effects` reads it.
         "filters" => Ok(RValue::FillLayers(font_relative_px(value, font_size))),
@@ -4507,8 +4512,13 @@ fn collect_report_node(
                 report.push(item);
             }
         }
+        // Paint transforms of ancestors reach this element's paint too.
+        let outer = shared.then(|| shared::enter_transform(&computed.values, report));
         for child in drawn_children(node) {
             collect_report_node(shared, in_svg, child, &computed.values, tokens, env, report);
+        }
+        if let Some(outer) = outer {
+            shared::leave_transform(outer);
         }
     } else {
         for child in node

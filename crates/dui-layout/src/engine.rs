@@ -145,6 +145,10 @@ pub struct BoxNode {
     pub decoration_area: Option<BoxArea>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<BoxNode>,
+    /// The paint transform of a transformed box. Its layout position above stays the
+    /// untransformed one (CSS Transforms 1 §2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transform: Option<crate::transform::BoxTransform>,
 }
 
 /// The position of an overflow ellipsis, in the same coordinates as text fragments.
@@ -774,8 +778,7 @@ struct Record {
     inline_justify: bool,
     inline_vertical_align: Option<String>,
     inline_no_wrap: bool,
-    translate_x: Option<sm::Length>,
-    translate_y: Option<sm::Length>,
+    paint_transform: Option<crate::transform::TransformStyle>,
     order: i64,
     unresolved_values: BTreeMap<sm::StyleProperty, sm::StyleValue>,
     font_size: f64,
@@ -1719,8 +1722,24 @@ fn value_has_unknown_font_metric(value: &sm::StyleValue, font: FontUnitMetrics) 
                 sm::TransformOperation::Translate(translate) => {
                     length_metric_unknown(&translate.translate.x, font)
                         || length_metric_unknown(&translate.translate.y, font)
+                        || translate
+                            .translate
+                            .z
+                            .as_ref()
+                            .is_some_and(|z| length_metric_unknown(z, font))
                 }
-                sm::TransformOperation::Scale(_) | sm::TransformOperation::Rotate(_) => false,
+                sm::TransformOperation::Perspective(perspective) => perspective
+                    .perspective
+                    .distance
+                    .as_ref()
+                    .is_some_and(|distance| length_metric_unknown(distance, font)),
+                sm::TransformOperation::Scale(_)
+                | sm::TransformOperation::Rotate(_)
+                | sm::TransformOperation::Skew(_)
+                | sm::TransformOperation::Matrix(_)
+                | sm::TransformOperation::Rotate3d(_)
+                | sm::TransformOperation::Matrix3d(_)
+                | sm::TransformOperation::Offset(_) => false,
             })
         }
         sm::StyleValue::ClipShape { clips } => clips
@@ -1880,7 +1899,12 @@ fn clip_has_unknown_font_metric(clip: &sm::ClipShapeClip, font: FontUnitMetrics)
                     .as_ref()
                     .is_some_and(|round| clip_length_metric_unknown(round, font))
         }
-        sm::ClipShape::Box(_) => false,
+        sm::ClipShape::Box(_) | sm::ClipShape::Path(_) => false,
+        sm::ClipShape::Ray(ray) => ray
+            .ray
+            .center
+            .as_ref()
+            .is_some_and(|center| clip_center_has_unknown_font_metric(center, font)),
     }
 }
 
@@ -8217,23 +8241,6 @@ fn flow_starts_with_inline_content(
     false
 }
 
-fn translation_lengths(style: &ComputedStyle) -> (Option<sm::Length>, Option<sm::Length>) {
-    let Some(sm::StyleValue::Transforms { operations }) =
-        style.values.get(&sm::StyleProperty::Transform)
-    else {
-        return (None, None);
-    };
-    let mut x = None;
-    let mut y = None;
-    for operation in operations {
-        if let sm::TransformOperation::Translate(translate) = operation {
-            x = Some(translate.translate.x.clone());
-            y = Some(translate.translate.y.clone());
-        }
-    }
-    (x, y)
-}
-
 fn css_size_auto(
     values: &BTreeMap<sm::StyleProperty, sm::StyleValue>,
     property: sm::StyleProperty,
@@ -8592,6 +8599,7 @@ impl<'a> Builder<'a> {
         if clamp_untokenized {
             unresolved.push(LINE_CLAMP_UNTOKENIZED.to_owned());
         }
+        let transformable = crate::transform::transformable(style, tag.as_deref());
         self.records.push(Record {
             model_id: id,
             kind,
@@ -8607,8 +8615,12 @@ impl<'a> Builder<'a> {
             inline_justify,
             inline_vertical_align,
             inline_no_wrap: no_wrap,
-            translate_x: translation_lengths(style).0,
-            translate_y: translation_lengths(style).1,
+            paint_transform: crate::transform::TransformStyle::of(
+                &style.values,
+                self.env,
+                font_size,
+            )
+            .filter(|_| transformable),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -8623,10 +8635,7 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(style),
-            transformed: matches!(
-                style.values.get(&sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-            ),
+            transformed: crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: leaf_display,
             break_inside: keyword(&style.values, sm::StyleProperty::BreakInside).map(str::to_owned),
@@ -9095,8 +9104,7 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: None,
-            translate_y: None,
+            paint_transform: None,
             order: 0,
             unresolved_values: BTreeMap::new(),
             font_size: self.env.root_font_size,
@@ -9780,8 +9788,12 @@ impl<'a> Builder<'a> {
             inline_justify: false,
             inline_vertical_align: None,
             inline_no_wrap: false,
-            translate_x: translation_lengths(&style).0,
-            translate_y: translation_lengths(&style).1,
+            paint_transform: crate::transform::TransformStyle::of(
+                &style.values,
+                self.env,
+                font_size,
+            )
+            .filter(|_| crate::transform::transformable(&style, Some(&element.tag))),
             order: number(&style.values, sm::StyleProperty::Order)
                 .unwrap_or(0.0)
                 .round() as i64,
@@ -9796,10 +9808,7 @@ impl<'a> Builder<'a> {
             ),
             position: keyword(&style.values, sm::StyleProperty::Position).map(str::to_owned),
             float: physical_float_side(&style),
-            transformed: matches!(
-                style.values.get(&sm::StyleProperty::Transform),
-                Some(sm::StyleValue::Transforms { operations }) if !operations.is_empty()
-            ),
+            transformed: crate::transform::transform_stacking_context(&style.values),
             filtered: crate::effects::filtered(&style.values),
             display: Some(
                 keyword(&style.values, sm::StyleProperty::Display)
@@ -11096,6 +11105,7 @@ fn finish_list_marker_box(out: &mut BoxNode, marker: &PreparedListMarker) {
             collapsed_borders: None,
             decoration_area: None,
             children: Vec::new(),
+            transform: None,
         },
     );
 }
@@ -11178,18 +11188,9 @@ fn absolute_box(
         .expect("style of a recorded node")
         .position;
     let origin = origins.of(position);
-    let mut x = origin.0 + f64::from(layout.location.x);
-    let mut y = origin.1 + f64::from(layout.location.y);
-    if let Some(length) = &record.translate_x
-        && let Some(px) = crate::style::length_px_public(length, 16.0, width)
-    {
-        x += px;
-    }
-    if let Some(length) = &record.translate_y
-        && let Some(px) = crate::style::length_px_public(length, 16.0, height)
-    {
-        y += px;
-    }
+    // Transforms do not move the layout box; `BoxNode::transform` carries them.
+    let x = origin.0 + f64::from(layout.location.x);
+    let y = origin.1 + f64::from(layout.location.y);
     let mut out = BoxNode {
         id: record.model_id.clone(),
         kind: record.kind.clone(),
@@ -11219,6 +11220,7 @@ fn absolute_box(
         collapsed_borders: None,
         decoration_area: None,
         children: Vec::new(),
+        transform: None,
     };
     if let Some(ids) = children.get(&u64::from(record.taffy)) {
         let inside = origins.inside(position, (x, y));
@@ -11383,6 +11385,7 @@ fn absolute_box(
                         collapsed_borders: None,
                         decoration_area: None,
                         children: Vec::new(),
+                        transform: None,
                     };
                     if let Some(subtree) = &item.subtree
                         && let Some(root) = &subtree.root
@@ -11411,6 +11414,8 @@ fn absolute_box(
                             }
                         }
                         let placed = translate_box_node(root, x - root.x, y - root.y);
+                        // Composed again with this layout's ancestors in `transform::apply`.
+                        item_box.transform = placed.transform;
                         item_box.text_lines = placed.text_lines;
                         item_box.children = placed.children;
                     }
@@ -14082,6 +14087,41 @@ fn resolve_container_query_lengths(
     }
     mark_unproven_container_query_lengths(builder);
     Ok(())
+}
+
+/// The element that establishes the containing block of a box with an offset path
+/// (CSS 2 §10.1). A static or relative box uses its parent's content box; an absolute box
+/// the padding box of its positioned or transformed ancestor; a fixed box that of its
+/// transformed ancestor, or the viewport.
+fn motion_container(records: &[Record], index: usize) -> crate::motion::ContainerRef {
+    let parent_index = |index: usize| {
+        let taffy = records[index].parent?;
+        records.iter().position(|record| record.taffy == taffy)
+    };
+    match records[index].position.as_deref() {
+        Some("absolute") => crate::motion::ContainerRef {
+            id: absolute_containing_block_index(records, index)
+                .map(|found| records[found].model_id.clone()),
+            padding_box: true,
+        },
+        Some("fixed") => {
+            let mut current = parent_index(index);
+            while let Some(candidate) = current {
+                if records[candidate].transformed || records[candidate].filtered {
+                    break;
+                }
+                current = parent_index(candidate);
+            }
+            crate::motion::ContainerRef {
+                id: current.map(|found| records[found].model_id.clone()),
+                padding_box: true,
+            }
+        }
+        _ => crate::motion::ContainerRef {
+            id: parent_index(index).map(|found| records[found].model_id.clone()),
+            padding_box: false,
+        },
+    }
 }
 
 fn absolute_containing_block_index(records: &[Record], index: usize) -> Option<usize> {
@@ -16769,6 +16809,19 @@ fn layout_impl(
         .map(|record| (record.model_id.clone(), record.scrollbar_content_shift))
         .collect::<BTreeMap<_, _>>();
     apply_scrollbar_content_shifts(&mut root_box, &scrollbar_shifts);
+    let transform_styles = builder
+        .records
+        .iter()
+        .enumerate()
+        .filter_map(|(index, record)| {
+            let mut style = record.paint_transform.clone()?;
+            if style.has_motion() {
+                style.container = Some(motion_container(&builder.records, index));
+            }
+            Some((record.model_id.clone(), style))
+        })
+        .collect::<BTreeMap<_, _>>();
+    crate::transform::apply(&mut root_box, &transform_styles);
     let facts = layout_facts(&builder);
     Ok((
         BoxTree {
@@ -17116,9 +17169,7 @@ fn layout_facts(builder: &Builder<'_>) -> LayoutFacts {
                 float: record.float.clone(),
                 overflow_x: record.overflow_x.clone(),
                 overflow_y: record.overflow_y.clone(),
-                moved: record.transformed
-                    || record.translate_x.is_some()
-                    || record.translate_y.is_some(),
+                moved: record.transformed,
                 margin,
                 effective_zoom: Some(record.effective_zoom),
                 inline_item: None,
@@ -22407,6 +22458,483 @@ mod tests {
             assert_eq!(box_by_id(&tree, "holder").x, 40.0, "{name}");
             assert_eq!(box_by_id(&tree, "child").x, x, "{name}");
         }
+    }
+
+    #[test]
+    fn generated_boxes_take_and_inherit_transforms() {
+        use sm::StyleProperty as P;
+        let ops = |operations| sm::StyleValue::Transforms { operations };
+        let quarter = ops(vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+            rotate: sm::RotateDegrees { degrees: 90.0 },
+        })]);
+        let generated = |tag: &str, extra: Vec<sm::StyleDeclaration>| {
+            let mut node = element(&format!("host::{tag}"), tag, vec![]);
+            node.style = vec![
+                declaration(P::Display, keyword("block")),
+                declaration(P::Width, px(20.0)),
+                declaration(P::Height, px(10.0)),
+            ];
+            node.style.extend(extra);
+            sm::Node::Element(node)
+        };
+        let host = |own: Vec<sm::StyleDeclaration>, before: Vec<sm::StyleDeclaration>| {
+            let mut host = element("host", "div", vec![]);
+            host.style = vec![declaration(P::Width, px(100.0))];
+            host.style.extend(own);
+            host.generated_boxes = Some(Box::new(sm::GeneratedBoxes {
+                before: Some(generated(sm::GENERATED_BEFORE_TAG, before)),
+                after: Some(generated(sm::GENERATED_AFTER_TAG, vec![])),
+            }));
+            layout_test_tree(host)
+        };
+        // A transform on `::before` is its own.
+        let tree = host(vec![], vec![declaration(P::Transform, quarter.clone())]);
+        let before = box_by_id(&tree, "host::dui:before");
+        let transform = before.transform.as_ref().expect("before transform");
+        let (x, y, w, h) =
+            crate::transform::painted_bounds(before, &transform.page).expect("bounds");
+        assert!(
+            (w - 10.0).abs() < 1e-9 && (h - 20.0).abs() < 1e-9,
+            "{x} {y} {w} {h}"
+        );
+        assert!(box_by_id(&tree, "host::dui:after").transform.is_none());
+        // A transform on the host carries both generated boxes.
+        let tree = host(vec![declaration(P::Transform, quarter)], vec![]);
+        let host_box = box_by_id(&tree, "host");
+        let page = host_box.transform.as_ref().expect("host transform").page;
+        let after = box_by_id(&tree, "host::dui:after");
+        assert!(after.transform.is_none());
+        let (_, _, w, h) = crate::transform::painted_bounds(after, &page).expect("bounds");
+        assert!((w - 10.0).abs() < 1e-9 && (h - 20.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn non_replaced_inline_boxes_take_no_transform() {
+        use sm::StyleProperty as P;
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate(sm::RotateOperation {
+                rotate: sm::RotateDegrees { degrees: 30.0 },
+            })],
+        };
+        let span = |display: &str| {
+            let mut span = element("span", "span", vec![text("words", "Some words")]);
+            span.style = vec![
+                declaration(P::Display, keyword(display)),
+                declaration(P::Transform, turned.clone()),
+            ];
+            let tree = laid_out(block(
+                "root",
+                vec![declaration(P::Width, px(300.0))],
+                vec![sm::Node::Element(span)],
+            ));
+            tree_has_box(&tree, "span").then(|| box_by_id(&tree, "span").transform.is_some())
+        };
+        // CSS Transforms 1 §3: a non-replaced inline box is not transformable.
+        assert_ne!(span("inline"), Some(true));
+        assert_eq!(span("inline-block"), Some(true));
+    }
+
+    fn motion_bounds(
+        path: sm::ClipShape,
+        own: Vec<sm::StyleDeclaration>,
+        size: (f64, f64),
+    ) -> ((f64, f64, f64, f64), Vec<String>) {
+        use sm::StyleProperty as P;
+        let mut style = vec![
+            declaration(P::Width, px(size.0)),
+            declaration(P::Height, px(size.1)),
+            declaration(
+                P::OffsetPath,
+                sm::StyleValue::ClipShape {
+                    clips: vec![sm::ClipShapeClip {
+                        shape: path,
+                        reference_box: None,
+                    }],
+                },
+            ),
+        ];
+        style.extend(own);
+        let tree = laid_out(block(
+            "root",
+            vec![
+                declaration(P::Width, px(200.0)),
+                declaration(P::Height, px(200.0)),
+            ],
+            vec![block("mover", style, vec![])],
+        ));
+        let mover = box_by_id(&tree, "mover");
+        let Some(transform) = mover.transform.as_ref() else {
+            return (
+                (f64::NAN, f64::NAN, f64::NAN, f64::NAN),
+                mover.unresolved.clone(),
+            );
+        };
+        (
+            crate::transform::painted_bounds(mover, &transform.page).expect("bounds"),
+            mover.unresolved.clone(),
+        )
+    }
+
+    fn near(actual: (f64, f64, f64, f64), expected: (f64, f64, f64, f64)) -> bool {
+        [
+            (actual.0, expected.0),
+            (actual.1, expected.1),
+            (actual.2, expected.2),
+            (actual.3, expected.3),
+        ]
+        .iter()
+        .all(|(a, b)| (a - b).abs() < 1e-6)
+    }
+
+    fn motion_line(points: &[(f64, f64)]) -> sm::ClipShape {
+        let mut segments = Vec::new();
+        for (index, (x, y)) in points.iter().copied().enumerate() {
+            segments.push(if index == 0 {
+                sm::PathSegment::Move { x, y }
+            } else {
+                sm::PathSegment::Line { x, y }
+            });
+        }
+        sm::ClipShape::Path(sm::ClipShapePath {
+            path: sm::ClipShapePathShape {
+                segments,
+                fill_rule: None,
+            },
+        })
+    }
+
+    #[test]
+    fn a_ray_places_the_anchor_at_its_distance() {
+        use sm::StyleProperty as P;
+        let ray = sm::ClipShape::Ray(sm::ClipShapeRay {
+            ray: sm::ClipShapeRayShape {
+                angle: 90.0,
+                size: None,
+                contain: false,
+                center: None,
+            },
+        });
+        let percent = |value| sm::StyleValue::Length {
+            value,
+            unit: sm::LengthUnit::Percent,
+        };
+        // Without an offset position the ray starts at the centre of the containing
+        // block; closest-side is 100px, and a 90° bearing points right with no rotation.
+        let (bounds, problems) = motion_bounds(
+            ray.clone(),
+            vec![declaration(P::OffsetDistance, percent(100.0))],
+            (20.0, 20.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (190.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        // `contain` shortens the ray by half the larger side of the box.
+        let contained = sm::ClipShape::Ray(sm::ClipShapeRay {
+            ray: sm::ClipShapeRayShape {
+                angle: 90.0,
+                size: None,
+                contain: true,
+                center: None,
+            },
+        });
+        let (bounds, _) = motion_bounds(
+            contained,
+            vec![declaration(P::OffsetDistance, percent(150.0))],
+            (20.0, 20.0),
+        );
+        assert!(near(bounds, (180.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn a_path_turns_the_box_with_its_direction() {
+        use sm::StyleProperty as P;
+        let path = motion_line(&[(0.0, 0.0), (100.0, 0.0), (100.0, 100.0)]);
+        // 150px along: the second segment, heading down, so the box turns 90°.
+        let (bounds, problems) = motion_bounds(
+            path.clone(),
+            vec![declaration(P::OffsetDistance, px(150.0))],
+            (20.0, 10.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (95.0, 40.0, 10.0, 20.0)), "{bounds:?}");
+        // An open path clamps the distance to its ends.
+        let (bounds, _) = motion_bounds(
+            path.clone(),
+            vec![declaration(P::OffsetDistance, px(-40.0))],
+            (20.0, 10.0),
+        );
+        assert!(near(bounds, (-10.0, -5.0, 20.0, 10.0)), "{bounds:?}");
+        // A fixed angle replaces the path direction; `reverse` adds a half turn.
+        let (bounds, _) = motion_bounds(
+            path.clone(),
+            vec![
+                declaration(P::OffsetDistance, px(150.0)),
+                declaration(P::OffsetRotateMode, keyword("fixed")),
+            ],
+            (20.0, 10.0),
+        );
+        assert!(near(bounds, (90.0, 45.0, 20.0, 10.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn a_circle_starts_at_its_rightmost_point() {
+        use sm::StyleProperty as P;
+        let circle = sm::ClipShape::Circle(sm::ClipShapeCircle {
+            circle: sm::ClipShapeCircleShape {
+                radius: Some(sm::ClipShapeRadius::Length(sm::Length {
+                    value: 50.0,
+                    unit: sm::LengthUnit::Px,
+                })),
+                center: None,
+            },
+        });
+        // The containing block is 200px square: the circle is centred at 100,100.
+        let (bounds, problems) = motion_bounds(
+            circle.clone(),
+            vec![declaration(P::OffsetRotateMode, keyword("fixed"))],
+            (20.0, 20.0),
+        );
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (140.0, 90.0, 20.0, 20.0)), "{bounds:?}");
+        // A closed loop wraps: a full turn plus a quarter is the bottom point.
+        let quarter = 2.0 * std::f64::consts::PI * 50.0;
+        let (bounds, _) = motion_bounds(
+            circle,
+            vec![
+                declaration(P::OffsetRotateMode, keyword("fixed")),
+                declaration(P::OffsetDistance, px(quarter * 1.25)),
+            ],
+            (20.0, 20.0),
+        );
+        assert!(near(bounds, (90.0, 140.0, 20.0, 20.0)), "{bounds:?}");
+    }
+
+    #[test]
+    fn planes_of_a_3d_context_paint_back_to_front() {
+        use sm::StyleProperty as P;
+        let length = |value| sm::Length {
+            value,
+            unit: sm::LengthUnit::Px,
+        };
+        let moved = |y: f64, z: f64| sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Translate(sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: length(0.0),
+                    y: length(y),
+                    z: Some(length(z)),
+                },
+            })],
+        };
+        let square = |id: &str, transform: sm::StyleValue| {
+            block(
+                id,
+                vec![
+                    declaration(P::Width, px(100.0)),
+                    declaration(P::Height, px(100.0)),
+                    declaration(P::Transform, transform),
+                ],
+                vec![],
+            )
+        };
+        let scene = |children| {
+            laid_out(block(
+                "scene",
+                vec![
+                    declaration(P::Width, px(100.0)),
+                    declaration(P::TransformDepthMode, keyword("shared")),
+                ],
+                children,
+            ))
+        };
+        // The first child is in front of the scene and the second, moved over it, behind:
+        // tree order would paint them the other way round.
+        let tree = scene(vec![
+            square("near", moved(0.0, 20.0)),
+            square("far", moved(-100.0, -20.0)),
+        ]);
+        let root = box_by_id(&tree, "scene");
+        assert_eq!(
+            root.transform.as_ref().expect("scene").depth_order,
+            vec!["far".to_owned(), "scene".to_owned(), "near".to_owned()],
+            "{:?}",
+            root.unresolved
+        );
+        assert!(
+            box_by_id(&tree, "near")
+                .transform
+                .as_ref()
+                .is_some_and(|t| t.shares_depth)
+        );
+        // A plane turned through the scene plane crosses it: no order exists.
+        let turned = sm::StyleValue::Transforms {
+            operations: vec![sm::TransformOperation::Rotate3d(sm::Rotate3dOperation {
+                rotate3d: sm::RotateAxisDegrees {
+                    x: 0.0,
+                    y: 1.0,
+                    z: 0.0,
+                    degrees: 40.0,
+                },
+            })],
+        };
+        let tree = scene(vec![square("turned", turned)]);
+        let root = box_by_id(&tree, "scene");
+        assert!(
+            root.transform
+                .as_ref()
+                .is_some_and(|t| t.depth_order.is_empty())
+        );
+        assert!(
+            root.unresolved
+                .iter()
+                .any(|problem| problem.starts_with("transformDepthMode: two planes intersect")),
+            "{:?}",
+            root.unresolved
+        );
+    }
+
+    #[test]
+    fn a_plane_inside_a_hidden_back_face_has_a_pass_of_its_own() {
+        use sm::StyleProperty as P;
+        let face = |id: &str, children: Vec<sm::Node>| {
+            block(
+                id,
+                vec![
+                    declaration(P::Width, px(80.0)),
+                    declaration(P::Height, px(60.0)),
+                    declaration(P::TransformDepthMode, keyword("shared")),
+                    declaration(P::BackFaceVisibility, keyword("hidden")),
+                    declaration(
+                        P::Transform,
+                        sm::StyleValue::Transforms {
+                            operations: vec![sm::TransformOperation::Rotate3d(
+                                sm::Rotate3dOperation {
+                                    rotate3d: sm::RotateAxisDegrees {
+                                        x: 0.0,
+                                        y: 1.0,
+                                        z: 0.0,
+                                        degrees: 180.0,
+                                    },
+                                },
+                            )],
+                        },
+                    ),
+                ],
+                children,
+            )
+        };
+        // The outer box shows its back and is hidden; the inner one is turned to the front.
+        let tree = laid_out(face("outer", vec![face("inner", vec![])]));
+        let transform = |id: &str| box_by_id(&tree, id).transform.clone().expect("transform");
+        assert!(transform("outer").back_face_hidden);
+        assert!(!transform("inner").back_face_hidden);
+        assert_eq!(transform("outer").depth_order, ["inner"]);
+    }
+
+    #[test]
+    fn the_offset_transform_composes_between_transform_and_rotate() {
+        use sm::StyleProperty as P;
+        let path = motion_line(&[(100.0, 100.0), (200.0, 100.0)]);
+        let quarter = sm::TransformOperation::Rotate(sm::RotateOperation {
+            rotate: sm::RotateDegrees { degrees: 90.0 },
+        });
+        let offset = sm::TransformOperation::Offset(sm::OffsetOperation {
+            offset: sm::OffsetSlot::Path,
+        });
+        let fixed = declaration(P::OffsetRotateMode, keyword("fixed"));
+        let with = |operations| {
+            motion_bounds(
+                path.clone(),
+                vec![
+                    fixed.clone(),
+                    declaration(P::Transform, sm::StyleValue::Transforms { operations }),
+                ],
+                (40.0, 20.0),
+            )
+        };
+        // `transform: rotate(90deg)` turns the box about its own centre, then the offset
+        // places that centre on the path.
+        let (bounds, problems) = with(vec![quarter.clone(), offset.clone()]);
+        assert!(problems.is_empty(), "{problems:?}");
+        assert!(near(bounds, (90.0, 80.0, 20.0, 40.0)), "{bounds:?}");
+        // `rotate: 90deg` comes after the offset and turns about the untransformed origin.
+        let (bounds, _) = with(vec![offset, quarter.clone()]);
+        assert!(near(bounds, (-80.0, 70.0, 20.0, 40.0)), "{bounds:?}");
+        // Without its place in the list the order is unknown, which is reported.
+        let (_, problems) = with(vec![quarter]);
+        assert!(
+            problems
+                .iter()
+                .any(|problem| problem.starts_with("offsetPath:")),
+            "{problems:?}"
+        );
+    }
+
+    #[test]
+    fn transforms_reach_the_box_matrix_and_never_move_layout() {
+        use sm::StyleProperty as P;
+        let ops = |operations| sm::StyleValue::Transforms { operations };
+        let square = |id: &str, mut extra: Vec<sm::StyleDeclaration>, children| {
+            extra.extend([
+                declaration(P::Width, px(100.0)),
+                declaration(P::Height, px(100.0)),
+            ]);
+            block(id, extra, children)
+        };
+        let moved = ops(vec![sm::TransformOperation::Translate(
+            sm::TranslateOperation {
+                translate: sm::TranslateAxes {
+                    x: sm::Length {
+                        value: 60.0,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    y: sm::Length {
+                        value: 20.0,
+                        unit: sm::LengthUnit::Px,
+                    },
+                    z: None,
+                },
+            },
+        )]);
+        let turned = ops(vec![sm::TransformOperation::Rotate3d(
+            sm::Rotate3dOperation {
+                rotate3d: sm::RotateAxisDegrees {
+                    x: 0.0,
+                    y: 1.0,
+                    z: 0.0,
+                    degrees: 60.0,
+                },
+            },
+        )]);
+        let tree = laid_out(block(
+            "root",
+            vec![declaration(P::Width, px(400.0))],
+            vec![
+                square("moved", vec![declaration(P::Transform, moved)], vec![]),
+                square(
+                    "viewer",
+                    vec![declaration(P::PerspectiveDistance, px(200.0))],
+                    vec![square(
+                        "turned",
+                        vec![declaration(P::Transform, turned)],
+                        vec![],
+                    )],
+                ),
+            ],
+        ));
+        let moved = box_by_id(&tree, "moved");
+        // A translation paints the box elsewhere; its layout box stays put.
+        assert_eq!((moved.x, moved.y), (0.0, 0.0));
+        let transform = moved.transform.as_ref().expect("matrix");
+        let bounds = crate::transform::painted_bounds(moved, &transform.page).expect("bounds");
+        assert_eq!(bounds, (60.0, 20.0, 100.0, 100.0));
+        // rotateY(60deg) about the centre (50, 150) seen from 200px: the near left edge
+        // grows to x 18.1, y 86.2..213.8; the far right edge shrinks to x 70.5.
+        let turned = box_by_id(&tree, "turned");
+        let transform = turned.transform.as_ref().expect("matrix");
+        let (x, y, w, h) =
+            crate::transform::painted_bounds(turned, &transform.page).expect("bounds");
+        let near = |a: f64, b: f64| (a - b).abs() < 0.1;
+        assert!(near(x, 18.1) && near(x + w, 70.5), "{x} {w}");
+        assert!(near(y, 86.2) && near(y + h, 213.8), "{y} {h}");
     }
 
     #[test]

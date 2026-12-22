@@ -3,11 +3,14 @@
 //! The library is pure: callers pass model values, viewport values and a text measurer.
 //! It performs no file, network, process, clock, environment, or random input access.
 
+mod depth;
 mod effects;
 mod engine;
 mod measure;
+mod motion;
 mod style;
 mod svg_style;
+pub mod transform;
 
 pub use engine::{
     BlockEllipsisAnchor, BorderSide, BoxArea, BoxNode, BoxTree,
@@ -25,3 +28,4 @@ pub use style::{inherited, paint_length_px, property_affects_geometry, unresolve
 pub use svg_style::{
     SvgStyle, activated_by, is_svg_content_tag, only_affects_vectors, svg_attribute_name, svg_style,
 };
+pub use transform::BoxTransform;

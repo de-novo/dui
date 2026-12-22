@@ -5,7 +5,7 @@ use crate::{
     fill_paint_image, gradient, hsla, image_with_opacity, parse_color, pixels_f32, shared,
     unsupported,
 };
-use gpui::{Bounds, Pixels, Window, fill, point, px, size};
+use gpui::{Bounds, Pixels, Window, point, px, size};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -257,7 +257,7 @@ pub(crate) fn paint(
             env,
             ("paddingBox", "borderBox"),
             intrinsic,
-            window.content_mask().bounds,
+            crate::transform::local_mask(window),
         )
         else {
             continue;
@@ -274,7 +274,7 @@ pub(crate) fn paint(
             .and_then(Value::as_str)
             .and_then(parse_color)
             .map(|color| hsla(color).opacity(opacity));
-        window.with_content_mask(Some(gpui::ContentMask { bounds: clip_area }), |window| {
+        crate::transform::with_mask(window, clip_area, &mut |window| {
             shared::with_clip(
                 window,
                 bounds,
@@ -287,16 +287,20 @@ pub(crate) fn paint(
                                 size: size(px(width), px(height)),
                             };
                             if let Some(image) = &sprite {
-                                let _ = window.paint_image(
+                                crate::transform::image(
+                                    window,
                                     tile,
                                     tile,
                                     gpui::Corners::default(),
                                     image.clone(),
-                                    0,
-                                    false,
                                 );
                             } else if let Some(color) = color {
-                                window.paint_quad(fill(tile, color));
+                                crate::transform::fill_rect(
+                                    window,
+                                    tile,
+                                    gpui::Corners::default(),
+                                    color,
+                                );
                             }
                         }
                     }

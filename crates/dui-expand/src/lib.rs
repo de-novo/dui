@@ -5790,6 +5790,7 @@ impl<'a> Expander<'a> {
                             value: 0.,
                             unit: sm::LengthUnit::Px,
                         },
+                        z: None,
                     },
                 }),
                 ("translate", [x, y]) => {
@@ -5797,6 +5798,7 @@ impl<'a> Expander<'a> {
                         translate: sm::TranslateAxes {
                             x: px(x)?,
                             y: px(y)?,
+                            z: None,
                         },
                     })
                 }
@@ -5812,7 +5814,7 @@ impl<'a> Expander<'a> {
                         x
                     };
                     sm::TransformOperation::Scale(sm::ScaleOperation {
-                        scale: sm::ScaleAxes { x, y },
+                        scale: sm::ScaleAxes { x, y, z: None },
                     })
                 }
                 _ => return None,

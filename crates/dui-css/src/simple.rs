@@ -213,6 +213,7 @@ pub const SIMPLE_CSS: &[SimpleCss] = &[
     row("empty-cells", P::EmptyCells, CssInput::Same),
     row("resize", P::ResizeHandle, CssInput::Same),
     row("perspective", P::PerspectiveDistance, CssInput::Same),
+    row("offset-distance", P::OffsetDistance, CssInput::Same),
     row(
         "transform-style",
         P::TransformDepthMode,

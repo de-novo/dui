@@ -1,6 +1,8 @@
 # dui 소스 모델
 > 2026-12-22: 영어판의 `display` 값에 `inline-table`, `table-column`, `table-column-group`이 추가되었고, 표 레이아웃이 병합 칸을 포함한 모든 구조에 적용된다는 설명으로 바뀌었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판의 `min-width: fit-content` 설명이 바뀌었다. 근사 레이아웃은 이제 콘텐츠를 측정해 이 값을 적용한다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 CSS Motion Path 속성(`offsetPath`, `offsetDistance`, `offsetRotateMode`, `offsetRotateAngle`, `offsetAnchorX/Y`, `offsetPositionX/Y`)과 `path`·`ray` 클립 모양, 변환 목록의 `offset` 표시 연산이 추가되었다. 이 번역은 아직 동기화되지 않았다.
+> 2026-12-22: 영어판의 스타일 표에 변환 연산(skew, `matrix`, `rotate3d`, `perspective`, `matrix3d`, 3D 이동·확대)과 `transformOriginZ`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판에 `::before`·`::after`가 만드는 상자를 담는 `generatedBoxes`와 리더 기능 `GeneratedBoxes`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-22: 영어판에 마스크 레이어(`maskLayers`)와 필터 목록(`filter`) 절이 추가되었다. 마스크 모드와 합성 연산자, `-webkit-mask-*` 별칭, 채우기 레이어의 `blendMode`, Filter Effects 1 함수의 값을 설명한다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-22: 영어판의 `cornerTopLeftShape` 항목에 논리 모서리 모양 속성이 검증된 쓰기 모드에서 물리 모서리와 경쟁한다는 설명이 추가되었다. 이 번역은 아직 동기화되지 않았다.

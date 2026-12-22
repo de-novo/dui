@@ -543,18 +543,29 @@ fn inline_style_declarations(
                     continue;
                 }
                 emitted = true;
-                let value =
-                    if dui_core::source_model::accepts_style_value(property, &longhand.value) {
-                        longhand.value.clone()
-                    } else {
-                        m::StyleValue::Unresolved {
-                            text: longhand_text(&longhand.value),
-                            reason:
-                                "CSS value has no neutral typed representation for this property"
-                                    .into(),
-                            refinement: None,
-                        }
-                    };
+                // One CSS declaration can hold several model values, such as the axes of
+                // `transform-origin`. Nothing competes here, so each takes its own part.
+                let part = matches!(longhand.value, m::StyleValue::Unresolved { .. })
+                    .then(|| dui_css::value::shorthand(&longhand.css_property, &value))
+                    .flatten()
+                    .and_then(|parts| {
+                        parts
+                            .into_iter()
+                            .find(|(part, _)| *part == property)
+                            .map(|(_, value)| value)
+                    });
+                let value = if let Some(part) = part {
+                    part
+                } else if dui_core::source_model::accepts_style_value(property, &longhand.value) {
+                    longhand.value.clone()
+                } else {
+                    m::StyleValue::Unresolved {
+                        text: longhand_text(&longhand.value),
+                        reason: "CSS value has no neutral typed representation for this property"
+                            .into(),
+                        refinement: None,
+                    }
+                };
                 style.push(m::StyleDeclaration {
                     important: importance,
                     property,
@@ -2751,6 +2762,44 @@ mod tests {
                 !matches!(&declaration.value, m::StyleValue::Unresolved { text, .. } if text.trim().is_empty())
             }),
             "{thumb:#?}"
+        );
+    }
+
+    #[test]
+    fn inline_transform_origin_gives_each_axis_its_own_value() {
+        let (style, unresolved, unmodeled) = inline_style_declarations(
+            "transform-origin: 0 25% 4px",
+            &m::Location {
+                file: "x.html".into(),
+                start: 0,
+                end: 0,
+                line: 1,
+                column: 1,
+            },
+            &mut Vec::new(),
+        );
+        assert!(unresolved.is_empty() && unmodeled.is_empty());
+        let values: Vec<_> = style
+            .iter()
+            .map(|d| (d.property, d.value.clone()))
+            .collect();
+        let length = |value, unit| m::StyleValue::Length { value, unit };
+        assert_eq!(
+            values,
+            [
+                (
+                    m::StyleProperty::TransformOriginX,
+                    length(0.0, m::LengthUnit::Px)
+                ),
+                (
+                    m::StyleProperty::TransformOriginY,
+                    length(25.0, m::LengthUnit::Percent)
+                ),
+                (
+                    m::StyleProperty::TransformOriginZ,
+                    length(4.0, m::LengthUnit::Px)
+                ),
+            ]
         );
     }
 

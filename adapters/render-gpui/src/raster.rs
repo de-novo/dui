@@ -234,6 +234,11 @@ pub(crate) fn paint_cached(
         return Some(());
     };
     let image = crate::color_filter::image(image);
+    if crate::transform::active() {
+        // Under a paint transform the raster is resampled through it.
+        crate::transform::image(window, bounds, bounds, gpui::Corners::default(), image);
+        return Some(());
+    }
     window
         .paint_image(bounds, bounds, gpui::Corners::default(), image, 0, false)
         .ok()

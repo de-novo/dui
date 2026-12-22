@@ -261,19 +261,6 @@ pub fn paint_length_px(
     length_px(length, env, em, 0.).filter(|px| px.is_finite())
 }
 
-pub fn length_px_public(length: &sm::Length, font_size: f64, percent_base: f64) -> Option<f64> {
-    let env = LayoutEnvironment {
-        width: percent_base,
-        height: percent_base,
-        root_font_size: 16.0,
-        font_scale: 1.0,
-        zoom: 1.0,
-        dark: false,
-        font: FontUnitMetrics::default(),
-    };
-    length_px(length, env, font_size, percent_base)
-}
-
 #[derive(Clone, Copy, Debug)]
 struct EvaluatedMathValue {
     value: f64,
@@ -866,6 +853,7 @@ impl PropertyName for sm::StyleDeclaration {
             sm::StyleProperty::FillLayers => "fillLayers",
             sm::StyleProperty::MaskLayers => "maskLayers",
             sm::StyleProperty::Filter => "filter",
+            sm::StyleProperty::OffsetPath => "offsetPath",
             sm::StyleProperty::BackgroundClip => "backgroundClip",
             sm::StyleProperty::Appearance => "appearance",
             sm::StyleProperty::Visibility => "visibility",
@@ -1085,6 +1073,8 @@ pub fn property_affects_geometry(property: sm::StyleProperty) -> bool {
         | sm::StyleProperty::Transform
         // Filter Effects 1 §5: a filter makes the box contain positioned descendants.
         | sm::StyleProperty::Filter
+        // CSS Motion Path 1 §2.1: an offset path is a transform.
+        | sm::StyleProperty::OffsetPath
         | sm::StyleProperty::TransformOriginX
         | sm::StyleProperty::TransformOriginY
         | sm::StyleProperty::FontOpticalSize

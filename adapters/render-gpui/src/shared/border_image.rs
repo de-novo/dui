@@ -13,7 +13,7 @@
 
 use super::{Rect, Values};
 use crate::{RValue, RenderEnv, fill_paint_image, gradient, image_with_opacity, pixels_f32};
-use gpui::{Bounds, ContentMask, Corners, Window, point, px, size};
+use gpui::{Bounds, Corners, Window, point, px, size};
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -384,42 +384,31 @@ pub(super) fn paint(
     };
     for piece in pieces(&layout) {
         let [source_x, source_y, source_width, source_height] = piece.source;
-        window.with_content_mask(
-            Some(ContentMask {
-                bounds: bounds(piece.region),
-            }),
-            |window| {
-                for &(row, row_length) in &piece.rows {
-                    for &(column, column_length) in &piece.columns {
-                        // The whole image, scaled so the slice lands on this tile.
-                        let scale_x = column_length / source_width;
-                        let scale_y = row_length / source_height;
-                        let whole = [
-                            column - source_x * scale_x,
-                            row - source_y * scale_y,
-                            image.0 * scale_x,
-                            image.1 * scale_y,
-                        ];
-                        window.with_content_mask(
-                            Some(ContentMask {
-                                bounds: bounds([column, row, column_length, row_length]),
-                            }),
-                            |window| {
-                                let whole = bounds(whole);
-                                let _ = window.paint_image(
-                                    whole,
-                                    whole,
-                                    Corners::default(),
-                                    sprite.clone(),
-                                    0,
-                                    false,
-                                );
-                            },
+        crate::transform::with_mask(window, bounds(piece.region), &mut |window| {
+            for &(row, row_length) in &piece.rows {
+                for &(column, column_length) in &piece.columns {
+                    // The whole image, scaled so the slice lands on this tile.
+                    let scale_x = column_length / source_width;
+                    let scale_y = row_length / source_height;
+                    let whole = bounds([
+                        column - source_x * scale_x,
+                        row - source_y * scale_y,
+                        image.0 * scale_x,
+                        image.1 * scale_y,
+                    ]);
+                    let tile = bounds([column, row, column_length, row_length]);
+                    crate::transform::with_mask(window, tile, &mut |window| {
+                        crate::transform::image(
+                            window,
+                            whole,
+                            whole,
+                            Corners::default(),
+                            sprite.clone(),
                         );
-                    }
+                    });
                 }
-            },
-        );
+            }
+        });
     }
     true
 }
