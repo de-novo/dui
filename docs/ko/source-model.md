@@ -2,6 +2,7 @@
 > 2026-12-23: 영어판에 한 변에 둥근 홈을 내는 `edgeCutoutEdge`, `edgeCutoutCenter`, `edgeCutoutRadius`, `edgeCutoutMargin`, `edgeCutoutFilletRadius`, `edgeCutoutOffset`과 레이아웃 결과 `edgeCutout` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `scrollEdgeEffect: soft`(Android 페이딩 에지)와 레이아웃 결과 `edgeFade` 설명이 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판에 `subtreeFit`, `opacityCompositing`, `contentMirroring`을 레이아웃과 그리기에서 적용하는 규칙 문단이 추가되었다. 이 번역은 아직 반영하지 않았다.
+> 2026-12-23: 영어판 플랫폼 컨트롤에 `appkit` 룩과 비활성 창 상태 `inactive`가 추가되었다. 이 번역은 아직 반영하지 않았다.
 > 2026-12-23: 영어판 §5에 `hyphenationLimits`, `fixedGlyphAdvance`, `tallScriptGlyphVariant`, `textDecorationSkipSpaces`가 추가되었고, 자동 하이픈과 지원하지 않는 언어, 띄어쓰기 없는 문자의 줄바꿈, 글자 맞춤·간격·말줄임, 루비, `lineSpacing` 퍼센트의 기준, 페이지 글꼴 보고 설명이 바뀌었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에 글꼴 면의 `order`, `settings`, `local()`·`tech()` 원본, 모음 파일(`ttc`, `otc`), `fontPaletteValues`가 추가되었다. 이 번역은 아직 동기화되지 않았다.
 > 2026-12-23: 영어판에서 `initialLetterSize`가 레이아웃이 아직 적용하지 않는 스타일의 예에서 빠졌다(이제 드롭캡으로 배치된다). 이 번역은 아직 동기화되지 않았다.

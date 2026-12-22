@@ -2,6 +2,7 @@
 > 2026-12-23：英文版新增了在一条边上切出圆形缺口的 `edgeCutoutEdge`、`edgeCutoutCenter`、`edgeCutoutRadius`、`edgeCutoutMargin`、`edgeCutoutFilletRadius`、`edgeCutoutOffset` 及布局结果 `edgeCutout` 的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了 `scrollEdgeEffect: soft`（Android 渐隐边缘）及布局结果 `edgeFade` 的说明。本译文尚未同步。
 > 2026-12-23：英文版新增了布局与绘制如何应用 `subtreeFit`、`opacityCompositing`、`contentMirroring` 的段落。本译文尚未同步。
+> 2026-12-23：英文版平台控件新增 `appkit` 外观和非活动窗口状态 `inactive`。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。
 > 2026-12-23：英文版为字体面新增了 `order`、`settings`、`local()` 与 `tech()` 来源、字体集合文件（`ttc`、`otc`）和 `fontPaletteValues`。本译文尚未同步。
 > 2026-12-23：英文版从布局尚未应用的样式示例中删去了 `initialLetterSize`（现在按首字下沉布局）。本译文尚未同步。

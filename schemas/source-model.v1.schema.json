@@ -1950,7 +1950,8 @@
               "focused",
               "expanded",
               "error",
-              "indeterminate"
+              "indeterminate",
+              "inactive"
             ]
           }
         },

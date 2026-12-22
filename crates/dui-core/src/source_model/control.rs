@@ -53,6 +53,9 @@ pub enum ControlState {
     Expanded,
     Error,
     Indeterminate,
+    /// The window that holds the control is not the active one, so a desktop platform
+    /// draws it without its accent. Absent means the active window.
+    Inactive,
 }
 
 impl ControlState {
@@ -69,6 +72,7 @@ impl ControlState {
             "expanded" => Self::Expanded,
             "error" => Self::Error,
             "indeterminate" => Self::Indeterminate,
+            "inactive" => Self::Inactive,
             _ => return None,
         })
     }
