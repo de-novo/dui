@@ -408,6 +408,8 @@ test("replicator copies, tick marks and image scales follow the SDK headers", ()
   assert.equal(reasons([image, { cgImage: v("photo"), scale: v(2), orientation: v("left") }]).length, 1);
   assert.equal(drawn([[V.replace("View.", "Image.") + "init(decorative:scale:orientation:)", { cgImage: v("photo"), scale: v(3) }]]).imageResolution, 3);
   assert.equal(drawn([[L + "contentsScale", 2]]).imageResolution, 2);
+  // CAReplicatorLayer.h: instanceColor is "the color to multiply the first instance by".
+  assert.equal(drawn([[R + "instanceColor", RED]]).repeatedCopyColor, "#ff0000ff");
 });
 
 test("ignoresSafeArea names its regions, then its edges, both .all by default", () => {

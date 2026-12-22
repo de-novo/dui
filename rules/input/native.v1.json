@@ -20680,6 +20680,11 @@
       ]
     },
     {
+      "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": "repeatedCopyColor",
+      "kind": "rgba"
+    },
+    {
       "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
       "property": "repeatedCopies",
       "kind": "positiveInteger"
@@ -27748,6 +27753,11 @@
         -1,
         1
       ]
+    },
+    {
+      "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+      "property": "repeatedCopyColor",
+      "kind": "rgba"
     },
     {
       "input": "macOS/QuartzCore.CAReplicatorLayer.instanceCount",

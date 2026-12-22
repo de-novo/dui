@@ -1,4 +1,5 @@
 # dui 源码模型
+> 2026-12-23：英文版新增了 `repeatedCopies` 的所有副本所乘的颜色 `repeatedCopyColor`。本译文尚未同步。
 > 2026-12-23：英文版的展开（expansion）说明新增了在 Chrome 161 中测得的 `:target-current` 判定规则。本译文尚未同步。
 > 2026-12-23：英文版新增了 `repeatedCopies` 的副本步进属性 `repeatedCopyOffsetX`、`repeatedCopyOffsetY`、`repeatedCopyScale`、`repeatedCopyTurn`、`repeatedCopyRedStep`、`repeatedCopyGreenStep`、`repeatedCopyBlueStep`、`repeatedCopyOpacityStep`。本译文尚未同步。
 > 2026-12-23：英文版 §5 新增 `hyphenationLimits`、`fixedGlyphAdvance`、`tallScriptGlyphVariant`、`textDecorationSkipSpaces`，并更新了自动断字及不支持的语言、无空格文字的换行、文本适配/间距/截断、注音（ruby）、`lineSpacing` 百分比基准以及页面字体报告的说明。本译文尚未同步。

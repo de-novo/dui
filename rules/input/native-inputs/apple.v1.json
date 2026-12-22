@@ -4137,7 +4137,6 @@
      "reason": "no-model-property",
      "needs": "repeatedCopies: copies of a layer with an offset per copy",
      "inputs": [
-      "QuartzCore.CAReplicatorLayer.instanceColor",
       "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },
@@ -7964,7 +7963,6 @@
      "reason": "no-model-property",
      "needs": "repeatedCopies: copies of a layer with an offset per copy",
      "inputs": [
-      "QuartzCore.CAReplicatorLayer.instanceColor",
       "QuartzCore.CAReplicatorLayer.preservesDepth"
      ]
     },

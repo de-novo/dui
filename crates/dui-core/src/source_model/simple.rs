@@ -1074,6 +1074,8 @@ simple_styles! {
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
     RepeatedCopyOpacityStep, "repeatedCopyOpacityStep", false, false, SimpleInitial::Number(0.0),
         SimpleValue::Number { min: -1.0, max: 1.0, integer: false, keywords: &[] };
+    RepeatedCopyColor, "repeatedCopyColor", false, false, SimpleInitial::Color("#ffffff"),
+        SimpleValue::Color(&[]);
 }
 
 /// The `will-change` entries that change a frame, in model order: those that make a

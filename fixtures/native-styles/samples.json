@@ -35069,6 +35069,25 @@
   "unresolved": 0
  },
  {
+  "input": "iOS/QuartzCore.CAReplicatorLayer.instanceColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "repeatedCopyColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
   "input": "iOS/QuartzCore.CAReplicatorLayer.instanceCount",
   "value": 2,
   "style": [
@@ -47339,6 +47358,25 @@
     {
      "kind": "number",
      "value": 0.5
+    }
+   ]
+  ],
+  "unresolved": 0
+ },
+ {
+  "input": "macOS/QuartzCore.CAReplicatorLayer.instanceColor",
+  "value": [
+   0,
+   1,
+   254,
+   255
+  ],
+  "style": [
+   [
+    "repeatedCopyColor",
+    {
+     "kind": "color",
+     "value": "#0001feff"
     }
    ]
   ],

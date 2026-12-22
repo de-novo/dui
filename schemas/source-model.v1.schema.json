@@ -3165,7 +3165,8 @@
         "repeatedCopyRedStep",
         "repeatedCopyGreenStep",
         "repeatedCopyBlueStep",
-        "repeatedCopyOpacityStep"
+        "repeatedCopyOpacityStep",
+        "repeatedCopyColor"
       ]
     },
     "length": {
